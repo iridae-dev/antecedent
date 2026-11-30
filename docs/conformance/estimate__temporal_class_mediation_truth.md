@@ -1,6 +1,6 @@
 # temporal_class_mediation_truth
 
-**Suite path:** `conformance/estimate/temporal_class_mediation_truth`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_class_mediation_truth`
 
 ## Expected summary
 

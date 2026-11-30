@@ -339,7 +339,7 @@ error — distinct from `from_mean_and_ess` rejecting a negative `ess`
 *input*, since a caller cannot request negative prior strength even though
 a moment match can honestly report it.
 
-See `conformance/bayesian/prior_conjugate_moment_match/` for pinned analytic
+See `assurance/verification/conformance/bayesian/prior_conjugate_moment_match/` for pinned analytic
 scenarios covering both constructors (moment round trip, a moment match
 with negative `ess`, `from_mean_and_ess(mean, 0.0)`, and each rejected
 input).

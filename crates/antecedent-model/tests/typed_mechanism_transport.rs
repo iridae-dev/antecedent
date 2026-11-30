@@ -1,7 +1,7 @@
 //! Typed (nonlinear / non-Gaussian) mechanism transport against an independent
 //! numpy/scipy target-sample fit, with the refusals each inadmissible carry owes.
 //!
-//! The fixture `conformance/transport/typed_mechanism_shift` holds a source and a
+//! The fixture `assurance/verification/conformance/transport/typed_mechanism_shift` holds a source and a
 //! target sample in which the income and price mechanisms are invariant and six
 //! outcome mechanisms (Gaussian, Poisson, Bernoulli, gamma, log-normal and
 //! heteroscedastic Gaussian, each with a quadratic price effect) shift. Its

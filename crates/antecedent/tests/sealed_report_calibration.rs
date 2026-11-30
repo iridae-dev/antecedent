@@ -29,7 +29,7 @@ const LEVEL: f64 = 0.95;
 #[doc = "antecedent-calibration-group 2133 once"]
 #[doc = "antecedent-calibration-assay capability:predictive_assessment.sealed_report predictive_assessment.sealed_report.point.1 cov.sealed_report.not_applicable.frequentist.none.l95.sealed_report_matches_the_gaussian_scores.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sealed_report_matches_the_gaussian_scores() {
     let mut ledger = EvidenceLedger::new();
     let train = ledger

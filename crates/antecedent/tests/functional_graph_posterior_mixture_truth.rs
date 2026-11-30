@@ -1,7 +1,7 @@
 //! A path-restricted natural effect, an interventional distribution and a mediation decomposition
 //! over a graph posterior of Dag, ADMG, temporal-ADMG, CPDAG and PAG atoms, on both inference
 //! sides and under every validation suite, against the posterior-weighted mean of each atom's
-//! own identified functional (`conformance/estimate/functional_graph_posterior_mixtures`).
+//! own identified functional (`assurance/verification/conformance/estimate/functional_graph_posterior_mixtures`).
 //!
 //! An atom the identifier refuses is unidentified posterior mass; it is not redistributed, and
 //! the status resolves to graph-dependent. Each atom runs its own refuter suite against its own

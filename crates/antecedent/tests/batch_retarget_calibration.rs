@@ -10,7 +10,7 @@
 //! one, "all four truths inside the band", recorded as the unit interval against 0.5
 //! (covered) or 2.0 (missed), the same way the response-curve simultaneous band is scored.
 //!
-//! `batch_retarget_max_t_simultaneous_band` is registered in `parity/calibration_groups.toml`
+//! `batch_retarget_max_t_simultaneous_band` is registered in `assurance/measurement/calibration_groups.toml`
 //! (`run_br`, measured over the sample-size grid). The test scores bands produced by
 //! `BatchRetargetReport::simultaneous_interval` and binds the returned band's owner.
 //!
@@ -181,7 +181,7 @@ fn the_unpublished_band_has_the_declared_members_and_a_max_t_critical_value() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn batch_retarget_max_t_simultaneous_band() {
     // The asymptotic max-t band undercovered at 200 and 400 rows (0.930 and
     // 0.939 at 2,000 repetitions). Measure a scope starting at 800 rows;

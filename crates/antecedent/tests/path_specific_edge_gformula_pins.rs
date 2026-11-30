@@ -1,6 +1,6 @@
 //! Path-specific natural effect with a complementary path: the edge g-formula.
 //!
-//! `conformance/estimate/path_specific_edge_gformula` freezes the exact law of a
+//! `assurance/verification/conformance/estimate/path_specific_edge_gformula` freezes the exact law of a
 //! known binary SCM (`c -> t, c -> m, c -> y, t -> m, t -> y, m -> y`) whose
 //! path-specific effect through `m` (0.12) differs from both the total effect
 //! (0.356) and the natural direct effect (0.156). `reference.py` next to the

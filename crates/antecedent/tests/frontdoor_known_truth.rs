@@ -9,7 +9,7 @@
 //! `E[Y | do(t)] = sum_m P(m | t) sum_t' P(t') E[Y | m, t']`
 //! recovers it. The test evaluates that functional from the cell counts alone (no estimator),
 //! and checks it equals the structural enumeration `0.7 * 0.9 * E[U] = 0.315` that
-//! `conformance/estimate/frontdoor_functional` records.
+//! `assurance/verification/conformance/estimate/frontdoor_functional` records.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

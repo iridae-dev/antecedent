@@ -1,6 +1,6 @@
 # temporal_derivative
 
-**Suite path:** `conformance/estimate/temporal_derivative`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_derivative`
 
 ## Expected summary
 

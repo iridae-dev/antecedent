@@ -1,6 +1,6 @@
 //! Cross-language Arrow load gate : measured copy behavior.
 //!
-//! Fixture: `conformance/gates/arrow_copy_fixture.json` (shared with Python).
+//! Fixture: `assurance/verification/conformance/gates/arrow_copy_fixture.json` (shared with Python).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

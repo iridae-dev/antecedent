@@ -1,6 +1,6 @@
 # decision_ranking
 
-**Suite path:** `conformance/design/decision_ranking`
+**Suite path:** `assurance/verification/conformance/design/decision_ranking`
 
 ## Expected summary
 

@@ -1,6 +1,6 @@
 # mag_visibility_id
 
-**Suite path:** `conformance/identify/mag_visibility_id`
+**Suite path:** `assurance/verification/conformance/identify/mag_visibility_id`
 
 ## Expected summary
 

@@ -103,7 +103,7 @@ fn quantity() -> ScientificQuantity {
 #[doc = "antecedent-calibration-assay capability:sensitivity.missing_outcome_departure mnar_sensitivity.1 cov.mnar_tipping.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.mnar"]
 #[doc = "antecedent-calibration-assay capability:transport.assumption_range transport.assumption_range.values.1 cov.transport_range.not_applicable.frequentist.none.l95.closed_form_matches_the_fixture.v2_validation_not_applicable.range"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn closed_form_matches_the_fixture() {
     let (treatment, outcome) = shift_data();
     let data = MnarData::new(&treatment, &outcome);

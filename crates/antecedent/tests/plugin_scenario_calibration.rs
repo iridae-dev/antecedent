@@ -162,7 +162,7 @@ fn observational_xy()
 #[doc = "antecedent-calibration-group 2131 once"]
 #[doc = "antecedent-calibration-assay capability:transport.statistical_plugin transport.statistical_plugin.point.1 cov.plugin.not_applicable.frequentist.none.l95.plugin_matches_the_group_proportion.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn plugin_matches_the_group_proportion() {
     let (diagram, functional, request) = observational_xy();
     let table = RegimeSample {
@@ -367,7 +367,7 @@ fn bound_contract() -> BoundDecisionContract {
 #[doc = "antecedent-calibration-group 2132 once"]
 #[doc = "antecedent-calibration-assay capability:decision.scenario_claims scenario_claims_adapters.1 cov.scenario_claims.not_applicable.frequentist.none.l95.scenario_ranges_match_the_hand_utilities.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn scenario_ranges_match_the_hand_utilities() {
     let bound = bound_contract();
     let binding = ScenarioClaimBinding::new(

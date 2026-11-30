@@ -1,6 +1,6 @@
 # Identify: numeric identification cases
 
-**Suite path:** `conformance/identify/numeric_identification_cases`
+**Suite path:** `assurance/verification/conformance/identify/numeric_identification_cases`
 
 Hand-derived binary SCMs consumed by
 `crates/antecedent-identify/tests/numeric_identification_cases.rs`.

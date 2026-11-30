@@ -194,7 +194,7 @@ fn rates(se: f64, sp: f64, se_var: f64, sp_var: f64) -> BinaryErrorRates {
 #[doc = "antecedent-calibration-assay capability:measurement.detection_dependent_prevalence measurement.detection_dependent_prevalence.point.1 cov.detection_prevalence.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.detection"]
 #[doc = "antecedent-calibration-assay capability:measurement.repeat_codings_latent_class measurement.repeat_codings_latent_class.point.1 cov.latent_coding.not_applicable.frequentist.none.l95.measurement_point_matches_the_fixture.v2_validation_not_applicable.latent_class"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_point_matches_the_fixture() {
     let binary = model(
         MeasurementRoute::BinaryMisclassification,
@@ -530,7 +530,7 @@ fn measurement_point_matches_the_fixture() {
 #[doc = "antecedent-calibration-group 2002 once"]
 #[doc = "antecedent-calibration-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.point.1 cov.classical_slope.not_applicable.frequentist.none.l95.classical_point_matches_the_fixture.v2_validation_not_applicable.classical"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn classical_point_matches_the_fixture() {
     let mut y = Vec::new();
     let mut w = Vec::new();
@@ -631,7 +631,7 @@ fn repeated_hand(pairs: &[(f64, f64)], y: &[f64]) -> [f64; 5] {
 #[doc = "antecedent-calibration-group 2003 once"]
 #[doc = "antecedent-calibration-assay capability:measurement.repeated_measurements measurement.repeated_measurements.point.1 cov.repeated_slope.not_applicable.frequentist.none.l95.repeated_point_matches_the_fixture.v2_validation_not_applicable.repeated"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn repeated_point_matches_the_fixture() {
     let pairs = [(0.2, 0.6), (1.1, 0.9), (1.8, 2.3), (2.9, 2.6), (3.4, 3.9), (4.6, 4.3)];
     let y = [1.2, 2.0, 3.1, 4.2, 5.3, 6.1];
@@ -786,7 +786,7 @@ fn posterior_estimate(conditioned: bool, y: &[f64], draws: &[f64]) -> Measuremen
 #[doc = "antecedent-calibration-group 2004 once"]
 #[doc = "antecedent-calibration-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.point.1 cov.posterior_slope.not_applicable.frequentist.none.l95.latent_posterior_point_matches_the_fixture.v2_validation_not_applicable.posterior"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn latent_posterior_point_matches_the_fixture() {
     let y = [1.2, 2.0, 3.1, 4.2, 5.3, 6.1];
     let draws = [

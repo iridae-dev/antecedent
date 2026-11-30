@@ -131,7 +131,7 @@ fn score(
 #[doc = "antecedent-calibration-group 2013 once"]
 #[doc = "antecedent-calibration-assay capability:design.contract_bound_ranking design.contract_bound_ranking.product.1 cov.contract_bound_ranking.not_applicable.frequentist.none.l95.contract_bound_matches_the_fixture.v2_validation_not_applicable.preposterior"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn contract_bound_matches_the_fixture() {
     let truth = [
         (1.0, 0.0),
@@ -254,7 +254,7 @@ fn family() -> BackdoorRepairFamily {
 #[doc = "antecedent-calibration-group 2014 once"]
 #[doc = "antecedent-calibration-assay capability:design.repair_bound_ranking design.repair_bound_ranking.product.1 cov.repair_bound_ranking.not_applicable.frequentist.none.l95.repair_bound_matches_the_fixture.v2_validation_not_applicable.confounder"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn repair_bound_matches_the_fixture() {
     let truth = [(1.0, 0.0); 8];
     score(

@@ -1,7 +1,7 @@
 # Standing sites: every place a claim's standing is set, transformed, composed, carried or
 # restored, with the checks on production code that cover it.
 #
-# Read and checked by scripts/standing_sites.py (run by scripts/assurance.py check) and
+# Read and checked by assurance/standing_sites.py (run by assurance/proofs.py check) and
 # bound by the assurance record `claim_standing.never_raised`. Standing is the claim's kind,
 # identification status, domain statuses, support status, provider trust, calibration
 # standing, revalidation class and unresolved obligations (`facets`). `action` says what the
@@ -12,7 +12,7 @@
 # A site is `checked` when at least one check runs on the production function:
 # `aeneas:<theorem>` (a Lean theorem about its Charon/Aeneas translation, formal/rust),
 # `kani:<harness>` (formal/kani), `adversarial:<case id>` (parity/adversarial_campaign.toml),
-# `assurance:<record id>` (parity/assurance_records.toml) or `unit:<file>::<test fn>`. A
+# `assurance:<record id>` (assurance/proof_records.toml) or `unit:<file>::<test fn>`. A
 # `listed` site has no check and its `reason` says why. `released` is whether the function
 # existed at v3.0.0. `concern` records where the site's standing looks weaker than its
 # evidence, or one rule is restated differently elsewhere; `note` records a fix.

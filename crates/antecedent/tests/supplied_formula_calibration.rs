@@ -83,7 +83,7 @@ fn target() -> RefutationTarget {
 #[doc = "antecedent-calibration-group 2123 once"]
 #[doc = "antecedent-calibration-assay capability:sensitivity.supplied_estimate_evalue sensitivity.supplied_estimate_evalue.values.1 cov.e_value.not_applicable.frequentist.none.l95.evalue_matches_the_vanderweele_ding_form.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn evalue_matches_the_vanderweele_ding_form() {
     let ctx = ExecutionContext::for_tests(0);
     let SuppliedEValueOutcome::Scalar { bounds, .. } = compile_supplied_estimate_evalue(
@@ -115,7 +115,7 @@ fn evalue_matches_the_vanderweele_ding_form() {
 #[doc = "antecedent-calibration-group 2124 once"]
 #[doc = "antecedent-calibration-assay capability:sensitivity.matched_hidden_bias sensitivity.matched_hidden_bias.values.1 cov.matched_pairs.not_applicable.frequentist.none.l95.positive_pairs_match_the_gamma_power.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn positive_pairs_match_the_gamma_power() {
     let ctx = ExecutionContext::for_tests(0);
     let MatchedSensitivityOutcome::Pairs { analysis, .. } = compile_matched_design_sensitivity(
@@ -216,7 +216,7 @@ fn observational_xy()
 #[doc = "antecedent-calibration-group 2125 once"]
 #[doc = "antecedent-calibration-assay capability:transport.statistical_learned_categorical transport.statistical_learned_categorical.point.1 cov.learned_categorical.not_applicable.frequentist.none.l95.learned_categorical_matches_the_group_proportion.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_categorical_matches_the_group_proportion() {
     let (diagram, functional, request) = observational_xy();
     let table = RegimeSample {

@@ -1,6 +1,6 @@
 # exceedance_variance
 
-**Suite path:** `conformance/estimate/exceedance_variance`
+**Suite path:** `assurance/verification/conformance/estimate/exceedance_variance`
 
 ## Expected summary
 

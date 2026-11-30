@@ -505,7 +505,7 @@ const fn declared(id: EstimatorId) -> EstimatorTarget {
         // Temporal effects (`temporal_effect_procedure`, `temporal_response_for`,
         // `temporal_mediation_for`). The linear temporal adjustment also executes the
         // counterfactual, distribution, nested and path-specific readings on a temporal graph
-        // (`parity/support_cells.toml` evidence lists) and, under either inference mode, the
+        // (`assurance/support/support_cells.toml` evidence lists) and, under either inference mode, the
         // placeholder the builder binds for a temporal effect.
         EstimatorId::TemporalLinearAdjustment => both(
             TEMPORAL_FAMILY,
@@ -1182,7 +1182,7 @@ fn check_design(
 }
 
 /// The identifiers whose estimands the compiler can produce for an average or conditional
-/// effect on `class` (the cell's identification route; `parity/supported_routes.toml` records
+/// effect on `class` (the cell's identification route; `assurance/support/supported_routes.toml` records
 /// `backdoor.adjustment` on a DAG, `general.id` on an ADMG and `generalized.adjustment` on a
 /// CPDAG or PAG). A time-indexed class has its own unfolded identifiers, which only the
 /// temporal estimators read.

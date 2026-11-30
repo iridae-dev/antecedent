@@ -1,7 +1,7 @@
 //! Known-truth evidence for the derivative refuter states on a static DAG.
 //!
 //! The data follow the linear structural law of
-//! `conformance/response/derivative_refuter_states/expected.json` with a deterministic
+//! `assurance/verification/conformance/response/derivative_refuter_states/expected.json` with a deterministic
 //! near-Gaussian noise stream the fixture's reference regenerates. Every derivative, elasticity,
 //! semi-elasticity and average-derivative coordinate is built under both structure routes, both
 //! inference modes and both refuter suites; each run executes from its retained operation with the

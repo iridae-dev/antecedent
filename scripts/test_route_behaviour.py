@@ -90,7 +90,7 @@ class Committed(unittest.TestCase):
 
         generated = rb.load(REPO_ROOT / rb.GENERATED)
         self.assertIsNotNone(generated)
-        records = tomllib.loads((REPO_ROOT / "parity/capability_records.toml").read_text(encoding="utf-8"))["record"]
+        records = tomllib.loads((REPO_ROOT / "assurance/support/capability_records.toml").read_text(encoding="utf-8"))["record"]
         self.assertEqual(set(generated), {r["id"] for r in records})
         for r in records:
             self.assertEqual([x["route"] for x in generated[r["id"]]["routes"]], [x["name"] for x in rb.owned_routes(r)])

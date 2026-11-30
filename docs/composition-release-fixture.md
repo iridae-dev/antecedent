@@ -11,7 +11,7 @@ Everything is point-only. No interval, posterior decision or ranking guarantee
 is produced, and each request for one is refused with `not_supported`.
 
 Files: the declared inputs, hand-derived values and expected refusals are
-`conformance/composition/release_boundary/expected.json` (read by both test
+`assurance/verification/conformance/composition/release_boundary/expected.json` (read by both test
 suites); the fresh-process consumer is `consumer.py` beside it; the tests are
 `crates/antecedent/tests/composition_release_fixture.rs` and
 `python/tests/test_composition_release_fixture.py`; the exit-gate story is

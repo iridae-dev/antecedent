@@ -33,7 +33,7 @@ class MethodAssertions(unittest.TestCase):
     def test_review_owns_only_the_exact_bound_assertion(self):
         with tempfile.TemporaryDirectory() as directory, patch.object(methods, "claim_rows", return_value=[]):
             root, source = self.fixture(directory)
-            provenance = root / "provenance/square.toml"
+            provenance = root / "assurance/verification/provenance/square.toml"
             provenance.parent.mkdir()
             declaration = {"feature_id": "square"}
             parts = [
@@ -91,7 +91,7 @@ class MethodAssertions(unittest.TestCase):
                        "limitations": "One integer input.",
                    }}
             with patch("test_evidence.ROOT", root), patch.object(methods, "claim_rows", return_value=[
-                row, {**row, "registry": "parity/support_cells.toml"},
+                row, {**row, "registry": "assurance/support/support_cells.toml"},
                 {**row, "registry": "parity/kernel_other.toml", "known_truth_reference": {
                     **row["known_truth_reference"], "source": source + "::another_test",
                 }},
@@ -101,7 +101,7 @@ class MethodAssertions(unittest.TestCase):
 
     def test_current_method_evidence_does_not_publish_support(self):
         selector = "antecedent-kernel::lib::squared_two"
-        scope = {"id": "square", "source": "provenance/square.toml",
+        scope = {"id": "square", "source": "assurance/verification/provenance/square.toml",
                  "claim": "Exact integer square.", "assertions": {selector: {}}}
         links = {"passes": {}, "records": {}, "unadmitted_records": []}
         with (
@@ -124,7 +124,7 @@ class MethodAssertions(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root, source = self.fixture(directory)
             for name in ("first", "second"):
-                fixture = root / "conformance" / name / "expected.json"
+                fixture = root / "assurance/verification/conformance" / name / "expected.json"
                 fixture.parent.mkdir(parents=True)
                 fixture.write_text('{"oracle":{"kind":"closed_form"}}')
             (root / source).write_text(
@@ -140,10 +140,10 @@ class MethodAssertions(unittest.TestCase):
             for name in ("first", "second"):
                 other = "first" if name == "second" else "second"
                 row = {"evidence_test": source, "evidence_assertion": name,
-                       "known_truth_fixture": f"conformance/{name}"}
+                       "known_truth_fixture": f"assurance/verification/conformance/{name}"}
                 self.assertTrue(methods.fixture_names_assertion(root, row))
                 self.assertFalse(methods.fixture_names_assertion(
-                    root, {**row, "known_truth_fixture": f"conformance/{other}"},
+                    root, {**row, "known_truth_fixture": f"assurance/verification/conformance/{other}"},
                 ))
                 self.assertFalse(methods.fixture_names_assertion(
                     root, {**row, "evidence_assertion": "directory_only"},

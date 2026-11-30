@@ -14,7 +14,7 @@
 //! of replicates, more than the skip cap allows). A replicate the gate refuses is skipped
 //! rather than scored.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -161,7 +161,7 @@ fn assert_coverage_over(test: &'static str, centre: f64, bandwidths: &[f64]) {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn weighted_target_transport_interval_covers_across_bandwidths() {
     assert_coverage_over(
         "weighted_target_transport_interval_covers_across_bandwidths",
@@ -171,7 +171,7 @@ fn weighted_target_transport_interval_covers_across_bandwidths() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn weighted_target_transport_interval_covers_under_thin_overlap() {
     assert_coverage_over(
         "weighted_target_transport_interval_covers_under_thin_overlap",

@@ -1,6 +1,6 @@
 # cell_aipw_interaction
 
-**Suite path:** `conformance/estimate/cell_aipw_interaction`
+**Suite path:** `assurance/verification/conformance/estimate/cell_aipw_interaction`
 
 ## Expected summary
 

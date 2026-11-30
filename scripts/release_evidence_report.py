@@ -3,10 +3,20 @@
 
 This inventories cited evidence, not execution or calibration. A consistent report
 does not certify a release. The capability runner and release-candidate gates still
-own those verdicts. Reads the one registry, parity/capability_records.toml.
+own those verdicts. Reads the one registry, assurance/support/capability_records.toml.
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import argparse
 import json
@@ -28,7 +38,7 @@ def build_report(root: Path) -> dict:
     by_id = {c["id"]: c for c in cells}
     if len(by_id) != len(cells):
         raise ValueError("duplicate carryover disposition")
-    registry = "parity/capability_records.toml"
+    registry = "assurance/support/capability_records.toml"
     data = load_toml(root / registry)
     if "release" in data:
         raise ValueError(f"{registry}: release field is not a claim")
@@ -157,7 +167,7 @@ def self_test() -> int:
         (root / "parity").mkdir()
         # The shared claim reader also classifies registered calibration acceptance.
         (root / "parity/test_registry.toml").write_text("", encoding="utf-8")
-        (root / "parity/capability_records.toml").write_text(
+        (root / "assurance/support/capability_records.toml").write_text(
             "\n".join(
                 f'''[[record]]
 id = "{rid}"
@@ -195,7 +205,7 @@ corrective_action = "Add independent transport evidence."
         assert not any(
             report[k] for k in ("execution_verified", "calibration_verified", "release_certified")
         )
-        assert "parity/capability_records.toml;" in render(report)
+        assert "assurance/support/capability_records.toml;" in render(report)
         baseline = (root / "parity/capability_gaps.toml").read_text(encoding="utf-8")
         correction = tomllib.loads(baseline)["cell"][1]["corrective_action"]
         for before, after, expected in [
@@ -239,7 +249,7 @@ corrective_action = "Add independent transport evidence."
         (root / "parity/capability_gaps.toml").write_text(
             baseline, encoding="utf-8", newline="\n"
         )
-        registry = root / "parity/capability_records.toml"
+        registry = root / "assurance/support/capability_records.toml"
         original = registry.read_text(encoding="utf-8")
         # All carried routes must be closed regardless of the report filter.
         carried_at = original.index('id = "sensitivity.joint_uncertainty"')

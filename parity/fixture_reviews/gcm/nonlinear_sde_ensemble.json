@@ -6,12 +6,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/gcm/nonlinear_sde_ensemble/reference.py",
+      "path": "assurance/verification/conformance/gcm/nonlinear_sde_ensemble/reference.py",
       "sha256": "84493d1ad5da3cadb0ef50cac6d231935887ce0cddd9dcce48da5c51b6de223a"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/gcm/nonlinear_sde_ensemble/reference.py.lock",
+      "path": "assurance/verification/conformance/gcm/nonlinear_sde_ensemble/reference.py.lock",
       "sha256": "1f04f8f8656e5327de48c7e011511e1777da8d2a9979916bdd4c6fc541583d12"
     },
     {

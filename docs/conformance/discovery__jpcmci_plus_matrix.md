@@ -1,6 +1,6 @@
 # jpcmci_plus_matrix
 
-**Suite path:** `conformance/discovery/jpcmci_plus_matrix`
+**Suite path:** `assurance/verification/conformance/discovery/jpcmci_plus_matrix`
 
 ## Expected summary
 

@@ -1,6 +1,6 @@
 //! Coverage records loaded from `data/coverage_records.json`.
 //!
-//! `parity/coverage_records.toml` is the registry. `scripts/generate_support_matrix_docs.py`
+//! `assurance/measurement/records.toml` is the registry. `scripts/generate_support_matrix_docs.py`
 //! writes the snapshot, including attesting ids and identity aliases. Rows are parsed
 //! on first use and leaked so the structs stay [`Copy`] with `'static` fields.
 //!
@@ -174,7 +174,7 @@ pub(crate) static FUNCTIONAL_IDENTITY_ALIASES: StaticTable<FunctionalIdentityAli
     table(functional_identity_aliases);
 
 /// Ids of the records in [`RECORDS`] that attest the tree this snapshot was
-/// generated from (`scripts/calibration_status.py`: the record's dependency
+/// generated from (`assurance/measurement/calibration_status.py`: the record's dependency
 /// fingerprint is unchanged since it was measured or last passed a probe). Regenerated
 /// with the registry; a `calibrated` slot requires its governing record to be
 /// listed.

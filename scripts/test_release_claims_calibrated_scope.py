@@ -10,10 +10,10 @@ class LiveCalibrationClaims(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity/release_snapshots").mkdir(parents=True)
-            (root / "parity/capability_records.toml").write_text(
+            (root / "assurance/support/capability_records.toml").write_text(
                 '[[record]]\nid="r"\ninference_claim="interval"\ncoverage_records=["c"]\n'
                 '[[record.routes]]\nstage="uncertainty"\nstatus="supported"\n', encoding="utf-8")
-            (root / "parity/coverage_records.toml").write_text('[[record]]\nid="c"\n', encoding="utf-8")
+            (root / "assurance/measurement/records.toml").write_text('[[record]]\nid="c"\n', encoding="utf-8")
             rows, present = release.live_projection(root)
             self.assertEqual(present, {"c"})
             self.assertEqual(release.effective_claim(rows[0], present), ("calibrated", False))
@@ -26,10 +26,10 @@ class LiveCalibrationClaims(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity/release_snapshots").mkdir(parents=True)
-            (root / "parity/capability_records.toml").write_text(
+            (root / "assurance/support/capability_records.toml").write_text(
                 '[[record]]\nid="r"\ninference_claim="interval"\ncoverage_records=["missing"]\n'
                 '[[record.routes]]\nstage="uncertainty"\nstatus="supported"\n', encoding="utf-8")
-            (root / "parity/coverage_records.toml").write_text('[[record]]\nid="c"\n', encoding="utf-8")
+            (root / "assurance/measurement/records.toml").write_text('[[record]]\nid="c"\n', encoding="utf-8")
             rows, present = release.live_projection(root)
             self.assertEqual(release.effective_claim(rows[0], present), ("point_only", True))
             entry = release.entry_text(rows[0], present)

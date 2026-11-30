@@ -1,4 +1,14 @@
 """A pass/fail calibration gate pass is carried while nothing it executed changed."""
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,7 +40,7 @@ class StaleInputs(unittest.TestCase):
             self.stale(
                 "crates/antecedent-discovery/src/ci_screened_posterior.rs",
                 "crates/antecedent-io-core/data/coverage_records.json",
-                "parity/coverage_records.toml",
+                "assurance/measurement/records.toml",
                 "docs/graph_uncertainty.md",
             ),
             [],
@@ -76,7 +86,7 @@ class GroupCarried(unittest.TestCase):
         receipt = [row("g.p0"), row("g.p1")]
         definition = {"label": "g", "tests": ["original"]}
         sha = "b" * 40
-        fixture = "conformance/science/fixture.json"
+        fixture = "assurance/verification/conformance/science/fixture.json"
         reviews = {("g", carry.receipt_digest(definition, receipt)): (sha, frozenset({fixture}))}
         changes = {SHA: frozenset(FILES), sha: frozenset({"docs/notes.md"})}
         with (
@@ -84,7 +94,7 @@ class GroupCarried(unittest.TestCase):
             patch.object(carry, "reviewed_receipts", return_value=reviews),
         ):
             self.assertTrue(carry.group_carried(receipt, changes)[0])
-            for path in (FILES[0], "Cargo.lock", fixture, "scripts/calibration_family_manifest.json"):
+            for path in (FILES[0], "Cargo.lock", fixture, "assurance/measurement/calibration_family_manifest.json"):
                 self.assertFalse(carry.group_carried(receipt, changes | {sha: frozenset({path})})[0])
             self.assertFalse(carry.group_carried(receipt[:1], changes)[0])
             self.assertFalse(carry.group_carried([receipt[0], row("g.p1", passed=2)], changes)[0])

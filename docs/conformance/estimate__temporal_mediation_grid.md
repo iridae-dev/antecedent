@@ -1,6 +1,6 @@
 # temporal_mediation_grid
 
-**Suite path:** `conformance/estimate/temporal_mediation_grid`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_mediation_grid`
 
 ## Expected summary
 

@@ -1,6 +1,6 @@
 # staged_static_kinds
 
-**Suite path:** `conformance/estimate/staged_static_kinds`
+**Suite path:** `assurance/verification/conformance/estimate/staged_static_kinds`
 
 ## Expected summary
 

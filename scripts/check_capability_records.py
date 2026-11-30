@@ -240,8 +240,8 @@ if "--emit-evidence" in args:
     del args[at : at + 2]
 if len(args) > 1 or (args and args[0].startswith("-")):
     raise SystemExit("check_capability_records: unrecognized arguments")
-registry_path = Path(args[0]) if args else root / "parity/capability_records.toml"
-if not trusted_testing and registry_path.resolve() != (root / "parity/capability_records.toml").resolve():
+registry_path = Path(args[0]) if args else root / "assurance/support/capability_records.toml"
+if not trusted_testing and registry_path.resolve() != (root / "assurance/support/capability_records.toml").resolve():
     raise SystemExit("check_capability_records: a noncanonical registry requires --trusted-testing")
 registry = load_toml(registry_path)
 
@@ -311,10 +311,10 @@ stages_path = Path(
     os.environ.get("CAPABILITY_TRANSPORT_STAGES", root / "parity/transport_stages.toml")
 )
 support_path = Path(
-    os.environ.get("CAPABILITY_SUPPORT_CELLS", root / "parity/support_cells.toml")
+    os.environ.get("CAPABILITY_SUPPORT_CELLS", root / "assurance/support/support_cells.toml")
 )
 support_refusal_reasons_path = Path(
-    os.environ.get("CAPABILITY_SUPPORT_REFUSAL_REASONS", root / "parity/support_refusal_reasons.toml")
+    os.environ.get("CAPABILITY_SUPPORT_REFUSAL_REASONS", root / "assurance/support/support_refusal_reasons.toml")
 )
 extra_sources = [
     Path(p) for p in os.environ.get("CAPABILITY_EXTRA_SOURCES", "").split(os.pathsep) if p
@@ -325,7 +325,7 @@ stages_registry = load_toml(stages_path)
 # the file beside it when there is one and is otherwise self-contained.
 generated_path = (
     root / route_behaviour.GENERATED
-    if registry_path.resolve() == (root / "parity/capability_records.toml").resolve()
+    if registry_path.resolve() == (root / "assurance/support/capability_records.toml").resolve()
     else registry_path.parent / "generated/route_behaviour.toml"
 )
 generated = route_behaviour.load(generated_path)
@@ -345,7 +345,7 @@ support_refusal_reasons_contrasts = load_toml(support_refusal_reasons_path).get(
 )
 coverage_ids = {
     row.get("id")
-    for row in load_toml(root / "parity/coverage_records.toml").get("record", [])
+    for row in load_toml(root / "assurance/measurement/records.toml").get("record", [])
 }
 
 errors: list[str] = []

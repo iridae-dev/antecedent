@@ -1,6 +1,6 @@
 # Bayesian observed temporal response
 
-**Suite path:** `conformance/bayesian/temporal_observed_response`
+**Suite path:** `assurance/verification/conformance/bayesian/temporal_observed_response`
 
 The consuming Rust fixture generates X independently N(0,1) and
 Y_t = 2 + 1.5 X_(t-1) + .75 X_(t-2) + .5 epsilon_t. Selection is

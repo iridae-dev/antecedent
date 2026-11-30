@@ -49,7 +49,7 @@ fn constant_column() -> TabularData {
 #[doc = "antecedent-calibration-group 2024 once"]
 #[doc = "antecedent-calibration-assay capability:gcm.model.mechanism_selection gcm.model.mechanism_selection.selection_record cov.mechanism_selection.not_applicable.frequentist.none.l95.constant_tie_matches_the_fixture.v2_validation_not_applicable.exact_tie"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn constant_tie_matches_the_fixture() {
     let test = "constant_tie_matches_the_fixture";
     let unit = "gcm.model.mechanism_selection";

@@ -6,12 +6,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/estimate/functional_plugin/reference.py",
+      "path": "assurance/verification/conformance/estimate/functional_plugin/reference.py",
       "sha256": "3cc47b2be1b7d1aee09001d8b8d64a0b9c2ef95a6250210b39334b96348d2e66"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/estimate/functional_plugin/reference.py.lock",
+      "path": "assurance/verification/conformance/estimate/functional_plugin/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

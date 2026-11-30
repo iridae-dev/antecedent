@@ -93,7 +93,7 @@ fn gain(system: &ExternalFeedbackSystem) -> f64 {
 #[doc = "antecedent-calibration-group 2127 once"]
 #[doc = "antecedent-calibration-assay capability:cyclic.external_mechanisms cyclic.external_mechanisms.point.1 cov.external_gain.not_applicable.frequentist.none.l95.external_gain_matches_the_least_squares.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn external_gain_matches_the_least_squares() {
     let implementation = Saturating::new();
     let rows = rows();

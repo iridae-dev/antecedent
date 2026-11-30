@@ -1,6 +1,6 @@
 # RPCMCI two-regime pin
 
-**Suite path:** `conformance/discovery/rpcmci_two_regime`
+**Suite path:** `assurance/verification/conformance/discovery/rpcmci_two_regime`
 
 Typed regime assignments yield exactly one graph per regime (no single-graph collapse).
 

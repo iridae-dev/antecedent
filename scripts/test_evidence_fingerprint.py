@@ -3,6 +3,16 @@
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import json
 import tempfile
 import unittest
@@ -291,8 +301,8 @@ class EmbeddedAndRuntimeInputTests(_InputCase):
             "../../parity/lit.toml": 'const P: &str = "../../parity/lit.toml";\n',
             "parity/cat.toml": 'fn f() { let _ = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/cat.toml"); }\n',
             "tests/data/rel.csv": 'fn f() { let _ = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/rel.csv"); }\n',
-            "conformance/x/expected.json": 'fn f() { let _ = Path::new("conformance").join("x").join("expected.json"); }\n',
-            "conformance/dir/a.json": 'fn f() { let _ = root.join("conformance").join("dir").join(name); }\n',
+            "assurance/verification/conformance/x/expected.json": 'fn f() { let _ = Path::new("conformance").join("x").join("expected.json"); }\n',
+            "assurance/verification/conformance/dir/a.json": 'fn f() { let _ = root.join("conformance").join("dir").join(name); }\n',
         }
         for target, source in forms.items():
             rel = target if target.startswith(("parity", "conformance")) else f"crates/top/{target}"
@@ -313,11 +323,11 @@ class EmbeddedAndRuntimeInputTests(_InputCase):
         self.write("python/tests/test_x.py", (
             "from pathlib import Path\nfrom _helper import load\n"
             'ROOT = Path(__file__).resolve().parents[2]\n'
-            'def test_a():\n    load(ROOT / "parity" / "py.toml")\n    load(ROOT / "conformance/z/e.json")\n'
+            'def test_a():\n    load(ROOT / "parity" / "py.toml")\n    load(ROOT / "assurance/verification/conformance/z/e.json")\n'
         ))
         self.write("python/tests/_helper.py", "def load(p):\n    return p\n")
         self.write("parity/py.toml", "a=1\n")
-        self.write("conformance/z/e.json", "{}")
+        self.write("assurance/verification/conformance/z/e.json", "{}")
         self.write("parity/unrelated.toml", "a=1\n")
 
         def fingerprint(environ=None):
@@ -328,7 +338,7 @@ class EmbeddedAndRuntimeInputTests(_InputCase):
         self.assertEqual(before, fingerprint())
         for rel, text in (
             ("parity/py.toml", "a=2\n"),
-            ("conformance/z/e.json", '{"v":1}'),
+            ("assurance/verification/conformance/z/e.json", '{"v":1}'),
             ("python/tests/_helper.py", "def load(p):\n    return None\n"),
         ):
             self.write(rel, text)
@@ -390,7 +400,7 @@ class EmbeddedAndRuntimeInputTests(_InputCase):
             'why = "test"\n\n'
             for r in rows
         )
-        self.write("parity/fingerprint_inputs.toml", body)
+        self.write("assurance/fingerprint_inputs.toml", body)
 
     def test_dynamic_reads_are_listed(self):
         self.write("crates/top/src/lib.rs", self.DYNAMIC_SOURCE)
@@ -454,7 +464,7 @@ class EmbeddedAndRuntimeInputTests(_InputCase):
             self.assertEqual(fingerprint({"HOME": "/a"}), fingerprint({"HOME": "/b"}))
 
     def test_a_malformed_declaration_raises(self):
-        self.write("parity/fingerprint_inputs.toml", '[[input]]\nsource = "x.rs"\ninputs = []\nenv = []\nwhy = ""\n')
+        self.write("assurance/fingerprint_inputs.toml", '[[input]]\nsource = "x.rs"\ninputs = []\nenv = []\nwhy = ""\n')
         with self.assertRaises(ef.UnresolvedInput):
             self.closure_fp()
 
@@ -640,12 +650,12 @@ class CycleGuardTests(_InputCase):
             self.assertNotEqual(before, after)
 
     def test_a_ledger_toml_read_is_hashed_without_its_stored_fingerprints(self):
-        self.write("parity/coverage_records.toml", '[[record]]\nid = "a"\nobserved = "1"\nfingerprint = "x"\n')
-        self.write("crates/top/src/lib.rs", 'pub const R: &str = include_str!("../../../parity/coverage_records.toml");\n')
+        self.write("assurance/measurement/records.toml", '[[record]]\nid = "a"\nobserved = "1"\nfingerprint = "x"\n')
+        self.write("crates/top/src/lib.rs", 'pub const R: &str = include_str!("../../../assurance/measurement/records.toml");\n')
         before = self.closure_fp()
-        self.write("parity/coverage_records.toml", '[[record]]\nid = "a"\nobserved = "1"\nfingerprint = "y"\n')
+        self.write("assurance/measurement/records.toml", '[[record]]\nid = "a"\nobserved = "1"\nfingerprint = "y"\n')
         self.assertEqual(before, self.closure_fp())
-        self.write("parity/coverage_records.toml", '[[record]]\nid = "a"\nobserved = "2"\nfingerprint = "y"\n')
+        self.write("assurance/measurement/records.toml", '[[record]]\nid = "a"\nobserved = "2"\nfingerprint = "y"\n')
         self.assertNotEqual(before, self.closure_fp())
 
     def test_the_normalizer_table_names_the_embedded_registries(self):

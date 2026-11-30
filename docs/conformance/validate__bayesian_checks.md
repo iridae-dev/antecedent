@@ -1,6 +1,6 @@
 # bayesian_checks
 
-**Suite path:** `conformance/validate/bayesian_checks`
+**Suite path:** `assurance/verification/conformance/validate/bayesian_checks`
 
 ## Expected summary
 

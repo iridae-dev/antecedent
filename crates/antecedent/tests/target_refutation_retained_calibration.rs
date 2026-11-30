@@ -164,7 +164,7 @@ fn prior_comparison() -> (Vec<f64>, bool) {
 #[doc = "antecedent-calibration-group 2028 once"]
 #[doc = "antecedent-calibration-assay capability:validate.target_refutation_retained validate.target_refutation_retained.diagnostic cov.target_refutation_retained.not_applicable.frequentist.none.l95.prior_sensitivity_matches_the_direct_check.v2_validation_not_applicable.refit_draws"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn prior_sensitivity_matches_the_direct_check() {
     let test = "prior_sensitivity_matches_the_direct_check";
     let unit = "validate.target_refutation_retained";

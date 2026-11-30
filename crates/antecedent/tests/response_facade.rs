@@ -282,7 +282,7 @@ fn intervention_response_runs_through_public_study_facade_with_its_own_strategy(
 }
 
 /// Known-truth pin for `response.intervention_gcomp`: see
-/// `conformance/response/intervention_response/expected.json`. Same deterministic
+/// `assurance/verification/conformance/response/intervention_response/expected.json`. Same deterministic
 /// generator as `intervention_response_runs_through_public_study_facade_with_its_own_strategy`
 /// above (zero outcome noise), but checked against the fixture's analytically pinned
 /// `true_response` rather than a hand-typed literal in the test body.

@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/estimate/admg_frontdoor_functional/reference.py",
+      "path": "assurance/verification/conformance/estimate/admg_frontdoor_functional/reference.py",
       "sha256": "85242dcb01022363d884d3a8a9c3a266c78fbf18d89435b9dd92d1929c9c309f"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/estimate/admg_frontdoor_functional/reference.py.lock",
+      "path": "assurance/verification/conformance/estimate/admg_frontdoor_functional/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

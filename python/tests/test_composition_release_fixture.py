@@ -1,6 +1,6 @@
 """Release-boundary composition fixture, through public Python APIs only.
 
-One scenario whose numbers are checked by hand (``conformance/composition/release_boundary``):
+One scenario whose numbers are checked by hand (``assurance/verification/conformance/composition/release_boundary``):
 
 * a binary exposure with a declared confusion model (Se 0.9, Sp 0.8) is recorded as exposed for
   410 of 1000, so the corrected prevalence is ``(0.41 + 0.8 - 1) / 0.7 = 0.3``;

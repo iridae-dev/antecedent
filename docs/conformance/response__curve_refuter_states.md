@@ -1,6 +1,6 @@
 # curve_refuter_states
 
-**Suite path:** `conformance/response/curve_refuter_states`
+**Suite path:** `assurance/verification/conformance/response/curve_refuter_states`
 
 ## Expected summary
 

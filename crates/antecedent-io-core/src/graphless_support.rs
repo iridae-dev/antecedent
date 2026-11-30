@@ -1,6 +1,6 @@
 //! Exact graphless design-family support predicate.
 //!
-//! The support table is generated from `parity/support_graphless.toml` by
+//! The support table is generated from `assurance/support/support_graphless.toml` by
 //! `scripts/generate_graphless_support.py`. This module is the single owner of
 //! the predicate: the facade's checked execution and artifact verification
 //! both classify through [`classify_graphless`] / [`graphless_admits`], so the

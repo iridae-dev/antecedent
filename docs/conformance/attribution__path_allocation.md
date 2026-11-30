@@ -1,6 +1,6 @@
 # path_allocation
 
-**Suite path:** `conformance/attribution/path_allocation`
+**Suite path:** `assurance/verification/conformance/attribution/path_allocation`
 
 ## Expected summary
 

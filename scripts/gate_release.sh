@@ -13,7 +13,7 @@
 # Scientific assertions and calibration are earned on development machines
 # (bash scripts/test.sh), rerunning only the records that are owed, and committed. This
 # gate never executes either lane: it checks that every record is current
-# (scripts/scientific_records.py status --check, scripts/calibration_status.py --check),
+# (assurance/verification/scientific_records.py status --check, assurance/measurement/calibration_status.py --check),
 # in the local static gate or the dedicated CI job. An owed record fails the change.
 #
 # Tier 4 is the release candidate (scripts/gate_release_candidate.sh): this gate, then the
@@ -100,7 +100,7 @@ check_records() {
   else
     step python3 scripts/gate_support.py --check-scientific
   fi
-  step python3 scripts/calibration_status.py --check --check-support-docs
+  step bash assurance/measurement.sh --check --check-support-docs
   step python3 scripts/earning_plan.py --check-definitions
 }
 
@@ -131,15 +131,15 @@ step bash scripts/gate_parity_schema.sh
 step python3 scripts/check_parity_inventories.py
 step bash scripts/gate_provenance_schema.sh
 if [[ -n "${ANTECEDENT_RC_RECEIPTS:-}" ]]; then
-  step python3 scripts/assurance.py check
+  step python3 assurance/proofs.py check
   step python3 scripts/adversarial.py check --receipt
 else
-  step python3 scripts/assurance.py check --legacy
+  step python3 assurance/proofs.py check --legacy
 fi
-step python3 scripts/assurance.py --self-test
+step python3 assurance/proofs.py --self-test
 step python3 -m unittest discover -s scripts -p test_formal_receipts.py
-step python3 scripts/identity_sites.py --self-test
-step python3 scripts/standing_sites.py --self-test
+step python3 assurance/identity/identity_sites.py --self-test
+step python3 assurance/standing_sites.py --self-test
 step python3 scripts/operation_records.py check
 step python3 scripts/adversarial.py check
 step python3 scripts/check_retained_artifact_loaders.py

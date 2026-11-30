@@ -122,7 +122,7 @@ fn distribution_change_y_shift_conformance() {
 
 /// The fixture's structural truth is exact: the Y intercept moves 1 -> 6 (slope 2 unchanged) and the
 /// X mechanism is identical across periods, so the mean change is 5, all of it allocated to Y by
-/// the two-player Shapley value (`conformance/attribution/distribution_change_y_shift/reference.py`
+/// the two-player Shapley value (`assurance/verification/conformance/attribution/distribution_change_y_shift/reference.py`
 /// enumerates both player orders). The lower-bound check above would also pass for a wrong 3.1.
 #[test]
 fn claims_03_distribution_change_y_shift_recovers_the_exact_five() {

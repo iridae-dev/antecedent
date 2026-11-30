@@ -101,7 +101,7 @@ fn plan() -> ChainRecoveryPlan {
 #[doc = "antecedent-calibration-group 2021 once"]
 #[doc = "antecedent-calibration-assay capability:recovery.chain_observation.bayesian recovery.chain_observation.bayesian.point.1 cov.chain_recovery.not_applicable.frequentist.none.l95.chain_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_recovery_posterior_matches_the_fixture() {
     let (observed, truth) = scm();
     let recovery = plan();

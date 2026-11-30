@@ -21,7 +21,7 @@
 //! govern every honest declaration): it is a plain assertion that such a claim
 //! under-covers, which is why the declaration is a premise.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -420,7 +420,7 @@ const LINEAR_CONTRAST: &str = "joint_law.composed_interval.linear_contrast";
 #[doc = "antecedent-calibration-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_gaussian"]
 #[doc = "antecedent-calibration-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_skewed"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_interval_linear_contrast_covers_the_law() {
     let test = "composed_interval_linear_contrast_covers_the_law";
     shared_rows_design(

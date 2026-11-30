@@ -177,43 +177,25 @@ def check_run_payload(
 def required_jobs(
     release: Path | None = None, path: Path | None = None
 ) -> tuple[list[str], list[str]]:
-    """The `required_jobs` every `parity/release.toml` capability names.
+    """The `required_jobs` list in `parity/release.toml`.
 
-    Returns `(job_ids, problems)`. A row without the key states no requirement
-    and is skipped; a row whose value is not a list, a job id that is not a job
-    id in the workflow, and an empty overall list are each a problem. This is
-    the one reader of that key — both the release-candidate gate and the parity
-    schema gate call it rather than re-parsing the TOML.
+    Returns `(job_ids, problems)`. This is the one reader of that key.
     """
     release = RELEASE_TOML if release is None else release
-    rows = load_toml(release).get("capabilities", [])
-    wanted: list[str] = []
+    jobs = load_toml(release).get("required_jobs")
     problems: list[str] = []
-    for row in rows:
-        jobs = row.get("required_jobs")
-        if jobs is None:
-            continue
-        if not isinstance(jobs, list):
-            problems.append(f"release.toml {row.get('id')}: required_jobs must be a list")
-            continue
-        wanted.extend(jobs)
-    if not wanted and not problems:
+    if not isinstance(jobs, list) or not jobs:
         problems.append(f"{release.name} names no required_jobs")
+        jobs = []
     try:
         job_ids = set(load_jobs(path))
     except (OSError, WorkflowError) as error:
         problems.append(f"{CI_YML if path is None else path}: {error}")
-        return wanted, problems
-    for row in rows:
-        jobs = row.get("required_jobs")
-        if not isinstance(jobs, list):
-            continue
-        for job in jobs:
-            if job not in job_ids:
-                problems.append(
-                    f"release.toml {row.get('id')}: required job {job!r} missing from ci.yml"
-                )
-    return wanted, problems
+        return list(jobs), problems
+    for job in jobs:
+        if job not in job_ids:
+            problems.append(f"release.toml: required job {job!r} missing from ci.yml")
+    return list(jobs), problems
 
 
 def main(argv: list[str]) -> int:

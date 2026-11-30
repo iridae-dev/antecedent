@@ -26,7 +26,7 @@
 //! construction, and every replicate is bound under the key it builds, the key the public
 //! `bridged_claim_interval` resolves a record with.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -627,7 +627,7 @@ fn affine_contract() -> BridgeContract {
 #[doc = "antecedent-calibration-group 1979 grid"]
 #[doc = "antecedent-calibration-assay capability:scientific_bridge.interval scientific_bridge.interval.exact_transform cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn affine_bridge_interval_contains_the_fixture_value() {
     // `an_affine_map_transforms_the_declared_source_interval_exactly`: 0.1 + 0.6 * 0.5.
     run(

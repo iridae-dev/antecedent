@@ -1,6 +1,6 @@
 # Mediation decomposition on a mixed graph, a class and a PAG
 
-**Suite path:** `conformance/estimate/mediation_mixed_graphs`
+**Suite path:** `assurance/verification/conformance/estimate/mediation_mixed_graphs`
 
 Known truth for `MediationEffect` on a supplied or accepted `Admg`, `TemporalAdmg` (its
 contemporaneous projection), `Cpdag` and `Pag`. Every case is a binary structural model whose
@@ -17,7 +17,7 @@ mediator-treatment argument on every noise cell, not from a mediation formula (`
   `0.15625`, indirect `0.1875`. The same table serves a CPDAG with every edge compelled and a PAG
   whose marks are decided and visible.
 
-Run `uv run --frozen --script conformance/estimate/mediation_mixed_graphs/reference.py --check`
+Run `uv run --frozen --script assurance/verification/conformance/estimate/mediation_mixed_graphs/reference.py --check`
 (add `--self-test` to confirm the check rejects mutated fixtures).
 
 Consumer: `crates/antecedent/tests/mediation_mixed_graph_route_evidence.rs`.

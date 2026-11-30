@@ -28,9 +28,9 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-OBJECTS = "parity/evidence_objects"
+OBJECTS = "assurance/evidence_objects"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
-SHARD = re.compile(r"parity/evidence_objects/[0-9a-f]{2}\.txt\Z")
+SHARD = re.compile(r"assurance/evidence_objects/[0-9a-f]{2}\.txt\Z")
 
 
 # Values at most this long stay inline; a list cut into chunks averages `CHUNK` items each.

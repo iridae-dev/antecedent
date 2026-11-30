@@ -1,6 +1,6 @@
 # CPDAG ATE envelope numeric pin
 
-**Suite path:** `conformance/estimate/cpdag_ate_envelope`
+**Suite path:** `assurance/verification/conformance/estimate/cpdag_ate_envelope`
 
 This fixture is the CPDAG sibling of `pag_ate_envelope`. The supplied CPDAG
 has one undirected edge `Z — T` while keeping `Z -> Y` and `T -> Y` fixed.
@@ -36,7 +36,7 @@ OLS, Frisch–Waugh influence with the treatment residualized on each
 completion's adjustment set). Previously the linear-adjustment influence only
 centred the treatment, which understated this SE (0.0259) whenever the
 adjustment set was correlated with the treatment. Run
-`python3 conformance/estimate/cpdag_ate_envelope/reference.py --check`.
+`python3 assurance/verification/conformance/estimate/cpdag_ate_envelope/reference.py --check`.
 
 ## Expected summary
 

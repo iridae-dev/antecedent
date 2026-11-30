@@ -19,6 +19,16 @@ records), not through the measurement binding the attestation replaced.
 """
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -30,8 +40,8 @@ from rust_items import File
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLLOUT = "crates/antecedent-estimate/src/synthetic_rollout.rs"
-RECIPES = ("nix/evidence-target.nix", "nix/evidence-deps.nix", "nix/evidence-common.nix", "nix/evidence-driver.nix",
-           "nix/evidence-toolchain.nix", "nix/calibration-release.nix")
+RECIPES = ("assurance/nix/evidence-target.nix", "assurance/nix/evidence-deps.nix", "assurance/nix/evidence-common.nix", "assurance/nix/evidence-driver.nix",
+           "assurance/nix/evidence-toolchain.nix", "assurance/measurement/calibration-release.nix")
 POLICY = ("scripts/nix_evidence_policy.py", "scripts/nix_evidence_deps.py", "scripts/compile_time_environment.py")
 # The measurements of the conformal synthetic-control sets: the routine `invert` serves.
 SYNTHETIC = "crates/antecedent/tests/synthetic_control_calibration.rs"
@@ -60,7 +70,7 @@ class Overlaid(manifests.Checker):
         return self.files.get(rel) or super().path(rel)
 
 
-@unittest.skipUnless((ROOT / "parity/coverage_records.toml").is_file() and (ROOT / ROLLOUT).is_file(),
+@unittest.skipUnless((ROOT / "assurance/measurement/records.toml").is_file() and (ROOT / ROLLOUT).is_file(),
                      "needs the committed registries")
 class RegistryTests(unittest.TestCase):
     @classmethod
@@ -82,7 +92,7 @@ class RegistryTests(unittest.TestCase):
         for rel in POLICY:
             lay(rel, (ROOT / rel).read_text(encoding="utf-8") + "\n# An edit to a comment.\n")
         checker = Overlaid(ROOT, edited)
-        coverage = calibration_status.load_records(ROOT / "parity" / "coverage_records.toml")
+        coverage = calibration_status.load_records(ROOT / "assurance" / "measurement" / "records.toml")
         # A probe confirms one measurement. Compare the active binding for that
         # measurement and report the route's original test, including when several
         # historical attestations exist for the same record.

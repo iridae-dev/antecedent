@@ -66,7 +66,7 @@ fn replicate(seed: u64, n: usize) -> Option<(bool, CalibrationBasis)> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bridge_target_mapping_discrepancy_grid_l95() {
     let n = grid_n(120);
     let mut tally = CoverageTally::for_record(

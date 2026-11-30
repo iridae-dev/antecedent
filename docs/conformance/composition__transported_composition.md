@@ -1,6 +1,6 @@
 # transported_composition
 
-**Suite path:** `conformance/composition/transported_composition`
+**Suite path:** `assurance/verification/conformance/composition/transported_composition`
 
 ## Expected summary
 

@@ -70,7 +70,7 @@ fn truth_mean(x2: usize) -> f64 {
 #[doc = "antecedent-calibration-group 2152 once"]
 #[doc = "antecedent-calibration-assay capability:identify.binary_nested_markov binary_nested_markov_pilot.1 cov.nested_markov_pilot.not_applicable.frequentist.none.l95.fitted_law_matches_the_latent_sum.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fitted_law_matches_the_latent_sum() {
     let ctx = ExecutionContext::for_tests(1);
     let law = scm_law();

@@ -1,6 +1,6 @@
 //! Coverage of the T6 empirical-table outer bootstrap against known binary SCMs.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -276,7 +276,7 @@ fn xy_rare_treatment(n: usize, seed: u64) -> RegimeSample {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn shared_factor_target_observational_nominal_coverage() {
     let n = grid_n(200);
     let (diagram, functional, request) = target_observational_xy();
@@ -306,7 +306,7 @@ fn shared_factor_target_observational_nominal_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weak_overlap_near_empty_conditioner_boundary() {
     let n = grid_n(200);
     let (diagram, functional, request) = target_observational_xy();
@@ -425,7 +425,7 @@ fn standardize_imbalance(n_target: usize, seed: u64) -> StatisticalTransportInpu
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn source_target_imbalance_standardize_nominal_coverage() {
     let n = grid_n(400);
     let (diagram, functional, request) = standardize_functional();
@@ -515,7 +515,7 @@ fn frontdoor_binary_scm(n: usize, seed: u64) -> RegimeSample {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn recursive_frontdoor_nominal_coverage() {
     let n = grid_n(300);
     let (diagram, functional, request) = frontdoor_functional();
@@ -627,7 +627,7 @@ fn score_posterior(label: &'static str, truth: f64, run: fn() -> (f64, f64)) {
 #[doc = "antecedent-calibration-assay capability:transport.statistical_empirical_support_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.empirical_support"]
 #[doc = "antecedent-calibration-assay capability:transport.statistical_state_space_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.state_space"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn statistical_posterior_table() {
     score_posterior(
         "empirical_support",

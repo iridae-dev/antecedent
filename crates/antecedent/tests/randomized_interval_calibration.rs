@@ -15,7 +15,7 @@
 //!   complete randomization and for the ANCOVA. Its construction is read from the runtime's own
 //!   calibration key, so its record is keyed apart from the normal intervals above.
 //!
-//! The designs are `#[ignore]`d measurement designs registered in `parity/calibration_groups.toml`
+//! The designs are `#[ignore]`d measurement designs registered in `assurance/measurement/calibration_groups.toml`
 //! (`run_ri`). The fixed-seed checks of the same routes are
 //! `crates/antecedent/tests/randomized_precision_intervals.rs` and
 //! `crates/antecedent/tests/randomized_trial_route.rs`.
@@ -472,7 +472,7 @@ fn the_scored_intervals_equal_their_hand_computed_constructions() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn randomized_score_balanced_interval() {
     measure(
         "randomized_score_balanced_interval",
@@ -485,7 +485,7 @@ fn randomized_score_balanced_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn randomized_score_two_to_one_interval() {
     measure(
         "randomized_score_two_to_one_interval",
@@ -498,7 +498,7 @@ fn randomized_score_two_to_one_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn randomized_ancova_balanced_interval() {
     measure(
         "randomized_ancova_balanced_interval",
@@ -511,7 +511,7 @@ fn randomized_ancova_balanced_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn randomized_ancova_two_to_one_interval() {
     measure(
         "randomized_ancova_two_to_one_interval",
@@ -526,7 +526,7 @@ fn randomized_ancova_two_to_one_interval() {
 #[doc = "antecedent-calibration-group 1945 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:fixed_cuped_ht_score:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.fixed_cuped_balanced_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fixed_cuped_balanced_interval() {
     measure(
         "fixed_cuped_balanced_interval",
@@ -541,7 +541,7 @@ fn fixed_cuped_balanced_interval() {
 #[doc = "antecedent-calibration-group 1946 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:estimated_cuped_ht_score:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.estimated_cuped_balanced_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn estimated_cuped_balanced_interval() {
     measure(
         "estimated_cuped_balanced_interval",
@@ -554,7 +554,7 @@ fn estimated_cuped_balanced_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn complete_randomization_neyman_interval() {
     // The Neyman variance is conservative under unit-level effect variation (here
     // `0.2 * x1`, a variance of 0.02 against an outcome variance near one), so the
@@ -662,7 +662,7 @@ fn an_assay_keeps_only_the_exact_publisher_of_the_scored_bounds() {
 /// difference in means of a complete randomization publishes the HC2 Bell-McCaffrey Student
 /// interval, held to nominal coverage and to the precision ceiling.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weak_arm_difference_in_means_hc2_student_interval() {
     measure_small_arm(
         "weak_arm_difference_in_means_hc2_student_interval",
@@ -676,7 +676,7 @@ fn weak_arm_difference_in_means_hc2_student_interval() {
 /// The ANCOVA of a trial whose smaller arm realizes 20 of 300 participants publishes the same
 /// construction over the two baseline covariates.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weak_arm_ancova_hc2_student_interval() {
     measure_small_arm(
         "weak_arm_ancova_hc2_student_interval",
@@ -862,13 +862,13 @@ fn measure_decision_margin(test: &'static str, centered: bool) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_margin_joint_cluster_delta_interval() {
     measure_decision_margin("decision_margin_joint_cluster_delta_interval", false);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_margin_centered_cuped_cluster_delta_interval() {
     measure_decision_margin("decision_margin_centered_cuped_cluster_delta_interval", true);
 }
@@ -881,7 +881,7 @@ fn decision_margin_centered_cuped_cluster_delta_interval() {
 /// outcome noise `0.3 * (Uniform(0, 1) - 0.5)` on each component, and the within-pair coin flip.
 /// The truth is the population margin, with `E[base] = 0.2` in place of the sample average.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_margin_matched_pair_delta_interval() {
     use antecedent::decision_evidence::*;
     let pairs = grid_n(80);
@@ -990,7 +990,7 @@ fn decision_margin_matched_pair_delta_interval() {
 
 /// Registered but `not_measured` coverage design for the joint sequence-level switchback margin.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_margin_switchback_delta_interval() {
     use antecedent::decision_evidence::*;
     let sequences = grid_n(80);
@@ -1108,7 +1108,7 @@ fn bind_decision_candidate(tally: &mut CoverageTally, basis: &antecedent_core::C
 
 /// Registered, `not_measured` coverage design for a lagged randomized excursion margin.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 #[allow(
     clippy::cast_possible_wrap,
     reason = "the bounded reference fixture preserves its exact calculations and local structure"
@@ -1211,7 +1211,7 @@ fn decision_margin_lagged_excursion_delta_interval() {
 /// the outcome noise. The truth is the population margin, with `E[x] = 0.3` in place of the
 /// sample mean.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_margin_static_regime_bootstrap_delta_interval() {
     use antecedent::decision_evidence::*;
     let n = grid_n(100);
@@ -1324,7 +1324,7 @@ fn decision_margin_static_regime_bootstrap_delta_interval() {
 /// an expected 10 or more episodes at the smallest grid point, so their leave-one-out cells are
 /// not left empty.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_margin_adaptive_regime_jackknife_delta_interval() {
     use antecedent::decision_evidence::*;
     use antecedent_estimate::joint_design::adaptive_regime::{
@@ -1540,7 +1540,7 @@ fn measure_complier(law: ComplierLaw, seed_base: u64) {
 #[doc = "antecedent-calibration-group 1942 grid"]
 #[doc = "antecedent-calibration-assay graphless:complier_effect:bernoulli:wald_ratio_influence:pointwise_95_normal_interval ~ cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.complier_wald_influence_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn complier_wald_influence_interval() {
     measure_complier(
         ComplierLaw {
@@ -1557,7 +1557,7 @@ fn complier_wald_influence_interval() {
 #[doc = "antecedent-calibration-group 1943 grid"]
 #[doc = "antecedent-calibration-assay graphless:complier_effect:bernoulli_one_sided:wald_ratio_influence:pointwise_95_normal_interval ~ cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.one_sided_tot_influence_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn one_sided_tot_influence_interval() {
     measure_complier(
         ComplierLaw {
@@ -1657,7 +1657,7 @@ fn measure_switchback() {
 #[doc = "antecedent-calibration-group 1944 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:switchback:independent_sequence_ht_score:pointwise_95_student_interval ~ cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.switchback_student_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn switchback_student_interval() {
     measure_switchback();
 }
@@ -2143,7 +2143,7 @@ fn cluster_estimated_cuped_draw(
 #[doc = "antecedent-calibration-group 1955 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:cluster:neyman_unit_weighted_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_neyman_interval.v2_validation_unknown"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_neyman_interval() {
     measure_slots(
         "cluster_neyman_interval",
@@ -2156,7 +2156,7 @@ fn cluster_neyman_interval() {
 #[doc = "antecedent-calibration-group 1956 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:cluster:fixed_cuped_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_fixed_cuped_interval.v2_validation_unknown"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_fixed_cuped_interval() {
     measure_slots(
         "cluster_fixed_cuped_interval",
@@ -2169,7 +2169,7 @@ fn cluster_fixed_cuped_interval() {
 #[doc = "antecedent-calibration-group 1963 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:cluster:estimated_cuped_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_estimated_cuped_interval.v2_validation_unknown"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_estimated_cuped_interval() {
     measure_slots(
         "cluster_estimated_cuped_interval",
@@ -2182,7 +2182,7 @@ fn cluster_estimated_cuped_interval() {
 #[doc = "antecedent-calibration-group 1957 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:stratified:blocked_neyman_difference_in_means:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.stratified_blocked_neyman_interval.v2_validation_unknown"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn stratified_blocked_neyman_interval() {
     measure_slots(
         "stratified_blocked_neyman_interval",
@@ -2197,7 +2197,7 @@ fn stratified_blocked_neyman_interval() {
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.secondary"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.interaction"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn factorial_fixed_cell_intervals() {
     measure_slots(
         "factorial_fixed_cell_intervals",
@@ -2212,7 +2212,7 @@ fn factorial_fixed_cell_intervals() {
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.secondary"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.interaction"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn factorial_bernoulli_intervals() {
     measure_slots(
         "factorial_bernoulli_intervals",
@@ -2226,7 +2226,7 @@ fn factorial_bernoulli_intervals() {
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals all_action_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_unknown.action_a"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals all_action_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_unknown.action_b"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multi_arm_action_intervals() {
     measure_slots(
         "multi_arm_action_intervals",

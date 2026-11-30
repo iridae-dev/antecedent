@@ -396,7 +396,7 @@ mod tests {
     }
 
     // Identity site `contract.composition_provenance.link_digest`
-    // (formal/identity_sites.toml): a link's parents are written in declared order (the
+    // (assurance/identity/identity_sites.toml): a link's parents are written in declared order (the
     // documented Merkle form), so their order is part of the link digest, and ids are framed.
 
     #[test]

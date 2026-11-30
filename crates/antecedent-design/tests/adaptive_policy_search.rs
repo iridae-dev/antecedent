@@ -3,7 +3,7 @@
 //! The response simulators below are independent of the code under test: they hold their own
 //! random generator and dynamics, and every reference value (the treatment-threshold optimum,
 //! the Riccati linear-feedback optimum and the best open-loop schedule) is a closed form
-//! derived by hand, never read back from the search. `conformance/adaptive_policy_search.py`
+//! derived by hand, never read back from the search. `assurance/verification/conformance/adaptive_policy_search.py`
 //! recomputes the same references in a standalone script.
 
 use antecedent_core::reason_details::adaptive_policy_search as details;
@@ -588,7 +588,7 @@ fn the_in_test_closed_forms_match_the_conformance_document() {
 }
 
 // ---------------------------------------------------------------------------
-// Identity sites (formal/identity_sites.toml)
+// Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
 
 /// `PreparedAdaptivePolicySearch::identity`: the families are an ordered list (the baseline

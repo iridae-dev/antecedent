@@ -1,6 +1,6 @@
 # Finite arrived-study execution
 
-**Suite path:** `conformance/proposals/arrival`
+**Suite path:** `assurance/verification/conformance/proposals/arrival`
 
 The independent binary SCM is X→Y with selection confined to root X.
 The source experiment assigns X; Y=I(U<0.2+0.6X), U uniform on [0,1].

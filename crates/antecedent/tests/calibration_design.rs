@@ -11,7 +11,7 @@
 //! here — it is read from the runtime by binding every scored replicate's
 //! execution with `common::calibration_bind`.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -165,7 +165,7 @@ const TRANSPORT_CELL: Cell = Cell { estimator: "transport.trial_ipw", dgp: "tran
 #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Frequentist/none ~ cov.transport_query.admg.frequentist.analytic_se.l90.transport_admg_trial_ipw_frequentist_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Frequentist/none ~ cov.transport_query.admg.frequentist.analytic_se.l95.transport_admg_trial_ipw_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn transport_admg_trial_ipw_frequentist_nominal_coverage() {
     let truth = transport_truth();
     let mut tallies =
@@ -281,7 +281,7 @@ const INTERFERENCE_MEASURED: [f64; GRID_POINTS] = [1.0; GRID_POINTS];
 #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Frequentist/none ~ cov.interference_query.dag.frequentist.analytic_se.l90.interference_dag_bernoulli_neighbor_count_conservative_bound_boundary.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Frequentist/none ~ cov.interference_query.dag.frequentist.analytic_se.l95.interference_dag_bernoulli_neighbor_count_conservative_bound_boundary.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interference_dag_bernoulli_neighbor_count_conservative_bound_boundary() {
     let alpha = alpha();
     let mut tallies = keyed_pair(

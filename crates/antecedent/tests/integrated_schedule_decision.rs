@@ -441,7 +441,7 @@ fn coverage(tied: bool, name: &'static str) {
 #[doc = "antecedent-calibration-group 1837 grid"]
 #[doc = "antecedent-calibration-assay capability:design.integrated_schedule_decision design.integrated_schedule_decision.final_optimum_set cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_unique_optima_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn integrated_schedule_unique_optima_coverage() {
     coverage(false, "integrated_schedule_unique_optima_coverage");
 }
@@ -449,7 +449,7 @@ fn integrated_schedule_unique_optima_coverage() {
 #[doc = "antecedent-calibration-group 1838 grid"]
 #[doc = "antecedent-calibration-assay capability:design.integrated_schedule_decision design.integrated_schedule_decision.final_optimum_set cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_all_tied_optima_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn integrated_schedule_all_tied_optima_coverage() {
     coverage(true, "integrated_schedule_all_tied_optima_coverage");
 }

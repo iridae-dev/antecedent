@@ -1,6 +1,6 @@
 # Incremental particle-filter match
 
-**Suite path:** `conformance/design_state/incremental_particle_filter_match`
+**Suite path:** `assurance/verification/conformance/design_state/incremental_particle_filter_match`
 
 Bootstrap/SIR particle filter for a 1-D LGSSM: stepwise `step` matches
 `run_batch` under common-random-number continuation.

@@ -109,7 +109,7 @@ def test_python_closure_follows_calls_not_strings() -> None:
     path = Path(tempfile.mkdtemp()) / "corpus.py"
     path.write_text(
         "def helper():\n"
-        "    return 'conformance/estimate/aipw'\n"
+        "    return 'assurance/verification/conformance/estimate/aipw'\n"
         "\n"
         "def cited():\n"
         "    return helper()\n"
@@ -124,7 +124,7 @@ def test_python_closure_follows_calls_not_strings() -> None:
     try:
         text = _py_closure.closure_source(path, "cited")
         assert "helper" in text
-        assert "conformance/estimate/aipw" in text
+        assert "assurance/verification/conformance/estimate/aipw" in text
         assert "not this" not in text
         tree = ast.parse(path.read_text(encoding="utf-8"))
         nodes = _py_closure.closure_nodes(tree, "mentions")

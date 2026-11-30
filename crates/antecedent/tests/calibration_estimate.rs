@@ -1,7 +1,7 @@
 //! Repeated-sampling coverage of the `glm.adjustment` estimator
-//! (`parity/estimate.toml` row `estimate.glm`) through the public Study API.
+//! (`estimate.glm`) through the public Study API.
 //!
-//! Binary-outcome logistic law of `conformance/estimate/glm_adjustment`
+//! Binary-outcome logistic law of `assurance/verification/conformance/estimate/glm_adjustment`
 //! (`estimate_conformance::glm_binary_scm`, columns `t, y, z`):
 //! `z ~ N(0,1)`, `t | z ~ Bern(σ(−0.3 + 0.8z))`,
 //! `y | t, z ~ Bern(σ(−0.5 + 1.2t + 0.8z))`. The outcome model is the fitted
@@ -23,7 +23,7 @@
 //! binary-treatment adjustment law `common::static_dgp::linear_ate_data`, the
 //! same law the default Bayesian record is measured on.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -115,7 +115,7 @@ fn run(data: TabularData, bootstrap: Option<u32>, seed: u64) -> Option<(Study, S
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn glm_adjustment_binary_outcome_nominal_coverage() {
     const TEST: &str = "glm_adjustment_binary_outcome_nominal_coverage";
     let truth = glm_truth();
@@ -214,7 +214,7 @@ const N_DEFAULT_ATE: usize = 500;
 /// study resolves `linear.adjustment.ate` and reports the bootstrap-SE
 /// interval at its default replicate count. Scored at 0.95 (reported) and 0.90.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_dag_frequentist_default_nominal_coverage() {
     const TEST: &str = "average_effect_dag_frequentist_default_nominal_coverage";
     let mut tallies = [

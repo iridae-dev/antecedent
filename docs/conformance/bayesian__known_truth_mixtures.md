@@ -1,6 +1,6 @@
 # known_truth_mixtures
 
-**Suite path:** `conformance/bayesian/known_truth_mixtures`
+**Suite path:** `assurance/verification/conformance/bayesian/known_truth_mixtures`
 
 Frozen, analytic data-generating processes for the staged graph-posterior
 effect paths. The Bayesian aggregator mixes per-atom `bayesian.gcomp` draws;

@@ -3,7 +3,7 @@
 
 Inputs are the captured logs of the two story suites. This script decides nothing about the
 science, only whether every story passed. Calibration is an annotation shown beside the table by
-scripts/calibration_status.py and is never read here:
+assurance/measurement/calibration_status.py and is never read here:
 
     python3 scripts/composition_exit_report.py --rust rust.log --python py.log
     python3 scripts/composition_exit_report.py --self-test
@@ -16,6 +16,16 @@ Exit status: 1 on any FAIL.
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import re
 import sys

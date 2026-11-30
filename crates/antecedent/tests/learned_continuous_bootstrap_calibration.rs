@@ -23,7 +23,7 @@
 //! measured outcome: the percentile construction is the one the estimator ships, and a
 //! below-band result is recorded as a named boundary rather than adjusted.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -120,7 +120,7 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
 #[doc = "antecedent-calibration-group 787 grid"]
 #[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial target_mean_contrast cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast() {
     record(
         Design::NestedCohort,
@@ -132,7 +132,7 @@ fn learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast() {
 #[doc = "antecedent-calibration-group 788 grid"]
 #[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial target_mean_contrast cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast() {
     record(
         Design::IndependentSamples,

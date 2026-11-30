@@ -2,7 +2,7 @@
 //! under cheap and full validation (graph posterior, explicit and accepted structure).
 //!
 //! The expected values are the front-door formula evaluated on the fixture's enumerated
-//! binary table, `conformance/estimate/admg_frontdoor_functional`:
+//! binary table, `assurance/verification/conformance/estimate/admg_frontdoor_functional`:
 //! `E[Y | do(t)] = sum_m P(m | t) sum_t' P(t') P(Y = 1 | t', m)`, whose contrast is the
 //! fixture's `expected_ate` 0.282. The formula is evaluated here from the counts alone and
 //! shares no code with the product. Each test executes every coordinate it cites.

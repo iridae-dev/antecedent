@@ -1493,7 +1493,7 @@ impl PolicyRequestWire {
 }
 
 // The capability unit whose support the policy subsampling routes run under; a release build
-// refuses each entry point by its route id (`parity/capability_records.toml`) while the unit is
+// refuses each entry point by its route id (`assurance/support/capability_records.toml`) while the unit is
 // not supported, and a development build runs it and records the refusal in its context.
 const POLICY_UNIT: UnitId = units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE;
 const SUBSAMPLING_UNIT: UnitId = units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE_SUBSAMPLING;

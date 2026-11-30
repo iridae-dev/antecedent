@@ -6027,9 +6027,9 @@ fn lag1_panel() -> (antecedent_data::PanelData, TemporalDag) {
 
 #[test]
 fn no_supported_cell_binds_a_calibration_list() {
-    // A cell's coverage records are the ones whose test executed it (parity/unit_index.json);
+    // A cell's coverage records are the ones whose test executed it (assurance/unit_index.json);
     // scripts/gate_unit_claims.py requires records or a reason of every publisher.
-    let supported = include_str!("../../../parity/support_cells.toml");
+    let supported = include_str!("../../../assurance/support/support_cells.toml");
     let bound: Vec<String> = supported
         .split("[[cell]]")
         .skip(1)

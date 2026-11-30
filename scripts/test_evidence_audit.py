@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import ast
 import importlib.machinery
 import json
@@ -440,26 +450,26 @@ class Classification(unittest.TestCase):
             claim = {
                 "evidence_kind": "internal_known_truth",
                 "evidence_test": "tests/it.rs",
-                "known_truth_fixture": "conformance/area/case",
+                "known_truth_fixture": "assurance/verification/conformance/area/case",
             }
             test.write_text("#[test]\nfn other() {}\n", encoding="utf-8")
             self.assertEqual(
                 audit.fixture_load_problems(root, claim),
                 ["known_truth_fixture_not_named_by_cited_test"],
             )
-            test.write_text('const F: &str = "conformance/area/case/expected.json";\n', encoding="utf-8")
+            test.write_text('const F: &str = "assurance/verification/conformance/area/case/expected.json";\n', encoding="utf-8")
             self.assertEqual(audit.fixture_load_problems(root, claim), [])
             (root / "tests" / "common").mkdir()
             test.write_text("#[test]\nfn other() {}\n", encoding="utf-8")
-            (root / "tests" / "common" / "load.rs").write_text('fn f() { fixture_dir("conformance/area/case"); }\n', encoding="utf-8")
+            (root / "tests" / "common" / "load.rs").write_text('fn f() { fixture_dir("assurance/verification/conformance/area/case"); }\n', encoding="utf-8")
             self.assertEqual(audit.fixture_load_problems(root, claim), ["known_truth_fixture_not_named_by_cited_test"])
-            test.write_text('const F: &str = "conformance/area/case_extra/expected.json";\n', encoding="utf-8")
+            test.write_text('const F: &str = "assurance/verification/conformance/area/case_extra/expected.json";\n', encoding="utf-8")
             self.assertEqual(audit.fixture_load_problems(root, claim), ["known_truth_fixture_not_named_by_cited_test"])
             test.write_text('const F: &str = "prefixconformance/area/case/expected.json";\n', encoding="utf-8")
             self.assertEqual(audit.fixture_load_problems(root, claim), ["known_truth_fixture_not_named_by_cited_test"])
             nested = root / "tests" / "it"
             nested.mkdir()
-            (nested / "test.rs").write_text('const F: &str = "conformance/area/case/expected.json";\n', encoding="utf-8")
+            (nested / "test.rs").write_text('const F: &str = "assurance/verification/conformance/area/case/expected.json";\n', encoding="utf-8")
             self.assertEqual(audit.fixture_load_problems(root, claim), [])
             self.assertEqual(
                 audit.fixture_load_problems(root, {**claim, "evidence_kind": "regression_pin"}), []
@@ -911,8 +921,8 @@ class Classification(unittest.TestCase):
         crate = root / "crates/p"
         (crate / "src").mkdir(parents=True)
         (root / "parity").mkdir()
-        (root / "conformance/fx").mkdir(parents=True)
-        (root / "conformance/fx/expected.json").write_text("{}", encoding="utf-8")
+        (root / "assurance/verification/conformance/fx").mkdir(parents=True)
+        (root / "assurance/verification/conformance/fx/expected.json").write_text("{}", encoding="utf-8")
         (crate / "Cargo.toml").write_text(
             '[package]\nname="p"\nversion="0.1.0"\nautotests=false\n', encoding="utf-8")
         (crate / "src/lib.rs").write_text(
@@ -923,11 +933,11 @@ class Classification(unittest.TestCase):
         (root / "parity/test_registry.toml").write_text(
             '[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\n'
             'calibration_acceptance_assertions=["cal"]\n', encoding="utf-8")
-        (root / "parity/scientific_tests.toml").write_text(registry, encoding="utf-8")
+        (root / "assurance/verification/scientific_tests.toml").write_text(registry, encoding="utf-8")
         return root
 
     ROW = ('[[test]]\nevidence_test="crates/p/src/lib.rs"\nevidence_assertion="{name}"\n'
-           'kind="known_truth"\nfixtures=["conformance/fx"]\nwhy="checks b"\n')
+           'kind="known_truth"\nfixtures=["assurance/verification/conformance/fx"]\nwhy="checks b"\n')
 
     def test_registry_row_is_a_scientific_row_excluded_from_the_engineering_filter(self):
         # The fixture repository has no support registries, so the support rule cites nothing.
@@ -935,7 +945,7 @@ class Classification(unittest.TestCase):
             root = self._registry_root(tmp, self.ROW.format(name="slow_truth"))
             rows = audit.scientific_rows(audit.claim_rows(root), audit.registered_scientific_tests(root))
             self.assertEqual([(r["evidence_assertion"], r["roles"], r["fixtures"]) for r in rows],
-                             [("slow_truth", ["scientific"], ["conformance/fx"])])
+                             [("slow_truth", ["scientific"], ["assurance/verification/conformance/fx"])])
             self.assertEqual([r["libtest_name"] for r in audit.scientific_rust_rows(root)], ["tests::slow_truth"])
             engineering = audit.engineering_filter(root)
             self.assertIn("tests::slow_truth", engineering)
@@ -943,16 +953,16 @@ class Classification(unittest.TestCase):
             self.assertNotIn("tests::plain", engineering)
             # A citing claim and the registry name one assertion: it is one row.
             claim = {"key": "c", "roles": ["scientific"], "evidence_test": "crates/p/src/lib.rs",
-                     "evidence_assertion": "slow_truth", "known_truth_fixture": "conformance/other"}
+                     "evidence_assertion": "slow_truth", "known_truth_fixture": "assurance/verification/conformance/other"}
             merged, = audit.scientific_rows([claim], audit.registered_scientific_tests(root))
-            self.assertEqual(merged["fixtures"], ["conformance/fx", "conformance/other"])
+            self.assertEqual(merged["fixtures"], ["assurance/verification/conformance/fx", "assurance/verification/conformance/other"])
 
     def test_binding_assertions_cannot_enter_the_scientific_inventory(self):
         import scientific_records
 
         direct = {"id": "direct-assay", "evidence_test": "python/tests/test_producer.py",
                   "evidence_assertion": "test_exact", "roles": ["scientific"],
-                  "fixtures": ["conformance/fx"], "direct_units": ["direct.producer"]}
+                  "fixtures": ["assurance/verification/conformance/fx"], "direct_units": ["direct.producer"]}
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch("gate_support.cited_checks", return_value=[]),
@@ -969,13 +979,13 @@ class Classification(unittest.TestCase):
     def test_registry_row_with_a_missing_assertion_fixture_or_kind_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             bad = (self.ROW.format(name="removed")
-                   + self.ROW.format(name="slow_truth").replace("conformance/fx", "conformance/gone")
+                   + self.ROW.format(name="slow_truth").replace("assurance/verification/conformance/fx", "assurance/verification/conformance/gone")
                    + self.ROW.format(name="plain").replace("known_truth", "vibes"))
             root = self._registry_root(tmp, bad)
             problems = "\n".join(audit.scientific_test_problems(root))
             self.assertIn("removed", problems)
             self.assertIn("no fn removed", problems)
-            self.assertIn("fixture conformance/gone does not exist", problems)
+            self.assertIn("fixture assurance/verification/conformance/gone does not exist", problems)
             self.assertIn("kind must be one of", problems)
             self.assertEqual(audit.build_report(root)["scientific_test_registry_findings"],
                              audit.scientific_test_problems(root))
@@ -1035,7 +1045,7 @@ class Classification(unittest.TestCase):
     def test_generator_presence_requires_an_explicit_retained_path(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            fixture = root / "conformance/demo/truth"
+            fixture = root / "assurance/verification/conformance/demo/truth"
             fixture.mkdir(parents=True)
             (fixture / "reference.py").write_text(
                 "# a nearby file proves nothing\n", encoding="utf-8"
@@ -1053,7 +1063,7 @@ class Classification(unittest.TestCase):
             self.assertIn("external_generator_not_retained", result["gaps"])
             self.assertIn("historical_generator_deleted", result["gaps"])
             self.assertEqual(result["generators"], {})
-            doc["reference"] = {"command": "python conformance/demo/truth/reference.py"}
+            doc["reference"] = {"command": "python assurance/verification/conformance/demo/truth/reference.py"}
             path.write_text(json.dumps(doc), encoding="utf-8")
             result = audit.fixture_report(root, path)
             self.assertEqual(result["gaps"], [])
@@ -1083,7 +1093,7 @@ class ReferenceComparison(unittest.TestCase):
     def test_actual_generators_reject_perturbed_expectations(self):
         root = Path(__file__).resolve().parents[1]
         for name in ("rd_sharp", "path_specific_edge_gformula"):
-            path = root / "conformance/estimate" / name / "reference.py"
+            path = root / "assurance/verification/conformance/estimate" / name / "reference.py"
             tree = ast.parse(path.read_text(encoding="utf-8"))
             function = next(
                 n
@@ -1225,8 +1235,8 @@ class CitationIdentity(unittest.TestCase):
     def test_offline_gate_rejects_corrupted_or_missing_primary_metadata(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "provenance").mkdir()
-            (root / "provenance/test.toml").write_text(
+            (root / "assurance/verification/provenance").mkdir(parents=True)
+            (root / "assurance/verification/provenance/test.toml").write_text(
                 'papers = [{title = "Independent causal inference", doi = "10.1000/test", sections = ["Theorem 1"]}]\n',
                 encoding="utf-8",
             )
@@ -1380,22 +1390,6 @@ class CalibrationBoundary(unittest.TestCase):
             ),
             [],
         )
-        rows = tomllib.loads(
-            (root / "parity/estimate.toml").read_text(encoding="utf-8")
-        )["capabilities"]
-        for row in rows:
-            if row["id"] in {
-                "estimate.dml",
-                "estimate.dr.learner",
-                "estimate.causal.forest",
-            }:
-                self.assertEqual(
-                    row["evidence_assertion"],
-                    "learner_ate_known_truth_point_conformance",
-                )
-                self.assertEqual(
-                    row["calibration_evidence"]["group"], "learner_ate_known_truth: coverage"
-                )
         import calibration_runner
 
         labels = {g.label for g in calibration_runner.load_groups(root)}

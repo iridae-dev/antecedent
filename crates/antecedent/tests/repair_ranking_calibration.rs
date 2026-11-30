@@ -184,7 +184,7 @@ fn ranking_flags() -> Vec<f64> {
 #[doc = "antecedent-calibration-group 2029 once"]
 #[doc = "antecedent-calibration-assay capability:design.caller_repair_ranking design.caller_repair_ranking.product.1 cov.repair_ranking.not_applicable.frequentist.none.l95.joint_experiment_ranks_first.v2_validation_not_applicable.enumeration"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_experiment_ranks_first() {
     let test = "joint_experiment_ranks_first";
     let unit = "design.caller_repair_ranking";

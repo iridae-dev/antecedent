@@ -1,6 +1,6 @@
 # Confounded temporal pulse (identification + estimand + estimate)
 
-**Suite path:** `conformance/response/temporal_confounded_pulse`
+**Suite path:** `assurance/verification/conformance/response/temporal_confounded_pulse`
 
 The stationary linear SCM is
 

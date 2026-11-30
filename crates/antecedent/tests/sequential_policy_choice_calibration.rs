@@ -125,12 +125,12 @@ fn run_grid(logged: bool) {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sequential_known_law_action_choice() {
     run_grid(false);
 }
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sequential_logged_bootstrap_action_choice() {
     run_grid(true);
 }

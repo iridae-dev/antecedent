@@ -30,7 +30,7 @@
 //! usefulness: the median half-width stays within the acceptance ratio to the
 //! root-mean-square study standard error at that study count.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -640,7 +640,7 @@ fn score_known_point(
 #[doc = "antecedent-calibration-assay capability:joint_law.known_weight_mixture joint_law.known_weight_mixture.values.1 cov.mixture.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.known_weight_mixture"]
 #[doc = "antecedent-calibration-assay capability:joint_law.aligned_nonlinear_functional joint_law.aligned_nonlinear_functional.values.1 cov.aligned_functional.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.aligned_product"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn known_point_matches_the_fixture() {
     score_known_point(
         "equal_study_gaussian",
@@ -939,7 +939,7 @@ fn score_published(
 #[doc = "antecedent-calibration-group 2011 once"]
 #[doc = "antecedent-calibration-assay capability:evidence_ledger.hierarchical_borrowing evidence_ledger.hierarchical_borrowing.point.1 cov.hierarchical_borrowing.not_applicable.frequentist.none.l95.hierarchical_borrowing_matches_the_fixture.v2_validation_not_applicable.single_tau"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn hierarchical_borrowing_matches_the_fixture() {
     let truth = [
         (56.0 / 31.0, 1e-12),
@@ -1028,7 +1028,7 @@ fn hierarchical_borrowing_matches_the_fixture() {
 #[doc = "antecedent-calibration-group 2012 once"]
 #[doc = "antecedent-calibration-assay capability:evidence_ledger.dependence_range evidence_ledger.dependence_range.point.1 cov.dependence_range.not_applicable.frequentist.none.l95.dependence_range_matches_the_fixture.v2_validation_not_applicable.interior"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dependence_range_matches_the_fixture() {
     let truth = [
         (-1.0 / 7.0, 1e-12),

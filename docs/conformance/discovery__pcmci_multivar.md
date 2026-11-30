@@ -1,6 +1,6 @@
 # PCMCI multi-var conformance
 
-**Suite path:** `conformance/discovery/pcmci_multivar`
+**Suite path:** `assurance/verification/conformance/discovery/pcmci_multivar`
 
 ≥4 variables; compares edge sets and val/p/(q) matrix entries.
 Oracle regeneration: see `expected.json` → `reference.command` (out-of-repo).

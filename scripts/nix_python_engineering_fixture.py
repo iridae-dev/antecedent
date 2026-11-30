@@ -37,7 +37,7 @@ def _run(command: list[str], *, cwd: Path, env: dict[str, str] | None = None) ->
 
 
 def _prepare_fixture(root: Path) -> None:
-    shutil.copytree(ROOT / "nix/fixtures/python", root)
+    shutil.copytree(ROOT / "assurance/nix/fixtures/python", root)
     env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
            "GIT_AUTHOR_NAME": "Fixture", "GIT_AUTHOR_EMAIL": "fixture@example.test",
            "GIT_COMMITTER_NAME": "Fixture", "GIT_COMMITTER_EMAIL": "fixture@example.test"}
@@ -50,7 +50,7 @@ def _prepare_fixture(root: Path) -> None:
 def _build(source: str) -> str:
     command = ["nix", "--extra-experimental-features", "nix-command flakes", "--offline",
                "--option", "substitute", "false", "--option", "builders", "",
-               "build", "--file", str(ROOT / "nix/evidence-python-fixture.nix"),
+               "build", "--file", str(ROOT / "assurance/nix/evidence-python-fixture.nix"),
                "--no-link", "--print-out-paths", "--arg", "src", "builtins.storePath " + json.dumps(source)]
     output = _run(command, cwd=ROOT)
     if not STORE_ITEM.fullmatch(output):

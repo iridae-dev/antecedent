@@ -19,7 +19,7 @@
 //! with disagreeing completions publishes the unbanded identified set, which
 //! has no interval to score.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -306,7 +306,7 @@ const GP_BAYES_CELL: Cell = Cell {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l90.intervention_response_dag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_dag_graph_posterior_bayesian_nominal_coverage() {
     let mut tallies = keyed_pair(
         "intervention_response_dag_graph_posterior_bayesian_nominal_coverage",
@@ -364,7 +364,7 @@ const GP_CELL: Cell = Cell {
 /// Joint-IF scalar interval of the frozen-weight graph-posterior aggregate
 /// `E[Y | do(T = 1)]` over two identified atoms that share one estimand.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_dag_graph_posterior_frequentist_nominal_coverage() {
     let mut tallies = keyed_pair(
         "intervention_response_dag_graph_posterior_frequentist_nominal_coverage",
@@ -437,7 +437,7 @@ fn agreeing_cpdag() -> Cpdag {
 }
 
 /// `r o-> t`, `z o-> t`, `z -> y`, `t -> y` (columns `t, y, z, r`), the PAG
-/// of `conformance/response/class_aware_envelope/pag_identified.json`: `t -> y`
+/// of `assurance/verification/conformance/response/class_aware_envelope/pag_identified.json`: `t -> y`
 /// is visible in every MAG completion and every completion adjusts `{z}`.
 /// Data: `z, r ~ N(0,1)`, `t = 0.5 z + 0.4 r + e`, `y = 1 + 2t + 0.8 z + e`;
 /// sample-covariate target `1 + 2a + 0.8 z̄`.
@@ -575,7 +575,7 @@ fn graph_posterior_class_level_coverage(case: &ClassCase, mut tallies: [Coverage
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_cpdag_graph_posterior_bayesian_nominal_coverage() {
     let test = "intervention_response_cpdag_graph_posterior_bayesian_nominal_coverage";
     let case = cpdag_case();
@@ -584,7 +584,7 @@ fn intervention_response_cpdag_graph_posterior_bayesian_nominal_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_pag_graph_posterior_bayesian_nominal_coverage() {
     let test = "intervention_response_pag_graph_posterior_bayesian_nominal_coverage";
     let case = pag_case();
@@ -659,7 +659,7 @@ const CPDAG_GP_FREQ_IR_CELL: Cell = Cell {
 const CPDAG_GP_FREQ_IR_TRUTH: f64 = 1.0;
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_cpdag_graph_posterior_frequentist_nominal_coverage() {
     let test = "intervention_response_cpdag_graph_posterior_frequentist_nominal_coverage";
     let mut tallies = keyed_pair(test, CPDAG_GP_FREQ_IR_CELL);
@@ -729,7 +729,7 @@ fn cpdag_gp_freq_curve_truth(a: f64) -> f64 {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage() {
     let test = "response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage";
     let cell = CPDAG_GP_FREQ_CURVE_CELL;
@@ -925,7 +925,7 @@ fn dag_curve_cell(estimator: &'static str, interval_method: &'static str) -> Cel
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage() {
     graph_posterior_curve_coverage(
         "response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage",
@@ -950,7 +950,7 @@ fn response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage() {
     graph_posterior_curve_coverage(
         "response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage",
@@ -975,7 +975,7 @@ fn response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage() {
     let case = cpdag_case();
     graph_posterior_curve_coverage(
@@ -1001,7 +1001,7 @@ fn response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage() {
     let case = pag_case();
     graph_posterior_curve_coverage(
@@ -1038,7 +1038,7 @@ const PAG_GP_FREQ_CELL: Cell = Cell {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage() {
     graph_posterior_curve_coverage(
         "response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage",
@@ -1052,7 +1052,7 @@ fn response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_pag_graph_posterior_frequentist_nominal_coverage() {
     let test = "intervention_response_pag_graph_posterior_frequentist_nominal_coverage";
     let cell = Cell { estimator: "response.intervention_gcomp", ..PAG_GP_FREQ_CELL };
@@ -1243,13 +1243,13 @@ fn class_curve_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_cpdag_bayesian_nominal_coverage() {
     class_level_coverage("intervention_response_cpdag_bayesian_nominal_coverage", &cpdag_case());
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_pag_bayesian_nominal_coverage() {
     class_level_coverage("intervention_response_pag_bayesian_nominal_coverage", &pag_case());
 }
@@ -1266,7 +1266,7 @@ fn intervention_response_pag_bayesian_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_cpdag_bayesian_pointwise_nominal_coverage() {
     class_curve_coverage(
         "response_curve_cpdag_bayesian_pointwise_nominal_coverage",
@@ -1291,7 +1291,7 @@ const CPDAG_CURVE_MEASURED: [[Option<f64>; 3]; 10] = [[None; 3]; 10];
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_pag_bayesian_pointwise_nominal_coverage() {
     class_curve_coverage(
         "response_curve_pag_bayesian_pointwise_nominal_coverage",
@@ -1369,7 +1369,7 @@ fn run_codetermined(data: TabularData, seed: u64) -> Option<(Study, StudyResult)
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l90.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_codetermined_frequentist_nominal_coverage() {
     let mut tallies = keyed_pair(
         "intervention_response_codetermined_frequentist_nominal_coverage",

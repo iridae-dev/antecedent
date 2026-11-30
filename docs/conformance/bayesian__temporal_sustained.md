@@ -1,6 +1,6 @@
 # Bayesian temporal sustained conformance
 
-**Suite path:** `conformance/bayesian/temporal_sustained`
+**Suite path:** `assurance/verification/conformance/bayesian/temporal_sustained`
 
 Lag-2 SCM `defect_t = 0.7 * pressure_{t-2} + eps_t`, `eps_t ~ N(0, 0.05^2)` i.i.d.,
 drawn from a fixed-seed deterministic PRNG (SplitMix64) so the fixture stays exactly

@@ -1,7 +1,7 @@
 //! Known-truth evidence for the temporal derivative refuter states on a `TemporalDag`.
 //!
 //! The series follows the lag-one linear law of
-//! `conformance/estimate/temporal_derivative_refuter_states/expected.json` with a deterministic
+//! `assurance/verification/conformance/estimate/temporal_derivative_refuter_states/expected.json` with a deterministic
 //! near-Gaussian noise stream the fixture's reference regenerates. Every derivative, elasticity,
 //! semi-elasticity, average-derivative, Jacobian and directional-derivative coordinate is built
 //! under both structure routes, both inference modes and both refuter suites, then executed from

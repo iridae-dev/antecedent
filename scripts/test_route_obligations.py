@@ -3,6 +3,16 @@
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import copy
 import unittest
 from pathlib import Path
@@ -51,7 +61,7 @@ def sources() -> dict:
         evidence_kind="internal_known_truth",
         evidence_test="t/example.rs",
         evidence_assertion="known_truth",
-        known_truth_fixture="conformance/example",
+        known_truth_fixture="assurance/verification/conformance/example",
         calibration=[RECORD],
         calibration_reason="boundary_record",
     )
@@ -91,7 +101,7 @@ class RouteObligationTest(unittest.TestCase):
         )
         self.assertEqual(
             supported["identification_evidence"],
-            "internal_known_truth|t/example.rs|known_truth|conformance/example",
+            "internal_known_truth|t/example.rs|known_truth|assurance/verification/conformance/example",
         )
         self.assertNotIn("calibration_license", supported)
         self.assertEqual(run(rows), [])
@@ -118,8 +128,8 @@ class RouteObligationTest(unittest.TestCase):
         self.assertTrue(any(p.startswith("unreachable:") for p in run(rows_of(), cite=bad_cite)))
         self.assertTrue(
             any(
-                "conformance/example" in p
-                for p in run(rows_of(), exists=lambda p: p != "conformance/example")
+                "assurance/verification/conformance/example" in p
+                for p in run(rows_of(), exists=lambda p: p != "assurance/verification/conformance/example")
             )
         )
         missing = chk.check(

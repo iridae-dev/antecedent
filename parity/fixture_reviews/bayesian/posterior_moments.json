@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/bayesian/posterior_moments/generate.py",
+      "path": "assurance/verification/conformance/bayesian/posterior_moments/generate.py",
       "sha256": "8302479ee82c5623653d3a7700bb384175d4b44e0db6e4da14751946795445dd"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/bayesian/posterior_moments/generate.py.lock",
+      "path": "assurance/verification/conformance/bayesian/posterior_moments/generate.py.lock",
       "sha256": "1f04f8f8656e5327de48c7e011511e1777da8d2a9979916bdd4c6fc541583d12"
     },
     {

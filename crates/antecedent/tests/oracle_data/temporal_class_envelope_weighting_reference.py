@@ -3,7 +3,7 @@
 # dependencies = []
 # ///
 """Exact reference for the completion-weighted mean and identified-set bounds of the
-identified multi-completion temporal PAG (conformance/estimate/temporal_class_envelope/identified_pag.json).
+identified multi-completion temporal PAG (assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json).
 
 Regenerate with:  uv run --offline --script temporal_class_envelope_weighting_reference.py > temporal_class_envelope_weighting_reference.json
 

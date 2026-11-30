@@ -25,7 +25,7 @@
 //! record states the interval method, the standard-error kind and the dependence of the interval
 //! the route publishes. A replicate that publishes no interval is a skip, never a free pass.
 //!
-//! The designs are `#[ignore]`d measurement designs run by `scripts/measure_calibration.sh`.
+//! The designs are `#[ignore]`d measurement designs run by `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -236,7 +236,7 @@ fn measure(test: &'static str, folds: Folds, bayesian_inference: bool, seed: u64
 #[doc = "antecedent-calibration-group 1531 grid"]
 #[doc = "antecedent-calibration-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval ~ cov.sequential_contrast.randomized_trial.frequentist.analytic_se.l95.sequential_crossfit_contrast_wald_interval_ten_folds_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sequential_crossfit_contrast_wald_interval_ten_folds_coverage() {
     measure(
         "sequential_crossfit_contrast_wald_interval_ten_folds_coverage",
@@ -250,7 +250,7 @@ fn sequential_crossfit_contrast_wald_interval_ten_folds_coverage() {
 #[doc = "antecedent-calibration-group 1532 grid"]
 #[doc = "antecedent-calibration-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval ~ cov.sequential_contrast.randomized_trial.frequentist.analytic_se.l95.sequential_crossfit_contrast_wald_interval_unbalanced_folds_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sequential_crossfit_contrast_wald_interval_unbalanced_folds_coverage() {
     measure(
         "sequential_crossfit_contrast_wald_interval_unbalanced_folds_coverage",
@@ -264,7 +264,7 @@ fn sequential_crossfit_contrast_wald_interval_unbalanced_folds_coverage() {
 #[doc = "antecedent-calibration-group 1533 grid"]
 #[doc = "antecedent-calibration-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.sequential_contrast.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_crossfit_contrast_posterior_ten_folds_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_sequential_crossfit_contrast_posterior_ten_folds_coverage() {
     measure(
         "bayesian_sequential_crossfit_contrast_posterior_ten_folds_coverage",
@@ -279,7 +279,7 @@ fn bayesian_sequential_crossfit_contrast_posterior_ten_folds_coverage() {
 #[doc = "antecedent-calibration-group 1534 grid"]
 #[doc = "antecedent-calibration-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.sequential_contrast.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_crossfit_contrast_posterior_unbalanced_folds_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_sequential_crossfit_contrast_posterior_unbalanced_folds_coverage() {
     measure(
         "bayesian_sequential_crossfit_contrast_posterior_unbalanced_folds_coverage",

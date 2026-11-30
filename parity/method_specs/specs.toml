@@ -72,7 +72,7 @@ assumptions = "support_cells.toml documents the power-posterior tempering. A ful
 sampling_units = "The Bayesian Pulse and Sustained cells publish a generalized (power) posterior: their Gaussian likelihood on time-ordered rows is tempered by the long-run-variance ratio, because the lag-aligned regression residual may be serially dependent."
 estimator = "bayesian.temporal.gcomp: Untempered Gaussian-likelihood posterior of a single-step temporal effect."
 diagnostics = "A Ljung–Box test of the least-squares residuals refutes it when it can: a rejection is a refusal that names the premise and points to the tempered posterior."
-failure_policy = "Same-design and mapped prior transfer may ride this cell via conformance/bayesian/temporal_prior_transfer (named source/target + PriorCatalog.filter_compatible); incompatible catalogs fail closed. Transfer binds lag-aware coefficient names (coef_<var>@lag<k>): identical-subspace or effect-functional transfer across a different lag, window, or covariate layout, or from an artifact without lag-aware names, fails closed unless an explicit NamedParameters mapping is declared."
+failure_policy = "Same-design and mapped prior transfer may ride this cell via assurance/verification/conformance/bayesian/temporal_prior_transfer (named source/target + PriorCatalog.filter_compatible); incompatible catalogs fail closed. Transfer binds lag-aware coefficient names (coef_<var>@lag<k>): identical-subspace or effect-functional transfer across a different lag, window, or covariate layout, or from an artifact without lag-aware names, fails closed unless an explicit NamedParameters mapping is declared."
 
 [[spec]]
 id = "P01.iv.static.frequentist"
@@ -574,7 +574,7 @@ assumptions = "Cpdag and Pag AverageEffect support Bayesian. Do not mix atoms th
 sampling_units = "independent rows of the declared sample; the study's sampling design may declare clusters or weights"
 estimator = "Bayesian class envelope"
 diagnostics = "validation suites cheap, full, none on the supported cells; refusals asserted by codetermined_bayesian_posterior_covers_the_closure_functional, unknown_bayesian_keeps_one_posterior_per_scenario_and_no_scalar, tiered_bayesian_average_effects_execute_from_the_retained_plan"
-failure_policy = "A PAG whose treatment edges are invisible in every completion is refused (conformance/estimate/pag_ate_envelope is kept as that negative evidence)."
+failure_policy = "A PAG whose treatment edges are invisible in every completion is refused (assurance/verification/conformance/estimate/pag_ate_envelope is kept as that negative evidence)."
 
 [[spec]]
 id = "P06.temporal.frequentist"
@@ -2554,7 +2554,7 @@ provenance = [
 ]
 api_review = "none: no implementing module"
 identifying_result = "PulseEffect has no static graph class"
-assumptions = "none beyond the recorded boundary: typed boundary: the pulse is a one-period deviation indexed by a lag and a horizon, so a static graph class has no time index for it (parity/support_n_a.toml); next attempt: the temporal PulseEffect on a TemporalDag, TemporalCpdag or Tempor"
+assumptions = "none beyond the recorded boundary: typed boundary: the pulse is a one-period deviation indexed by a lag and a horizon, so a static graph class has no time index for it (assurance/support/support_n_a.toml); next attempt: the temporal PulseEffect on a TemporalDag, TemporalCpdag or Tempor"
 sampling_units = "none: the axis defines no sampling design that this method executes over"
 estimator = "none: no estimator exists on this axis"
 diagnostics = "the typed refusal this axis raises, exercised by its fixture"
@@ -2570,7 +2570,7 @@ provenance = [
 ]
 api_review = "none: no implementing module"
 identifying_result = "No static Bayesian pulse"
-assumptions = "none beyond the recorded boundary: typed boundary: the pulse is a one-period deviation indexed by a lag and a horizon, so a static graph class has no time index for it (parity/support_n_a.toml); next attempt: the temporal PulseEffect on a TemporalDag, TemporalCpdag or Tempor"
+assumptions = "none beyond the recorded boundary: typed boundary: the pulse is a one-period deviation indexed by a lag and a horizon, so a static graph class has no time index for it (assurance/support/support_n_a.toml); next attempt: the temporal PulseEffect on a TemporalDag, TemporalCpdag or Tempor"
 sampling_units = "none: the axis defines no sampling design that this method executes over"
 estimator = "none: no estimator exists on this axis"
 diagnostics = "the typed refusal this axis raises, exercised by its fixture"
@@ -2618,7 +2618,7 @@ provenance = [
 ]
 api_review = "none: no implementing module"
 identifying_result = "SustainedEffect has no static graph class"
-assumptions = "none beyond the recorded boundary: typed boundary: the pulse is a one-period deviation indexed by a lag and a horizon, so a static graph class has no time index for it (parity/support_n_a.toml); next attempt: the temporal SustainedEffect on a TemporalDag, TemporalCpdag or Te"
+assumptions = "none beyond the recorded boundary: typed boundary: the pulse is a one-period deviation indexed by a lag and a horizon, so a static graph class has no time index for it (assurance/support/support_n_a.toml); next attempt: the temporal SustainedEffect on a TemporalDag, TemporalCpdag or Te"
 sampling_units = "none: the axis defines no sampling design that this method executes over"
 estimator = "none: no estimator exists on this axis"
 diagnostics = "the typed refusal this axis raises, exercised by its fixture"
@@ -2634,7 +2634,7 @@ provenance = [
 ]
 api_review = "none: no implementing module"
 identifying_result = "No static Bayesian sustained effect"
-assumptions = "none beyond the recorded boundary: typed boundary: the pulse is a one-period deviation indexed by a lag and a horizon, so a static graph class has no time index for it (parity/support_n_a.toml); next attempt: the temporal SustainedEffect on a TemporalDag, TemporalCpdag or Te"
+assumptions = "none beyond the recorded boundary: typed boundary: the pulse is a one-period deviation indexed by a lag and a horizon, so a static graph class has no time index for it (assurance/support/support_n_a.toml); next attempt: the temporal SustainedEffect on a TemporalDag, TemporalCpdag or Te"
 sampling_units = "none: the axis defines no sampling design that this method executes over"
 estimator = "none: no estimator exists on this axis"
 diagnostics = "the typed refusal this axis raises, exercised by its fixture"

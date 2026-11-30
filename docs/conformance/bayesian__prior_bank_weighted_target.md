@@ -1,6 +1,6 @@
 # prior_bank_weighted_target
 
-**Suite path:** `conformance/bayesian/prior_bank_weighted_target`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_bank_weighted_target`
 
 Known-truth values for transporting a prior toward a target population declared as a
 weighting over the source rows (`crates/antecedent-prob/src/transport_target.rs`), separate

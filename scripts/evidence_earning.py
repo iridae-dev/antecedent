@@ -10,6 +10,16 @@ otherwise complete source is kept.
 """
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import os
 import subprocess
 from pathlib import Path
@@ -230,7 +240,7 @@ class Snapshot:
             recheck_artifact(root, nix_build['artifact'])
             if _clean_head(root, self.allowed_outputs)[0] != nix_build['source']['commit']:
                 raise RuntimeError('Nix source commit does not match the checkout')
-        # `parity/fingerprint_inputs.toml` is bound by the rows this row consulted (below).
+        # `assurance/fingerprint_inputs.toml` is bound by the rows this row consulted (below).
         files = {root / rel for rel in ('.cargo/config.toml', '.cargo/config',
                                          'scripts/compile_time_environment.py')}
         if nix_build is not None:

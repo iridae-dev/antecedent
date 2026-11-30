@@ -1,6 +1,6 @@
 # iv_wald conformance fixture
 
-**Suite path:** `conformance/estimate/iv_wald`
+**Suite path:** `assurance/verification/conformance/estimate/iv_wald`
 
 Clean-room synthetic SCM generated inline by
 `crates/antecedent/tests/estimate_conformance.rs`.

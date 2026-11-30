@@ -15,7 +15,7 @@
 //! its variance and its effective sample size differ, so every record binds the functional
 //! label `…+weights=sampling` and no record measured on unweighted rows applies to it. The
 //! routes publish no weighted interval until a record measures one. These designs are
-//! `#[ignore]`d measurement designs registered in `parity/calibration_groups.toml`
+//! `#[ignore]`d measurement designs registered in `assurance/measurement/calibration_groups.toml`
 //! (`run_wi`); the coverage record is the only missing piece. The fixed-seed truth checks of the
 //! same estimators are `crates/antecedent-estimate/tests/sampling_weights.rs`.
 //!
@@ -783,7 +783,7 @@ fn the_scored_intervals_are_ordered_and_centred_near_the_population_effect() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_linear_adjustment_hc1_interval() {
     measure(
         "weighted_linear_adjustment_hc1_interval",
@@ -799,7 +799,7 @@ fn weighted_linear_adjustment_hc1_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_linear_adjustment_cluster_interval() {
     measure(
         "weighted_linear_adjustment_cluster_interval",
@@ -815,13 +815,13 @@ fn weighted_linear_adjustment_cluster_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_ipw_hajek_interval() {
     measure_balanced_hajek("weighted_ipw_hajek_interval", false);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_ipw_hajek_cluster_interval() {
     measure_balanced_hajek("weighted_ipw_hajek_cluster_interval", true);
 }
@@ -983,7 +983,7 @@ fn measure_population_aipw(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_interval() {
     measure(
         "weighted_aipw_interval",
@@ -999,7 +999,7 @@ fn weighted_aipw_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_population_linear_interval() {
     measure_population_aipw("weighted_aipw_population_linear_interval", "aipw", |sample| {
         let (data, estimand) = table(sample)?;
@@ -1020,7 +1020,7 @@ fn weighted_aipw_population_linear_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_stratification_interval() {
     measure(
         "weighted_stratification_interval",
@@ -1042,7 +1042,7 @@ fn weighted_stratification_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_matching_interval() {
     measure(
         "weighted_matching_interval",
@@ -1064,7 +1064,7 @@ fn weighted_matching_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_randomized_itt_interval() {
     measure(
         "weighted_randomized_itt_interval",
@@ -1080,7 +1080,7 @@ fn weighted_randomized_itt_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_panel_did_interval() {
     measure(
         "weighted_panel_did_interval",
@@ -1093,7 +1093,7 @@ fn weighted_panel_did_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_glm_logit_interval() {
     measure_against(
         binary_population_effect(),
@@ -1110,7 +1110,7 @@ fn weighted_glm_logit_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_glm_gaussian_interval() {
     measure(
         "weighted_glm_gaussian_interval",
@@ -1128,7 +1128,7 @@ fn weighted_glm_gaussian_interval() {
 /// Distance matching earns its own weighted record, apart from propensity-score matching: the
 /// metric is the standardized covariate distance and the diagnostic propensity fit is weighted.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_distance_matching_interval() {
     measure(
         "weighted_distance_matching_interval",
@@ -1150,7 +1150,7 @@ fn weighted_distance_matching_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_dml_aipw_interval() {
     measure(
         "weighted_dml_aipw_interval",
@@ -1166,7 +1166,7 @@ fn weighted_dml_aipw_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_dml_aipw_population_linear_interval() {
     measure_population_aipw("weighted_dml_aipw_population_linear_interval", "dml", |sample| {
         let (data, estimand) = table(sample)?;
@@ -1185,7 +1185,7 @@ fn weighted_dml_aipw_population_linear_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_dml_partially_linear_interval() {
     measure(
         "weighted_dml_partially_linear_interval",
@@ -1201,7 +1201,7 @@ fn weighted_dml_partially_linear_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_dr_learner_interval() {
     measure(
         "weighted_dr_learner_interval",
@@ -1217,7 +1217,7 @@ fn weighted_dr_learner_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_dr_learner_population_linear_interval() {
     measure_population_aipw(
         "weighted_dr_learner_population_linear_interval",
@@ -1243,7 +1243,7 @@ fn weighted_dr_learner_population_linear_interval() {
 /// so the truth is `1` while the in-sample weighted score, arm share and nuisance correction
 /// are all exercised.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_att_interval() {
     measure(
         "weighted_aipw_att_interval",
@@ -1265,7 +1265,7 @@ fn weighted_aipw_att_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_atc_interval() {
     let n = grid_n(1200);
     let method = "population_linear_atc_hc3";
@@ -1326,7 +1326,7 @@ fn weighted_aipw_atc_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_trimmed_interval() {
     measure(
         "weighted_aipw_trimmed_interval",
@@ -1355,7 +1355,7 @@ fn weighted_aipw_trimmed_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_cluster_dml_interval() {
     measure(
         "weighted_aipw_cluster_dml_interval",
@@ -1447,7 +1447,7 @@ fn clustered_flexible(sample: &Sample, dr: bool) -> Option<EffectEstimate> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_ridge_propensity_interval() {
     measure(
         "weighted_aipw_ridge_propensity_interval",
@@ -1464,7 +1464,7 @@ fn weighted_aipw_ridge_propensity_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_aipw_lasso_propensity_interval() {
     measure(
         "weighted_aipw_lasso_propensity_interval",
@@ -1481,7 +1481,7 @@ fn weighted_aipw_lasso_propensity_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_glm_negative_binomial_interval() {
     measure_against(
         count_population_effect(),
@@ -1498,7 +1498,7 @@ fn weighted_glm_negative_binomial_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_dml_cluster_interval() {
     measure(
         "weighted_dml_cluster_interval",
@@ -1514,7 +1514,7 @@ fn weighted_dml_cluster_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_dr_learner_cluster_interval() {
     measure(
         "weighted_dr_learner_cluster_interval",

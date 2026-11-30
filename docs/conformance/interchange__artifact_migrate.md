@@ -1,6 +1,6 @@
 # Artifact format migration
 
-**Suite path:** `conformance/interchange/artifact_migrate`
+**Suite path:** `assurance/verification/conformance/interchange/artifact_migrate`
 
 fixture: round-trip schema-graph, analysis-trace, causal-posterior, and
 model-bundle artifacts at the stable format, then encode a schema-graph

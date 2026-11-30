@@ -14,7 +14,7 @@ _HELPER_FUNCS = {"read_text", "write_text", "load_toml"}
 
 def test_locale_decode_cannot_round_trip_times_sign() -> None:
     raw = (
-        REPO_ROOT / "conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
+        REPO_ROOT / "assurance/verification/conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
     ).read_bytes()
     assert "\u00d7".encode() in raw
     assert "\u00d7" not in raw.decode("cp1252")
@@ -22,7 +22,7 @@ def test_locale_decode_cannot_round_trip_times_sign() -> None:
 
 def test_class_prior_transfer_pin_preserves_times_sign() -> None:
     pin = load_json(
-        REPO_ROOT / "conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
+        REPO_ROOT / "assurance/verification/conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
     )
     cell = pin["source_cells"]["same_design_pulse"]
     assert "\u00d7" in cell

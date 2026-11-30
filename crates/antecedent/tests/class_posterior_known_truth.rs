@@ -1,7 +1,7 @@
 //! Known-truth checks for CPDAG/PAG (and DAG) graph-posterior static queries.
 //!
 //! Every expected value comes from the closed forms recorded in
-//! `conformance/bayesian/known_truth_mixtures`: the structural coefficient 2 of
+//! `assurance/verification/conformance/bayesian/known_truth_mixtures`: the structural coefficient 2 of
 //! `Y = 2T + 2Z`, the confounded contrast 3, and the response curves
 //! `1 + 2.75 t` (direct) and `1 + 2 t` (Z-adjusted). The tests execute every
 //! (graph class x inference x validation) coordinate they cite and compare each

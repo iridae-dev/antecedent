@@ -1,6 +1,6 @@
 # nested_counterfactual
 
-**Suite path:** `conformance/estimate/nested_counterfactual`
+**Suite path:** `assurance/verification/conformance/estimate/nested_counterfactual`
 
 ## Expected summary
 

@@ -1,6 +1,6 @@
 """Cross-surface slice cases on the public Python API.
 
-Scientific inputs and hand values are `conformance/cross_surface/slice_cases.json`.
+Scientific inputs and hand values are `assurance/verification/conformance/cross_surface/slice_cases.json`.
 Each case drops the producer and reads an independently loaded artifact.
 Specified feedback has no Python binding; the Rust slice tests cover it. The finite-discrete
 static cells are built through the statistical stage from rows of the fixture's counts. The
@@ -42,7 +42,7 @@ from antecedent.transport._temporal_extensions import (
 from _repo_text import REPO_ROOT, load_json
 from test_observation_recovery import REQUESTS, decide, observed_law, truth
 
-CASES = load_json(REPO_ROOT / "conformance" / "cross_surface" / "slice_cases.json")
+CASES = load_json(REPO_ROOT / "assurance/verification/conformance" / "cross_surface" / "slice_cases.json")
 
 
 # The checked-operation reference the independent consumer leaves unresolved. Only the static

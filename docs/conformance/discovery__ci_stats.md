@@ -1,6 +1,6 @@
 # CI statistic conformance
 
-**Suite path:** `conformance/discovery/ci_stats`
+**Suite path:** `assurance/verification/conformance/discovery/ci_stats`
 
 GPDC / CMIknn / G² statistic and p-value pins.
 Oracle regeneration: see `expected.json` → `reference.command` (out-of-repo).

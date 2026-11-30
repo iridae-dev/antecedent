@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/response/curve_refuter_states/reference.py",
+      "path": "assurance/verification/conformance/response/curve_refuter_states/reference.py",
       "sha256": "83810b0d336f4e21f2825f90c1f9c139f0f64d8ba29b37f3c8710b461566f341"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/response/curve_refuter_states/reference.py.lock",
+      "path": "assurance/verification/conformance/response/curve_refuter_states/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

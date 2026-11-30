@@ -134,7 +134,7 @@ pub fn path_data(n: usize, seed: u64) -> TabularData {
 }
 
 /// Two-path law with a confounder (columns `t, m, y, c`), the SCM of
-/// `conformance/estimate/path_specific_edge_gformula`: `c ~ Bern(0.4)`,
+/// `assurance/verification/conformance/estimate/path_specific_edge_gformula`: `c ~ Bern(0.4)`,
 /// `t | c ~ Bern(0.3 + 0.4c)`, `m | t, c ~ Bern(0.2 + 0.4t + 0.2c)`,
 /// `y | t, m, c ~ Bern(0.1 + 0.3m + 0.1t + 0.2mt + 0.2c)`. The path through `m`
 /// has effect `E[Y(0, M(1))] − E[Y(0, M(0))] = 0.4·0.3 = 0.12`; the total effect

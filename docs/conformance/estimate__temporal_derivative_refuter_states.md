@@ -1,6 +1,6 @@
 # temporal_derivative_refuter_states
 
-**Suite path:** `conformance/estimate/temporal_derivative_refuter_states`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_derivative_refuter_states`
 
 ## Expected summary
 

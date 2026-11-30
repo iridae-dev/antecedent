@@ -7,7 +7,7 @@
 //! Records are keyed on the design axes (structure `design`, validation `not_applicable`). A
 //! replicate that publishes nothing to score is a skip (a miss).
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -348,7 +348,7 @@ const KINK_DECLARED: Cell = Cell {
 /// cubic plus twice a piecewise-linear dose, which the quartic fit reproduces at any window,
 /// so the slope-change ratio is 2.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn regression_kink_declared_bandwidth_rbc_with_diagnostics_interval_covers_the_slope_ratio() {
     measure_design(KINK_DECLARED, TREATMENT, 0x1D_0006, |seed| {
         let (data, _) = kink_rows(seed);
@@ -372,7 +372,7 @@ const TIME_JUMP_SELECTED: Cell = Cell {
 /// A sharp discontinuity in time at the selected bandwidth: the block bootstrap interval of
 /// the fit at the MSE-optimal window, capped at the declared one.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_fuzzy_rd_selected_bandwidth_block_bootstrap_interval_covers_the_jump() {
     measure_design(TIME_JUMP_SELECTED, 1.0, 0x1D_0007, |seed| {
         let (data, query, _) = time_jump_rows(seed);
@@ -390,7 +390,7 @@ const TIME_KINK_SELECTED: Cell = Cell {
 
 /// A kink in time at the selected bandwidth.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_regression_kink_selected_bandwidth_block_bootstrap_interval_covers_the_slope_ratio() {
     measure_design(TIME_KINK_SELECTED, TREATMENT, 0x1D_0008, |seed| {
         let (data, query, _) = time_kink_rows(seed);
@@ -409,7 +409,7 @@ const TIME_FUZZY: Cell = Cell {
 /// A fuzzy step in time under AR(1) errors: the block bootstrap redraws the uptake errors as
 /// well as the outcome's.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_fuzzy_step_block_bootstrap_interval_covers_the_local_ratio() {
     measure_design(TIME_FUZZY, TREATMENT, 0x1D_0009, |seed| {
         let (data, query, _) = time_fuzzy_rows(seed);
@@ -430,7 +430,7 @@ const TIME_JUMP_AR2: Cell = Cell {
 #[doc = "antecedent-calibration-group 1719 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.bootstrap_se.l95.temporal_fuzzy_rd_block_bootstrap_interval_covers_the_jump_under_ar2_errors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_fuzzy_rd_block_bootstrap_interval_covers_the_jump_under_ar2_errors() {
     measure_design(TIME_JUMP_AR2, 1.0, 0x1D_000A, |seed| {
         let (data, query, _) = time_jump_ar2_rows(seed);
@@ -449,7 +449,7 @@ const TIME_KINK_AR2: Cell = Cell {
 #[doc = "antecedent-calibration-group 1720 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.bootstrap_se.l95.temporal_regression_kink_block_bootstrap_interval_covers_the_slope_ratio_under_ar2_errors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_regression_kink_block_bootstrap_interval_covers_the_slope_ratio_under_ar2_errors() {
     measure_design(TIME_KINK_AR2, TREATMENT, 0x1D_000B, |seed| {
         let (data, query, _) = time_kink_ar2_rows(seed);
@@ -530,7 +530,7 @@ fn measure_posterior(
 /// A sharp discontinuity in time at the selected bandwidth: the block Bayesian bootstrap at the
 /// MSE-optimal window, capped at the declared one.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_temporal_fuzzy_rd_selected_bandwidth_block_posterior_covers_the_jump() {
     let cell = BayesCell {
         test: "bayesian_temporal_fuzzy_rd_selected_bandwidth_block_posterior_covers_the_jump",
@@ -545,7 +545,7 @@ fn bayesian_temporal_fuzzy_rd_selected_bandwidth_block_posterior_covers_the_jump
 
 /// A kink in time at the selected bandwidth.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_temporal_regression_kink_selected_bandwidth_block_posterior_covers_the_slope_ratio() {
     let cell = BayesCell {
         test: "bayesian_temporal_regression_kink_selected_bandwidth_block_posterior_covers_the_slope_ratio",
@@ -561,7 +561,7 @@ fn bayesian_temporal_regression_kink_selected_bandwidth_block_posterior_covers_t
 /// A fuzzy step in time under AR(1) errors: the block Bayesian bootstrap redraws the uptake
 /// errors as well as the outcome's.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_temporal_fuzzy_step_block_posterior_covers_the_local_ratio() {
     let cell = BayesCell {
         test: "bayesian_temporal_fuzzy_step_block_posterior_covers_the_local_ratio",
@@ -580,7 +580,7 @@ fn bayesian_temporal_fuzzy_step_block_posterior_covers_the_local_ratio() {
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors() {
     let cell = BayesCell {
         test: "bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors",
@@ -598,7 +598,7 @@ fn bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors()
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio_under_ar2_errors.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio_under_ar2_errors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio_under_ar2_errors() {
     let cell = BayesCell {
         test: "bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio_under_ar2_errors",

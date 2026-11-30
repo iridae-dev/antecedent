@@ -66,7 +66,7 @@ fn two_point_law() -> DistributionArtifact {
 #[doc = "antecedent-calibration-group 2155 once"]
 #[doc = "antecedent-calibration-assay capability:distribution.joint_alignment joint_distribution_semantics.1 cov.joint_alignment_moments.not_applicable.frequentist.none.l95.moments_match_the_two_point_law.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn moments_match_the_two_point_law() {
     let got = published_joint_moments(&two_point_law(), &ExecutionContext::for_tests(21_550))
         .expect("the aligned law publishes its moments")

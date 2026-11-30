@@ -183,7 +183,7 @@ kind = "bound"
 runner = "lean"
 test = "Antecedent.Generated"
 
-# Identity sites (formal/identity_sites.toml): exact-law content identity, static graph
+# Identity sites (assurance/identity/identity_sites.toml): exact-law content identity, static graph
 # identity and canonical values on the production encoders.
 
 [[cases]]
@@ -906,7 +906,7 @@ kind = "invalid"
 runner = "facade"
 test = "a_library_transported_node_states_its_support_premise_once"
 
-# Compiled surface (formal/identity_sites.toml): in-crate site tests of the facade crate.
+# Compiled surface (assurance/identity/identity_sites.toml): in-crate site tests of the facade crate.
 
 [[cases]]
 id = "identity_sites.facade.intervals.adaptive_contrast_arms"

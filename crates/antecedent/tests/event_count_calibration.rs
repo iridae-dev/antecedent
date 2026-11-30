@@ -17,7 +17,7 @@ use calibration::{
 const TEST: &str = "hawkes_recursive_refit_count_l90";
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn hawkes_recursive_refit_count_l90() {
     let cutoff = SampleGrid::STANDARD.n(256) as f64;
     let mut tally = CoverageTally::for_record(

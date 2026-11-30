@@ -56,8 +56,8 @@ const SUPPORTED_ROUTE_COUNT: usize = 2776;
 
 /// The `lowering` value of every `[[route]]` in the supported-route record, in order.
 fn supported_route_lowerings() -> Vec<Option<String>> {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/supported_routes.toml");
-    let text = std::fs::read_to_string(path).expect("parity/supported_routes.toml");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../assurance/support/supported_routes.toml");
+    let text = std::fs::read_to_string(path).expect("assurance/support/supported_routes.toml");
     let mut routes: Vec<Option<String>> = Vec::new();
     for line in text.lines().map(str::trim) {
         if line == "[[route]]" {

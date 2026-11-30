@@ -13,7 +13,7 @@ use crate::accepted::AcceptedGraph;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 #[non_exhaustive]
 pub enum SupportRefusal {
-    /// Cell is typed-impossible (`parity/support_n_a.toml`).
+    /// Cell is typed-impossible (`assurance/support/support_n_a.toml`).
     NotApplicable,
     /// Cell is in the cartesian product and is not supported (default).
     NotSupported,
@@ -151,7 +151,7 @@ pub enum SupportQuery {
 }
 
 impl SupportQuery {
-    /// Wire name (`parity/support_axes.toml`).
+    /// Wire name (`assurance/support/support_axes.toml`).
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -245,7 +245,7 @@ pub enum SupportGraphClass {
 }
 
 impl SupportGraphClass {
-    /// Wire name (`parity/support_axes.toml`).
+    /// Wire name (`assurance/support/support_axes.toml`).
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

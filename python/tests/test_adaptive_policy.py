@@ -2,7 +2,7 @@
 
 The simulator is plain numpy with its own generator. Its closed-form reference (a stationary
 Gaussian state, stage utility ``u (z - k)``, optimal rule "treat when z >= k") is recomputed in
-``conformance/design/adaptive_policy_search/reference.py``.
+``assurance/verification/conformance/design/adaptive_policy_search/reference.py``.
 """
 
 from __future__ import annotations

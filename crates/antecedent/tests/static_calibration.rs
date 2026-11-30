@@ -14,7 +14,7 @@
 //! print their measured coverage with `CoverageTally::report`-style lines and
 //! are not gated.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -336,7 +336,7 @@ fn score_scalar_pair(
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_frequentist_pointwise_nominal_90_coverage.v2_validation_none.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_frequentist_pointwise_nominal_90_coverage.v2_validation_none.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_dag_frequentist_pointwise_nominal_90_coverage() {
     // Gated at 90%; the runtime's default 95% band is fitted on the same data
     // and recorded beside it.
@@ -375,7 +375,7 @@ fn response_curve_dag_frequentist_pointwise_nominal_90_coverage() {
 
 /// Overlap-stress probe (ρ = 0.6): same law and band, measured coverage only.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_dag_frequentist_weak_overlap_probe() {
     let mut covered = [0u32; 5];
     let mut scored = 0u32;
@@ -418,7 +418,7 @@ fn response_curve_dag_frequentist_weak_overlap_probe() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.simultaneous_band.l90.response_curve_dag_frequentist_simultaneous_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.simultaneous_band.l95.response_curve_dag_frequentist_simultaneous_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_dag_frequentist_simultaneous_nominal_90_coverage() {
     // Gated at 90%; the runtime's default 95% band is fitted on the same data
     // and recorded beside it.
@@ -496,7 +496,7 @@ fn response_curve_dag_frequentist_simultaneous_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_bayesian_pointwise_nominal_90_coverage.v2_validation_none.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_bayesian_pointwise_nominal_90_coverage.v2_validation_none.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_dag_bayesian_pointwise_nominal_90_coverage() {
     // Gated at 90%; the runtime's default 95% band is fitted on the same data
     // and recorded beside it.
@@ -544,7 +544,7 @@ fn response_curve_dag_bayesian_pointwise_nominal_90_coverage() {
 /// Additive-GAM g-computation level `E[Y | do(T = 1)] = 3`; its SE includes the
 /// covariate-average influence, so the target is the population level.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_dag_frequentist_nominal_90_coverage() {
     // Gated at 90%; the runtime's default 95% interval is fitted on the same
     // data and recorded beside it.
@@ -577,7 +577,7 @@ fn intervention_response_dag_frequentist_nominal_90_coverage() {
 /// Bayesian level at `do(T = 1)`: sample-covariate target `3 + 0.8·z̄` (gated),
 /// population target `3` (probe).
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_dag_bayesian_nominal_90_coverage() {
     // Gated at 90%; the runtime's default 95% interval is fitted on the same
     // data and recorded beside it.
@@ -650,7 +650,7 @@ fn cell_data(n: usize, seed: u64) -> TabularData {
 
 /// `cell.aipw` publishes a 95% normal interval for the requested cell mean.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_cell_aipw_nominal_95_coverage() {
     let graph = dag(4, &[(3, 0), (3, 1), (3, 2), (0, 1), (0, 2), (1, 2)]);
     let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
@@ -787,7 +787,7 @@ fn class_response_cpdag_disagreeing_completions_publish_unbanded_identified_set(
 /// Joint-IF scalar interval of the class-aware level `E[Y | do(t = 1)] = 1`
 /// over two agreeing completions.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn class_response_cpdag_intervention_joint_if_nominal_90_coverage() {
     // Gated at 90%; the runtime's default 95% interval is fitted on the same
     // data and recorded beside it.
@@ -839,7 +839,7 @@ fn class_response_cpdag_intervention_joint_if_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.class_response_cpdag_curve_joint_if_pointwise_nominal_90_coverage.v2_validation_none.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.class_response_cpdag_curve_joint_if_pointwise_nominal_90_coverage.v2_validation_none.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn class_response_cpdag_curve_joint_if_pointwise_nominal_90_coverage() {
     // Grid point 0's `a = -1` cell measures 0.883 at 2000 replicates (1767/2000),
     // below the precision floor 0.887; grid point 2's `a = 1` cell measures 0.886
@@ -1039,7 +1039,7 @@ fn mediation_coverage(
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none natural_direct.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l90.mediation_nde_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none natural_direct.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_nde_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_nde_frequentist_nominal_90_coverage() {
     mediation_coverage(
         "mediation_nde_frequentist_nominal_90_coverage",
@@ -1056,7 +1056,7 @@ fn mediation_nde_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l90.mediation_nie_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_nie_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_nie_frequentist_nominal_90_coverage() {
     mediation_coverage(
         "mediation_nie_frequentist_nominal_90_coverage",
@@ -1073,7 +1073,7 @@ fn mediation_nie_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_direct.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l90.mediation_nde_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_direct.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_nde_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_nde_bayesian_nominal_90_coverage() {
     mediation_coverage(
         "mediation_nde_bayesian_nominal_90_coverage",
@@ -1091,7 +1091,7 @@ fn mediation_nde_bayesian_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l90.mediation_nie_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_nie_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_nie_bayesian_nominal_90_coverage() {
     mediation_coverage(
         "mediation_nie_bayesian_nominal_90_coverage",
@@ -1162,7 +1162,7 @@ fn mediation_contrasts_coverage(test: &'static str, bayesian: bool, base_rows: u
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none mediated.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_contrasts_frequentist_nominal_95_coverage.v2_validation_none.mediated"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none total.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_contrasts_frequentist_nominal_95_coverage.v2_validation_none.total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_contrasts_frequentist_nominal_95_coverage() {
     mediation_contrasts_coverage(
         "mediation_contrasts_frequentist_nominal_95_coverage",
@@ -1177,7 +1177,7 @@ fn mediation_contrasts_frequentist_nominal_95_coverage() {
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none mediated.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_contrasts_bayesian_nominal_95_coverage.v2_validation_none.mediated"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none total.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_contrasts_bayesian_nominal_95_coverage.v2_validation_none.total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_contrasts_bayesian_nominal_95_coverage() {
     mediation_contrasts_coverage(
         "mediation_contrasts_bayesian_nominal_95_coverage",
@@ -1244,7 +1244,7 @@ fn mediation_contrasts_bind_separate_records_on_one_dataset() {
 /// node on its graph parents, so `y` is adjusted for `x`; this probe records the
 /// point bias and coverage on that law.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_confounded_mediator_probe() {
     for (contrast, truth, label) in [
         (MediationContrast::NaturalDirect, 0.4, "nde"),
@@ -1370,7 +1370,7 @@ fn two_path_sample(seed: u64) -> (TabularData, Dag) {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l90.path_specific_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_frequentist_nominal_90_coverage() {
     path_coverage(
         "path_specific_frequentist_nominal_90_coverage",
@@ -1386,7 +1386,7 @@ fn path_specific_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l90.path_specific_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_bayesian_nominal_90_coverage() {
     path_coverage(
         "path_specific_bayesian_nominal_90_coverage",
@@ -1403,7 +1403,7 @@ fn path_specific_bayesian_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l90.path_specific_two_path_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_two_path_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_two_path_frequentist_nominal_90_coverage() {
     path_coverage(
         "path_specific_two_path_frequentist_nominal_90_coverage",
@@ -1419,7 +1419,7 @@ fn path_specific_two_path_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l90.path_specific_two_path_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_two_path_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_two_path_bayesian_nominal_90_coverage() {
     path_coverage(
         "path_specific_two_path_bayesian_nominal_90_coverage",
@@ -1514,7 +1514,7 @@ fn distribution_bayesian(
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l90.interventional_distribution_bayesian_near_one_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_one_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_bayesian_near_one_nominal_90_coverage() {
     distribution_bayesian(
         "interventional_distribution_bayesian_near_one_nominal_90_coverage",
@@ -1534,7 +1534,7 @@ fn interventional_distribution_bayesian_near_one_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l90.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_bayesian_near_zero_boundary_within_band() {
     distribution_bayesian(
         "interventional_distribution_bayesian_near_zero_boundary_within_band",
@@ -1617,7 +1617,7 @@ fn distribution_frequentist(test: &'static str, base: f64, seed: u64) {
 #[doc = "antecedent-calibration-group 439 grid"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Frequentist/none all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.interventional_distribution_frequentist_near_one_nominal_95_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_frequentist_near_one_nominal_95_coverage() {
     distribution_frequentist(
         "interventional_distribution_frequentist_near_one_nominal_95_coverage",
@@ -1629,7 +1629,7 @@ fn interventional_distribution_frequentist_near_one_nominal_95_coverage() {
 #[doc = "antecedent-calibration-group 440 grid"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Frequentist/none all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.interventional_distribution_frequentist_near_zero_nominal_95_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_frequentist_near_zero_nominal_95_coverage() {
     distribution_frequentist(
         "interventional_distribution_frequentist_near_zero_nominal_95_coverage",
@@ -1641,7 +1641,7 @@ fn interventional_distribution_frequentist_near_zero_nominal_95_coverage() {
 #[doc = "antecedent-calibration-group 441 grid"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Frequentist/none all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.interventional_distribution_frequentist_interior_nominal_95_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_frequentist_interior_nominal_95_coverage() {
     distribution_frequentist(
         "interventional_distribution_frequentist_interior_nominal_95_coverage",
@@ -1669,7 +1669,7 @@ const MEAN_ITE_MEASURED: [f64; GRID_POINTS] = [0.900, 0.884, 0.885];
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l90.counterfactual_bayesian_mean_ite_boundary_within_band.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_bayesian_mean_ite_boundary_within_band.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_bayesian_mean_ite_boundary_within_band() {
     let key = RecordKey {
         test: "counterfactual_bayesian_mean_ite_boundary_within_band",
@@ -1741,7 +1741,7 @@ fn misspecified_data(n: usize, q: f64, h: f64, seed: u64) -> TabularData {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.bayesian_gcomp_misspecification_probe.v2_validation_none.linear_outcome"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.bayesian_gcomp_misspecification_probe.v2_validation_none.linear_outcome"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_gcomp_misspecification_probe() {
     let graph = dag(3, &[(2, 0), (2, 1), (0, 1)]);
     let query = AverageEffectQuery::binary_ate(v(0), v(1));
@@ -1816,7 +1816,7 @@ fn bayesian_gcomp_misspecification_probe() {
 /// Drift pin on every law this suite shares with the `calibration_*` suites.
 ///
 /// These digests were measured on the data these generators produce, and the
-/// `parity/coverage_records.toml` rows that cite these DGPs were measured on
+/// `assurance/measurement/records.toml` rows that cite these DGPs were measured on
 /// the same data. An edit to one of the laws in `common::static_dgp` — a
 /// coefficient, the draw order, the column order — moves every one of those
 /// rows, so it has to be a deliberate change that re-measures them rather than

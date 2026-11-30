@@ -1,6 +1,6 @@
 # bayesian_interference
 
-**Suite path:** `conformance/estimate/bayesian_interference`
+**Suite path:** `assurance/verification/conformance/estimate/bayesian_interference`
 
 ## Expected summary
 

@@ -1,7 +1,7 @@
 //! Cross-surface external response claim: Python-built bytes consumed here, and
 //! Rust-built bytes written for the Python consumer.
 //!
-//! Fixtures live in `conformance/cross_surface/`. A missing `py_*` fixture fails
+//! Fixtures live in `assurance/verification/conformance/cross_surface/`. A missing `py_*` fixture fails
 //! the test: run `python python/tests/generate_cross_surface_fixtures.py`.
 //! To refresh the `rust_*` fixtures:
 //! `ANTECEDENT_WRITE_FIXTURES=1 cargo test -p antecedent-io --test suite_01
@@ -221,7 +221,7 @@ fn rust_construction_matches_the_constants_built_identity() {
 
 /// Writes the Rust-built fixtures the Python tests consume.
 #[test]
-#[ignore = "writes conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
+#[ignore = "writes assurance/verification/conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
 fn regenerate_rust_fixtures() {
     assert_eq!(
         std::env::var("ANTECEDENT_WRITE_FIXTURES").as_deref(),

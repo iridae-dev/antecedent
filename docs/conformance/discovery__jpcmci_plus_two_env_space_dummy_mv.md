@@ -1,6 +1,6 @@
 # J-PCMCI+ multivariate space-dummy pin
 
-**Suite path:** `conformance/discovery/jpcmci_plus_two_env_space_dummy_mv`
+**Suite path:** `assurance/verification/conformance/discovery/jpcmci_plus_two_env_space_dummy_mv`
 
 Exercises `SpaceDummyCiMode::MultivariateBlock` with `include_space_dummy=true`
 on ≥3 environments (so ≥2 one-hot space columns collapse to one logical node).

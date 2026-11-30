@@ -1321,7 +1321,7 @@ mod tests {
     }
 
     /// The GP hyperparameters are the exact-Cholesky NLML argmin over the data-scaled
-    /// grid, checked against a frozen `SciPy` oracle (`conformance/gcm/gaussian_process`).
+    /// grid, checked against a frozen `SciPy` oracle (`assurance/verification/conformance/gcm/gaussian_process`).
     /// The diagonal-proxy determinant the old code used picks a different cell.
     #[cfg(feature = "gaussian-process")]
     #[test]

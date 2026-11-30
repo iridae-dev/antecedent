@@ -2,7 +2,7 @@
 """Project structural and calibration smoke traces and retain historical pass links.
 
     python3 scripts/evidence_links.py run [--only NAME ...] [--jobs N] [--batch N] [--again]
-    python3 scripts/evidence_links.py link              # write parity/evidence_links.json
+    python3 scripts/evidence_links.py link              # write assurance/evidence_links.json
     python3 scripts/evidence_links.py link --check      # fail when the traces give another file
     python3 scripts/evidence_links.py residue           # baseline items no link or resolution covers
     python3 scripts/evidence_links.py resolve --item KIND:ID --evidence E --kind K --unit U --reason R
@@ -25,7 +25,7 @@ decisions could be attributed to none:
                                                            the unit it carries (`- -` for none) and
                                                            the units decided since the last route
 
-`link` projects structural and calibration diagnostics into `parity/evidence_links.json`.
+`link` projects structural and calibration diagnostics into `assurance/evidence_links.json`.
 The scientific ledger uses exact Nix publication receipts for current standing.
 Smoke links to scientific assertions remain readable for the migration baseline. A coverage record links to its exact returned publisher when the protected
 measurement and traced tally identify the same owner. `CoverageTally::measures` preserves
@@ -33,6 +33,16 @@ manual declarations for historical lower-crate records.
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import argparse
 import concurrent.futures
@@ -56,7 +66,7 @@ from _repo import test_target
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-OUT = ROOT / "parity" / "evidence_links.json"
+OUT = ROOT / "assurance" / "evidence_links.json"
 TRACES = ROOT / "target" / "evidence-trace"
 FACADE = "antecedent"
 MANIFEST = ROOT / "crates" / FACADE / "Cargo.toml"
@@ -482,9 +492,15 @@ def claimable_units() -> set[str]:
     return {f"{kind}\t{ident}" for kind, ident in sources.keys() | ui.construction_units(sources).keys()}
 
 
+LEDGERS = {
+    "coverage_records": "assurance/measurement/records.toml",
+    "scientific_records": "assurance/verification/records.toml",
+}
+
+
 @functools.cache
 def registry(name: str) -> list[dict]:
-    return tomllib.loads((ROOT / "parity" / f"{name}.toml").read_text(encoding="utf-8")).get("record", [])
+    return tomllib.loads((ROOT / LEDGERS[name]).read_text(encoding="utf-8")).get("record", [])
 
 
 def selector_parts(selector: str) -> tuple[str, str, str]:
@@ -678,7 +694,7 @@ def unpack(packed: dict) -> dict:
 
 
 def load(root: Path = ROOT) -> dict:
-    return unpack(load_json(root / "parity/evidence_links.json"))
+    return unpack(load_json(root / "assurance/evidence_links.json"))
 
 
 def verified(receipts: dict) -> tuple[dict, list[str]]:
@@ -712,7 +728,7 @@ def current_link_ids(links: dict, projection: dict) -> tuple[set[str], set[str]]
 def provenance_problems(links: dict) -> list[str]:
     projection, problems = verified_projection(links)
     if projection != links:
-        problems.append("parity/evidence_links.json differs from its verified trace receipts")
+        problems.append("assurance/evidence_links.json differs from its verified trace receipts")
     return problems
 
 
@@ -798,7 +814,7 @@ def cmd_link(args: argparse.Namespace) -> int:
         current, debt = verified(receipts)
         data, problems = project(current)
         if args.check and stored != data:
-            problems.append("parity/evidence_links.json differs from the current verified traces")
+            problems.append("assurance/evidence_links.json differs from the current verified traces")
         for issue in debt + problems:
             print(f"evidence links: {issue}", file=sys.stderr)
         if debt or problems:

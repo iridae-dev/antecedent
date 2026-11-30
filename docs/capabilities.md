@@ -8,13 +8,11 @@ the [support matrix](support-matrix.md) or [support lookup](support-lookup.md).
 The inventory is not the product's mental model or a promise that every
 combination can run. Read
 [assurance](concepts/assurance.md#capability-support-and-scientific-validity) for the distinction between capability,
-supported execution, and real-world scientific validity. The parity manifests
-are the maintained implementation inventory; the [support matrix](support-matrix.md)
+supported execution, and real-world scientific validity. The [support matrix](support-matrix.md)
 is the public **support** for analysis cells. Support is one count of supported
 units (matrix cells, graphless rows and capabilities outside the matrix); API
-routes named here are entry points of those units and are not counted. Inspect / claim / reuse /
-handoff compositions live in [`parity/compiler.toml`](https://github.com/iridae-dev/antecedent/blob/v3.1.0/parity/compiler.toml)
-and are not analysis-matrix coordinates. Presence here does not mean every
+routes named here are entry points of those units and are not counted.
+Presence here does not mean every
 query × graph class × structure × inference × validation combination runs.
 For selection guidance and product boundaries, see [Comparison](comparison.md).
 
@@ -148,12 +146,12 @@ competing-risk or weighted contrasts do not inherit this scalar support. See
 The per-query counts and the grouped supported coordinates are generated from the support registry.
 
 <!-- generated:query-inventory:begin -->
-Generated from `parity/support_axes.toml`, `parity/support_cells.toml`,
-and `parity/support_n_a.toml` by `scripts/generate_claim_inventory.py`.
+Generated from `assurance/support/support_axes.toml`, `assurance/support/support_cells.toml`,
+and `assurance/support/support_n_a.toml` by `scripts/generate_claim_inventory.py`.
 Supported coordinates are grouped only where the cell lists the full product
 of the structures, inferences, and validations shown. A coordinate that is
 not listed is n/a or refused. Refusal is the default;
-`parity/support_refusal_reasons.toml` names reasons and does not create a fourth state.
+`assurance/support/support_refusal_reasons.toml` names reasons and does not create a fourth state.
 The [support matrix](support-matrix.md) is the support.
 Do not edit this block by hand.
 
@@ -232,7 +230,7 @@ Stage transport routes are supported in `transport_stages.toml`; the analyze Car
 
 ### `calibrated_slot_means_a_current_matching_record`
 
-Supported by `parity/coverage_records.toml`.
+Supported by `assurance/measurement/records.toml`.
 
 ```text
 the record still attests the current code.

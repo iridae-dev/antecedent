@@ -1,6 +1,6 @@
 # Bayesian trial-to-target transport oracle
 
-**Suite path:** `conformance/estimate/bayesian_trial_transport`
+**Suite path:** `assurance/verification/conformance/estimate/bayesian_trial_transport`
 
 Two observed trial rows have treated/control outcomes 3 and 1. With selection
 and treatment probabilities each fixed at 0.5, the source-row Bayesian

@@ -94,7 +94,7 @@ fn measure(
 #[doc = "antecedent-calibration-group 1846 grid"]
 #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_cluster_ar1_l95.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn panel_pulse_cluster_ar1_l95() {
     measure(
         "panel_pulse_cluster_ar1_l95",
@@ -107,7 +107,7 @@ fn panel_pulse_cluster_ar1_l95() {
 #[doc = "antecedent-calibration-group 1847 grid"]
 #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_cluster_ar1_l95.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multi_environment_pulse_cluster_ar1_l95() {
     measure(
         "multi_environment_pulse_cluster_ar1_l95",
@@ -318,7 +318,7 @@ macro_rules! coverage_tests {
     )+) => {$(
         $(#[$attr])*
         #[test]
-        #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+        #[ignore = "calibration: run via assurance/measurement.sh"]
         fn $name() {
             $runner(stringify!($name), $family, $($setting),+);
         }

@@ -1,6 +1,6 @@
 # Rolling mechanism diagnostics conformance
 
-**Suite path:** `conformance/design_state/rolling_mechanism_diag_match`
+**Suite path:** `assurance/verification/conformance/design_state/rolling_mechanism_diag_match`
 
 Bounded-window linear-Gaussian diagnostics under `CausalState` / `SuffStatStore::mechanism_diags`.
 

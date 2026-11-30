@@ -1,0 +1,69 @@
+feature_id = "attribution.structure"
+implementation_crate = "antecedent-attribution"
+source_translation = false
+copied_code = false
+copied_comments = false
+copied_tests = false
+
+papers = []
+
+# `papers = []` is deliberate, not an oversight (see assurance/verification/provenance/README.md).
+#
+# What this module does: parent-set / structural-change attribution via a dual-graph
+# coalition game. `structure_change.rs` builds hybrid DAGs (`hybrid_structure_dag`) that
+# swap whole parent-edge sets between the baseline and comparison graphs per coalition,
+# re-fits mechanisms under each hybrid, and Shapley-attributes the outcome-marginal change
+# to the nodes whose parent sets differ.
+#
+# Why no paper is cited: Budhathoki, Janzing, Bloebaum & Ng 2021 ("Why did the distribution
+# change?", see attribution.distribution_change.toml) fixes the causal graph and
+# Shapley-attributes over changes to the conditional distributions P(X_i | pa_i) —
+# coalitions there never touch parent sets, and the formalism has no notion of a hybrid
+# graph invalidating the topology. Here the coalition operation swaps entire edge sets and
+# can produce a cyclic hybrid graph, which `structure_change.rs:169-341` handles as an
+# explicit error — that cycle risk is the tell that this is a materially different coalition
+# game (the value function changes structurally, not parametrically), not a restatement of
+# the 2021 paper's construction under a new label. Sharing the generic Shapley-value tool
+# with dozens of other papers is not evidence any one of them covers this specific
+# dual-graph construction, and no closer match was found. Flagging as an honest gap rather
+# than force-fitting a citation.
+#
+# Related citation: see assurance/verification/provenance/attribution.distribution_change.toml for the
+# mechanism-parameter variant that Budhathoki et al. 2021 genuinely does cover.
+
+implementation_deviations = [
+ "A structure player swaps the node's parent set together with its mechanism refit on the comparison population; nodes whose parent sets agree keep their baseline fit. total_change is therefore the change the players explain, and the change measured directly on the two populations is reported separately as observed_change (unexplained_change is the remainder).",
+]
+
+upstream_implementations_observed = []
+# Both backing fixtures (assurance/verification/conformance/attribution/structure_change_grid,
+# assurance/verification/conformance/attribution/structure_change_parent_swap) are closed-form / clean-room
+# synthetic SCMs, not dowhy-oracle comparisons (checked their expected.json: oracle.kind /
+# generator are "closed_form_linear_scm" / "temporary clean-room harness", no
+# reference.project = "dowhy" block). No upstream comparator observed for this capability.
+
+test_sources = [
+ "assurance/verification/conformance/attribution/structure_change_grid",
+ "assurance/verification/conformance/attribution/structure_change_parent_swap",
+ "crates/antecedent/tests/attribution.rs",
+]
+
+[non_algorithm_review]
+status = "justified_non_algorithm"
+kind = "wrapper"
+rationale = "Parent-set (structural change) attribution by a dual-graph coalition game: hybrid DAGs swap whole parent-edge sets between the baseline and comparison graphs, mechanisms are refit under each hybrid, and the outcome-marginal change is Shapley-attributed to the nodes whose parent sets differ."
+no_independent_algorithm = "structure_change.rs builds the hybrid graphs (refusing a cyclic hybrid), calls the mechanism fitter and estimate_shapley, and reports total, observed and unexplained change as differences of the returned values; it contains no sqrt, ln, exp, solve or loop over data of its own."
+covered_by = ["attribution.shapley", "attribution.distribution_change"]
+record_sha256 = "5409365556c03a5a66fb776a54508733c296668ba2f228671f343238a8e84c6c"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-attribution/src/structure_change.rs"
+items = ["fn baseline_law", "fn default", "fn law_memo", "fn measure", "fn parent_sets_differ", "fn sorted_parents", "fn structure_change", "fn structure_change_impl", "fn structure_players", "fn validate_shared_layout", "fn value", "struct StructureChangeOptions", "struct StructureFits", "struct StructureSwapPayoff", "type RefitWeights"]
+sha256 = "dd1a953819883251527665e131371d54be8ff8b03c54e88879df1da795ea6a00"
+
+[[non_algorithm_review.artifacts]]
+role = "assertion"
+path = "crates/antecedent/tests/attribution.rs"
+items = ["fn claims_03_distribution_change_y_shift_recovers_the_exact_five", "fn distribution_change_y_shift_conformance", "fn fixture", "fn mechanism_change_change_point_conformance", "fn mechanism_change_detect_conformance", "fn mechanism_change_kernel_conformance", "fn parent_swap_graphs", "fn structure_change_parent_swap_conformance", "fn two_period_chain"]
+sha256 = "ec3318d97aedf95c1fae53ac910698cb32e7ee0c3546e7f22abb289353dacff6"

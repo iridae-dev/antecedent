@@ -5,7 +5,7 @@ Covers two branch-review defects fixed together:
 * The native response preparation (python/src/response_api.rs) now consults the
   generated support matrix itself (`antecedent::support::refuse_if_not_applicable`)
   instead of being enforced only by hand-typed Python literals that could drift
-  from `parity/support_refusal_reasons.toml`. Admg InterventionResponse cheap/full is
+  from `assurance/support/support_refusal_reasons.toml`. Admg InterventionResponse cheap/full is
   supported on the plugin-level suite; this file pins that the closed rule is gone.
 * `AcceptedGraph.analyze(..., query=ResponseCurve(...))` now threads
   `structure_accepted` down to the native call's `accepted=` parameter, so the
@@ -24,7 +24,7 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_toml
 
 _REPO_ROOT = REPO_ROOT
-_SUPPORT_REFUSAL_REASONS_TOML = _REPO_ROOT / "parity" / "support_refusal_reasons.toml"
+_SUPPORT_REFUSAL_REASONS_TOML = _REPO_ROOT / "assurance" / "support" / "support_refusal_reasons.toml"
 
 
 def _curve_table(n: int = 60, seed: int = 7):

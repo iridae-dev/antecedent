@@ -83,7 +83,7 @@ def test_nested_fisher_actual_public_candidate_has_independent_full_covariance_a
     assert result.identification == "nonparametrically_identified"
     assert result.values == pytest.approx((0.3, 0.5, 0.2), abs=1e-12)
     oracle = json.loads(
-        (REPO_ROOT / "conformance/transport/nested_fisher/expected.json").read_text(
+        (REPO_ROOT / "assurance/verification/conformance/transport/nested_fisher/expected.json").read_text(
             encoding="utf-8"
         )
     )

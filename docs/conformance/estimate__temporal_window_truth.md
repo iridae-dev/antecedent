@@ -1,6 +1,6 @@
 # Window contrasts and mediation on a stationary template
 
-**Suite path:** `conformance/estimate/temporal_window_truth`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_window_truth`
 
 Known truth for the analyses that read the unrolled window of a stationary template: the pulse,
 sustained and conditional contrasts and the natural mediation decomposition on a supplied or
@@ -28,7 +28,7 @@ window under an intervention on every noise cell, not from an identification for
 - `bow_witness`: two structural models with one latent cause behind the same observed law and
   different effects of the treatment, so a window that holds a bow arc has no identified value.
 
-Run `uv run --frozen --script conformance/estimate/temporal_window_truth/reference.py --check`
+Run `uv run --frozen --script assurance/verification/conformance/estimate/temporal_window_truth/reference.py --check`
 (add `--self-test` to confirm the check rejects mutated fixtures).
 
 Consumer: `crates/antecedent/tests/temporal_window_route_evidence.rs`.

@@ -1,6 +1,6 @@
 # conjugate_count_posteriors
 
-**Suite path:** `conformance/bayesian/conjugate_count_posteriors`
+**Suite path:** `assurance/verification/conformance/bayesian/conjugate_count_posteriors`
 
 Closed-form posteriors for two count queries within one cell, and the power-prior
 discount chosen from how well a source predicts the target.

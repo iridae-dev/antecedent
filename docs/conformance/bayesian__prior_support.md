@@ -1,6 +1,6 @@
 # prior_support
 
-**Suite path:** `conformance/bayesian/prior_support`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_support`
 
 ## Expected summary
 

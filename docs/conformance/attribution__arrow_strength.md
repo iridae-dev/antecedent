@@ -1,6 +1,6 @@
 # arrow_strength
 
-**Suite path:** `conformance/attribution/arrow_strength`
+**Suite path:** `assurance/verification/conformance/attribution/arrow_strength`
 
 ## Expected summary
 

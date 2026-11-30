@@ -1,6 +1,6 @@
 # generalized_adjustment
 
-**Suite path:** `conformance/identify/generalized_adjustment`
+**Suite path:** `assurance/verification/conformance/identify/generalized_adjustment`
 
 ## Expected summary
 

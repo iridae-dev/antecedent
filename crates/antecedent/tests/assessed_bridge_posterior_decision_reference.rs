@@ -342,7 +342,7 @@ const POSTERIOR_FUNCTIONAL: &str = "predictive_expected_regret:construction=f3e4
 #[doc = "antecedent-calibration-group 1848 once"]
 #[doc = "antecedent-calibration-assay capability:transport.bridge_decision.posterior predictive_expected_regret:construction=f3e49852bf2eb16acc1128229480c5c79a2b7a95c34489fdfc4ae561f1db8506:design=independent_fixed_grid_gaussian_trials:source_draws=1024:active_draws=1024 cov.policy_value.independent_target_validation.bayesian.none.l95.posterior_bridge_decision_known_optimum_performance.v2_validation_none"]
 #[test]
-#[ignore = "performance: measure with scripts/measure_calibration.sh"]
+#[ignore = "performance: measure with assurance/measurement.sh"]
 fn posterior_bridge_decision_known_optimum_performance() {
     use common::calibration::{
         Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim, stream_seed,
@@ -428,7 +428,7 @@ const BASE_UNIT: &str = "transport.bridge_decision";
 #[doc = "antecedent-calibration-group 1849 once"]
 #[doc = "antecedent-calibration-assay capability:transport.bridge_decision affine_transported_predictive_expected_utility cov.policy_value.declared_affine_transport.exact.none.l99.affine_bridge_decision_known_optimum_performance.v2_validation_none"]
 #[test]
-#[ignore = "performance: measure with scripts/measure_calibration.sh"]
+#[ignore = "performance: measure with assurance/measurement.sh"]
 fn affine_bridge_decision_known_optimum_performance() {
     use common::calibration::{
         Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim, stream_seed,

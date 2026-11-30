@@ -7,7 +7,7 @@
 //! Records are keyed on the design axes (structure `design`, validation `not_applicable`). A
 //! replicate that publishes nothing to score is a skip (a miss).
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -443,7 +443,7 @@ fn continuous_replicate_with(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_categorical_proportion_wald_l95() {
     // Truth: the declared proportion of the true category `low`.
     measure(
@@ -464,7 +464,7 @@ fn measurement_categorical_proportion_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_categorical_outcome_mean_wald_l95() {
     // Truth: the mean outcome among units whose true category is `high`.
     measure(
@@ -485,7 +485,7 @@ fn measurement_categorical_outcome_mean_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_categorical_outcome_contrast_wald_l95() {
     // Truth: the difference of the true-category outcome means, high minus low.
     measure(
@@ -506,7 +506,7 @@ fn measurement_categorical_outcome_contrast_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_regression_calibration_linear_wald_l95() {
     measure(
         "measurement_regression_calibration_linear_wald_l95",
@@ -520,7 +520,7 @@ fn measurement_regression_calibration_linear_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_regression_calibration_covariate_error_wald_l95() {
     measure(
         "measurement_regression_calibration_covariate_error_wald_l95",
@@ -534,7 +534,7 @@ fn measurement_regression_calibration_covariate_error_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_regression_calibration_logistic_wald_l95() {
     // Scored against the generating logit coefficient; calibration is first-order for a logit.
     measure(
@@ -549,7 +549,7 @@ fn measurement_regression_calibration_logistic_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_simex_linear_wald_l95() {
     // Scored against the generating coefficient; the default resolves to the rational extrapolant, exact for this model.
     measure(
@@ -642,7 +642,7 @@ fn explicit_simex(extrapolant: SimexExtrapolant) -> CorrectionMethod {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_simex_linear_quadratic_extrapolation_limit_wald_l95() {
     // Scored against the quadratic extrapolation limit (1.9413 at reliability 0.8), the
     // published target of an explicit quadratic extrapolant, not the generating coefficient.
@@ -664,7 +664,7 @@ fn measurement_simex_linear_quadratic_extrapolation_limit_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_simex_linear_linear_extrapolation_limit_wald_l95() {
     // Scored against the linear extrapolation limit (1.8075 at reliability 0.8).
     measure(
@@ -685,7 +685,7 @@ fn measurement_simex_linear_linear_extrapolation_limit_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_simex_logistic_wald_l95() {
     // Scored against the generating logit coefficient; the quadratic extrapolant keeps its bias.
     measure(
@@ -959,7 +959,7 @@ fn temporal_panel_replicate(seed: u64, panel: Panel, coordinate: Coordinate) -> 
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_three_arm_contrast_l95() {
     measure(
         "temporal_misclassification_three_arm_contrast_l95",
@@ -973,7 +973,7 @@ fn temporal_misclassification_three_arm_contrast_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_three_arm_reference_mean_l95() {
     measure(
         "temporal_misclassification_three_arm_reference_mean_l95",
@@ -987,7 +987,7 @@ fn temporal_misclassification_three_arm_reference_mean_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_ordered_levels_step_l95() {
     measure(
         "temporal_misclassification_ordered_levels_step_l95",
@@ -1001,7 +1001,7 @@ fn temporal_misclassification_ordered_levels_step_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_factorial_main_effect_l95() {
     measure(
         "temporal_misclassification_factorial_main_effect_l95",
@@ -1015,7 +1015,7 @@ fn temporal_misclassification_factorial_main_effect_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_factorial_interaction_l95() {
     measure(
         "temporal_misclassification_factorial_interaction_l95",
@@ -1029,7 +1029,7 @@ fn temporal_misclassification_factorial_interaction_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_interference_direct_effect_l95() {
     measure(
         "temporal_misclassification_interference_direct_effect_l95",
@@ -1043,7 +1043,7 @@ fn temporal_misclassification_interference_direct_effect_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_interference_spillover_effect_l95() {
     measure(
         "temporal_misclassification_interference_spillover_effect_l95",
@@ -1306,7 +1306,7 @@ fn shared_rows_composition(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_sum_shared_rows_gaussian_l95() {
     shared_rows_composition(
         "composed_sum_shared_rows_gaussian_l95",
@@ -1318,7 +1318,7 @@ fn composed_sum_shared_rows_gaussian_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_weighted_sum_shared_rows_gaussian_l95() {
     shared_rows_composition(
         "composed_weighted_sum_shared_rows_gaussian_l95",
@@ -1330,7 +1330,7 @@ fn composed_weighted_sum_shared_rows_gaussian_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_sum_aligned_posterior_gaussian_l95() {
     aligned_composition(
         "composed_sum_aligned_posterior_gaussian_l95",
@@ -1342,7 +1342,7 @@ fn composed_sum_aligned_posterior_gaussian_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_sum_aligned_posterior_skewed_pair_l95() {
     aligned_composition(
         "composed_sum_aligned_posterior_skewed_pair_l95",
@@ -1354,7 +1354,7 @@ fn composed_sum_aligned_posterior_skewed_pair_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_weighted_sum_aligned_posterior_gaussian_l95() {
     aligned_composition(
         "composed_weighted_sum_aligned_posterior_gaussian_l95",
@@ -1366,7 +1366,7 @@ fn composed_weighted_sum_aligned_posterior_gaussian_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_product_aligned_posterior_gaussian_l95() {
     aligned_composition(
         "composed_product_aligned_posterior_gaussian_l95",
@@ -1378,7 +1378,7 @@ fn composed_product_aligned_posterior_gaussian_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_product_aligned_posterior_skewed_pair_l95() {
     aligned_composition(
         "composed_product_aligned_posterior_skewed_pair_l95",
@@ -1390,7 +1390,7 @@ fn composed_product_aligned_posterior_skewed_pair_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_ratio_aligned_posterior_gaussian_l95() {
     aligned_composition(
         "composed_ratio_aligned_posterior_gaussian_l95",

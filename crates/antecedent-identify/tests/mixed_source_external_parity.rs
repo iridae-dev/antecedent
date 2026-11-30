@@ -1,6 +1,6 @@
 //! Pinned external parity of mixed-source proof search.
 //!
-//! The cases in `conformance/identify/mixed_source_external/expected.json` record
+//! The cases in `assurance/verification/conformance/identify/mixed_source_external/expected.json` record
 //! the verbatim output of executing the pinned oracles (Ananke `OneLine*` 0.5.0 and
 //! dosearch 1.0.12) on the documented Ananke (GID/AID surrogate-experiment) and
 //! dosearch (mixed-distribution) graphs and inputs, in a temporary environment that

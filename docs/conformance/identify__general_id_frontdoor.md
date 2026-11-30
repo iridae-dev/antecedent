@@ -1,6 +1,6 @@
 # Identify oracle: general_id_frontdoor
 
-**Suite path:** `conformance/identify/general_id_frontdoor`
+**Suite path:** `assurance/verification/conformance/identify/general_id_frontdoor`
 
 Recorded pinned baseline 0.14 `identify_effect` output for the front-door ADMG
 `T -> M -> Y`, `T <-> Y`.

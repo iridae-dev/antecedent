@@ -70,7 +70,7 @@ fn diagnostic(y: &[f64], compare_intercept: bool, ctx: &ExecutionContext) -> (f6
 #[doc = "antecedent-calibration-group 2149 once"]
 #[doc = "antecedent-calibration-assay capability:sensitivity.mechanism_discrepancy mechanism_discrepancy_diagnostic.1 cov.mechanism_discrepancy.not_applicable.frequentist.none.l95.wald_statistics_match_the_closed_forms.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn wald_statistics_match_the_closed_forms() {
     let ctx = ExecutionContext::for_tests(3);
     let slope = diagnostic(&[1.0, 3.5, 3.0, 5.5], false, &ctx);

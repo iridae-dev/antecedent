@@ -8,7 +8,7 @@
 //! Records are keyed on the design axes (structure `design`, validation `not_applicable`). A
 //! replicate that publishes nothing to score is a skip (a miss).
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -865,7 +865,7 @@ fn local_quadratic(
 #[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_arm_mean_intervals.v2_validation_not_applicable.control_mean"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_arm_mean_intervals.v2_validation_not_applicable.treated_mean"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_two_arm_arm_mean_intervals() {
     let measurement = Measurement {
         test: "temporal_design_two_arm_arm_mean_intervals",
@@ -886,7 +886,7 @@ fn temporal_design_two_arm_arm_mean_intervals() {
 #[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_low"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_mid"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_multi_arm_other_coordinate_intervals() {
     let measurement = Measurement {
         test: "temporal_design_multi_arm_other_coordinate_intervals",
@@ -908,7 +908,7 @@ fn temporal_design_multi_arm_other_coordinate_intervals() {
 #[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.mean_low"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.mean_mid"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_categorical_other_coordinate_intervals() {
     let measurement = Measurement {
         test: "temporal_design_categorical_other_coordinate_intervals",
@@ -931,7 +931,7 @@ fn temporal_design_categorical_other_coordinate_intervals() {
 #[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_10"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_11"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_factorial_other_coordinate_intervals() {
     let measurement = Measurement {
         test: "temporal_design_factorial_other_coordinate_intervals",
@@ -961,7 +961,7 @@ fn temporal_design_factorial_other_coordinate_intervals() {
 #[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.spillover_effect"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.total_effect"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_interference_other_coordinate_intervals() {
     let measurement = Measurement {
         test: "temporal_design_interference_other_coordinate_intervals",
@@ -987,7 +987,7 @@ fn temporal_design_interference_other_coordinate_intervals() {
 #[doc = "antecedent-calibration-assay graphless:temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_continuous_dose_response_intervals.v2_validation_not_applicable.smoothed_response_0_8"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_continuous_dose_response_intervals.v2_validation_not_applicable.smoothed_response_1_2"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_continuous_dose_response_intervals() {
     let measurement = Measurement {
         test: "temporal_design_continuous_dose_response_intervals",
@@ -1008,7 +1008,7 @@ fn temporal_design_continuous_dose_response_intervals() {
 #[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_0_5"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_1_5"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_smoothed_dose_other_grid_intervals() {
     let measurement = Measurement {
         test: "temporal_design_smoothed_dose_other_grid_intervals",
@@ -1029,7 +1029,7 @@ fn temporal_design_smoothed_dose_other_grid_intervals() {
 #[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_0_5"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_1_5"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_dose_grid_other_level_intervals() {
     let measurement = Measurement {
         test: "temporal_design_dose_grid_other_level_intervals",
@@ -1047,7 +1047,7 @@ fn temporal_design_dose_grid_other_level_intervals() {
 #[doc = "antecedent-calibration-assay graphless:temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.percentile_bootstrap.l95.temporal_design_quantile_arm_median_bootstrap_intervals.v2_validation_not_applicable.control_quantile"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.percentile_bootstrap.l95.temporal_design_quantile_arm_median_bootstrap_intervals.v2_validation_not_applicable.treated_quantile"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_quantile_arm_median_bootstrap_intervals() {
     let measurement = Measurement {
         test: "temporal_design_quantile_arm_median_bootstrap_intervals",
@@ -1066,7 +1066,7 @@ fn temporal_design_quantile_arm_median_bootstrap_intervals() {
 #[doc = "antecedent-calibration-group 1604 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_multi_arm_contrast_band.v2_validation_not_applicable.band"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_multi_arm_contrast_band() {
     let measurement = Measurement {
         test: "temporal_design_multi_arm_contrast_band",
@@ -1082,7 +1082,7 @@ fn temporal_design_multi_arm_contrast_band() {
 #[doc = "antecedent-calibration-group 1605 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_categorical_contrast_band.v2_validation_not_applicable.band"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_categorical_contrast_band() {
     let measurement = Measurement {
         test: "temporal_design_categorical_contrast_band",
@@ -1098,7 +1098,7 @@ fn temporal_design_categorical_contrast_band() {
 #[doc = "antecedent-calibration-group 1606 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_factorial_effect_band.v2_validation_not_applicable.band"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_factorial_effect_band() {
     let measurement = Measurement {
         test: "temporal_design_factorial_effect_band",
@@ -1114,7 +1114,7 @@ fn temporal_design_factorial_effect_band() {
 #[doc = "antecedent-calibration-group 1607 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_interference_effect_band.v2_validation_not_applicable.band"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_interference_effect_band() {
     let measurement = Measurement {
         test: "temporal_design_interference_effect_band",
@@ -1130,7 +1130,7 @@ fn temporal_design_interference_effect_band() {
 #[doc = "antecedent-calibration-group 1608 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_smoothed_dose_curve_band.v2_validation_not_applicable.band"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_smoothed_dose_curve_band() {
     let measurement = Measurement {
         test: "temporal_design_smoothed_dose_curve_band",
@@ -1147,7 +1147,7 @@ fn temporal_design_smoothed_dose_curve_band() {
 #[doc = "antecedent-calibration-group 1609 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_dose_grid_level_band.v2_validation_not_applicable.band"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_dose_grid_level_band() {
     let measurement = Measurement {
         test: "temporal_design_dose_grid_level_band",
@@ -1171,7 +1171,7 @@ const HOLM_TARGET: &str = "no family contrast rejected at 0.05 when every family
 #[doc = "antecedent-calibration-group 1610 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_multi_arm_holm_family_error.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_multi_arm_holm_family_error() {
     let measurement = Measurement {
         test: "temporal_design_multi_arm_holm_family_error",
@@ -1187,7 +1187,7 @@ fn temporal_design_multi_arm_holm_family_error() {
 #[doc = "antecedent-calibration-group 1611 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_categorical_holm_family_error.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_categorical_holm_family_error() {
     let measurement = Measurement {
         test: "temporal_design_categorical_holm_family_error",
@@ -1203,7 +1203,7 @@ fn temporal_design_categorical_holm_family_error() {
 #[doc = "antecedent-calibration-group 1612 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_factorial_holm_family_error.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_factorial_holm_family_error() {
     let measurement = Measurement {
         test: "temporal_design_factorial_holm_family_error",
@@ -1219,7 +1219,7 @@ fn temporal_design_factorial_holm_family_error() {
 #[doc = "antecedent-calibration-group 1613 grid"]
 #[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_interference_holm_family_error.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_interference_holm_family_error() {
     let measurement = Measurement {
         test: "temporal_design_interference_holm_family_error",
@@ -1249,7 +1249,7 @@ fn measure_quantile_level(test: &'static str, dgp: &'static str, level: f64, see
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_lower_quartile_effect_bootstrap_intervals() {
     measure_quantile_level(
         "temporal_design_lower_quartile_effect_bootstrap_intervals",
@@ -1260,7 +1260,7 @@ fn temporal_design_lower_quartile_effect_bootstrap_intervals() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_upper_quartile_effect_bootstrap_intervals() {
     measure_quantile_level(
         "temporal_design_upper_quartile_effect_bootstrap_intervals",
@@ -1286,7 +1286,7 @@ fn measure_local_quadratic(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_dose_grid_derivative_intervals() {
     // The curve is quadratic, which a local quadratic reproduces: the slope is unbiased for
     // m'(d) = 1 + d and the zero curvature bound is exact.
@@ -1310,7 +1310,7 @@ const BIAS_AWARE_TARGET: &str =
     "the dose response covered at least nominally under the declared third-derivative bound";
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_dose_grid_bias_aware_level_intervals() {
     measure_local_quadratic(
         Measurement {
@@ -1327,7 +1327,7 @@ fn temporal_design_dose_grid_bias_aware_level_intervals() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_dose_grid_bias_aware_derivative_intervals() {
     // m'(d) = 1 + d + (CUBIC_CURVATURE / 2) (d - 1)^2 for the cubic response.
     measure_local_quadratic(
@@ -1346,7 +1346,7 @@ fn temporal_design_dose_grid_bias_aware_derivative_intervals() {
 // Regime survival past three periods, on the generating law of the first group.
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_regime_survival_longer_horizon_bootstrap_interval() {
     let measurement = Measurement {
         test: "temporal_design_regime_survival_longer_horizon_bootstrap_interval",

@@ -121,7 +121,7 @@ fn leaders(effects: &[f64], ctx: &ExecutionContext) -> f64 {
 #[doc = "antecedent-calibration-group 2150 once"]
 #[doc = "antecedent-calibration-assay capability:temporal.effect_constancy_consumers effect_constancy_consumers.2 cov.constancy_consumers.not_applicable.frequentist.none.l95.source_scores_and_policy_leaders_match_the_hand_values.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn source_scores_and_policy_leaders_match_the_hand_values() {
     let ctx = ExecutionContext::for_tests(3);
     let fingerprint = EstimandFingerprint::new("ate", "A", "Y");

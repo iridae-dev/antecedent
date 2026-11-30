@@ -4,6 +4,16 @@
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import argparse
 import hashlib
 import json
@@ -13,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPORT = ROOT / "conformance/response/joint_panel/experiment_acceptance_report.json"
+REPORT = ROOT / "assurance/verification/conformance/response/joint_panel/experiment_acceptance_report.json"
 COMMANDS = [
     [
         "cargo",
@@ -78,7 +88,7 @@ def source_identity() -> str:
         "crates/antecedent-estimate/src/joint_design",
         "crates/antecedent-contract/src/bridge",
         "crates/antecedent/tests/joint_panel_experiment_chain",
-        "conformance/response/joint_panel",
+        "assurance/verification/conformance/response/joint_panel",
     ]:
         paths.extend(
             p for p in (ROOT / directory).rglob("*") if p.is_file() and p.suffix in {".rs", ".py"}

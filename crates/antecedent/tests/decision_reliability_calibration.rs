@@ -119,7 +119,7 @@ fn wilson_half(n: usize) -> (f64, f64) {
 #[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_statement decision_reliability.ranking_statement.1 cov.ranking_probability.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.ranking"]
 #[doc = "antecedent-calibration-assay capability:decision_reliability.derived_numerical_interval decision_reliability.derived_numerical_interval.values.1 cov.wilson_interval.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.wilson"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_reliability_matches_the_fixture() {
     // The four-state law is tiled so each grid point is a longer copy of the same
     // frequencies. Standard factors of base 8 are 4, 8 and 16, all multiples of 4.
@@ -217,7 +217,7 @@ fn decision_reliability_matches_the_fixture() {
 #[doc = "antecedent-calibration-group 2001 once"]
 #[doc = "antecedent-calibration-assay capability:decision_reliability.selection_aware_evaluation decision_reliability.selection_aware_evaluation.1 cov.winners_curse.not_applicable.frequentist.none.l95.decision_curse_matches_the_fixture.v2_validation_not_applicable.curse"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_curse_matches_the_fixture() {
     let se = |s: f64| McEstimate {
         value: 0.0,
@@ -292,7 +292,7 @@ fn tail(mass: f64) -> f64 {
 #[doc = "antecedent-calibration-assay capability:decision_reliability.selection_corrected_interval decision_reliability.selection_corrected_interval.values.1 cov.selection_corrected.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.corrected"]
 #[doc = "antecedent-calibration-assay capability:decision_reliability.sampled_decision decision_reliability.monte_carlo_error.1 cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_interval_matches_the_fixture.v2_validation_not_applicable.monte_carlo"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_interval_matches_the_fixture() {
     // Even lengths, so the alternating series stays mean-centered. Standard factors
     // of base 100 are 50, 100 and 200; the standard error is 1/sqrt(n - 1).

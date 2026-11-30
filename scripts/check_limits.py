@@ -17,7 +17,7 @@ from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
 REGISTRY = "parity/limits.toml"
-RECORDS = "parity/capability_records.toml"
+RECORDS = "assurance/support/capability_records.toml"
 OPS = {
     ast.Add: operator.add,
     ast.Sub: operator.sub,

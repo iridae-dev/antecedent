@@ -61,7 +61,7 @@ fn validation(offset: f64) -> TrialLevelValidation {
 #[doc = "antecedent-calibration-group 2141 once"]
 #[doc = "antecedent-calibration-assay capability:transport.bridge_premise_assessment transport.bridge_premise_assessment.values.1 cov.premise_band.not_applicable.frequentist.none.l95.premise_band_matches_the_wald_shift.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn premise_band_matches_the_wald_shift() {
     let request = BridgeTransportPremiseAssessmentRequest {
         premise: TransportabilityPremise {

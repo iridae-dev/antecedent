@@ -1,6 +1,6 @@
 # Checked IV recalculation AR diagnostic oracle
 
-**Suite path:** `conformance/recalculation/design_ar`
+**Suite path:** `assurance/verification/conformance/recalculation/design_ar`
 
 The observed DAG contains Z→T, U→T, U→Y and T→Y. Independent Z is Bernoulli(1/2), and U,V,E are independent standard normals. T=strength*Z+U+.5V and Y=2T+.8U+.5E. The target coefficient is 2. Source identification retains only Z as excluded instrument. The existing checked Wald-functional lowering uses an intercept and Z; it does not include U as an additional regressor. This remains a valid marginal IV effect because Z is independent of U,V,E.
 

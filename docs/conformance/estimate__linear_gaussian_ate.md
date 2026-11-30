@@ -1,6 +1,6 @@
 # pinned baseline linear-Gaussian ATE conformance fixture
 
-**Suite path:** `conformance/estimate/linear_gaussian_ate`
+**Suite path:** `assurance/verification/conformance/estimate/linear_gaussian_ate`
 
 #
 # Frozen linear-Gaussian ATE fixture (temporary generator deleted after artifact import)

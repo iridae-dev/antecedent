@@ -5,7 +5,7 @@ Three families: the path-restricted natural effect, the interventional distribut
 mediation decomposition, each over a graph posterior of Dag, ADMG, temporal-ADMG, CPDAG and PAG
 atoms, on both inference sides. The rows of a family share one fixture and one evidence test
 file; only the graph class, inference mode and validation differ. The block sits between marker
-comments at the end of parity/support_cells.toml and is rewritten in place, so the script is
+comments at the end of assurance/support/support_cells.toml and is rewritten in place, so the script is
 idempotent:
 
     python3 scripts/support_functional_graph_posterior_rows.py          # rewrite the block
@@ -16,16 +16,26 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import sys
 from pathlib import Path
 
 from support_calibration import calibration_lines
 
 ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED = ROOT / "parity" / "support_cells.toml"
+SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
 SELF = "scripts/support_functional_graph_posterior_rows.py"
 
-FIXTURE = "conformance/estimate/functional_graph_posterior_mixtures"
+FIXTURE = "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures"
 TEST = "crates/antecedent/tests/functional_graph_posterior_mixture_truth.rs"
 
 CLASSES = ("Dag", "Admg", "TemporalAdmg", "Cpdag", "Pag")
@@ -111,7 +121,7 @@ def limitations(query: str, klass: str, inference: str, validation: str) -> str:
         "posterior mass and is not redistributed, stated in the result, which resolves its "
         "status to graph-dependent. " + atoms + " " + inference_text + " The mixture equals the "
         "hand-weighted mean of each atom's identified functional evaluated in exact rational "
-        "arithmetic from the table (conformance/estimate/functional_graph_posterior_mixtures; "
+        "arithmetic from the table (assurance/verification/conformance/estimate/functional_graph_posterior_mixtures; "
         "the count tables are those of the single-graph fixtures, whose generators enumerate the "
         "structural noise cells). " + validation_text + "The components of a mediation are mixed one by one and no estimate.mediation.joint is disclosed over a graph posterior. A graph posterior atom cannot hold a "
         "bow (a directed and a bidirected edge on one pair); such an atom is refused when the "
@@ -186,7 +196,7 @@ def main() -> int:
     updated = apply(text)
     if "--check" in sys.argv:
         if updated != text:
-            print("parity/support_cells.toml: the functional graph-posterior block is stale")
+            print("assurance/support/support_cells.toml: the functional graph-posterior block is stale")
             return 1
         return 0
     if updated != text:

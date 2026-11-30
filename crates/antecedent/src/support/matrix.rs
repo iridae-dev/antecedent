@@ -61,7 +61,7 @@ pub fn supported_estimators(cell: SupportCell) -> &'static [&'static str] {
     supported_row(cell).map_or(&[], |row| row.estimators)
 }
 
-/// Compiler-plan estimator for this geometric cell (`parity/supported_routes.toml`).
+/// Compiler-plan estimator for this geometric cell (`assurance/support/supported_routes.toml`).
 ///
 /// This is the default unbound compile path for the admitted cell.
 #[must_use]
@@ -135,7 +135,7 @@ pub(super) fn refusal_reason(cell: SupportCell) -> Option<&'static str> {
 /// carries the offending cell in its own context — so this stays a fixed,
 /// shared string rather than one formatted per cell.
 const UNSUPPORTED: &str =
-    "cell is not supported (parity/support_cells.toml) and is not n/a; it is refused.";
+    "cell is not supported (assurance/support/support_cells.toml) and is not n/a; it is refused.";
 
 /// Format a matrix coordinate as `query:graph:structure:inference:validation`.
 #[must_use]

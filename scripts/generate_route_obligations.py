@@ -2,7 +2,7 @@
 """Generate the route obligations (parity/route_obligations.toml).
 
 One row per supported route, derived from the checked recipes and reconciled with
-`crates/antecedent/data/support_matrix.json` (itself built from `parity/support_refusal_reasons.toml`
+`crates/antecedent/data/support_matrix.json` (itself built from `assurance/support/support_refusal_reasons.toml`
 and the support table). A row owes a compiler execution (the checked-execution citation per
 estimator), an identification evidence, an uncertainty statement and reachable evidence. The
 identification evidence is copied from the explicit support table, never inferred from the recipe.
@@ -14,6 +14,16 @@ annotation on the support table, not an obligation.
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import hashlib
 import json
@@ -61,16 +71,16 @@ def load_sources(root: Path = ROOT) -> dict:
 
     import unit_index
 
-    axes = toml("parity/support_axes.toml")
+    axes = toml("assurance/support/support_axes.toml")
     return {
         "linked": unit_index.matrix_records(root),
         "boundary": {
-            str(r["id"]) for r in toml("parity/coverage_records.toml").get("record", [])
+            str(r["id"]) for r in toml("assurance/measurement/records.toml").get("record", [])
             if r.get("boundary")
         },
-        "supported": toml("parity/support_cells.toml").get("cell", []),
-        "closed": toml("parity/support_refusal_reasons.toml").get("closed", []),
-        "na": toml("parity/support_n_a.toml").get("n_a", []),
+        "supported": toml("assurance/support/support_cells.toml").get("cell", []),
+        "closed": toml("assurance/support/support_refusal_reasons.toml").get("closed", []),
+        "na": toml("assurance/support/support_n_a.toml").get("n_a", []),
         "matrix": json.loads((root / MATRIX).read_text(encoding="utf-8")),
         "axes": {
             "query": list(axes["queries"]),

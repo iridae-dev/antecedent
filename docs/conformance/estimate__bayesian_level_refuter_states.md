@@ -1,6 +1,6 @@
 # bayesian_level_refuter_states
 
-**Suite path:** `conformance/estimate/bayesian_level_refuter_states`
+**Suite path:** `assurance/verification/conformance/estimate/bayesian_level_refuter_states`
 
 ## Expected summary
 

@@ -15,7 +15,7 @@
 //!   forwarded dataset; the bootstrap resamples the joint once per replicate and
 //!   projects the margin from it.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -226,7 +226,7 @@ fn measure(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multi_source_mz_independent_studies() {
     let (catalog, exact) = evidence();
     let catalog = with_studies(&catalog);
@@ -251,7 +251,7 @@ fn multi_source_mz_independent_studies() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multi_source_mz_shared_units() {
     let (catalog, exact) = evidence();
     // The declared catalog and law shapes; every replicate redraws the counts.
@@ -279,7 +279,7 @@ fn multi_source_mz_shared_units() {
 #[doc = "antecedent-calibration-group 1851 grid"]
 #[doc = "antecedent-calibration-assay capability:transport.mz_empirical target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_live_independent_studies.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 #[allow(deprecated, reason = "exercises the direct prepared MZ Rust publisher")]
 fn multi_source_mz_live_independent_studies() {
     let (catalog, exact) = evidence();

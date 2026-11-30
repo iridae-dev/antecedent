@@ -47,7 +47,7 @@ fn hand_median() -> Vec<f64> {
 #[doc = "antecedent-calibration-group 2156 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.randomized_quantile randomized_quantile.median_effect cov.randomized_quantile_median.not_applicable.frequentist.none.l95.declared_grid_matches_the_hand_median_interval.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn declared_grid_matches_the_hand_median_interval() {
     let got = hand_median();
     let mut tally = CoverageTally::for_record(

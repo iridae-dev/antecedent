@@ -158,7 +158,7 @@ fn assert_bayesian_validation(result: &StudyResult, suite: RefuteSuite, label: &
 
 // ---------------------------------------------------------------- AverageEffect
 
-/// `conformance/estimate/linear_gaussian_ate`: `y = 1 + 2t + 3z`,
+/// `assurance/verification/conformance/estimate/linear_gaussian_ate`: `y = 1 + 2t + 3z`,
 /// `t = 1{z > 0.5}`, `z = i/n`, so the adjusted ATE is exactly 2.
 fn linear_gaussian_ate() -> (TabularData, Dag, AverageEffectQuery, serde_json::Value) {
     let expected =
@@ -186,7 +186,7 @@ fn linear_gaussian_ate() -> (TabularData, Dag, AverageEffectQuery, serde_json::V
 /// every validation level. The linear-adjustment ATE must equal the fixture's
 /// analytic truth; cheap must run overlap and the E-value; full must also run
 /// the placebo and random-common-cause refuters inside the bands pinned by
-/// `conformance/validate/refuters` (same SCM).
+/// `assurance/verification/conformance/validate/refuters` (same SCM).
 #[test]
 fn average_effect_dag_frequentist_known_truth_all_structures_and_suites() {
     let (data, graph, query, expected) = linear_gaussian_ate();
@@ -243,7 +243,7 @@ fn average_effect_dag_frequentist_known_truth_all_structures_and_suites() {
 }
 
 /// Bayesian `AverageEffect × Dag` (`bayesian.gcomp`) on explicit and accepted
-/// structure under every validation level: `conformance/bayesian/shared_functional_ate`
+/// structure under every validation level: `assurance/verification/conformance/bayesian/shared_functional_ate`
 /// (`Y = 2T + 0.5Z`) pins the posterior mean to the structural ATE; cheap/full
 /// attach refuters and predictive checks, full adds prior sensitivity.
 #[test]
@@ -282,7 +282,7 @@ fn average_effect_dag_bayesian_known_truth_all_structures_and_suites() {
 // ------------------------------------------------------------ ConditionalEffect
 
 /// Frequentist `ConditionalEffect × Dag` on explicit and accepted structure
-/// under every validation level. `conformance/context/conditional_effect`:
+/// under every validation level. `assurance/verification/conformance/context/conditional_effect`:
 /// `Y = 1 + 2T + 0.5 T·W` with mean W = 2, so the modifier-averaged effect is 3.
 /// Cheap runs overlap and the E-value; full refits the interaction model under
 /// the effect refuters.
@@ -394,7 +394,7 @@ fn mixture_data(n: usize) -> TabularData {
 /// validation level. Both identified atoms recover the structural slope 2 of
 /// `Y = 2T + 2Z` (the modifier `z` enters every atom's interaction model); the
 /// reversed atom's mass stays unidentified at
-/// `conformance/bayesian/known_truth_mixtures` `expected_unidentified_mass`
+/// `assurance/verification/conformance/bayesian/known_truth_mixtures` `expected_unidentified_mass`
 /// and is not renormalized away. Distinct adjustment certificates keep the
 /// results graph-dependent even when these numerical atom effects agree.
 /// Cheap/full retain each contributing atom's refutations without a scalar mix.
@@ -483,7 +483,7 @@ fn conditional_effect_graph_posterior_known_truth_all_inferences_and_suites() {
 
 // -------------------------------------------------------------- MediationEffect
 
-/// `conformance/estimate/staged_static_kinds`: `A = sin(.71 i)`,
+/// `assurance/verification/conformance/estimate/staged_static_kinds`: `A = sin(.71 i)`,
 /// `M = 2A + cos(1.13 i)`, `Y = 3A + 4M + .1 sin(.31 i)`.
 fn mediation_scm() -> (TabularData, Dag) {
     let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
@@ -571,7 +571,7 @@ fn mediation_bayesian_known_truth_all_structures_and_suites() {
 // --------------------------------------------------- InterventionalDistribution
 
 /// Confounded `z -> t -> y <- z` binary count table from
-/// `conformance/estimate/functional_validation`: `P(y = 1 | do(t = 1)) = 0.7`.
+/// `assurance/verification/conformance/estimate/functional_validation`: `P(y = 1 | do(t = 1)) = 0.7`.
 fn distribution_table() -> TabularData {
     let mut t = Vec::new();
     let mut y = Vec::new();

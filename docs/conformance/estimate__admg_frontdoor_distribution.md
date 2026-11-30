@@ -1,6 +1,6 @@
 # ADMG front-door InterventionalDistribution known truth
 
-**Suite path:** `conformance/estimate/admg_frontdoor_distribution`
+**Suite path:** `assurance/verification/conformance/estimate/admg_frontdoor_distribution`
 
 A binary structural causal model with an unobserved confounder `U`:
 

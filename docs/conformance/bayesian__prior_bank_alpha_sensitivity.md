@@ -1,6 +1,6 @@
 # prior_bank_alpha_sensitivity
 
-**Suite path:** `conformance/bayesian/prior_bank_alpha_sensitivity`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_bank_alpha_sensitivity`
 
 External prior-bank α-multiplier sensitivity grid on the ATE Bayesian facade
 (`refute=Full` + `prior_from_composed`). Multiplier `0` is baseline-only; `1`

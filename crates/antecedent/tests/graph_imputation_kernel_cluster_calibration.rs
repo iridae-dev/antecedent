@@ -201,13 +201,13 @@ fn run_grid(test: &'static str, confounded: bool) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_kernel_cluster_target_l95() {
     run_grid(ROOT_TEST, false);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_confounded_kernel_cluster_target_l95() {
     run_grid(CONFOUNDED_TEST, true);
 }

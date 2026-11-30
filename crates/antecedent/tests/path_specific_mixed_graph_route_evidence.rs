@@ -1,7 +1,7 @@
 //! Coordinate-specific closure evidence for path-specific execution on a supplied ADMG, the
 //! contemporaneous projection of a `TemporalAdmg`, a CPDAG and a PAG.
 //!
-//! Every expected value is read from `conformance/estimate/path_specific_mixed_graphs`, where an
+//! Every expected value is read from `assurance/verification/conformance/estimate/path_specific_mixed_graphs`, where an
 //! independent generator enumerates the noise cells of the structural models and evaluates the
 //! cross-world assignment on each (no identification formula is involved); the retained tables are
 //! the exact observed law.

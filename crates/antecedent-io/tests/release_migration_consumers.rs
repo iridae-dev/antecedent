@@ -1,8 +1,8 @@
 //! Independent consumers of the previous-release route inventory.
 //!
 //! The consumer here reads the route manifest and the support model
-//! (`parity/support_cells.toml`, `parity/support_graphless.toml`,
-//! `parity/capability_records.toml`) as plain text, with no use of the manifest parsers
+//! (`assurance/support/support_cells.toml`, `assurance/support/support_graphless.toml`,
+//! `assurance/support/capability_records.toml`) as plain text, with no use of the manifest parsers
 //! elsewhere in the workspace. The manifest's `[[route]]` records are the previous-release
 //! routes; the current methods are the support model's units: one per estimator and inference
 //! of a support-matrix cell, and one per route that is an entry point of a supported estimator,
@@ -117,7 +117,7 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
     // Support-matrix cells: one method per (query, graph class, estimator, inference).
     let mut units: BTreeSet<(String, String, String, String)> = BTreeSet::new();
     let mut estimators: BTreeSet<String> = BTreeSet::new();
-    for cell in tables(&read("parity/support_cells.toml"), "[[cell]]") {
+    for cell in tables(&read("assurance/support/support_cells.toml"), "[[cell]]") {
         let query = value(&cell, "query").unwrap_or_default();
         let graph = value(&cell, "graph_class").unwrap_or_default();
         let inference = value(&cell, "inference").unwrap_or_default();
@@ -139,7 +139,7 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
         .collect();
 
     // Graphless support rows, by the route id they extend or the retained test they cite.
-    let rows = tables(&read("parity/support_graphless.toml"), "[[support]]");
+    let rows = tables(&read("assurance/support/support_graphless.toml"), "[[support]]");
     let graphless_ids: Vec<String> = rows
         .iter()
         .map(|r| {
@@ -151,7 +151,7 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
         rows.iter().filter_map(|r| value(r, "retained_route_test")).collect();
     // Capability records the support model supports.
     let supported_records: BTreeSet<String> =
-        tables(&read("parity/capability_records.toml"), "[[record]]")
+        tables(&read("assurance/support/capability_records.toml"), "[[record]]")
             .iter()
             .filter(|r| value(r, "status").as_deref() == Some("supported"))
             .filter_map(|r| value(r, "id"))

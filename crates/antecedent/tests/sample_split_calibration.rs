@@ -234,7 +234,7 @@ fn weighted_slope(x: &[f64], y: &[f64], weights: &[f64], hc3: bool) -> (f64, f64
 #[doc = "antecedent-calibration-assay capability:discovery.sample_split_analysis_effect_hc1 discovery.sample_split_analysis_effect_hc1.product.1 cov.hc1_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc1"]
 #[doc = "antecedent-calibration-assay capability:discovery.sample_split_analysis_effect_cluster discovery.sample_split_analysis_effect_cluster.product.1 cov.cluster_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.cluster"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sample_split_effect_matches_the_fixture() {
     let doc = doc();
     let weighted_want = &doc["weighted"];

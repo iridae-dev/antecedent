@@ -135,7 +135,7 @@ fn action(id: &str, regime: &str) -> DecisionAction {
 #[doc = "antecedent-calibration-group 2138 once"]
 #[doc = "antecedent-calibration-assay capability:decision.functional_inverse functional_inverse_query.1 cov.inverse_mean.not_applicable.frequentist.none.l95.inverse_means_match_the_bernoulli_rows.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn inverse_means_match_the_bernoulli_rows() {
     let regimes = ["do(a=0)", "do(a=1)", "do(a=2)"];
     let ids = ["a0", "a1", "a2"];
@@ -186,7 +186,7 @@ fn inverse_means_match_the_bernoulli_rows() {
 #[doc = "antecedent-calibration-group 2139 once"]
 #[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_statement decision_reliability.ranking_statement.1 cov.ranking.not_applicable.frequentist.none.l95.ranking_probability_matches_the_tie_share.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn ranking_probability_matches_the_tie_share() {
     let columns = [
         ("A", vec![3.0, 3.0, 2.0, 2.0]),

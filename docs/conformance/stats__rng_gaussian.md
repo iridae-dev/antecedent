@@ -1,6 +1,6 @@
 # rng_gaussian
 
-**Suite path:** `conformance/stats/rng_gaussian`
+**Suite path:** `assurance/verification/conformance/stats/rng_gaussian`
 
 ## Expected summary
 

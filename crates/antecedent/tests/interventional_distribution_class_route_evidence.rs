@@ -1,7 +1,7 @@
 //! Coordinate-specific closure evidence for an interventional distribution on a supplied or
 //! accepted CPDAG and PAG.
 //!
-//! Every expected value is read from `conformance/estimate/interventional_distribution_classes`,
+//! Every expected value is read from `assurance/verification/conformance/estimate/interventional_distribution_classes`,
 //! where an independent generator enumerates the noise cells of the structural models and
 //! evaluates the outcome equation under the intervention (no identification formula is involved);
 //! the retained tables are the exact observed law.

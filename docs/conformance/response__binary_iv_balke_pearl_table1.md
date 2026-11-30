@@ -1,6 +1,6 @@
 # Binary-IV Balke–Pearl Table 1 oracle
 
-**Suite path:** `conformance/response/binary_iv_balke_pearl_table1`
+**Suite path:** `assurance/verification/conformance/response/binary_iv_balke_pearl_table1`
 
 This fixture compares Antecedent's exact 16-response-type linear program with
 the public `bpbounds()` API from the immutable CRAN `bpbounds` 0.1.8 source
@@ -18,8 +18,8 @@ The generator and complete R 4.6.1 dependency lock are shared with the other R
 response fixture. From the repository root:
 
 ```sh
-Rscript --vanilla conformance/response/causaleffect_transport_subset/prepare.R
-Rscript --vanilla conformance/response/causaleffect_transport_subset/reference.R --check --self-test
+Rscript --vanilla assurance/verification/conformance/response/causaleffect_transport_subset/prepare.R
+Rscript --vanilla assurance/verification/conformance/response/causaleffect_transport_subset/reference.R --check --self-test
 ```
 
 Preparation restores into `target/reference-environments/r-oracles/library`;

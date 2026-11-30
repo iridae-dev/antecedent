@@ -1,6 +1,6 @@
 # latent_projection
 
-**Suite path:** `conformance/graph/latent_projection`
+**Suite path:** `assurance/verification/conformance/graph/latent_projection`
 
 ## Expected summary
 

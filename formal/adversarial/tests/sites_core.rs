@@ -1,4 +1,4 @@
-//! Identity sites of antecedent-core (`formal/identity_sites.toml`, `core.*`) under generated
+//! Identity sites of antecedent-core (`assurance/identity/identity_sites.toml`, `core.*`) under generated
 //! inputs: the category laws of `common` over the public constructors. The exhaustive
 //! in-crate checks over every core site are the `unit:` checks the inventory names; these
 //! cases add generated sizes and contents for the sites a public constructor reaches.

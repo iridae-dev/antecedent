@@ -3,7 +3,7 @@
 The tree holds the workspace manifests, Cargo.lock, the workspace Cargo
 configuration and a stub for every workspace target. Third-party dependency
 compilation depends only on these, so the derivation built from it
-(`nix/evidence-deps.nix`) stays the same across commits that change no manifest.
+(`assurance/nix/evidence-deps.nix`) stays the same across commits that change no manifest.
 Its stub workspace units are discarded; the evidence build always compiles the
 real workspace source.
 """

@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-HERE = ROOT / "conformance/response/joint_panel"
+HERE = ROOT / "assurance/verification/conformance/response/joint_panel"
 SPEC = importlib.util.spec_from_file_location("joint_panel_reference", HERE / "reference.py")
 assert SPEC is not None and SPEC.loader is not None
 reference = importlib.util.module_from_spec(SPEC)

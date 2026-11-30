@@ -1,6 +1,6 @@
 # derivative_refuter_states
 
-**Suite path:** `conformance/response/derivative_refuter_states`
+**Suite path:** `assurance/verification/conformance/response/derivative_refuter_states`
 
 ## Expected summary
 

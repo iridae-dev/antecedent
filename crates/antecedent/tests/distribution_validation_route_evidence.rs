@@ -2,8 +2,8 @@
 //! `TemporalAdmg`, CPDAG and PAG.
 //!
 //! The expected law is read from the retained fixtures, where an independent generator derives it
-//! from the structural equations (`conformance/estimate/admg_frontdoor_distribution` for the
-//! mixed graphs, `conformance/estimate/interventional_distribution_classes` for the classes). The
+//! from the structural equations (`assurance/verification/conformance/estimate/admg_frontdoor_distribution` for the
+//! mixed graphs, `assurance/verification/conformance/estimate/interventional_distribution_classes` for the classes). The
 //! refuter-state expectations are derived from the table alone: the placebo centre is the
 //! observed marginal share of the outcome counted from the rows, and the stability refuters
 //! must stay at the enumerated law. A planted high-leverage table has its identified value

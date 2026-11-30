@@ -69,7 +69,7 @@ fn interval(id: &str, lower: f64, upper: f64) -> IdentifiedUtility {
 #[doc = "antecedent-calibration-group 2136 once"]
 #[doc = "antecedent-calibration-assay capability:decision.structural_robustness structural_robustness_and_adapters.1 cov.identified_set.not_applicable.frequentist.none.l95.identified_set_matches_the_interval_arithmetic.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn identified_set_matches_the_interval_arithmetic() {
     let ctx = ExecutionContext::for_tests(7);
     let pair = contract(

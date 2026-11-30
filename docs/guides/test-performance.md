@@ -24,8 +24,8 @@ for another, and an empty selection fails.
 | (none), `all` | The development-machine run: `engineering`, then the owed `scientific` assertions, then the owed `calibration` measurements; stops at the first failure. See [Earning and checking the records](scientific-verification.md#earning-and-checking-the-records). |
 | `rust-calibration-acceptance` | Only those retained acceptance assertions; no calibration is performed. |
 | `integration` | Integration targets, without library unit tests. |
-| `scientific` | Only the owed scientific assertions (cited by the evidence registries or listed in `parity/scientific_tests.toml`). Scientific assertions are Rust tests; each owed test target is built once and its passes are recorded as it finishes (`scripts/scientific_records.py run`). `--only PATTERN` limits it to matching owed rows; `--all` (manual) reruns every one. No engineering run. |
-| `calibration` | Only the owed coverage records (`scripts/measure_calibration.sh --owed`); `--only PATTERN` narrows by group, record id/test or route; `--all` (manual) measures every group. |
+| `scientific` | Only the owed scientific assertions (cited by the evidence registries or listed in `assurance/verification/scientific_tests.toml`). Scientific assertions are Rust tests; each owed test target is built once and its passes are recorded as it finishes (`assurance/verification/scientific_records.py run`). `--only PATTERN` limits it to matching owed rows; `--all` (manual) reruns every one. No engineering run. |
+| `calibration` | Only the owed coverage records (`assurance/measurement.sh --owed`); `--only PATTERN` narrows by group, record id/test or route; `--all` (manual) measures every group. |
 | `scripts` | Discovered script unit tests in their locked environment; skips, empty discovery and failures fail. |
 | `python`, `python-test` | pytest without scientific, measured-record acceptance and calibration-simulation assertions (with or without sync and native rebuild). |
 | `python-calibration-acceptance` | pytest with `-m requires_calibration`; it reads the attesting coverage records, so run it when they are current. |
@@ -61,7 +61,7 @@ ordinary test is in the software lane, so none falls between lanes.
 | Engineering | `bash scripts/test.sh engineering` (Rust tests through `rust`, pytest through `python`, script tests through `scripts`) | Every non-ignored workspace test except the registered scientific assertions and the registered calibration tests. |
 | Scientific evidence | `bash scripts/test.sh scientific` | Only the assertions that `parity/*.toml` claims cite as known-truth or external-oracle evidence (`scientific` role). Discovery proves each cited test exists and is not ignored; only the scientific lane runs them, on a development machine. |
 | Calibration acceptance | `bash scripts/test.sh rust-calibration-acceptance`; `bash scripts/test.sh python-calibration-acceptance` | Tests registered under `calibration_acceptance_assertions` in `parity/test_registry.toml`, or marked `requires_calibration`. They read attesting coverage records and fail while those records are owed. |
-| Calibration measurement | `bash scripts/test.sh calibration` (`scripts/measure_calibration.sh --owed`) | `#[ignore]`d replicate-heavy coverage, precision and measurement diagnostics. No ordinary lane runs them. |
+| Calibration measurement | `bash scripts/test.sh calibration` (`assurance/measurement.sh --owed`) | `#[ignore]`d replicate-heavy coverage, precision and measurement diagnostics. No ordinary lane runs them. |
 | Slow correctness | `bash scripts/test.sh slow` | `#[ignore]`d exhaustive enumerations and heavy acceptance fits that are too slow for the ordinary lanes (for example `mag_id_bruteforce::exhaustive_four_observed_two_latent` and the ring-with-triangles sampler references in `graph_posterior_wide`). Selected by exact name from `parity/slow_correctness_tests.toml`, which gives each a reason and an expected runtime. Manual or nightly; not part of ordinary CI. |
 | Integration | `bash scripts/test.sh integration` | All integration targets, without library unit tests. |
 
@@ -164,7 +164,7 @@ builds also use the release profile (`tool.maturin.profile = "release"`; see
 See [Maturin configuration](https://www.maturin.rs/config).
 
 Ignored statistical measurements remain explicit through
-`scripts/measure_calibration.sh`. No faster command silently adds ignored
+`assurance/measurement.sh`. No faster command silently adds ignored
 calibration experiments to the ordinary suite or substitutes smoke results for
 measured coverage records.
 
@@ -225,7 +225,7 @@ reading only, seconds), the build jobs (`public-api`, `cited-tests`, `benches`, 
 `python-wheels`) and one `scientific` job. See [CI vs local gates](../development.md#ci-vs-local-gates).
 CI executes no scientific assertion and no calibration
 measurement. The `scientific` job builds nothing and only checks that every record in
-`parity/scientific_records.toml` and `parity/coverage_records.toml` is current. Those records are
+`assurance/verification/records.toml` and `assurance/measurement/records.toml` is current. Those records are
 earned on development machines ([Earning and checking the records](scientific-verification.md#earning-and-checking-the-records)). The engineering jobs deselect the scientific tests. The
 16 platform/interpreter wheel combinations still build and test
 their own installed wheels. Sharing the Linux source-tree extension does not

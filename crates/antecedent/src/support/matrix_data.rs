@@ -71,7 +71,7 @@ pub struct SupportedCell {
     pub structure: &'static str,
     pub inference: &'static str,
     pub validation: &'static str,
-    /// Compiler-plan estimator from `parity/supported_routes.toml`, when present.
+    /// Compiler-plan estimator from `assurance/support/supported_routes.toml`, when present.
     pub route_estimator: Option<&'static str>,
     /// Estimators admitted by the compiled route and source claim.
     pub estimators: &'static [&'static str],

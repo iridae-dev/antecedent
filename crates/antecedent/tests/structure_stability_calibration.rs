@@ -43,7 +43,7 @@ fn static_node(v: u32) -> StructureNode {
 #[doc = "antecedent-calibration-group 2151 once"]
 #[doc = "antecedent-calibration-assay capability:discovery.structure_posterior discovery.structure_posterior.stability_frequencies cov.stability_frequencies.not_applicable.frequentist.none.l95.frequencies_match_the_hand_counts.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn frequencies_match_the_hand_counts() {
     let ctx = ExecutionContext::for_tests(3);
     let chain = cpdag(&[(0, 1, false), (1, 2, false)]);

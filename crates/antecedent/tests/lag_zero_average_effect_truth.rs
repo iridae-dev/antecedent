@@ -1,6 +1,6 @@
 //! The lag-0 `AverageEffect` under a temporal graph against the structural coefficient.
 //!
-//! The fixture `conformance/estimate/lag_zero_average_effect` states the linear law
+//! The fixture `assurance/verification/conformance/estimate/lag_zero_average_effect` states the linear law
 //! `x_t = a z_{t-1} + e_t`, `y_t = beta x_t + gamma z_{t-1} + 0.5 u_t`: the contrast
 //! `E[y_t | do(x_t = 1)] - E[y_t | do(x_t = 0)]` is `beta` whatever `gamma` is, and omitting the
 //! confounder converges to `beta + gamma a / (a^2 + 1)`. The build compiles the query as the

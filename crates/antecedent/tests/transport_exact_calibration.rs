@@ -19,7 +19,7 @@ const LEVEL: f64 = 0.99;
 #[doc = "antecedent-calibration-group 1845 once"]
 #[doc = "antecedent-calibration-assay capability:transport.exact_law target_probability_mass cov.exact_transport.dag.exact.none.l99.exact_transport_binary_law_accuracy.v2_validation_none"]
 #[test]
-#[ignore = "performance: measure with scripts/measure_calibration.sh"]
+#[ignore = "performance: measure with assurance/measurement.sh"]
 fn exact_transport_binary_law_accuracy() {
     let mut tally = CoverageTally::for_record(
         RecordKey { test: TEST, dgp: "invariant_binary_threshold_scm", interval: "none" },

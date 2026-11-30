@@ -52,7 +52,7 @@ fn diagram() -> SelectionDiagram {
 #[doc = "antecedent-calibration-group 2128 once"]
 #[doc = "antecedent-calibration-assay capability:transport.smoothed_dose_caller_learners transport.smoothed_dose_caller_learners.values.1 cov.smoothed_dose.not_applicable.frequentist.none.l95.smoothed_dose_matches_the_oracle.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn smoothed_dose_matches_the_oracle() {
     let case = case();
     let options = SmoothedDoseOptions {

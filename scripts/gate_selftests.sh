@@ -36,11 +36,11 @@ python3 scripts/test_check_architecture.py
 python3 scripts/test_gate_retained_routes.py
 python3 scripts/test_ci_workflow.py
 bash scripts/gate_scale_cases.sh --self-test
-python3 scripts/test_calibration_groups.py
-python3 scripts/test_calibration_decision.py
-python3 scripts/test_calibration_family.py
-python3 scripts/test_calibration_decision_logs.py
-python3 scripts/test_calibration_key_aliases.py
+python3 assurance/measurement/test_calibration_groups.py
+python3 assurance/measurement/test_calibration_decision.py
+python3 assurance/measurement/test_calibration_family.py
+python3 assurance/measurement/test_calibration_decision_logs.py
+python3 assurance/measurement/test_calibration_key_aliases.py
 python3 scripts/test_collect_coverage_records.py
 python3 scripts/test_coverage_snapshot_attestation.py
 python3 scripts/test_capability_refusal_helpers.py
@@ -49,14 +49,14 @@ python3 scripts/test_gate_support.py
 python3 scripts/test_route_closure.py
 python3 scripts/test_rust_source.py
 python3 scripts/test_rust_equivalence.py
-python3 scripts/test_calibration_build_cache.py
+python3 assurance/measurement/test_calibration_build_cache.py
 python3 scripts/test_evidence_fingerprint.py
 python3 scripts/test_render_matrix_admission.py
-python3 scripts/test_calibration_status.py
-python3 scripts/test_calibration_readiness_parsing.py
+python3 assurance/measurement/test_calibration_status.py
+python3 assurance/measurement/test_calibration_readiness_parsing.py
 python3 scripts/selftest_cases.py calibration
 python3 scripts/test_temporal_capture_transfer.py
-python3 scripts/test_calibration_probe.py
+python3 assurance/measurement/test_calibration_probe.py
 python3 scripts/test_transport_replay_contract.py
 python3 scripts/verify_release_selftest.py
 python3 scripts/verify_wheel_matrix_selftest.py

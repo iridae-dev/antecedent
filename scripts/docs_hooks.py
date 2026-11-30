@@ -19,7 +19,7 @@ def publication_exclusions():
 
 @lru_cache(maxsize=1)
 def bound_values():
-    records = tomllib.loads((ROOT / "parity/capability_records.toml").read_text(encoding="utf-8"))[
+    records = tomllib.loads((ROOT / "assurance/support/capability_records.toml").read_text(encoding="utf-8"))[
         "record"
     ]
     return {

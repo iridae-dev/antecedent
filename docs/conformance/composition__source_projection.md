@@ -1,6 +1,6 @@
 # Original-source projections
 
-**Suite path:** `conformance/composition/source_projection`
+**Suite path:** `assurance/verification/conformance/composition/source_projection`
 
 The independently declared native data follow Y = 1 + 2A + 0.2X. Each of 80
 symmetric X values in [-1,1] occurs once at A=0,1,2,3, so the target mean of X

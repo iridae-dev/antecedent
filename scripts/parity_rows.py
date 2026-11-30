@@ -1,10 +1,9 @@
-"""The one reader of the parity manifests for the feature gates.
+"""Shared readers for the parity gates.
 
-The parity inventory gate (`check_parity_inventories.py`) reads `[[capabilities]]`
-rows and checks that each `done` row has evidence on disk. They all go through
-this module, which parses with `tomllib`, so the gates see exactly the rows a real
-TOML parser sees (multi-line strings, single-quoted literals, CRLF files,
-indented keys and trailing comments included).
+`tomllib` is the parser, so the gates see the rows a real TOML parser sees
+(multi-line strings, single-quoted literals, CRLF files, indented keys and
+trailing comments included). The pending/done capability catalogs are retired;
+support is `assurance/support`.
 
     from parity_rows import ...      # scripts/ is put on sys.path by the gates
 
@@ -22,6 +21,16 @@ exists. The tests themselves run in the engineering and scientific lanes (`scrip
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import re
 import sys

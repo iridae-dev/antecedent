@@ -96,7 +96,7 @@ fn isolation() -> Exposure {
 #[doc = "antecedent-calibration-group 2082 once"]
 #[doc = "antecedent-calibration-assay capability:decision_evidence.matched_pairs decision_evidence.matched_pairs.values.1 cov.matched_pairs.not_applicable.frequentist.none.l95.matched_pairs_match_the_rational_oracle.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn matched_pairs_match_the_rational_oracle() {
     score(
         "decision_evidence.matched_pairs",
@@ -159,7 +159,7 @@ fn matched_pairs_match_the_rational_oracle() {
 #[doc = "antecedent-calibration-group 2083 once"]
 #[doc = "antecedent-calibration-assay capability:decision_evidence.excursion decision_evidence.excursion.values.1 cov.excursion.not_applicable.frequentist.none.l95.excursion_matches_the_rational_oracle.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn excursion_matches_the_rational_oracle() {
     score(
         "decision_evidence.excursion",
@@ -237,7 +237,7 @@ fn excursion_matches_the_rational_oracle() {
 #[doc = "antecedent-calibration-group 2084 once"]
 #[doc = "antecedent-calibration-assay capability:decision_evidence.adaptive_regime decision_evidence.adaptive_regime.values.1 cov.adaptive_regime.not_applicable.frequentist.none.l95.adaptive_regime_matches_the_rational_oracle.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn adaptive_regime_matches_the_rational_oracle() {
     score(
         "decision_evidence.adaptive_regime",
@@ -321,7 +321,7 @@ fn adaptive_regime_matches_the_rational_oracle() {
 #[doc = "antecedent-calibration-group 2085 once"]
 #[doc = "antecedent-calibration-assay capability:decision_evidence.switchback decision_evidence.switchback.values.1 cov.switchback.not_applicable.frequentist.none.l95.switchback_matches_the_horvitz_thompson_scores.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn switchback_matches_the_horvitz_thompson_scores() {
     score(
         "decision_evidence.switchback",
@@ -409,7 +409,7 @@ fn shock(cluster: usize, salt: f64) -> f64 {
 #[doc = "antecedent-calibration-group 2086 once"]
 #[doc = "antecedent-calibration-assay capability:decision_evidence.cluster decision_evidence.cluster.values.1 cov.cluster.not_applicable.frequentist.none.l95.cluster_means_match_the_hand_average.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_means_match_the_hand_average() {
     score(
         "decision_evidence.cluster",
@@ -497,7 +497,7 @@ fn cluster_means_match_the_hand_average() {
 #[doc = "antecedent-calibration-group 2087 once"]
 #[doc = "antecedent-calibration-assay capability:decision_evidence.static_regime decision_evidence.static_regime.values.1 cov.static_regime.not_applicable.frequentist.none.l95.static_regime_matches_the_gformula.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn static_regime_matches_the_gformula() {
     score(
         "decision_evidence.static_regime",

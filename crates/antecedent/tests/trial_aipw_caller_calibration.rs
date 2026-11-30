@@ -99,7 +99,7 @@ fn input() -> TrialAipwInput {
 #[doc = "antecedent-calibration-group 2126 once"]
 #[doc = "antecedent-calibration-assay capability:transport.trial_aipw_caller_learners transport.trial_aipw_caller_learners.point.1 cov.trial_contrast.not_applicable.frequentist.none.l95.trial_aipw_matches_the_noise_free_contrast.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn trial_aipw_matches_the_noise_free_contrast() {
     let mut graph = Admg::with_variables(2);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();

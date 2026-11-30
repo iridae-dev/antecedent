@@ -1,7 +1,7 @@
 //! Cheap and full validation of a graph-posterior `ResponseCurve` over `Admg`, `TemporalAdmg`,
 //! `Cpdag` and `Pag` atoms against the identified curves of exact or stated laws.
 //!
-//! The fixture `conformance/estimate/response_curve_posterior_refuter_states` derives the
+//! The fixture `assurance/verification/conformance/estimate/response_curve_posterior_refuter_states` derives the
 //! front-door curve `[0.314, 0.596]` of an exact table (and its mean outcome 0.386, the level of
 //! the flat curve a permuted treatment must give), the Cpdag curve `a` and the PAG curve
 //! `1 + 2 a`. The functional refuter state refits the whole graph-posterior procedure on
@@ -88,7 +88,7 @@ fn curve(outcome: u32, treatment: u32) -> ResponseQuery {
     })
 }
 
-/// The front-door table and graph of `conformance/estimate/admg_frontdoor_functional`.
+/// The front-door table and graph of `assurance/verification/conformance/estimate/admg_frontdoor_functional`.
 fn frontdoor() -> (TabularData, Admg) {
     let pin: serde_json::Value = serde_json::from_str(FRONTDOOR).unwrap();
     let columns: Vec<&str> =

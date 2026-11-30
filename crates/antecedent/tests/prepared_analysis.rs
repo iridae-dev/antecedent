@@ -1118,7 +1118,7 @@ fn prepared_temporal_mediation_reuses_identification() {
         .unwrap();
     }
     let schema = b.build().unwrap();
-    // Matches conformance/estimate/temporal_mediation_grid/expected.json's
+    // Matches assurance/verification/conformance/estimate/temporal_mediation_grid/expected.json's
     // "data" block exactly: treatment/mediator/outcome formulas, n=320.
     let mut t = vec![0.0; n];
     let mut m = vec![0.0; n];
@@ -1892,7 +1892,7 @@ fn admg_distribution_nonidentified_bidirected_pair_refuses() {
 
 /// Unconditional ADMG `InterventionalDistribution` against a known SCM truth.
 ///
-/// `conformance/estimate/admg_frontdoor_distribution`: binary SCM
+/// `assurance/verification/conformance/estimate/admg_frontdoor_distribution`: binary SCM
 /// `U ~ Bern(0.5)`, `P(T=1|U)=0.2/0.8`, `P(M=1|T)=0.25/0.75`,
 /// `P(Y=1|M,U)=0.1+0.5M+0.3U`, `U` unobserved, so the observed graph is the
 /// front-door ADMG `T -> M -> Y`, `T <-> Y`. Truth from the SCM:

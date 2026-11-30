@@ -2,8 +2,8 @@
 schema = 1
 id = "response.joint_panel_procedures"
 capability_ids = []
-fixture_dir = "conformance/response/joint_panel"
-reference = "conformance/response/joint_panel/expected.json"
+fixture_dir = "assurance/verification/conformance/response/joint_panel"
+reference = "assurance/verification/conformance/response/joint_panel/expected.json"
 public_workflow = "crates/antecedent/tests/joint_panel_workflow.rs"
 status = "stated_per_procedure"
 measurement_owner = "Q09"

@@ -18,7 +18,7 @@
 //! The pass/fail designs of the same procedures stay in `count_conjugate_calibration.rs` and
 //! `crates/antecedent-estimate/tests/conjugate_prior_calibration.rs`; they emit no record.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -192,7 +192,7 @@ const SEED_SOURCE_COUNTS: u64 = 0x5C01_1201;
 #[doc = "antecedent-calibration-group 1776 grid"]
 #[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior exceedance_probability cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_beta_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_exceedance_beta_stated_prior_posterior_equal_tailed_l95() {
     let n = grid_n(40);
     measure_study(
@@ -206,7 +206,7 @@ fn association_exceedance_beta_stated_prior_posterior_equal_tailed_l95() {
 #[doc = "antecedent-calibration-group 1777 grid"]
 #[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior poisson_rate cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95() {
     let n = grid_n(30);
     measure_study(
@@ -222,7 +222,7 @@ fn association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95() {
 #[doc = "antecedent-calibration-group 1778 grid"]
 #[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior exceedance_probability cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95() {
     let n = grid_n(40);
     let source = BetaSource {
@@ -338,7 +338,7 @@ fn beta_selected(trials: usize, theta: f64, bound: Option<f64>, seed: u64) -> Op
 #[doc = "antecedent-calibration-group 1779 grid"]
 #[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior binomial_proportion cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_beta_binomial_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_beta_binomial_uniform_interval_l95() {
     let trials = grid_n(100);
     measure_selection(
@@ -363,7 +363,7 @@ fn select_alpha_prior_beta_binomial_uniform_interval_l95() {
 #[doc = "antecedent-calibration-group 1780 grid"]
 #[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior binomial_proportion cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_beta_binomial_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_beta_binomial_bias_aware_interval_l95() {
     let trials = grid_n(100);
     measure_selection(
@@ -405,7 +405,7 @@ fn gamma_selected(rows: usize, lambda: f64, bound: Option<f64>, seed: u64) -> Op
 #[doc = "antecedent-calibration-group 1781 grid"]
 #[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior poisson_rate cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_gamma_poisson_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_gamma_poisson_uniform_interval_l95() {
     let rows = grid_n(60);
     measure_selection(
@@ -430,7 +430,7 @@ fn select_alpha_prior_gamma_poisson_uniform_interval_l95() {
 #[doc = "antecedent-calibration-group 1782 grid"]
 #[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior poisson_rate cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_gamma_poisson_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_gamma_poisson_bias_aware_interval_l95() {
     let rows = grid_n(60);
     measure_selection(
@@ -509,7 +509,7 @@ fn linear_selected(
 #[doc = "antecedent-calibration-group 1783 grid"]
 #[doc = "antecedent-calibration-assay capability:prior.composed_named_coordinates coefficient_effect cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_linear_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_linear_uniform_interval_l95() {
     let rows = grid_n(LINEAR_BASE_ROWS);
     measure_selection(
@@ -535,7 +535,7 @@ fn select_alpha_prior_linear_uniform_interval_l95() {
 #[doc = "antecedent-calibration-group 1784 grid"]
 #[doc = "antecedent-calibration-assay capability:prior.composed_named_coordinates coefficient_effect cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_linear_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn select_alpha_prior_linear_bias_aware_interval_l95() {
     let rows = grid_n(LINEAR_BASE_ROWS);
     measure_selection(

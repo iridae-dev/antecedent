@@ -346,7 +346,7 @@ fn mnar_refuses_malformed_data_and_options() {
 }
 
 /// The analysis agrees with the retained standard-library reference
-/// (`conformance/validate/mnar_sensitivity/reference.py`) on effects, sampling standard errors
+/// (`assurance/verification/conformance/validate/mnar_sensitivity/reference.py`) on effects, sampling standard errors
 /// and tipping points, including the selection model evaluated through its selection mechanism.
 #[test]
 #[allow(

@@ -1,6 +1,6 @@
 # Temporal class observation
 
-**Suite path:** `conformance/response/temporal_class_observation`
+**Suite path:** `assurance/verification/conformance/response/temporal_class_observation`
 
 Supported observation pairs on `TemporalCpdag` / `TemporalPag`
 `ResponseCurve` / `InterventionResponse`, including Sequence overlays. The

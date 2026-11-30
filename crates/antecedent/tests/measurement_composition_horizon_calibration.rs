@@ -20,7 +20,7 @@
 //! coordinate, which carries the horizon axis, the aligned joint-law route and the construction
 //! the interval names). The horizon composition has no resolver of its own for that key.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -231,7 +231,7 @@ fn measure(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn horizon_cumulative_effect_block_bootstrap_l95() {
     measure(
         "horizon_cumulative_effect_block_bootstrap_l95",
@@ -245,7 +245,7 @@ fn horizon_cumulative_effect_block_bootstrap_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn horizon_contrast_block_bootstrap_l95() {
     measure(
         "horizon_contrast_block_bootstrap_l95",
@@ -259,7 +259,7 @@ fn horizon_contrast_block_bootstrap_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn horizon_cumulative_effect_block_weight_posterior_l95() {
     measure(
         "horizon_cumulative_effect_block_weight_posterior_l95",
@@ -273,7 +273,7 @@ fn horizon_cumulative_effect_block_weight_posterior_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn horizon_contrast_block_weight_posterior_l95() {
     measure(
         "horizon_contrast_block_weight_posterior_l95",

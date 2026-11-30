@@ -56,6 +56,16 @@ content). The dry run says how many records each of these left broad.
 """
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import argparse
 import collections
 import json
@@ -74,9 +84,9 @@ from evidence_manifests import ANALYZER, Checker, canonical, digest, manifest_id
 from rust_items import ParseError, scope_entries
 
 ROOT = Path(__file__).resolve().parents[1]
-REGISTRIES = {"calibration": ("parity/coverage_records.toml", "record"),
-              "scientific": ("parity/scientific_records.toml", "record"),
-              "probe": ("parity/calibration_probe_attestations.toml", "attestation")}
+REGISTRIES = {"calibration": ("assurance/measurement/records.toml", "record"),
+              "scientific": ("assurance/verification/records.toml", "record"),
+              "probe": ("assurance/measurement/calibration_probe_attestations.toml", "attestation")}
 # Whole-file reasons that mean "compiled in place", not "read as data".
 _COMPILED_WHOLE = ("no compiler module for this file", "module declaration of ")
 

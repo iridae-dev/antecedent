@@ -1,6 +1,6 @@
 # Typed mechanism shift
 
-**Suite path:** `conformance/transport/typed_mechanism_shift`
+**Suite path:** `assurance/verification/conformance/transport/typed_mechanism_shift`
 
 Oracle kind: `closed_form` against an independent numpy/scipy target-sample fit. `reference.py` generates a source and a target sample (3000 rows each) in which the income and price mechanisms are invariant and six outcome mechanisms shift to a quadratic price effect: Gaussian (demand), Poisson (orders), Bernoulli (buys), gamma (spend), log-normal (basket) and heteroscedastic Gaussian (noise_h). It fits each outcome on the *target* sample (numpy least squares, or scipy BFGS polished by a root solve of the score equations) and evaluates `E[outcome | do(price = p)]` at p = 0, 1, 2 by Gauss-Hermite quadrature over the source-fitted income law, which is the carried invariant mechanism. It also records the closed-form truth of the data-generating process, a finite-difference delta-method standard error for each response (fit covariance plus the income mean and log-sd), and the Wald consistency statistics of the invariant price and income mechanisms (and of a deliberately shifted price mechanism, `price_shifted`, that a wrongly declared invariance must be flagged on).
 

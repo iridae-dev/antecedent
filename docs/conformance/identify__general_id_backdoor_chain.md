@@ -1,6 +1,6 @@
 # Identify oracle: general_id_backdoor_chain
 
-**Suite path:** `conformance/identify/general_id_backdoor_chain`
+**Suite path:** `assurance/verification/conformance/identify/general_id_backdoor_chain`
 
 Recorded pinned baseline 0.14 `identify_effect` output for the confounded
 backdoor graph `Z -> T`, `Z -> Y`, `T -> Y`.

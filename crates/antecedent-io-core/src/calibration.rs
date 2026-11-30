@@ -7,7 +7,7 @@
 //! carry their basis and record metadata, which their `claim_id` covers.
 //! Records come from the generated
 //! [`crate::coverage_records_data::RECORDS`] table
-//! (`parity/coverage_records.toml`, emitted by the coverage tests through
+//! (`assurance/measurement/records.toml`, emitted by the coverage tests through
 //! `CoverageTally::for_record` and collected by
 //! `scripts/collect_coverage_records.py`).
 //!
@@ -102,7 +102,7 @@ pub const REASON_CODES: [&str; 11] = [
 ///
 /// A `calibrated` slot requires this to be true for the governing record. The
 /// answer is generated with the registry ([`ATTESTING_RECORD_IDS`], from
-/// `scripts/calibration_status.py`), so it changes when a record is re-measured,
+/// `assurance/measurement/calibration_status.py`), so it changes when a record is re-measured,
 /// probed or its dependency fingerprint changes, and never by hand. Stale or otherwise
 /// non-attesting records may still be reported as `outside_measured_scope` with
 /// [`RECORD_NOT_ATTESTING`].

@@ -1,6 +1,6 @@
 # refuters
 
-**Suite path:** `conformance/validate/refuters`
+**Suite path:** `assurance/verification/conformance/validate/refuters`
 
 ## Expected summary
 

@@ -1,4 +1,4 @@
-//! Graph-posterior known-truth conformance (`conformance/bayesian/dag_posterior`).
+//! Graph-posterior known-truth conformance (`assurance/verification/conformance/bayesian/dag_posterior`).
 //!
 //! Every engine the fixture names runs on data drawn from a known SEM and must put
 //! the fixture's minimum posterior mass on the true structure: the chain skeleton

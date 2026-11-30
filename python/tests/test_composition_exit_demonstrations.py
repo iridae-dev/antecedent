@@ -51,7 +51,7 @@ ROOT = REPO_ROOT
 
 
 def _registry() -> dict[str, dict[str, Any]]:
-    with (ROOT / "parity" / "capability_records.toml").open("rb") as handle:
+    with (ROOT / "assurance" / "support" / "capability_records.toml").open("rb") as handle:
         records = tomllib.load(handle)["record"]
     return {r["id"]: r for r in records}
 
@@ -232,7 +232,7 @@ def test_demo_calibrated_bayesian_scalars_and_independent_replay() -> None:
     from test_measured_joint_transport import options, produce
     from test_measured_nested import produce as nested
 
-    with (ROOT / "parity" / "coverage_records.toml").open("rb") as handle:
+    with (ROOT / "assurance" / "measurement" / "records.toml").open("rb") as handle:
         collected = {record["id"] for record in tomllib.load(handle).get("record", [])}
     for result in (produce(False, options(False, "independent")), nested(True), nested(False)):
         assert isinstance(result, MeasuredInference)

@@ -1,6 +1,6 @@
 # counterfactual_id_y0
 
-**Suite path:** `conformance/identify/counterfactual_id_y0`
+**Suite path:** `assurance/verification/conformance/identify/counterfactual_id_y0`
 
 ## Expected summary
 

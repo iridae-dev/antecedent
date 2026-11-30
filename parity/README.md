@@ -1,32 +1,18 @@
 # Parity manifests
 
-Domain capability inventories and pinned external baseline oracles. See ADR 0009
-and [docs/development.md](../docs/development.md).
+Pinned baselines, reason codes, and the release line. The pending/done
+capability catalogs are retired: a supported combination is a row in
+`assurance/support`, and its evidence is a verification record.
 
-[How Antecedent checks its scientific methods](../docs/guides/scientific-verification.md)
-follows these evidence distinctions through AIPW and arrow-strength examples,
-from independent references to executing assertions and calibration requirements.
-
-**Inventories** (status: `pending` | `done`):
-
-- [estimate.toml](estimate.toml) — identify / estimate / refute
-- [discovery.toml](discovery.toml) — temporal discovery / CI / graphs / effects
-- [bayesian.toml](bayesian.toml) — Bayesian core
-- [gcm.toml](gcm.toml) — GCM / counterfactual
-- [pag.toml](pag.toml) — PAG / LPCMCI
-- [context.toml](context.toml) — Context / regime / effects
-- [attribution.toml](attribution.toml) — Attribution
-- [design_state.toml](design_state.toml) — Design / incremental-state
-- [release.toml](release.toml) — Release-prep / parity-closure
-- [response.toml](response.toml) — response / observation / transport / interference
-- [compiler.toml](compiler.toml) — inspect / claim / reuse / handoff compositions (not analysis-matrix cells)
+[release.toml](release.toml) names the supported line and the CI jobs a
+candidate must have green.
 
 **Supported units** (one notion of support, one count; see ADR 0020):
 
 A supported unit is one scientific combination, from exactly one source: a
-support-matrix cell (`support_cells.toml`), a graphless row
-(`support_graphless.toml`), or a capability with no matrix axes described by a
-capability record (`capability_records.toml`: transport stages, adaptive
+support-matrix cell (`assurance/support/support_cells.toml`), a graphless row
+(`assurance/support/support_graphless.toml`), or a capability with no matrix axes described by a
+capability record (`assurance/support/capability_records.toml`: transport stages, adaptive
 procedures, decisions, bridges). One rule decides support for every unit: a
 provenance record plus an executed independent scientific check (known truth, an
 analytic or enumerated value, or an external reference implementation; never
@@ -43,13 +29,14 @@ graphless rows b, capabilities outside the matrix c); not supported: M`) and
 lists each unit that lacks a provenance record or an independent check;
 `--report` prints the same and exits 0.
 
-**Support matrix** (support, not an inventory; see ADR 0020):
+**Support matrix** (support, not an inventory; see ADR 0020). The files live in
+`assurance/support/`:
 
-- [support_axes.toml](support_axes.toml)
-- [support_n_a.toml](support_n_a.toml)
-- [support_refusal_reasons.toml](support_refusal_reasons.toml)
-- [support_cells.toml](support_cells.toml)
-- [support_graphless.toml](support_graphless.toml) — exact graphless design,
+- [support_axes.toml](../assurance/support/support_axes.toml)
+- [support_n_a.toml](../assurance/support/support_n_a.toml)
+- [support_refusal_reasons.toml](../assurance/support/support_refusal_reasons.toml)
+- [support_cells.toml](../assurance/support/support_cells.toml)
+- [support_graphless.toml](../assurance/support/support_graphless.toml) — exact graphless design,
   method, and inference supports with assignment-unit support gates. It is
   generated into a separate Rust lookup and
   [graphless support page](../docs/graphless-support-matrix.md); absent keys
@@ -66,21 +53,21 @@ status with no unit reads as refused.
 
 - `python3 scripts/evidence_links.py run` runs the scientific tests and
   calibration probes with the test-only `evidence-trace` feature at a smoke
-  budget; `link` writes [evidence_links.json](evidence_links.json) (each pass
+  budget; `link` writes [evidence_links.json](../assurance/evidence_links.json) (each pass
   and coverage record, the units its test executed). A test that executes
   several units declares the one it asserts about with
   `antecedent::evidence_unit!`; a coverage tally whose test reaches no support
   decision names its unit with `CoverageTally::measures`, and the name must be
   a unit that is not an alias.
-- [evidence_baseline.json](evidence_baseline.json) freezes, at `v3.0.0` and at
+- [evidence_baseline.json](../assurance/evidence_baseline.json) freezes, at `v3.0.0` and at
   the pre-migration commit, every supported item and the evidence behind it.
   `evidence_links.py residue` lists baseline evidence no link covers; each is
   fixed in the unit's definition or settled in
-  [evidence_resolutions.toml](evidence_resolutions.toml) (`same`, `split`,
+  [evidence_resolutions.toml](../assurance/evidence_resolutions.toml) (`same`, `split`,
   `merged`, `narrowed`, `retired`, with a reason), written with
   `evidence_links.py resolve` and bound to the digests of both sides.
 - `python3 scripts/unit_index.py` joins claim sources, links, resolutions and
-  passes into [unit_index.json](unit_index.json). Support reads only its
+  passes into [unit_index.json](../assurance/unit_index.json). Support reads only its
   scientific half; each unit's calibration state is embedded in the build and
   read by `StudyResult::calibration_state` and
   `antecedent_io_core::unit_calibration`, never written as a literal. A unit's
@@ -104,34 +91,37 @@ Cross-language names: [docs/api_naming.md](../docs/api_naming.md).
 - [baselines/causaleffect.toml](baselines/causaleffect.toml)
 - [baselines/riskRegression.toml](baselines/riskRegression.toml)
 
-## Capability row schema
+## What parity still holds
 
-Each `[[capabilities]]` row uses:
+Reason codes, the release line, pinned baseline metadata, public-API snapshots,
+fixture reviews, and the route manifest. Support units, measurement registries,
+and the verification test roster live under `assurance/`.
 
-| Field | Required | Values |
-|-------|----------|--------|
-| `id` | yes | Dotted capability id, unique within the manifest |
-| `status` | yes | `pending` \| `done` |
-| `group` | see below | Grouping key |
-| `description` | see below | One-line capability description |
-| `owner` | see below | Owning domain |
-| `notes` | no | Free-form evidence / gate pointers |
-| `python_facade` | no | `full` \| `thin` |
-| `evidence_kind` | on `done` rows | See table below |
-| `external_oracle` | with external kinds | `"<project> <pin>"` |
-| `known_truth_fixture` | no | Strongest exercised fixture path |
-| `oracle_components` | external kinds only | Components the row's oracle test exercises: `estimator:<id>`, `identifier:<id>`, `discovery:<GraphClass>` |
-| `evidence_test` | on support-matrix cross-check rows | Repository-relative Rust/Python test file |
-| `evidence_assertion` | on support-matrix cross-check rows | Executing test-function name |
-| `limitations` | no | What the evidence does **not** demonstrate |
-| `known_truth_reference` | inline analytic/enumerated truth | Origin `kind`, exact `source` (`path::assertion`), `proposition`, `tolerance` and `limitations`; source identity is checked, independence still requires review |
-| `evidence_activity` | no | `statistical_smoke` distinguishes an ordinary stochastic check from scientific conformance and measured calibration |
-| `calibration_evidence` | no | Explicit measurement test/assertion, group, phase and status; ordinary point conformance cannot stand in for this measurement |
+The pending/done `[[capabilities]]` catalogs are retired. A `[[capabilities]]`
+table put back under `parity/` fails `scripts/gate_parity_schema.sh`.
 
-**`evidence_kind`** states exactly what proposition the row's evidence
-demonstrates, so wording in `notes` cannot outrun it. Required on every `done`
-row except in `release.toml` (infrastructure rows; evidence map lives in
-`gate_release.sh`). Values (different propositions, not a scientific sufficiency ranking):
+Recorded black-box outputs live under `assurance/verification/conformance/**/expected.json` in a
+`reference` block (`project`, pin, command, `outputs`). Runtime and ordinary CI never install upstream packages. Retain independently
+authored black-box generation scripts and locked comparator environments; execute
+them in isolated tooling, outside the runtime environment. Keep the frozen
+`reference.command` and environment pins as the audit trail. Historical deleted
+generators remain reproducibility gaps until their replacements are checked.
+
+`python3 scripts/evidence_audit.py report` joins existing claims, test sources,
+fixtures, method specifications and provenance. `--json` retains the complete
+links, source hashes and review limitations. This is a source inventory, not
+proof that tests ran or that citations/algorithms are scientifically sufficient.
+`python3 scripts/verify_provenance_citations.py --check` checks DOI/title identity
+offline against retained Crossref/DataCite metadata; `--fetch` explicitly refreshes
+unresolved public metadata. Exact theorem/algorithm correspondence is a separate
+review. Coverage measurement is the measurement workflow, run on
+development machines (`docs/development.md`).
+
+## Evidence kinds
+
+`evidence_kind` states exactly what proposition a support cell or a fixture's
+evidence demonstrates, so wording in notes cannot outrun it. Values (different
+propositions, not a scientific sufficiency ranking):
 
 | Value | Demonstrated proposition |
 |-------|--------------------------|
@@ -190,21 +180,14 @@ external-origin tag. The audit lists these software propositions separately.
 An explicit provenance `method_review` records bounded primary-source
 correspondence, assumptions, resolved findings, exposure uncertainty and limits.
 It binds the provenance content and implementation/assertion/reference artifacts
-by digest. Stale reviews fail the provenance gate. Structural provenance/API
+by digest. Stale reviews fail the provenance gate. Structural assurance/verification/provenance/API
 links, bounded primary reviews and measured calibration remain separate report
 counts; none substitutes for another.
 
-A supported row labelled `frozen_external_oracle` compares **the cell's own
-output** with a pinned upstream run. Most supported units instead rest on
-external oracles at the **component** level: the identifier and estimator each
-supported cell ran are recorded in `supported_routes.toml` (generated by the
-supported compiler test from executed plans), and a capability row with an
-external kind names the components its oracle test exercises in
-`oracle_components`. `scripts/generate_support_matrix_docs.py` joins the two
-into the support matrix's *external oracles* column, and
-`scripts/external_evidence.py` (run by `gate_parity_schema.sh`) keeps the join
-honest: components only on external rows, and only components a supported cell
-runs. A component link never means the cell's own output was compared.
+A supported cell whose own evidence is `frozen_external_oracle` cites the
+fixture its test compares. The pending/done catalogs that used to name
+`oracle_components` for identifier and estimator pieces are retired, so a
+component link is no longer a second inventory.
 
 What these fields do **not** mean, stated once so readers do not infer it:
 `evidence_kind` names the *strongest demonstrated* proposition, not the only
@@ -217,51 +200,10 @@ recording the *computational substrate* of a clean-room harness does not make
 the evidence external — external means an upstream implementation of the
 capability under test produced the compared values.
 
-**`group` / `description` / `owner`** are required in
-[estimate.toml](estimate.toml), [discovery.toml](discovery.toml),
-[context.toml](context.toml), and [compiler.toml](compiler.toml), and unused
-elsewhere.
-
-The required-key contract is enforced by
+The required-key contract that remains is enforced by
 [`scripts/gate_parity_schema.sh`](../scripts/gate_parity_schema.sh), which every
-feature gate and `gate_release.sh` invoke. It exists because the gates' inline
-`caps()` parser reads keys with a regex default — an absent `status` yields
-`None`, matches no honesty check, and would otherwise pass forever without the
-row ever being marked. The schema gate also pins that regex against a real TOML
-parse, and enrolls new manifests automatically: any `parity/*.toml` carrying
-`[[capabilities]]` rows that is not listed in the gate fails it.
-
-**`python_facade`:** When a capability is Rust-done but the Python surface is
-incomplete or `_native`-only without a typed facade, set `python_facade =
-"thin"`. Use `"full"` when the public `antecedent` package exposes the capability
-end-to-end (analyze kwargs, typed wrappers, or dedicated helpers). Older rows
-may still embed `python_facade=full` inside `notes`; prefer the dedicated key
-for new / updated rows.
-
-Recorded black-box outputs live under `conformance/**/expected.json` in a
-`reference` block (`project`, pin, command, `outputs`). Runtime and ordinary CI never install upstream packages. Retain independently
-authored black-box generation scripts and locked comparator environments; execute
-them in isolated tooling, outside the runtime environment. Keep the frozen
-`reference.command` and environment pins as the audit trail. Historical deleted
-generators remain reproducibility gaps until their replacements are checked.
-
-`python3 scripts/evidence_audit.py report` joins existing claims, test sources,
-fixtures, method specifications and provenance. `--json` retains the complete
-links, source hashes and review limitations. This is a source inventory, not
-proof that tests ran or that citations/algorithms are scientifically sufficient.
-`python3 scripts/verify_provenance_citations.py --check` checks DOI/title identity
-offline against retained Crossref/DataCite metadata; `--fetch` explicitly refreshes
-unresolved public metadata. Exact theorem/algorithm correspondence is a separate
-review. Coverage measurement is the separate calibration workflow, run on
-development machines (`docs/development.md`).
-
-Permanent product contracts are marked `done` with an inline note. There is no
-waiver / deviation status.
-
-Do not mark a capability `done` without conformance fixtures under
-`conformance/` **or** a named calibration/unit harness recorded in the
-corresponding feature gate script, plus a recorded reference-output generation
-command where black-box comparison applies.
+feature gate and `gate_release.sh` invoke. It refuses a `[[capabilities]]`
+catalog put back under `parity/`, and it checks generated dictionary tables.
 
 ## Exit gates
 
@@ -274,38 +216,31 @@ bash scripts/gate_gcm_conformance.sh
 bash scripts/gate_upstream_names.sh
 bash scripts/gate_metadata_consistency.sh
 bash scripts/gate_evidence_reachability.sh
-python3 scripts/calibration_status.py --check
+python3 assurance/measurement/calibration_status.py --check
 bash scripts/gate_release.sh
 ```
 
-`scripts/measure_calibration.sh` measures the statistical calibration suite (SE
+`assurance/measurement.sh` measures the statistical calibration suite (SE
 coverage, CI Type I / permutation uniformity, discovery null FPR). It never runs
 in CI, but CI fails while any coverage record is owed
-(`python3 scripts/calibration_status.py --check`); calibration status never
+(`python3 assurance/measurement/calibration_status.py --check`); calibration status never
 changes support. A change to statistical code is measured on
-a development machine with `bash scripts/measure_calibration.sh`, which runs only
+a development machine with `bash assurance/measurement.sh`, which runs only
 the groups behind records that are not current and collects them. A record is
 current while the dependency fingerprint of its test (`scripts/evidence_fingerprint.py`,
 stored as the record's `fingerprint`) equals the tree's, or while a passing probe
-(`scripts/calibration_probe.py`: re-running the record's first replicates
+(`assurance/measurement/calibration_probe.py`: re-running the record's first replicates
 reproduces its stored digests bit for bit, recorded in
-`calibration_probe_attestations.toml`) was made at a tree with that fingerprint.
-`python3 scripts/calibration_status.py status` prints the result (see
+`assurance/measurement/calibration_probe_attestations.toml`) was made at a tree with that fingerprint.
+`python3 assurance/measurement/calibration_status.py status` prints the result (see
 `docs/development.md`).
-
-PAG: inventory (`pag.toml`), LPCMCI / latent-projection / envelope /
-DAG-only-reject conformance; static FCI/RFCI `done`. Permanent: PAG-native
-ID is generalized adjustment only; full ID/IDC needs MAG/ADMG completion.
-
-Context: J/RPCMCI, effects, conditional ATE gated by `check_parity_inventories.py`.
-RPCMCI uses caller-supplied regime labels; unsupervised regime search is out of scope.
 
 Release: artifact format freeze, wheel matrix, conformance docs, hot-path
 baselines, security review (`release.toml`, ADR 0017). Package version is
 whatever `[workspace.package].version` in `Cargo.toml` says — do not restate it
 here.
 
-Capability: `capability_records.toml` states each capability outside the matrix
+Capability: `assurance/support/capability_records.toml` states each capability outside the matrix
 (a supported unit; `scripts/gate_support.py` counts it once; theorem, graph class,
 population semantics, evidence family, provider, estimand, inference claim,
 bounds, refusal codes, identity inputs, wire changes, fixture ids, optional

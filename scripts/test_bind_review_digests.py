@@ -42,10 +42,10 @@ class FixtureReviews(unittest.TestCase):
     def test_a_rebind_moves_the_review_out_of_the_fixture_tests_read(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
-            fixture = root / "conformance/family/case/expected.json"
+            fixture = root / "assurance/verification/conformance/family/case/expected.json"
             fixture.parent.mkdir(parents=True)
-            (root / "conformance/family/case/reference.py").write_text("print(1)\n", encoding="utf-8")
-            review = {"artifacts": [{"path": "conformance/family/case/reference.py", "role": "generator",
+            (root / "assurance/verification/conformance/family/case/reference.py").write_text("print(1)\n", encoding="utf-8")
+            review = {"artifacts": [{"path": "assurance/verification/conformance/family/case/reference.py", "role": "generator",
                                      "sha256": "0" * 64}], "fixture_payload_sha256": "0" * 64}
             data = {"case": {"x": 1}, "oracle": {"kind": "enumeration", "reference_review": review}}
             fixture.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
@@ -68,7 +68,7 @@ class FixtureReviews(unittest.TestCase):
     def test_a_review_kept_in_both_places_is_refused(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
-            fixture = root / "conformance/family/case/expected.json"
+            fixture = root / "assurance/verification/conformance/family/case/expected.json"
             fixture.parent.mkdir(parents=True)
             fixture.write_text(json.dumps({"oracle": {"reference_review": {}}}), encoding="utf-8")
             (root / "parity/fixture_reviews/family").mkdir(parents=True)

@@ -1,6 +1,6 @@
 # efficient_backdoor conformance fixture
 
-**Suite path:** `conformance/estimate/efficient_backdoor`
+**Suite path:** `assurance/verification/conformance/estimate/efficient_backdoor`
 
 Clean-room synthetic SCM generated inline by
 `crates/antecedent/tests/estimate_conformance.rs`.

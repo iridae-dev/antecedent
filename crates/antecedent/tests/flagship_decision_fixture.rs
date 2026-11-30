@@ -17,7 +17,7 @@ use antecedent_test_support::conformance_dir;
 
 /// Writes `rust_flagship_decision.bin` and its identity for the io consumer.
 #[test]
-#[ignore = "writes conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
+#[ignore = "writes assurance/verification/conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
 fn regenerate_rust_fixtures() {
     assert_eq!(
         std::env::var("ANTECEDENT_WRITE_FIXTURES").as_deref(),

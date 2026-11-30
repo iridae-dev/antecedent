@@ -1,6 +1,6 @@
 # Identified multi-completion PAG envelope
 
-**Suite path:** `conformance/estimate/pag_ate_envelope_identified`
+**Suite path:** `assurance/verification/conformance/estimate/pag_ate_envelope_identified`
 
 Positive evidence for the static `Pag` × `AverageEffect` and `ConditionalEffect`
 cells: a PAG whose MAG completions identify the effect by generalized

@@ -1,6 +1,6 @@
 # Bayesian sharp RD reference
 
-**Suite path:** `conformance/estimate/bayesian_rd`
+**Suite path:** `assurance/verification/conformance/estimate/bayesian_rd`
 
 This fixture checks the posterior jump under the fixed-bandwidth local-linear Gaussian model
 `Y ~ 1 + T + (R-c) + T(R-c)` with sharp assignment `T=1{R>=c}`. The synthetic outcome has

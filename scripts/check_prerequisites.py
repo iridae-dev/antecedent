@@ -8,7 +8,7 @@ import sys
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-RECORDS = ROOT / "parity/capability_records.toml"
+RECORDS = ROOT / "assurance/support/capability_records.toml"
 FEATURES = ROOT / "parity/feature_packages.toml"
 
 

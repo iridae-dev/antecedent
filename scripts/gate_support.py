@@ -3,10 +3,10 @@
 
 A supported unit is one scientific combination or one named Rust publication:
 
-  matrix cell     parity/support_cells.toml        one [[cell]] per (query, graph class,
+  matrix cell     assurance/support/support_cells.toml        one [[cell]] per (query, graph class,
                                                     structure, inference, validation)
-  graphless row   parity/support_graphless.toml    one [[support]] per design-family method
-  capability      parity/capability_records.toml   one supported [[record]] for a capability
+  graphless row   assurance/support/support_graphless.toml    one [[support]] per design-family method
+  capability      assurance/support/capability_records.toml   one supported [[record]] for a capability
                   outside the matrix               with no matrix axes (transport stages,
                                                     adaptive procedures, decisions, bridges)
   construction    compiler construction registry  one qualified construction on a matrix cell
@@ -18,15 +18,15 @@ routes are entry points of them.
 
 One rule decides support for every unit:
 
-  provenance   a provenance record (provenance/*.toml) exists for the algorithm
+  provenance   a provenance record (assurance/verification/provenance/*.toml) exists for the algorithm
   independent  an executed check against something other than this library's own output:
   check        known truth, an analytic or enumerated value, or an external/reference
                implementation. Internal consistency, a frozen own output (regression pin)
                and "implementation exists" never count.
 
   current      every scientific check the unit cites has a CURRENT PASSING record in the
-  record       scientific-records ledger (parity/scientific_records.toml, maintained by
-               scripts/scientific_records.py). A record is current while the fingerprint of
+  record       scientific-records ledger (assurance/verification/records.toml, maintained by
+               assurance/verification/scientific_records.py). A record is current while the fingerprint of
                everything the check depends on is unchanged. A flagged or missing record
                (including a failing check, which is never recorded) makes the unit
                not_supported with missing evidence `flagged: <selector>`, until the scientific
@@ -56,6 +56,16 @@ as declared, compiled, non-ignored test functions; executing them stays with the
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import ast
 import json
@@ -93,11 +103,11 @@ from transport_replay_contract import (  # noqa: E402
     source_replay_problems,
 )
 
-CELLS = "parity/support_cells.toml"
-GRAPHLESS = "parity/support_graphless.toml"
-RECORDS = "parity/capability_records.toml"
+CELLS = "assurance/support/support_cells.toml"
+GRAPHLESS = "assurance/support/support_graphless.toml"
+RECORDS = "assurance/support/capability_records.toml"
 MANIFEST = "parity/capabilities/route_manifest.toml"
-UNIT_INDEX = "parity/unit_index.json"
+UNIT_INDEX = "assurance/unit_index.json"
 IDS = "crates/antecedent/src/strategy_table/ids.rs"
 
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
@@ -149,7 +159,7 @@ class Ledger:
     """Which cited scientific checks have a current passing record in the ledger.
 
     Classification is `scientific_records.classify`: the fingerprint comes from
-    `evidence_fingerprint`, the records from `parity/scientific_records.toml`. Nothing here
+    `evidence_fingerprint`, the records from `assurance/verification/records.toml`. Nothing here
     fingerprints or reads records itself. A cited check that is not a scientific row can
     never be recorded, so it is owed."""
 
@@ -434,7 +444,7 @@ def record_provenance(record: dict, prov: Provenance) -> list[str]:
         if stem in found:
             continue
         text = _PROVENANCE_TEXT.setdefault(
-            stem, (ROOT / "provenance" / f"{stem}.toml").read_text(encoding="utf-8")
+            stem, (provenance_links.directory(ROOT) / f"{stem}.toml").read_text(encoding="utf-8")
         )
         if f'"{ident}"' in text or f"`{ident}`" in text or f"feature {ident}" in text:
             found.append(stem)
@@ -1414,10 +1424,10 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
             return {}
 
 
-    axes = load("parity/support_axes.toml")
-    na_doc = load("parity/support_n_a.toml")
-    closed_doc = load("parity/support_refusal_reasons.toml")
-    lic_doc = load("parity/support_cells.toml")
+    axes = load("assurance/support/support_axes.toml")
+    na_doc = load("assurance/support/support_n_a.toml")
+    closed_doc = load("assurance/support/support_refusal_reasons.toml")
+    lic_doc = load("assurance/support/support_cells.toml")
 
     queries = list(axes.get("queries") or [])
     stage_queries = list(axes.get("stage_queries") or [])
@@ -1473,7 +1483,7 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
     expected_root_queries = root_queries + root_companions
     if sorted(expected_root_queries) != sorted(mapped_live_queries):
         fail.append(
-            "parity/support_axes.toml root query exports != python __all__ query names: "
+            "assurance/support/support_axes.toml root query exports != python __all__ query names: "
             f"axes={sorted(expected_root_queries)} live={sorted(mapped_live_queries)}"
         )
     # Python spellings that are not the support-axis id.
@@ -1534,18 +1544,18 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
     TIER_EXTRAS = {"CoDetermined", "Unknown"}
     if not set(live_graphs) <= set(graph_classes) | set(off_axis_graph_classes):
         fail.append(
-            "parity/support_axes.toml graph_classes must contain GraphClass: "
+            "assurance/support/support_axes.toml graph_classes must contain GraphClass: "
             f"axes={sorted(graph_classes)} live={sorted(live_graphs)}"
         )
     unknown_extras = set(graph_classes) - set(live_graphs) - TIER_EXTRAS
     if unknown_extras:
         fail.append(
-            "parity/support_axes.toml graph_classes has extras that are not "
+            "assurance/support/support_axes.toml graph_classes has extras that are not "
             f"GraphClass or tier-rule axes: {sorted(unknown_extras)}"
         )
     if not set(graph_classes) >= TIER_EXTRAS:
         fail.append(
-            "parity/support_axes.toml graph_classes must include "
+            "assurance/support/support_axes.toml graph_classes must include "
             f"{sorted(TIER_EXTRAS)} (classification-only tier-rule axes)"
         )
     if set(off_axis_graph_classes) - set(live_graphs):
@@ -1575,9 +1585,9 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
         (validations, "validations"),
     ):
         if len(seq) != len(set(seq)):
-            fail.append(f"parity/support_axes.toml {label} has duplicates")
+            fail.append(f"assurance/support/support_axes.toml {label} has duplicates")
         if any(not isinstance(x, str) or not x.strip() for x in seq):
-            fail.append(f"parity/support_axes.toml {label} has an empty value")
+            fail.append(f"assurance/support/support_axes.toml {label} has an empty value")
 
     # --- n/a predicates ----------------------------------------------------------
     na_rules = na_doc.get("n_a") or []
@@ -1590,18 +1600,18 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
     }
     for i, rule in enumerate(na_rules, 1):
         if not isinstance(rule.get("reason"), str) or not rule["reason"].strip():
-            fail.append(f"parity/support_n_a.toml rule #{i}: missing reason")
+            fail.append(f"assurance/support/support_n_a.toml rule #{i}: missing reason")
         for key, legal in AXIS_KEYS.items():
             vals = rule.get(key)
             if vals is None:
                 continue
             if not isinstance(vals, list) or not vals:
-                fail.append(f"parity/support_n_a.toml rule #{i}: {key} must be a non-empty list")
+                fail.append(f"assurance/support/support_n_a.toml rule #{i}: {key} must be a non-empty list")
                 continue
             for v in vals:
                 if v not in legal:
                     fail.append(
-                        f"parity/support_n_a.toml rule #{i}: {key} value {v!r} is not an axis value"
+                        f"assurance/support/support_n_a.toml rule #{i}: {key} value {v!r} is not an axis value"
                     )
 
 
@@ -1631,18 +1641,18 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
     closed_rules = closed_doc.get("closed") or []
     for i, rule in enumerate(closed_rules, 1):
         if not isinstance(rule.get("reason"), str) or not rule["reason"].strip():
-            fail.append(f"parity/support_refusal_reasons.toml rule #{i}: missing reason")
+            fail.append(f"assurance/support/support_refusal_reasons.toml rule #{i}: missing reason")
         for key, legal in AXIS_KEYS.items():
             vals = rule.get(key)
             if vals is None:
                 continue
             if not isinstance(vals, list) or not vals:
-                fail.append(f"parity/support_refusal_reasons.toml rule #{i}: {key} must be a non-empty list")
+                fail.append(f"assurance/support/support_refusal_reasons.toml rule #{i}: {key} must be a non-empty list")
                 continue
             for v in vals:
                 if v not in legal:
                     fail.append(
-                        f"parity/support_refusal_reasons.toml rule #{i}: {key} value {v!r} is not an axis value"
+                        f"assurance/support/support_refusal_reasons.toml rule #{i}: {key} value {v!r} is not an axis value"
                     )
 
 
@@ -1707,7 +1717,7 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
     for i, row in enumerate(cells, 1):
         if i % 50 == 0:
             print(f"support matrix: checked {i}/{len(cells)} supported cells", flush=True)
-        label = f"parity/support_cells.toml cell #{i}"
+        label = f"assurance/support/support_cells.toml cell #{i}"
         for key in required:
             if key not in row:
                 fail.append(f"{label}: missing {key}")
@@ -2020,7 +2030,7 @@ def transport_problems(registry_path: Path | None = None, *, resolve: bool = Fal
         errors.append("missing current public transport stage")
     coverage_ids = {
         row.get("id")
-        for row in _repo.load_toml(root / "parity/coverage_records.toml").get("record", [])
+        for row in _repo.load_toml(root / "assurance/measurement/records.toml").get("record", [])
     }
     for route in registry.get("routes", []):
         for cid in route.get("coverage") or []:

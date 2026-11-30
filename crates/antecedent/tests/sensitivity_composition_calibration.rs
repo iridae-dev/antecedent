@@ -46,7 +46,7 @@ fn surface(name: &str, values: &[f64]) -> SurfaceQuantity {
 #[doc = "antecedent-calibration-group 2140 once"]
 #[doc = "antecedent-calibration-assay capability:decision.sensitivity_composition sensitivity_decision_composition.1 cov.sensitivity_switch.not_applicable.frequentist.none.l95.sensitivity_switch_matches_the_linear_crossing.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sensitivity_switch_matches_the_linear_crossing() {
     let grid = [0.0, 0.5, 1.5, 2.0];
     let artifact = SensitivityArtifact::new(SensitivityParts {

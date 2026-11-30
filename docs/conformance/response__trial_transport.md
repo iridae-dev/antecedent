@@ -1,6 +1,6 @@
 # Trial-to-target calibration
 
-**Suite path:** `conformance/response/trial_transport`
+**Suite path:** `assurance/verification/conformance/response/trial_transport`
 
 This fixture evaluates the cited inverse-odds IPW and augmented trial-to-target
 estimating equations with known nuisance probabilities and outcome regressions.

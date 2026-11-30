@@ -4,10 +4,10 @@
 //! `TemporalPag` cells, and the identified-set interval.
 //!
 //! The `TemporalPag` fixture is [`fixtures::chain_pag`] (the structure of
-//! `conformance/estimate/temporal_class_envelope/identified_pag.json`): six
+//! `assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json`): six
 //! identified completions at two different effects plus one unidentified.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -385,7 +385,7 @@ fn frequentist_cpdag_multistep_case_at(
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_multistep_sustained_nominal_90_coverage() {
     frequentist_cpdag_multistep_case(
         "frequentist_temporal_cpdag_multistep_sustained_nominal_90_coverage",
@@ -398,7 +398,7 @@ fn frequentist_temporal_cpdag_multistep_sustained_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_multistep_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_multistep_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_multistep_sustained_ar1_rho05_n160_nominal_90_coverage() {
     frequentist_cpdag_multistep_case_at(
         "frequentist_temporal_cpdag_multistep_sustained_ar1_rho05_n160_nominal_90_coverage",
@@ -414,7 +414,7 @@ fn frequentist_temporal_cpdag_multistep_sustained_ar1_rho05_n160_nominal_90_cove
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_multistep_sustained_nominal_90_coverage() {
     frequentist_chain_pag_case(
         "frequentist_temporal_pag_multistep_sustained_nominal_90_coverage",
@@ -428,7 +428,7 @@ fn frequentist_temporal_pag_multistep_sustained_nominal_90_coverage() {
 macro_rules! frequentist_pag_gate {
     ($name:ident, $what:literal, $query:expr, $design:expr, $seed:expr) => {
         #[test]
-        #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+        #[ignore = "calibration: run via assurance/measurement.sh"]
         fn $name() {
             frequentist_chain_pag_case(stringify!($name), $what, &$query, $design, $seed);
         }
@@ -474,7 +474,7 @@ frequentist_pag_gate!(
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary() {
     frequentist_chain_pag_boundary(
         "frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary",
@@ -489,7 +489,7 @@ fn frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_sustained_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_sustained_ar1_rho09_n400_short_series_boundary() {
     frequentist_chain_pag_boundary(
         "frequentist_temporal_pag_sustained_ar1_rho09_n400_short_series_boundary",
@@ -510,7 +510,7 @@ fn frequentist_temporal_pag_sustained_ar1_rho09_n400_short_series_boundary() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_pulse_ar1_rho095_n160_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_pulse_ar1_rho095_n160_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_pulse_ar1_rho095_n160_short_series_boundary() {
     const RHO: f64 = 0.95;
     let mut tally = FreqTally::new(
@@ -641,7 +641,7 @@ fn bayesian_circle_pag_class_prior_case(
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l90.bayesian_temporal_pag_sustained_class_prior_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.bayesian_temporal_pag_sustained_class_prior_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_pag_sustained_class_prior_nominal_90_coverage() {
     bayesian_circle_pag_class_prior_case(
         "bayesian_temporal_pag_sustained_class_prior_nominal_90_coverage",
@@ -656,7 +656,7 @@ fn bayesian_temporal_pag_sustained_class_prior_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l90.bayesian_temporal_pag_pulse_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.bayesian_temporal_pag_pulse_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_pag_pulse_class_prior_ar1_rho05_n160_nominal_90_coverage() {
     bayesian_circle_pag_class_prior_case(
         "bayesian_temporal_pag_pulse_class_prior_ar1_rho05_n160_nominal_90_coverage",
@@ -671,7 +671,7 @@ fn bayesian_temporal_pag_pulse_class_prior_ar1_rho05_n160_nominal_90_coverage() 
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l90.bayesian_temporal_pag_sustained_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.bayesian_temporal_pag_sustained_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_pag_sustained_class_prior_ar1_rho05_n160_nominal_90_coverage() {
     bayesian_circle_pag_class_prior_case(
         "bayesian_temporal_pag_sustained_class_prior_ar1_rho05_n160_nominal_90_coverage",
@@ -718,7 +718,7 @@ fn frequentist_circle_pag_case(
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_one_completion_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_one_completion_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_one_completion_sustained_ar1_rho05_n160_nominal_90_coverage() {
     frequentist_circle_pag_case(
         "frequentist_temporal_pag_one_completion_sustained_ar1_rho05_n160_nominal_90_coverage",
@@ -887,7 +887,7 @@ fn set_key(test: &'static str, dgp: &'static str) -> RecordKey {
 #[doc = "antecedent-calibration-group 290 grid"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.identified_set.l90.frequentist_temporal_pag_identified_set_interval_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_identified_set_interval_nominal_90_coverage() {
     let (adjusted, unadjusted) = fixtures::chain_pag_effects();
     let key = set_key(
@@ -919,7 +919,7 @@ fn frequentist_temporal_pag_identified_set_interval_nominal_90_coverage() {
 #[doc = "antecedent-calibration-group 291 grid"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.identified_set.l90.frequentist_temporal_pag_multistep_identified_set_interval_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_multistep_identified_set_interval_nominal_90_coverage() {
     let (adjusted, unadjusted) = fixtures::chain_pag_effects();
     let key = set_key(
@@ -949,7 +949,7 @@ fn frequentist_temporal_pag_multistep_identified_set_interval_nominal_90_coverag
 #[doc = "antecedent-calibration-group 292 grid"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.identified_set.l90.frequentist_temporal_cpdag_identified_set_interval_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_identified_set_interval_nominal_90_coverage() {
     let [unadjusted, adjusted] = fixtures::cpdag_completion_truths(0.0);
     let key = set_key(
@@ -974,7 +974,7 @@ fn frequentist_temporal_cpdag_identified_set_interval_nominal_90_coverage() {
 #[doc = "antecedent-calibration-group 293 grid"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.identified_set.l90.frequentist_temporal_pag_point_identified_set_interval_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_point_identified_set_interval_nominal_90_coverage() {
     let key = set_key(
         "frequentist_temporal_pag_point_identified_set_interval_nominal_90_coverage",
@@ -999,7 +999,7 @@ fn frequentist_temporal_pag_point_identified_set_interval_nominal_90_coverage() 
 #[doc = "antecedent-calibration-group 294 grid"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.identified_set.l90.bayesian_temporal_pag_no_class_prior_identified_set_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_pag_no_class_prior_identified_set_nominal_90_coverage() {
     let (adjusted, unadjusted) = fixtures::chain_pag_effects();
     let key = set_key(
@@ -1036,7 +1036,7 @@ fn bayesian_temporal_pag_no_class_prior_identified_set_nominal_90_coverage() {
 #[doc = "antecedent-calibration-group 295 grid"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.identified_set.l90.bayesian_temporal_pag_sustained_no_class_prior_identified_set_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_pag_sustained_no_class_prior_identified_set_nominal_90_coverage() {
     let (adjusted, unadjusted) = fixtures::chain_pag_effects();
     let key = set_key(
@@ -1140,7 +1140,7 @@ where
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_heterogeneous_se_identified_set_interval_covers_noisy_completion() {
     heterogeneous_se_case("frequentist TemporalCpdag Pulse heterogeneous SDs", |s| {
         run(
@@ -1156,7 +1156,7 @@ fn frequentist_temporal_cpdag_heterogeneous_se_identified_set_interval_covers_no
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_cpdag_heterogeneous_se_identified_set_covers_noisy_completion() {
     heterogeneous_se_case("Bayesian TemporalCpdag Pulse heterogeneous SDs (no ClassPrior)", |s| {
         run(

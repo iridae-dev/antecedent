@@ -1,6 +1,6 @@
 # prior_bank_effect_map
 
-**Suite path:** `conformance/bayesian/prior_bank_effect_map`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_bank_effect_map`
 
 Cross-design effect-functional prior transfer. Source A (confounder Z) yields a
 known ATE posterior; target B adds an extra covariate W. With

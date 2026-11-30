@@ -1,4 +1,4 @@
-//! Every case of `conformance/graph/latent_projection`, compared as a complete edge set.
+//! Every case of `assurance/verification/conformance/graph/latent_projection`, compared as a complete edge set.
 //!
 //! The fixture lists the projection of each latent DAG over the observed variables (a directed
 //! edge for a latent-only directed path, a bidirected edge for a latent common cause). The

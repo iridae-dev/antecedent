@@ -6,7 +6,7 @@
 //! candidate construction `effect ± z_{0.975} · sqrt(variance)` from the estimator that
 //! backs each route, on 600 participants (the grid varies the size), at effect 0.3 with 15%
 //! of outcomes missing at random on the baseline. They are `#[ignore]`d measurement designs
-//! registered in `parity/calibration_groups.toml`; the coverage record is the only
+//! registered in `assurance/measurement/calibration_groups.toml`; the coverage record is the only
 //! missing piece. The fixed-seed truth checks of the same estimators are the unit tests of
 //! `crates/antecedent-estimate/src/randomized_missing.rs` and
 //! `crates/antecedent/tests/missing_data_routes.rs`.
@@ -125,7 +125,7 @@ fn the_scored_intervals_are_ordered_and_centred_near_the_truth() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn responder_weighted_mar_interval() {
     measure(
         "responder_weighted_mar_interval",
@@ -136,7 +136,7 @@ fn responder_weighted_mar_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn responder_complete_case_mcar_interval() {
     measure(
         "responder_complete_case_mcar_interval",

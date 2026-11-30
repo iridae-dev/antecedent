@@ -1,6 +1,6 @@
 # discrete_hierarchical_glm
 
-**Suite path:** `conformance/gcm/discrete_hierarchical_glm`
+**Suite path:** `assurance/verification/conformance/gcm/discrete_hierarchical_glm`
 
 ## Expected summary
 

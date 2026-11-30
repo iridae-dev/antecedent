@@ -1,6 +1,6 @@
 # NOTEARS linear-SEM chain conformance
 
-**Suite path:** `conformance/discovery/notears_chain`
+**Suite path:** `assurance/verification/conformance/discovery/notears_chain`
 
 Synthetic static discovery fixture: continuous tabular SEM `x0 → x1 → x2`.
 

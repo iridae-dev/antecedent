@@ -1,6 +1,6 @@
 # candidate_ranking
 
-**Suite path:** `conformance/design/candidate_ranking`
+**Suite path:** `assurance/verification/conformance/design/candidate_ranking`
 
 ## Expected summary
 

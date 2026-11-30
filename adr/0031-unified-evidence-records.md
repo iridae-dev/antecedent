@@ -31,7 +31,7 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
   a program family's unit. The set is derived from code: the compiled-path candidates
   (`scripts/gate_compiled_path.py`), `program_families!`, the lowering registry, the
   graphless keys and `EstimatorId`. No list of units is hand-maintained.
-- The unit index (`parity/unit_index.json`, generated) holds one entry per unit:
+- The unit index (`assurance/unit_index.json`, generated) holds one entry per unit:
   - `claim`: the hand-authored statement in its source (`support_cells.toml`,
     `support_graphless.toml`, `capability_records.toml`): estimand, scope, limitations
     and the units it composes;
@@ -48,7 +48,7 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
 - Every result carries its unit id. A supported result without one is refused.
 - A scientific test or calibration probe run with the evidence trace records the unit
   ids it executed. Current scientific standing uses the exact Nix pass's publication
-  receipt. The generated `parity/evidence_links.json` preserves structural, calibration,
+  receipt. The generated `assurance/evidence_links.json` preserves structural, calibration,
   and historical observations.
 - A test backs the units of the results it is handed: each result names its unit, so a
   test that loops over cells backs every cell it asserts on.
@@ -89,13 +89,13 @@ A flagged pass is cleared by the cheapest sufficient step:
 
 ### Migration: no evidence lost between 3.0 and 3.1
 
-- `parity/evidence_baseline.json` is extracted once from `v3.0.0` and from the
+- `assurance/evidence_baseline.json` is extracted once from `v3.0.0` and from the
   pre-migration commit `9de9f6ceab`: every supported item with the scientific passes and
   coverage records that backed it. It is generated, never edited, and kept until 3.1.0
   ships.
 - Every baseline item is linked by execution to a unit with evidence at least as strong
   (a scientific check kept; calibration not reduced from records to a reason), or is
-  resolved in `parity/evidence_resolutions.toml`.
+  resolved in `assurance/evidence_resolutions.toml`.
 - A resolution names the baseline item, the new units, its kind (`same`, `split`,
   `merged`, `narrowed`, `retired`), a reason and an author, and is bound by digest to the
   baseline evidence and to the unit entry. It goes stale when either changes. A widening

@@ -1,6 +1,6 @@
 # minnesota_bvar
 
-**Suite path:** `conformance/gcm/minnesota_bvar`
+**Suite path:** `assurance/verification/conformance/gcm/minnesota_bvar`
 
 ## Expected summary
 

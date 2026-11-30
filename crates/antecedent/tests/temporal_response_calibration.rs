@@ -39,7 +39,7 @@
 //! the Frequentist surface publishes no band (the analytic band would assume
 //! independent lag-aligned rows, which no DGP here satisfies); the tests assert that.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -583,7 +583,7 @@ fn frequentist_curve_tallies(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_curve_iid_nominal_95_coverage() {
     let (tallies, disclosed) = frequentist_curve_tallies(
         "frequentist_temporal_dag_response_curve_iid_nominal_95_coverage",
@@ -607,7 +607,7 @@ const CURVE_IID_MEASURED: [[Option<f64>; 3]; 7] = [
 ];
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_curve_ar1_nominal_95_coverage() {
     let (tallies, disclosed) = frequentist_curve_tallies(
         "frequentist_temporal_dag_response_curve_ar1_nominal_95_coverage",
@@ -642,7 +642,7 @@ const CURVE_AR1_MEASURED: [[Option<f64>; 3]; 7] = [
 /// the boundary (`response.temporal.block.persistence_boundary`); the short-series
 /// warning does not fire, because the influence does not read short.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_curve_ar1_rho09_boundary() {
     let (tallies, disclosed) = frequentist_curve_tallies(
         "frequentist_temporal_dag_response_curve_ar1_rho09_boundary",
@@ -657,7 +657,7 @@ fn frequentist_temporal_dag_response_curve_ar1_rho09_boundary() {
 /// long-run variance, and the Politis–White threshold `2·sqrt(log10(n)/n)` still sits
 /// above the residual's lag-1 autocorrelation of 0.13. Recorded, not gated.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_curve_ar1_rho09_n400_boundary() {
     let (tallies, disclosed) = frequentist_curve_tallies(
         "frequentist_temporal_dag_response_curve_ar1_rho09_n400_boundary",
@@ -670,7 +670,7 @@ fn frequentist_temporal_dag_response_curve_ar1_rho09_n400_boundary() {
 
 /// The same design on 1000 rows. Recorded, not gated.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_curve_ar1_rho09_n1000_boundary() {
     let (tallies, disclosed) = frequentist_curve_tallies(
         "frequentist_temporal_dag_response_curve_ar1_rho09_n1000_boundary",
@@ -683,7 +683,7 @@ fn frequentist_temporal_dag_response_curve_ar1_rho09_n1000_boundary() {
 
 /// The same design on 100 rows. Recorded, not gated.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_curve_ar1_rho09_n100_boundary() {
     let (tallies, disclosed) = frequentist_curve_tallies(
         "frequentist_temporal_dag_response_curve_ar1_rho09_n100_boundary",
@@ -907,7 +907,7 @@ fn persistent_treatment_tallies(
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage.v2_validation_none.curve_a__1_h_1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage.v2_validation_none.curve_simultaneous"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage() {
     let (curve, shift, curve_disclosed, shift_disclosed) = persistent_treatment_tallies(
         "frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage",
@@ -942,7 +942,7 @@ const AR1_TREATMENT_SHIFT_MEASURED: [[Option<f64>; 3]; 2] =
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n400_boundary.v2_validation_none.curve_a__1_h_1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n400_boundary.v2_validation_none.curve_simultaneous"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_ar1_treatment_n400_boundary() {
     let (curve, shift, curve_disclosed, shift_disclosed) = persistent_treatment_tallies(
         "frequentist_temporal_dag_response_ar1_treatment_n400_boundary",
@@ -965,7 +965,7 @@ fn frequentist_temporal_dag_response_ar1_treatment_n400_boundary() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n1000_boundary.v2_validation_none.curve_a__1_h_1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n1000_boundary.v2_validation_none.curve_simultaneous"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_ar1_treatment_n1000_boundary() {
     let (curve, shift, curve_disclosed, shift_disclosed) = persistent_treatment_tallies(
         "frequentist_temporal_dag_response_ar1_treatment_n1000_boundary",
@@ -994,7 +994,7 @@ fn frequentist_temporal_dag_response_ar1_treatment_n1000_boundary() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n100_boundary.v2_validation_none.curve_a__1_h_1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n100_boundary.v2_validation_none.curve_simultaneous"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_response_ar1_treatment_n100_boundary() {
     let (curve, shift, curve_disclosed, shift_disclosed) = persistent_treatment_tallies(
         "frequentist_temporal_dag_response_ar1_treatment_n100_boundary",
@@ -1062,7 +1062,7 @@ fn frequentist_intervention_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_intervention_response_iid_nominal_95_coverage() {
     frequentist_intervention_coverage(
         "frequentist_temporal_dag_intervention_response_iid_nominal_95_coverage",
@@ -1087,7 +1087,7 @@ const INTERVENTION_IID_MEASURED: [[Option<f64>; 3]; 3] =
 /// simultaneous band over both horizons stays gated and covers 0.941 at 2000
 /// replicates.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_intervention_response_ar1_pointwise_boundary_within_band() {
     frequentist_intervention_coverage(
         "frequentist_temporal_dag_intervention_response_ar1_pointwise_boundary_within_band",
@@ -1154,7 +1154,7 @@ fn frequentist_sequence_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_sequence_iid_nominal_95_coverage() {
     frequentist_sequence_coverage(
         "frequentist_temporal_dag_sequence_iid_nominal_95_coverage",
@@ -1169,7 +1169,7 @@ const SEQUENCE_IID_MEASURED: [[Option<f64>; 3]; 3] =
     [[None, None, None], [None, None, Some(0.940)], [None, None, None]];
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_sequence_ar1_nominal_95_coverage() {
     frequentist_sequence_coverage(
         "frequentist_temporal_dag_sequence_ar1_nominal_95_coverage",
@@ -1237,7 +1237,7 @@ fn bayesian_intervention_coverage(
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_intervention_response_iid_nominal_95_coverage.v2_validation_none.set_1_h_2"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.bayesian_temporal_dag_intervention_response_iid_nominal_95_coverage.v2_validation_none.simultaneous"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_intervention_response_iid_nominal_95_coverage() {
     assert_all_at(
         &bayesian_intervention_coverage(
@@ -1262,7 +1262,7 @@ const BAYES_INTERVENTION_IID_MEASURED: [[Option<f64>; 3]; 3] =
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage.v2_validation_none.set_1_h_2"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage.v2_validation_none.simultaneous"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage() {
     assert_all_at(
         &bayesian_intervention_coverage(
@@ -1353,7 +1353,7 @@ fn joint_horizon_intervention_coverage(test: &'static str, seed_base: u64) -> Ve
 #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.bayesian_temporal_dag_intervention_response_joint_horizon_coverage.v2_validation_none.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_intervention_response_joint_horizon_coverage() {
     assert_all_at(
         &joint_horizon_intervention_coverage(
@@ -1412,7 +1412,7 @@ fn assert_joint_intervention(
 #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_accepted_none.v2_validation_none.v2_structure_accepted.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_intervention_accepted_none() {
     assert_joint_intervention(
         "joint_horizon_intervention_accepted_none",
@@ -1428,7 +1428,7 @@ fn joint_horizon_intervention_accepted_none() {
 #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_explicit_cheap.v2_validation_cheap.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_intervention_explicit_cheap() {
     assert_joint_intervention(
         "joint_horizon_intervention_explicit_cheap",
@@ -1444,7 +1444,7 @@ fn joint_horizon_intervention_explicit_cheap() {
 #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_explicit_full.v2_validation_full.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_intervention_explicit_full() {
     assert_joint_intervention(
         "joint_horizon_intervention_explicit_full",
@@ -1460,7 +1460,7 @@ fn joint_horizon_intervention_explicit_full() {
 #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_accepted_cheap.v2_validation_cheap.v2_structure_accepted.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_intervention_accepted_cheap() {
     assert_joint_intervention(
         "joint_horizon_intervention_accepted_cheap",
@@ -1476,7 +1476,7 @@ fn joint_horizon_intervention_accepted_cheap() {
 #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_accepted_full.v2_validation_full.v2_structure_accepted.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_intervention_accepted_full() {
     assert_joint_intervention(
         "joint_horizon_intervention_accepted_full",
@@ -1526,7 +1526,7 @@ fn assert_joint_curve(test: &'static str, accepted: bool, suite: RefuteSuite, se
 #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_response_curve_explicit_none() {
     assert_joint_curve(
         "joint_horizon_response_curve_explicit_none",
@@ -1546,7 +1546,7 @@ fn joint_horizon_response_curve_explicit_none() {
 #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_response_curve_explicit_cheap() {
     assert_joint_curve(
         "joint_horizon_response_curve_explicit_cheap",
@@ -1566,7 +1566,7 @@ fn joint_horizon_response_curve_explicit_cheap() {
 #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_response_curve_explicit_full() {
     assert_joint_curve(
         "joint_horizon_response_curve_explicit_full",
@@ -1586,7 +1586,7 @@ fn joint_horizon_response_curve_explicit_full() {
 #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_response_curve_accepted_none() {
     assert_joint_curve(
         "joint_horizon_response_curve_accepted_none",
@@ -1606,7 +1606,7 @@ fn joint_horizon_response_curve_accepted_none() {
 #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_response_curve_accepted_cheap() {
     assert_joint_curve(
         "joint_horizon_response_curve_accepted_cheap",
@@ -1626,7 +1626,7 @@ fn joint_horizon_response_curve_accepted_cheap() {
 #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.simultaneous"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_horizon_response_curve_accepted_full() {
     assert_joint_curve(
         "joint_horizon_response_curve_accepted_full",
@@ -1686,7 +1686,7 @@ fn observation_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_observation_selected_iid_nominal_95_coverage() {
     observation_coverage(
         "frequentist_temporal_observation_selected_iid_nominal_95_coverage",
@@ -1705,7 +1705,7 @@ const OBSERVATION_SELECTED_IID_MEASURED: [[Option<f64>; 3]; 4] = [
 ];
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_observation_selected_ar1_nominal_95_coverage() {
     observation_coverage(
         "frequentist_temporal_observation_selected_ar1_nominal_95_coverage",
@@ -1803,7 +1803,7 @@ fn observation_sequence_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_observation_sequence_iid_nominal_95_coverage() {
     observation_sequence_coverage(
         "frequentist_temporal_observation_sequence_iid_nominal_95_coverage",
@@ -1822,7 +1822,7 @@ const OBSERVATION_SEQUENCE_IID_MEASURED: [[Option<f64>; 3]; 3] = [
 ];
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_observation_sequence_ar1_nominal_95_coverage() {
     observation_sequence_coverage(
         "frequentist_temporal_observation_sequence_ar1_nominal_95_coverage",
@@ -1913,7 +1913,7 @@ fn horizon_dependent_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_horizon_dependent_iid_nominal_95_coverage() {
     horizon_dependent_coverage(
         "frequentist_temporal_horizon_dependent_iid_nominal_95_coverage",
@@ -1924,7 +1924,7 @@ fn frequentist_temporal_horizon_dependent_iid_nominal_95_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_horizon_dependent_ar1_nominal_95_coverage() {
     horizon_dependent_coverage(
         "frequentist_temporal_horizon_dependent_ar1_nominal_95_coverage",
@@ -2055,13 +2055,13 @@ fn data_column(data: &TimeSeriesData, variable: u32) -> Vec<f64> {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_response_atom_iid_nominal_95_coverage() {
     assert_all(&class_atom_coverage("cpdag", 0.0, 200_000, &InferenceMode::Frequentist, BOOT));
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_response_atom_ar1_nominal_95_coverage() {
     assert_all_at(
         &class_atom_coverage("cpdag", RHO_AR1, 201_000, &InferenceMode::Frequentist, BOOT),
@@ -2080,7 +2080,7 @@ const CPDAG_ATOM_AR1_MEASURED: [[Option<f64>; 3]; 6] = [
 ];
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_response_atom_iid_nominal_95_coverage() {
     assert_all_at(
         &class_atom_coverage("pag", 0.0, 204_000, &InferenceMode::Frequentist, BOOT),
@@ -2093,13 +2093,13 @@ const PAG_ATOM_IID_MEASURED: [[Option<f64>; 3]; 3] =
     [[Some(0.966), None, None], [Some(0.966), None, None], [None, None, None]];
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_response_atom_ar1_nominal_95_coverage() {
     assert_all(&class_atom_coverage("pag", RHO_AR1, 202_000, &InferenceMode::Frequentist, BOOT));
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_cpdag_response_atom_iid_nominal_95_coverage() {
     assert_all_at(
         &class_atom_coverage("cpdag", 0.0, 203_000, &bayes(), 0),
@@ -2118,7 +2118,7 @@ const BAYES_CPDAG_ATOM_IID_MEASURED: [[Option<f64>; 3]; 6] = [
 ];
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_pag_response_atom_iid_nominal_95_coverage() {
     assert_all(&class_atom_coverage("pag", 0.0, 205_000, &bayes(), 0));
 }

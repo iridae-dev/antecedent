@@ -72,7 +72,7 @@ for path in sorted(root.glob("parity/*.toml")):
 # --------------------------------------------------------- 3. provenance
 records = {}
 DOI_RE = re.compile(r"^10\.\d{4,9}/\S+$")
-for path in sorted(root.glob("provenance/*.toml")):
+for path in sorted(root.glob("assurance/verification/provenance/*.toml")):
     if path.name in ("_template.toml",):
         continue
     data = load_toml_binary(path)
@@ -131,7 +131,7 @@ ledger = load_toml_binary("parity/oracle_closure.toml")
 
 # A closed oracle row is only evidence when an executing conformance test
 # consumes its frozen fixture: a test function (with the helpers it calls) that
-# names the fixture's full `conformance/<category>/<name>` path outside comments,
+# names the fixture's full `assurance/verification/conformance/<category>/<name>` path outside comments,
 # parses it and asserts (scripts/test_evidence.py).
 ensure_scripts_on_path()
 import test_evidence  # noqa: E402  (the one reader of test source for the gates)

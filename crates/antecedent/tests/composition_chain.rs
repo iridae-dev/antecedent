@@ -469,7 +469,7 @@ fn pooled_effect_interval() -> (f64, f64, f64) {
 #[doc = "antecedent-calibration-group 1970 grid"]
 #[doc = "antecedent-calibration-assay capability:discovery.pooled_imputation_posterior ~ cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_imputation_posterior_interval() {
     let mut tally = CoverageTally::for_record(
         RecordKey {

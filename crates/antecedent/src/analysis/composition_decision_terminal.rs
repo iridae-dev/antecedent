@@ -47,7 +47,7 @@ const MAX_BYTES: usize = 32 * 1024 * 1024;
 
 // The capability unit whose support the decision-terminal routes run under. A route has no
 // support status of its own: while the unit is not supported, a release build refuses each entry
-// point by its route id (`parity/capability_records.toml`) and a development build runs it and
+// point by its route id (`assurance/support/capability_records.toml`) and a development build runs it and
 // records the refusal.
 const BUNDLE_UNIT: UnitId = units_generated::COMPOSITION_BUNDLE;
 const PREDICTIVE_COMPILE_ROUTE: &str =

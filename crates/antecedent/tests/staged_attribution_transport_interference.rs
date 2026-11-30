@@ -110,7 +110,7 @@ fn change_attribution_known_truth() {
     );
     assert!(change.total_change >= pin["change"]["total_change_min"].as_f64().unwrap());
     // Exact mechanism Shapley of the planted y-only intercept shift: the whole change
-    // belongs to y and none to the unchanged x (conformance/attribution grid fixture).
+    // belongs to y and none to the unchanged x (assurance/verification/conformance/attribution grid fixture).
     let grid: serde_json::Value = serde_json::from_str(include_str!(
         "../../../conformance/attribution/distribution_change_grid/expected.json"
     ))

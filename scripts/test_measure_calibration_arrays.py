@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).with_name("measure_calibration.sh").resolve()
+SCRIPT = Path(__file__).resolve().parents[1].joinpath("assurance", "measurement.sh")
 
 
 class CalibrationShellArrays(unittest.TestCase):

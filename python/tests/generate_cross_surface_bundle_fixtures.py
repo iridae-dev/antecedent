@@ -5,7 +5,7 @@ Run from the repository root::
     python python/tests/generate_cross_surface_bundle_fixtures.py
 
 This writes ``py_composition_bundle.bin`` and ``py_composition_bundle.identity.json``
-into ``conformance/cross_surface/`` for the Rust consumer in
+into ``assurance/verification/conformance/cross_surface/`` for the Rust consumer in
 ``crates/antecedent-design/tests/cross_surface_bundle.rs``. The Rust consumer never
 trusts the identity file: it rebuilds the bundle from constants and only
 cross-checks the file. ``test_cross_surface_bundle.py`` imports the builders here so

@@ -810,7 +810,7 @@ macro_rules! coverage_tests {
     )+) => {$(
         $(#[$attr])*
         #[test]
-        #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+        #[ignore = "calibration: run via assurance/measurement.sh"]
         fn $name() {
             sharing_base(|| {$(
                 measure_coordinate(

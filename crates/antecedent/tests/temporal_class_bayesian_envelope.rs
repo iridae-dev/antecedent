@@ -327,7 +327,7 @@ fn temporal_class_multi_step_is_not_last_step_collapse() {
 }
 
 /// The closed-form structural truth of the horizon-1 response for the deterministic class
-/// law of the test below (`conformance/estimate/temporal_class_response_truth`): `(value per
+/// law of the test below (`assurance/verification/conformance/estimate/temporal_class_response_truth`): `(value per
 /// cell, tolerance)` for the completion with the given adjustment set. The z-adjusting
 /// completion identifies the interventional level `1 + 2 x + 0.6 mean(z) + mean(w)`; the
 /// completion without `z` identifies the association, whose closed form is the

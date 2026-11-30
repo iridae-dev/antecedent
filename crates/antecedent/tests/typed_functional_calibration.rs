@@ -128,7 +128,7 @@ fn contract(actions: Vec<DecisionAction>) -> DecisionContract {
 #[doc = "antecedent-calibration-group 2134 once"]
 #[doc = "antecedent-calibration-assay capability:decision.functionals decision_functionals.1 cov.functional.not_applicable.frequentist.none.l95.functionals_match_the_finite_law.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn functionals_match_the_finite_law() {
     let y = quantity("y");
     let rows: [&[f64]; 4] = [&[0.0], &[2.0], &[2.0], &[2.0]];
@@ -165,7 +165,7 @@ fn functionals_match_the_finite_law() {
 #[doc = "antecedent-calibration-group 2135 once"]
 #[doc = "antecedent-calibration-assay capability:decision.contract decision_contract.1 cov.contract.not_applicable.frequentist.none.l95.contract_utilities_match_the_joint_rows.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn contract_utilities_match_the_joint_rows() {
     let x = quantity("x");
     let y = quantity("y");

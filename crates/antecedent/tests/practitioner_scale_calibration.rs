@@ -24,7 +24,7 @@
 //! (`rho = 0.5`) on a `TemporalDag`, scored through the circular-block bootstrap interval the
 //! runtime reports, at 320, 1,280 and 4,160 steps.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build). Wall-clock estimates
+//! Ignored tests run via `assurance/measurement.sh` (release build). Wall-clock estimates
 //! at 2,000 replicates on a 12-core machine are given at each design.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -255,7 +255,7 @@ fn aipw(se_kind: AnalyticSeKind) -> AipwAte {
 
 /// Linear adjustment, classical standard error, 1,000 to 100,000 rows. About 4 minutes.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_linear_adjustment_analytic_interval() {
     estimator_coverage(
         "practitioner_linear_adjustment_analytic_interval",
@@ -268,7 +268,7 @@ fn practitioner_linear_adjustment_analytic_interval() {
 
 /// Linear adjustment, HC1 sandwich, heteroskedastic noise. About 4 minutes.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_linear_adjustment_hc1_interval() {
     estimator_coverage(
         "practitioner_linear_adjustment_hc1_interval",
@@ -281,7 +281,7 @@ fn practitioner_linear_adjustment_hc1_interval() {
 
 /// Linear adjustment, cluster-robust standard error over 500 clusters. About 5 minutes.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_linear_adjustment_cluster_interval() {
     estimator_coverage(
         "practitioner_linear_adjustment_cluster_interval",
@@ -299,7 +299,7 @@ fn practitioner_linear_adjustment_cluster_interval() {
 /// Linear adjustment at the facade default of 199 bootstrap replicates (the bootstrap-SE
 /// interval of an `estimate` call that chose nothing). About 1.5 hours: 199 refits per replicate.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_linear_adjustment_bootstrap_interval() {
     estimator_coverage(
         "practitioner_linear_adjustment_bootstrap_interval",
@@ -332,7 +332,7 @@ fn practitioner_bootstrap_reuses_prepared_solver() {
 
 /// Cross-fitted AIPW, influence-function standard error. About 40 minutes.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_aipw_analytic_interval() {
     estimator_coverage(
         "practitioner_aipw_analytic_interval",
@@ -345,7 +345,7 @@ fn practitioner_aipw_analytic_interval() {
 
 /// AIPW, HC1 influence-function variance, heteroskedastic noise. About 40 minutes.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_aipw_hc1_interval() {
     estimator_coverage(
         "practitioner_aipw_hc1_interval",
@@ -358,7 +358,7 @@ fn practitioner_aipw_hc1_interval() {
 
 /// AIPW with the cluster-robust influence-function variance over 500 clusters. About 40 minutes.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_aipw_cluster_interval() {
     estimator_coverage(
         "practitioner_aipw_cluster_interval",
@@ -381,7 +381,7 @@ fn practitioner_aipw_cluster_interval() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.practitioner_bayesian_laplace_interval.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.practitioner_bayesian_laplace_interval.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_bayesian_laplace_interval() {
     let mut pair = tallies("practitioner_bayesian_laplace_interval", DGP, "posterior_quantile");
     let runs = map_replicates(n_sim(), |rep| {
@@ -441,7 +441,7 @@ fn rank_pair(result: &StudyResult) -> [Option<(f64, f64)>; 2] {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.practitioner_bayesian_laplace_64_draw_interval.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.practitioner_bayesian_laplace_64_draw_interval.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_bayesian_laplace_64_draw_interval() {
     let mut pair =
         tallies("practitioner_bayesian_laplace_64_draw_interval", DGP, "posterior_quantile");
@@ -467,7 +467,7 @@ fn practitioner_bayesian_laplace_64_draw_interval() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.small_sample_bayesian_laplace_64_draw_interval.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.small_sample_bayesian_laplace_64_draw_interval.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn small_sample_bayesian_laplace_64_draw_interval() {
     let mut pair = tallies(
         "small_sample_bayesian_laplace_64_draw_interval",
@@ -542,7 +542,7 @@ fn class_posterior() -> GraphPosterior {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l90.practitioner_class_posterior_interval.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.practitioner_class_posterior_interval.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_class_posterior_interval() {
     const CLASS_TRUTH: f64 = 2.0;
     let mut pair = tallies("practitioner_class_posterior_interval", DGP, "analytic_se");
@@ -656,7 +656,7 @@ fn temporal_coverage(test: &'static str, query: &antecedent_core::TemporalEffect
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_pulse_h1_interval.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_pulse_h1_interval.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_temporal_pulse_h1_interval() {
     temporal_coverage("practitioner_temporal_pulse_h1_interval", &pulse(1), BETA);
 }
@@ -666,7 +666,7 @@ fn practitioner_temporal_pulse_h1_interval() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_pulse_h2_interval.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_pulse_h2_interval.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_temporal_pulse_h2_interval() {
     temporal_coverage(
         "practitioner_temporal_pulse_h2_interval",
@@ -680,7 +680,7 @@ fn practitioner_temporal_pulse_h2_interval() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_sustained_interval.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_sustained_interval.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_temporal_sustained_interval() {
     temporal_coverage("practitioner_temporal_sustained_interval", &single_sustained(), BETA);
 }
@@ -691,7 +691,7 @@ fn practitioner_temporal_sustained_interval() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l90.practitioner_temporal_bayesian_pulse_interval.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.practitioner_temporal_bayesian_pulse_interval.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_temporal_bayesian_pulse_interval() {
     let mut pair = tallies(
         "practitioner_temporal_bayesian_pulse_interval",
@@ -742,7 +742,7 @@ const CONTRASTS: [(&str, MediationContrast, f64); 3] = [
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_mediation_interval.v2_validation_none.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_mediation_interval.v2_validation_none.total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_temporal_mediation_interval() {
     let test = "practitioner_temporal_mediation_interval";
     let dgp = "crates/antecedent/tests/common/driven_dgp.rs::mediation_series";
@@ -849,7 +849,7 @@ fn practitioner_temporal_mediation_interval() {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l90.practitioner_temporal_bayesian_mediation_interval.v2_validation_none.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.practitioner_temporal_bayesian_mediation_interval.v2_validation_none.total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn practitioner_temporal_bayesian_mediation_interval() {
     let key = RecordKey {
         test: "practitioner_temporal_bayesian_mediation_interval",

@@ -23,7 +23,7 @@
 //! residuals, truth `BETA`), and the Frequentist `PulseEffect` on a `TemporalDag`
 //! whose autoregressive treatment is identified by parent adjustment.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -212,7 +212,7 @@ fn mediation_coverage(test: &'static str, label: &str, kappa: f64, seed_base: u6
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_cpdag_mediation_frequentist_confounded_nominal_coverage.v2_validation_none.kappa_med_kappa_total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_mediation_frequentist_confounded_nominal_coverage.v2_validation_none.kappa_med_kappa_total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_cpdag_mediation_frequentist_confounded_nominal_coverage() {
     mediation_coverage(
         "temporal_cpdag_mediation_frequentist_confounded_nominal_coverage",
@@ -231,7 +231,7 @@ fn temporal_cpdag_mediation_frequentist_confounded_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage.v2_validation_none.kappa_0_total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage.v2_validation_none.kappa_0_total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage() {
     mediation_coverage(
         "temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage",
@@ -249,7 +249,7 @@ const DEFAULT_PULSE: Scenario = Scenario { label: "iid n=160", rho: 0.0, n: N, s
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l90.pulse_effect_temporal_dag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_bayesian_default_nominal_coverage() {
     let key = RecordKey {
         test: "pulse_effect_temporal_dag_bayesian_default_nominal_coverage",
@@ -300,7 +300,7 @@ const AR_PULSE_N: usize = 240;
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage() {
     let key = RecordKey {
         test: "pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage",

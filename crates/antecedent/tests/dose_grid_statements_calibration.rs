@@ -21,7 +21,7 @@
 //! validation `not_applicable`). A refused fit is a skip; a fit that publishes no band where one
 //! is scored is a miss.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -286,7 +286,7 @@ fn grid_targets(label: &str, truth: fn(f64) -> f64) -> Vec<(String, f64)> {
 /// The exact quadratic mean under a declared bound of zero: the level at every grid dose and
 /// the sup-t band over the grid, two-sided at nominal.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dose_grid_zero_bound_level_intervals_and_band() {
     measure(
         Design {
@@ -306,7 +306,7 @@ fn dose_grid_zero_bound_level_intervals_and_band() {
 /// The exact quadratic mean under a declared bound of zero: the derivative at every grid dose
 /// and the sup-t band over the grid, two-sided at nominal.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dose_grid_zero_bound_derivative_intervals_and_band() {
     measure(
         Design {
@@ -326,7 +326,7 @@ fn dose_grid_zero_bound_derivative_intervals_and_band() {
 /// The cubic mean under its exact third-derivative bound: the bias-aware interval of the level
 /// at every grid dose and the bias-aware band, at least nominal.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dose_grid_bias_aware_level_intervals_and_band() {
     measure(
         Design {
@@ -346,7 +346,7 @@ fn dose_grid_bias_aware_level_intervals_and_band() {
 /// The cubic mean under its exact third-derivative bound: the bias-aware interval of the
 /// derivative at every grid dose and the bias-aware band, at least nominal.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dose_grid_bias_aware_derivative_intervals_and_band() {
     measure(
         Design {
@@ -366,7 +366,7 @@ fn dose_grid_bias_aware_derivative_intervals_and_band() {
 /// The cubic mean under its exact third-derivative bound: the bias-aware interval of the
 /// contrast of two levels, at least nominal. A contrast has no band.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dose_grid_bias_aware_contrast_interval() {
     let (from, to) = CONTRAST;
     measure(

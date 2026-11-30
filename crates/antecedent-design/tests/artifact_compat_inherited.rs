@@ -49,7 +49,7 @@ use antecedent_test_support::read_fixture_bytes;
 mod common;
 
 const HINT: &str = "the inherited fixtures are copies of the previous release's \
-    conformance/cross_surface/rust_*.bin; restore them from version control and do not \
+    assurance/verification/conformance/cross_surface/rust_*.bin; restore them from version control and do not \
     regenerate them";
 
 /// Identity and digests stored in the previous release's decision artifacts.

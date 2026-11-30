@@ -1197,7 +1197,7 @@ mod tests {
         assert!(witness(&res).expect("witness").contains("dense=1"));
     }
 
-    /// Every case frozen in `conformance/identify/path_specific`.
+    /// Every case frozen in `assurance/verification/conformance/identify/path_specific`.
     #[test]
     fn frozen_identification_cases() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(

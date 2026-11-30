@@ -91,7 +91,7 @@ fn request() -> TransportedCounterfactualRequestWire {
 #[doc = "antecedent-calibration-group 2130 once"]
 #[doc = "antecedent-calibration-assay capability:counterfactual.transported_additive transported_additive_counterfactual.1 cov.transported_contrast.not_applicable.frequentist.none.l95.target_contrast_matches_the_edge_formula.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn target_contrast_matches_the_edge_formula() {
     let ctx = ExecutionContext::for_tests(1);
     let compiled = TransportedCounterfactual::compile(&request(), &ctx).unwrap();

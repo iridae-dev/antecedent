@@ -1,6 +1,6 @@
 # Cross-world effects on mixed and class graphs
 
-**Suite path:** `conformance/estimate/cross_world_class_truth`
+**Suite path:** `assurance/verification/conformance/estimate/cross_world_class_truth`
 
 Enumerated count tables and the exact functionals they imply, for a counterfactual and a natural
 direct effect on an ADMG, a temporal ADMG, a CPDAG and a PAG.

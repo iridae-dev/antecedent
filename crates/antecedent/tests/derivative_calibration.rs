@@ -36,7 +36,7 @@
 //! probe outside the Gaussian-score assumption: it records coverage and checks
 //! that the assumption is stated, but does not gate on nominal coverage.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -488,7 +488,7 @@ fn ade_truth() -> f64 {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.average_derivative.dag.frequentist.analytic_se.l90.ade_frequentist_gaussian_treatment_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.average_derivative.dag.frequentist.analytic_se.l95.ade_frequentist_gaussian_treatment_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn ade_frequentist_gaussian_treatment_nominal_90_coverage() {
     scalar_coverage(
         "ade_frequentist_gaussian_treatment",
@@ -514,7 +514,7 @@ fn ade_frequentist_gaussian_treatment_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.average_derivative.dag.bayesian.posterior_quantile.l90.ade_bayesian_gaussian_treatment_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.average_derivative.dag.bayesian.posterior_quantile.l95.ade_bayesian_gaussian_treatment_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn ade_bayesian_gaussian_treatment_nominal_90_coverage() {
     scalar_coverage(
         "ade_bayesian_gaussian_treatment",
@@ -529,7 +529,7 @@ fn ade_bayesian_gaussian_treatment_nominal_90_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn ade_skewed_heteroskedastic_treatment_probe() {
     // Monte-Carlo truth E[2 cos A] under the skewed treatment law.
     let mut z = gaussian(0x5EED_ADE0);
@@ -563,7 +563,7 @@ fn ade_skewed_heteroskedastic_treatment_probe() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.point_derivative.dag.frequentist.analytic_se.l90.point_derivative_frequentist_curvature_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.point_derivative.dag.frequentist.analytic_se.l95.point_derivative_frequentist_curvature_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn point_derivative_frequentist_curvature_nominal_90_coverage() {
     scalar_coverage(
         "point_derivative_frequentist_curvature",
@@ -581,7 +581,7 @@ fn point_derivative_frequentist_curvature_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.point_derivative.dag.bayesian.posterior_quantile.l90.point_derivative_bayesian_curvature_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.point_derivative.dag.bayesian.posterior_quantile.l95.point_derivative_bayesian_curvature_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn point_derivative_bayesian_curvature_nominal_90_coverage() {
     scalar_coverage(
         "point_derivative_bayesian_curvature",
@@ -609,7 +609,7 @@ fn second_order_query() -> F {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.point_derivative.dag.frequentist.analytic_se.l90.point_derivative_order_2_frequentist_curvature_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.point_derivative.dag.frequentist.analytic_se.l95.point_derivative_order_2_frequentist_curvature_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn point_derivative_order_2_frequentist_curvature_nominal_90_coverage() {
     scalar_coverage(
         "point_derivative_order_2_frequentist_curvature",
@@ -635,7 +635,7 @@ fn point_derivative_order_2_frequentist_curvature_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.point_derivative.dag.bayesian.posterior_quantile.l90.point_derivative_order_2_bayesian_curvature_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.point_derivative.dag.bayesian.posterior_quantile.l95.point_derivative_order_2_bayesian_curvature_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn point_derivative_order_2_bayesian_curvature_nominal_90_coverage() {
     scalar_coverage(
         "point_derivative_order_2_bayesian_curvature",
@@ -653,7 +653,7 @@ fn point_derivative_order_2_bayesian_curvature_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Frequentist/none all_observed.mean.complete cov.semi_elasticity.dag.frequentist.analytic_se.l90.semi_elasticity_log_treatment_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Frequentist/none all_observed.mean.complete cov.semi_elasticity.dag.frequentist.analytic_se.l95.semi_elasticity_log_treatment_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn semi_elasticity_log_treatment_frequentist_nominal_90_coverage() {
     scalar_coverage(
         "semi_elasticity_log_treatment_frequentist",
@@ -671,7 +671,7 @@ fn semi_elasticity_log_treatment_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l90.semi_elasticity_log_treatment_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_log_treatment_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn semi_elasticity_log_treatment_bayesian_nominal_90_coverage() {
     scalar_coverage(
         "semi_elasticity_log_treatment_bayesian",
@@ -689,7 +689,7 @@ fn semi_elasticity_log_treatment_bayesian_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l90.semi_elasticity_log_outcome_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_log_outcome_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn semi_elasticity_log_outcome_bayesian_nominal_90_coverage() {
     scalar_coverage(
         "semi_elasticity_log_outcome_bayesian",
@@ -707,7 +707,7 @@ fn semi_elasticity_log_outcome_bayesian_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.elasticity.dag.bayesian.posterior_quantile.l90.elasticity_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.elasticity.dag.bayesian.posterior_quantile.l95.elasticity_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn elasticity_bayesian_nominal_90_coverage() {
     scalar_coverage(
         "elasticity_bayesian",
@@ -822,7 +822,7 @@ fn elasticity_frequentist_coverage(
 #[doc = "antecedent-calibration-group 314 grid"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/Dag/explicit/Frequentist/none all_observed.mean.complete cov.elasticity.dag.frequentist.analytic_se.l90.elasticity_dag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn elasticity_dag_frequentist_nominal_90_coverage() {
     elasticity_frequentist_coverage("elasticity_dag_frequentist_nominal_90_coverage", false, LEVEL)
         .assert();
@@ -831,7 +831,7 @@ fn elasticity_dag_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-group 315 grid"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/Dag/accepted/Frequentist/none all_observed.mean.complete cov.elasticity.dag.frequentist.analytic_se.l90.elasticity_dag_accepted_frequentist_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn elasticity_dag_accepted_frequentist_nominal_90_coverage() {
     elasticity_frequentist_coverage(
         "elasticity_dag_accepted_frequentist_nominal_90_coverage",
@@ -844,7 +844,7 @@ fn elasticity_dag_accepted_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-group 316 grid"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/Dag/explicit/Frequentist/none all_observed.mean.complete cov.elasticity.dag.frequentist.analytic_se.l95.elasticity_dag_frequentist_nominal_95_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn elasticity_dag_frequentist_nominal_95_coverage() {
     elasticity_frequentist_coverage("elasticity_dag_frequentist_nominal_95_coverage", false, 0.95)
         .assert();
@@ -853,7 +853,7 @@ fn elasticity_dag_frequentist_nominal_95_coverage() {
 #[doc = "antecedent-calibration-group 317 grid"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/Dag/accepted/Frequentist/none all_observed.mean.complete cov.elasticity.dag.frequentist.analytic_se.l95.elasticity_dag_accepted_frequentist_nominal_95_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn elasticity_dag_accepted_frequentist_nominal_95_coverage() {
     elasticity_frequentist_coverage(
         "elasticity_dag_accepted_frequentist_nominal_95_coverage",
@@ -1054,7 +1054,7 @@ fn assert_all_boundary(tallies: &[CoverageTally], measured: &[[f64; GRID_POINTS]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Bayesian/none all_observed.mean.complete cov.response_jacobian.dag.bayesian.posterior_quantile.l95.response_jacobian_bayesian_boundary_within_band.v2_validation_none.j_2"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Bayesian/none all_observed.mean.complete cov.response_jacobian.dag.bayesian.posterior_quantile.l95.response_jacobian_bayesian_boundary_within_band.v2_validation_none.j_3"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_jacobian_bayesian_boundary_within_band() {
     let tallies = gam_coverage(
         "response_jacobian_bayesian_boundary_within_band",
@@ -1087,7 +1087,7 @@ fn assert_all_nominal(tallies: &[CoverageTally]) {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.directional_derivative.dag.bayesian.posterior_quantile.l95.directional_derivative_bayesian_nominal_90_coverage.v2_validation_none.j_0"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.directional_derivative.dag.bayesian.posterior_quantile.l95.directional_derivative_bayesian_nominal_90_coverage.v2_validation_none.j_1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn directional_derivative_bayesian_nominal_90_coverage() {
     let tallies = gam_coverage(
         "directional_derivative_bayesian_nominal_90_coverage",
@@ -1223,7 +1223,7 @@ fn gam_frequentist_coverage(
 #[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_2"]
 #[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_3"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_jacobian_dag_frequentist_nominal_90_coverage() {
     let tallies = gam_frequentist_coverage(
         "response_jacobian_dag_frequentist_nominal_90_coverage",
@@ -1239,7 +1239,7 @@ fn response_jacobian_dag_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.directional_derivative.dag.frequentist.analytic_se.l90.directional_derivative_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_0"]
 #[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.directional_derivative.dag.frequentist.analytic_se.l90.directional_derivative_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn directional_derivative_dag_frequentist_nominal_90_coverage() {
     let tallies = gam_frequentist_coverage(
         "directional_derivative_dag_frequentist_nominal_90_coverage",

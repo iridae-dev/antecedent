@@ -5,6 +5,16 @@ earned by one route is bound, as a sliced measurement was, to both routes' funct
 """
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import io
 import json
 import shutil
@@ -19,7 +29,7 @@ from _repo import load_toml
 from test_evidence_reach import LIB, ROUTES, SOURCES, TEST, Workspace, inventory
 
 TEST_KEY = "c::t::measures_alpha"
-REGISTRY = "parity/scientific_records.toml"
+REGISTRY = "assurance/verification/records.toml"
 PIN = {"release": "1.0.0", "commit": "0" * 40}
 
 
@@ -132,7 +142,7 @@ class NarrowingTests(Workspace):
 
     def test_a_recipe_bound_by_its_bytes_is_rebound_by_what_it_says(self):
         from types import SimpleNamespace
-        recipe = "nix/evidence-target.nix"
+        recipe = "assurance/nix/evidence-target.nix"
         self.write(recipe, "{ a = 1; } # a comment\n")
         checker = em.Checker(self.root, {})
         raw = checker.input_digest("file", recipe)

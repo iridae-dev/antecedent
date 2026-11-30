@@ -81,7 +81,7 @@ fn near(got: f64, want: f64, tolerance: f64, label: &str) {
     assert!((got - want).abs() < tolerance, "{label}: {got} vs {want}");
 }
 
-/// Last-row anomaly truth, derived outside the product (`conformance/estimate/
+/// Last-row anomaly truth, derived outside the product (`assurance/verification/conformance/estimate/
 /// class_attribution_truth/reference.py` functions on these tables): the score is
 /// -ln erfc(|y - median| / (1.4826 MAD sqrt 2)) of the planted row, the baseline is the score of the
 /// target rebuilt with every noise set to 0, and the Shapley split of score - baseline is

@@ -81,7 +81,7 @@ conditional contrast) and evaluated on the lag-aligned window table, with the di
 `estimate.temporal_admg.window`, block resampling with a block never shorter than the window, a
 series read as stationary over the template, and discrete data only. They are supported when the
 template is supplied, accepted or drawn from a graph posterior of lagged atoms, on the exact
-enumerated truth of `conformance/estimate/temporal_window_truth`. Cheap validation refits the
+enumerated truth of `assurance/verification/conformance/estimate/temporal_window_truth`. Cheap validation refits the
 plug-in on a random contiguous stretch of the windows and rotates the treatment columns together
 by at least one window (the contrast must then be indistinguishable from zero); full validation
 adds a 50% stretch and a split-half stationarity test, which a series whose effect vanishes

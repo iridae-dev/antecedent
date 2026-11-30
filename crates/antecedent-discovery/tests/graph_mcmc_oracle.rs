@@ -234,7 +234,7 @@ fn ci_screened_structure_mcmc_against_exact_restricted_targets() {
 #[test]
 fn exact_enumeration_matches_the_independent_stdlib_enumeration_to_rounding() {
     // The fixture's edge marginals are reproduced by
-    // conformance/discovery/graph_mcmc_exact/reference_exact.py (standard library only,
+    // assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py (standard library only,
     // Gaussian elimination, 2.5e-14 agreement), so a rounding-level comparison with the
     // product's exact posterior checks the local score, parent-set decomposition, acyclicity
     // filter, Bernoulli edge prior and normalisation, not just the sampler band.
@@ -528,10 +528,10 @@ fn graph_mcmc_fixture_records_exact_target_and_the_retained_generator() {
     let fixture = fixture();
     let oracle = &fixture["oracle"];
     assert_eq!(oracle["generator_retained"], true);
-    assert_eq!(oracle["generator"], "conformance/discovery/graph_mcmc_exact/reference_exact.py");
+    assert_eq!(oracle["generator"], "assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py");
     assert_eq!(
         oracle["environment_lock"],
-        "conformance/discovery/graph_mcmc_exact/reference_exact.py.lock"
+        "assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py.lock"
     );
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(root.join(oracle["generator"].as_str().unwrap()).is_file());

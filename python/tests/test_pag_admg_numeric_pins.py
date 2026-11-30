@@ -20,7 +20,7 @@ _ROOT = REPO_ROOT
 
 
 def _load_pin(name: str) -> dict[str, Any]:
-    path = _ROOT / "conformance" / "estimate" / name / "expected.json"
+    path = _ROOT / "assurance/verification/conformance" / "estimate" / name / "expected.json"
     return load_json(path)
 
 
@@ -320,7 +320,7 @@ def _admg_distribution(*, accepted: bool):
 def test_admg_interventional_distribution_numeric_pin(accepted: bool) -> None:
     """Pin supported ADMG InterventionalDistribution to the front-door SCM truth.
 
-    conformance/estimate/admg_frontdoor_distribution: P(Y=1|do(T=1))=0.625 and
+    assurance/verification/conformance/estimate/admg_frontdoor_distribution: P(Y=1|do(T=1))=0.625 and
     P(Y=1|do(T=0))=0.375 on the exact 800-row law.
     """
     data = _expand_contingency(_ADMG_DIST_PIN)

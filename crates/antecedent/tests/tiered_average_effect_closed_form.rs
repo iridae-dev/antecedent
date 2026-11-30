@@ -21,8 +21,8 @@
 //! mean equals the closed form up to the prior shrinkage (`1/prior_scale^2` relative to the
 //! Gram diagonal, below 1e-6), so the tolerance is the Monte Carlo error of the mean of the
 //! reported draws (six standard errors of a posterior whose own spread is also asserted) plus
-//! that shrinkage bound. Truths come from `conformance/estimate/tiered_average_effect_truth`
-//! and `conformance/estimate/codetermined_joint_level` (the additive law on an exact
+//! that shrinkage bound. Truths come from `assurance/verification/conformance/estimate/tiered_average_effect_truth`
+//! and `assurance/verification/conformance/estimate/codetermined_joint_level` (the additive law on an exact
 //! cell-count design).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

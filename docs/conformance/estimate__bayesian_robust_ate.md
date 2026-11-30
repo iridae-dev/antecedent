@@ -1,6 +1,6 @@
 # bayesian_robust_ate
 
-**Suite path:** `conformance/estimate/bayesian_robust_ate`
+**Suite path:** `assurance/verification/conformance/estimate/bayesian_robust_ate`
 
 ## Expected summary
 

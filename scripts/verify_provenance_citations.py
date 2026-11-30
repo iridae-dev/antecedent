@@ -23,7 +23,7 @@ from pathlib import Path
 import _repo
 from _repo import REPO_ROOT
 
-CACHE = "provenance/citation_metadata.json"
+CACHE = "assurance/verification/provenance/citation_metadata.json"
 
 
 def normalize(title: str) -> str:
@@ -35,7 +35,7 @@ def normalize(title: str) -> str:
 
 def citations(root: Path) -> list[dict]:
     result = []
-    for path in sorted(root.glob("provenance/*.toml")):
+    for path in sorted(root.glob("assurance/verification/provenance/*.toml")):
         if path.name == "_template.toml":
             continue
         record = _repo.load_toml(path)

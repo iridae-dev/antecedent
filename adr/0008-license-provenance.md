@@ -8,7 +8,7 @@
 - Dual license: **MIT OR Apache-2.0**.
 - Contributions require Developer Certificate of Origin (DCO) sign-off.
 - No CLA initially.
-- Machine-readable algorithm provenance under `provenance/`.
+- Machine-readable algorithm provenance under `assurance/verification/provenance/`.
 - Clean-implementation rules: no source translation from pinned baseline or
  line-by-line pinned baseline ports.
 

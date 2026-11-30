@@ -1,6 +1,6 @@
 # temporal_conditional_refuter_states
 
-**Suite path:** `conformance/estimate/temporal_conditional_refuter_states`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_conditional_refuter_states`
 
 ## Expected summary
 

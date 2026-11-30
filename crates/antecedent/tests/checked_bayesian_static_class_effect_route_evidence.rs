@@ -1,8 +1,8 @@
 //! Builder-independent evidence for Bayesian average effects on static CPDAG and PAG envelopes.
 //!
-//! The CPDAG fixture (`conformance/estimate/cpdag_ate_envelope`) has two completions
+//! The CPDAG fixture (`assurance/verification/conformance/estimate/cpdag_ate_envelope`) has two completions
 //! with different effects and no unidentified mass; the PAG fixture
-//! (`conformance/estimate/pag_ate_envelope_identified`) has seven completions with one
+//! (`assurance/verification/conformance/estimate/pag_ate_envelope_identified`) has seven completions with one
 //! unidentified. Both carry a seeded conjugate `bayesian.gcomp` envelope pin that the
 //! sibling numeric-pin tests validate against closed forms; here the same pins must be
 //! reproduced from the retained checked plan after the builder is gone.

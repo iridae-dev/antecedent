@@ -147,13 +147,13 @@ fn measure_transport(test: &'static str, family: u64, bayesian: bool) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transport_series_newey_west_interval_coverage() {
     measure_transport("transport_series_newey_west_interval_coverage", 0x7C01, false);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transport_series_block_posterior_coverage() {
     measure_transport("transport_series_block_posterior_coverage", 0x7C02, true);
 }

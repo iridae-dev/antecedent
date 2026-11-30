@@ -286,7 +286,7 @@ def test_identify_proof_executes_through_retained_checked_plan_after_builder_dis
     assert identification.transportable
     program = transport.reload_lowered_program(identification)
     assert program.source_root == program.executable_root
-    # conformance/estimate/staged_transport: two trial rows (A,Y)=(1,3),(0,1) with
+    # assurance/verification/conformance/estimate/staged_transport: two trial rows (A,Y)=(1,3),(0,1) with
     # s=e=0.5 give ipw_sum = 2*3 - 2*1 = 4 over two target rows, so the contrast is 2.
     data = {
         "a": [1.0, 0.0, 0.0, 0.0],

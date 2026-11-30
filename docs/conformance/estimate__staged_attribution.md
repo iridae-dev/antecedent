@@ -1,6 +1,6 @@
 # staged_attribution
 
-**Suite path:** `conformance/estimate/staged_attribution`
+**Suite path:** `assurance/verification/conformance/estimate/staged_attribution`
 
 ## Expected summary
 

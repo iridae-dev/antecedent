@@ -8,7 +8,7 @@ from antecedent import artifacts
 from _repo_text import REPO_ROOT, load_toml
 
 _ROOT = REPO_ROOT
-_SUPPORTED = load_toml(_ROOT / "parity" / "support_cells.toml")
+_SUPPORTED = load_toml(_ROOT / "assurance" / "support" / "support_cells.toml")
 
 _QUERY_PAYLOADS: dict[str, tuple[dict[str, object], list[str]]] = {
     "NestedCounterfactualEffect": (

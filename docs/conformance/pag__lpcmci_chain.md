@@ -1,6 +1,6 @@
 # lpcmci_chain
 
-**Suite path:** `conformance/pag/lpcmci_chain`
+**Suite path:** `assurance/verification/conformance/pag/lpcmci_chain`
 
 LPCMCI on a contemporaneous X–Y chain (`data.csv`, n = 400).
 

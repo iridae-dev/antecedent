@@ -1,6 +1,6 @@
 # Identify: path-specific natural effect
 
-**Suite path:** `conformance/identify/path_specific_natural`
+**Suite path:** `assurance/verification/conformance/identify/path_specific_natural`
 
 Pinned smoke for path-restricted NE identification (`path_specific.natural`).
 

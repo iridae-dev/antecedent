@@ -1,6 +1,6 @@
 # prior_bank_power_mixture
 
-**Suite path:** `conformance/bayesian/prior_bank_power_mixture`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_bank_power_mixture`
 
 Analytic 1-D Gaussian power-prior composition.
 

@@ -1,6 +1,6 @@
 # Static response prior transfer
 
-**Suite path:** `conformance/bayesian/static_response_prior_transfer`
+**Suite path:** `assurance/verification/conformance/bayesian/static_response_prior_transfer`
 
 Response-specific coefficient mappings (dose / intervention coordinate to
 outcome-regression coefficients) ride supported Bayesian `ResponseCurve` and

@@ -1,6 +1,6 @@
 # Population-mean-targeting Soft policies
 
-**Suite path:** `conformance/response/temporal_soft_mean_mechanisms`
+**Suite path:** `assurance/verification/conformance/response/temporal_soft_mean_mechanisms`
 
 `multiplicative(factor)` replaces a structural assignment `f` with `factor*f`.
 `truncated_shift(delta, lower, upper)` instead defines

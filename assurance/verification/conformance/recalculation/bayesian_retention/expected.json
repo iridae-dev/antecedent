@@ -1,0 +1,134 @@
+{
+  "oracle": {
+    "kind": "closed_form",
+    "method": "conjugate algebra from declared design matrices",
+    "independence_basis": "Exact rational conjugate algebra on rows rebuilt from the declared designs: Gaussian posterior mean and variance, the five-column quadratic-basis normal-inverse-gamma coefficient means, precision inverse, shape, scale and effect variance, and the joint internal [T,1] posterior from precision [[128.01,128],[128,256.25]] and moment [384,512]. The generator rebuilds the design rows, solves the normal equations exactly and forms the posterior moments; it imports no Antecedent code and draws nothing. The asserting tests also restate parts of this algebra in floating point, so the comparison here is the exact-arithmetic version of the same conjugate formulas: independence is of implementation, not of the Bayesian-linear-model theory.",
+    "generator": "assurance/verification/conformance/recalculation/bayesian_retention/reference.py",
+    "command": "uv run --frozen --script assurance/verification/conformance/recalculation/bayesian_retention/reference.py --check",
+    "environment_lock": "assurance/verification/conformance/recalculation/bayesian_retention/reference.py.lock",
+    "generator_retained": true,
+    "asserted_outputs": [
+      "Gaussian posterior mean and variance",
+      "quadratic-basis treatment coefficient mean and effect variance",
+      "joint internal posterior mean and variance"
+    ],
+    "context_only_outputs": [
+      "prior_transfer source/target effects (declared structural effects used as a bracket)",
+      "quadratic precision_inverse, nig_shape and nig_scale entries not read by an executing assertion (verified here)",
+      "other coefficient means"
+    ],
+    "historical_exposure": "Written during this review from the fixture README and the asserting tests (which restate the algebra); no product implementation source was consulted. Authorship of the original algebra is unrecorded.",
+    "reference_review": {
+      "scope": "Three declared designs and priors; all fixture moments recomputed by Gaussian elimination over rationals and compared at 1e-12.",
+      "independence_basis": "The generator rebuilds the design rows, solves the normal equations exactly and forms the posterior moments; it imports no Antecedent code and draws nothing. The asserting tests also restate parts of this algebra in floating point, so the comparison here is the exact-arithmetic version of the same conjugate formulas: independence is of implementation, not of the Bayesian-linear-model theory.",
+      "historical_exposure": "Written during this review from the fixture README and the asserting tests (which restate the algebra); no product implementation source was consulted. Authorship of the original algebra is unrecorded.",
+      "redistribution": "Repository-authored MIT OR Apache-2.0 generator and deterministic inputs. Python standard library only, in an isolated locked script environment, outside the product and ordinary CI; no upstream source is stored.",
+      "limitations": "Known-variance Gaussian and normal-inverse-gamma conjugate cases only; the prior_transfer block is a declared bracket, not a derived posterior. Posterior-draw behavior is checked by Monte Carlo tolerances in the tests, not here. No calibration.",
+      "sources": [],
+      "artifacts": [
+        {
+          "role": "generator",
+          "path": "assurance/verification/conformance/recalculation/bayesian_retention/reference.py",
+          "sha256": "7851b348f7b9a1a92474c0059af20fbbbced282498de4e299b3a99cf5a243901"
+        },
+        {
+          "role": "environment_lock",
+          "path": "assurance/verification/conformance/recalculation/bayesian_retention/reference.py.lock",
+          "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
+        },
+        {
+          "role": "assertion_source",
+          "path": "crates/antecedent/tests/recalc_bayesian.rs",
+          "items": [
+            "fn assert_corrupted_source_refused",
+            "fn checked_gaussian_matches_analytic_posterior_and_retains_issued_rows",
+            "fn checked_gaussian_matches_analytic_posterior_and_retains_issued_rows_body",
+            "fn configuration_rebind_preserves_causal_proof_and_errors_are_transactional",
+            "fn configuration_rebind_preserves_causal_proof_and_errors_are_transactional_body",
+            "fn independent_inverse",
+            "fn independently_bound_prior_transfer_body",
+            "fn independently_bound_prior_transfer_replays_source_and_refuses_known_double_use",
+            "fn oracle",
+            "fn quadratic_basis_matches_independent_nig_contrast_and_refuses_external_prior",
+            "fn quadratic_basis_matches_independent_nig_contrast_body",
+            "fn request",
+            "fn run_on_large_stack"
+          ],
+          "sha256": "fdb1f1109d880bb52916ae8c2c2e424e66e73eb5cc11fcd4d91694889f781c1f"
+        },
+        {
+          "role": "assertion_source",
+          "path": "crates/antecedent/tests/recalc_joint_bayesian.rs",
+          "items": [
+            "fn actual_checked_joint_posterior_retention_and_independent_replay",
+            "fn request"
+          ],
+          "sha256": "3b0cd30c513cb30c64b4f46d169c254a8d2d725eca08ef00bc151b69c2685e84"
+        }
+      ],
+      "fixture_payload_sha256": "5e230779ba6f90b9f5eec6eb9c0bdfa26fe1cf62e5031ccc9bb94f399d86e38c"
+    }
+  },
+  "gaussian": {
+    "mean": 1.9997656677160285,
+    "variance": 0.015621948861949177
+  },
+  "quadratic_basis": {
+    "coefficient_mean": [
+      1.0000374815162076,
+      1.9997500447826586,
+      0.4999874968763678,
+      0.3999625078101554,
+      0.30006874179610016
+    ],
+    "effect_variance": 0.0006761136436341563,
+    "precision_inverse": [
+      [
+        0.016661633567905253,
+        -0.008330556437796378,
+        0.0,
+        0.0,
+        -0.012495574375608592
+      ],
+      [
+        -0.008330556437796377,
+        0.016663195254421115,
+        0.0,
+        0.0,
+        -1.0411243439068167e-06
+      ],
+      [
+        0.0,
+        0.0,
+        0.012496875976245221,
+        -0.012495314061987471,
+        0.0
+      ],
+      [
+        0.0,
+        0.0,
+        -0.012495314061987473,
+        0.02499219003823269,
+        0.0
+      ],
+      [
+        -0.012495574375608592,
+        -1.041124343906817e-06,
+        0.0,
+        0.0,
+        0.018744923380069292
+      ]
+    ],
+    "nig_shape": 120.001,
+    "nig_scale": 4.8284976847259165
+  },
+  "joint_internal": {
+    "mean": 2.0016368668085285,
+    "variance": 0.015607334685969006
+  },
+  "prior_transfer": {
+    "source_effect": 2.0,
+    "target_effect": 4.0,
+    "source_draws": 512
+  }
+}

@@ -243,7 +243,7 @@ fn arm_replicate(
 #[doc = "antecedent-calibration-group 1306 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:gaussian_arm_finite_population_posterior:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.finite_population_gaussian_arms_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_population_gaussian_arms_credible_interval() {
     let n = grid_n(300);
     let (control, treated, truth) = fixed_unit_outcomes(n);
@@ -265,7 +265,7 @@ fn finite_population_gaussian_arms_credible_interval() {
 #[doc = "antecedent-calibration-group 1307 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:gaussian_arm_superpopulation_posterior:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.superpopulation_gaussian_arms_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn superpopulation_gaussian_arms_credible_interval() {
     let n = grid_n(300);
     let runs = map_replicates(n_sim(), |rep| {
@@ -299,7 +299,7 @@ fn superpopulation_gaussian_arms_credible_interval() {
 #[doc = "antecedent-calibration-group 1308 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:bernoulli_arm_superpopulation_posterior:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.superpopulation_bernoulli_arms_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn superpopulation_bernoulli_arms_credible_interval() {
     let n = grid_n(300);
     let runs = map_replicates(n_sim(), |rep| {
@@ -388,7 +388,7 @@ fn switchback_replicate(sequences: usize, seed: u64) -> Option<Replicate> {
 #[doc = "antecedent-calibration-group 1309 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:switchback:compound_symmetric_gaussian_sequence_posterior:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.switchback_direct_effect_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn switchback_direct_effect_credible_interval() {
     let sequences = grid_n(30);
     let runs = map_replicates(n_sim(), |rep| {
@@ -447,7 +447,7 @@ fn complier_replicate(n: usize, seed: u64) -> Option<Replicate> {
 #[doc = "antecedent-calibration-group 1310 grid"]
 #[doc = "antecedent-calibration-assay graphless:complier_effect:bernoulli:bayesian_bootstrap_wald_ratio:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.complier_effect_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn complier_effect_credible_interval() {
     let n = grid_n(600);
     let runs = map_replicates(n_sim(), |rep| complier_replicate(n, grid_seed(0xB1A4_0000 + rep)));
@@ -527,7 +527,7 @@ fn survival_replicate(n: usize, coordinate: usize, seed: u64) -> Option<Replicat
 #[doc = "antecedent-calibration-group 1311 grid"]
 #[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles ~ cov.survival.randomized_trial.bayesian.posterior_quantile.l95.piecewise_survival_difference_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn piecewise_survival_difference_credible_interval() {
     let n = grid_n(400);
     let runs =
@@ -543,7 +543,7 @@ fn piecewise_survival_difference_credible_interval() {
 #[doc = "antecedent-calibration-group 1312 grid"]
 #[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles ~ cov.survival.randomized_trial.bayesian.posterior_quantile.l95.piecewise_restricted_mean_difference_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn piecewise_restricted_mean_difference_credible_interval() {
     let n = grid_n(400);
     let runs =
@@ -639,7 +639,7 @@ fn dose_replicate(n: usize, coordinate: usize, seed: u64) -> Option<Replicate> {
 #[doc = "antecedent-calibration-group 1313 grid"]
 #[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:quadratic_group_dose_conjugate_posterior:policy_reference_incremental_pointwise_95_posterior_quantiles ~ cov.continuous_dose_response.randomized_trial.bayesian.posterior_quantile.l95.dose_policy_value_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dose_policy_value_credible_interval() {
     let n = grid_n(400);
     let runs = map_replicates(n_sim(), |rep| dose_replicate(n, 0, grid_seed(0xB1A7_0000 + rep)));
@@ -654,7 +654,7 @@ fn dose_policy_value_credible_interval() {
 #[doc = "antecedent-calibration-group 1314 grid"]
 #[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:quadratic_group_dose_conjugate_posterior:policy_reference_incremental_pointwise_95_posterior_quantiles ~ cov.continuous_dose_response.randomized_trial.bayesian.posterior_quantile.l95.dose_policy_incremental_value_credible_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dose_policy_incremental_value_credible_interval() {
     let n = grid_n(400);
     let runs = map_replicates(n_sim(), |rep| dose_replicate(n, 2, grid_seed(0xB1A8_0000 + rep)));
@@ -738,7 +738,7 @@ fn kernel_dose_replicate(n: usize, coordinate: usize, seed: u64) -> Option<Repli
 #[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_reference_interval.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_incremental_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn kernel_dose_policy_intervals() {
     let n = grid_n(1_600);
     for (coordinate, test, dgp) in [
@@ -806,7 +806,7 @@ fn cluster_replicate(clusters: usize, seed: u64) -> Option<Replicate> {
 #[doc = "antecedent-calibration-group 1315 grid"]
 #[doc = "antecedent-calibration-assay graphless:interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles ~ cov.interference_query.dag.bayesian.posterior_quantile.l95.cluster_bayesian_bootstrap_small_cluster_credible_interval.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_bayesian_bootstrap_small_cluster_credible_interval() {
     // Twenty-four clusters at the base point, so the grid runs from nine clusters per arm upward.
     let clusters = grid_n(24);
@@ -879,7 +879,7 @@ fn gcomp_replicate(n: usize, population: TargetPopulation, seed: u64) -> Option<
 #[doc = "antecedent-calibration-group 1316 grid"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none treated.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.gcomp_effect_on_the_treated_credible_interval.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn gcomp_effect_on_the_treated_credible_interval() {
     let n = grid_n(400);
     let runs = map_replicates(n_sim(), |rep| {
@@ -896,7 +896,7 @@ fn gcomp_effect_on_the_treated_credible_interval() {
 #[doc = "antecedent-calibration-group 1317 grid"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none untreated.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.gcomp_effect_on_the_untreated_credible_interval.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn gcomp_effect_on_the_untreated_credible_interval() {
     let n = grid_n(400);
     let runs = map_replicates(n_sim(), |rep| {
@@ -1023,7 +1023,7 @@ fn measure_ipow(label: &'static str, runs: &[Option<Replicate>]) {
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.graphless_ipow_shrinkage.v2_validation_not_applicable.bernoulli"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.graphless_ipow_shrinkage.v2_validation_not_applicable.complete"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graphless_ipow_shrinkage() {
     let runs = map_replicates(n_sim(), |_| ipow_replicate(false));
     measure_ipow("bernoulli", &runs);

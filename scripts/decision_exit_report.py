@@ -6,7 +6,7 @@ story tests of their cell (Rust integration-test targets and Python test files, 
 pass from clean preparation through independent artifact consumption). Each story is registered
 in `crates/antecedent/tests/decision_exit_gate.rs`; a story is still PENDING_IMPLEMENTATION while
 its record is `not_supported`, and PASS only once it is `supported` with its stories
-passing. Calibration is an annotation (scripts/calibration_status.py) and is never read here.
+passing. Calibration is an annotation (assurance/measurement/calibration_status.py) and is never read here.
 
     python3 scripts/decision_exit_report.py --list-tests                      # TSV of tests to run
     python3 scripts/decision_exit_report.py --runs runs.tsv [--require-implemented]
@@ -55,6 +55,16 @@ Environment: DECISION_EXIT_ROOT (tree to read, default the repo).
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import argparse
 import os
 import re
@@ -70,7 +80,7 @@ ROOT = Path(os.environ.get("DECISION_EXIT_ROOT", REPO))
 # ---------------------------------------------------------------------------------------------
 # STORY REGISTRY. Each decision story adds its end-to-end story tests here (additive, one entry per
 # story; do not invent tests that do not exist):
-#   "records": the capability record ids (parity/capability_records.toml) the story covers
+#   "records": the capability record ids (assurance/support/capability_records.toml) the story covers
 #   "rust":   [("<crate>", "<integration test target>")]   run as `cargo test -p <crate> --test <target>`
 #   "python": ["tests/<file>.py"]                         run from python/ with pytest
 #   "evidence": ["<test fn name>", ...]  the route-evidence assertions the story covers (required
@@ -139,7 +149,7 @@ PASSED_PY = re.compile(r"\b(\d+) passed\b")
 FAILED_PY = re.compile(r"\b\d+ (failed|error)")
 
 
-def story_records(root: Path, registry: str = "parity/capability_records.toml") -> dict[str, list[dict]]:
+def story_records(root: Path, registry: str = "assurance/support/capability_records.toml") -> dict[str, list[dict]]:
     """Every record of each registered story (a story may own several)."""
     p = root / registry
     records = load_toml(p).get("record", []) if p.is_file() else []
@@ -310,7 +320,7 @@ def evaluate(
                 (
                     label,
                     "PENDING_IMPLEMENTATION",
-                    "no record in parity/capability_records.toml",
+                    "no record in assurance/support/capability_records.toml",
                 )
             )
             continue
@@ -640,7 +650,7 @@ def main(argv: list[str]) -> int:
     for flag in ("--runs", "--capability"):
         parser.add_argument(flag)
     parser.parse_args(argv)  # Reject unknown flags, bare arguments and missing values.
-    registry = "parity/capability_records.toml"
+    registry = "assurance/support/capability_records.toml"
     if "--capability" in argv:
         index = argv.index("--capability")
         if index + 1 >= len(argv):
@@ -648,7 +658,7 @@ def main(argv: list[str]) -> int:
             return 2
         selected = argv[index + 1]
         if (ROOT / selected).resolve() != (ROOT / registry).resolve():
-            print("--capability requires parity/capability_records.toml", file=sys.stderr)
+            print("--capability requires assurance/support/capability_records.toml", file=sys.stderr)
             return 2
         argv = argv[:index] + argv[index + 2 :]
     if "--self-test" in argv:

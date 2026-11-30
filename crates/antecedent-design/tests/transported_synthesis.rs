@@ -542,7 +542,7 @@ fn a_transport_with_no_assumption_or_a_self_target_is_refused_at_the_ledger() {
 }
 
 // ---------------------------------------------------------------------------
-// Identity sites (formal/identity_sites.toml)
+// Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
 
 /// `classify` and `synthesize_checked`: contributions are a set keyed by source (a source

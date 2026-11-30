@@ -1,6 +1,6 @@
 # dag_posterior
 
-**Suite path:** `conformance/bayesian/dag_posterior`
+**Suite path:** `assurance/verification/conformance/bayesian/dag_posterior`
 
 Exact DAG posterior enumeration and structure/order MCMC on small Gaussian
 SEMs. Facade composition: `discovery=ExactDagPosterior|OrderMcmc|StructureMcmc|CiScreenedPosterior`

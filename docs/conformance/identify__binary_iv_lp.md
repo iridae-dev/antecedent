@@ -1,6 +1,6 @@
 # binary_iv_lp
 
-**Suite path:** `conformance/identify/binary_iv_lp`
+**Suite path:** `assurance/verification/conformance/identify/binary_iv_lp`
 
 ## Expected summary
 

@@ -1,6 +1,16 @@
 """Engineering tests for the fail-closed manifest currency checker."""
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import json
 import os
 import subprocess
@@ -153,7 +163,7 @@ class ManifestTests(unittest.TestCase):
         ref = pass_ref("scientific", self.binding["key"])
         write_pass(self.root, ref, manifest)
         self.write(
-            "parity/scientific_records.toml",
+            "assurance/verification/records.toml",
             f'[[record]]\ntest = "crate::test"\nfingerprint = "old"\n'
             f"dependency_manifest = {json.dumps(ref)}\n",
         )
@@ -198,9 +208,9 @@ class ManifestTests(unittest.TestCase):
 
         nar = "sha256-" + "A" * 43 + "="
         recipe = {rel: "1" * 64 for rel in DARWIN.recipes}
-        release_recipe = {rel: "2" * 64 if rel == "nix/calibration-release.nix" else "1" * 64
-                          for rel in ("nix/calibration-release.nix", "nix/evidence-common.nix",
-                                      "nix/evidence-toolchain.nix", "flake.lock")}
+        release_recipe = {rel: "2" * 64 if rel == "assurance/measurement/calibration-release.nix" else "1" * 64
+                          for rel in ("assurance/measurement/calibration-release.nix", "assurance/nix/evidence-common.nix",
+                                      "assurance/nix/evidence-toolchain.nix", "flake.lock")}
         source = {"commit": "c" * 40, "store_path": "/nix/store/" + "a" * 32 + "-source", "nar_hash": nar}
         artifact = {"schema": 2, "crate": "c", "target_kind": "test", "target_name": "t",
                     "binary": "targets/c/test/t/bin/test", "binary_sha256": "b" * 64,
@@ -220,14 +230,14 @@ class ManifestTests(unittest.TestCase):
         calibration = {"kind": "calibration", "key": "record-id"}
         em.validate_nix_receipt(receipt, calibration, inputs)
         previous = {**receipt, "artifact": {**artifact, "recipe_sha256": {
-            rel: digest for rel, digest in recipe.items() if rel != "nix/evidence-discovery.nix"
+            rel: digest for rel, digest in recipe.items() if rel != "assurance/nix/evidence-discovery.nix"
         }}}
         em.validate_nix_receipt(previous, calibration, inputs, prior=True)
         with self.assertRaisesRegex(em.InvalidManifest, "recipe set changed"):
             em.validate_nix_receipt(previous, calibration, inputs)
         with self.assertRaises(em.InvalidManifest):  # a scientific assertion never runs it
             em.validate_nix_receipt(receipt, {"kind": "scientific", "key": "c::t::x"}, inputs)
-        unbound = [i for i in inputs if i["path"] != "nix/calibration-release.nix"]
+        unbound = [i for i in inputs if i["path"] != "assurance/measurement/calibration-release.nix"]
         with self.assertRaises(em.InvalidManifest):  # its recipe must be an input
             em.validate_nix_receipt(receipt, calibration, unbound)
         other = {**receipt, "release": {**receipt["release"], "binary": "targets/c/test/u/bin/test"}}
@@ -329,7 +339,7 @@ class ManifestTests(unittest.TestCase):
         old['inputs'] = self.item_entries('src/a.rs', [earlier.index('{ 1 }')])
         self.write('src/a.rs', source)
         old_ref = self.store(old)
-        self.write('parity/scientific_records.toml',
+        self.write('assurance/verification/records.toml',
                    f'[[record]]\ntest = "crate::test"\nfingerprint = "old"\ndependency_manifest = "{kept_ref}"\n')
         orphans = em.unreachable_evidence(self.root)
         self.assertIn(f"{eo.OBJECTS}/{old_ref}", orphans)
@@ -372,9 +382,9 @@ class ManifestTests(unittest.TestCase):
         self.assertEqual(report["timings"]["files_hashed"], 1)
 
     def test_record_inventory_binds_probes_to_exact_measurement(self):
-        self.write("parity/scientific_records.toml", '[[record]]\ntest="t"\nfingerprint="f"\n')
-        self.write("parity/coverage_records.toml", '[[record]]\nid="c"\ncalibration_sha="m"\nfingerprint="f"\n')
-        self.write("parity/calibration_probe_attestations.toml", '[[attestation]]\nrecord_id="c"\ncalibration_sha="m"\nsha="p"\nk=100\nbound=0.03\nresult="pass"\nfingerprint="f"\n')
+        self.write("assurance/verification/records.toml", '[[record]]\ntest="t"\nfingerprint="f"\n')
+        self.write("assurance/measurement/records.toml", '[[record]]\nid="c"\ncalibration_sha="m"\nfingerprint="f"\n')
+        self.write("assurance/measurement/calibration_probe_attestations.toml", '[[attestation]]\nrecord_id="c"\ncalibration_sha="m"\nsha="p"\nk=100\nbound=0.03\nresult="pass"\nfingerprint="f"\n')
         rows = em.inventory(self.root)
         self.assertEqual([binding["kind"] for binding, _ in rows], ["scientific", "calibration", "probe"])
         self.assertEqual(rows[-1][0]["measurement"], "m")

@@ -1,4 +1,4 @@
-//! Identity sites of the scientific-target encodings (`formal/identity_sites.toml`,
+//! Identity sites of the scientific-target encodings (`assurance/identity/identity_sites.toml`,
 //! `core.scientific_target.*`), checked with the category laws of
 //! [`crate::identity_site_laws`] over the fixtures of the scientific-target tests.
 //!

@@ -1,6 +1,6 @@
 # PPC conformance
 
-**Suite path:** `conformance/bayesian/ppc`
+**Suite path:** `assurance/verification/conformance/bayesian/ppc`
 
 Prior and posterior predictive checks on a linear SCM; p-values must be finite.
 

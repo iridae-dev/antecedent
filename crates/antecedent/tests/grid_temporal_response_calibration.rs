@@ -25,7 +25,7 @@
 //! The class graphs are fully oriented (one completion), so the class routes publish
 //! the completion's band; the graph posteriors carry all mass on one atom.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -693,7 +693,7 @@ fn surface_cell(
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_average_derivative_temporal_dag_given() {
     derivative_cell(
         "gcomp_average_derivative_temporal_dag_given",
@@ -713,7 +713,7 @@ fn gcomp_average_derivative_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_average_derivative_temporal_dag_graph_posterior() {
     derivative_cell(
         "gcomp_average_derivative_temporal_dag_graph_posterior",
@@ -739,7 +739,7 @@ fn gcomp_average_derivative_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_average_derivative_temporal_cpdag_given() {
     derivative_cell(
         "gcomp_average_derivative_temporal_cpdag_given",
@@ -759,7 +759,7 @@ fn gcomp_average_derivative_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_average_derivative_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "gcomp_average_derivative_temporal_cpdag_graph_posterior",
@@ -785,7 +785,7 @@ fn gcomp_average_derivative_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_average_derivative_temporal_pag_given() {
     derivative_cell(
         "gcomp_average_derivative_temporal_pag_given",
@@ -805,7 +805,7 @@ fn gcomp_average_derivative_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_average_derivative_temporal_pag_graph_posterior() {
     derivative_cell(
         "gcomp_average_derivative_temporal_pag_graph_posterior",
@@ -831,7 +831,7 @@ fn gcomp_average_derivative_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.frequentist.none.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_average_derivative_temporal_admg_given() {
     admg_derivative_cell(
         "gcomp_average_derivative_temporal_admg_given",
@@ -856,7 +856,7 @@ fn gcomp_average_derivative_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_point_derivative_temporal_dag_given() {
     derivative_cell(
         "gcomp_point_derivative_temporal_dag_given",
@@ -876,7 +876,7 @@ fn gcomp_point_derivative_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_point_derivative_temporal_dag_graph_posterior() {
     derivative_cell(
         "gcomp_point_derivative_temporal_dag_graph_posterior",
@@ -902,7 +902,7 @@ fn gcomp_point_derivative_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_point_derivative_temporal_cpdag_given() {
     derivative_cell(
         "gcomp_point_derivative_temporal_cpdag_given",
@@ -922,7 +922,7 @@ fn gcomp_point_derivative_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_point_derivative_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "gcomp_point_derivative_temporal_cpdag_graph_posterior",
@@ -948,7 +948,7 @@ fn gcomp_point_derivative_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_point_derivative_temporal_pag_given() {
     derivative_cell(
         "gcomp_point_derivative_temporal_pag_given",
@@ -968,7 +968,7 @@ fn gcomp_point_derivative_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_point_derivative_temporal_pag_graph_posterior() {
     derivative_cell(
         "gcomp_point_derivative_temporal_pag_graph_posterior",
@@ -994,7 +994,7 @@ fn gcomp_point_derivative_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.frequentist.none.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_point_derivative_temporal_admg_given() {
     admg_derivative_cell(
         "gcomp_point_derivative_temporal_admg_given",
@@ -1019,7 +1019,7 @@ fn gcomp_point_derivative_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_elasticity_temporal_dag_given() {
     derivative_cell(
         "gcomp_elasticity_temporal_dag_given",
@@ -1039,7 +1039,7 @@ fn gcomp_elasticity_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_elasticity_temporal_dag_graph_posterior() {
     derivative_cell(
         "gcomp_elasticity_temporal_dag_graph_posterior",
@@ -1065,7 +1065,7 @@ fn gcomp_elasticity_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_elasticity_temporal_cpdag_given() {
     derivative_cell(
         "gcomp_elasticity_temporal_cpdag_given",
@@ -1085,7 +1085,7 @@ fn gcomp_elasticity_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_elasticity_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "gcomp_elasticity_temporal_cpdag_graph_posterior",
@@ -1111,7 +1111,7 @@ fn gcomp_elasticity_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_elasticity_temporal_pag_given() {
     derivative_cell(
         "gcomp_elasticity_temporal_pag_given",
@@ -1131,7 +1131,7 @@ fn gcomp_elasticity_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_elasticity_temporal_pag_graph_posterior() {
     derivative_cell(
         "gcomp_elasticity_temporal_pag_graph_posterior",
@@ -1157,7 +1157,7 @@ fn gcomp_elasticity_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.frequentist.none.l95.gcomp_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_elasticity_temporal_admg_given() {
     admg_derivative_cell(
         "gcomp_elasticity_temporal_admg_given",
@@ -1182,7 +1182,7 @@ fn gcomp_elasticity_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_semi_elasticity_temporal_dag_given() {
     derivative_cell(
         "gcomp_semi_elasticity_temporal_dag_given",
@@ -1202,7 +1202,7 @@ fn gcomp_semi_elasticity_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_semi_elasticity_temporal_dag_graph_posterior() {
     derivative_cell(
         "gcomp_semi_elasticity_temporal_dag_graph_posterior",
@@ -1228,7 +1228,7 @@ fn gcomp_semi_elasticity_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_semi_elasticity_temporal_cpdag_given() {
     derivative_cell(
         "gcomp_semi_elasticity_temporal_cpdag_given",
@@ -1248,7 +1248,7 @@ fn gcomp_semi_elasticity_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_semi_elasticity_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "gcomp_semi_elasticity_temporal_cpdag_graph_posterior",
@@ -1274,7 +1274,7 @@ fn gcomp_semi_elasticity_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_semi_elasticity_temporal_pag_given() {
     derivative_cell(
         "gcomp_semi_elasticity_temporal_pag_given",
@@ -1294,7 +1294,7 @@ fn gcomp_semi_elasticity_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_semi_elasticity_temporal_pag_graph_posterior() {
     derivative_cell(
         "gcomp_semi_elasticity_temporal_pag_graph_posterior",
@@ -1320,7 +1320,7 @@ fn gcomp_semi_elasticity_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.frequentist.none.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_semi_elasticity_temporal_admg_given() {
     admg_derivative_cell(
         "gcomp_semi_elasticity_temporal_admg_given",
@@ -1357,7 +1357,7 @@ fn gcomp_semi_elasticity_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_jacobian_temporal_dag_given() {
     derivative_cell(
         "gcomp_response_jacobian_temporal_dag_given",
@@ -1383,7 +1383,7 @@ fn gcomp_response_jacobian_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_jacobian_temporal_dag_graph_posterior() {
     derivative_cell(
         "gcomp_response_jacobian_temporal_dag_graph_posterior",
@@ -1421,7 +1421,7 @@ fn gcomp_response_jacobian_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_jacobian_temporal_cpdag_given() {
     derivative_cell(
         "gcomp_response_jacobian_temporal_cpdag_given",
@@ -1447,7 +1447,7 @@ fn gcomp_response_jacobian_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_jacobian_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "gcomp_response_jacobian_temporal_cpdag_graph_posterior",
@@ -1485,7 +1485,7 @@ fn gcomp_response_jacobian_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_jacobian_temporal_pag_given() {
     derivative_cell(
         "gcomp_response_jacobian_temporal_pag_given",
@@ -1511,7 +1511,7 @@ fn gcomp_response_jacobian_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_jacobian_temporal_pag_graph_posterior() {
     derivative_cell(
         "gcomp_response_jacobian_temporal_pag_graph_posterior",
@@ -1537,7 +1537,7 @@ fn gcomp_response_jacobian_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.frequentist.none.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_jacobian_temporal_admg_given() {
     admg_derivative_cell(
         "gcomp_response_jacobian_temporal_admg_given",
@@ -1574,7 +1574,7 @@ fn gcomp_response_jacobian_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_directional_derivative_temporal_dag_given() {
     derivative_cell(
         "gcomp_directional_derivative_temporal_dag_given",
@@ -1600,7 +1600,7 @@ fn gcomp_directional_derivative_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_directional_derivative_temporal_dag_graph_posterior() {
     derivative_cell(
         "gcomp_directional_derivative_temporal_dag_graph_posterior",
@@ -1638,7 +1638,7 @@ fn gcomp_directional_derivative_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_directional_derivative_temporal_cpdag_given() {
     derivative_cell(
         "gcomp_directional_derivative_temporal_cpdag_given",
@@ -1664,7 +1664,7 @@ fn gcomp_directional_derivative_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_directional_derivative_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "gcomp_directional_derivative_temporal_cpdag_graph_posterior",
@@ -1702,7 +1702,7 @@ fn gcomp_directional_derivative_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_directional_derivative_temporal_pag_given() {
     derivative_cell(
         "gcomp_directional_derivative_temporal_pag_given",
@@ -1728,7 +1728,7 @@ fn gcomp_directional_derivative_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_directional_derivative_temporal_pag_graph_posterior() {
     derivative_cell(
         "gcomp_directional_derivative_temporal_pag_graph_posterior",
@@ -1754,7 +1754,7 @@ fn gcomp_directional_derivative_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.frequentist.none.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_directional_derivative_temporal_admg_given() {
     admg_derivative_cell(
         "gcomp_directional_derivative_temporal_admg_given",
@@ -1797,7 +1797,7 @@ fn gcomp_directional_derivative_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_none.v2_structure_accepted.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_none.v2_structure_accepted.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_curve_temporal_dag_given() {
     surface_cell(
         "gcomp_response_curve_temporal_dag_given",
@@ -1823,7 +1823,7 @@ fn gcomp_response_curve_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_curve_temporal_dag_graph_posterior() {
     surface_cell(
         "gcomp_response_curve_temporal_dag_graph_posterior",
@@ -1861,7 +1861,7 @@ fn gcomp_response_curve_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.gcomp_response_curve_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_curve_temporal_cpdag_given() {
     surface_cell(
         "gcomp_response_curve_temporal_cpdag_given",
@@ -1887,7 +1887,7 @@ fn gcomp_response_curve_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.gcomp_response_curve_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_curve_temporal_cpdag_graph_posterior() {
     surface_cell(
         "gcomp_response_curve_temporal_cpdag_graph_posterior",
@@ -1925,7 +1925,7 @@ fn gcomp_response_curve_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_pag_given.v2_validation_full.v2_structure_accepted.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.gcomp_response_curve_temporal_pag_given.v2_validation_full.v2_structure_accepted.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_curve_temporal_pag_given() {
     surface_cell(
         "gcomp_response_curve_temporal_pag_given",
@@ -1951,7 +1951,7 @@ fn gcomp_response_curve_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.gcomp_response_curve_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_response_curve_temporal_pag_graph_posterior() {
     surface_cell(
         "gcomp_response_curve_temporal_pag_graph_posterior",
@@ -1975,7 +1975,7 @@ fn gcomp_response_curve_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_intervention_response_temporal_dag_given() {
     surface_cell(
         "gcomp_intervention_response_temporal_dag_given",
@@ -1993,7 +1993,7 @@ fn gcomp_intervention_response_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_intervention_response_temporal_dag_graph_posterior() {
     surface_cell(
         "gcomp_intervention_response_temporal_dag_graph_posterior",
@@ -2015,7 +2015,7 @@ fn gcomp_intervention_response_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.gcomp_intervention_response_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_intervention_response_temporal_cpdag_given() {
     surface_cell(
         "gcomp_intervention_response_temporal_cpdag_given",
@@ -2033,7 +2033,7 @@ fn gcomp_intervention_response_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.gcomp_intervention_response_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_intervention_response_temporal_cpdag_graph_posterior() {
     surface_cell(
         "gcomp_intervention_response_temporal_cpdag_graph_posterior",
@@ -2055,7 +2055,7 @@ fn gcomp_intervention_response_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.gcomp_intervention_response_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_intervention_response_temporal_pag_given() {
     surface_cell(
         "gcomp_intervention_response_temporal_pag_given",
@@ -2073,7 +2073,7 @@ fn gcomp_intervention_response_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.gcomp_intervention_response_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gcomp_intervention_response_temporal_pag_graph_posterior() {
     surface_cell(
         "gcomp_intervention_response_temporal_pag_graph_posterior",

@@ -27,15 +27,30 @@ WORKSPACE_TEST_FEATURES = (
 )
 
 
+_IMPORT_PATHS = (
+    "scripts",
+    "assurance",
+    "assurance/measurement",
+    "assurance/verification",
+    "assurance/identity",
+)
+
+
+def install_import_paths() -> None:
+    """Make the assurance workstreams importable beside ``scripts/``."""
+    for relative in _IMPORT_PATHS:
+        entry = str(REPO_ROOT / relative)
+        if entry not in sys.path:
+            sys.path.append(entry)
+
+
 def ensure_scripts_on_path() -> None:
-    """Make sibling scripts importable.
+    """Make sibling scripts and the assurance workstreams importable.
 
     ``python3 scripts/foo.py`` already puts ``scripts/`` on ``sys.path``. An
     import of that module from another directory does not.
     """
-    scripts = str(REPO_ROOT / "scripts")
-    if scripts not in sys.path:
-        sys.path.insert(0, scripts)
+    install_import_paths()
 
 
 def read_text(path: Path | str, *, errors: str = "strict") -> str:
@@ -236,3 +251,6 @@ def _test_target(crate_dir: Path, stem: str, suites: list[Path]) -> tuple[str, s
         if include.search(suite.read_text(encoding="utf-8")):
             return suite.stem, f"{stem}::"
     return stem, ""
+
+
+install_import_paths()

@@ -30,7 +30,7 @@
 //! graphless, so a record is keyed on the design axes (structure `design`, validation
 //! `not_applicable`).
 //!
-//! The designs are `#[ignore]`d measurement designs run by `scripts/measure_calibration.sh`.
+//! The designs are `#[ignore]`d measurement designs run by `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -138,7 +138,7 @@ fn measure_prior_scale(test: &'static str, prior_scale: f64, seed_base: u64) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_static_slope_credible_interval_prior_scale_six() {
     measure_prior_scale(
         "bayesian_association_static_slope_credible_interval_prior_scale_six",
@@ -148,7 +148,7 @@ fn bayesian_association_static_slope_credible_interval_prior_scale_six() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_static_slope_credible_interval_prior_scale_one_thousand() {
     measure_prior_scale(
         "bayesian_association_static_slope_credible_interval_prior_scale_one_thousand",

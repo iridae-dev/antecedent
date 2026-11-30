@@ -231,7 +231,7 @@ fn degenerate_counted_mz_outcomes_have_exact_joint_bootstrap_endpoints() {
 #[doc = "antecedent-calibration-group 1850 once"]
 #[doc = "antecedent-calibration-assay capability:transport.mz_exact_point mz_exact_target_distribution_and_contrast cov.classical_transport.admg.exact.none.l99.complementary_mz_exact_point_accuracy.v2_validation_not_applicable"]
 #[test]
-#[ignore = "performance: measure with scripts/measure_calibration.sh"]
+#[ignore = "performance: measure with assurance/measurement.sh"]
 fn complementary_mz_exact_point_accuracy() {
     let mut tally =
         CoverageTally::for_record(RecordKey { test: ASSAY, dgp: DGP, interval: "none" }, LEVEL);

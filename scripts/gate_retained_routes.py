@@ -7,7 +7,7 @@ The route set is derived from three records and the sources that implement them:
 * the `route_lowerings!` registry and the sealed-execution table in
   `crates/antecedent/src/analysis`: which cells lower, which sealed operations
   exist, which sealer admits which cell;
-* the supported-route record (`parity/supported_routes.toml`).
+* the supported-route record (`assurance/support/supported_routes.toml`).
 
 `retained_route_problems(root)` returns one message per violation:
 
@@ -52,9 +52,9 @@ SRC = "crates/antecedent/src"
 ANALYSIS = f"{SRC}/analysis"
 REGISTRY = f"{ANALYSIS}/lowering/registry.rs"
 MANIFEST = "parity/capabilities/route_manifest.toml"
-SUPPORTED_ROUTES = "parity/supported_routes.toml"
-SUPPORT_CELLS = "parity/support_cells.toml"
-CAPABILITY_RECORDS = "parity/capability_records.toml"
+SUPPORTED_ROUTES = "assurance/support/supported_routes.toml"
+SUPPORT_CELLS = "assurance/support/support_cells.toml"
+CAPABILITY_RECORDS = "assurance/support/capability_records.toml"
 EXECUTING = ("supported", "graphless", "execution_only")
 
 # Plan routes that are not registry cells and the module that lowers each.

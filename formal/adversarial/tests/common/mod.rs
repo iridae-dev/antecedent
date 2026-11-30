@@ -1,4 +1,4 @@
-//! Category laws for identity sites (formal/identity_sites.toml), shared by the per-crate
+//! Category laws for identity sites (assurance/identity/identity_sites.toml), shared by the per-crate
 //! site tests. Each law takes generated parts and a per-site adapter `identity` that builds
 //! the production input from the parts and returns the identity the site computes (`None`
 //! when production refuses the input, which skips the case).

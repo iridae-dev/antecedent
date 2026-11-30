@@ -1,6 +1,6 @@
 # Path-specific effect with a complementary path (edge g-formula)
 
-**Suite path:** `conformance/estimate/path_specific_edge_gformula`
+**Suite path:** `assurance/verification/conformance/estimate/path_specific_edge_gformula`
 
 Known-truth pin for `PathSpecificEffect` when a second directed path competes
 with the selected one. The graph is `c -> t, c -> m, c -> y, t -> m, t -> y,
@@ -25,7 +25,7 @@ truth comes from the SCM itself rather than from a g-formula, and the same
 cells give the observational counts (divided by their common factor: 2,500
 rows). It then recomputes the edge g-formula from the expanded table with
 numpy and checks it against the structural truth. Run
-`python3 conformance/estimate/path_specific_edge_gformula/reference.py --check`.
+`python3 assurance/verification/conformance/estimate/path_specific_edge_gformula/reference.py --check`.
 
 ## Shared descendant that is not a recanting witness
 

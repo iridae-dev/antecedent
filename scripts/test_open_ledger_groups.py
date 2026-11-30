@@ -3,6 +3,16 @@
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import re
 import sys
 import unittest
@@ -89,7 +99,7 @@ class ShippedLedgerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.rows = status.ledger_rows(REPO_ROOT)
-        cls.table = load_toml(REPO_ROOT / "parity/calibration_groups.toml")["group"]
+        cls.table = load_toml(REPO_ROOT / "assurance/measurement/calibration_groups.toml")["group"]
 
     def test_a_row_no_group_is_named_for_is_surfaced_as_an_unwired_owed_item(self):
         unwired = {row["id"] for row in self.rows if not row["groups"]}

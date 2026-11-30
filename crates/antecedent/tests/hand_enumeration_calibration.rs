@@ -95,7 +95,7 @@ fn close(actual: f64, expected: f64, tol: f64) -> bool {
 #[doc = "antecedent-calibration-group 2065 once"]
 #[doc = "antecedent-calibration-assay capability:counterfactual.gcm_contrast_set counterfactual.gcm_contrast_set.point.1 cov.exact_point.not_applicable.frequentist.none.l95.contrast_means_match_the_hand_worlds.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn contrast_means_match_the_hand_worlds() {
     score(
         "counterfactual.gcm_contrast_set",
@@ -193,7 +193,7 @@ fn finite_scm() -> FiniteScm {
 #[doc = "antecedent-calibration-group 2066 once"]
 #[doc = "antecedent-calibration-assay capability:cross_world_execution.whole_path_spread cross_world_execution.whole_path_spread.point.1 cov.exact_point.not_applicable.frequentist.none.l95.path_spread_matches_the_enumerated_mean.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 #[allow(deprecated, reason = "the direct seal is the execution the spread is derived from")]
 fn path_spread_matches_the_enumerated_mean() {
     score(
@@ -373,7 +373,7 @@ fn transport_request(base: f64, effect: f64) -> JointTransportEffectDecisionRequ
 #[doc = "antecedent-calibration-group 2067 once"]
 #[doc = "antecedent-calibration-assay capability:transport.joint_transport_decision transport.joint_transport_decision.point.1 cov.exact_point.not_applicable.frequentist.none.l95.transport_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transport_posterior_matches_the_conjugate() {
     score(
         "transport.joint_transport_decision",
@@ -496,7 +496,7 @@ fn ipw_request(outcomes: Vec<f64>, cost: f64) -> TrialIpwTransportDecisionReques
 #[doc = "antecedent-calibration-group 2068 once"]
 #[doc = "antecedent-calibration-assay capability:transport.trial_ipw_decision transport.trial_ipw_decision.point.1 cov.exact_point.not_applicable.frequentist.none.l95.inverse_odds_mean_matches_the_dirichlet_moment.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn inverse_odds_mean_matches_the_dirichlet_moment() {
     score(
         "transport.trial_ipw_decision",

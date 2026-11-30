@@ -346,7 +346,7 @@ fn fixture_provenance_distinguishes_retained_and_historical_generators() {
         if reference["generator_retained"] == true {
             let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
             assert!(reference["command"].as_str().unwrap().contains("uv run --frozen --script"));
-            assert!(root.join("conformance/stats/ols_wls/reference.py").is_file());
+            assert!(root.join("assurance/verification/conformance/stats/ols_wls/reference.py").is_file());
             assert!(root.join(reference["environment_lock"].as_str().unwrap()).is_file());
             assert!(expected["historical_reference"]["installed_metadata_sha256"].is_object());
         } else {

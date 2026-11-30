@@ -386,7 +386,7 @@ def read_allowlist() -> dict[str, int]:
 
 
 def declared_problems(ids: dict[str, str]) -> list[str]:
-    cap = load_toml(ROOT / "parity" / "capability_records.toml")
+    cap = load_toml(ROOT / "assurance" / "support" / "capability_records.toml")
     problems = []
     for rec in cap.get("record", []):
         for r in [*(rec.get("refusals") or []), *(rec.get("input_exceptions") or [])]:

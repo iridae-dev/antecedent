@@ -22,7 +22,7 @@ const DIAGNOSTIC: &str = "sequential_reliability_diagnostic_v1";
 const PORTABLE: &str = "sequential_reliability_bundle_v1";
 const DRAW_FACT: &str = "sequential_draws_digest";
 const REPORT_FACT: &str = "sequential_diagnostic_digest";
-// Entry points of the composition bundle unit (`parity/capability_records.toml`). While the unit
+// Entry points of the composition bundle unit (`assurance/support/capability_records.toml`). While the unit
 // is not supported, a release build refuses each by its route id and a development build runs it
 // and records the refusal.
 const COMPILE_ROUTE: &str = "antecedent.composition.compile_sequential_reliability_node_bundle";

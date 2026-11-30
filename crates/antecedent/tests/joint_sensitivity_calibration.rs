@@ -17,7 +17,7 @@
 //!   floor at the level with no upper band or ceiling, so the interval's
 //!   designed over-coverage passes.
 //!
-//! Both are registered in `parity/calibration_groups.toml` (measured over
+//! Both are registered in `assurance/measurement/calibration_groups.toml` (measured over
 //! the sample-size grid); coverage is `not_measured`, so the interval route stays
 //! closed (`not_supported`). The estimator is
 //! compiled only under `calibration-internal`.
@@ -379,7 +379,7 @@ fn assert_one_sided_refuses_a_shortfall() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn z_joint_sensitivity_zero_box() {
     let n = grid_n(400);
     let mut tally = CoverageTally::for_record(
@@ -396,7 +396,7 @@ fn z_joint_sensitivity_zero_box() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn z_joint_sensitivity_positive_box() {
     let n = grid_n(400);
     let mut tally = CoverageTally::for_record(

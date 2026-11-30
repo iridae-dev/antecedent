@@ -82,7 +82,7 @@ fn score(
 #[doc = "antecedent-calibration-group 2058 once"]
 #[doc = "antecedent-calibration-assay capability:gcm.prepared_policy_value gcm.prepared_policy_value.point.1 cov.exact_point.not_applicable.frequentist.none.l95.set_outcome_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn set_outcome_matches_the_hand_value() {
     score(
         "gcm.prepared_policy_value",
@@ -152,7 +152,7 @@ fn measurement_model() -> MeasurementModel {
 #[doc = "antecedent-calibration-group 2059 once"]
 #[doc = "antecedent-calibration-assay capability:measurement.continuous_outcome_error measurement.continuous_outcome_error.point.1 cov.exact_point.not_applicable.frequentist.none.l95.outcome_slope_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn outcome_slope_matches_the_hand_value() {
     score(
         "measurement.continuous_outcome_error",
@@ -210,7 +210,7 @@ fn outcome_slope_matches_the_hand_value() {
 #[doc = "antecedent-calibration-group 2060 once"]
 #[doc = "antecedent-calibration-assay capability:counterfactual.dag_edge_effect counterfactual.dag_edge_effect.point.1 cov.exact_point.not_applicable.frequentist.none.l95.edge_effect_matches_the_structural_truth.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn edge_effect_matches_the_structural_truth() {
     score(
         "counterfactual.dag_edge_effect",
@@ -304,7 +304,7 @@ fn grid_request() -> TransportResponseGridRequest {
 #[doc = "antecedent-calibration-group 2061 once"]
 #[doc = "antecedent-calibration-assay capability:transport.augmented_response_grid transport.augmented_response_grid.point.1 cov.exact_point.not_applicable.frequentist.none.l95.response_grid_matches_the_hand_means.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn response_grid_matches_the_hand_means() {
     score(
         "transport.augmented_response_grid",
@@ -352,7 +352,7 @@ fn codetermined_data() -> TabularData {
 #[doc = "antecedent-calibration-group 2062 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.tier_diagnostics estimate.tier_diagnostics.point.1 cov.exact_point.not_applicable.frequentist.none.l95.tier_evalue_matches_the_hand_value.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn tier_evalue_matches_the_hand_value() {
     score(
         "estimate.tier_diagnostics",
@@ -424,7 +424,7 @@ fn direct_log_likelihood() -> f64 {
 #[doc = "antecedent-calibration-group 2063 once"]
 #[doc = "antecedent-calibration-assay capability:forecast.marked_event_process forecast.marked_event_process.point.1 cov.exact_point.not_applicable.frequentist.none.l95.marked_likelihood_matches_the_direct_sum.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn marked_likelihood_matches_the_direct_sum() {
     score(
         "forecast.marked_event_process",
@@ -469,7 +469,7 @@ fn marked_likelihood_matches_the_direct_sum() {
 #[doc = "antecedent-calibration-group 2064 once"]
 #[doc = "antecedent-calibration-assay capability:forecast.hawkes_excitation forecast.hawkes_excitation.point.1 cov.exact_point.not_applicable.frequentist.none.l95.offspring_matches_the_closed_form.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn offspring_matches_the_closed_form() {
     score(
         "forecast.hawkes_excitation",

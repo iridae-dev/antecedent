@@ -29,7 +29,7 @@ const LEVEL: f64 = 0.95;
 #[doc = "antecedent-calibration-group 2109 once"]
 #[doc = "antecedent-calibration-assay capability:transport.mixed_source_point transport.mixed_source_point.values.1 cov.mixed_source.not_applicable.frequentist.none.l95.mixed_source_matches_the_frontdoor.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mixed_source_matches_the_frontdoor() {
     let unit = "transport.mixed_source_point";
     let mut tally = CoverageTally::for_record(

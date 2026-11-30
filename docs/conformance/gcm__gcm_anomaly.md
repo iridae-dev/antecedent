@@ -1,6 +1,6 @@
 # gcm_anomaly
 
-**Suite path:** `conformance/gcm/gcm_anomaly`
+**Suite path:** `assurance/verification/conformance/gcm/gcm_anomaly`
 
 Fitted SCM with one planted outlier on Y; anomaly score at that unit exceeds
 the score at a typical unit.

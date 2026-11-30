@@ -10,7 +10,7 @@ Native results exercised
   support (the dose-2 coordinate is outside empirical support and is *withheld*), trust
   ``native_supported``, calibration ``point_only`` and a provenance id. Consumed downstream by the
   support-aware decision evaluation (``composition.evaluate_with_support``).
-* The joint-draw artifact, committed as ``conformance/cross_surface/py_joint_law.bin``:
+* The joint-draw artifact, committed as ``assurance/verification/conformance/cross_surface/py_joint_law.bin``:
   typed quantities, trust ``unverified``, calibration ``exact``, identity provenance
   (source/provider/snapshot/contract ids); consumed in a fresh process under constants.
 * The CPDAG-completion report, exported and consumed in a fresh process: counts, per

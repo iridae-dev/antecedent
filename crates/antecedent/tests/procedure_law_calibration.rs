@@ -239,7 +239,7 @@ fn score(
 #[doc = "antecedent-calibration-group 2145 once"]
 #[doc = "antecedent-calibration-assay capability:adaptive_inference.procedure_law adaptive_inference.procedure_law.values.1 cov.procedure_law.not_applicable.frequentist.none.l95.terminal_law_matches_the_hand_probabilities.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn terminal_law_matches_the_hand_probabilities() {
     let got = law_values(&ExecutionContext::for_tests(3));
     let want = [0.16, 2.0, 1.0, 2.0, 0.0, 0.24, 1.0, 1.0];
@@ -256,7 +256,7 @@ fn terminal_law_matches_the_hand_probabilities() {
 #[doc = "antecedent-calibration-group 2146 once"]
 #[doc = "antecedent-calibration-assay capability:adaptive_inference.procedure_repeated_measures adaptive_inference.procedure_repeated_measures.values.1 cov.repeated_measures_design.not_applicable.frequentist.none.l95.design_effects_match_the_hand_variances.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn design_effects_match_the_hand_variances() {
     let got = design_values(&ExecutionContext::for_tests(3));
     let want = [0.95, 1.9, 2.0, 2.0, 5.5 / 9.0, 0.6, 0.8, 2.0, 2.0];

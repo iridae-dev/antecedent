@@ -1,6 +1,6 @@
 //! Known-truth evidence for the cheap and full validation of a static mean response curve.
 //!
-//! Reference: `conformance/response/curve_refuter_states/expected.json`. The data follow its
+//! Reference: `assurance/verification/conformance/response/curve_refuter_states/expected.json`. The data follow its
 //! linear structural law `Y = 1 + 2 T + 0.8 Z + 0.3 e` with confounder `Z` and treatment
 //! `T = 0.6 Z + 0.8 cos(1.13 i) + 0.4 e`, where each `e` is the sum of twelve uniforms minus six
 //! drawn from one 64-bit linear congruential stream (the fixture's reference regenerates it).

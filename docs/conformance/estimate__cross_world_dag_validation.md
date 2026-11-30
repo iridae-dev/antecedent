@@ -1,6 +1,6 @@
 # Cross-world validation on a supplied or accepted DAG
 
-**Suite path:** `conformance/estimate/cross_world_dag_validation`
+**Suite path:** `assurance/verification/conformance/estimate/cross_world_dag_validation`
 
 Closed forms for the cheap and full validation of a counterfactual and of a nested natural direct
 effect on a DAG, from the generating equations alone.

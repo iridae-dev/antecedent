@@ -37,7 +37,7 @@
 //! `not_applicable`. A replicate the route refuses is a skip; one that runs and publishes
 //! nothing to score is a miss.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -720,7 +720,7 @@ fn unit_change_truth(x: &[f64]) -> f64 {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_paths_dag_frequentist_bootstrap_coverage() {
     // The total of the decomposition is the one path's product of coefficients, the slope.
     attribute_whole_table(
@@ -734,7 +734,7 @@ fn attribute_paths_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_feature_relevance_dag_frequentist_bootstrap_coverage() {
     // The score is |E[y | do(x = m + 1)] - E[y]| with `m` the observed mean of `x`, held at
     // that value in every refit: slope * (m + 1 - E[x]) with E[x] = 0.
@@ -749,7 +749,7 @@ fn attribute_feature_relevance_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_anomaly_dag_frequentist_bootstrap_coverage() {
     // Mean of -log U for a uniform two-sided tail probability U.
     attribute_whole_table(
@@ -763,7 +763,7 @@ fn attribute_anomaly_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_anomaly_empirical_reference_dag_frequentist_bootstrap_coverage() {
     attribute_whole_table(
         "attribute_anomaly_empirical_reference_dag_frequentist_bootstrap_coverage",
@@ -776,7 +776,7 @@ fn attribute_anomaly_empirical_reference_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_unit_change_dag_frequentist_bootstrap_coverage() {
     attribute_whole_table(
         "attribute_unit_change_dag_frequentist_bootstrap_coverage",
@@ -789,7 +789,7 @@ fn attribute_unit_change_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_unit_change_dag_bayesian_dirichlet_coverage() {
     attribute_whole_table(
         "attribute_unit_change_dag_bayesian_dirichlet_coverage",
@@ -802,7 +802,7 @@ fn attribute_unit_change_dag_bayesian_dirichlet_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_anomaly_empirical_reference_dag_bayesian_dirichlet_coverage() {
     attribute_whole_table(
         "attribute_anomaly_empirical_reference_dag_bayesian_dirichlet_coverage",
@@ -839,7 +839,7 @@ fn populations(pop: usize) -> ChangeAttributionQuery {
 /// The mechanism-refit row bootstrap standard error of the total change under the robust
 /// estimator, which composes the fitted linear mechanisms exactly: the intercept shift.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_distribution_change_robust_dag_frequentist_bootstrap_coverage() {
     let test = "attribute_distribution_change_robust_dag_frequentist_bootstrap_coverage";
     let statement = Statement::BootstrapEstimate;
@@ -913,7 +913,7 @@ fn attribute_structure_change(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_structure_change_dag_frequentist_bootstrap_coverage() {
     attribute_structure_change(
         "attribute_structure_change_dag_frequentist_bootstrap_coverage",
@@ -925,7 +925,7 @@ fn attribute_structure_change_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_structure_change_dag_bayesian_dirichlet_coverage() {
     attribute_structure_change(
         "attribute_structure_change_dag_bayesian_dirichlet_coverage",
@@ -969,7 +969,7 @@ fn own_and_lagged(test: &str, result: &StudyResult, prefix: &str) -> (String, St
 /// intercept shifts: the mechanism of `y` carries the whole change, the mechanism of the lagged
 /// cause none.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_temporal_dag_bayesian_block_weights_component_coverage() {
     let test = "attribute_temporal_dag_bayesian_block_weights_component_coverage";
     let statement = Statement::Posterior;
@@ -1020,7 +1020,7 @@ fn attribute_temporal_dag_bayesian_block_weights_component_coverage() {
 /// draws is at least as wide as the posterior's own: the interval is conservative, by an amount
 /// set by the simulation budget, as on a static table.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_temporal_intrinsic_influence_bayesian_block_weights_coverage() {
     let test = "attribute_temporal_intrinsic_influence_bayesian_block_weights_coverage";
     let statement = Statement::Posterior;
@@ -1151,7 +1151,7 @@ fn interventional_sample(test: &'static str, family: u64, statement: Statement) 
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_interventional_sample_dag_bayesian_dirichlet_coverage() {
     interventional_sample(
         "simulate_interventional_sample_dag_bayesian_dirichlet_coverage",
@@ -1161,7 +1161,7 @@ fn simulate_interventional_sample_dag_bayesian_dirichlet_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_interventional_sample_dag_frequentist_bootstrap_coverage() {
     interventional_sample(
         "simulate_interventional_sample_dag_frequentist_bootstrap_coverage",
@@ -1185,7 +1185,7 @@ fn unit_effects(test: &'static str, family: u64, statement: Statement) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_unit_effects_dag_bayesian_dirichlet_coverage() {
     unit_effects(
         "simulate_unit_effects_dag_bayesian_dirichlet_coverage",
@@ -1195,7 +1195,7 @@ fn simulate_unit_effects_dag_bayesian_dirichlet_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_unit_effects_dag_frequentist_bootstrap_coverage() {
     unit_effects(
         "simulate_unit_effects_dag_frequentist_bootstrap_coverage",
@@ -1215,7 +1215,7 @@ fn counterfactual(test: &'static str, family: u64, statement: Statement) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_counterfactual_dag_bayesian_dirichlet_coverage() {
     counterfactual(
         "simulate_counterfactual_dag_bayesian_dirichlet_coverage",
@@ -1225,7 +1225,7 @@ fn simulate_counterfactual_dag_bayesian_dirichlet_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_counterfactual_dag_frequentist_bootstrap_coverage() {
     counterfactual(
         "simulate_counterfactual_dag_frequentist_bootstrap_coverage",
@@ -1274,7 +1274,7 @@ fn temporal_counterfactual(test: &'static str, family: u64, statement: Statement
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_temporal_counterfactual_dag_bayesian_dirichlet_coverage() {
     temporal_counterfactual(
         "simulate_temporal_counterfactual_dag_bayesian_dirichlet_coverage",
@@ -1284,7 +1284,7 @@ fn simulate_temporal_counterfactual_dag_bayesian_dirichlet_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_temporal_counterfactual_dag_frequentist_bootstrap_coverage() {
     temporal_counterfactual(
         "simulate_temporal_counterfactual_dag_frequentist_bootstrap_coverage",

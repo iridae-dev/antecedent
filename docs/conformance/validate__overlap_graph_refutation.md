@@ -1,6 +1,6 @@
 # overlap_graph_refutation
 
-**Suite path:** `conformance/validate/overlap_graph_refutation`
+**Suite path:** `assurance/verification/conformance/validate/overlap_graph_refutation`
 
 ## Expected summary
 

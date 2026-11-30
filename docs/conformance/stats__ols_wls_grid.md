@@ -1,6 +1,6 @@
 # ols_wls_grid
 
-**Suite path:** `conformance/stats/ols_wls_grid`
+**Suite path:** `assurance/verification/conformance/stats/ols_wls_grid`
 
 ## Expected summary
 

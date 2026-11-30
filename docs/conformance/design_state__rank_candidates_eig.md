@@ -1,6 +1,6 @@
 # rank_candidates_eig
 
-**Suite path:** `conformance/design_state/rank_candidates_eig`
+**Suite path:** `assurance/verification/conformance/design_state/rank_candidates_eig`
 
 Ranks measurement vs sampling candidates under `ReduceGraphEntropy` with batched MC.
 

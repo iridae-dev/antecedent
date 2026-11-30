@@ -1,7 +1,7 @@
 //! Cheap and full validation of the temporal cross-world effects (counterfactual, interventional
 //! distribution, nested natural direct effect and path-specific effect) on a `TemporalDag`, a
 //! `TemporalCpdag` and a `TemporalPag`, supplied, accepted or as a graph posterior, against the
-//! closed forms of the one-lag linear mechanism of `conformance/estimate/temporal_cross_world`:
+//! closed forms of the one-lag linear mechanism of `assurance/verification/conformance/estimate/temporal_cross_world`:
 //! `M = 0.5 X(t-1) + e_m`, `Y = 1.5 X(t-1) + 4 M + e_y` give a nested direct effect of 1.5, a
 //! mediated path effect of 2, and a total effect and interventional-mean contrast of 3.5.
 //!

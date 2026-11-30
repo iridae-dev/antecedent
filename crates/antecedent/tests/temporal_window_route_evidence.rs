@@ -2,7 +2,7 @@
 //! unrolled window of a stationary template (a `TemporalAdmg` supplied, accepted or drawn from a
 //! graph posterior, and a `TemporalPag`).
 //!
-//! Every expected value is read from `conformance/estimate/temporal_window_truth`, where an
+//! Every expected value is read from `assurance/verification/conformance/estimate/temporal_window_truth`, where an
 //! independent generator enumerates the noise cells of the unrolled structural model with exact
 //! rational arithmetic: the effects of an intervention at a period of the window on an outcome
 //! at a later period (no identification formula is involved), and a series whose consecutive

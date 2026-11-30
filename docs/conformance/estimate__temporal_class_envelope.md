@@ -1,6 +1,6 @@
 # TemporalCpdag / TemporalPag pulse envelope
 
-**Suite path:** `conformance/estimate/temporal_class_envelope`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_class_envelope`
 
 Class-preserving Pulse / single-step Sustained. The source graph keeps
 its incomplete class, including a fully oriented supplied graph. Completions

@@ -1,6 +1,6 @@
 //! The Bayesian refuter state of a static DAG `InterventionResponse` against known truth.
 //!
-//! The fixture `conformance/estimate/bayesian_level_refuter_states` states the law
+//! The fixture `assurance/verification/conformance/estimate/bayesian_level_refuter_states` states the law
 //! `y = 1 + 2 t + 1.5 z + noise` with the treatment confounded by the wave covariate
 //! `z_i = sin(0.37 i)`, so the adjusted level `E[y | do(t = 1)]` is `3 + 1.5 mean(z)`, and the
 //! refuters a Bayesian level study runs at each validation depth. On the clean law every

@@ -94,7 +94,7 @@ fn action(id: &str, regime: &str) -> DecisionAction {
 #[doc = "antecedent-calibration-group 2137 once"]
 #[doc = "antecedent-calibration-assay capability:composition.boundary composition_boundary.1 cov.boundary.not_applicable.frequentist.none.l95.boundary_matches_the_four_draw_law.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn boundary_matches_the_four_draw_law() {
     let declared = law(
         &[

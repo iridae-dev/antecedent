@@ -1,6 +1,6 @@
 # sparse_feedback_equilibrium
 
-**Suite path:** `conformance/gcm/sparse_feedback_equilibrium`
+**Suite path:** `assurance/verification/conformance/gcm/sparse_feedback_equilibrium`
 
 ## Expected summary
 

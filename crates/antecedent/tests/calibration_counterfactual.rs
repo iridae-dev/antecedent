@@ -36,7 +36,7 @@
 //! the per-unit interval is published only at the reported level, so it is
 //! recorded only there.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -326,7 +326,7 @@ fn design(
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_b0"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_b1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_interaction_bayesian_unit_and_mean_ite_coverage() {
     let graph = dag(4, &[(0, 1), (0, 3), (1, 3), (2, 3)]);
     design(
@@ -365,7 +365,7 @@ const INTERACTION_MEASURED: Measured =
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_0"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage() {
     let graph = dag(3, &[(0, 1), (0, 2), (1, 2)]);
     design(

@@ -1,6 +1,6 @@
 # Identify: ID completeness cases
 
-**Suite path:** `conformance/identify/id_completeness`
+**Suite path:** `assurance/verification/conformance/identify/id_completeness`
 
 Hand-derived Shpitser–Pearl ID worked examples on ADMGs, consumed by
 `crates/antecedent-identify/tests/id_completeness.rs`

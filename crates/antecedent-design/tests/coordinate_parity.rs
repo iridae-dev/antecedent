@@ -920,7 +920,7 @@ fn obligation_fixture_json(obligation: &EvidenceObligation) -> String {
 }
 
 #[test]
-#[ignore = "writes conformance/cross_surface/rust_*; run with ANTECEDENT_WRITE_FIXTURES=1"]
+#[ignore = "writes assurance/verification/conformance/cross_surface/rust_*; run with ANTECEDENT_WRITE_FIXTURES=1"]
 fn regenerate_rust_fixtures() {
     assert_eq!(
         std::env::var("ANTECEDENT_WRITE_FIXTURES").as_deref(),

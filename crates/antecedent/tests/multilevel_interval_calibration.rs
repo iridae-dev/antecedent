@@ -8,7 +8,7 @@
 //! level 2 against level 0 is 0.9 over every population. The design scores the exact endpoints
 //! published by the facade, and the plain tests check the formula and calibration key.
 //!
-//! `multilevel_generalized_propensity_interval` is registered in `parity/calibration_groups.toml`
+//! `multilevel_generalized_propensity_interval` is registered in `assurance/measurement/calibration_groups.toml`
 //! (`run_ml`) and its coverage is `not_measured`: the coverage record is the only missing piece.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -203,7 +203,7 @@ fn the_pairwise_target_reports_its_interval_as_not_measured() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multilevel_generalized_propensity_interval() {
     let n = grid_n(3000);
     let mut tally = CoverageTally::for_record(

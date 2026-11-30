@@ -94,7 +94,7 @@ fn score(
 #[doc = "antecedent-calibration-group 2015 once"]
 #[doc = "antecedent-calibration-assay capability:composition.chain_decision composition.chain_decision.product.1 cov.chain_decision.not_applicable.frequentist.none.l95.chain_decision_matches_the_fixture.v2_validation_not_applicable.finite_sum"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_decision_matches_the_fixture() {
     let truth = [(7.5, 1e-12), (2.5, 1e-12)];
     score(
@@ -165,7 +165,7 @@ fn chain_decision_matches_the_fixture() {
 #[doc = "antecedent-calibration-group 2016 once"]
 #[doc = "antecedent-calibration-assay capability:composition.chain_robust_decision composition.chain_robust_decision.product.1 cov.chain_robust.not_applicable.frequentist.none.l95.chain_robust_matches_the_fixture.v2_validation_not_applicable.dominance"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_robust_matches_the_fixture() {
     let truth = [(2.0, 1e-12), (3.0, 1e-12), (-8.0, 1e-12), (-7.0, 1e-12), (1.0, 0.0), (1.0, 0.0)];
     score(

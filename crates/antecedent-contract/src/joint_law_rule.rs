@@ -1778,7 +1778,7 @@ mod tests {
     }
 
     // Identity sites `contract.joint_law_rule.composed_interval.ComposedCoordinate.of` and
-    // `.over_horizons` (formal/identity_sites.toml): roles are a multiset (one entry per input;
+    // `.over_horizons` (assurance/identity/identity_sites.toml): roles are a multiset (one entry per input;
     // role names are fixed identifiers without the `,` or `|` separators), horizons a set.
 
     #[test]

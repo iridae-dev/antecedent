@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/estimate/bayesian_structural_transport/reference.py",
+      "path": "assurance/verification/conformance/estimate/bayesian_structural_transport/reference.py",
       "sha256": "edb42fc6de7f83c47049e0ce6b1f30ee080f01fe925c7dec16225c431321e6e9"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/estimate/bayesian_structural_transport/reference.py.lock",
+      "path": "assurance/verification/conformance/estimate/bayesian_structural_transport/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

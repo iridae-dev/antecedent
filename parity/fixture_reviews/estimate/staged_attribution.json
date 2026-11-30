@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/estimate/staged_attribution/reference.py",
+      "path": "assurance/verification/conformance/estimate/staged_attribution/reference.py",
       "sha256": "186010c29ca6dc051ef0f5ac06d0798514a46f5783459541046ade4f1991fd36"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/estimate/staged_attribution/reference.py.lock",
+      "path": "assurance/verification/conformance/estimate/staged_attribution/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

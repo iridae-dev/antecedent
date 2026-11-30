@@ -1,7 +1,7 @@
 //! Sharp binary-IV bounds against an independent linear-programming solve.
 //!
 //! Cases and optima come from a linear program over the same 16 latent response types
-//! (`conformance/identify/binary_iv_lp/reference.py`), a different algorithm from the
+//! (`assurance/verification/conformance/identify/binary_iv_lp/reference.py`), a different algorithm from the
 //! product's enumeration of basic solutions. Feasible and infeasible laws are both asserted.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

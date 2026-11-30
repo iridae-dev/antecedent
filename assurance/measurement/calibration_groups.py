@@ -1,0 +1,1277 @@
+#!/usr/bin/env python3
+"""The calibration gate's groups: which records each measures, which owe a run,
+and running them in parallel on this machine.
+
+`assurance/measurement/calibration_groups.toml` lists the groups, in gate order, and the test binary
+and exact tests each runs. `assurance/measurement/calibration_runner.py` measures a (group, grid
+point) task, with its inline 2000-replicate recheck, through the shared evidence
+runner, and writes the record logs in `target/calibration-records/` that
+`scripts/collect_coverage_records.py` reads.
+
+Which records are not current is decided by `assurance/measurement/calibration_status.py`
+(the only status computation); this module maps those records to groups.
+
+    python3 assurance/measurement/calibration_groups.py plan [--all]          # what would run
+    python3 assurance/measurement/calibration_groups.py plan --owed           # exactly the owed list, nothing alongside
+    python3 assurance/measurement/calibration_groups.py pilot [--all] [--jobs N]
+    python3 assurance/measurement/calibration_groups.py plan [--all]          # pilot-based projection
+    python3 assurance/measurement/calibration_groups.py run [--all] [--jobs N]
+
+A coverage group that emits records is measured at every point of the
+sample-size grid (`ANTECEDENT_CALIBRATION_GRID_POINT`); each (group, grid point)
+pair is its own parallel job, selected in the gate with
+`ANTECEDENT_CALIBRATION_GRID_POINTS=<k>`, so the three points of a long group
+run side by side instead of one after another.
+
+Each job's `map_replicates` gets `floor(cores / jobs)` worker threads (at least one)
+(`ANTECEDENT_CALIBRATION_THREADS`), so `--jobs` jobs share the machine instead
+of each taking all of it; the default is one job per core, one thread each.
+The gate's recheck extends a first run (it computes only the replicates the
+first run did not), so the plan books it at
+`(RECHECK_NSIM - NSIM) / NSIM` of the first run, weighted by the share of
+each suite's grid points the last measurement rechecked.
+
+`assurance/measurement.sh` is the one command a developer runs: it
+refuses a dirty tree, runs `run`, collects the records and prints the
+calibration status.
+
+The default selection and --owed consume the same status items. Missing-only
+checks for the expected type of evidence without considering input drift.
+"""
+
+from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
+import argparse
+import fnmatch
+import math
+import os
+import re
+import shutil
+import subprocess  # noqa: F401  (tests patch calibration_groups.subprocess)
+import sys
+import threading
+import time
+import uuid
+from collections import defaultdict
+from contextlib import contextmanager
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+from _repo import REPO_ROOT as ROOT
+from _repo import ensure_scripts_on_path, load_toml, strict_git_dirty, strict_git_head
+
+LOG_DIR = ROOT / "target" / "calibration-records"
+ARCHIVE_DIR = ROOT / "target" / "calibration-archives"
+CONSOLE_DIR = ROOT / "target" / "calibration-console"
+REGISTRY = ROOT / "assurance" / "measurement" / "records.toml"
+GATE_REGISTRY = ROOT / "assurance" / "measurement" / "calibration_gates.toml"
+# Wall-clock seconds of each (group, grid point) task from earlier local runs:
+# label, seconds, exit, sha, worker threads the task ran with. Older rows have
+# no threads column and are read as whole-machine runs.
+TIMINGS = ROOT / "target" / "calibration-timings.tsv"
+PILOT_TIMINGS = ROOT / "target" / "calibration-pilot-timings.tsv"
+# Optional per-task duration estimates, `label<TAB>seconds` rows (assurance/measurement/calibration_estimates.py
+# writes them): they order and size the work of a run that has no measured or pilot timing, and
+# are never evidence of anything. Named by `--estimates` or this variable; no file is read by default.
+ESTIMATES_ENV = "ANTECEDENT_CALIBRATION_ESTIMATES"
+PILOT_LOG_DIR = ROOT / "target" / "calibration-pilot-records"
+PILOT_NSIM = 8
+CORES = os.cpu_count() or 1
+# The harness default (DEFAULT_N_SIM / RECHECK_N_SIM in
+# crates/antecedent/tests/common/calibration.rs), unless the gate is told otherwise.
+FIRST_NSIM = int(os.environ.get("ANTECEDENT_CALIBRATION_NSIM", "400"))
+RECHECK_NSIM = int(os.environ.get("ANTECEDENT_CALIBRATION_RECHECK_NSIM", "2000"))
+
+# Groups whose 2000-replicate recheck, when it fires, has run for hours on its
+# own on an M-series laptop: the recheck of
+# point_derivative_bayesian_default_nominal_coverage ran for more than
+# 2 h 50 min, and that of
+# interventional_distribution_admg_frontdoor_bayesian_nominal_coverage 1419 s
+# (recorded merged-tree measurement).
+LONG_PATTERNS = (
+    "*: ade_bayesian_*",
+    "*: point_derivative_bayesian_*",
+    "*: point_derivative_order_2_bayesian_*",
+    "*: average_derivative_bayesian_*",
+    "*: semi_elasticity_*_bayesian_*",
+    "*: elasticity_bayesian_*",
+    "*: directional_derivative_bayesian_*",
+    "*: response_jacobian_bayesian_*",
+    "*: interventional_distribution_admg_frontdoor_bayesian_*",
+)
+
+# Sample-size grid points of a record-emitting group (`GRID_POINTS` in
+# crates/antecedent/tests/common/calibration.rs). Which groups are grid groups is
+# the gate's `grid_group`, printed as `grid <index>` lines by its dry run.
+GRID_POINTS = (0, 1, 2)
+
+
+def threads_per_job(jobs: int) -> int:
+    """Worker threads each job's `map_replicates` gets (ANTECEDENT_CALIBRATION_THREADS),
+    so `jobs` concurrent jobs share the cores instead of each taking all of them."""
+    return max(1, CORES // jobs)
+
+
+class SimulationBudget:
+    """Reserve a job's workers atomically, including widened tail jobs."""
+
+    def __init__(self, workers: int):
+        self.workers = workers
+        self.available = workers
+        self.condition = threading.Condition()
+
+    @contextmanager
+    def claim(self, workers: int):
+        if not 1 <= workers <= self.workers:
+            raise ValueError("job workers must fit the simulation budget")
+        with self.condition:
+            self.condition.wait_for(lambda: workers <= self.available)
+            self.available -= workers
+        try:
+            yield
+        finally:
+            with self.condition:
+                self.available += workers
+                self.condition.notify_all()
+
+
+@dataclass
+class Group:
+    index: int  # 1-based position in the gate
+    label: str
+    long: bool
+    grid: bool  # measured over the sample-size grid
+    spec: object | None = None  # calibration_runner.GroupSpec: what the group runs
+    evidence: str = "coverage"
+    claim: str = ""
+    required_records: tuple[str, ...] = ()
+
+    @property
+    def head(self) -> str:
+        return self.label.partition(": ")[0]
+
+    @property
+    def test_filter(self) -> str:
+        return self.label.partition(": ")[2]
+
+    @property
+    def points(self) -> tuple[int | None, ...]:
+        """The grid points the gate measures this group at (`None`: run once)."""
+        return GRID_POINTS if self.grid else (None,)
+
+    @property
+    def safe(self) -> str:
+        """The log name the gate derives (`tr ' /:' '___'`)."""
+        return self.label.translate(str.maketrans(" /:", "___"))
+
+
+def is_long(label: str) -> bool:
+    return any(fnmatch.fnmatchcase(label, p) for p in LONG_PATTERNS)
+
+
+def gate_groups() -> list[Group]:
+    """The gate's groups, in gate order, from `assurance/measurement/calibration_groups.toml`."""
+    from calibration_runner import load_groups
+    groups = [Group(spec.index, spec.label, is_long(spec.label), spec.grid, spec,
+                    required_records=tuple(assay for _, _, assay in spec.assays))
+              for spec in load_groups(ROOT)]
+    obligations = load_toml(ROOT / "assurance/measurement/calibration_obligations.toml")
+    by_label = {group.label: group for group in groups}
+    assigned = set()
+
+    def assign(label: str, evidence: str, claim: str = "") -> None:
+        if label not in by_label or label in assigned:
+            raise ValueError(f"unknown or repeated calibration obligation: {label}")
+        assigned.add(label)
+        by_label[label].evidence = evidence
+        by_label[label].claim = claim
+
+    for kind in ("gate", "prospective"):
+        for label in obligations[kind]:
+            assign(label, kind)
+    for claim, labels in obligations["claims"].items():
+        for label in labels:
+            assign(label, "coverage", claim)
+    for label, record_ids in obligations.get("required_records", {}).items():
+        group = by_label[label]
+        if group.evidence != "coverage" or not record_ids:
+            raise ValueError(f"invalid required coverage records for {label}")
+        group.required_records = tuple(dict.fromkeys((*group.required_records, *record_ids)))
+    if not groups:
+        raise SystemExit("assurance/measurement/calibration_groups.toml lists no calibration group")
+    return groups
+
+
+def measures(head: str, test_filter: str, rec: dict) -> bool:
+    """Does the gate group `<head>: <test_filter>` (or whole file `<head>`) run `rec`'s test?"""
+    path, _, fn = str(rec["test"]).rpartition("::")
+    stem = Path(path).stem
+    owner = path.split("/")[1] if path.startswith("crates/") else ""
+    if not test_filter:  # the group runs every test in the file
+        return head == stem
+    # A cargo filter matches by substring unless --exact: a superset.
+    # The gate labels its sampled transport integration suite by package (the
+    # same convention as lib tests), while its records name the integration file.
+    package_suite = head == "antecedent-estimate" and stem == "counterfactual_transport_sampled"
+    same_file = head == stem or (head == owner and "/src/" in path) or package_suite
+    return same_file and test_filter in fn
+
+
+@dataclass(frozen=True)
+class CalibrationTest:
+    selector: tuple[str, str, str]
+    features: tuple[str, ...]
+    ignored: bool
+
+
+@cache
+def _macro_test(path: Path, function: str) -> bool | None:
+    """Recognize the single-arm, first-argument generators in calibration targets.
+
+    A supported expansion is one test item or a call forwarding the captured
+    identifier as the first argument to another generator. Nested calls,
+    conditional definitions and unmatched templates require an explicit test.
+    """
+    import test_evidence as evidence
+
+    masked, items = evidence.rust_items(path)
+    source = masked.skeleton
+    pattern = re.compile(rf"(?<![:\w])([A-Za-z_]\w*)!\s*\(\s*{re.escape(function)}\s*(?:,|\))")
+    tokens = re.compile(r"[{}\[\]()]")
+    cursor = depth = 0
+    calls = []
+    for match in pattern.finditer(source):
+        for token in tokens.finditer(source, cursor, match.start()):
+            depth += 1 if token[0] in "{[(" else -1
+        cursor = match.start()
+        if depth == 0:
+            calls.append(match)
+    if len(calls) != 1 or evidence._attrs_before(source, masked.code, calls[0].start()):
+        return None
+    call = calls[0]
+    macros = [item for item in items if item.kind == "macro" and item.start < call.start()]
+    visited = set()
+    name = call[1]
+    while name not in visited:
+        visited.add(name)
+        candidates = [item for item in macros if item.name == name]
+        if len(candidates) != 1:
+            return None
+        item = candidates[0]
+        depth = sum(1 if token[0] in "{[(" else -1 for token in tokens.finditer(source, 0, item.start))
+        if depth or evidence._attrs_before(source, masked.code, item.start):
+            return None
+        lo, hi = item.body
+        rule = re.match(r"macro_rules!\s*\w+\s*\{\s*\(\s*\$(\w+)\s*:\s*ident\b", source[lo:hi])
+        if not rule:
+            return None
+        end = evidence._match_bracket(source, source.index("(", lo, lo + rule.end()))
+        expansion = re.match(r"\s*=>\s*\{", source[end + 1:hi])
+        if not expansion:
+            return None
+        start = end + expansion.end()
+        stop = evidence._match_bracket(source, start)
+        if not re.fullmatch(r"\s*;?\s*\}", source[stop + 1:hi]):
+            return None
+        capture = re.escape(rule[1])
+        if forward := re.fullmatch(rf"\s*(\w+)!\s*\(\s*\${capture}\s*,.*\)\s*;\s*",
+                                    source[start + 1:stop], re.S):
+            name = forward[1]
+            continue
+        definition = re.search(rf"\bfn\s+\${capture}\s*\(\s*\)\s*\{{", source[start + 1:stop])
+        if not definition:
+            return None
+        offset = start + 1 + definition.start()
+        attrs = evidence._attrs_before(source, masked.code, offset)
+        body_end = evidence._match_bracket(source, start + definition.end())
+        if (source[body_end + 1:stop].strip()
+                or not re.fullmatch(r"(?:\s*#\[[^\]]+\])*\s*", source[start + 1:offset])
+                or "#[test]" not in attrs or evidence._disabling_cfg(attrs)):
+            return None
+        return any(attr.startswith("#[ignore") for attr in attrs)
+    return None
+
+
+@cache
+def calibration_test(test: str, root: Path = ROOT) -> CalibrationTest | None:
+    """Resolve an exact test declaration and the build that makes it runnable."""
+    import test_evidence
+
+    source, separator, function = test.rpartition("::")
+    if not separator or not source.startswith("crates/") or not source.endswith(".rs"):
+        return None
+    path = (root / source).resolve()
+    if not path.is_relative_to((root / "crates").resolve()) or not path.is_file():
+        return None
+    target = test_evidence.target_root(path)
+    if target is None:
+        return None
+    root_file, package, args = target
+    if args[0] not in ("--lib", "--test"):
+        return None
+    features = set(args[args.index("--features") + 1].split(",")) if "--features" in args else set()
+    masked, items = test_evidence.rust_items(path)
+    if any(item.kind == "fn" and item.name == function for item in items):
+        problems = test_evidence.rust_test_declaration_problems(path, function, features=True)
+        ignored = f"fn {function} is #[ignore]d"
+        if any(problem != ignored for problem in problems):
+            return None
+        try:
+            full = test_evidence.libtest_name(path, function, root_file)
+        except ValueError:
+            return None
+        features.update(test_evidence.rust_test_features(path, function))
+        is_ignored = ignored in problems
+    else:
+        from calibration_source_groups import case_table_test_attrs
+
+        if (args[0] != "--test" or root_file.resolve() != path
+                or test_evidence._file_cfg_disabled(masked, features=True)):
+            return None
+        case_attrs = case_table_test_attrs(path).get(function)
+        if case_attrs is not None:
+            if test_evidence._disabling_cfg(case_attrs, features=True):
+                return None
+            features.update(feature for attr in case_attrs
+                            for feature in test_evidence._cfg_features(attr))
+            is_ignored = True
+        elif (is_ignored := _macro_test(path, function)) is None:
+            return None
+        full = function
+        features.update(feature for attr in test_evidence.rust_file_attrs(masked)
+                        if test_evidence._FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr))
+                        for feature in test_evidence._cfg_features(attr))
+    return CalibrationTest((package, "lib" if args[0] == "--lib" else args[1], full),
+                           tuple(sorted(features)), is_ignored)
+
+
+def calibration_selector(test: str) -> tuple[str, str, str] | None:
+    """Resolve a record's Rust declaration to its exact Cargo and libtest selector."""
+    definition = calibration_test(test)
+    return definition.selector if definition else None
+
+
+def measures_current_protocol(group: Group, record: dict) -> bool:
+    """Normal measurements target checked selectors; historical replay uses labels."""
+    if spec := group.spec:
+        selector = calibration_selector(record["test"])
+        if (selector is None or selector[:2] != (spec.package, spec.target)
+                or (spec.tests is not None and selector[2] not in spec.tests)):
+            return False
+        if spec.assays:
+            from collect_coverage_records import measurement_product
+
+            return any(
+                record.get("id") == assay and measurement_product(record) == product
+                and record.get("result_unit") == owner.split(":", 1)
+                for owner, product, assay in spec.assays
+            )
+    elif not measures(group.head, group.test_filter, record):
+        return False
+    if group.head == "evidence_synthesis_calibration" and group.test_filter.startswith(
+        "pooled_random_effects_"
+    ):
+        return (
+            record.get("interval_method") == "independent_gaussian_study_t"
+            and record.get("role") == "conservative_point"
+        )
+    if group.head == "sample_split_weighted_effect_calibration":
+        marker = "discovery_fraction_0_75.conflict_resolution_treatment_invariant.variance_hc3"
+        return (
+            str(record.get("functional", "")) == "weighted_population_total_effect." + marker
+            and record.get("se_kind") == "hc3_sampling_weighted"
+            and record.get("interval_method") == "student_t_sandwich_effective_n"
+            and str(record.get("id", "")).endswith("." + marker.replace(".", "_"))
+        )
+    if (
+        group.head == "discovered_transport_calibration"
+        and group.test_filter == "discovered_pag_transport_contrast_complete_procedure_coverage"
+    ):
+        # The producer reports the bounded-outcome confidence set over the declared joint
+        # pretreatment standardization; its earlier percentile-only construction is retired.
+        marker = "declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set"
+        return (
+            str(record.get("functional", "")).endswith(
+                ".declared_selection_joint_pretreatment_standardization.bounded_outcome_confidence_set"
+            )
+            and str(record.get("id", "")).endswith("_" + marker)
+            and record.get("interval_method") == "percentile_bootstrap_or_logical_support"
+        )
+    if group.head == "sample_split_parent_set_effect_calibration":
+        return ".discovery_fraction_0_75" in str(record.get("functional", ""))
+    protocol = current_group_protocol(group)
+    if protocol:
+        if protocol not in str(record.get("functional", "")):
+            return False
+        if protocol == "reference=cluster_df":
+            return record.get("interval_method") == "student_analytic"
+        if protocol == "interval_variance=heteroskedastic_arm_linear_training_hc3":
+            return (
+                record.get("interval_method") == "population_linear_atc_hc3"
+                and record.get("se_kind") == "population_linear_heteroskedastic_hc3"
+                and str(record.get("functional", "")).startswith("untreated.mean+")
+            )
+        if protocol == "interval_variance=homoskedastic_gaussian_arm_linear_population":
+            return (
+                record.get("interval_method") == "population_linear_aipw_score"
+                and record.get("se_kind") == "population_linear_homoskedastic"
+                and "point_correction=arm_linear_projection" in str(record.get("functional", ""))
+            )
+        if protocol == "weighting=balanced_linear_hc3":
+            if group.test_filter == "weighted_ipw_hajek_interval":
+                return (
+                    record.get("interval_method") == "balanced_population_linear_score"
+                    and record.get("se_kind") == "population_linear_homoskedastic"
+                    and "interval_variance=homoskedastic_gaussian_arm_linear_population"
+                    in str(record.get("functional", ""))
+                )
+            return record.get("interval_method") == "balanced_population_score"
+        if protocol in {"matching=population_linear", "stratification=regression_linear_hc3"}:
+            return str(record.get("id", "")).endswith("." + protocol.partition("=")[2])
+    return True
+
+
+def current_group_protocol(group: Group) -> str | None:
+    """Construction identity required before old test names count as measured."""
+    if group.head == "weighted_interval_calibration":
+        return {
+            "weighted_aipw_cluster_dml_interval": "reference=cluster_df",
+            "weighted_dml_cluster_interval": "reference=cluster_df",
+            "weighted_dr_learner_cluster_interval": "reference=cluster_df",
+            "weighted_aipw_atc_interval": "interval_variance=heteroskedastic_arm_linear_training_hc3",
+            "weighted_aipw_population_linear_interval": "interval_variance=homoskedastic_gaussian_arm_linear_population",
+            "weighted_dml_aipw_population_linear_interval": "interval_variance=homoskedastic_gaussian_arm_linear_population",
+            "weighted_dr_learner_population_linear_interval": "interval_variance=homoskedastic_gaussian_arm_linear_population",
+            "weighted_matching_interval": "matching=population_linear",
+            "weighted_distance_matching_interval": "matching=population_linear",
+            "weighted_stratification_interval": "stratification=regression_linear_hc3",
+            "weighted_ipw_hajek_interval": "weighting=balanced_linear_hc3",
+            "weighted_ipw_hajek_cluster_interval": "weighting=balanced_linear_hc3",
+        }.get(group.test_filter)
+    if (
+        group.head == "knn_matching_calibration"
+        and group.test_filter == "knn_matching_interval_ci_coverage"
+    ):
+        return "population_linear"
+    return None
+
+
+@cache
+def _workspace_packages(root: Path) -> tuple[tuple[str, Path], ...]:
+    """Actual Cargo member names and directories, including member globs."""
+    workspace = load_toml(root / "Cargo.toml")["workspace"]
+    excluded = {path for pattern in workspace.get("exclude", []) for path in root.glob(pattern)}
+    members = {path for pattern in workspace["members"] for path in root.glob(pattern)} - excluded
+    packages = []
+    for member in sorted(members):
+        manifest = load_toml(member / "Cargo.toml")
+        if "package" in manifest:
+            packages.append((manifest["package"]["name"], member))
+    return tuple(packages)
+
+
+@cache
+def _suite_owner(root: Path, head: str) -> str | None:
+    owners = []
+    for package, member in _workspace_packages(root):
+        manifest = load_toml(member / "Cargo.toml")
+        explicit = any(
+            test.get("name") == head and (member / test.get("path", f"tests/{head}.rs")).is_file()
+            for test in manifest.get("test", [])
+        )
+        automatic = manifest["package"].get("autotests", True) and any(
+            path.is_file()
+            for path in (member / "tests" / f"{head}.rs", member / "tests" / head / "main.rs")
+        )
+        if explicit or automatic:
+            owners.append(package)
+    if len(owners) > 1:
+        raise SystemExit(f"ambiguous calibration test target {head!r}: {', '.join(owners)}")
+    return owners[0] if owners else None
+
+
+@cache
+def _suite_features(root: Path, package: str, suite: str) -> tuple[str, ...]:
+    """The Cargo features a test target declares as required, in manifest order."""
+    for name, member in _workspace_packages(root):
+        if name != package:
+            continue
+        manifest = load_toml(member / "Cargo.toml")
+        for test in manifest.get("test", []):
+            if test.get("name") == suite:
+                return tuple(test.get("required-features", []))
+    return ()
+
+
+@dataclass
+class Selection:
+    groups: list[Group]
+    owed_records: int
+    reasons: dict[int, str]  # group index -> why it runs
+
+
+def group_items(groups: list[Group], records: list[dict], *, missing_only: bool = False) -> list[dict]:
+    """Each required study needs its own evidence, even if its route has a measured sibling."""
+    import gate_carry
+
+    by_head = defaultdict(list)
+    by_target = defaultdict(list)
+    for record in records:
+        if selector := calibration_selector(record["test"]):
+            by_target[selector[:2]].append(record)
+        path = record["test"].partition("::")[0]
+        stem = Path(path).stem
+        by_head[stem].append(record)
+        if path.startswith("crates/") and "/src/" in path:
+            by_head[path.split("/")[1]].append(record)
+        elif stem == "counterfactual_transport_sampled":
+            by_head["antecedent-estimate"].append(record)
+
+    ledger = gate_carry.gate_rows(GATE_REGISTRY)
+    items = []
+    for group in groups:
+        if group.evidence == "prospective":
+            continue
+        if group.evidence == "gate":
+            rows = gate_carry.rows_of(group.safe, group.points, ledger)
+            protocol = current_group_protocol(group)
+            if not all(
+                row and row.get("passed", 0) > 0
+                and (protocol is None or row.get("protocol") == protocol)
+                for row in rows
+            ):
+                reason, detail = "missing_gate", "missing passing receipt for the required protocol"
+            elif missing_only:
+                continue
+            else:
+                carried, detail = gate_carry.group_carried(rows)
+                if carried:
+                    continue
+                reason = "stale_gate"
+        else:
+            candidates = (by_target[group.spec.package, group.spec.target] if group.spec
+                          else by_head[group.head])
+            matches = (r for r in candidates if measures_current_protocol(group, r))
+            reason = "no_record"
+            if group.required_records:
+                missing = set(group.required_records).difference(r["id"] for r in matches)
+                if not missing:
+                    continue
+                detail = "missing coverage: " + ", ".join(sorted(missing))
+            elif next(matches, None) is None:
+                detail = "no coverage record for the registered study"
+            else:
+                continue
+        items.append({"kind": group.evidence, "id": f"{group.evidence}:{group.label}",
+                      "reason": reason, "detail": detail, "claim": group.claim,
+                      "groups": [group.label]})
+    return items
+
+
+def select(groups: list[Group], everything: bool, missing_only: bool = False) -> Selection:
+    if everything:
+        return Selection(groups, 0, {g.index: "--all" for g in groups})
+    if not missing_only:
+        return select_owed(groups)
+    import calibration_status as status
+
+    items = group_items(groups, status.load_records(), missing_only=True)
+    by_label = {item["groups"][0]: item["detail"] for item in items}
+    chosen = [g for g in groups if g.label in by_label]
+    return Selection(chosen, len(items), {g.index: by_label[g.label] for g in chosen})
+
+
+def route_group_matches(group: Group, spec: tuple[str, str]) -> bool:
+    """Does the gate group serve a route's `<test file>: <filter>` group spec? A cargo filter is a substring."""
+    head, test_filter = spec
+    return group.head == head and (not test_filter or test_filter in group.test_filter)
+
+
+def only_matches(pattern: str, *names: str) -> bool:
+    """`--only` matching: a substring or a glob of any of the names."""
+    return any(pattern in name or fnmatch.fnmatchcase(name, pattern) for name in names if name)
+
+
+# Owed items that name the gate groups which measure them: an interval route with no record, and an
+# open ledger row (a cell owed to calibration, a published statement no measurement covers, a supported
+# coordinate with no measured estimator grid) whose groups have produced no record.
+GROUPED_KINDS = ("route", "ledger")
+
+
+def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection:
+    """Map status items to runnable groups, optionally filtered by label, claim, route or record."""
+    ensure_scripts_on_path()
+    import calibration_status as status
+
+    items, _statuses, _counts = status.current_owed()
+    direct = {i["groups"][0]: i for i in items if i["kind"] in ("coverage", "gate")}
+    owed_ids = {i["id"] for i in items if i["kind"] == "record"}
+    records = {}
+    if owed_ids:
+        records = {rec["id"]: rec for rec in status.load_records() if rec["id"] in owed_ids}
+    owed_by_target = defaultdict(list)
+    for rid, record in sorted(records.items()):
+        if selector := calibration_selector(record["test"]):
+            owed_by_target[selector[:2]].append(rid)
+    routed_items = [item for item in items if item["kind"] in GROUPED_KINDS]
+    reasons: dict[int, str] = {}
+    matched: set[str] = set()
+    for group in groups:
+        item = direct.get(group.label)
+        why = [item["detail"]] if item else []
+        candidates = (owed_by_target[group.spec.package, group.spec.target] if group.spec
+                      else sorted(owed_ids))
+        owing = [rid for rid in candidates
+                 if rid in records and measures_current_protocol(group, records[rid])]
+        if owing:
+            matched.update(owing)
+            why.append(f"{len(owing)} record(s) owed")
+        routed = [
+            i
+            for i in routed_items
+            if any(
+                route_group_matches(group, status.split_group(spec)) for spec in i["groups"]
+            )
+        ]
+        if routed:
+            routes = [i for i in routed if i["kind"] == "route"]
+            if routes:
+                why.append(f"{len(routes)} interval route(s) with no record")
+            if len(routes) < len(routed):
+                why.append(f"{len(routed) - len(routes)} open ledger row(s) with no record")
+        if only:
+            names = [group.label, *group.required_records]
+            if group.spec:
+                names.extend(owner for owner, _, _ in group.spec.assays)
+            if item:
+                names.extend((item["id"], item["claim"]))
+            names += [rid for rid in owing] + [str(records[rid].get("test", "")) for rid in owing]
+            names += [i["id"] for i in routed]
+            if not any(only_matches(pattern, *names) for pattern in only):
+                continue
+        if why:
+            reasons[group.index] = "; ".join(why)
+    if only and not reasons:
+        raise SystemExit(f"--only {only!r} matches no owed calibration group, record or route")
+    for rid in sorted(owed_ids - matched):
+        print(f"warning: no gate group measures owed record {rid}", file=sys.stderr)
+    for item in items:
+        if item["kind"] in GROUPED_KINDS:
+            for spec in item["groups"]:
+                parsed = status.split_group(spec)
+                if not any(route_group_matches(g, parsed) for g in groups):
+                    print(f"warning: no gate group {spec!r} for {item['id']}", file=sys.stderr)
+        if item["kind"] != "record" and not item["groups"]:
+            print(f"warning: owed {item['id']} names no gate group", file=sys.stderr)
+    chosen = [g for g in groups if g.index in reasons]
+    return Selection(chosen, len(items), reasons)
+
+
+def filter_selection(selection: Selection, patterns: list[str]) -> Selection:
+    """Restrict the selected work with full group-label globs; typos fail closed."""
+    if not patterns:
+        return selection
+    for pattern in patterns:
+        if not any(fnmatch.fnmatchcase(group.label, pattern) for group in selection.groups):
+            raise SystemExit(f"--group {pattern!r} matches no selected group")
+    chosen = [
+        group
+        for group in selection.groups
+        if any(fnmatch.fnmatchcase(group.label, pattern) for pattern in patterns)
+    ]
+    return Selection(
+        chosen, selection.owed_records, {g.index: selection.reasons[g.index] for g in chosen}
+    )
+
+
+# --------------------------------------------------------------------------
+# Duration estimates.
+# --------------------------------------------------------------------------
+
+
+def pilot_timings() -> dict[str, float]:
+    """Per-task first-pass machine seconds projected from a smoke pilot at HEAD.
+
+    The pilot exercises the real estimator and grid point with fewer replicates.
+    Its output is never coverage evidence. The projection is approximate because
+    fixed process startup and replicate-dependent convergence are not linear.
+    """
+    out: dict[str, float] = {}
+    if not PILOT_TIMINGS.is_file():
+        return out
+    sha = strict_git_head(ROOT)
+    for line in PILOT_TIMINGS.read_text(encoding="utf-8").splitlines():
+        parts = line.split("\t")
+        if len(parts) != 7 or parts[3] != sha or parts[2] != "0":
+            continue
+        try:
+            elapsed, threads, replicates, test_seconds = (
+                float(parts[1]),
+                int(parts[4]),
+                int(parts[5]),
+                float(parts[6]),
+            )
+        except ValueError:
+            continue
+        if (
+            elapsed > 0
+            and 0 <= test_seconds <= elapsed
+            and threads > 0
+            and replicates == PILOT_NSIM
+        ):
+            # Scale the test's replicate work, but pay Cargo/gate startup only
+            # once. The old projection multiplied the startup of ~1,100 jobs
+            # by 50 and substantially overstated their full-pass cost.
+            projected = test_seconds * FIRST_NSIM / replicates + elapsed - test_seconds
+            out[parts[0]] = projected * min(threads, CORES) / CORES
+    return out
+
+
+def task_label(group: Group, point: int | None) -> str:
+    return group.label if point is None else f"{group.label} [grid point {point}]"
+
+
+def estimate(group: Group, timings: dict[str, float]) -> tuple[float | None, str]:
+    """Machine-seconds over every grid point, first run only, and where the
+    number comes from (None when there is no data)."""
+    labels = [task_label(group, point) for point in group.points]
+    if all(label in timings for label in labels):
+        return sum(timings[label] for label in labels), "pilot at HEAD"
+    # Historical whole-suite wall times were measured while many suites shared
+    # the same CPU. Treating each as exclusive machine time inflated the old
+    # full-pass forecast to 28 hours. There is no defensible per-group estimate
+    # until the exact group and grid point have a pilot timing at this commit.
+    return None, "no pilot timing"
+
+
+def recheck_rates() -> dict[str, float]:
+    """Share of each suite's grid points that the last measurement rechecked
+    (a registry grid entry at RECHECK_NSIM replicates or more), by test file
+    stem. A suite with no record has rate 0."""
+    if not REGISTRY.is_file():
+        return {}
+    counts: dict[str, list[int]] = {}
+    for rec in load_toml(REGISTRY).get("record", []):
+        stem = Path(str(rec["test"]).rpartition("::")[0]).stem
+        tally = counts.setdefault(stem, [0, 0])
+        for point in rec.get("grid", []):
+            tally[1] += 1
+            tally[0] += int(int(point["replicates"]) >= RECHECK_NSIM)
+    return {stem: hit / total for stem, (hit, total) in counts.items() if total}
+
+
+def _clock(seconds: float) -> str:
+    seconds = int(round(seconds))
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    return f"{hours}h{minutes:02d}m" if hours else f"{minutes}m{secs:02d}s"
+
+
+def print_plan(selection: Selection, groups: list[Group], jobs: int) -> None:
+    timings = pilot_timings()
+    rates = recheck_rates()
+    threads = threads_per_job(jobs)
+    known: list[float] = []
+    recheck_extra = 0.0
+    longest_task = 0.0
+    unknown = 0
+    if selection.owed_records:
+        print(f"owed calibration items: {selection.owed_records}")
+    print(
+        f"groups to run: {len(selection.groups)} of {len(groups)} "
+        f"(parallel jobs: {jobs}, worker threads per job: {threads}, cores: {CORES}; first-pass replicates: {FIRST_NSIM})"
+    )
+    # A recheck extends the first run from FIRST_NSIM to RECHECK_NSIM replicates,
+    # so it costs (RECHECK_NSIM - FIRST_NSIM) / FIRST_NSIM of the first run.
+    recheck_factor = (RECHECK_NSIM - FIRST_NSIM) / FIRST_NSIM if FIRST_NSIM < 2000 else 0.0
+    for g in selection.groups:
+        seconds, source = estimate(g, timings)
+        if seconds is None:
+            unknown += 1
+            shown = "estimate: no data"
+        else:
+            known.append(seconds)
+            recheck_extra += seconds * rates.get(g.head, 0.0) * recheck_factor
+            longest_task = max(longest_task, *(timings[task_label(g, p)] for p in g.points))
+            shown = f"~{_clock(seconds)} ({source})"
+        long_note = "; its recheck, if it fires, can take hours" if g.long else ""
+        print(f"  group {g.index}: {g.label}  [{selection.reasons[g.index]}; {shown}{long_note}]")
+    if not selection.groups:
+        return
+    if unknown:
+        print(
+            f"No full-pass duration estimate: {unknown} group(s) lack a pilot at HEAD. "
+            "Run `bash assurance/measurement.sh --pilot` before budgeting the measurement."
+        )
+        return
+    # Estimates are machine-seconds (the whole machine on one task). Each job
+    # gets `threads` of the CORES cores (ANTECEDENT_CALIBRATION_THREADS), so
+    # the parallel phase takes about the total work, and no schedule beats the
+    # longest single task at its thread budget: wall ~ max(total, longest).
+    work = sum(known)
+    longest_wall = longest_task * CORES / threads
+    print(
+        f"rough first-pass projection: about {_clock(work)} of machine time for the {len(known)} group(s) with "
+        f"timing data, first runs only"
+        + (f"; {unknown} group(s) have none" if unknown else "")
+        + "."
+    )
+    print(
+        f"expected recheck overhead: about {_clock(recheck_extra)} more (each suite's share of "
+        f"grid points rechecked in the last measurement, from {REGISTRY.relative_to(ROOT)}, "
+        f"times {recheck_factor:g}x its first run: a recheck extends {FIRST_NSIM} to "
+        f"{RECHECK_NSIM} replicates instead of restarting)."
+    )
+    print(
+        f"wall-clock projection: about {_clock(max(work + recheck_extra, longest_wall))}: total work "
+        f"spread over {CORES} cores by {jobs} job(s) of {threads} thread(s), bounded below by "
+        f"the longest single task at {threads} thread(s) (~{_clock(longest_wall)} before its "
+        f"recheck, {1 + recheck_factor:g}x that if it fires)."
+    )
+    if any(g.long for g in selection.groups):
+        print(
+            "This is a projection, not a measured full-pass duration. Run "
+            "`bash assurance/measurement.sh --pilot` for timings of the "
+            "selected groups on this commit; old loaded-machine suite times "
+            "can greatly overstate the duration. Rechecks and convergence "
+            "can still vary from the pilot."
+        )
+
+
+# --------------------------------------------------------------------------
+# Running.
+# --------------------------------------------------------------------------
+
+
+def pilot(selection: Selection, total: int, jobs: int) -> int:
+    """Time selected groups with smoke replicates, isolated from coverage logs."""
+    from calibration_runner import Task, execute
+
+    groups = selection.groups
+    if not groups:
+        print("nothing to pilot")
+        return 0
+    sha = strict_git_head(ROOT)
+    shutil.rmtree(PILOT_LOG_DIR, ignore_errors=True)
+    PILOT_LOG_DIR.mkdir(parents=True)
+    PILOT_TIMINGS.parent.mkdir(parents=True, exist_ok=True)
+    by_index = {g.index: g for g in groups}
+    tasks = [Task(group.spec, point, 1, PILOT_NSIM) for group in groups for point in group.points]
+    lock = threading.Lock()
+    failed: list[str] = []
+    finished = 0
+    started = time.monotonic()
+
+    def done(task: Task, result: dict) -> None:
+        nonlocal finished
+        label = task_label(by_index[task.group.index], task.point)
+        suffix = "" if task.point is None else f".p{task.point}"
+        log = PILOT_LOG_DIR / f"{task.group.safe}{suffix}.log"
+        elapsed = result["seconds"]
+        test_seconds = sum(
+            float(value)
+            for value in re.findall(
+                r"^test result: ok\..*?finished in ([0-9.]+)s",
+                log.read_text(encoding="utf-8") if log.is_file() else "",
+                re.M,
+            )
+        )
+        # Libtest rounds very short tests to 0.00s. A small positive floor
+        # avoids declaring their future 400-replicate work to be exactly zero.
+        test_seconds = min(elapsed, max(0.01, test_seconds))
+        with lock:
+            finished += 1
+            if result["status"] != 0:
+                failed.append(label)
+            with PILOT_TIMINGS.open("a", encoding="utf-8", newline="\n") as timings:
+                timings.write(
+                    f"{label}\t{elapsed:.2f}\t{result['status']}\t{sha}\t1\t{PILOT_NSIM}"
+                    f"\t{test_seconds:.2f}\n"
+                )
+            print(
+                f"[{_clock(time.monotonic() - started)}] pilot {finished}/{len(tasks)}: "
+                f"{label}: {_clock(elapsed)} {'ok' if result['status'] == 0 else 'FAILED'}",
+                flush=True,
+            )
+
+    PILOT_TIMINGS.write_text("", encoding="utf-8", newline="\n")
+    print(
+        f"piloting {len(tasks)} grid job(s) with {PILOT_NSIM} smoke replicates; no coverage records"
+    )
+    execute(ROOT, tasks, env=_measurement_env(strip_prefix=True), log_dir=PILOT_LOG_DIR, jobs=jobs,
+            first_nsim=PILOT_NSIM, recheck_nsim=PILOT_NSIM + 1, smoke=True, on_done=done)
+    if strict_git_head(ROOT) != sha or strict_git_dirty(ROOT):
+        PILOT_TIMINGS.unlink(missing_ok=True)
+        print("FAIL: HEAD or the working tree changed during the pilot")
+        return 1
+    if failed:
+        print(f"FAIL: {len(failed)} pilot job(s) failed; see {PILOT_LOG_DIR.relative_to(ROOT)}")
+        return 1
+    print_plan(selection, gate_groups(), jobs)
+    return 0
+
+
+def estimated_durations() -> dict[str, float]:
+    """Task label -> estimated seconds from the file named by ANTECEDENT_CALIBRATION_ESTIMATES
+    (`label<TAB>seconds`; blank and `#` lines skipped); empty when the variable is unset.
+
+    The lowest-priority source of `last_durations`: a recorded run or a pilot of the same label
+    replaces it. A named file that is missing or malformed is an error, not a silent gate order."""
+    named = os.environ.get(ESTIMATES_ENV)
+    if not named:
+        return {}
+    path = Path(named)
+    if not path.is_file():
+        raise SystemExit(f"{ESTIMATES_ENV}={named}: no such file")
+    out: dict[str, float] = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip() or line.startswith("#"):
+            continue
+        label, _, seconds = line.rpartition("\t")
+        try:
+            out[label] = float(seconds)
+        except ValueError:
+            raise SystemExit(f"{named}:{number}: want `label<TAB>seconds`") from None
+    return out
+
+
+def last_durations() -> dict[str, float]:
+    """The most recent recorded wall time of each task label (target/calibration-timings.tsv),
+    falling back to the latest pilot of the label at any commit, projected to the first pass.
+
+    These order and size the work; they are never a budget claim, so a pilot from an earlier
+    commit is close enough where no full run has timed the task."""
+    out: dict[str, float] = estimated_durations()
+    if PILOT_TIMINGS.is_file():
+        for line in PILOT_TIMINGS.read_text(encoding="utf-8").splitlines():
+            parts = line.split("\t")
+            if len(parts) != 7 or parts[2] != "0":
+                continue
+            try:
+                elapsed, replicates, test_seconds = float(parts[1]), int(parts[5]), float(parts[6])
+            except ValueError:
+                continue
+            if replicates == PILOT_NSIM and 0 <= test_seconds <= elapsed:
+                out[parts[0]] = test_seconds * FIRST_NSIM / replicates + elapsed - test_seconds
+    if not TIMINGS.is_file():
+        return out
+    for line in TIMINGS.read_text(encoding="utf-8").splitlines():
+        parts = line.split("\t")
+        if len(parts) < 2:
+            continue
+        try:
+            out[parts[0]] = float(parts[1])
+        except ValueError:
+            continue
+    return out
+
+
+def longest_first(tasks: list[tuple[Group, int | None]]) -> list[tuple[Group, int | None]]:
+    """Order tasks by their last recorded duration, longest first (`evidence_capture`);
+    tasks with no record keep their gate order after the timed ones."""
+    from evidence_capture import longest_first as order
+
+    durations = last_durations()
+    return order(tasks, lambda task: durations.get(task_label(*task)))
+
+
+# Most worker threads a single long task is given (see tail_threads).
+MAX_TAIL_THREADS = 4
+
+
+def tail_threads(tasks: list[tuple[Group, int | None]], jobs: int, threads: int) -> dict[str, int]:
+    """Extra worker threads for the tasks that would otherwise set the wall time.
+
+    With `jobs` tasks running at once the run cannot finish before the total recorded work over
+    `jobs`; a task whose last single-threaded duration exceeds that share would finish after
+    everything else. Such a task gets `ceil(duration / share)` threads (at most
+    MAX_TAIL_THREADS), so its replicates spread over cores the short tasks leave idle at the
+    tail. Durations come from the last recorded run; untimed tasks keep `threads`."""
+    durations = last_durations()
+    timed = [durations[task_label(g, p)] for g, p in tasks if task_label(g, p) in durations]
+    if not timed or jobs <= 1:
+        return {}
+    share = sum(timed) / jobs
+    out: dict[str, int] = {}
+    for group, point in tasks:
+        label = task_label(group, point)
+        seconds = durations.get(label)
+        if seconds is not None and seconds > share:
+            out[label] = min(CORES, max(threads, min(MAX_TAIL_THREADS, math.ceil(seconds / share))))
+    return out
+
+
+def shard_counts(tasks: list[tuple[Group, int | None]], jobs: int) -> dict[str, int]:
+    """Replicate shards for the tasks that would otherwise set the wall time.
+
+    As for `tail_threads`, a task whose recorded single-threaded duration exceeds the share
+    (total work over `jobs`) finishes after everything else; split into `ceil(duration /
+    share)` shards (at most `jobs`) it runs on that many cores and the run approaches
+    total work over cores (assurance/measurement/calibration_shards.py: the merged result is the one run's).
+    Tasks without a recorded duration, and `whole` groups, are not sharded."""
+    durations = last_durations()
+    timed = [durations[task_label(g, p)] for g, p in tasks if task_label(g, p) in durations]
+    if not timed or jobs <= 1:
+        return {}
+    share = sum(timed) / jobs
+    out: dict[str, int] = {}
+    for group, point in tasks:
+        label = task_label(group, point)
+        seconds = durations.get(label)
+        if group.spec is not None and group.spec.whole:
+            continue  # pools across its replicates: one process runs it whole
+        if seconds is not None and seconds > share:
+            out[label] = min(jobs, math.ceil(seconds / share))
+    return out
+
+
+def archive_logs() -> None:
+    """Keep prior evidence and consoles permanently, partitioned by measured SHA.
+
+    Unknown or mixed stamps are retained as such instead of attributed to HEAD.
+    Moving directories also preserves incomplete jobs, tallies and failed logs.
+    """
+    sources = [path for path in (LOG_DIR, CONSOLE_DIR) if path.is_dir() and any(path.iterdir())]
+    if not sources:
+        return
+    stamps = set()
+    if LOG_DIR.is_dir():
+        for log in LOG_DIR.glob("*.log"):
+            stamps.update(
+                re.findall(
+                    r"^calibration-measured-at ([0-9a-f]{40})$",
+                    log.read_text(encoding="utf-8"),
+                    re.M,
+                )
+            )
+    sha = next(iter(stamps)) if len(stamps) == 1 else ("mixed" if stamps else "unstamped")
+    destination = (
+        ARCHIVE_DIR
+        / sha
+        / f"{time.strftime('%Y%m%dT%H%M%SZ', time.gmtime())}-{uuid.uuid4().hex[:8]}"
+    )
+    destination.mkdir(parents=True)
+    for source in sources:
+        shutil.move(str(source), str(destination / source.name))
+    print(f"archived earlier logs and consoles to {destination}")
+
+
+def formal_decision_environment(groups: list[Group] | None = None) -> dict[str, str]:
+    """Activate only a reviewed complete family, independently of the selected shard.
+
+    Historical gate dry runs, smoke pilots and legacy replay do not call this.
+    A caller's inherited config cannot substitute a smaller family or seed domain.
+    """
+    import calibration_decision as decision
+    import calibration_family as family
+
+    if os.environ.get("ANTECEDENT_CALIBRATION_CONFIRMATION"):
+        raise SystemExit(
+            "fresh-seed confirmation has no allocated risk in suite coverage protocol v1"
+        )
+    if FIRST_NSIM not in {look["planned_replicates"] for look in decision.LOOKS}:
+        raise SystemExit(
+            "suite coverage protocol requires a registered 400, 2000 or 20000 attempt look"
+        )
+    config = family.current_config(ROOT)
+    if groups is not None:
+        family.validate_measurement_selection(config, [group.label for group in groups])
+    return {decision.ENV: decision.canonical_json(config)}
+
+
+def measurement_source_sha() -> str:
+    """Direct runner entry points must obey the same source binding as the wrapper."""
+    if strict_git_dirty(ROOT):
+        raise SystemExit(
+            "formal measurement requires a clean committed source checkout; raw logs are retained"
+        )
+    return strict_git_head(ROOT)
+
+
+def _measurement_env(strip_prefix: bool = False) -> dict[str, str]:
+    """The caller's environment without the gate's own controls: the runner sets them."""
+    return {
+        k: v
+        for k, v in os.environ.items()
+        if not (strip_prefix and k.startswith("ANTECEDENT_CALIBRATION_"))
+        and k
+        not in (
+            "ANTECEDENT_CALIBRATION_NSIM",
+            "ANTECEDENT_CALIBRATION_RECHECK_NSIM",
+            "ANTECEDENT_CALIBRATION_DRY_RUN",
+            "ANTECEDENT_CALIBRATION_GRID_POINT",
+            "ANTECEDENT_CALIBRATION_GRID_POINTS",
+            "ANTECEDENT_CALIBRATION_THREADS",
+            "ANTECEDENT_CALIBRATION_REPLICATE_START",
+            "ANTECEDENT_CALIBRATION_PRIOR_TALLIES",
+            "ANTECEDENT_CALIBRATION_TALLY_OUT",
+            "ANTECEDENT_CALIBRATION_LOG_DIR",
+            "ANTECEDENT_CALIBRATION_SMOKE",
+            "ANTECEDENT_CALIBRATION_SHARD",
+            "ANTECEDENT_CALIBRATION_SHA",
+            "ANTECEDENT_PARENT_PROTOCOL_VERSION",
+            "ANTECEDENT_SYNTHESIS_PROTOCOL_VERSION",
+            "ANTECEDENT_WEIGHTED_SPLIT_PROTOCOL",
+            "ANTECEDENT_WEIGHTED_CLUSTER_PROTOCOL",
+            "ANTECEDENT_CALIBRATION_DECISION_CONFIG",
+            "ANTECEDENT_CALIBRATION_VALIDATION_DOMAIN",
+            "ANTECEDENT_JOINT_RESPONSE_STABLE_CANDIDATE",
+        )
+    }
+
+
+def run(selection: Selection, total: int, jobs: int, shard: bool = False) -> int:
+    """Measure the selected groups: one Nix build of their test binaries, then every
+    (group, grid point) task longest first, `jobs` at a time (assurance/measurement/calibration_runner.py)."""
+    import calibration_decision as decision
+    from calibration_runner import Task, execute
+
+    groups = selection.groups
+    if not groups:
+        print("nothing to measure: no record owes a re-measurement")
+        return 0
+    sha = measurement_source_sha()
+    decision_env = formal_decision_environment(groups)
+    archive_logs()
+    LOG_DIR.mkdir(parents=True, exist_ok=True)
+    threads = threads_per_job(jobs)
+    started = time.monotonic()
+    lock = threading.Lock()
+    done: list[int] = []
+    failed: list[str] = []
+    ordered = longest_first([(group, point) for group in groups for point in group.points])
+    sharded = shard_counts(ordered, jobs) if shard else {}
+    widened = tail_threads([t for t in ordered if task_label(*t) not in sharded], jobs, threads)
+    tasks = [Task(group.spec, point, widened.get(task_label(group, point), threads),
+                  shards=sharded.get(task_label(group, point), 1))
+             for group, point in ordered]
+
+    def finished(task: Task, result: dict) -> None:
+        label = task_label(next(g for g in groups if g.index == task.group.index), task.point)
+        with lock:
+            done.append(task.group.index)
+            if result["status"] != 0:
+                failed.append(label)
+            with TIMINGS.open("a", encoding="utf-8", newline="\n") as timings:
+                timings.write(f"{label}\t{result['seconds']:.1f}\t{result['status']}\t{sha}"
+                              f"\t{task.threads}\t{FIRST_NSIM}\n")
+            verdict = "ok" if result["status"] == 0 else "FAILED: " + "; ".join(result["problems"] or ["see its log"])
+            print(f"[{_clock(time.monotonic() - started)}] {len(done)}/{len(tasks)} group {task.group.index}: "
+                  f"{verdict} in {_clock(result['seconds'])}"
+                  + (f" (rechecked at {RECHECK_NSIM} replicates)" if result["rechecked"] else "")
+                  + f": {label}", flush=True)
+
+    print(f"building and running {len(tasks)} grid job(s), {jobs} at a time with {threads} thread(s) each; "
+          f"first-pass replicates={FIRST_NSIM}", flush=True)
+    execute(ROOT, tasks, env=_measurement_env(), log_dir=LOG_DIR, jobs=jobs, first_nsim=FIRST_NSIM,
+            recheck_nsim=RECHECK_NSIM, decision_context=decision_env.get(decision.ENV), on_done=finished)
+    print(f"measured {len(groups)} group(s) as {len(tasks)} grid job(s) in {_clock(time.monotonic() - started)}")
+    if failed:
+        print(f"FAIL: {len(failed)} grid job(s) failed the calibration gate:")
+        for label in sorted(failed):
+            print(f"  {label}")
+        return 1
+    return 0
+
+
+def main() -> int:
+    global FIRST_NSIM, RECHECK_NSIM
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    for name, text in (
+        ("plan", "list the groups that would run"),
+        ("pilot", "time smoke runs"),
+        ("run", "run them"),
+    ):
+        p = sub.add_parser(name, help=text)
+        mode = p.add_mutually_exclusive_group()
+        mode.add_argument("--all", action="store_true", help="every group, not only the owed ones")
+        mode.add_argument(
+            "--owed",
+            action="store_true",
+            help="exactly the groups that measure what `calibration_status.py status --owed` lists",
+        )
+        mode.add_argument(
+            "--missing-only",
+            action="store_true",
+            help="only groups without coverage records or complete passed gate evidence; ignore drift",
+        )
+        p.add_argument(
+            "--group",
+            action="append",
+            default=[],
+            metavar="GLOB",
+            help="restrict selected groups by full label glob (repeatable; quote wildcards)",
+        )
+        p.add_argument(
+            "--only",
+            action="append",
+            default=[],
+            metavar="PATTERN",
+            help="with --owed: only groups whose label, or whose owed record id/test or route, "
+            "contains PATTERN or matches it as a glob (repeatable)",
+        )
+        p.add_argument(
+            "--replicates",
+            type=int,
+            default=FIRST_NSIM,
+            metavar="N",
+            help="first-pass simulation count for selected groups (minimum 400; default 400)",
+        )
+        # One job per core, each on one worker thread: list-scheduling the
+        # many heterogeneous tasks packs the machine better than nesting each
+        # task's own parallelism. `--jobs N` gives each job ceil(cores / N)
+        # threads (threads_per_job).
+        p.add_argument("--jobs", type=int, default=CORES)
+        p.add_argument(
+            "--estimates",
+            metavar="TSV",
+            help=f"per-task duration estimates (`label<TAB>seconds`, see calibration_estimates.py) "
+            f"for ordering a run with no recorded timings; sets {ESTIMATES_ENV}",
+        )
+        p.add_argument(
+            "--shards",
+            action="store_true",
+            help="split each task longer than total work / jobs into replicate shards that run in "
+            "parallel and merge into the one run's result (calibration_shards.py); needs durations "
+            "from a recorded run, a pilot or --estimates",
+        )
+    args = parser.parse_args()
+    if args.jobs < 1:
+        raise SystemExit("--jobs must be at least 1")
+    if args.replicates < 400:
+        raise SystemExit("--replicates must be at least 400 for measured calibration")
+    if args.only and not args.owed:
+        raise SystemExit("--only requires --owed")
+    if args.estimates:
+        os.environ[ESTIMATES_ENV] = str(Path(args.estimates).resolve())
+    FIRST_NSIM = args.replicates
+    RECHECK_NSIM = max(2000, FIRST_NSIM + 1)
+    groups = gate_groups()
+    chosen = (
+        select_owed(groups, args.only) if args.owed else select(groups, args.all, args.missing_only)
+    )
+    selection = filter_selection(chosen, args.group)
+    print_plan(selection, groups, args.jobs)
+    if args.command == "plan":
+        return 0
+    if args.command == "pilot":
+        return pilot(selection, len(groups), args.jobs)
+    return run(selection, len(groups), args.jobs, shard=args.shards)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

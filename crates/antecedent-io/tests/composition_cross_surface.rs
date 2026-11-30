@@ -2,7 +2,7 @@
 //! `slice_cases.json`: the Gaussian line as a joint draw, the finite-discrete
 //! adjustment, and the named feedback policy.
 //!
-//! The fixtures in `conformance/cross_surface/` are read-only here. `py_*` files were built by
+//! The fixtures in `assurance/verification/conformance/cross_surface/` are read-only here. `py_*` files were built by
 //! `python/tests/generate_cross_surface_fixtures.py`, `rust_*` files by the ignored
 //! `regenerate_rust_fixtures` tests of `cross_surface_joint_law.rs` and
 //! `cross_surface_external_claim.rs`; a missing file fails loudly. Every expected identity is

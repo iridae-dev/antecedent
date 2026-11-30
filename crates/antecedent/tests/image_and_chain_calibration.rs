@@ -81,7 +81,7 @@ fn quantity(variable: &str, units: &str) -> ScientificQuantity {
 #[doc = "antecedent-calibration-group 2118 once"]
 #[doc = "antecedent-calibration-assay capability:scientific_bridge.typed_bridges scientific_bridge.typed_bridges.point.1 cov.identified_set_image.not_applicable.frequentist.none.l95.identified_set_matches_the_affine_image.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn identified_set_matches_the_affine_image() {
     let bridge = BridgeContract {
         kind: BridgeKind::SurrogateTerminalOutcome,
@@ -195,7 +195,7 @@ fn recovery_plan() -> ChainRecoveryPlan {
 #[doc = "antecedent-calibration-group 2119 once"]
 #[doc = "antecedent-calibration-assay capability:recovery.chain_observation chain_observation_recovery.1 cov.chain_observation.not_applicable.frequentist.none.l95.chain_recovery_matches_the_enumerated_joint.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_recovery_matches_the_enumerated_joint() {
     let (observed, truth) = enumerated_chain();
     let ctx = ExecutionContext::for_tests(1);

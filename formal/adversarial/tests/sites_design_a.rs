@@ -1,4 +1,4 @@
-//! Identity sites of `formal/identity_sites.toml` in antecedent-design (group A), checked on
+//! Identity sites of `assurance/identity/identity_sites.toml` in antecedent-design (group A), checked on
 //! the production encoders through the public API with the category laws of `common`.
 //!
 //! * `DurableStudyCandidate::semantic_id`: variable lists, feasibility notes and expected laws

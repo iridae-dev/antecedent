@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""One evidence record per executable unit (ADR 0031): `parity/unit_index.json`.
+"""One evidence record per executable unit (ADR 0031): `assurance/unit_index.json`.
 
-    python3 scripts/unit_index.py            # write parity/unit_index.json
+    python3 scripts/unit_index.py            # write assurance/unit_index.json
     python3 scripts/unit_index.py --check    # fail when it is stale
     python3 scripts/unit_index.py --diff     # fail when the index drops evidence parity/claims/ attached
 
@@ -12,9 +12,9 @@ join, computed and never edited:
 
   claim        digest of the unit's claim-source row
   scientific   the recorded passes of the checks its claim source cites, and the passes
-               whose test executed the unit (parity/evidence_links.json)
+               whose test executed the unit (assurance/evidence_links.json)
   calibration  the coverage records whose test executed the unit, and the records a
-               resolution assigns it (parity/evidence_resolutions.toml)
+               resolution assigns it (assurance/evidence_resolutions.toml)
   state        derived support status (embedded snapshot) and calibration state
 
 Lower-layer method propositions own their exact independent assertion passes in
@@ -28,6 +28,16 @@ it measures a construction no unit admits and backs no claim.
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import json
 import re
 import subprocess
@@ -39,7 +49,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-OUT = ROOT / "parity" / "unit_index.json"
+OUT = ROOT / "assurance" / "unit_index.json"
 FINISH = ROOT / "crates/antecedent/src/analysis/builder/finish.rs"
 CONSTRUCTION_ROW = re.compile(
     r'\(\s*"([a-z_]+)",\s*"([^"]+::[^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*\)', re.S,
@@ -193,13 +203,13 @@ def cited_passes() -> dict[tuple[str, str], set[str]]:
         if found:
             out[key].add(found)
 
-    for cell in read("parity/support_cells.toml").get("cell", []):
+    for cell in read("assurance/support/support_cells.toml").get("cell", []):
         cite(("matrix", gs.cell_ident(cell)), cell.get("evidence_test"), cell.get("evidence_assertion"))
-    for row in read("parity/support_graphless.toml").get("support", []):
+    for row in read("assurance/support/support_graphless.toml").get("support", []):
         citation = gs.graphless_citation(row)
         if citation:
             cite(("graphless", gs.graphless_ident(row)), citation[1], citation[2])
-    for record in read("parity/capability_records.toml").get("record", []):
+    for record in read("assurance/support/capability_records.toml").get("record", []):
         for fixture in gs.capability_citations(record)[0]:
             cite(("capability", record["id"]), fixture["evidence_test"], fixture["evidence_assertion"])
     for key, claim in gs.raw_native_claims().items():
@@ -335,7 +345,7 @@ def refused_interval_units(links: dict, units: dict) -> dict[tuple[str, str], st
     """Development can publish a diagnostic outside the admitted matrix."""
     from generate_support_matrix_docs import matches
 
-    rules = read("parity/support_refusal_reasons.toml").get("closed", [])
+    rules = read("assurance/support/support_refusal_reasons.toml").get("closed", [])
     refused = {}
     for label, methods in links.get("intervals", {}).items():
         kind, _, ident = label.partition("\t")
@@ -502,7 +512,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                 test, _, name = check.rpartition("::")
                 required[key] = {selector(test, name) or check}
     if links is None:
-        links = el.load() if (ROOT / "parity/evidence_links.json").is_file() else {"passes": {}, "records": {}}
+        links = el.load() if (ROOT / "assurance/evidence_links.json").is_file() else {"passes": {}, "records": {}}
     if verified_links is None:
         verified_links, _ = el.verified_projection(links)
     _, current_record_links = el.current_link_ids(links, verified_links)
@@ -513,7 +523,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         earned = earned_publication_links(required)
         scientific_links = {**scientific_links, **earned}
         current_pass_links = {name for name, entry in earned.items() if entry}
-    coverage = {str(r["id"]): r for r in read("parity/coverage_records.toml").get("record", [])}
+    coverage = {str(r["id"]): r for r in read("assurance/measurement/records.toml").get("record", [])}
     definitions = source_assays(ROOT)
     active = {record["id"] for record in active_measurements(list(coverage.values()), definitions)}
     earned_measurements = earned_calibration_links(coverage, definitions)
@@ -545,7 +555,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         returned_measurements.setdefault(key, set()).add(ident)
                         if ident in current_record_links:
                             traced_measurements.setdefault(key, set()).add(ident)
-    measurement_claims = read("parity/calibration_obligations.toml").get("claims", {})
+    measurement_claims = read("assurance/measurement/calibration_obligations.toml").get("claims", {})
     baseline = {(item["kind"], item["id"]): item for item in eb.load()["items"]}
     for res in er.load_resolutions():
         # A narrowing names the unit whose claim no longer holds the evidence; a retirement none.
@@ -751,13 +761,13 @@ def render(data: dict) -> str:
 
 def load(root: Path = ROOT) -> dict[tuple[str, str], dict]:
     """(kind, id) -> unit record with pass and record positions resolved to ids."""
-    return resolve(json.loads((root / "parity" / "unit_index.json").read_text(encoding="utf-8")))
+    return resolve(json.loads((root / "assurance" / "unit_index.json").read_text(encoding="utf-8")))
 
 
 def matrix_records(root: Path = ROOT) -> dict[str, list[str]]:
     """Cell id -> the coverage records the index links to the cell and its constructions."""
     out: dict[str, set[str]] = {}
-    if not (root / "parity" / "unit_index.json").is_file():
+    if not (root / "assurance" / "unit_index.json").is_file():
         return {}
     for (kind, ident), unit in load(root).items():
         if kind in ("matrix", "construction"):
@@ -823,7 +833,7 @@ def differential(index: dict[tuple[str, str], dict]) -> dict[str, list[str]]:
     import evidence_residue as er
 
     claims = committed_claims()
-    coverage = {str(r["id"]) for r in read("parity/coverage_records.toml").get("record", [])}
+    coverage = {str(r["id"]) for r in read("assurance/measurement/records.toml").get("record", [])}
     by_item: dict[str, list[dict]] = {}
     for res in er.load_resolutions():
         by_item.setdefault(str(res.get("item", "")), []).append(res)
@@ -875,7 +885,7 @@ def main() -> int:
     text = render(build())
     if "--check" in sys.argv:
         if not OUT.is_file() or OUT.read_text(encoding="utf-8") != text:
-            print("parity/unit_index.json is stale: run python3 scripts/unit_index.py", file=sys.stderr)
+            print("assurance/unit_index.json is stale: run python3 scripts/unit_index.py", file=sys.stderr)
             return 1
         print("unit index: current")
         return 0

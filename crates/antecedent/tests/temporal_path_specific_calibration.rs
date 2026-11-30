@@ -75,7 +75,7 @@ fn direct_effect() -> Vec<f64> {
 #[doc = "antecedent-calibration-group 2153 once"]
 #[doc = "antecedent-calibration-assay capability:transport.temporal_path_specific transport.temporal_path_specific.direct_effect cov.temporal_path_direct_effect.not_applicable.frequentist.none.l95.direct_effect_matches_the_enumerated_mediation_law.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn direct_effect_matches_the_enumerated_mediation_law() {
     let got = direct_effect();
     let mut tally = CoverageTally::for_record(

@@ -1,6 +1,6 @@
 # glm_adjustment conformance fixture
 
-**Suite path:** `conformance/estimate/glm_adjustment`
+**Suite path:** `assurance/verification/conformance/estimate/glm_adjustment`
 
 Clean-room synthetic SCM generated inline by
 `crates/antecedent/tests/estimate_conformance.rs`.

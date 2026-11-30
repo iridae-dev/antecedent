@@ -542,7 +542,7 @@ fn a_transported_spread_needs_all_three_pieces_and_their_dependence() {
 }
 
 /// A transported claim composed from its three pieces equals the moments that
-/// `conformance/composition/transported_composition/reference.py` derives in exact rational
+/// `assurance/verification/conformance/composition/transported_composition/reference.py` derives in exact rational
 /// arithmetic: `c . m` and `c' Sigma c` under a supplied covariance (every cross term kept), the
 /// population moments of the aligned row combinations under one joint law, and no value at
 /// all when the pieces are declared independent or their dependence is unknown.

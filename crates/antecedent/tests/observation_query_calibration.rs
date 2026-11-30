@@ -114,7 +114,7 @@ fn score(
 #[doc = "antecedent-calibration-group 2038 once"]
 #[doc = "antecedent-calibration-assay capability:observation_query.posterior_update observation_query.posterior_update.exact.1 cov.observation_posterior.not_applicable.frequentist.none.l95.screening_posterior_matches_the_hand_update.v2_validation_not_applicable.hand_bayes"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn screening_posterior_matches_the_hand_update() {
     score(
         "observation_query.posterior_update",
@@ -185,7 +185,7 @@ fn screening_posterior_matches_the_hand_update() {
 #[doc = "antecedent-calibration-group 2039 once"]
 #[doc = "antecedent-calibration-assay capability:observation_query.evidence_requirement observation_query.evidence_requirement.exact.1 cov.observation_evidence.not_applicable.frequentist.none.l95.evidence_counts_match_the_closed_form.v2_validation_not_applicable.closed_form"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn evidence_counts_match_the_closed_form() {
     score(
         "observation_query.evidence_requirement",
@@ -409,7 +409,7 @@ fn outcome(levels: &[(String, f64)]) -> f64 {
 #[doc = "antecedent-calibration-group 2040 once"]
 #[doc = "antecedent-calibration-assay capability:observation_query.finite_law_conditioning observation_query.finite_law_conditioning.exact.1 cov.observation_conditioning.not_applicable.frequentist.none.l95.confounded_pair_matches_the_hand_enumeration.v2_validation_not_applicable.hand_enumeration"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn confounded_pair_matches_the_hand_enumeration() {
     score(
         "observation_query.finite_law_conditioning",

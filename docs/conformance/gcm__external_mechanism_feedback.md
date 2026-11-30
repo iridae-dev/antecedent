@@ -1,6 +1,6 @@
 # external_mechanism_feedback
 
-**Suite path:** `conformance/gcm/external_mechanism_feedback`
+**Suite path:** `assurance/verification/conformance/gcm/external_mechanism_feedback`
 
 ## Expected summary
 

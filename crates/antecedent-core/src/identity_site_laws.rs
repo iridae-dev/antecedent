@@ -1,4 +1,4 @@
-//! Category laws for the identity sites of `formal/identity_sites.toml`, checked
+//! Category laws for the identity sites of `assurance/identity/identity_sites.toml`, checked
 //! exhaustively over small lists inside the crate (the sites' types are built from the
 //! crate's own test fixtures).
 //!

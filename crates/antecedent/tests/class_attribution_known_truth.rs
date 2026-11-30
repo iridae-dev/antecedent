@@ -1,6 +1,6 @@
 //! Known-truth evidence for anomaly and change attribution over a structure class.
 //!
-//! Every expected number is read from `conformance/estimate/class_attribution_truth/expected.json`,
+//! Every expected number is read from `assurance/verification/conformance/estimate/class_attribution_truth/expected.json`,
 //! which `reference.py` derives from the definitions in exact rationals (a least-squares
 //! mechanism per node, the abducted residuals as noise, the two-sided Gaussian tail, the exact
 //! Shapley value over the members' players, and the mean-level mechanism-swap game for a change),

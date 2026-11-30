@@ -1325,11 +1325,11 @@ fn schema_vocabularies_equal_the_implementations() {
         CompositionStage::Claim,
     ];
     assert_eq!(
-        enum_of(&ic, "/$defs/producedPort/properties/provenance/items/enum"),
+        enum_of(&ic, "/$defs/producedPort/properties/assurance/verification/provenance/items/enum"),
         set(stages.iter().map(|s| s.as_str()))
     );
     assert_eq!(
-        enum_of(&ic, "/$defs/consumedPort/properties/provenance/items/enum"),
+        enum_of(&ic, "/$defs/consumedPort/properties/assurance/verification/provenance/items/enum"),
         set(stages.iter().map(|s| s.as_str()))
     );
     assert_eq!(

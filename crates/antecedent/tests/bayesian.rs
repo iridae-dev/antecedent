@@ -1,4 +1,4 @@
-//! Bayesian conformance: load every `conformance/bayesian/*/expected.json`.
+//! Bayesian conformance: load every `assurance/verification/conformance/bayesian/*/expected.json`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -625,7 +625,7 @@ const SUSTAINED_NOISE_SEED: u64 = 0xA5EC_0DEF_5EED_0002;
 ///
 /// `defect_t = 0.7 * pressure_{t-2} + eps_t`, `eps_t ~ N(0, SUSTAINED_NOISE_SD^2)`,
 /// drawn from a fixed-seed `SplitMix64` stream so the series is exactly reproducible
-/// run to run — see `conformance/bayesian/temporal_sustained/expected.json` for the
+/// run to run — see `assurance/verification/conformance/bayesian/temporal_sustained/expected.json` for the
 /// full derivation of the true coefficient and the tolerance it implies. This graph
 /// deliberately has *only* a lag-2 edge (no lag-1 edge), so a test that accidentally
 /// reused the Pulse fixture's lag-1 wiring would fail to identify or recover the wrong

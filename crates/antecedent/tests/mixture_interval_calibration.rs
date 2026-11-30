@@ -20,7 +20,7 @@
 //!   structure it averages over. Coverage of the weighted mean is printed as
 //!   an `info` line for the record.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -512,7 +512,7 @@ fn calibration_rule_band_recheck_and_precision_floor() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.frequentist_dbn_pulse_shared_block_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_pulse_shared_block_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_dbn_pulse_shared_block_nominal_90_coverage() {
     let truth = fixtures::dbn_mixture_truth(fixtures::dbn_pulse_atom_truths(0.0));
     frequentist_dbn_case(
@@ -530,7 +530,7 @@ fn frequentist_dbn_pulse_shared_block_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l90.frequentist_dbn_sustained_shared_block_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_sustained_shared_block_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_dbn_sustained_shared_block_nominal_90_coverage() {
     let truth = fixtures::dbn_mixture_truth(fixtures::dbn_pulse_atom_truths(0.0));
     frequentist_dbn_case(
@@ -548,7 +548,7 @@ fn frequentist_dbn_sustained_shared_block_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l90.frequentist_dbn_multistep_sustained_shared_block_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_multistep_sustained_shared_block_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_dbn_multistep_sustained_shared_block_nominal_90_coverage() {
     let truth = fixtures::dbn_mixture_truth(fixtures::dbn_multistep_atom_truths(0.0));
     frequentist_dbn_case(
@@ -567,7 +567,7 @@ fn frequentist_dbn_multistep_sustained_shared_block_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.frequentist_dbn_pulse_single_atom_baseline_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_pulse_single_atom_baseline_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_dbn_pulse_single_atom_baseline_nominal_90_coverage() {
     let mut tally = FreqTally::new(
         "frequentist_dbn_pulse_single_atom_baseline_nominal_90_coverage",
@@ -592,7 +592,7 @@ fn frequentist_dbn_pulse_single_atom_baseline_nominal_90_coverage() {
 macro_rules! frequentist_dbn_ar1 {
     ($name:ident, $label:literal, $query:expr, $truths:path, $rho:expr, $n:expr, $seed:expr) => {
         #[test]
-        #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+        #[ignore = "calibration: run via assurance/measurement.sh"]
         fn $name() {
             let truth = fixtures::dbn_mixture_truth($truths($rho));
             frequentist_dbn_case(stringify!($name), $label, &$query, truth, $rho, $n, $seed);
@@ -627,7 +627,7 @@ frequentist_dbn_ar1!(
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.frequentist_dbn_pulse_ar1_rho09_n400_boundary_within_band.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_dbn_pulse_ar1_rho09_n400_boundary_within_band.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_dbn_pulse_ar1_rho09_n400_boundary_within_band() {
     let truth = fixtures::dbn_mixture_truth(fixtures::dbn_pulse_atom_truths(0.9));
     frequentist_dbn_tally(
@@ -742,7 +742,7 @@ fn frequentist_cpdag_tally(
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_pulse_envelope_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_pulse_envelope_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_pulse_envelope_nominal_90_coverage() {
     frequentist_cpdag_case(
         "frequentist_temporal_cpdag_pulse_envelope_nominal_90_coverage",
@@ -758,7 +758,7 @@ fn frequentist_temporal_cpdag_pulse_envelope_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_sustained_envelope_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_sustained_envelope_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_sustained_envelope_nominal_90_coverage() {
     frequentist_cpdag_case(
         "frequentist_temporal_cpdag_sustained_envelope_nominal_90_coverage",
@@ -774,7 +774,7 @@ fn frequentist_temporal_cpdag_sustained_envelope_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_pulse_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_pulse_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_pulse_ar1_rho05_n160_nominal_90_coverage() {
     frequentist_cpdag_case(
         "frequentist_temporal_cpdag_pulse_ar1_rho05_n160_nominal_90_coverage",
@@ -803,7 +803,7 @@ const CPDAG_RHO09_MEASURED: [f64; GRID_POINTS] = [0.875, 0.885, 0.910];
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_pulse_ar1_rho09_n400_boundary_within_band.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_pulse_ar1_rho09_n400_boundary_within_band.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_pulse_ar1_rho09_n400_boundary_within_band() {
     frequentist_cpdag_tally(
         "frequentist_temporal_cpdag_pulse_ar1_rho09_n400_boundary_within_band",
@@ -820,7 +820,7 @@ fn frequentist_temporal_cpdag_pulse_ar1_rho09_n400_boundary_within_band() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_pulse_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_pulse_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_cpdag_pulse_ar1_rho05_n60_nominal_90_coverage() {
     frequentist_cpdag_case(
         "frequentist_temporal_cpdag_pulse_ar1_rho05_n60_nominal_90_coverage",
@@ -839,7 +839,7 @@ fn frequentist_temporal_cpdag_pulse_ar1_rho05_n60_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_pulse_envelope_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_pulse_envelope_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_pag_pulse_envelope_nominal_90_coverage() {
     let truth = pag_identified_truth();
     let mut tally = FreqTally::new(
@@ -875,7 +875,7 @@ fn frequentist_temporal_pag_pulse_envelope_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l90.bayesian_temporal_dag_pulse_staged_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_pulse_staged_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_pulse_staged_nominal_90_coverage() {
     let key = RecordKey {
         test: "bayesian_temporal_dag_pulse_staged_nominal_90_coverage",
@@ -909,7 +909,7 @@ fn bayesian_temporal_dag_pulse_staged_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l90.bayesian_temporal_dag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_multistep_sustained_nominal_90_coverage() {
     let key = RecordKey {
         test: "bayesian_temporal_dag_multistep_sustained_nominal_90_coverage",
@@ -965,7 +965,7 @@ fn single_atom_two_lag_dbn_posterior() -> GraphPosterior {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l90.bayesian_temporal_dag_graph_posterior_sustained_effect_multistep_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_graph_posterior_sustained_effect_multistep_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_graph_posterior_sustained_effect_multistep_nominal_coverage() {
     let key = RecordKey {
         test: "bayesian_temporal_dag_graph_posterior_sustained_effect_multistep_nominal_coverage",
@@ -997,7 +997,7 @@ fn bayesian_temporal_dag_graph_posterior_sustained_effect_multistep_nominal_cove
 #[doc = "antecedent-calibration-group 259 grid"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_response_curve_pointwise_band_coverage.v2_validation_none.v2_structure_accepted.x_1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_response_curve_pointwise_band_coverage() {
     let query = CausalQuery::Response(
         ResponseQuery::new(ResponseFunctional::MeanCurve {
@@ -1079,7 +1079,7 @@ fn single_atom_xy_dbn_posterior() -> GraphPosterior {
 #[doc = "antecedent-calibration-group 260 grid"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_graph_posterior_response_curve_x1_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.x_1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_graph_posterior_response_curve_x1_nominal_coverage() {
     let test = "bayesian_temporal_dag_graph_posterior_response_curve_x1_nominal_coverage";
     let key = RecordKey {
@@ -1143,7 +1143,7 @@ fn bayesian_temporal_dag_graph_posterior_response_curve_x1_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l90.bayesian_temporal_dag_graph_posterior_intervention_response_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_graph_posterior_intervention_response_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_graph_posterior_intervention_response_nominal_coverage() {
     let key = RecordKey {
         test: "bayesian_temporal_dag_graph_posterior_intervention_response_nominal_coverage",
@@ -1231,7 +1231,7 @@ fn freq_response_interval(result: &StudyResult, index: usize) -> Option<(f64, f6
 #[doc = "antecedent-calibration-group 271 grid"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_graph_posterior_intervention_response_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_graph_posterior_intervention_response_nominal_coverage() {
     const TEST: &str =
         "frequentist_temporal_dag_graph_posterior_intervention_response_nominal_coverage";
@@ -1297,7 +1297,7 @@ fn frequentist_temporal_dag_graph_posterior_intervention_response_nominal_covera
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_graph_posterior_response_curve_x1_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.x_0"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_graph_posterior_response_curve_x1_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.x_1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_graph_posterior_response_curve_x1_nominal_coverage() {
     const TEST: &str =
         "frequentist_temporal_dag_graph_posterior_response_curve_x1_nominal_coverage";
@@ -1416,7 +1416,7 @@ fn bayesian_cpdag_class_prior_case(
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l90.bayesian_temporal_cpdag_pulse_class_prior_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_temporal_cpdag_pulse_class_prior_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_cpdag_pulse_class_prior_nominal_90_coverage() {
     bayesian_cpdag_class_prior_case(
         "bayesian_temporal_cpdag_pulse_class_prior_nominal_90_coverage",
@@ -1431,7 +1431,7 @@ fn bayesian_temporal_cpdag_pulse_class_prior_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l90.bayesian_temporal_cpdag_sustained_class_prior_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_temporal_cpdag_sustained_class_prior_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_cpdag_sustained_class_prior_nominal_90_coverage() {
     bayesian_cpdag_class_prior_case(
         "bayesian_temporal_cpdag_sustained_class_prior_nominal_90_coverage",
@@ -1447,7 +1447,7 @@ fn bayesian_temporal_cpdag_sustained_class_prior_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l90.class_prior_mixture_functional_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.class_prior_mixture_functional_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn class_prior_mixture_functional_nominal_90_coverage() {
     bayesian_cpdag_class_prior_case(
         "class_prior_mixture_functional_nominal_90_coverage",
@@ -1465,7 +1465,7 @@ fn class_prior_mixture_functional_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l90.bayesian_temporal_pag_pulse_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.bayesian_temporal_pag_pulse_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_pag_pulse_nominal_90_coverage() {
     let prior = ClassPrior::from_ordered([0.4, 0.6]).unwrap();
     let truth = pag_identified_truth();
@@ -1501,7 +1501,7 @@ fn bayesian_temporal_pag_pulse_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l90.bayesian_dbn_posterior_pulse_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_dbn_posterior_pulse_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_dbn_posterior_pulse_nominal_90_coverage() {
     let truths = fixtures::dbn_pulse_atom_truths(0.0);
     let mut tally = BmaTally::new(
@@ -1599,7 +1599,7 @@ fn bayesian_cpdag_mediation_case(name: &str, kappa: f64, seed: u64) {
 /// Mediator-outcome confounding through `z[t-1] -> w[t-1] -> y` that does not
 /// confound `t -> y`: both completions identify the path product.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_cpdag_mediation_envelope_nominal_90_coverage() {
     bayesian_cpdag_mediation_case("Bayesian TemporalCpdag mediation", fixtures::MED_KAPPA, 25_000);
 }
@@ -1607,7 +1607,7 @@ fn bayesian_temporal_cpdag_mediation_envelope_nominal_90_coverage() {
 /// Same class without mediator-outcome confounding (`kappa = 0`): isolates
 /// interval calibration from the adjustment-set question.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_cpdag_mediation_unconfounded_nominal_90_coverage() {
     bayesian_cpdag_mediation_case("Bayesian TemporalCpdag mediation (kappa=0)", 0.0, 26_000);
 }
@@ -1638,7 +1638,7 @@ fn confounded_contrasts() -> [(&'static str, MediationContrast, f64); 3] {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l90.bayesian_temporal_dag_mediation_confounded_nominal_90_coverage.v2_validation_none.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_mediation_confounded_nominal_90_coverage.v2_validation_none.total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_mediation_confounded_nominal_90_coverage() {
     let key = RecordKey {
         test: "bayesian_temporal_dag_mediation_confounded_nominal_90_coverage",
@@ -1768,7 +1768,7 @@ fn run_single_atom_mediation(
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/graph_posterior/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l90.bayesian_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/graph_posterior/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_nominal_coverage() {
     let key = RecordKey {
         test: "bayesian_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_nominal_coverage",
@@ -1827,7 +1827,7 @@ fn bayesian_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_n
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/graph_posterior/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/graph_posterior/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.total"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn frequentist_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_nominal_coverage()
 {
     const TEST: &str = "frequentist_temporal_dag_graph_posterior_temporal_mediation_effect_single_atom_nominal_coverage";

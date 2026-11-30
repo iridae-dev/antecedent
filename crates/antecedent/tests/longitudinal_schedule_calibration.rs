@@ -82,7 +82,7 @@ fn evaluate(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fixed_longitudinal_schedule_family_joint_coverage() {
     let subjects = grid_n(800);
     let means = [1.0, 2.0, 3.0, 4.0];
@@ -192,7 +192,7 @@ fn learned_coverage(test: &'static str, dgp: &'static str, means: [f64; 4], true
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_longitudinal_schedule_unique_optimum_coverage() {
     learned_coverage(
         "learned_longitudinal_schedule_unique_optimum_coverage",
@@ -203,7 +203,7 @@ fn learned_longitudinal_schedule_unique_optimum_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_longitudinal_schedule_tied_optima_coverage() {
     learned_coverage(
         "learned_longitudinal_schedule_tied_optima_coverage",
@@ -294,7 +294,7 @@ fn score_selected(test: &'static str, label: &'static str, means: [f64; 4], tied
 #[doc = "antecedent-calibration-assay graphless:longitudinal_regime:learned_h2_four_schedules_unique_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set learned_h2_four_schedules_selected_value_unique_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_schedule_known_contrasts.v2_validation_not_applicable.unique"]
 #[doc = "antecedent-calibration-assay graphless:longitudinal_regime:learned_h2_four_schedules_tied_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set learned_h2_four_schedules_selected_value_tied_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_schedule_known_contrasts.v2_validation_not_applicable.tied"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graphless_schedule_known_contrasts() {
     score_fixed_contrasts("graphless_schedule_known_contrasts", "fixed", [1.0, 2.0, 3.0, 10.0]);
     score_selected("graphless_schedule_known_contrasts", "unique", [1.0, 2.0, 3.0, 10.0], false);

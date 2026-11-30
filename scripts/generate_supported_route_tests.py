@@ -4,10 +4,10 @@
     python3 scripts/generate_supported_route_tests.py          # rewrite the generated blocks
     python3 scripts/generate_supported_route_tests.py --check  # fail when they drift
 
-`parity/supported_routes.toml` assigns every supported cell to the route its execution ran:
+`assurance/support/supported_routes.toml` assigns every supported cell to the route its execution ran:
 an identifier, an estimator and a lowering. Cells of one route run the same code, so each
 route gets its own tests in `crates/antecedent/tests/supported_compiler.rs`, and its own
-scientific rows in `parity/scientific_tests.toml`. A record then binds only the code its
+scientific rows in `assurance/verification/scientific_tests.toml`. A record then binds only the code its
 route's cells run, and a change to one route re-owes that route's tests alone.
 
 Both files hold the generated text between BEGIN/END marker lines; everything else is
@@ -24,22 +24,22 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-ROUTES = ROOT / "parity/supported_routes.toml"
+ROUTES = ROOT / "assurance/support/supported_routes.toml"
 TESTS = ROOT / "crates/antecedent/tests/supported_compiler.rs"
-SCIENTIFIC = ROOT / "parity/scientific_tests.toml"
+SCIENTIFIC = ROOT / "assurance/verification/scientific_tests.toml"
 RUST_BEGIN = "// BEGIN generated route tests (scripts/generate_supported_route_tests.py)"
 RUST_END = "// END generated route tests"
 TOML_BEGIN = "# BEGIN generated route tests (scripts/generate_supported_route_tests.py)"
 TOML_END = "# END generated route tests"
 # The fixtures the cell setups of crates/antecedent/tests/supported_compiler.rs read.
 FIXTURES = [
-    "conformance/estimate/cross_world_class_truth",
-    "conformance/estimate/functional_graph_posterior_mixtures",
-    "conformance/estimate/pag_ate_envelope_identified",
-    "conformance/estimate/temporal_class_envelope/identified_pag.json",
-    "conformance/estimate/temporal_window_truth",
-    "conformance/response/class_aware_envelope/pag_identified.json",
-    "conformance/response/temporal_admg_derivative_states",
+    "assurance/verification/conformance/estimate/cross_world_class_truth",
+    "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures",
+    "assurance/verification/conformance/estimate/pag_ate_envelope_identified",
+    "assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json",
+    "assurance/verification/conformance/estimate/temporal_window_truth",
+    "assurance/verification/conformance/response/class_aware_envelope/pag_identified.json",
+    "assurance/verification/conformance/response/temporal_admg_derivative_states",
 ]
 
 

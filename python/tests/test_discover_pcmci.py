@@ -1,7 +1,7 @@
 """discover_pcmci schema stability and Exact lag-1 recovery.
 
 Lag-1 dual: recovers the same parent set as Rust conformance
-`discovery_pcmci_lag1_exact_parents` (`conformance/discovery/pcmci_lag1`).
+`discovery_pcmci_lag1_exact_parents` (`assurance/verification/conformance/discovery/pcmci_lag1`).
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ LINK_FIELDS = {
 }
 
 # Shared Exact edge set with Rust `discovery_pcmci_lag1_exact_parents`.
-_PCMCI_LAG1_FIXTURE = REPO_ROOT / "conformance" / "discovery" / "pcmci_lag1"
+_PCMCI_LAG1_FIXTURE = REPO_ROOT / "assurance/verification/conformance" / "discovery" / "pcmci_lag1"
 _TRUE_LAG1_PARENTS = {("x", 1, "y", 0)}
 
 

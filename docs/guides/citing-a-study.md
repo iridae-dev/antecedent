@@ -62,7 +62,7 @@ Report the record id and digest. The digest is the SHA-256 that a record's revie
 
 ## What the provenance contains, and what it does not
 
-- **Sources** are the primary publications the record cites. Authors and year come from the DOI registry and are retained in `provenance/citation_metadata.json`. `doi_verified` is true when the DOI resolved to the recorded title. A source without a verified DOI has no DOI, rather than a guessed one.
+- **Sources** are the primary publications the record cites. Authors and year come from the DOI registry and are retained in `assurance/verification/provenance/citation_metadata.json`. `doi_verified` is true when the DOI resolved to the recorded title. A source without a verified DOI has no DOI, rather than a guessed one.
 - **Deviations** are the record's `implementation_deviations`, in the record's own words.
 - **Scope limits** state what the record's bounded method review did not cover. They describe the review, not a refusal. An execution outside that scope still runs if it is supported.
 - **Wrapper records** delegate their numerics to other records. Those records are cited too, with the role `covered_by`.
@@ -84,7 +84,7 @@ for citation in loaded.citations():
 
 ## Where the table comes from
 
-`scripts/generate_method_provenance.py` builds the table from the existing links: the provenance pointer on each identifier and estimator row in `crates/antecedent/src/strategy_table/ids.rs` (resolved through `scripts/provenance_links.py`), the admitted methods in `parity/method_specs/specs.toml`, the capability records in `parity/capability_records.toml`, and the records in `provenance/`. The unit registry supplies explicit links and records gaps for units whose method records cannot be resolved from those declarations. It writes `crates/antecedent-io-core/data/method_provenance.json`. `scripts/gate_provenance_schema.sh` fails when that file is stale. After editing a provenance record, regenerate it:
+`scripts/generate_method_provenance.py` builds the table from the existing links: the provenance pointer on each identifier and estimator row in `crates/antecedent/src/strategy_table/ids.rs` (resolved through `scripts/provenance_links.py`), the admitted methods in `parity/method_specs/specs.toml`, the capability records in `assurance/support/capability_records.toml`, and the records in `assurance/verification/provenance/`. The unit registry supplies explicit links and records gaps for units whose method records cannot be resolved from those declarations. It writes `crates/antecedent-io-core/data/method_provenance.json`. `scripts/gate_provenance_schema.sh` fails when that file is stale. After editing a provenance record, regenerate it:
 
 ```bash
 python3 scripts/generate_method_provenance.py

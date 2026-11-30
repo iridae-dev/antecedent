@@ -1,7 +1,7 @@
 //! Known-truth checks for temporal graph-posterior queries under every validation level.
 //!
 //! The expected values are the structural coefficients of the data-generating laws
-//! recorded in `conformance/bayesian/known_truth_mixtures`: `defect_t = 0.9 *
+//! recorded in `assurance/verification/conformance/bayesian/known_truth_mixtures`: `defect_t = 0.9 *
 //! pressure_{t-1}` (pulse, sustained and intervention-response effect 0.9), the mediated
 //! path product `0.8 * 0.55 = 0.44`, and, for the PAG atoms that need a visibility
 //! witness, the least-squares slope implied by `y_t = 1.4 t_{t-1} + w_t`. Each test

@@ -10,7 +10,7 @@ This describes an engineering approach. It is not formal verification of the who
 
 These are different kinds of evidence. They do not combine into a single "validated" badge.
 
-**Provenance.** Each method record names its source, its exposure to other implementations and the material deviations from it, and says which published conclusions transfer and which do not. For example, a route without cross-fitting does not inherit the guarantees of cross-fitted double machine learning, and a recorded comparison with another library's weighting run does not supply an external check of an augmented-weighting estimator. Records are in [provenance](https://github.com/iridae-dev/antecedent/blob/v3.1.0/provenance/README.md).
+**Provenance.** Each method record names its source, its exposure to other implementations and the material deviations from it, and says which published conclusions transfer and which do not. For example, a route without cross-fitting does not inherit the guarantees of cross-fitted double machine learning, and a recorded comparison with another library's weighting run does not supply an external check of an augmented-weighting estimator. Records are in [provenance](https://github.com/iridae-dev/antecedent/blob/v3.1.0/assurance/verification/provenance/README.md).
 
 **Independent checks.** A check states its proposition and its reference: an analytic truth, an independently constructed fixture, or a pinned external implementation. Internal consistency and frozen Antecedent outputs are labelled separately, and a comparison of one component establishes that component's behavior. See [parity](https://github.com/iridae-dev/antecedent/blob/v3.1.0/parity/README.md).
 

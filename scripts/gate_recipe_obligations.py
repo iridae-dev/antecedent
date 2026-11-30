@@ -13,6 +13,16 @@ its retained program. This script does not replace that check.
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import json
 import tomllib
 from pathlib import Path
@@ -242,15 +252,15 @@ def cross_check(
 def matrix_alignment_problems(root: Path, cite=None) -> list[str]:
     """Load the records the support-matrix gate already reads and cross-check them."""
     supported_rows = tomllib.loads(
-        (root / "parity" / "support_cells.toml").read_text(encoding="utf-8")
+        (root / "assurance" / "support" / "support_cells.toml").read_text(encoding="utf-8")
     ).get("cell", [])
     closed_rules = tomllib.loads(
-        (root / "parity" / "support_refusal_reasons.toml").read_text(encoding="utf-8")
+        (root / "assurance" / "support" / "support_refusal_reasons.toml").read_text(encoding="utf-8")
     ).get("closed", [])
     na_rules = tomllib.loads(
-        (root / "parity" / "support_n_a.toml").read_text(encoding="utf-8")
+        (root / "assurance" / "support" / "support_n_a.toml").read_text(encoding="utf-8")
     ).get("n_a", [])
-    axes_doc = tomllib.loads((root / "parity" / "support_axes.toml").read_text(encoding="utf-8"))
+    axes_doc = tomllib.loads((root / "assurance" / "support" / "support_axes.toml").read_text(encoding="utf-8"))
     matrix = json.loads(
         (root / "crates" / "antecedent" / "data" / "support_matrix.json").read_text(
             encoding="utf-8"

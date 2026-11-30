@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -20,10 +30,10 @@ from provenance_links import method_review_problems, non_algorithm_review_proble
 from test_evidence import rust_items, static_rust_test
 
 PUBLIC_CLAIMS = {
-    "parity/support_cells.toml",
-    "parity/support_graphless.toml",
-    "parity/capability_records.toml",
-    "parity/supported_routes.toml",
+    "assurance/support/support_cells.toml",
+    "assurance/support/support_graphless.toml",
+    "assurance/support/capability_records.toml",
+    "assurance/support/supported_routes.toml",
 }
 
 
@@ -88,11 +98,11 @@ def fixture_names_assertion(root: Path, row: dict) -> bool:
     for body in reachable.values():
         paths = re.findall(
             r'(?:include_(?:str|bytes)!|read_to_string|load_expected_json)\s*\(\s*'
-            r'"([^"\n]*conformance/[^"\n]+)"',
+            r'"([^"\n]*assurance/verification/conformance/[^"\n]+)"',
             body,
         )
         for bound in re.finditer(
-            r'\blet\s+(\w+)\s*=\s*[^;]+?\.join\(\s*"([^"\n]*conformance/[^"\n]+)"\s*\);',
+            r'\blet\s+(\w+)\s*=\s*[^;]+?\.join\(\s*"([^"\n]*assurance/verification/conformance/[^"\n]+)"\s*\);',
             body,
         ):
             if re.search(r'\b(?:read_to_string|load_expected_json)\s*\(\s*&?\s*'
@@ -104,9 +114,9 @@ def fixture_names_assertion(root: Path, row: dict) -> bool:
                 if candidate == fixture_path or candidate / "expected.json" == fixture_path:
                     return True
     directory, _, leaf = stem.rpartition("/")
-    if stem.startswith("conformance/"):
+    if stem.startswith("assurance/verification/conformance/"):
         resolver = (
-            r'\bconformance_dir\(\s*"' + re.escape(stem.removeprefix("conformance/")) + r'"\s*\)'
+            r'\bconformance_dir\(\s*"' + re.escape(stem.removeprefix("assurance/verification/conformance/")) + r'"\s*\)'
         )
         loaders = r'\b(?:read_to_string|load_expected_json)\s*\('
         for caller, body in reachable.items():
@@ -156,7 +166,7 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
                                          "assertions": {}})
         entry["assertions"][selector] = {"evidence_test": source, "evidence_assertion": assertion}
 
-    for path in sorted((root / "provenance").glob("*.toml")):
+    for path in sorted((root / "assurance/verification/provenance").glob("*.toml")):
         record = load_toml(path)
         method = record.get("method_review")
         review = method or record.get("non_algorithm_review")
@@ -229,11 +239,11 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
     # belongs to the clause rather than the capability's public result.
     registered = {
         (row["evidence_test"], row["evidence_assertion"]): row["why"]
-        for row in load_if_present(root / "parity/scientific_tests.toml").get("test", [])
+        for row in load_if_present(root / "assurance/verification/scientific_tests.toml").get("test", [])
         if row.get("evidence_assertion") in selected_names and row.get("why")
         and row.get("kind") in ("known_truth", "reference", "posterior", "simulation")
     }
-    capabilities = "parity/capability_records.toml"
+    capabilities = "assurance/support/capability_records.toml"
     constructions = (fixture for cap in load_if_present(root / capabilities).get("record", [])
                      if cap.get("status") == "supported" for fixture in cap.get("fixtures", [])
                      if fixture.get("role") == "construction")

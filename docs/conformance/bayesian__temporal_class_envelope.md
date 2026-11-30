@@ -1,6 +1,6 @@
 # Temporal class Bayesian envelope
 
-**Suite path:** `conformance/bayesian/temporal_class_envelope`
+**Suite path:** `assurance/verification/conformance/bayesian/temporal_class_envelope`
 
 Two-completion `TemporalCpdag` pulse under the class-envelope law.
 

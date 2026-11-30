@@ -29,7 +29,7 @@ use crate::arm::TreatmentArm;
 use crate::error::EstimationError;
 
 /// Identity of the `M`-nearest-neighbour covariate-distance matching construction; also the
-/// stem of its provenance record (`provenance/estimate.knn_distance_matching.toml`).
+/// stem of its provenance record (`assurance/verification/provenance/estimate.knn_distance_matching.toml`).
 pub const KNN_DISTANCE_MATCHING_CONSTRUCTION: &str = "estimate.knn_distance_matching";
 
 /// Covariate-distance matching that averages the `neighbors` nearest donors of each unit.

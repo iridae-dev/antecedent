@@ -34,19 +34,19 @@ const BAYESIAN_BOOTSTRAP_BAND: f64 = 0.02;
 
 fn load_pin(path: &str) -> serde_json::Value {
     match path {
-        "conformance/estimate/admg_frontdoor_functional" => serde_json::from_str(include_str!(
+        "assurance/verification/conformance/estimate/admg_frontdoor_functional" => serde_json::from_str(include_str!(
             "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
         ))
         .unwrap(),
-        "conformance/estimate/admg_frontdoor_distribution" => serde_json::from_str(include_str!(
+        "assurance/verification/conformance/estimate/admg_frontdoor_distribution" => serde_json::from_str(include_str!(
             "../../../conformance/estimate/admg_frontdoor_distribution/expected.json"
         ))
         .unwrap(),
-        "conformance/estimate/staged_transport" => serde_json::from_str(include_str!(
+        "assurance/verification/conformance/estimate/staged_transport" => serde_json::from_str(include_str!(
             "../../../conformance/estimate/staged_transport/expected.json"
         ))
         .unwrap(),
-        "conformance/estimate/bayesian_trial_transport" => serde_json::from_str(include_str!(
+        "assurance/verification/conformance/estimate/bayesian_trial_transport" => serde_json::from_str(include_str!(
             "../../../conformance/estimate/bayesian_trial_transport/expected.json"
         ))
         .unwrap(),
@@ -147,7 +147,7 @@ fn curve_means(result: &antecedent::StudyResult) -> Vec<f64> {
 }
 
 fn frontdoor() -> (TabularData, Admg, f64) {
-    let pin = load_pin("conformance/estimate/admg_frontdoor_functional");
+    let pin = load_pin("assurance/verification/conformance/estimate/admg_frontdoor_functional");
     let (data, graph) = expand(&pin);
     let expected = pin["frequentist"]["expected_ate"].as_f64().unwrap();
     (data, graph, expected)
@@ -559,7 +559,7 @@ fn temporal_admg_response_curve_graph_posterior() {
 
 #[test]
 fn temporal_admg_interventional_distribution_explicit_and_accepted() {
-    let pin = load_pin("conformance/estimate/admg_frontdoor_distribution");
+    let pin = load_pin("assurance/verification/conformance/estimate/admg_frontdoor_distribution");
     let (data, graph) = expand(&pin);
     let temporal = lift(&graph);
     let truth: Vec<(f64, f64)> = pin["truth"]
@@ -625,8 +625,8 @@ fn temporal_admg_interventional_distribution_explicit_and_accepted() {
 
 #[test]
 fn temporal_admg_transport_explicit() {
-    let ipw_pin = load_pin("conformance/estimate/staged_transport");
-    let bayesian_pin = load_pin("conformance/estimate/bayesian_trial_transport");
+    let ipw_pin = load_pin("assurance/verification/conformance/estimate/staged_transport");
+    let bayesian_pin = load_pin("assurance/verification/conformance/estimate/bayesian_trial_transport");
     let ipw = ipw_pin["ipw"].as_f64().unwrap();
     let ipw_tolerance = ipw_pin["tolerance"].as_f64().unwrap();
     let data = TabularData::from_f64_columns([
@@ -1013,7 +1013,7 @@ fn response_curve_refuters_are_supported_on_temporal_admg() {
 /// The front-door fixture's rows in a fixed scrambled time order (a prime stride over
 /// the expanded contingency table), so consecutive rows are not copies of one cell.
 fn frontdoor_series() -> (TabularData, Admg, f64) {
-    let pin = load_pin("conformance/estimate/admg_frontdoor_functional");
+    let pin = load_pin("assurance/verification/conformance/estimate/admg_frontdoor_functional");
     let (_, graph) = expand(&pin);
     let columns: Vec<&str> =
         pin["columns"].as_array().unwrap().iter().map(|value| value.as_str().unwrap()).collect();

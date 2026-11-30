@@ -53,7 +53,7 @@ fabricated joint over both sources' interventions stays closed.
 
 ## Capability records
 
-These rows are records in `parity/capability_records.toml`; each record's
+These rows are records in `assurance/support/capability_records.toml`; each record's
 support rests on the evidence that `scripts/gate_capability_records.sh` checks,
 and its stage rows are in `parity/transport_stages.toml`. No row here changes
 any cell above.

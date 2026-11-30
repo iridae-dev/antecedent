@@ -1,6 +1,6 @@
 # Randomized-interference calibration
 
-**Suite path:** `conformance/response/randomized_interference`
+**Suite path:** `assurance/verification/conformance/response/randomized_interference`
 
 The two-unit Bernoulli design has four assignments, so both requested exposure
 probabilities are exactly enumerable. The fixture then evaluates HT and Hájek

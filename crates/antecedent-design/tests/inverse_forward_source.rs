@@ -993,7 +993,7 @@ fn one_shifted_cohort_is_refused_in_one_shape_by_every_consumer_that_does_not_ac
 }
 
 // ---------------------------------------------------------------------------
-// Identity sites (formal/identity_sites.toml)
+// Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
 
 /// `ForwardOrigin::canonical_identity`: the assumed mechanisms are a set (sort + dedup), so

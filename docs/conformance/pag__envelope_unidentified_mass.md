@@ -1,6 +1,6 @@
 # envelope_unidentified_mass
 
-**Suite path:** `conformance/pag/envelope_unidentified_mass`
+**Suite path:** `assurance/verification/conformance/pag/envelope_unidentified_mass`
 
 PAG generalized-adjustment envelope preserves unidentified completion mass.
 

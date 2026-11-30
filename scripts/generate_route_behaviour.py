@@ -59,7 +59,7 @@ def build(records: list[dict]) -> tuple[str, list[str]]:
 def main(argv: list[str]) -> int:
     if any(a not in ("--check",) for a in argv):
         raise SystemExit("usage: generate_route_behaviour.py [--check]")
-    records = load_toml(root / "parity/capability_records.toml").get("record", [])
+    records = load_toml(root / "assurance/support/capability_records.toml").get("record", [])
     text, problems = build(records)
     if problems:
         print("route behaviour cannot be derived:", file=sys.stderr)

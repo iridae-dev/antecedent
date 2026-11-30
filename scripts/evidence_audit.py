@@ -11,12 +11,22 @@ The test lanes are derived from the registries, never listed by hand:
                             It is the nextest default-filter; --write regenerates
                             .config/nextest.toml and --check fails on drift.
 
-Scientific assertions run only through `scripts/scientific_records.py run` (owed
+Scientific assertions run only through `assurance/verification/scientific_records.py run` (owed
 only); this module executes nothing. No command runs calibration, replay or
 performance acceptance measurements.
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import argparse
 import hashlib
@@ -301,7 +311,7 @@ def axis_coverage(claims: list[dict]) -> dict[str, dict[str, int]]:
     where evidence is thin, not a verdict on any row."""
     table: dict[str, dict[str, int]] = {}
     for claim in claims:
-        if claim["registry"] != "parity/support_cells.toml":
+        if claim["registry"] != "assurance/support/support_cells.toml":
             continue
         key = f"{claim.get('graph_class')}/{claim.get('inference')}"
         row = table.setdefault(key, {"rows": 0, "scientific": 0, "software_only": 0})
@@ -323,7 +333,7 @@ def build_report(root: Path) -> dict:
         (r["evidence_test"], r["evidence_assertion"])
         for r in registered_calibration_acceptance(root)
     )
-    fixture_paths = set(root.glob("conformance/**/expected.json"))
+    fixture_paths = set(root.glob("assurance/verification/conformance/**/expected.json"))
     for claim in claims:
         rel = claim.get("known_truth_fixture")
         if isinstance(rel, str) and rel.endswith(".json"):
@@ -442,7 +452,7 @@ def build_report(root: Path) -> dict:
         if cache_path.is_file()
         else {}
     )
-    for path in sorted(root.glob("provenance/*.toml")):
+    for path in sorted(root.glob("assurance/verification/provenance/*.toml")):
         if path.name == "_template.toml":
             continue
         data = _repo.load_toml(path)
@@ -548,8 +558,8 @@ def build_report(root: Path) -> dict:
             ),
         },
         "supported_claims": {
-            "registry": "parity/support_cells.toml",
-            "claims": sum(c["registry"] == "parity/support_cells.toml" for c in claims),
+            "registry": "assurance/support/support_cells.toml",
+            "claims": sum(c["registry"] == "assurance/support/support_cells.toml" for c in claims),
         },
         "supported_axis_coverage": axis_coverage(claims),
         "pending_calibration": {
@@ -595,7 +605,7 @@ def build_report(root: Path) -> dict:
         "route_evidence_ledger_findings": (
             check_evidence_ledger.problems(
                 load_toml(root / "parity/evidence_ledger.toml").get("cell", []),
-                load_toml(root / "parity/capability_records.toml").get("record", []),
+                load_toml(root / "assurance/support/capability_records.toml").get("record", []),
                 load_stage_routes(root),
             )
             if root == REPO_ROOT.resolve()
@@ -734,7 +744,7 @@ def render(report: dict) -> str:
     return "\n".join(lines) + "\n"
 
 
-SCIENTIFIC_TESTS = "parity/scientific_tests.toml"
+SCIENTIFIC_TESTS = "assurance/verification/scientific_tests.toml"
 SCIENTIFIC_TEST_KINDS = ("known_truth", "reference", "posterior", "simulation", "route_sweep")
 
 
@@ -787,7 +797,7 @@ def scientific_test_problems(root: Path) -> list[str]:
 
 
 def registered_scientific_tests(root: Path) -> list[dict]:
-    """Scientific rows from parity/scientific_tests.toml; any finding raises."""
+    """Scientific rows from assurance/verification/scientific_tests.toml; any finding raises."""
     problems = scientific_test_problems(root)
     if problems:
         raise ValueError("invalid scientific test registry:\n" + "\n".join(problems))

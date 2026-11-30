@@ -24,8 +24,8 @@ machine-checkable.
 
 ### Support matrix
 
-The public support is `parity/support_axes.toml` +
-`parity/support_n_a.toml` + `parity/support_cells.toml`, gated by
+The public support is `assurance/support/support_axes.toml` +
+`assurance/support/support_n_a.toml` + `assurance/support/support_cells.toml`, gated by
 `scripts/gate_support.py`. Docs are generated from those files.
 
 A cell is exactly one of:
@@ -38,7 +38,7 @@ A cell is exactly one of:
   gate failure.
 
 Dispatch consults this matrix. `supported` runs the staged path. `n/a`
-and cells listed in `parity/support_refusal_reasons.toml` raise a **stable error
+and cells listed in `assurance/support/support_refusal_reasons.toml` raise a **stable error
 id**. Remaining default-`refused` cells still run until supported or
 closed. `analyze` / `Study::run` is sugar over identify → prepare →
 estimate → optional refute. A combination that only works inside
@@ -152,7 +152,7 @@ The distinction is part of the result, not only of dispatch.
 
 The 0.9 audit disposed of every `allowed_unlicensed` entry: supported
 families were supported, typed impossibilities became n/a, and the rest now
-refuse with a reason in the legacy-named `parity/support_refusal_reasons.toml`.
+refuse with a reason in the legacy-named `assurance/support/support_refusal_reasons.toml`.
 `scripts/gate_support.py` therefore rejects any `[[allowed]]` rule,
 so the 2026-08-19 partition clause above is enforced by emptiness rather
 than by disjointness.

@@ -15,7 +15,7 @@ The uncertainty calculation uses the variance and covariance of the two predicte
 - **Outcome and time.** The mean outcome in the last week of the horizon.
 - **Contrast.** The coordinated program minus the baseline.
 
-The example reads simulated observations from `conformance/response/joint_panel/`. You specify the form of the response model, and Antecedent estimates its parameters from those observations.
+The example reads simulated observations from `assurance/verification/conformance/response/joint_panel/`. You specify the form of the response model, and Antecedent estimates its parameters from those observations.
 
 | Declared | Learned from the panel |
 | --- | --- |

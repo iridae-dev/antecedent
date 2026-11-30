@@ -30,7 +30,7 @@ use antecedent_io::quantity_wire::{DistributionMeaningWire, ScientificQuantityWi
 use antecedent_test_support::read_fixture_bytes;
 
 const HINT: &str = "the inherited fixtures are copies of the previous release's \
-    conformance/cross_surface/rust_{joint_law,external_claim}.bin; restore them from version \
+    assurance/verification/conformance/cross_surface/rust_{joint_law,external_claim}.bin; restore them from version \
     control and do not regenerate them";
 
 fn inherited(name: &str) -> Vec<u8> {

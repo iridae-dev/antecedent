@@ -1,6 +1,6 @@
 # idc
 
-**Suite path:** `conformance/identify/idc`
+**Suite path:** `assurance/verification/conformance/identify/idc`
 
 ## Expected summary
 

@@ -1789,7 +1789,7 @@ mod tests {
     }
 
     // Identity site `contract.rewrite_legality.frame.FrameLedger.fingerprint`
-    // (formal/identity_sites.toml): the executed rows of a frame are a multiset.
+    // (assurance/identity/identity_sites.toml): the executed rows of a frame are a multiset.
 
     #[test]
     fn site_frame_ledger_fingerprint_rows_are_a_multiset() {

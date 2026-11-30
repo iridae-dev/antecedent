@@ -533,7 +533,7 @@ fn class_aware_bayesian_intervention_pins_against_ate_envelope() {
             continue;
         }
         // `cpdag_ate_contrast` is the same fixture value pinned in
-        // conformance/estimate/cpdag_ate_envelope/expected.json's `bayesian.expected_ate`; see
+        // assurance/verification/conformance/estimate/cpdag_ate_envelope/expected.json's `bayesian.expected_ate`; see
         // cpdag_ate_numeric_pins.rs::cpdag_ate_envelope_numeric_pin for why it moved to
         // 0.4616051232275179 (rank-coupled Bayesian mixture correlation shift from 6890a67, not
         // a change in the frequentist point estimate, which still reproduces the fixture

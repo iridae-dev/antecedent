@@ -1,6 +1,6 @@
 # conjugate_gaussian conformance fixture
 
-**Suite path:** `conformance/bayesian/conjugate_gaussian`
+**Suite path:** `assurance/verification/conformance/bayesian/conjugate_gaussian`
 
 Clean-room noiseless linear design `y = 1 + 2x` with known tiny residual
 variance. Expected posterior MAP / mean recovers OLS coefficients.

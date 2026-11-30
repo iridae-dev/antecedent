@@ -15,7 +15,7 @@ program check below.
 Every supported route dispatches a lowered program. The gate also fails, before
 any test binary starts, when:
 
-* a `[[route]]` in parity/supported_routes.toml records no `lowering`, names a
+* a `[[route]]` in assurance/support/supported_routes.toml records no `lowering`, names a
   value that is not a registered route cell, or the record does not hold every
   supported route;
 * a partial lowering survives under analysis/lowering or planner/lowered
@@ -60,8 +60,8 @@ from generate_supported_route_tests import named as supported_route_tests
 from test_evidence import checked_execution_body_problems, closure
 
 ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED = ROOT / "parity" / "support_cells.toml"
-SUPPORTED_ROUTES = ROOT / "parity" / "supported_routes.toml"
+SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
+SUPPORTED_ROUTES = ROOT / "assurance" / "support" / "supported_routes.toml"
 SUPPORTED_ROUTE_COUNT = 2776
 FACADE = ROOT / "crates" / "antecedent" / "src"
 REGISTRY = FACADE / "analysis" / "lowering" / "registry.rs"

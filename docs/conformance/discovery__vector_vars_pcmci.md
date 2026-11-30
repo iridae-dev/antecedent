@@ -1,6 +1,6 @@
 # Vector-variable PCMCI conformance
 
-**Suite path:** `conformance/discovery/vector_vars_pcmci`
+**Suite path:** `assurance/verification/conformance/discovery/vector_vars_pcmci`
 
 Logical vector groups with Exact parent-set pin.
 Oracle: see `expected.json` → `reference`.

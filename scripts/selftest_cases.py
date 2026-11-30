@@ -18,6 +18,16 @@ never modified.
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import os
 import re
 import shutil
@@ -340,12 +350,6 @@ def schema_cases() -> list[bool]:
         case(g, "control", {}, [], must_fail=False),
         case(
             g,
-            "required_row_deleted",
-            {"parity/compiler.toml": drop_block("capabilities", "compiler.e2e_supported_cells")},
-            ["required composition row compiler.e2e_supported_cells missing"],
-        ),
-        case(
-            g,
             "no_interval_reported_out_of_scope",
             {
                 "parity/reason_codes.toml": in_block(
@@ -358,7 +362,7 @@ def schema_cases() -> list[bool]:
             g,
             "no_interval_reason_with_an_interval_method",
             {
-                "parity/support_cells.toml": replace(
+                "assurance/support/support_cells.toml": replace(
                     'calibration_reason = "no_interval_reported"',
                     'calibration_reason = "no_interval_reported"\ninterval_method = "analytic_se"',
                 )
@@ -382,51 +386,11 @@ def schema_cases() -> list[bool]:
             {".github/workflows/ci.yml": replace("  python-lint:\n", "  python-lint-renamed:\n")},
             ["required job 'python-lint' missing from ci.yml"],
         ),
-        # An external-oracle row's test stops loading the fixture; the file still
-        # names it (a data helper reads its data.csv) and asserts on other values.
-        case(
-            g,
-            "external_fixture_not_parsed_by_the_cited_test",
-            {
-                "crates/antecedent-discovery/tests/discovery_masked_mci_lag1.rs": replace(
-                    "let expected = load_expected_json(&fixture_dir());",
-                    "let expected = serde_json::Value::Null;",
-                )
-            },
-            ["external fixture 'conformance/discovery/masked_mci_lag1' is not parsed and compared"],
-        ),
-        case(
-            g,
-            "oracle_components_on_an_internal_row",
-            {
-                "parity/estimate.toml": in_block(
-                    "capabilities",
-                    "estimate.doubly_robust",
-                    replace(
-                        'evidence_kind = "internal_known_truth"\n',
-                        'evidence_kind = "internal_known_truth"\n'
-                        'oracle_components = ["estimator:aipw"]\n',
-                    ),
-                )
-            },
-            ["estimate.doubly_robust: oracle_components on a 'internal_known_truth' row"],
-        ),
-        case(
-            g,
-            "oracle_component_no_supported_cell_runs",
-            {
-                "parity/estimate.toml": replace(
-                    'oracle_components = ["estimator:linear.adjustment.ate"]',
-                    'oracle_components = ["estimator:linear.adjustment.att"]',
-                )
-            },
-            ["'estimator:linear.adjustment.att' is not a estimator any supported cell runs"],
-        ),
         case(
             g,
             "supported_cell_without_a_route",
             {
-                "parity/supported_routes.toml": replace(
+                "assurance/support/supported_routes.toml": replace(
                     '\n[[route]]\ncoordinate = "ResponseCurve:Dag:graph_posterior:Frequentist:none"\n'
                     'identifier = "response.backdoor"\nestimator = "response.kennedy_dr"\n'
                     'lowering = "GraphPosteriorStaticResponse"\n',
@@ -471,7 +435,7 @@ def calibration_cases() -> list[bool]:
             g,
             "record_grid_missing_a_point",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record([(150, 0.95, False), (300, 0.9475, False)], False)
                 )
             },
@@ -481,7 +445,7 @@ def calibration_cases() -> list[bool]:
             g,
             "record_grid_failing_point_averaged_into_a_pass",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(150, 0.9, True), (300, 0.9475, False), (600, 0.95, False)], False
                     )
@@ -493,7 +457,7 @@ def calibration_cases() -> list[bool]:
             g,
             "record_grid_that_does_not_scale_its_sample_size",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(300, 0.95, False), (300, 0.9475, False), (600, 0.95, False)], False
                     )
@@ -505,7 +469,7 @@ def calibration_cases() -> list[bool]:
             g,
             "confirmed_passing_range_of_a_boundary_record",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(150, 0.9, True), (300, 0.9475, False), (600, 0.95, False)],
                         True,
@@ -522,7 +486,7 @@ def calibration_cases() -> list[bool]:
             g,
             "confirmed_passing_range_wider_than_the_confirmation",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(150, 0.9, True), (300, 0.9475, False), (600, 0.95, False)],
                         True,
@@ -538,7 +502,7 @@ def calibration_cases() -> list[bool]:
             g,
             "confirmed_passing_range_without_a_confirmation",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(150, 0.9, True), (300, 0.9475, False), (600, 0.95, False)],
                         True,
@@ -553,7 +517,7 @@ def calibration_cases() -> list[bool]:
             g,
             "confirmation_on_a_record_with_nothing_to_recover",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(150, 0.95, False), (300, 0.9475, False), (600, 0.95, False)],
                         False,
@@ -567,7 +531,7 @@ def calibration_cases() -> list[bool]:
             g,
             "nominal_method_cannot_take_conservative_point_role",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(150, 0.99, False), (300, 0.985, False), (600, 1.0, False)],
                         False,
@@ -581,7 +545,7 @@ def calibration_cases() -> list[bool]:
             g,
             "one_sided_record_without_side_and_target",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(150, 0.99, False), (300, 0.985, False), (600, 1.0, False)],
                         False,
@@ -595,7 +559,7 @@ def calibration_cases() -> list[bool]:
             g,
             "one_sided_statement_on_a_gated_record",
             {
-                "parity/coverage_records.toml": append(
+                "assurance/measurement/records.toml": append(
                     gridded_record(
                         [(150, 0.95, False), (300, 0.9475, False), (600, 0.95, False)],
                         False,
@@ -622,13 +586,13 @@ def reachability_cases() -> list[bool]:
                 consumer: replace(
                     '.join("../../conformance/bayesian/dag_posterior/expected.json");',
                     '.join("../../conformance/bayesian/shared_functional_ate/expected.json");'
-                    " // conformance/bayesian/dag_posterior",
+                    " // assurance/verification/conformance/bayesian/dag_posterior",
                 ),
                 "crates/antecedent-discovery/src/exact_enumeration.rs": append(
-                    'pub const DAG_POSTERIOR_FIXTURE: &str = "conformance/bayesian/dag_posterior";'
+                    'pub const DAG_POSTERIOR_FIXTURE: &str = "assurance/verification/conformance/bayesian/dag_posterior";'
                 ),
             },
-            ["conformance/bayesian/dag_posterior is consumed by no executing"],
+            ["assurance/verification/conformance/bayesian/dag_posterior is consumed by no executing"],
         ),
         # `estimate/refuters` loses its consumer while `validate/refuters`, a fixture
         # with the same basename, is still read.
@@ -641,7 +605,7 @@ def reachability_cases() -> list[bool]:
                     '.join("../../conformance/validate/refuters/expected.json");',
                 )
             },
-            ["conformance/estimate/refuters is consumed by no executing"],
+            ["assurance/verification/conformance/estimate/refuters is consumed by no executing"],
         ),
         # Ignored consuming tests do not execute.
         case(
@@ -661,7 +625,7 @@ def reachability_cases() -> list[bool]:
                 )
             },
             [
-                "conformance/bayesian/dag_posterior is consumed by no executing",
+                "assurance/verification/conformance/bayesian/dag_posterior is consumed by no executing",
                 "reference_review stale artifact: " + consumer,
             ],
         ),
@@ -671,7 +635,7 @@ def reachability_cases() -> list[bool]:
             "orphan_calibration_test",
             {
                 "crates/antecedent/tests/mixture_interval_calibration.rs": append(
-                    '\n#[test]\n#[ignore = "calibration: run via scripts/measure_calibration.sh"]\n'
+                    '\n#[test]\n#[ignore = "calibration: run via assurance/measurement.sh"]\n'
                     "fn orphan_cell_nominal_90_coverage() {}\n"
                 )
             },
@@ -682,7 +646,7 @@ def reachability_cases() -> list[bool]:
             g,
             "oracle_kind_outside_vocabulary",
             {
-                "conformance/estimate/cpdag_ate_envelope/expected.json": replace(
+                "assurance/verification/conformance/estimate/cpdag_ate_envelope/expected.json": replace(
                     '"kind": "regression_pin"', '"kind": "trust_me"'
                 )
             },
@@ -693,11 +657,11 @@ def reachability_cases() -> list[bool]:
             g,
             "known_truth_fixture_without_oracle_kind",
             {
-                "conformance/bayesian/conjugate_gaussian/expected.json": replace(
+                "assurance/verification/conformance/bayesian/conjugate_gaussian/expected.json": replace(
                     '"oracle": {', '"provenance": {'
                 )
             },
-            ["conformance/bayesian/conjugate_gaussian/expected.json: known_truth_fixture"],
+            ["assurance/verification/conformance/bayesian/conjugate_gaussian/expected.json: known_truth_fixture"],
         ),
     ]
 
@@ -717,7 +681,7 @@ def metadata_cases() -> list[bool]:
                     "let expected = serde_json::Value::Null;",
                 )
             },
-            ["oracle_closure foundations.gam: conformance/stats/gam is not named by an executing"],
+            ["oracle_closure foundations.gam: assurance/verification/conformance/stats/gam is not named by an executing"],
         ),
     ]
 

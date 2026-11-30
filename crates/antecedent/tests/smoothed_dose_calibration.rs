@@ -16,7 +16,7 @@
 //! * `smoothed_dose_transport_weak_overlap_boundary` asserts the far-target boundary
 //!   refuses in at least 90% of datasets; it emits no record.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -166,7 +166,7 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn smoothed_dose_transport_nested_cohort_psi_h() {
     record(
         Design::NestedCohort,
@@ -176,7 +176,7 @@ fn smoothed_dose_transport_nested_cohort_psi_h() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn smoothed_dose_transport_independent_samples_psi_h() {
     record(
         Design::IndependentSamples,
@@ -186,7 +186,7 @@ fn smoothed_dose_transport_independent_samples_psi_h() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 #[expect(clippy::cast_possible_truncation, reason = "counts are at most n_sim(), a u32")]
 fn smoothed_dose_transport_grid_points() {
     let grid = [1.0, 3.0];
@@ -213,7 +213,7 @@ fn smoothed_dose_transport_grid_points() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 #[expect(clippy::cast_possible_truncation, reason = "counts are at most n_sim(), a u32")]
 fn smoothed_dose_transport_weak_overlap_boundary() {
     for design in [Design::NestedCohort, Design::IndependentSamples] {

@@ -141,7 +141,7 @@ fn advanced_ci_fixture_has_pinned_reproducible_provenance() {
     let fixture = fixture();
     let oracle = &fixture["oracle"];
     assert_eq!(oracle["generator_retained"], true, "the generator must be retained");
-    assert_eq!(oracle["generator"], "conformance/discovery/advanced_ci/reference.py");
+    assert_eq!(oracle["generator"], "assurance/verification/conformance/discovery/advanced_ci/reference.py");
     assert_eq!(
         fixture["historical_oracle"]["generation_location"],
         "temporary external harness; not retained",

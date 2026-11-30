@@ -1,6 +1,6 @@
 # glm_adjustment_grid
 
-**Suite path:** `conformance/estimate/glm_adjustment_grid`
+**Suite path:** `assurance/verification/conformance/estimate/glm_adjustment_grid`
 
 ## Expected summary
 

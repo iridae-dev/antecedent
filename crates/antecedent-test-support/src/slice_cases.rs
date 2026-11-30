@@ -1,4 +1,4 @@
-//! Typed view of `conformance/cross_surface/slice_cases.json`, shared by the Rust consumers.
+//! Typed view of `assurance/verification/conformance/cross_surface/slice_cases.json`, shared by the Rust consumers.
 //!
 //! Each section names the scientific inputs and the hand-derived values of one slice case. The
 //! Python consumer reads the same file, so a value changes in one place.

@@ -1,6 +1,6 @@
 # rolling_mechanism_diagnostics
 
-**Suite path:** `conformance/state/rolling_mechanism_diagnostics`
+**Suite path:** `assurance/verification/conformance/state/rolling_mechanism_diagnostics`
 
 ## Expected summary
 

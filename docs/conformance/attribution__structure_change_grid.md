@@ -1,6 +1,6 @@
 # structure_change_grid
 
-**Suite path:** `conformance/attribution/structure_change_grid`
+**Suite path:** `assurance/verification/conformance/attribution/structure_change_grid`
 
 ## Expected summary
 

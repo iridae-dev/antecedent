@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/estimate/temporal_window_truth/reference.py",
+      "path": "assurance/verification/conformance/estimate/temporal_window_truth/reference.py",
       "sha256": "1ffe730eaf6f31752b28d20a9dd48d0e2517d4eae6a85096a33b32e7c0407305"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/estimate/temporal_window_truth/reference.py.lock",
+      "path": "assurance/verification/conformance/estimate/temporal_window_truth/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

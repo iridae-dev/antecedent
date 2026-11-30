@@ -5,7 +5,7 @@
 //! and the equal-tailed 95% credible interval of the single cell the association reports is
 //! scored against it. Averaged over the prior the interval has exact coverage at the reported
 //! level, so the two-sided band applies. The designs are `#[ignore]`d measurement designs
-//! registered in `parity/calibration_groups.toml`; the same procedures called directly are
+//! registered in `assurance/measurement/calibration_groups.toml`; the same procedures called directly are
 //! measured in `crates/antecedent-estimate/tests/conjugate_prior_calibration.rs`, and the
 //! closed-form oracles of the route are `association_count_conjugate.rs`.
 //!
@@ -98,7 +98,7 @@ fn the_route_reports_the_closed_form_interval_for_a_known_cell() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn exceedance_route_covers_under_the_stated_prior() {
     let n = grid_n(40);
     let mut tally = CoverageTally::new("association_exceedance_stated_prior", REPORTED_LEVEL);
@@ -112,7 +112,7 @@ fn exceedance_route_covers_under_the_stated_prior() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn count_rate_route_covers_under_the_stated_prior() {
     let n = grid_n(30);
     let mut tally = CoverageTally::new("association_count_rate_stated_prior", REPORTED_LEVEL);

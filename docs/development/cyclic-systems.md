@@ -221,7 +221,7 @@ retained `expected-identity.json` and a manifest:
 
 The continuous-time OU fit from irregular, partially observed trajectories is checked
 separately, against an independent exact-discretization reference
-(`conformance/gcm/ou_trajectory_likelihood/`, `python/tests/test_ou_trajectory.py`).
+(`assurance/verification/conformance/gcm/ou_trajectory_likelihood/`, `python/tests/test_ou_trajectory.py`).
 
 `cargo test -p antecedent --test cyclic_family_fixtures -- --ignored write_` writes
 them deterministically from a fixed xorshift stream and request seeds; the same
@@ -327,7 +327,7 @@ Calibration and attestation are outside this implementation gate.
 
 Paper-derived clean implementations under ADR 0008; no reference source code,
 comments or tests were translated. Exact references and assumptions are recorded
-in `provenance/cyclic.general_systems.toml`.
+in `assurance/verification/provenance/cyclic.general_systems.toml`.
 
 - Bongers et al., arXiv:1611.06221v6 (2021): cyclic SCM solution/counterfactual semantics.
 - Forre and Mooij, PMLR 115 (2020), Algorithm 1/Theorem 9.10 and Corollary 8.4(4).

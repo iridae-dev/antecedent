@@ -8,7 +8,7 @@ TemporalAdmg (`window_mediation`), over a graph posterior of lagged TemporalAdmg
 (`window_mediation_posterior`) and on a TemporalPag (`window_mediation_pag`). The rows of a block
 share one fixture and one evidence test file; only the query, structure source, inference mode and
 validation differ. Each block sits between marker comments at the end of
-parity/support_cells.toml and is rewritten in place, so the script is idempotent:
+assurance/support/support_cells.toml and is rewritten in place, so the script is idempotent:
 
     python3 scripts/support_temporal_window_rows.py          # rewrite the blocks
     python3 scripts/support_temporal_window_rows.py --check  # fail if a block is stale
@@ -18,16 +18,26 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import sys
 from pathlib import Path
 
 from support_calibration import calibration_lines
 
 ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED = ROOT / "parity" / "support_cells.toml"
+SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
 SELF = "scripts/support_temporal_window_rows.py"
 
-FIXTURE = "conformance/estimate/temporal_window_truth"
+FIXTURE = "assurance/verification/conformance/estimate/temporal_window_truth"
 TEST = "crates/antecedent/tests/temporal_window_route_evidence.rs"
 ESTIMATOR = "functional.effect"
 
@@ -132,7 +142,7 @@ def contrast_limitations(query: str, structure: str, inference: str, validation:
         f"{INFERENCE_TEXT[inference]} {mixture}"
         "The contrast equals the exact enumerated truth of the generating structural model on "
         "a series whose consecutive windows have exactly the law of the process "
-        "(conformance/estimate/temporal_window_truth; the independent generator evaluates the "
+        "(assurance/verification/conformance/estimate/temporal_window_truth; the independent generator evaluates the "
         "structural equations under the intervention on every noise cell, not an "
         "identification formula). A window that holds a hedge is refused with the next "
         "attempts, and a modifier a treated period can reach is refused. "
@@ -201,7 +211,7 @@ def mediation_limitations(
         "The total effect 5/16, the natural direct effect 5/16 and the pure natural indirect "
         "effect 1/8 equal the exact enumerated truths of the generating structural model on a "
         "series whose consecutive windows have exactly the law of the process "
-        "(conformance/estimate/temporal_window_truth; the independent generator evaluates the "
+        "(assurance/verification/conformance/estimate/temporal_window_truth; the independent generator evaluates the "
         "outcome equation under each treatment and mediator-treatment argument, not a "
         "mediation formula); the pure indirect effect is never total minus direct. "
         + validation_text(validation, "mediation")
@@ -401,7 +411,7 @@ def main() -> int:
     updated = apply(text)
     if "--check" in sys.argv:
         if updated != text:
-            print("parity/support_cells.toml: a temporal window block is stale")
+            print("assurance/support/support_cells.toml: a temporal window block is stale")
             return 1
         return 0
     if updated != text:

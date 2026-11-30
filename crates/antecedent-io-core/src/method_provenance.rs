@@ -6,8 +6,8 @@
 //! [`method_provenance`] on the identifier and estimator ids the route executed, the same ids
 //! the contract section seals. Records come from the generated
 //! [`data/method_provenance.json`](../../data/method_provenance.json) table, written by
-//! `scripts/generate_method_provenance.py` from `provenance/*.toml`, the strategy-table
-//! provenance pointers, `parity/method_specs/specs.toml` and `parity/capability_records.toml`,
+//! `scripts/generate_method_provenance.py` from `assurance/verification/provenance/*.toml`, the strategy-table
+//! provenance pointers, `parity/method_specs/specs.toml` and `assurance/support/capability_records.toml`,
 //! and kept current by `scripts/gate_provenance_schema.sh`.
 //!
 //! Each cited record carries its id and digest (the digest `method_review.record_sha256`
@@ -111,7 +111,7 @@ pub struct CitedForWire {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct ProvenanceRecordWire {
-    /// Record id (`provenance/<id>.toml`).
+    /// Record id (`assurance/verification/provenance/<id>.toml`).
     pub id: String,
     /// SHA-256 of the record without its review tables, as `method_review.record_sha256` binds.
     pub digest: String,

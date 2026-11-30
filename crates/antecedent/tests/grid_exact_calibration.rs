@@ -110,7 +110,7 @@ fn executable_mean(ctx: &ExecutionContext) -> f64 {
 #[doc = "antecedent-calibration-group 2147 once"]
 #[doc = "antecedent-calibration-assay capability:transport.grid_exact transport.grid_exact.values.1 cov.exact_grid_mean.not_applicable.frequentist.none.l95.executable_coordinate_matches_the_supplied_mean.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn executable_coordinate_matches_the_supplied_mean() {
     let got = vec![executable_mean(&ExecutionContext::for_tests(0))];
     let want = [0.7];

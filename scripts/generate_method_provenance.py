@@ -9,10 +9,10 @@ estimator and any capability. The links already exist and this script only joins
   (``ALIAS``, ``FAMILY``);
 - ``parity/method_specs/specs.toml``: a method's ``provenance`` list, keyed by the
   estimator id its ``estimator`` field names, or by the capability id its ``route`` names;
-- ``parity/capability_records.toml``: a capability id whose provenance record has the same stem;
-- ``provenance/*.toml``: per record, the published sources, the implementation deviations,
+- ``assurance/support/capability_records.toml``: a capability id whose provenance record has the same stem;
+- ``assurance/verification/provenance/*.toml``: per record, the published sources, the implementation deviations,
   what the bounded method review leaves out, and the record digest;
-- ``provenance/citation_metadata.json``: authors and year retained from the DOI registry by
+- ``assurance/verification/provenance/citation_metadata.json``: authors and year retained from the DOI registry by
   ``scripts/verify_provenance_citations.py``, and whether the DOI resolved to the recorded title.
 
 Only citations and short deviation text are embedded, never whole records. A wrapper record
@@ -42,8 +42,8 @@ from verify_provenance_citations import verdict  # noqa: E402
 SNAPSHOT = ROOT / "crates/antecedent-io-core/data/method_provenance.json"
 IDS = ROOT / "crates/antecedent/src/strategy_table/ids.rs"
 SPECS = ROOT / "parity/method_specs/specs.toml"
-CAPABILITIES = ROOT / "parity/capability_records.toml"
-CITATIONS = ROOT / "provenance/citation_metadata.json"
+CAPABILITIES = ROOT / "assurance/support/capability_records.toml"
+CITATIONS = ROOT / "assurance/verification/provenance/citation_metadata.json"
 COMPILED_UNITS = ROOT / "parity/compiled_units.toml"
 
 ROW = re.compile(r"\b(IdentifierData|EstimatorData)\s*\{(?P<body>[^{}]*)\}", re.S)
@@ -189,7 +189,7 @@ def compiled_unit_links(
     # declaration after explicit bindings and reviewed unavailable dispositions.
     for unit in compiled - capability.keys() - gaps:
         reference = references.get(unit, "")
-        match = re.fullmatch(r"provenance/([\w.-]+)\.toml", reference)
+        match = re.fullmatch(r"assurance/verification/provenance/([\w.-]+)\.toml", reference)
         if match and match[1] in stems:
             capability[unit] = [match[1]]
     if missing := compiled - capability.keys() - gaps:
@@ -198,7 +198,10 @@ def compiled_unit_links(
 
 
 def build() -> dict:
-    files = sorted(p for p in (ROOT / "provenance").glob("*.toml") if p.name != "_template.toml")
+    files = sorted(
+        p for p in (ROOT / "assurance/verification/provenance").glob("*.toml")
+        if p.name != "_template.toml"
+    )
     records = {p.stem: load(p) for p in files}
     stems = set(records)
     cache = json.loads(CITATIONS.read_text(encoding="utf-8")) if CITATIONS.is_file() else {}

@@ -3,7 +3,7 @@
 //! adaptive-trial selection diagram, the bridge selection diagram and the compiled joint
 //! experiment's adjustment identity.
 //!
-//! The law each site obeys comes from its classification in formal/identity_sites.toml
+//! The law each site obeys comes from its classification in assurance/identity/identity_sites.toml
 //! (see tests/common/mod.rs).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

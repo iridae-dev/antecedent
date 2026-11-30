@@ -853,7 +853,7 @@ mod tests {
     }
 
     // Identity site `contract.evidence_obligation.canonical_content`
-    // (formal/identity_sites.toml): variables, interventions, conditioning and slots are sets
+    // (assurance/identity/identity_sites.toml): variables, interventions, conditioning and slots are sets
     // (validation refuses a repeat), and the unframed content is injective on every accepted
     // spec, including free text that contains the separators.
 

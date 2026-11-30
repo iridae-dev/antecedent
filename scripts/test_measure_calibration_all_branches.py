@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT = Path(__file__).with_name("measure_calibration.sh").resolve()
+SCRIPT = Path(__file__).resolve().parents[1].joinpath("assurance", "measurement.sh")
 
 class StubbedDriverBranches(unittest.TestCase):
     def test_pilot_and_run_forward_options_to_mocks(self):

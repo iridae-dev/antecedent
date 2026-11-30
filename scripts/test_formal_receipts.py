@@ -1,12 +1,22 @@
 """Regression checks for formal pass currency and campaign outcome attribution."""
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import tempfile
 import unittest
 from pathlib import Path
 
 import adversarial
-import assurance
 import formal_receipts
+import proofs
 
 
 class FormalReceiptsTest(unittest.TestCase):
@@ -64,7 +74,7 @@ class FormalReceiptsTest(unittest.TestCase):
 def message := "-- a string /-"
 theorem p : True := by sorry
 '''
-        matches = list(assurance.UNPROVED.finditer(assurance._lean_code(source)))
+        matches = list(proofs.UNPROVED.finditer(proofs._lean_code(source)))
         self.assertEqual([match.start() for match in matches], [source.rindex("sorry")])
 
     def test_translation_setup_failure_is_not_detection(self):

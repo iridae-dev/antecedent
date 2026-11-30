@@ -1,8 +1,8 @@
 //! Transport and interference over a graph posterior, and transport over a Cpdag or Pag.
 //!
 //! Every expected value is an independent reference: the closed-form two-row inverse-odds sum
-//! pinned in `conformance/estimate/staged_transport`, the Dirichlet moments pinned in
-//! `conformance/estimate/bayesian_trial_transport`, the enumerated two-unit Bernoulli design,
+//! pinned in `assurance/verification/conformance/estimate/staged_transport`, the Dirichlet moments pinned in
+//! `assurance/verification/conformance/estimate/bayesian_trial_transport`, the enumerated two-unit Bernoulli design,
 //! the cluster total effect, and the stated Gaussian exposure model, each computed without the
 //! engine; and sID run directly on each atom's selection diagram.
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -493,7 +493,7 @@ fn cluster_query() -> InterferenceQuery {
     )
 }
 
-/// The enumerated two-unit Bernoulli design of `conformance/response/randomized_interference`:
+/// The enumerated two-unit Bernoulli design of `assurance/verification/conformance/response/randomized_interference`:
 /// Horvitz-Thompson -6, Hajek -3, Young variance bound 204.
 fn bernoulli_fixture() -> (TabularData, InterferenceSpec) {
     let data =

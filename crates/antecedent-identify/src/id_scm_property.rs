@@ -234,7 +234,7 @@ fn id_scm_nonbinary_levels_still_identify() {
 /// the front-door formula on them reproduces the interventional truth.
 ///
 /// Cross-checked against the frozen general-ID front-door oracle
-/// (`conformance/identify/general_id_frontdoor`), which identifies this graph
+/// (`assurance/verification/conformance/identify/general_id_frontdoor`), which identifies this graph
 /// via its front-door estimand.
 #[test]
 fn id_scm_frontdoor_admg_functional_matches_true_intervention() {

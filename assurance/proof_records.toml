@@ -1,0 +1,1333 @@
+# Assurance records: machine-checked properties of Antecedent operations.
+#
+# Read and checked by assurance/proofs.py. Each record states one proposition, its
+# scope, what its checks trust, the operations it is about (`operations`: their defining
+# Rust paths, each described by its record in assurance/operation_records.toml), and its
+# checks, each of one kind:
+#
+#   machine_checked_proof    a Lean theorem about a specification
+#   verified_implementation  a Lean theorem about the production Rust as Charon and Aeneas
+#                            translate it
+#   bounded_model_check      a Kani proof harness run on the production Rust
+#
+# A record is no support decision, calibration result or scientific record. It never
+# raises a result's standing; it says what was established, about which code, under
+# which trust.
+#
+# `result` is written by `python3 assurance/proofs.py run`: the digest of every input
+# (Lean and harness files, the covered Rust items by token, the pinned toolchain) when the
+# checks last passed, and the commit they ran at. A changed input makes the record stale.
+
+[[records]]
+id = "claim_standing.never_raised"
+proposition = "An accepted claim relay keeps or lowers its parent's identification and domain standing, so no finite chain of relays raises the original claim's standing or creates a positive domain status, and a checked derivation claims no stronger identification than any parent. The production relay domain rule and identification rule compute exactly the specification's rules. Every place a claim's standing is set, transformed, composed, carried or restored is listed in formal/standing_sites.toml with the production checks that cover it."
+scope = "The Retarget relay of compose_claims and the identification-status rule of identification_strengthened. The relay's requirement that every other field is unchanged is modeled, not translated; masses, the other departure checks and the compositions compose_claims refuses are outside this record."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the Rust items faithfully",
+    "the Aeneas model of the standard-library operations the items use: enum discriminant reads and u8 comparison",
+    "the relay's whole-field equality checks in compose_claims correspond to `content` being unchanged in the model",
+]
+limitations = [
+    "The order on domain statuses puts unknown below every other status and leaves distinct non-unknown statuses incomparable; it says nothing about which of two different findings is better.",
+]
+
+operations = [
+    "antecedent_contract::claim::compose_claims",
+    "antecedent_contract::claim::domain_change_allowed",
+    "antecedent_contract::claim::identification_status_kept_or_lowered",
+    "antecedent_core::identification::IdentificationStatus::strength_rank",
+    "antecedent_contract::claim::identification_strengthened",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Standing.lean", "formal/standing_sites.toml"]
+theorems = [
+    "Antecedent.Standing.domainChangeAllowed_le",
+    "Antecedent.Standing.domainChangeAllowed_asserts",
+    "Antecedent.Standing.relay_le",
+    "Antecedent.Standing.relayChain_le",
+    "Antecedent.Standing.relayChain_no_new_assertion",
+    "Antecedent.Standing.derivation_identification_le",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "formal/rust/AntecedentRust/Standing.lean",
+    "formal/rust/AntecedentRust/Extracted/Standing/Types.lean",
+    "formal/rust/AntecedentRust/Extracted/Standing/Funs.lean",
+]
+theorems = [
+    "AntecedentRust.Standing.strength_rank_spec",
+    "AntecedentRust.Standing.domain_change_allowed_spec",
+    "AntecedentRust.Standing.identification_status_kept_or_lowered_spec",
+    "AntecedentRust.Standing.rust_domain_change_never_raises",
+    "AntecedentRust.Standing.rust_identification_never_raised",
+]
+rust_items = [
+    { file = "crates/antecedent-contract/src/claim.rs", items = [
+        "enum:DomainStatus#0",
+        "impl:DomainStatus#0/fn:is_positive#0",
+        "fn:domain_change_allowed#0",
+        "fn:identification_status_kept_or_lowered#0",
+        "fn:compose_claims#0",
+        "fn:identification_strengthened#0",
+    ] },
+    { file = "crates/antecedent-core/src/identification.rs", items = [
+        "enum:IdentificationStatus#0",
+        "impl:IdentificationStatus#0/fn:strength_rank#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "9a7b4af1892397bbd0ebfe20333bafebeb2af95e38c92066fcea0ecd514faf6c"
+checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
+
+[[records]]
+id = "identity.order_insensitive_declarations"
+proposition = "For an order-insensitive declaration list written as its length followed by its elements sorted under a total order, reordering the list never changes the written stream, any other change (an element added, removed or replaced) always changes it, and two such lists written in sequence cannot trade elements. Under a collision-free hash, two lists have the same identity exactly when they are the same up to order."
+scope = "The canonical encoding used for evidence-ledger source lists (write_ids) and transport populations and assumptions (TransportIdentity::encode), as a model over multisets. Registering a transported source first reduces its populations and assumptions to sets (EvidenceLedger::add_source sorts and removes duplicates), so in the ledger a repeated declaration is not a change; the theorems then apply to the deduplicated lists. The production encoders are not translated; the adversarial campaign exercises them."
+trusted = [
+    "the Lean 4 kernel",
+    "the identity hash is collision-free on the streams it is given (an explicit hypothesis of identity_eq_iff)",
+    "write_ids and TransportIdentity::encode write the length and the sorted elements as the model states (reviewed, not machine-checked)",
+    "the proof check binds write_ids and TransportIdentity::encode as model_items: a change to them stales this record, but the binding is to the model, not a translation",
+]
+limitations = [
+    "Lists whose order the identity rules make significant (schema variables, partitions, estimands, positional priors) are outside this record.",
+]
+
+operations = [
+    "antecedent_contract::evidence_ledger::operation::write_ids",
+    "antecedent_contract::evidence_ledger::source::TransportIdentity::encode",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Identity.lean"]
+theorems = [
+    "Antecedent.Identity.mergeSort_perm_eq",
+    "Antecedent.Identity.encodeSet_perm",
+    "Antecedent.Identity.encodeSet_inj",
+    "Antecedent.Identity.encodeSet_eq_iff",
+    "Antecedent.Identity.encodeTwo_inj",
+    "Antecedent.Identity.identity_eq_iff",
+]
+model_items = [
+    { file = "crates/antecedent-contract/src/evidence_ledger/operation.rs", items = ["fn:write_ids#0"] },
+    { file = "crates/antecedent-contract/src/evidence_ledger/source.rs", items = ["impl:TransportIdentity#0/fn:encode#0"] },
+]
+
+[records.result]
+inputs_digest = "b0f8469524d822485bac533d33e758a1d0bdd836c641e9c14add7a770d47e5fc"
+checked_commit = "7cb802699e11d5a4cdd7ee80c77fa4b6bc18b14c"
+
+[[records]]
+id = "identity.canonical_framing_injective"
+proposition = "The canonical framing every identity is hashed from is uniquely decodable, and the production kernels that write it compute exactly that framing and never fail. A word is its eight little-endian bytes; a byte string, text or tag is its length word then the bytes; a presence word is 0 or 1; a real is the word of its IEEE-754 bits; an ordered list is its count then each item's frame. Each frame, a frame followed by another, a tag or presence word followed by what it selects, and a count-prefixed list of prefix-free items can be read back from the front of any longer stream, so a framed sequence determines its values and the rest of the stream. An ordered list's frame determines the list, order included. A set of digests (sorted, repeats removed) frames alike exactly when the inputs hold the same digests, so reordering or repeating keeps it; a multiset of digests or u32 values (sorted, repeats kept) frames alike exactly when one input is a reordering of the other, so a repeat changes it. -0.0 and 0.0, and NaNs with different payloads, frame apart. Under a hash collision-free on the streams, two framed values share an identity exactly when they are equal."
+scope = "The kernels of antecedent_core::framing as Charon and Aeneas translate them (frame_word, frame_count, frame_bytes, frame_presence, frame_real_bits, frame_words, frame_u32s, frame_digests, dedup_sorted_digests, frame_digest_set, frame_digest_multiset, frame_u32_multiset), run on a sink that keeps its bytes; and the specification of their composition in Antecedent.Framing. CanonicalWriter writes every frame through these kernels (try_bytes writes the byte-string frame with its payload in checked chunks). The order in which a CanonicalWriter method or a CanonicalEncode implementation calls the kernels, and which category (ordered, set, multiset) each identity site uses, are not translated: the identity-site inventory classifies each site and its checks cover it. Encodings that do not go through CanonicalWriter (CBOR wire values, payload_digest, derive-key digests) are outside this record."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the kernels faithfully, and the Aeneas model of the standard-library operations they use (u64::to_le_bytes, u64::from on bool and u32, usize-to-u64 casts, usize addition and subtraction, slice indexing, Vec::push, equality of [u8; 32]) is correct",
+    "sort_unstable sorts ascending under Ord (lexicographic for [u8; 32], numeric for u32): sort_digests and sort_u32s are translated as opaque and modelled in formal/rust/AntecedentRust/Extracted/Framing/FunsExternal.lean",
+    "BLAKE3's incremental update hashes the concatenation of its inputs (the FrameSink implementation for blake3::Hasher calls update), and BLAKE3 is collision-resistant on the streams it is given",
+    "f64::to_bits is the IEEE-754 bit pattern",
+    "each identity site composes the kernels in the category its meaning needs; assurance/identity/identity_sites.toml records the classification and its checks cover the sites",
+]
+limitations = [
+    "Unique decoding is relative to the shape the reader expects: a word and an empty byte string are both eight zero bytes, so an identity is injective because each site writes a fixed sequence of frames chosen by its type and earlier tags, which the inventory and site tests check, not this record.",
+    "Counts and lengths are framed as 64-bit words; the theorems hold for lists and payloads shorter than 2^64, which every Rust slice is.",
+]
+
+operations = [
+    "antecedent_core::framing::frame_word",
+    "antecedent_core::framing::frame_count",
+    "antecedent_core::framing::frame_bytes",
+    "antecedent_core::framing::frame_presence",
+    "antecedent_core::framing::frame_real_bits",
+    "antecedent_core::framing::frame_words",
+    "antecedent_core::framing::frame_u32s",
+    "antecedent_core::framing::frame_digests",
+    "antecedent_core::framing::dedup_sorted_digests",
+    "antecedent_core::framing::frame_digest_set",
+    "antecedent_core::framing::frame_digest_multiset",
+    "antecedent_core::framing::frame_u32_multiset",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Framing.lean", "formal/Antecedent/Identity.lean"]
+theorems = [
+    "Antecedent.Framing.prefixFree_of_width",
+    "Antecedent.Framing.PrefixFreeOn.seq",
+    "Antecedent.Framing.PrefixFreeOn.dseq",
+    "Antecedent.Framing.PrefixFreeOn.tag_separates",
+    "Antecedent.Framing.prefixFree_option",
+    "Antecedent.Framing.prefixFree_ordered",
+    "Antecedent.Framing.ordered_swap_ne",
+    "Antecedent.Framing.set_eq_iff",
+    "Antecedent.Framing.set_perm",
+    "Antecedent.Framing.set_dup",
+    "Antecedent.Framing.multiset_eq_iff",
+    "Antecedent.Framing.multiset_dup_ne",
+    "Antecedent.Framing.identity_eq_iff",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "formal/rust/AntecedentRust/Framing.lean",
+    "formal/rust/AntecedentRust/Extracted/Framing/Types.lean",
+    "formal/rust/AntecedentRust/Extracted/Framing/Funs.lean",
+    "formal/rust/AntecedentRust/Extracted/Framing/FunsExternal.lean",
+]
+theorems = [
+    "AntecedentRust.Framing.word_prefixFree",
+    "AntecedentRust.Framing.count_prefixFree",
+    "AntecedentRust.Framing.bytes_prefixFree",
+    "AntecedentRust.Framing.presence_prefixFree",
+    "AntecedentRust.Framing.u32_prefixFree",
+    "AntecedentRust.Framing.digest_prefixFree",
+    "AntecedentRust.Framing.neg_zero_frames_apart",
+    "AntecedentRust.Framing.nan_payloads_frame_apart",
+    "AntecedentRust.Framing.frame_word_spec",
+    "AntecedentRust.Framing.frame_count_spec",
+    "AntecedentRust.Framing.frame_bytes_spec",
+    "AntecedentRust.Framing.frame_presence_spec",
+    "AntecedentRust.Framing.frame_real_bits_spec",
+    "AntecedentRust.Framing.frame_words_spec",
+    "AntecedentRust.Framing.frame_u32s_spec",
+    "AntecedentRust.Framing.frame_digests_spec",
+    "AntecedentRust.Framing.dedup_sorted_digests_spec",
+    "AntecedentRust.Framing.frame_digest_set_spec",
+    "AntecedentRust.Framing.frame_digest_multiset_spec",
+    "AntecedentRust.Framing.frame_u32_multiset_spec",
+    "AntecedentRust.Framing.ordered_words_prefixFree",
+    "AntecedentRust.Framing.ordered_digests_prefixFree",
+    "AntecedentRust.Framing.option_word_prefixFree",
+    "AntecedentRust.Framing.tags_separate",
+    "AntecedentRust.Framing.frame_bytes_eq_iff",
+    "AntecedentRust.Framing.frame_words_eq_iff",
+    "AntecedentRust.Framing.words_order_sensitive",
+    "AntecedentRust.Framing.frame_digest_set_eq_iff",
+    "AntecedentRust.Framing.digest_set_perm",
+    "AntecedentRust.Framing.digest_set_dup",
+    "AntecedentRust.Framing.frame_digest_multiset_eq_iff",
+    "AntecedentRust.Framing.digest_multiset_dup_ne",
+    "AntecedentRust.Framing.frame_u32_multiset_eq_iff",
+    "AntecedentRust.Framing.u32_multiset_dup_ne",
+    "AntecedentRust.Framing.frame_real_bits_eq_iff",
+    "AntecedentRust.Framing.frame_presence_eq_iff",
+]
+rust_items = [
+    { file = "crates/antecedent-core/src/framing.rs", items = [
+        "trait:FrameSink#0",
+        "fn:frame_word#0",
+        "fn:frame_count#0",
+        "fn:frame_bytes#0",
+        "fn:frame_presence#0",
+        "fn:frame_real_bits#0",
+        "fn:frame_words#0",
+        "fn:frame_u32s#0",
+        "fn:frame_digests#0",
+        "fn:sort_digests#0",
+        "fn:sort_u32s#0",
+        "fn:dedup_sorted_digests#0",
+        "fn:frame_digest_set#0",
+        "fn:frame_digest_multiset#0",
+        "fn:frame_u32_multiset#0",
+    ] },
+    { file = "crates/antecedent-core/src/identity.rs", items = [
+        "struct:CanonicalWriter#0",
+        "impl:CanonicalWriter#0/fn:new#0",
+        "impl:CanonicalWriter#0/fn:word#0",
+        "impl:CanonicalWriter#0/fn:presence#0",
+        "impl:CanonicalWriter#0/fn:text#0",
+        "impl:CanonicalWriter#0/fn:real#0",
+        "impl:CanonicalWriter#0/fn:bytes#0",
+        "impl:CanonicalWriter#0/fn:try_bytes#0",
+        "impl:CanonicalWriter#0/fn:reals#0",
+        "impl:CanonicalWriter#0/fn:u32s#0",
+        "impl:CanonicalWriter#0/fn:words#0",
+        "impl:CanonicalWriter#0/fn:digests#0",
+        "impl:CanonicalWriter#0/fn:digest_set#0",
+        "impl:CanonicalWriter#0/fn:digest_multiset#0",
+        "impl:CanonicalWriter#0/fn:u32_multiset#0",
+        "impl:CanonicalWriter#0/fn:texts#0",
+        "impl:CanonicalWriter#0/fn:opt_text#0",
+        "impl:CanonicalWriter#0/fn:opt_word#0",
+        "impl:CanonicalWriter#0/fn:opt_real#0",
+        "impl:FrameSink for blake3::Hasher#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "133961c4a5471a258519d5b112b749c8d20d9b3b885fc2940677214794d89f9f"
+checked_commit = "1fffc6c00674a29c7bd314566589538007b5c9fe"
+
+[[records]]
+id = "acceptance.retained_expected_identity"
+proposition = "bind returns Bound only when the presented slot matches the required one, the consumer passed a retained expected identity, and every facet (payload, coordinates, prior, alignment, cyclic-solution tag) equals it. Without a retained expectation nothing is bound; a self-description can only cause a refusal; a matching presentation without a false self-description is bound. In the claim slot that accept_claim_expecting uses, a replayed claim binds exactly when its claim id equals the claim id the consumer retained."
+scope = "antecedent_io_core::bound_identity::bind for every input, with the facet digest replaced by an arbitrary function, and its claim slot as accept_claim_expecting and bind_retained_claim use it (io-core, and the IPW-replaying wrapper in antecedent-io). The deprecated accept_claim, which accepts any claim that replays, and loaders that take an optional expected identity and are called without one (FittedEffectModel::load, artifact from_bytes(bytes, None)) do not bind and are outside this record."
+trusted = [
+    "the Lean 4 kernel",
+    "Kani 0.68.0 and CBMC 6.11.0 model the Rust semantics of bind",
+    "the Kani stub of facet_digest is an arbitrary value, so no property of BLAKE3 is used",
+]
+limitations = [
+    "accept_claim without a retained identity stays available, deprecated, for 3.0 callers until 4.0; it accepts any claim that replays.",
+    "That bind_retained_claim and accept_claim_expecting route every replayed claim through bind is reviewed and tested (identity_contract, bayesian_randomized_routes), not machine-checked.",
+]
+
+operations = [
+    "antecedent_io_core::bound_identity::bind",
+    "antecedent_io_core::accept_claim_expecting",
+    "antecedent_io_core::bind_retained_claim",
+    "antecedent_io::accept_claim_expecting",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Acceptance.lean"]
+theorems = [
+    "Antecedent.Acceptance.bind_eq_bound_iff",
+    "Antecedent.Acceptance.bind_none_not_bound",
+    "Antecedent.Acceptance.bind_bound_sound",
+    "Antecedent.Acceptance.bind_complete",
+    "Antecedent.Acceptance.bind_self_description_only_refuses",
+    "Antecedent.Acceptance.bind_mismatch_never_bound",
+]
+
+[[records.checks]]
+kind = "bounded_model_check"
+tool = "kani"
+harnesses = [
+    { file = "formal/kani/src/bound_identity.rs", name = "bound_only_against_the_retained_expectation" },
+    { file = "formal/kani/src/bound_identity.rs", name = "no_expectation_is_never_bound" },
+    { file = "formal/kani/src/bound_identity.rs", name = "matching_presentation_is_bound" },
+    { file = "formal/kani/src/bound_identity.rs", name = "claim_binds_only_the_retained_claim_id" },
+]
+rust_items = [
+    { file = "crates/antecedent-io-core/src/bound_identity.rs", items = [
+        "fn:bind#0",
+        "fn:slot_tag#0",
+        "fn:same_digest#0",
+        "fn:same_cyclic#0",
+        "fn:falsely_self_described#0",
+        "const:UNUSED_FACET#0",
+        "impl:BoundIdentity#0/fn:claim#0",
+        "impl:ExpectedIdentity#0/fn:claim#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/contract_section/consume.rs", items = [
+        "fn:accept_claim_expecting#0",
+        "fn:accept#0",
+        "fn:bind_retained_claim#0",
+    ] },
+    { file = "crates/antecedent-io/src/randomized_ipow_artifact.rs", items = [
+        "fn:accept_claim_expecting#0",
+        "fn:accept#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "0432de19ed2b76dc39e79ac2a65c8d400c2f14c78a02b52fbcf4ba12e4a1a923"
+checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
+
+[[records]]
+id = "contract.transformations_keep_obligations"
+proposition = "A contract's claim holds wherever its premises hold, and dropping a premise is not sound in general. Composing transformation reports, and any chain of them, keeps every unresolved obligation of every step, records every effect any step recorded on each layer, and is refused when any step was refused: no chain of transformations ends with a stronger standing than a step left it."
+scope = "The composition rule of TransformationReport::compose, as a model over obligations (id, kind, status) and per-layer effects. The obligation decisions (obligation_merge, obligation_kept_on_replace) and the unresolved rule (obligation_unresolved) are the production Rust translated by Charon and Aeneas and proved equal to the model's; the loop that applies them to the record list and the per-layer union are modeled. Input identities and refusal messages are outside this record. The production compose is also exercised by the adversarial campaign (contract.* cases)."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the Rust items faithfully",
+    "the Aeneas model of the standard-library operations the items use: enum discriminant reads and boolean operations",
+    "the loop of TransformationReport::compose applies obligation_merge and obligation_kept_on_replace to its record list as addObligationBy states (reviewed, not machine-checked)",
+]
+limitations = [
+    "Obligation records are compared by id, kind and status in the model; the production comparison also covers scope, source, required check, evidence, assumption and description.",
+]
+
+operations = [
+    "antecedent_contract::transform::TransformationReport::compose",
+    "antecedent_contract::transform::obligation_merge",
+    "antecedent_contract::transform::obligation_kept_on_replace",
+    "antecedent_contract::obligation::obligation_unresolved",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Contract.lean"]
+theorems = [
+    "Antecedent.Contract.Contract.means_add_premise",
+    "Antecedent.Contract.Contract.drop_premise_unsound",
+    "Antecedent.Contract.compose_keeps_unresolved",
+    "Antecedent.Contract.compose_effects",
+    "Antecedent.Contract.compose_refused",
+    "Antecedent.Contract.chain_keeps_unresolved",
+    "Antecedent.Contract.chain_keeps_effects",
+    "Antecedent.Contract.addObligationBy_eq",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "formal/rust/AntecedentRust/Transform.lean",
+    "formal/rust/AntecedentRust/Extracted/Transform/Types.lean",
+    "formal/rust/AntecedentRust/Extracted/Transform/Funs.lean",
+]
+theorems = [
+    "AntecedentRust.Transform.obligation_merge_spec",
+    "AntecedentRust.Transform.obligation_kept_on_replace_spec",
+    "AntecedentRust.Transform.obligation_unresolved_spec",
+    "AntecedentRust.Transform.rust_compose_keeps_unresolved",
+]
+rust_items = [
+    { file = "crates/antecedent-contract/src/transform.rs", items = [
+        "enum:ObligationMerge#0",
+        "fn:obligation_merge#0",
+        "fn:obligation_kept_on_replace#0",
+        "impl:TransformationReport#0/fn:compose#0",
+    ] },
+    { file = "crates/antecedent-contract/src/obligation.rs", items = [
+        "enum:ObligationKind#0",
+        "impl:ObligationKind#0/fn:is_unresolved#0",
+        "impl:ObligationRecord#0/fn:is_unresolved#0",
+        "fn:obligation_unresolved#0",
+    ] },
+    { file = "crates/antecedent-core/src/assumption.rs", items = ["enum:AssumptionStatus#0"] },
+]
+
+[records.result]
+inputs_digest = "b2721a2bcaacecd4401ef1abc832069c3078eae4ca304972a1dfbec65cb5ae58"
+checked_commit = "e70acee826841f385bb6b9afb44d1e3edb73f3f3"
+
+[[records]]
+id = "identity.static_graph_and_law_identities"
+proposition = "The static DAG and ADMG identification identity wires depend only on the labelled graph: building the same graph with its nodes in any dense order gives the same wire, a schema-aligned graph keeps the unlabelled wire of earlier releases, and two graphs share a wire only when their variables, directed edges and bidirected pairs agree. Every identity site that canonicalizes a collection is listed in assurance/identity/identity_sites.toml with its classification (ordered, set, multiset) and the production checks that cover it."
+scope = "Kani symbolically checks the shared production label permutation, inverse rank, endpoint remapping, bidirected orientation, two-pass pair sorting and aligned-form selection on three distinct static variables below four, all DAG edge subsets, bidirected subsets and dense orders. The exhaustive native graph_identity_exhaustive tests cover the constructors, graph-to-pair extraction and final wire assembly. Larger graphs and exact-law identity v2 have generated adversarial checks."
+trusted = [
+    "Kani 0.68.0 and CBMC 6.11.0 model the Rust semantics of the production canonicalization functions. Composition with graph extraction and wire assembly is checked by native integration tests.",
+    "the identification digest is collision-free on the wires it hashes (the proofs are about the wire, not the hash)",
+    "the inventory's classification of listed sites is reviewed, not machine-checked",
+]
+limitations = [
+    "The bound is three nodes and variables below four; larger graphs are covered by generated cases only.",
+    "The graph-posterior atom wire (PosteriorAtomGraphWire::Static), the transport selection graph (TransportIdentityWire.selection_graph) and the static CPDAG and PAG wires still name nodes by dense index; they are listed in the inventory.",
+]
+
+operations = [
+    "antecedent_io_core::identity::dag_identity",
+    "antecedent_io_core::identity::admg_identity",
+]
+
+[[records.checks]]
+kind = "bounded_model_check"
+tool = "kani"
+files = ["assurance/identity/identity_sites.toml"]
+harnesses = [
+    { file = "formal/kani/src/graph_identity.rs", name = "dag_identity_ignores_dense_order" },
+    { file = "formal/kani/src/graph_identity.rs", name = "dag_identity_binds_labels_and_edges" },
+    { file = "formal/kani/src/graph_identity.rs", name = "dag_identity_keeps_the_aligned_form" },
+    { file = "formal/kani/src/graph_identity.rs", name = "admg_identity_binds_labels_not_dense_order" },
+]
+rust_items = [
+    { file = "crates/antecedent-io-core/src/identity/graph.rs", items = [
+        "fn:dag_identity#0", "fn:admg_identity#0", "fn:schema_aligned#0",
+        "fn:canonical_label_order#0", "fn:sort_by_order#0", "fn:canonical_pair#0",
+        "fn:sort_identity_pairs#0", "fn:counting_pass#0",
+        "impl:LabelOrder#0/fn:of#0", "impl:LabelOrder#0/fn:map_pair#0",
+        "impl:LabelOrder#0/fn:remap_sorted#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "c891873cada361037d05162514cb573f0001035d7983a9bc01091197096e6d04"
+checked_commit = "9d5ae8e36f9e33a1ee02f15468451cce01923410"
+
+[[records]]
+id = "claim_standing.derivations_never_raised"
+proposition = "A derivation that derived_departs_from_parents accepts, for any operation other than a relay, claims no stronger kind, identification slot or domain status than any of its parents, so no sequence of accepted derivations raises the standing of a claim it started from, and none asserts a positive domain status a parent did not hold. The checked composer's claim is no stronger than any parent it admits. The production kind, slot and domain rules compute exactly the specification's rules."
+scope = "The departure rules of derived_departs_from_parents for every operation (associational_derives_causal, non_value_derives_value, identification_slot_added, domain_upgraded, domain_departs, identification_status_kept_or_lowered), translated by Charon and Aeneas; the function that applies them over the parent list and the axes is modeled (derivationAccepted). compose_claims reaches this function today only for a relay, which keeps its own stricter checks (record claim_standing.never_raised); the rules for other operations close the gaps a future derivation would otherwise pass through. The identified-mass checks only refuse more and are not covered. The checked composer (compose_checked_study_claims, facade crate) is modeled, not translated: its parent admission and the claim it builds are stated in checkedParentAdmitted and checkedDerived."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the Rust items faithfully",
+    "the Aeneas model of the standard-library operations the items use: enum discriminant reads, u8 comparison and boolean operations",
+    "derived_departs_from_parents applies the translated rules to every parent and axis as derivationAccepted states (reviewed, not machine-checked)",
+    "compose_checked_study_claims admits parents and builds its claim as checkedParentAdmitted and checkedDerived state (reviewed, not machine-checked)",
+    "the proof check binds compose_checked_study_claims as a model_item: a change to it stales this record, but the binding is to the model (checkedParentAdmitted, checkedDerived), not a translation",
+]
+limitations = [
+    "The kind order ranks refusal and incomplete below association, and association below every causal kind; it says nothing about which of two causal kinds is stronger, so a derivation between them is held to the operation's own checks.",
+    "A derivation that drops an identification slot is refused although dropping one asserts less: the slot carries the unidentified mass a consumer must see.",
+]
+
+operations = [
+    "antecedent_contract::claim::compose_claims",
+    "antecedent_contract::claim::derived_departs_from_parents",
+    "antecedent_contract::claim::identification_strengthened",
+    "antecedent_contract::claim::domain_upgraded",
+    "antecedent_contract::claim::domain_departs",
+    "antecedent_contract::claim::associational_derives_causal",
+    "antecedent_contract::claim::non_value_derives_value",
+    "antecedent_contract::claim::identification_slot_added",
+    "antecedent::analysis::checked_claim_composition::compose_checked_study_claims",
+    "antecedent_contract::claim::identification_status_kept_or_lowered",
+    "antecedent_core::identification::IdentificationStatus::strength_rank",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Standing.lean"]
+theorems = [
+    "Antecedent.Standing.kind_rules_iff",
+    "Antecedent.Standing.domainDeparts_iff",
+    "Antecedent.Standing.domainUpgraded_departs",
+    "Antecedent.Standing.Derivable.le_trans",
+    "Antecedent.Standing.derivation_le",
+    "Antecedent.Standing.descends_le",
+    "Antecedent.Standing.derivation_no_new_assertion",
+    "Antecedent.Standing.checked_composer_le",
+]
+model_items = [
+    { file = "crates/antecedent/src/analysis/checked_claim_composition.rs", items = ["fn:compose_checked_study_claims#0"] },
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "formal/rust/AntecedentRust/Standing.lean",
+    "formal/rust/AntecedentRust/Extracted/Standing/Types.lean",
+    "formal/rust/AntecedentRust/Extracted/Standing/Funs.lean",
+]
+theorems = [
+    "AntecedentRust.Standing.domain_upgraded_spec",
+    "AntecedentRust.Standing.domain_departs_spec",
+    "AntecedentRust.Standing.associational_derives_causal_spec",
+    "AntecedentRust.Standing.non_value_derives_value_spec",
+    "AntecedentRust.Standing.identification_slot_added_spec",
+    "AntecedentRust.Standing.rust_kind_rules_never_raise",
+    "AntecedentRust.Standing.rust_domain_departs_never_raises",
+]
+rust_items = [
+    { file = "crates/antecedent-contract/src/claim.rs", items = [
+        "enum:ClaimKind#0",
+        "enum:DomainStatus#0",
+        "impl:DomainStatus#0/fn:is_positive#0",
+        "fn:compose_claims#0",
+        "fn:derived_departs_from_parents#0",
+        "fn:identification_strengthened#0",
+        "fn:identification_status_kept_or_lowered#0",
+        "fn:domain_upgraded#0",
+        "fn:domain_departs#0",
+        "fn:associational_derives_causal#0",
+        "fn:non_value_derives_value#0",
+        "fn:identification_slot_added#0",
+    ] },
+    { file = "crates/antecedent-core/src/identification.rs", items = [
+        "enum:IdentificationStatus#0",
+        "impl:IdentificationStatus#0/fn:strength_rank#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "4c622ed17aaeeaf734f16bdb33f7865bcff5fe93900fc6cf9949608f61c24a87"
+checked_commit = "e70acee826841f385bb6b9afb44d1e3edb73f3f3"
+
+[[records]]
+id = "claim_standing.handoff_chain_keeps_losses"
+proposition = "Chaining two handoff receipts omits exactly what either hop omitted, keeps every unresolved item and every unavailable operation of either hop, retains no field any hop omitted and no field no hop declared retained, and retains nothing across receipts about different claims, which it marks discontinuous. A chain is equivalent to its input claim only if neither hop omitted or left anything unresolved, the hops describe one path, and the chain ends at the claim it started from. Along any chain of hops, nothing any hop omitted is ever retained. The production retention rule computes exactly the specification's rule."
+scope = "HandoffReceipt::chain and HandoffReceipt::equivalent_claim, as a model over field-name lists (Receipt.chain) that calls the retention rule chain_retains, which is translated by Charon and Aeneas. merge_unique and the list filtering are modeled. The production chain is also exercised by the adversarial campaign (claims.handoff_chain_never_restores_a_loss)."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the Rust items faithfully",
+    "the Aeneas model of boolean operations",
+    "HandoffReceipt::chain and merge_unique compute the lists as Receipt.chain and mergeUnique state (reviewed, not machine-checked)",
+]
+limitations = [
+    "The code claims no associativity for chain, and none is proved: which fields a chain establishes depends on whether each hop is complete.",
+]
+
+operations = [
+    "antecedent_contract::claim::HandoffReceipt::chain",
+    "antecedent_contract::claim::HandoffReceipt::equivalent_claim",
+    "antecedent_contract::claim::chain_retains",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Standing.lean"]
+theorems = [
+    "Antecedent.Standing.mem_mergeUnique",
+    "Antecedent.Standing.chain_omitted",
+    "Antecedent.Standing.chain_keeps_unresolved",
+    "Antecedent.Standing.chain_unavailable",
+    "Antecedent.Standing.chain_retained_not_omitted",
+    "Antecedent.Standing.chain_retained_declared",
+    "Antecedent.Standing.chain_discontinuous",
+    "Antecedent.Standing.chain_equivalent",
+    "Antecedent.Standing.chainAll_keeps_omitted",
+    "Antecedent.Standing.chainAll_never_restores",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "formal/rust/AntecedentRust/Standing.lean",
+    "formal/rust/AntecedentRust/Extracted/Standing/Funs.lean",
+]
+theorems = ["AntecedentRust.Standing.chain_retains_spec"]
+rust_items = [
+    { file = "crates/antecedent-contract/src/claim.rs", items = [
+        "struct:HandoffReceipt#0",
+        "impl:HandoffReceipt#0/fn:chain#0",
+        "impl:HandoffReceipt#0/fn:equivalent_claim#0",
+        "fn:merge_unique#0",
+        "fn:chain_retains#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "4fbc034ef59f18a0dbc94a453099a0c343aa519edf76e38759dfbd5025d27105"
+checked_commit = "e70acee826841f385bb6b9afb44d1e3edb73f3f3"
+
+[[records]]
+id = "revalidation.raised_only_by_recomputation"
+proposition = "Combining revalidation classes is associative, commutative and idempotent, with still valid as identity and withdrawn absorbing. A recalculation stage is still valid only when reused; a change of an input never leaves its dependents still valid, and withdraws them exactly when the input is gone. In a composition graph a claim is still valid only when nothing stands against it: a provider trust standing that moved never leaves it still valid (restored trust asks for recomputation), and a withdrawn or undeclared trust withdraws it. A provider's trust holds exactly at a verified level. An evidence-ledger result keeps its class only when no source was lost, and a reclassification never returns a result to valid. The production rules compute exactly the specification's rules."
+scope = "TrustStanding::of_provider, trust_move_is_numerical, trust_withdraws, revalidation_class, loss_class and status_step (antecedent-contract), translated by Charon and Aeneas. Revalidation::worst and ChangeKind::revalidation (antecedent-core) are checked by Kani over their whole finite domain: a second Aeneas translation of Revalidation beside the contract one would clash. StageStatus::revalidation is stated in the model (StageStatus.revalidation) and checked on generated workflows: its refusal payload holds an Arc, which Aeneas leaves opaque. How RecalcPlan::plan and revalidate choose the inputs of these rules (identities, dependency propagation) is not translated: their maps and graphs are outside the Aeneas subset and a Kani bound over BLAKE3 identities is not affordable, so the adversarial campaign exercises them on generated workflows and graphs (recalc.* and revalidation.* cases)."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate the Rust items faithfully",
+    "the Aeneas model of the standard-library operations the items use: enum discriminant reads, usize comparison and boolean operations",
+    "Kani 0.68.0 and CBMC 6.11.0 model the Rust semantics of Revalidation::worst and ChangeKind::revalidation",
+    "revalidate passes trust_move_is_numerical, trust_withdraws and every other numerical reason and withdrawal to revalidation_class as claimClass states (reviewed, not machine-checked)",
+]
+limitations = [
+    "That a still-valid stage's effective identity is unchanged, and that a recomputed one changed, is checked on generated workflows (recalc.reuse_only_without_a_change), not proved.",
+]
+
+operations = [
+    "antecedent_core::recalc::Revalidation::worst",
+    "antecedent_core::recalc::ChangeKind::revalidation",
+    "antecedent_core::recalc::StageStatus::revalidation",
+    "antecedent_core::recalc::RecalcPlan::plan_with_rule",
+    "antecedent_contract::composition_verification::graph::TrustStanding::of_provider",
+    "antecedent_contract::composition_verification::revalidate::revalidate",
+    "antecedent_contract::composition_verification::revalidate::trust_move_is_numerical",
+    "antecedent_contract::composition_verification::revalidate::trust_withdraws",
+    "antecedent_contract::composition_verification::revalidate::revalidation_class",
+    "antecedent_contract::evidence_ledger::ledger::loss_class",
+    "antecedent_contract::evidence_ledger::ledger::status_step",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Revalidation.lean"]
+theorems = [
+    "Antecedent.Revalidation.worst_comm",
+    "Antecedent.Revalidation.worst_assoc",
+    "Antecedent.Revalidation.worst_idem",
+    "Antecedent.Revalidation.worst_stillValid",
+    "Antecedent.Revalidation.worst_withdrawn",
+    "Antecedent.Revalidation.worst_eq_stillValid",
+    "Antecedent.Revalidation.ChangeKind.revalidation_lowers",
+    "Antecedent.Revalidation.StageStatus.stillValid_iff",
+    "Antecedent.Revalidation.StageStatus.withdrawn_iff",
+    "Antecedent.Revalidation.revalidationClass_stillValid",
+    "Antecedent.Revalidation.Trust.ofProvider_held",
+    "Antecedent.Revalidation.trust_move_never_still_valid",
+    "Antecedent.Revalidation.trust_withdrawn_withdraws",
+    "Antecedent.Revalidation.still_valid_trust",
+    "Antecedent.Revalidation.lossClass_stillValid",
+    "Antecedent.Revalidation.lossClass_withdrawn",
+    "Antecedent.Revalidation.statusStep_worst",
+    "Antecedent.Revalidation.statusStep_never_restores",
+    "Antecedent.Revalidation.reclassify_monotone",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "formal/rust/AntecedentRust/Revalidation.lean",
+    "formal/rust/AntecedentRust/Extracted/Revalidation/Types.lean",
+    "formal/rust/AntecedentRust/Extracted/Revalidation/Funs.lean",
+]
+theorems = [
+    "AntecedentRust.Revalidation.of_provider_spec",
+    "AntecedentRust.Revalidation.trust_move_is_numerical_spec",
+    "AntecedentRust.Revalidation.trust_withdraws_spec",
+    "AntecedentRust.Revalidation.revalidation_class_spec",
+    "AntecedentRust.Revalidation.loss_class_spec",
+    "AntecedentRust.Revalidation.status_step_spec",
+]
+rust_items = [
+    { file = "crates/antecedent-core/src/recalc.rs", items = ["enum:Revalidation#0"] },
+    { file = "crates/antecedent-contract/src/composition_verification/graph.rs", items = [
+        "enum:TrustStanding#0",
+        "impl:TrustStanding#0/fn:of_provider#0",
+    ] },
+    { file = "crates/antecedent-contract/src/provider_trust.rs", items = ["enum:ProviderTrust#0"] },
+    { file = "crates/antecedent-contract/src/composition_verification/revalidate.rs", items = [
+        "fn:trust_move_is_numerical#0",
+        "fn:trust_withdraws#0",
+        "fn:revalidation_class#0",
+        "fn:own_causes#0",
+        "fn:own_withdrawals#0",
+        "fn:revalidate#0",
+    ] },
+    { file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs", items = [
+        "fn:loss_class#0",
+        "enum:StatusStep#0",
+        "fn:status_step#0",
+        "impl:EvidenceLedger#0/fn:source_loss_class#0",
+        "impl:EvidenceLedger#0/fn:reclassify#0",
+    ] },
+]
+
+[[records.checks]]
+kind = "bounded_model_check"
+tool = "kani"
+harnesses = [
+    { file = "formal/kani/src/revalidation.rs", name = "worst_is_a_join" },
+    { file = "formal/kani/src/revalidation.rs", name = "a_change_never_keeps_a_dependent_valid" },
+]
+rust_items = [
+    { file = "crates/antecedent-core/src/recalc.rs", items = [
+        "enum:Revalidation#0",
+        "impl:Revalidation#0/fn:worst#0",
+        "enum:ChangeKind#0",
+        "impl:ChangeKind#0/fn:revalidation#0",
+        "impl:StageStatus#0/fn:revalidation#0",
+        "impl:RecalcPlan#0/fn:plan_with_rule#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "de50139b1d91f6c9bc05b75d4eb480efa1973dcbdaa6e4c92d278b76b2ec0c02"
+checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
+
+[[records]]
+id = "support.summary_never_better_than_label"
+proposition = "check_static_point_labels accepts a static grid's summary only when every coordinate label is at most as severe as the summary and the summary is one of the labels; it accepts the worst label; and a grid with a missing-evidence coordinate is summarized as missing evidence or refused. The production severity order is the specification's."
+scope = "antecedent_contract::check_static_point_labels over every grid of at most four labels (Kani: the function's iterator and refusal construction are outside the Aeneas subset), SupportStatus::severity translated by Charon and Aeneas, and the summary rule as a Lean model (labelsAccepted) over lists of any length."
+trusted = [
+    "the Lean 4 kernel",
+    "Charon and Aeneas translate SupportStatus::severity faithfully",
+    "Kani 0.68.0 and CBMC 6.11.0 model the Rust semantics of check_static_point_labels",
+]
+limitations = [
+    "Kani covers grids of at most four labels; the Lean model covers every length but is not the production function.",
+]
+
+operations = [
+    "antecedent_contract::support_labels::check_static_point_labels",
+    "antecedent_core::response::SupportStatus::severity",
+]
+
+[[records.checks]]
+kind = "machine_checked_proof"
+tool = "lean"
+files = ["formal/Antecedent/Revalidation.lean"]
+theorems = [
+    "Antecedent.Revalidation.Support.severity_injective",
+    "Antecedent.Revalidation.worstLabel_ge",
+    "Antecedent.Revalidation.labelsAccepted_summary",
+]
+
+[[records.checks]]
+kind = "verified_implementation"
+tool = "lean+aeneas"
+files = [
+    "formal/rust/AntecedentRust/Support.lean",
+    "formal/rust/AntecedentRust/Extracted/Support/Types.lean",
+    "formal/rust/AntecedentRust/Extracted/Support/Funs.lean",
+]
+theorems = ["AntecedentRust.Support.severity_spec"]
+rust_items = [
+    { file = "crates/antecedent-core/src/response.rs", items = [
+        "enum:SupportStatus#0",
+        "impl:SupportStatus#0/fn:severity#0",
+    ] },
+]
+
+[[records.checks]]
+kind = "bounded_model_check"
+tool = "kani"
+harnesses = [
+    { file = "formal/kani/src/support_labels.rs", name = "accepted_summary_is_never_better_than_a_label" },
+    { file = "formal/kani/src/support_labels.rs", name = "worst_label_summary_is_accepted" },
+    { file = "formal/kani/src/support_labels.rs", name = "missing_evidence_is_never_hidden" },
+]
+rust_items = [
+    { file = "crates/antecedent-contract/src/support_labels.rs", items = ["fn:check_static_point_labels#0"] },
+    { file = "crates/antecedent-core/src/response.rs", items = [
+        "enum:SupportStatus#0",
+        "impl:SupportStatus#0/fn:severity#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "288cece717d85f33c6ad5b02464dac7afcb8392612d902780a98f8f8f58d75eb"
+checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
+
+[[records]]
+id = "acceptance.retained_artifact"
+proposition = "The artifact slot binds exactly when the digest the consumer recomputes from the original bytes equals the digest it retained. load_expecting runs its decoder only after binding, and every refusal it returns before the decoder runs is external_binding_mismatch."
+scope = "antecedent_io_core::retained_artifact::{bind_artifact_identity, load_expecting} with arbitrary artifact and facet digests. The facade's common load_retained_artifact adapter uses load_expecting and keeps the decoder's own refusal type. The static loader check inventories named bound forms and the released facade APIs that still have separate compatibility entry points."
+trusted = [
+    "Kani 0.68.0 and CBMC 6.11.0 model the Rust semantics of bind_artifact_identity and load_expecting",
+    "the Kani stubs of artifact_identity and facet_digest are arbitrary values, so no property of BLAKE3 is used",
+    "BLAKE3-256 equality of the recomputed artifact digest is artifact equality (collision resistance), as for every other identity",
+    "loader_runs_only_after_binding stubs std::fmt::format with an empty message: the proof covers the refusal's code and control flow, not the wording of its message",
+]
+limitations = [
+    "That every listed bound form is load_expecting around its loader, or binds before it reads, is checked structurally by scripts/check_retained_artifact_loaders.py, not machine-checked; six io-core loaders are also exercised against the real digest by the adversarial campaign (production_loaders_bind_the_retained_bytes) and every loader file carries a unit test of its bound forms.",
+    "Loaders whose error type has no From<IoError> carry the binding refusal in their own refusal type (CohortRefusal, ExportRefusal, the cyclic and release-migration errors, String for provider envelopes); the refusal text names the retained artifact identity, the registered code differs by type.",
+]
+
+operations = [
+    "antecedent_io_core::retained_artifact::bind_artifact_identity",
+    "antecedent_io_core::retained_artifact::bind_retained_artifact",
+    "antecedent_io_core::retained_artifact::load_expecting",
+    "antecedent_io_core::bound_identity::bind",
+]
+
+[[records.checks]]
+kind = "bounded_model_check"
+tool = "kani"
+harnesses = [
+    { file = "formal/kani/src/retained_artifact.rs", name = "artifact_binds_only_the_retained_digest" },
+    { file = "formal/kani/src/retained_artifact.rs", name = "loader_runs_only_after_binding" },
+    { file = "formal/kani/src/bound_identity.rs", name = "bound_only_against_the_retained_expectation" },
+]
+rust_items = [
+    { file = "crates/antecedent-io-core/src/bound_identity.rs", items = [
+        "fn:bind#0",
+        "impl:BoundIdentity#0/fn:claim#0",
+        "impl:BoundIdentity#0/fn:artifact#0",
+        "impl:ExpectedIdentity#0/fn:claim#0",
+        "impl:ExpectedIdentity#0/fn:artifact#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/retained_artifact.rs", items = [
+        "const:ARTIFACT_IDENTITY_DOMAIN#0",
+        "impl:RetainedArtifactIdentity#0/fn:new#0",
+        "impl:RetainedArtifactIdentity#0/fn:of_bytes#0",
+        "fn:artifact_identity#0",
+        "fn:bind_artifact_identity#0",
+        "fn:bind_retained_artifact#0",
+        "fn:load_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/composition_bundle.rs", items = [
+        "impl:BundleConsumer#0/fn:consume_expecting#0",
+        "impl:CompositionBundle#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/decision_artifact.rs", items = [
+        "impl:DecisionContractArtifact#0/fn:from_bytes_expecting#0",
+        "impl:DecisionResultArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/decision_reliability/artifact.rs", items = [
+        "fn:consume_expecting#0",
+        "impl:DecisionReliabilityArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/decision_robust_artifact.rs", items = [
+        "impl:AdmissibleContractArtifact#0/fn:from_bytes_expecting#0",
+        "impl:RobustResultArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/decision_robust_artifact/scenario_carrier.rs", items = [
+        "impl:JointScenarioCarrier#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/decision_structural_artifact.rs", items = [
+        "impl:StructuralResultArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/design_ranking_artifact.rs", items = [
+        "impl:DesignRankingArtifactWire#0/fn:from_bytes_expecting#0",
+        "impl:DesignRankingArtifactWire#0/fn:from_bytes_with_limits_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/design_ranking_artifact/consuming.rs", items = [
+        "fn:consume_expecting#0",
+        "fn:consume_with_limits_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/evidence_plan_artifact.rs", items = [
+        "impl:EvidencePlanArtifact#0/fn:from_bytes_expecting#0",
+        "impl:EvidencePlanArtifact#0/fn:from_bytes_with_limits_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/functional_source.rs", items = [
+        "impl:LawFunctionalArtifact#0/fn:consume_expected_retained#0",
+        "impl:LawFunctionalArtifact#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/inverse_query_artifact.rs", items = [
+        "impl:InverseQueryArtifact#0/fn:from_bytes_expecting#0",
+        "impl:InverseQueryArtifact#0/fn:from_bytes_with_limits_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/program_search/certified/artifact.rs", items = [
+        "impl:PreparedCertifiedSearch#0/fn:replay_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/repair_artifact.rs", items = [
+        "impl:RepairReportArtifact#0/fn:from_bytes_expecting#0",
+        "impl:RepairReportArtifact#0/fn:from_bytes_with_limits_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/rollout_artifact.rs", items = [
+        "fn:consume_expecting#0",
+        "impl:RolloutArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/sequential_evaluation_artifact.rs", items = [
+        "fn:consume_expecting#0",
+        "impl:SequentialEvaluationArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/source_evidence.rs", items = [
+        "impl:SourceEvidence#0/fn:consume_expecting#0",
+        "impl:SourceEvidence#0/fn:from_external_expecting#0",
+        "impl:SourceEvidence#0/fn:from_result_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/source_projection_artifact.rs", items = [
+        "impl:SourceProjectionArtifact#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-design/src/transported_decision_artifact.rs", items = [
+        "fn:consume_transported_decision_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/adaptive_monitoring_contract_artifact.rs", items = [
+        "impl:AdaptiveMonitoringContractArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/analysis_result_artifact/mod.rs", items = [
+        "fn:decode_analysis_result_artifact_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/bayesian_prior_recalc_artifact.rs", items = [
+        "impl:BoundBayesianPriorWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/bridge_artifact.rs", items = [
+        "impl:ScientificBridgeAny#0/fn:from_bytes_expecting#0",
+        "impl:ScientificBridgeAny#0/fn:from_bytes_within_expecting#0",
+        "impl:ScientificBridgeArtifact#0/fn:from_bytes_expecting#0",
+        "impl:ScientificBridgeArtifact#0/fn:from_bytes_within_expecting#0",
+        "impl:ScientificBridgeDrawsArtifact#0/fn:from_bytes_expecting#0",
+        "impl:ScientificBridgeDrawsArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/callback_result_artifact.rs", items = [
+        "impl:CallbackResultArtifact#0/fn:from_bytes_expecting#0",
+        "impl:CallbackResultArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/causal_artifact.rs", items = [
+        "fn:decode_causal_payload_artifact_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/cohort_decision/artifact.rs", items = [
+        "impl:CohortDecisionSource#0/fn:consume_expecting#0",
+        "impl:CohortDecisionSource#0/fn:consume_with_expecting#0",
+        "impl:CohortDecisionSource#0/fn:consume_with_limits_expecting#0",
+        "impl:CohortDecisionSource#0/fn:consume_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/cohort_decision/retained_model.rs", items = [
+        "impl:RetainedEffectModel#0/fn:from_analysis_result_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/compact_export.rs", items = [
+        "impl:CompactExport#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/composition_verification_artifact.rs", items = [
+        "impl:CompositionVerificationArtifact#0/fn:from_bytes_expecting#0",
+        "impl:CompositionVerificationArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/contract_section/consume.rs", items = [
+        "fn:load_analysis_result_expecting#0",
+        "fn:replay_analysis_result_expecting#0",
+        "fn:replay_analysis_result_with_source_expecting#0",
+        "fn:replay_analysis_result_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/counterfactual_id_artifact.rs", items = [
+        "impl:CounterfactualIdArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/counterfactual_transport_wire.rs", items = [
+        "impl:CounterfactualTransportArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/cross_world_artifact.rs", items = [
+        "impl:CrossWorldArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/cross_world_execution_artifact.rs", items = [
+        "impl:CrossWorldExecutionArtifact#0/fn:from_bytes_expecting#0",
+        "impl:CrossWorldExecutionArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/distribution_artifact.rs", items = [
+        "impl:DistributionArtifact#0/fn:from_bytes_expecting#0",
+        "impl:DistributionArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/evidence_ledger_artifact.rs", items = [
+        "impl:EvidenceLedgerArtifact#0/fn:from_bytes_expecting#0",
+        "impl:EvidenceLedgerArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/external_callback_artifact.rs", items = [
+        "impl:ExternalCallbackArtifact#0/fn:consume_expecting#0",
+        "impl:ExternalCallbackArtifact#0/fn:consume_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/external_claim_artifact.rs", items = [
+        "impl:ExternalClaimArtifact#0/fn:from_bytes_expecting#0",
+        "impl:ExternalClaimArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/external_column_claim_artifact.rs", items = [
+        "impl:ExternalColumnClaimArtifact#0/fn:from_bytes_expecting#0",
+        "impl:ExternalColumnClaimArtifact#0/fn:from_bytes_with_limits_expecting#0",
+        "impl:ExternalColumnClaimArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/external_estimate.rs", items = [
+        "fn:decode_external_estimate_claim_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs", items = [
+        "impl:FrozenScoreTable#0/fn:from_bytes_expecting#0",
+        "impl:FrozenScoreTable#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/interface_contract_artifact.rs", items = [
+        "impl:InterfaceContractArtifact#0/fn:from_bytes_expecting#0",
+        "impl:InterfaceContractArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/joint_law_propagation_artifact.rs", items = [
+        "impl:JointLawPropagationArtifactWire#0/fn:decode_expecting#0",
+        "impl:JointLawPropagationArtifactWire#0/fn:decode_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/measurement_model_wire.rs", items = [
+        "impl:MeasurementModelArtifact#0/fn:from_bytes_expecting#0",
+        "impl:MeasurementModelArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/mechanism_composition_artifact.rs", items = [
+        "impl:MechanismCompositionArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/observation_query_artifact.rs", items = [
+        "impl:ObservationQueryArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/policy_program_artifact.rs", items = [
+        "fn:decode_policy_program_expecting#0",
+        "fn:decode_policy_program_with_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/posterior.rs", items = [
+        "fn:decode_causal_posterior_bytes_expecting#0",
+        "fn:decode_posterior_meta_from_path_expecting#0",
+        "fn:decode_posterior_meta_from_seek_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/prior_bank.rs", items = [
+        "fn:decode_prior_source_meta_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/propagation_chain_record.rs", items = [
+        "impl:PropagationChainRecordWire#0/fn:decode_expecting#0",
+        "impl:PropagationChainRecordWire#0/fn:decode_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/provider_envelope.rs", items = [
+        "fn:open_provider_envelope_expecting#0",
+        "fn:open_provider_envelope_within_expecting#0",
+        "fn:open_verified_provider_envelope_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/provider_verification_artifact.rs", items = [
+        "fn:receipt_from_bytes_expecting#0",
+        "fn:receipt_from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/reader.rs", items = [
+        "impl:<R:Read+Seek>ArtifactReader<R>#0/fn:open_seek_expecting#0",
+        "impl:<R:Read+Seek>ArtifactReader<R>#0/fn:open_seek_with_limits_expecting#0",
+        "impl:MappedArtifactReader#0/fn:from_bytes_expecting#0",
+        "impl:MappedArtifactReader#0/fn:from_bytes_with_limits_expecting#0",
+        "impl:MappedArtifactReader#0/fn:from_mmap_expecting#0",
+        "impl:MappedArtifactReader#0/fn:from_mmap_with_limits_expecting#0",
+        "impl:MappedArtifactReader#0/fn:open_path_expecting#0",
+        "impl:MappedArtifactReader#0/fn:open_path_mapped_expecting#0",
+        "impl:MappedArtifactReader#0/fn:open_path_mapped_with_limits_expecting#0",
+        "impl:MappedArtifactReader#0/fn:open_path_with_limits_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs", items = [
+        "impl:RecalcReceiptArtifact#0/fn:from_bytes_expecting#0",
+        "impl:RecalcReceiptArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/selective_discovery_artifact.rs", items = [
+        "impl:SelectiveDiscoveryArtifact#0/fn:from_bytes_expecting#0",
+        "impl:SelectiveDiscoveryArtifact#0/fn:from_bytes_with_limits_expecting#0",
+        "impl:SelectiveDiscoveryArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/sensitivity_artifact.rs", items = [
+        "impl:SensitivityArtifact#0/fn:from_bytes_expecting#0",
+        "impl:SensitivityArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/staleness_artifact.rs", items = [
+        "impl:StalenessBaselineWire#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/staleness_artifact/admitted.rs", items = [
+        "impl:StalenessBaselineWire#0/fn:consume_admitted_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/temporal_counterfactual_artifact.rs", items = [
+        "impl:TemporalCounterfactualArtifact#0/fn:from_bytes_expecting#0",
+        "impl:TemporalCounterfactualArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/temporal_counterfactual_general_artifact.rs", items = [
+        "impl:GeneralTemporalCounterfactualArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/temporal_recalc_artifact.rs", items = [
+        "impl:TemporalRecalcArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/transport_certificate.rs", items = [
+        "fn:read_bounded_transport_artifact_expecting#0",
+        "impl:StructuralTransportCertificateWire#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/transport_handoff_artifact.rs", items = [
+        "impl:TransportHandoffArtifact#0/fn:from_bytes_expecting#0",
+        "impl:TransportHandoffArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/transport_revalidation_artifact.rs", items = [
+        "impl:TransportRevalidationArtifact#0/fn:from_bytes_expecting#0",
+        "impl:TransportRevalidationArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io-core/src/transported_counterfactual_artifact.rs", items = [
+        "impl:TransportedCounterfactualArtifact#0/fn:from_bytes_expecting#0",
+        "impl:TransportedCounterfactualArtifact#0/fn:from_bytes_with_limits_expecting#0",
+        "impl:TransportedCounterfactualArtifact#0/fn:from_bytes_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/adaptive_inference_result_artifact.rs", items = [
+        "impl:AdaptiveInferenceResultArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/admg_conditional_transport_artifact.rs", items = [
+        "impl:AdmgConditionalArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:AdmgConditionalArtifactWire#0/fn:decode_expecting#0",
+        "impl:AdmgConditionalObstructionWire#0/fn:consume_expecting#0",
+        "impl:AdmgConditionalObstructionWire#0/fn:consume_within_expecting#0",
+        "impl:AdmgConditionalObstructionWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/array_fit_artifact.rs", items = [
+        "impl:ArrayFitArtifactWire#0/fn:consume_typed_expected_retained#0",
+        "impl:ArrayFitArtifactWire#0/fn:consume_typed_expected_with_replay_operations_retained#0",
+        "impl:ArrayFitArtifactWire#0/fn:consume_typed_expecting#0",
+        "impl:ArrayFitArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:ArrayFitArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/bayesian_posterior_row_artifact.rs", items = [
+        "impl:PosteriorRowArtifactWire#0/fn:consume_prepared_with_context_expecting#0",
+        "impl:PosteriorRowArtifactWire#0/fn:consume_typed_expecting#0",
+        "impl:PosteriorRowArtifactWire#0/fn:consume_typed_with_context_expecting#0",
+        "impl:PosteriorRowArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:PosteriorRowArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/categorical_treatment_artifact.rs", items = [
+        "impl:CategoricalTreatmentArtifact#0/fn:from_bytes_expecting#0",
+        "impl:CategoricalTreatmentArtifact#0/fn:from_bytes_with_expecting#0",
+        "impl:CategoricalTreatmentArtifact#0/fn:from_bytes_with_replay_operations_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/choice_inference_result_artifact.rs", items = [
+        "fn:retained_choice_source_from_artifact_expecting#0",
+        "impl:ChoiceInferenceResultArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/counterfactual_transport_artifact.rs", items = [
+        "fn:consume_counterfactual_transport_with_limits_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/cpdag_completion_artifact.rs", items = [
+        "impl:CpdagCompletionArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:CpdagCompletionArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/cyclic_family_artifact.rs", items = [
+        "fn:consume_cyclic_family_contract_expecting#0",
+        "fn:consume_cyclic_family_expecting#0",
+        "fn:consume_cyclic_family_with_request_and_contract_expecting#0",
+        "fn:consume_cyclic_family_with_request_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/cyclic_system_artifact.rs", items = [
+        "fn:consume_cyclic_artifact_expecting#0",
+        "fn:consume_cyclic_artifact_with_request_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/dose_grid_functional_artifact.rs", items = [
+        "impl:DoseGridArtifactWire#0/fn:consume_typed_expecting#0",
+        "impl:DoseGridArtifactWire#0/fn:consume_typed_with_context_expecting#0",
+        "impl:DoseGridArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:DoseGridArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/effect_constancy_artifact.rs", items = [
+        "impl:EffectConstancyArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/external_cyclic_artifact.rs", items = [
+        "fn:consume_external_cyclic_artifact_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/joint_bayesian_transport_artifact.rs", items = [
+        "impl:JointBayesianArtifactWire#0/fn:consume_expecting_retained#0",
+        "impl:JointBayesianArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:JointBayesianArtifactWire#0/fn:decode_expecting#0",
+        "impl:JointBayesianArtifactWire#1/fn:consume_measured_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/joint_panel_artifact.rs", items = [
+        "fn:consume_panel_execution_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/joint_panel_experiment_artifact.rs", items = [
+        "fn:consume_panel_experiment_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/joint_response_artifact.rs", items = [
+        "fn:consume_joint_response_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/latent_class_artifact.rs", items = [
+        "impl:LatentClassArtifact#0/fn:from_bytes_expecting#0",
+        "impl:LatentClassArtifact#0/fn:from_bytes_with_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/learned_continuous_artifact.rs", items = [
+        "impl:LearnedContinuousArtifactWire#0/fn:consume_expecting#0",
+        "impl:LearnedContinuousArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/learned_joint_transport_artifact.rs", items = [
+        "impl:LearnedJointArtifactWire#0/fn:consume_expecting_retained#0",
+        "impl:LearnedJointArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:LearnedJointArtifactWire#0/fn:decode_expecting#0",
+        "impl:LearnedJointArtifactWire#1/fn:consume_measured_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/learned_trial_wire.rs", items = [
+        "impl:LearnedTrialWire#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference.rs", items = [
+        "fn:decode_expecting#0",
+        "impl:MeasuredInference#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference/adaptive_interval.rs", items = [
+        "impl:AdaptiveInferenceResultArtifact#0/fn:consume_measured_interval_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference/choice_interval.rs", items = [
+        "impl:ChoiceInferenceResultArtifact#0/fn:consume_measured_interval_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference/cohort_interval.rs", items = [
+        "impl:CohortIntervalArtifactWire#0/fn:consume_measured_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference/count_fitted_interval.rs", items = [
+        "impl:CountFittedIntervalArtifactWire#0/fn:consume_measured_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference/nested.rs", items = [
+        "impl:Artifact#0/fn:consume_measured_expecting#0",
+        "impl:NestedFisherArtifact#0/fn:consume_measured_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference/recovery_temporal.rs", items = [
+        "impl:SampledRecoveryArtifactWire#0/fn:consume_measured_expecting#0",
+        "impl:TemporalIntervalArtifactWire#0/fn:consume_measured_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference/split_effect.rs", items = [
+        "fn:consume_measured_expecting#0",
+        "impl:SplitEffectSource#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/measured_inference/split_parent_set_effect.rs", items = [
+        "fn:consume_measured_expecting#0",
+        "impl:ParentSetEffectSource#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs", items = [
+        "impl:MechanismDiscrepancyArtifact#0/fn:from_bytes_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/mixed_source_artifact.rs", items = [
+        "impl:MixedSourceArtifactWire#1/fn:consume_with_limits_expecting#0",
+        "impl:MixedSourceArtifactWire#1/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/mnar_candidate_source.rs", items = [
+        "fn:decode_source_expecting#0",
+        "fn:reconstruct_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/mz_transport_artifact.rs", items = [
+        "impl:MzTransportArtifactWire#1/fn:consume_with_limits_expecting#0",
+        "impl:MzTransportArtifactWire#1/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/nested_markov_artifact.rs", items = [
+        "impl:NestedFisherArtifact#0/fn:consume_expecting#0",
+        "impl:NestedMarkovArtifactWire#0/fn:consume_expecting#0",
+        "impl:NestedMarkovArtifactWire#0/fn:consume_expecting_retained#0",
+        "impl:NestedMarkovArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:NestedMarkovArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/nested_markov_bayesian_artifact.rs", items = [
+        "impl:Artifact#0/fn:consume_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/nonlinear_mediation_artifact.rs", items = [
+        "impl:NonlinearMediationArtifact#0/fn:from_bytes_expecting#0",
+        "impl:NonlinearMediationArtifact#0/fn:from_bytes_with_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/period_refresh_artifact.rs", items = [
+        "impl:PeriodRefreshArtifactWire#0/fn:consume_expecting#0",
+        "impl:PeriodRefreshArtifactWire#0/fn:decode_expecting#0",
+        "impl:PeriodRefreshSummaryWire#0/fn:consume_expecting#0",
+        "impl:PeriodRefreshSummaryWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/predictive_assessment_artifact.rs", items = [
+        "impl:PredictiveAssessmentArtifact#0/fn:from_bytes_expecting#0",
+        "impl:PredictiveAssessmentArtifact#0/fn:from_bytes_with_limits_expecting#0",
+        "impl:PredictiveAssessmentArtifact#0/fn:from_bytes_with_replay_operations_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/randomized_ipow_artifact.rs", items = [
+        "fn:decode_analysis_result_artifact_expecting#0",
+        "fn:replay_analysis_result_expecting#0",
+        "fn:replay_analysis_result_within_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/recovery_artifact.rs", items = [
+        "impl:RecoveryArtifactWire#1/fn:consume_with_limits_expecting#0",
+        "impl:RecoveryArtifactWire#1/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/recovery_chain_artifact.rs", items = [
+        "impl:RecoveryChainArtifactWire#0/fn:consume_expecting#0",
+        "impl:RecoveryChainArtifactWire#0/fn:consume_typed_expecting#0",
+        "impl:RecoveryChainArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/release_migration.rs", items = [
+        "fn:consume_previous_release_artifact_expecting#0",
+        "fn:consume_previous_route_records_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/sampled_counterfactual_transport_artifact.rs", items = [
+        "fn:consume_sampled_counterfactual_transport_expecting#0",
+        "fn:consume_sampled_counterfactual_transport_with_limits_expecting#0",
+        "impl:SampledCounterfactualTransportArtifactWire#0/fn:decode_expecting#0",
+        "impl:SampledCounterfactualTransportArtifactWire#1/fn:consume_measured_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/sampled_recovery_artifact.rs", items = [
+        "impl:SampledRecoveryArtifactWire#0/fn:consume_expecting_retained#0",
+        "impl:SampledRecoveryArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:SampledRecoveryArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/scenario_covariance_artifact.rs", items = [
+        "impl:ScenarioCovarianceArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:ScenarioCovarianceArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/smoothed_dose_artifact.rs", items = [
+        "impl:SmoothedDoseArtifactWire#0/fn:consume_expecting#0",
+        "impl:SmoothedDoseArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/smoothed_dose_posterior_artifact.rs", items = [
+        "impl:SmoothedDosePosteriorArtifactWire#0/fn:consume_typed_expecting#0",
+        "impl:SmoothedDosePosteriorArtifactWire#0/fn:consume_typed_with_context_expecting#0",
+        "impl:SmoothedDosePosteriorArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/temporal_initial_state_artifact.rs", items = [
+        "impl:TemporalInitialStateArtifactWire#0/fn:consume_expecting#0",
+        "impl:TemporalInitialStateArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/temporal_interval_artifact.rs", items = [
+        "impl:TemporalIntervalArtifactWire#0/fn:consume_expecting#0",
+        "impl:TemporalIntervalArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/temporal_refresh_artifact.rs", items = [
+        "impl:TemporalRefreshArtifactWire#0/fn:consume_expecting#0",
+        "impl:TemporalRefreshArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/temporal_transport_artifact.rs", items = [
+        "impl:TemporalSequenceArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:TemporalSequenceArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/transport_scenario_artifact.rs", items = [
+        "impl:TransportScenarioArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:TransportScenarioArtifactWire#0/fn:decode_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/vector_treatment_artifact.rs", items = [
+        "impl:VectorTreatmentArtifact#0/fn:from_bytes_expecting#0",
+        "impl:VectorTreatmentArtifact#0/fn:from_bytes_with_expecting#0",
+    ] },
+    { file = "crates/antecedent-io/src/z_transport_artifact.rs", items = [
+        "impl:ZTransportArtifactWire#0/fn:consume_expecting#0",
+        "impl:ZTransportArtifactWire#0/fn:consume_with_limits_expecting#0",
+        "impl:ZTransportArtifactWire#0/fn:decode_expecting#0",
+        "impl:ZTransportArtifactWire#0/fn:reconstruct_expecting#0",
+    ] },
+]
+
+[records.result]
+inputs_digest = "45d8ada1e6418755fa2c3c78ccac2e7b792eafbab1f59051f8adf4d3616a8c5e"
+checked_commit = "9d5ae8e36f9e33a1ee02f15468451cce01923410"

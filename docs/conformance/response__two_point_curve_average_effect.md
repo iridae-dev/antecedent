@@ -1,6 +1,6 @@
 # Two-point response curve versus average effect
 
-**Suite path:** `conformance/response/two_point_curve_average_effect`
+**Suite path:** `assurance/verification/conformance/response/two_point_curve_average_effect`
 
 This is the **claimed** Kennedy shared-linear-contract conformance fixture for
 0.5.0. On one fixed DAG and one deterministic linear-Gaussian-style design, it

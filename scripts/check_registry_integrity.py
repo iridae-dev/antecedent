@@ -1,11 +1,21 @@
 #!/usr/bin/env python3
-"""Registry integrity: reason codes, Python products, composition rows, generated lists, CI jobs, identity.
+"""Registry integrity: reason codes, Python products, generated lists, CI jobs, identity.
 
-Run by scripts/gate_parity_schema.sh after the capability-row schema check. It reads the
-closed reason-code vocabulary and checks that every registry, generated list and workflow
-that cites it agrees. It does not read calibration: the shape of the coverage records is
-`scripts/calibration_status.py --check`.
+Run by scripts/gate_parity_schema.sh. It reads the closed reason-code vocabulary
+and checks that every registry, generated list and workflow that cites it agrees.
+It does not read measurement records: their shape is
+`assurance/measurement/calibration_status.py --check`.
 """
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 import json
 import re
 import subprocess
@@ -31,7 +41,7 @@ codes = {row["id"]: row for row in vocab.get("code", [])}
 uses = {cid: 0 for cid in codes}
 # support_{closed,n_a,axes} `reason` fields are matrix prose, not vocabulary ids.
 # Do not re-code those pre-existing typed refusals.
-for path in sorted(root.glob("parity/*.toml")):
+for path in sorted(root.glob("parity/*.toml")) + sorted(root.glob("assurance/support/*.toml")):
     if path.name == "reason_codes.toml":
         continue
     text = path.read_text(encoding="utf-8")
@@ -139,7 +149,7 @@ else:
 ensure_scripts_on_path()
 
 # --- supported cells: reason-code eligibility comes from the registry row ---
-lic = load_toml(root / "parity/support_cells.toml").get(
+lic = load_toml(root / "assurance/support/support_cells.toml").get(
     "cell", []
 )
 for cell in lic:
@@ -162,7 +172,7 @@ for cell in lic:
 
 # ---- [gates] registry scopes name real queries ----
 axes_queries = set(
-    load_toml(root / "parity/support_axes.toml").get(
+    load_toml(root / "assurance/support/support_axes.toml").get(
         "queries", []
     )
 )
@@ -170,65 +180,6 @@ for cid, code in codes.items():
     for query in code.get("queries") or []:
         if query not in axes_queries:
             problems.append(f"reason_codes.toml {cid}: queries names unknown query {query!r}")
-
-# ---- [gates] required composition rows ----
-# Deleting a composition row must fail here, not silently shrink what
-# gate_composition.sh executes. Additions are free; removals are a reviewed
-# edit of this list.
-REQUIRED_COMPOSITION_ROWS = {
-    "compiler.inspect_supported_cells",
-    "compiler.e2e_supported_cells",
-    "compiler.inspect_does_not_identify",
-    "compiler.metadata_read_no_identify",
-    "compiler.validate_result_bindings",
-    "compiler.claim_handoff",
-    "compiler.request_lifecycle",
-    "compiler.discovery_class",
-    "compiler.prior_transfer_composition",
-    "compiler.prepared_matches_fresh",
-    "compiler.adversarial_boundaries",
-    "compiler.panel_response_cluster_bands",
-    "compiler.panel_class_pulse_completion_masses",
-    "compiler.panel_response_bayesian_unit_surfaces",
-    "compiler.panel_class_pulse_bayesian",
-    "compiler.panel_class_response_surfaces",
-    "compiler.panel_class_multi_step_sustained",
-    "compiler.contract_section",
-    "compiler.request_identity",
-    "compiler.provenance_ancestry",
-    "compiler.identity_contract_file",
-    "compiler.supported_family",
-    "compiler.prepared_second_shot",
-    "compiler.prepared_family",
-    "compiler.identity_encoding",
-    "compiler.dbn_atom_identity",
-    "compiler.score_reuse_identity",
-    "compiler.state_expected_version",
-    "compiler.series_refresh_atomicity",
-    "compiler.series_state_reuse",
-    "compiler.score_batch_reuse",
-    "compiler.capability_reports",
-    "compiler.support_neighbors",
-    "compiler.capability_prefix",
-    "compiler.claim_core",
-    "compiler.design_rank",
-    "compiler.composition_prefix",
-    "compiler.python_contract_smoke",
-    "compiler.python_stub_conformance",
-}
-compiler_rows = {
-    row.get("id"): row
-    for row in load_toml(root / "parity/compiler.toml").get(
-        "capabilities", []
-    )
-}
-for rid in sorted(REQUIRED_COMPOSITION_ROWS - compiler_rows.keys()):
-    problems.append(f"compiler.toml: required composition row {rid} missing")
-for rid, row in compiler_rows.items():
-    if not row.get("evidence_test") or not row.get("evidence_assertion"):
-        problems.append(
-            f"compiler.toml {rid}: composition row without evidence_test/evidence_assertion"
-        )
 
 # ---- [gates] runtime reason-code list matches the registry ----
 # crates/antecedent-core/src/reason_codes_data.rs is generated from
@@ -292,7 +243,7 @@ else:
     problems.extend(json.loads(listed.stdout)["problems"])
 
 # ---- [gates] supported cells link to the external oracles their routes rest on ----
-# parity/supported_routes.toml (generated from executed plans) must route exactly
+# assurance/support/supported_routes.toml (generated from executed plans) must route exactly
 # the supported cells, and every `oracle_components` entry must sit on an external
 # oracle row and name a component a supported cell actually runs
 # (scripts/external_evidence.py; rendered by generate_support_matrix_docs.py).

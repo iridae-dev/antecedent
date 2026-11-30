@@ -16,7 +16,7 @@ import tomllib
 from pathlib import Path
 
 POLICY = "nix-darwin-private-tmp-audit-v1"
-REGISTRY = "nix/compile-time-reviewed.json"
+REGISTRY = "assurance/nix/compile-time-reviewed.json"
 SYSTEM_CONFIG = Path("/etc/nix/nix.conf")
 ALLOWED_SANDBOX_PATHS = frozenset({
     "/System/Library/Frameworks", "/System/Library/PrivateFrameworks",

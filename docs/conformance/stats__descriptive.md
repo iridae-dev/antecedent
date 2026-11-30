@@ -1,6 +1,6 @@
 # descriptive
 
-**Suite path:** `conformance/stats/descriptive`
+**Suite path:** `assurance/verification/conformance/stats/descriptive`
 
 ## Expected summary
 

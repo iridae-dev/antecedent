@@ -2,7 +2,7 @@
 """Carry a pass/fail calibration gate's earlier pass to the commit being measured.
 
 A calibration group that emits no coverage record is attested by a row of
-`parity/calibration_gates.toml`: the group ran at `calibration_sha`, passed and failed
+`assurance/measurement/calibration_gates.toml`: the group ran at `calibration_sha`, passed and failed
 nothing. Such a row has no input fingerprint, so planning could not tell whether the pass
 still describes the code, and re-planned every one of them.
 
@@ -19,7 +19,7 @@ File granularity is deliberately conservative: a changed file the group executed
 it, whatever the hunk. Inputs the test reads at run time that no line coverage can name
 (fixture files outside the crates) are not seen by this check; the report counts the
 changed ones so the reader can judge them. A reviewed carry in
-`parity/calibration_gate_carries.toml` binds the original complete receipt set
+`assurance/measurement/calibration_gate_carries.toml` binds the original complete receipt set
 and test selection to a reviewed source tree. Subsequent relevant changes are
 checked against that tree. The original measurement SHA and counts stay in the ledger.
 
@@ -29,6 +29,16 @@ checked against that tree. The original measurement SHA and counts stay in the l
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import argparse
 import hashlib
@@ -42,7 +52,7 @@ from pathlib import Path
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-GATES = ROOT / "parity" / "calibration_gates.toml"
+GATES = ROOT / "assurance" / "measurement" / "calibration_gates.toml"
 SOURCE_PREFIX = "/antecedent-source/"
 # Files whose change can alter every build, whichever crate a group executed.
 WORKSPACE_INPUTS = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "rust-toolchain")
@@ -97,7 +107,7 @@ def stale_inputs(files: list[str], sha: str, changed: frozenset[str] | None = No
 @cache
 def reviewed_receipts() -> dict[tuple[str, str], tuple[str, frozenset[str]]]:
     """Map an exact gate and evidence digest to the tree where its changes were reviewed."""
-    path = ROOT / "parity/calibration_gate_carries.toml"
+    path = ROOT / "assurance/measurement/calibration_gate_carries.toml"
     reviewed = {}
     for review in load_toml(path)["review"]:
         sha = review["reviewed_at"]
@@ -114,7 +124,7 @@ def reviewed_receipts() -> dict[tuple[str, str], tuple[str, frozenset[str]]]:
 
 @cache
 def gate_definitions() -> dict[str, dict]:
-    rows = load_toml(ROOT / "parity/calibration_groups.toml")["group"]
+    rows = load_toml(ROOT / "assurance/measurement/calibration_groups.toml")["group"]
     return {row["label"].translate(str.maketrans(" /:", "___")): row for row in rows}
 
 
@@ -127,9 +137,9 @@ def receipt_digest(definition: dict, rows: list[dict]) -> str:
 # Inputs shared by the reviewed measurement jobs beyond the recorded Rust footprints.
 # Each review also checked the literal conformance fixtures read by its test sources.
 REVIEW_INPUTS = {
-    "flake.nix", "flake.lock", "scripts/calibration_groups.py", "scripts/calibration_runner.py",
-    "scripts/calibration_shards.py",
-    "scripts/calibration_decision.py", "scripts/calibration_family_manifest.json",
+    "flake.nix", "flake.lock", "assurance/measurement/calibration_groups.py", "assurance/measurement/calibration_runner.py",
+    "assurance/measurement/calibration_shards.py",
+    "assurance/measurement/calibration_decision.py", "assurance/measurement/calibration_family_manifest.json",
     "parity/acceptance_manifest.toml",
 }
 

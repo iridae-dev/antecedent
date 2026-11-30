@@ -1,6 +1,6 @@
 # Intervention response known-truth pin
 
-**Suite path:** `conformance/response/intervention_response`
+**Suite path:** `assurance/verification/conformance/response/intervention_response`
 
 `Y = 1 + 2T + 0.8Z` (no outcome noise) with `Z = sin(i/17)` for a fixed
 deterministic row index `i`, `T = Z + cos(i/11)`, `Z -> T`, `Z -> Y`, `T -> Y`.

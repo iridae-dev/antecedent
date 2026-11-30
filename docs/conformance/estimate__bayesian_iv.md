@@ -1,6 +1,6 @@
 # Bayesian IV joint structural reference
 
-**Suite path:** `conformance/estimate/bayesian_iv`
+**Suite path:** `assurance/verification/conformance/estimate/bayesian_iv`
 
 This fixture exercises the public joint Gaussian structural IV model implemented by
 `antecedent-estimate::bayesian_iv`. Treatment is generated from one binary instrument and a

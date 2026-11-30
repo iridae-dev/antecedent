@@ -389,7 +389,7 @@ mod tests {
     }
 
     // Identity site `contract.quantity.ScientificQuantity.write_canonical`
-    // (formal/identity_sites.toml): conditioning is a set admitted only in its canonical
+    // (assurance/identity/identity_sites.toml): conditioning is a set admitted only in its canonical
     // (ascending, one condition per variable) spelling, and every text field is framed.
 
     fn quantity_digest(q: &ScientificQuantity) -> Option<[u8; 32]> {

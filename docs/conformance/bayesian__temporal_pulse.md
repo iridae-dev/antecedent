@@ -1,6 +1,6 @@
 # Bayesian temporal pulse conformance
 
-**Suite path:** `conformance/bayesian/temporal_pulse`
+**Suite path:** `assurance/verification/conformance/bayesian/temporal_pulse`
 
 Lag-1 SCM `y_t = 0.9 * x_{t-1}`; conjugate Bayesian g-comp on the unfolded
 temporal design via the `Study` facade. Posterior mean ≈ 0.9; finite

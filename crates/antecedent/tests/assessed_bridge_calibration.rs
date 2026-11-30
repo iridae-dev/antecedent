@@ -120,7 +120,7 @@ fn premise() -> TransportabilityPremise {
 #[doc = "antecedent-calibration-group 2143 once"]
 #[doc = "antecedent-calibration-assay capability:transport.bridge_decision.assessed transport.bridge_decision.assessed.values.1 cov.assessed_shift.not_applicable.frequentist.none.l95.assessed_shift_matches_the_planted_intercept.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn assessed_shift_matches_the_planted_intercept() {
     let premise = premise();
     let source_pairs = pairs(SOURCE_TRIALS, SOURCE_INTERCEPT, SOURCE_NOISE);

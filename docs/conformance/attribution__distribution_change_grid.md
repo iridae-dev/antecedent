@@ -1,6 +1,6 @@
 # distribution_change_grid
 
-**Suite path:** `conformance/attribution/distribution_change_grid`
+**Suite path:** `assurance/verification/conformance/attribution/distribution_change_grid`
 
 ## Expected summary
 

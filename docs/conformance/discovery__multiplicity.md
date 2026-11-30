@@ -1,6 +1,6 @@
 # multiplicity
 
-**Suite path:** `conformance/discovery/multiplicity`
+**Suite path:** `assurance/verification/conformance/discovery/multiplicity`
 
 ## Expected summary
 

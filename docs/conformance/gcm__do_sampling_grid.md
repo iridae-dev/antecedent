@@ -1,6 +1,6 @@
 # do_sampling_grid
 
-**Suite path:** `conformance/gcm/do_sampling_grid`
+**Suite path:** `assurance/verification/conformance/gcm/do_sampling_grid`
 
 ## Expected summary
 

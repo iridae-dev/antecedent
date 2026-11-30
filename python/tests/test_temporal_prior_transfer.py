@@ -12,7 +12,7 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_json
 
 _ROOT = REPO_ROOT
-_PIN = load_json(_ROOT / "conformance" / "bayesian" / "temporal_prior_transfer" / "expected.json")
+_PIN = load_json(_ROOT / "assurance/verification/conformance" / "bayesian" / "temporal_prior_transfer" / "expected.json")
 _PULSE_CELL = "PulseEffect \u00d7 TemporalDag \u00d7 explicit \u00d7 Bayesian \u00d7 none"
 _CURVE_CELL = "ResponseCurve \u00d7 TemporalDag \u00d7 explicit \u00d7 Bayesian \u00d7 none"
 _EDGES = [("pressure", 1, "defect", 0)]

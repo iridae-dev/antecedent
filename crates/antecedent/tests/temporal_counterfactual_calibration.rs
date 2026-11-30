@@ -122,7 +122,7 @@ fn request() -> TemporalCounterfactualRequestWire {
 #[doc = "antecedent-calibration-group 2032 once"]
 #[doc = "antecedent-calibration-assay capability:counterfactual.temporal_fixed_population temporal_fixed_population_counterfactual.1 cov.temporal_fixed_population.not_applicable.frequentist.none.l95.paired_histories_match_the_closed_form.v2_validation_not_applicable.shared_noise"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn paired_histories_match_the_closed_form() {
     let test = "paired_histories_match_the_closed_form";
     let unit = "counterfactual.temporal_fixed_population";

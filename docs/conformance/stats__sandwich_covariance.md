@@ -1,6 +1,6 @@
 # sandwich_covariance
 
-**Suite path:** `conformance/stats/sandwich_covariance`
+**Suite path:** `assurance/verification/conformance/stats/sandwich_covariance`
 
 ## Expected summary
 

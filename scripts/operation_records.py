@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Operation records: one description, with the same fields, for every verified operation.
 
-`parity/operation_records.toml` holds one record per verified operation: every operation an
-assurance record (`parity/assurance_records.toml`) lists in its `operations`. A record is keyed
+`assurance/operation_records.toml` holds one record per verified operation: every operation an
+assurance record (`assurance/proof_records.toml`) lists in its `operations`. A record is keyed
 by the operation's existing identity, its defining Rust path (`id`), and is attached to the
 operation's code by `file` and `item` (a scripts/rust_items.py locator). Its fields are those
 of the roadmap's operation records:
@@ -44,6 +44,16 @@ file's layout differs from what `--write` produces.
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import copy
 import json
 import re
@@ -54,13 +64,13 @@ import identity_sites
 import rust_items
 from _repo import REPO_ROOT, load_toml
 
-RECORDS = Path("parity/operation_records.toml")
-ASSURANCE = Path("parity/assurance_records.toml")
-SITES = Path("formal/identity_sites.toml")
+RECORDS = Path("assurance/operation_records.toml")
+ASSURANCE = Path("assurance/proof_records.toml")
+SITES = Path("assurance/identity/identity_sites.toml")
 CAMPAIGN = Path("parity/adversarial_campaign.toml")
 COMPILED_PATH = Path("parity/compiled_path.toml")
 COMPILED_UNITS = Path("parity/compiled_units.toml")
-CAPABILITIES = Path("parity/capability_records.toml")
+CAPABILITIES = Path("assurance/support/capability_records.toml")
 PUBLIC_API = Path("parity/public_api")
 REGISTRY_FILES = (
     "crates/antecedent/src/analysis/lowering/registry.rs",
@@ -90,7 +100,7 @@ HEADER = """\
 # edit the others by hand, then run `python3 scripts/operation_records.py --write`.
 #
 # A verified operation is one an assurance record lists in `operations`
-# (parity/assurance_records.toml). The record never raises a result's standing and makes no
+# (assurance/proof_records.toml). The record never raises a result's standing and makes no
 # calibration claim: `justification` says which checks of which kind stand behind the
 # operation, and an obligation is discharged only by a checked rule or valid evidence.
 
@@ -290,7 +300,7 @@ def justification(src: Sources, op: dict) -> list[dict]:
         if site["file"] == op.get("file") and site["item"] == op.get("item"):
             checks = [c for c in site["checks"] if not c.startswith("assurance:")]
             if checks:
-                # An identity site's checks run on the production item (scripts/identity_sites.py).
+                # An identity site's checks run on the production item (assurance/identity/identity_sites.py).
                 out.append({"site": site["id"], "kind": "identity_site", "names": checks})
     return out
 

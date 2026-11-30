@@ -1,0 +1,23 @@
+{
+  "method": "path_specific.natural",
+  "ate": 0.3,
+  "tolerance": 1e-12,
+  "oracle": {
+    "kind": "closed_form",
+    "method": "discrete T -> M -> Y chain: the mediated-path effect 0.3 follows from its stated conditional tables",
+    "generator": "assurance/verification/conformance/context/path_specific_natural/reference.py",
+    "command": "uv run --frozen --script assurance/verification/conformance/context/path_specific_natural/reference.py --check",
+    "environment_lock": "assurance/verification/conformance/context/path_specific_natural/reference.py.lock",
+    "generator_retained": true,
+    "asserted_outputs": [
+      "ate",
+      "tolerance as a round-off-scale band"
+    ],
+    "context_only_outputs": [
+      "method string 'path_specific.natural' (an estimand label, compared by the test but not derivable)",
+      "the identification status the same test asserts against the identify fixture"
+    ],
+    "independence_basis": "The generator tabulates the count table stated in the test source and takes the observed treated-minus-control contrast, which is the path effect on a chain with no other path and no confounder of the treatment; it imports no Antecedent code and no statistics package. The shared object is the count table and the chain graph in the test.",
+    "historical_exposure": "The original values were pinned in an earlier import whose harness was not retained; this reference was written during this review from the fixture formula and declared inputs, with the executing assertion read to establish which values it compares and no product implementation source consulted. Who first derived the pinned numbers is unrecorded."
+  }
+}

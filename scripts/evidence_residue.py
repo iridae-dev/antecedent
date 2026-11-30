@@ -2,9 +2,9 @@
 """Baseline evidence that no execution link or resolution covers (ADR 0031).
 
 Read through `python3 scripts/evidence_links.py residue`. For every item supported at a
-baseline ref (`parity/evidence_baseline.json`), each scientific pass and coverage record
-that backed it must, today, link to the item's unit (`parity/evidence_links.json`) or be
-covered by a resolution (`parity/evidence_resolutions.toml`) bound to the current digests
+baseline ref (`assurance/evidence_baseline.json`), each scientific pass and coverage record
+that backed it must, today, link to the item's unit (`assurance/evidence_links.json`) or be
+covered by a resolution (`assurance/evidence_resolutions.toml`) bound to the current digests
 of both sides. What is left is the residue, classified:
 
   lost       the pass or record no longer exists
@@ -22,6 +22,16 @@ It goes stale when the baseline item or any named unit's claim source changes.
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import functools
 import hashlib
 import json
@@ -32,7 +42,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-RESOLUTIONS = ROOT / "parity" / "evidence_resolutions.toml"
+RESOLUTIONS = ROOT / "assurance" / "evidence_resolutions.toml"
 RESOLUTION_KINDS = ("same", "split", "merged", "narrowed", "retired")
 RESIDUE_KINDS = ("lost", "moved", "uncovered", "ambiguous", "refused", "retired")
 
@@ -261,9 +271,9 @@ def residue() -> tuple[list[dict], list[str]]:
     links = el.load()
     sources = claim_sources()
     science = {str(r["test"]) for r in tomllib.loads(
-        (ROOT / "parity/scientific_records.toml").read_text(encoding="utf-8")).get("record", [])}
+        (ROOT / "assurance/verification/records.toml").read_text(encoding="utf-8")).get("record", [])}
     coverage = {str(r["id"]) for r in tomllib.loads(
-        (ROOT / "parity/coverage_records.toml").read_text(encoding="utf-8")).get("record", [])}
+        (ROOT / "assurance/measurement/records.toml").read_text(encoding="utf-8")).get("record", [])}
     items = {(i["kind"], i["id"]): i for i in baseline["items"]}
     resolutions = load_resolutions()
     problems = resolution_problems(resolutions, items, sources)

@@ -1,4 +1,4 @@
-//! Category laws for the identity sites of this crate (`formal/identity_sites.toml`), used by
+//! Category laws for the identity sites of this crate (`assurance/identity/identity_sites.toml`), used by
 //! in-crate tests of sites no public API reaches, or whose inputs only the crate's own fixtures
 //! build. Each law enumerates every reordering of a small list and the repeat and removal of
 //! an element, and takes a per-site adapter `identity` that builds the production input from

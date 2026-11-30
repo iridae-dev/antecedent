@@ -61,7 +61,7 @@ fn request(control: [u32; 4], treatment: [u32; 4]) -> PatientSurrogateRequest {
 #[doc = "antecedent-calibration-group 2142 once"]
 #[doc = "antecedent-calibration-assay capability:identify.patient_surrogate identify.patient_surrogate.values.1 cov.surrogate_bounds.randomized_trial.frequentist.none.l95.surrogate_bounds_match_the_frechet_margins.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn surrogate_bounds_match_the_frechet_margins() {
     let ctx = ExecutionContext::for_tests(16);
     let mut got = Vec::new();

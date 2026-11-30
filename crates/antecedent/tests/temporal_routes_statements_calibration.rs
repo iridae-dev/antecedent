@@ -12,7 +12,7 @@
 //! every other field of the construction is the runtime's. A run that publishes no posterior
 //! interval is a miss; a refused run is a skip.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -217,7 +217,7 @@ fn run_crossfit_regime(seed: u64) -> Option<Published> {
 #[doc = "antecedent-calibration-group 1505 grid"]
 #[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_bayesian_bootstrap:conditional_q_pointwise_95_posterior_quantiles ~ cov.longitudinal_regime.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_regime_value_fitted_crossfit_posterior_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_sequential_regime_value_fitted_crossfit_posterior_coverage() {
     let mut tally = CoverageTally::for_record(
         RecordKey {

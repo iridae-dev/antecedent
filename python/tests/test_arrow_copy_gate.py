@@ -1,6 +1,6 @@
 """gate: Python loads the shared Arrow/float fixture with measured copy.
 
-Fixture: conformance/gates/arrow_copy_fixture.json (shared with Rust).
+Fixture: assurance/verification/conformance/gates/arrow_copy_fixture.json (shared with Rust).
 """
 
 from __future__ import annotations
@@ -11,7 +11,7 @@ import pytest
 
 from _repo_text import REPO_ROOT, load_json
 
-FIXTURE = REPO_ROOT / "conformance" / "gates" / "arrow_copy_fixture.json"
+FIXTURE = REPO_ROOT / "assurance/verification/conformance" / "gates" / "arrow_copy_fixture.json"
 
 
 def test_arrow_load_reports_measured_copy():

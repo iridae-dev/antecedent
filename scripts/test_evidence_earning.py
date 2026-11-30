@@ -1,4 +1,14 @@
 """Production manifest integration using disposable engineering workspaces."""
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 import subprocess
 import unittest
 from unittest.mock import patch
@@ -119,7 +129,7 @@ class EarningTests(Fixture):
                       {'leaf': set(), 'mid': set(), 'top': {'build_script_dep'}}):
             required = sorted(set().union(*graph.values()))
             import json
-            self.write('parity/fingerprint_inputs.toml', '[[input]]\nsource="crates/top/Cargo.toml"\n'
+            self.write('assurance/fingerprint_inputs.toml', '[[input]]\nsource="crates/top/Cargo.toml"\n'
                        f'compile_time={json.dumps(required)}\ninputs=[]\nenv=[]\nwhy="assessed fixture macro"\n')
             with patch.dict(evidence_earning._COMPILE_TIME, {self.root: graph}):
                 snapshot = self.snapshot()
@@ -162,7 +172,7 @@ class EarningTests(Fixture):
         import evidence_platforms
         import nix_evidence_policy
         graph = {'leaf': set(), 'mid': set(), 'top': {'reader'}}
-        self.write('nix/compile-time-reviewed.json', '{}')
+        self.write('assurance/nix/compile-time-reviewed.json', '{}')
         self.write('Cargo.lock', '')
         with patch.dict(evidence_earning._COMPILE_TIME, {self.root: graph}), \
              patch.dict(evidence_earning._HOST_UNITS, clear=True), \
@@ -173,12 +183,12 @@ class EarningTests(Fixture):
         validate.assert_called_once()
         self.assertTrue(snapshot.opaque)
         paths = {i.get('path') for i in snapshot.manifest['inputs']}
-        self.assertIn('nix/compile-time-reviewed.json', paths)
+        self.assertIn('assurance/nix/compile-time-reviewed.json', paths)
         self.assertIn('Cargo.lock', paths)
 
     def test_declared_compile_time_data_and_missing_inputs_are_guarded(self):
         import evidence_earning
-        self.write('parity/fingerprint_inputs.toml', '''[[input]]
+        self.write('assurance/fingerprint_inputs.toml', '''[[input]]
 source="crates/top/Cargo.toml"
 compile_time=["reader"]
 inputs=["crates/top/input.txt", "crates/top/optional.txt"]
@@ -229,17 +239,17 @@ why="reader macro reads the consumer inputs"
         ref=snapshot.publish()
         scientific.record_passes(self.root,[{**self.row('top'),'selector':'top::t::check_top',
             'fingerprint':'recorded-fingerprint','dependency_manifest':ref}])
-        owed,current=scientific.classify(self.root,[self.row('top',fixtures=['conformance/new'])])
+        owed,current=scientific.classify(self.root,[self.row('top',fixtures=['assurance/verification/conformance/new'])])
         self.assertEqual((len(owed),len(current)),(1,0))
         self.assertIn('scientific_declarations_changed',owed[0]['manifest_reasons'])
 
     def test_missing_fixture_becoming_present_invalidates(self):
-        row=self.row('top', fixtures=['conformance/new'])
+        row=self.row('top', fixtures=['assurance/verification/conformance/new'])
         fp=Fingerprinter(self.root,self.metadata,'',environ={})
         with patch('subprocess.check_output', return_value='release: 1.85.1\ncommit-hash: abc\n'):
             snapshot=Snapshot(self.root,row,binding('scientific','t','f'),fp)
         ref=snapshot.publish()
-        self.write('conformance/new.json','{"truth":2}')
+        self.write('assurance/verification/conformance/new.json','{"truth":2}')
         self.assertFalse(Checker(self.root).check(snapshot.manifest['record'],ref)['current'])
 
 

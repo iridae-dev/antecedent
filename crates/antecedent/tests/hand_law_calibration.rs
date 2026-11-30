@@ -104,7 +104,7 @@ fn weighted_coefficients(x1: &[f64], x2: &[f64], w: &[f64], y: &[f64]) -> [f64; 
 #[doc = "antecedent-calibration-group 2116 once"]
 #[doc = "antecedent-calibration-assay capability:data.file_weighted_gaussian data.file_weighted_gaussian.point.1 cov.weighted_gaussian.not_applicable.frequentist.none.l95.weighted_gaussian_matches_the_normal_equations.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_gaussian_matches_the_normal_equations() {
     let x1 = [0.0, 1.0, 0.0, 1.0];
     let x2 = [0.0, 0.0, 1.0, 1.0];
@@ -194,7 +194,7 @@ fn linear(variable: &str, intercept: f64, sigma: f64, parents: &[(&str, f64)]) -
 #[doc = "antecedent-calibration-group 2117 once"]
 #[doc = "antecedent-calibration-assay capability:transport.fitted_mechanism_query transport.fitted_mechanism_query.values.1 cov.fitted_mechanism.not_applicable.frequentist.none.l95.fitted_mechanism_matches_the_transported_law.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fitted_mechanism_matches_the_transported_law() {
     let mechanisms = vec![
         linear("X", 1.0, 2.0, &[]),

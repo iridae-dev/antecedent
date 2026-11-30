@@ -7,7 +7,7 @@ commit its Nix build used, the items its run executed (item tables and selection
 every input's digest at that commit. Refinement checks out that commit, recomputes the
 reads the earn-time analysis saw there, and rewrites the manifest's inputs:
 
-* `parity/fingerprint_inputs.toml` bound whole becomes the rows of the sources the row's
+* `assurance/fingerprint_inputs.toml` bound whole becomes the rows of the sources the row's
   dynamic reads consulted (`declarations`), and only those rows' globs stay;
 * a data file or directory listing read only at sites outside the executed items, and not
   a fixed or declared input, is dropped; so is a data file bound only as a member of a
@@ -29,12 +29,12 @@ from pathlib import Path
 
 from evidence_platforms import PLATFORMS
 
-DECLARATIONS = "parity/fingerprint_inputs.toml"
+DECLARATIONS = "assurance/fingerprint_inputs.toml"
 # Bound whatever the assertion runs (Snapshot's fixed inputs).
 FIXED = {".cargo/config.toml", ".cargo/config", "scripts/compile_time_environment.py", "flake.lock",
-         "nix/evidence-target.nix", "nix/evidence-deps.nix", "nix/evidence-common.nix",
-         "nix/evidence-driver.nix", "nix/evidence-toolchain.nix", "scripts/nix_evidence_policy.py",
-         "scripts/nix_evidence_deps.py", "nix/compile-time-reviewed.json", "Cargo.lock"}
+         "assurance/nix/evidence-target.nix", "assurance/nix/evidence-deps.nix", "assurance/nix/evidence-common.nix",
+         "assurance/nix/evidence-driver.nix", "assurance/nix/evidence-toolchain.nix", "scripts/nix_evidence_policy.py",
+         "scripts/nix_evidence_deps.py", "assurance/nix/compile-time-reviewed.json", "Cargo.lock"}
 # The same inputs on every other earning platform.
 FIXED |= {rel for p in PLATFORMS.values() for rel in (*p.recipes, *p.policy_sources, p.registry)}
 

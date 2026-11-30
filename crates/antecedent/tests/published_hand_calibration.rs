@@ -157,7 +157,7 @@ fn cohort(population: &str) -> CohortBinding {
 #[doc = "antecedent-calibration-group 2088 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.finite_discrete_contrast estimate.finite_discrete_contrast.values.1 cov.finite_discrete.not_applicable.frequentist.none.l95.finite_discrete_matches_the_hand_table.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_discrete_matches_the_hand_table() {
     score(
         "estimate.finite_discrete_contrast",
@@ -199,7 +199,7 @@ fn finite_discrete_matches_the_hand_table() {
 #[doc = "antecedent-calibration-group 2089 once"]
 #[doc = "antecedent-calibration-assay capability:design.experiment_planning design.experiment_planning.values.1 cov.experiment_planning.not_applicable.frequentist.none.l95.planning_matches_the_published_tables.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn planning_matches_the_published_tables() {
     score(
         "design.experiment_planning",
@@ -291,7 +291,7 @@ fn cohort_values(population: &str, shift: bool) -> Option<Vec<f64>> {
 #[doc = "antecedent-calibration-group 2090 once"]
 #[doc = "antecedent-calibration-assay capability:cohort_decision.mean_contrast cohort_decision.mean_contrast.values.1 cov.cohort_mean.not_applicable.frequentist.none.l95.cohort_mean_matches_the_weighted_rows.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cohort_mean_matches_the_weighted_rows() {
     score(
         "cohort_decision.mean_contrast",
@@ -312,7 +312,7 @@ fn cohort_mean_matches_the_weighted_rows() {
 #[doc = "antecedent-calibration-group 2091 once"]
 #[doc = "antecedent-calibration-assay capability:cohort_decision.declared_shift cohort_decision.declared_shift.values.1 cov.cohort_shift.not_applicable.frequentist.none.l95.cohort_shift_keeps_the_weighted_rows.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cohort_shift_keeps_the_weighted_rows() {
     score(
         "cohort_decision.declared_shift",

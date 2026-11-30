@@ -26,7 +26,7 @@ const SEQUENCES: [(f64, f64); 2] = [(1.0, 0.0), (0.0, 1.0)];
 #[doc = "antecedent-calibration-group 2108 once"]
 #[doc = "antecedent-calibration-assay capability:transport.two_step_temporal transport.two_step_temporal.values.1 cov.two_step_temporal.not_applicable.frequentist.none.l95.two_step_matches_the_enumerated_means.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn two_step_matches_the_enumerated_means() {
     let unit = "transport.two_step_temporal";
     let mut tally = CoverageTally::for_record(

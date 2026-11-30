@@ -11,6 +11,14 @@ from __future__ import annotations
 from pathlib import Path
 
 from _repo import REPO_ROOT
+
+# The verification provenance records. Callers join this directory; a bare
+# ``provenance`` path is the directory that moved.
+PROVENANCE_DIR = Path("assurance/verification/provenance")
+
+
+def directory(root: Path = REPO_ROOT) -> Path:
+    return root / PROVENANCE_DIR
 from review_items import artifact_problem, review_json_digest
 
 
@@ -41,7 +49,7 @@ def method_review_problems(root: Path, record: dict) -> list[str]:
         ):
             problems.append(f"method_review lacks explicit {key}")
     if review.get("record_sha256") != method_review_digest(record):
-        problems.append("method_review stale provenance/citation/deviation content")
+        problems.append("method_review stale assurance/verification/provenance/citation/deviation content")
     artifacts = review.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
         return problems + ["method_review requires bound artifacts"]
@@ -150,7 +158,7 @@ def non_algorithm_review_problems(
     ):
         problems.append(f"non_algorithm_review kind {kind} requires a derivation")
     if review.get("record_sha256") != non_algorithm_digest(record):
-        problems.append("non_algorithm_review stale provenance/deviation content")
+        problems.append("non_algorithm_review stale assurance/verification/provenance/deviation content")
     artifacts = review.get("artifacts")
     if not isinstance(artifacts, list) or not artifacts:
         return problems + ["non_algorithm_review requires mapped module artifacts"]
@@ -215,7 +223,7 @@ FAMILY = {
 def stems(root: Path = REPO_ROOT) -> set[str]:
     return {
         p.stem
-        for p in (root / "provenance").glob("*.toml")
+        for p in directory(root).glob("*.toml")
         if p.name != "_template.toml"
     }
 
@@ -284,7 +292,7 @@ MODULE_RECORDS = {
 def records_for(module: str, root: Path = REPO_ROOT) -> list[str]:
     """Provenance records that name a module: its path, else its file name, else a feature id."""
     files = sorted(
-        p for p in (root / "provenance").glob("*.toml") if p.name != "_template.toml"
+        p for p in directory(root).glob("*.toml") if p.name != "_template.toml"
     )
     texts = {p.stem: p.read_text(encoding="utf-8") for p in files}
     linked = [stem for stem in MODULE_RECORDS.get(module, ()) if stem in texts]

@@ -194,7 +194,7 @@ fn posterior_predictive_statistic_and_tail_probability_match_external_calibratio
 fn bayesian_ci_fixture_records_model_pins_and_its_retained_generator() {
     let fixture = fixture();
     let oracle = &fixture["oracle"];
-    assert_eq!(oracle["generator"], "conformance/discovery/bayesian_ci/reference.py");
+    assert_eq!(oracle["generator"], "assurance/verification/conformance/discovery/bayesian_ci/reference.py");
     assert_eq!(oracle["generator_retained"], true);
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(root.join(oracle["generator"].as_str().unwrap()).is_file());

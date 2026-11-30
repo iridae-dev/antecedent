@@ -30,7 +30,7 @@
 //! `not_applicable`), as the randomized design routes are: these routes have no graph and run
 //! no validation suite.
 //!
-//! The designs are `#[ignore]`d measurement designs, run by `scripts/measure_calibration.sh`.
+//! The designs are `#[ignore]`d measurement designs, run by `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -332,7 +332,7 @@ const FUZZY_MSE: Cell = Cell {
 #[doc = "antecedent-calibration-group 1360 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.analytic_se.l95.fuzzy_rd_mse_optimal_rbc_interval_covers_the_local_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fuzzy_rd_mse_optimal_rbc_interval_covers_the_local_ratio() {
     measure_design(FUZZY_MSE, TREATMENT, 0x1D_0001, |seed| {
         let (data, _) = fuzzy_rows(seed);
@@ -356,7 +356,7 @@ const KINK_MSE: Cell = Cell {
 #[doc = "antecedent-calibration-group 1361 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.analytic_se.l95.regression_kink_mse_optimal_rbc_interval_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn regression_kink_mse_optimal_rbc_interval_covers_the_slope_ratio() {
     measure_design(KINK_MSE, TREATMENT, 0x1D_0002, |seed| {
         let (data, _) = kink_rows(seed);
@@ -380,7 +380,7 @@ const FUZZY_DECLARED: Cell = Cell {
 #[doc = "antecedent-calibration-group 1362 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta_declared_bandwidth_with_diagnostics:pointwise_95_normal_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.analytic_se.l95.fuzzy_rd_declared_bandwidth_rbc_with_diagnostics_interval_covers_the_local_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fuzzy_rd_declared_bandwidth_rbc_with_diagnostics_interval_covers_the_local_ratio() {
     measure_design(FUZZY_DECLARED, TREATMENT, 0x1D_0003, |seed| {
         let (data, _) = fuzzy_rows(seed);
@@ -406,7 +406,7 @@ const TIME_JUMP: Cell = Cell {
 #[doc = "antecedent-calibration-group 1363 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.bootstrap_se.l95.temporal_fuzzy_rd_block_bootstrap_interval_covers_the_jump.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_fuzzy_rd_block_bootstrap_interval_covers_the_jump() {
     measure_design(TIME_JUMP, 1.0, 0x1D_0004, |seed| {
         let (data, query, _) = time_jump_rows(seed);
@@ -426,7 +426,7 @@ const TIME_KINK: Cell = Cell {
 #[doc = "antecedent-calibration-group 1364 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.bootstrap_se.l95.temporal_regression_kink_block_bootstrap_interval_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_regression_kink_block_bootstrap_interval_covers_the_slope_ratio() {
     measure_design(TIME_KINK, TREATMENT, 0x1D_0005, |seed| {
         let (data, query, _) = time_kink_rows(seed);
@@ -510,7 +510,7 @@ fn measure_posterior(
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:fuzzy_jump:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_fuzzy_rd_posterior_interval_covers_the_local_ratio.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:fuzzy_jump:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_fuzzy_rd_posterior_interval_covers_the_local_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_fuzzy_rd_posterior_interval_covers_the_local_ratio() {
     let cell = BayesCell {
         test: "bayesian_fuzzy_rd_posterior_interval_covers_the_local_ratio",
@@ -528,7 +528,7 @@ fn bayesian_fuzzy_rd_posterior_interval_covers_the_local_ratio() {
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:regression_kink:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_regression_kink_posterior_interval_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:regression_kink:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_regression_kink_posterior_interval_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_regression_kink_posterior_interval_covers_the_slope_ratio() {
     let cell = BayesCell {
         test: "bayesian_regression_kink_posterior_interval_covers_the_slope_ratio",
@@ -547,7 +547,7 @@ fn bayesian_regression_kink_posterior_interval_covers_the_slope_ratio() {
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump() {
     let cell = BayesCell {
         test: "bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump",
@@ -565,7 +565,7 @@ fn bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump() {
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio() {
     let cell = BayesCell {
         test: "bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio",
@@ -666,7 +666,7 @@ const FUZZY_FIXED: Cell = Cell {
 #[doc = "antecedent-calibration-group 1940 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta:pointwise_95_normal_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.analytic_se.l95.fuzzy_rd_fixed_bandwidth_rbc_interval_covers_the_local_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fuzzy_rd_fixed_bandwidth_rbc_interval_covers_the_local_ratio() {
     measure_fixed_bandwidth(FUZZY_FIXED, TREATMENT, 0x1D_0005, |seed| {
         let (data, _) = fuzzy_rows(seed);
@@ -686,7 +686,7 @@ const KINK_FIXED: Cell = Cell {
 #[doc = "antecedent-calibration-group 1941 grid"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta:pointwise_95_normal_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.analytic_se.l95.regression_kink_fixed_bandwidth_rbc_interval_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn regression_kink_fixed_bandwidth_rbc_interval_covers_the_slope_ratio() {
     measure_fixed_bandwidth(KINK_FIXED, TREATMENT, 0x1D_0006, |seed| {
         let (data, _) = fixed_kink_rows(seed);

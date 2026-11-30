@@ -1,6 +1,6 @@
 # laplace_glm conformance fixture
 
-**Suite path:** `conformance/bayesian/laplace_glm`
+**Suite path:** `assurance/verification/conformance/bayesian/laplace_glm`
 
 Clean-room noiseless linear design; Laplace MAP must recover OLS under a
 weakly informative prior. Workspace reuse is gated by the laplace_glm bench.

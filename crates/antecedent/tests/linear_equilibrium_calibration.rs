@@ -71,7 +71,7 @@ impl BatchCallback for Declared {
 #[doc = "antecedent-calibration-group 2129 once"]
 #[doc = "antecedent-calibration-assay capability:cyclic.general_systems cyclic.general_systems.values.1 cov.equilibrium.not_applicable.frequentist.none.l95.linear_equilibrium_matches_the_closed_form.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn linear_equilibrium_matches_the_closed_form() {
     let mechanisms = vec![
         DeclaredCyclicMechanism {

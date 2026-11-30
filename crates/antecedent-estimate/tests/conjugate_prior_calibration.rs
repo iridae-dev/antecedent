@@ -2,7 +2,7 @@
 //! procedure.
 //!
 //! Nothing here is measured at implementation time: every test is `#[ignore]`d and runs only
-//! at the measurement step through `scripts/measure_calibration.sh`; none emits a coverage
+//! at the measurement step through `assurance/measurement.sh`; none emits a coverage
 //! record (the procedures are not reachable through the facade) and each gates pass or fail.
 //!
 //! Designs (all at the reported 0.95 level, on the sample-size grid around the stated base):
@@ -114,7 +114,7 @@ fn gamma_replicate(n: usize, analysis: GammaHyperparameters, seed: u64) -> ((f64
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn beta_binomial_posterior_covers_under_the_stated_prior() {
     let n = grid_n(40);
     let mut tally = CoverageTally::new("beta_binomial_stated_prior", LEVEL);
@@ -127,7 +127,7 @@ fn beta_binomial_posterior_covers_under_the_stated_prior() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gamma_poisson_posterior_covers_under_the_stated_prior() {
     let n = grid_n(30);
     let mut tally = CoverageTally::new("gamma_poisson_stated_prior", LEVEL);
@@ -178,7 +178,7 @@ fn true_predictive_total(n: usize, s: u64) -> f64 {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn beta_binomial_misspecified_prior_matches_its_exact_coverage() {
     let n = grid_n(40);
     let exact = beta_exact_coverage(n, BETA_WRONG);
@@ -196,7 +196,7 @@ fn beta_binomial_misspecified_prior_matches_its_exact_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gamma_poisson_misspecified_prior_matches_its_exact_coverage() {
     let n = grid_n(30);
     let exact = gamma_exact_coverage(n, GAMMA_WRONG);
@@ -339,7 +339,7 @@ fn print_cell(label: &str, tallies: &[CoverageTally; 4]) {
 /// With no declared bound the reported interval is the uniform interval, which covers at
 /// the nominal level at every displacement of the source, however large.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn selected_alpha_uniform_interval_covers_at_every_discrepancy() {
     let rows = grid_n(BASE_ROWS);
     for (i, discrepancy) in DISPLACEMENTS.into_iter().enumerate() {
@@ -353,7 +353,7 @@ fn selected_alpha_uniform_interval_covers_at_every_discrepancy() {
 /// nominal level at every displacement inside the bound, and is narrower than the
 /// target-only interval there.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn selected_alpha_bias_aware_interval_covers_within_the_declared_bound() {
     let rows = grid_n(BASE_ROWS);
     let bound = effect_se(rows);
@@ -394,7 +394,7 @@ fn selected_beta_replicate(
 /// target trials, widened to the estimate) covers at every truth; with a declared bound of
 /// 0.05 the bias-aware interval covers at truths 0.3 and 0.34, inside it.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn selected_alpha_beta_binomial_covers_across_discrepancy() {
     let trials = grid_n(100);
     let cells: [(f64, Option<f64>); 5] =

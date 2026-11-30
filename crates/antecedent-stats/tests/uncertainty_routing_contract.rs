@@ -1,9 +1,9 @@
 //! Uncertainty-routing contract conformance.
 //!
-//! Consumes `conformance/estimate/uncertainty_routing/expected.json` — the
+//! Consumes `assurance/verification/conformance/estimate/uncertainty_routing/expected.json` — the
 //! frozen routing table mapping requested covariance kinds to their target
 //! semantics and required metadata. Numeric agreement for each kind is owned
-//! by `conformance/stats/sandwich_covariance` (exercised in
+//! by `assurance/verification/conformance/stats/sandwich_covariance` (exercised in
 //! `foundations_oracle.rs`); this test owns the *routing contract*: the set of
 //! kinds the library exposes, and what metadata each kind demands, must match
 //! the frozen fixture in both directions.
@@ -115,7 +115,7 @@ fn numeric_deferral_target_exists_and_is_the_exercised_oracle() {
     let v = fixture();
     let acceptance = v["acceptance"]["numeric_tolerances"].as_str().expect("numeric_tolerances");
     assert!(
-        acceptance.contains("conformance/stats/sandwich_covariance"),
+        acceptance.contains("assurance/verification/conformance/stats/sandwich_covariance"),
         "acceptance no longer defers to the sandwich_covariance oracle: {acceptance}"
     );
     let target = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -44,7 +44,7 @@
 //! The class graphs are fully oriented (one completion), so the class routes publish
 //! the completion's interval; the graph posteriors carry all mass on one atom.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -828,7 +828,7 @@ fn surface_cell(
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_average_derivative_temporal_dag_given() {
     derivative_cell(
         "bayesian_average_derivative_temporal_dag_given",
@@ -848,7 +848,7 @@ fn bayesian_average_derivative_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_average_derivative_temporal_dag_graph_posterior() {
     derivative_cell(
         "bayesian_average_derivative_temporal_dag_graph_posterior",
@@ -874,7 +874,7 @@ fn bayesian_average_derivative_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_average_derivative_temporal_cpdag_given() {
     derivative_cell(
         "bayesian_average_derivative_temporal_cpdag_given",
@@ -894,7 +894,7 @@ fn bayesian_average_derivative_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_average_derivative_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "bayesian_average_derivative_temporal_cpdag_graph_posterior",
@@ -920,7 +920,7 @@ fn bayesian_average_derivative_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_average_derivative_temporal_pag_given() {
     derivative_cell(
         "bayesian_average_derivative_temporal_pag_given",
@@ -940,7 +940,7 @@ fn bayesian_average_derivative_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_average_derivative_temporal_pag_graph_posterior() {
     derivative_cell(
         "bayesian_average_derivative_temporal_pag_graph_posterior",
@@ -966,7 +966,7 @@ fn bayesian_average_derivative_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.bayesian.none.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_average_derivative_temporal_admg_given() {
     admg_derivative_cell(
         "bayesian_average_derivative_temporal_admg_given",
@@ -991,7 +991,7 @@ fn bayesian_average_derivative_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_point_derivative_temporal_dag_given() {
     derivative_cell(
         "bayesian_point_derivative_temporal_dag_given",
@@ -1011,7 +1011,7 @@ fn bayesian_point_derivative_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_point_derivative_temporal_dag_graph_posterior() {
     derivative_cell(
         "bayesian_point_derivative_temporal_dag_graph_posterior",
@@ -1037,7 +1037,7 @@ fn bayesian_point_derivative_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_point_derivative_temporal_cpdag_given() {
     derivative_cell(
         "bayesian_point_derivative_temporal_cpdag_given",
@@ -1057,7 +1057,7 @@ fn bayesian_point_derivative_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_point_derivative_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "bayesian_point_derivative_temporal_cpdag_graph_posterior",
@@ -1083,7 +1083,7 @@ fn bayesian_point_derivative_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_point_derivative_temporal_pag_given() {
     derivative_cell(
         "bayesian_point_derivative_temporal_pag_given",
@@ -1103,7 +1103,7 @@ fn bayesian_point_derivative_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_point_derivative_temporal_pag_graph_posterior() {
     derivative_cell(
         "bayesian_point_derivative_temporal_pag_graph_posterior",
@@ -1129,7 +1129,7 @@ fn bayesian_point_derivative_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.bayesian.none.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_point_derivative_temporal_admg_given() {
     admg_derivative_cell(
         "bayesian_point_derivative_temporal_admg_given",
@@ -1154,7 +1154,7 @@ fn bayesian_point_derivative_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_elasticity_temporal_dag_given() {
     derivative_cell(
         "bayesian_elasticity_temporal_dag_given",
@@ -1174,7 +1174,7 @@ fn bayesian_elasticity_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_elasticity_temporal_dag_graph_posterior() {
     derivative_cell(
         "bayesian_elasticity_temporal_dag_graph_posterior",
@@ -1200,7 +1200,7 @@ fn bayesian_elasticity_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_elasticity_temporal_cpdag_given() {
     derivative_cell(
         "bayesian_elasticity_temporal_cpdag_given",
@@ -1220,7 +1220,7 @@ fn bayesian_elasticity_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_elasticity_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "bayesian_elasticity_temporal_cpdag_graph_posterior",
@@ -1246,7 +1246,7 @@ fn bayesian_elasticity_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_elasticity_temporal_pag_given() {
     derivative_cell(
         "bayesian_elasticity_temporal_pag_given",
@@ -1266,7 +1266,7 @@ fn bayesian_elasticity_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_elasticity_temporal_pag_graph_posterior() {
     derivative_cell(
         "bayesian_elasticity_temporal_pag_graph_posterior",
@@ -1292,7 +1292,7 @@ fn bayesian_elasticity_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.bayesian.none.l95.bayesian_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_elasticity_temporal_admg_given() {
     admg_derivative_cell(
         "bayesian_elasticity_temporal_admg_given",
@@ -1317,7 +1317,7 @@ fn bayesian_elasticity_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_semi_elasticity_temporal_dag_given() {
     derivative_cell(
         "bayesian_semi_elasticity_temporal_dag_given",
@@ -1337,7 +1337,7 @@ fn bayesian_semi_elasticity_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_semi_elasticity_temporal_dag_graph_posterior() {
     derivative_cell(
         "bayesian_semi_elasticity_temporal_dag_graph_posterior",
@@ -1363,7 +1363,7 @@ fn bayesian_semi_elasticity_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_semi_elasticity_temporal_cpdag_given() {
     derivative_cell(
         "bayesian_semi_elasticity_temporal_cpdag_given",
@@ -1383,7 +1383,7 @@ fn bayesian_semi_elasticity_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_semi_elasticity_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "bayesian_semi_elasticity_temporal_cpdag_graph_posterior",
@@ -1409,7 +1409,7 @@ fn bayesian_semi_elasticity_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_semi_elasticity_temporal_pag_given() {
     derivative_cell(
         "bayesian_semi_elasticity_temporal_pag_given",
@@ -1429,7 +1429,7 @@ fn bayesian_semi_elasticity_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_semi_elasticity_temporal_pag_graph_posterior() {
     derivative_cell(
         "bayesian_semi_elasticity_temporal_pag_graph_posterior",
@@ -1455,7 +1455,7 @@ fn bayesian_semi_elasticity_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.bayesian.none.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_semi_elasticity_temporal_admg_given() {
     admg_derivative_cell(
         "bayesian_semi_elasticity_temporal_admg_given",
@@ -1492,7 +1492,7 @@ fn bayesian_semi_elasticity_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_jacobian_temporal_dag_given() {
     derivative_cell(
         "bayesian_response_jacobian_temporal_dag_given",
@@ -1518,7 +1518,7 @@ fn bayesian_response_jacobian_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_jacobian_temporal_dag_graph_posterior() {
     derivative_cell(
         "bayesian_response_jacobian_temporal_dag_graph_posterior",
@@ -1556,7 +1556,7 @@ fn bayesian_response_jacobian_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_jacobian_temporal_cpdag_given() {
     derivative_cell(
         "bayesian_response_jacobian_temporal_cpdag_given",
@@ -1582,7 +1582,7 @@ fn bayesian_response_jacobian_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_jacobian_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "bayesian_response_jacobian_temporal_cpdag_graph_posterior",
@@ -1620,7 +1620,7 @@ fn bayesian_response_jacobian_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_jacobian_temporal_pag_given() {
     derivative_cell(
         "bayesian_response_jacobian_temporal_pag_given",
@@ -1646,7 +1646,7 @@ fn bayesian_response_jacobian_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_jacobian_temporal_pag_graph_posterior() {
     derivative_cell(
         "bayesian_response_jacobian_temporal_pag_graph_posterior",
@@ -1672,7 +1672,7 @@ fn bayesian_response_jacobian_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.bayesian.none.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_jacobian_temporal_admg_given() {
     admg_derivative_cell(
         "bayesian_response_jacobian_temporal_admg_given",
@@ -1709,7 +1709,7 @@ fn bayesian_response_jacobian_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_directional_derivative_temporal_dag_given() {
     derivative_cell(
         "bayesian_directional_derivative_temporal_dag_given",
@@ -1735,7 +1735,7 @@ fn bayesian_directional_derivative_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_directional_derivative_temporal_dag_graph_posterior() {
     derivative_cell(
         "bayesian_directional_derivative_temporal_dag_graph_posterior",
@@ -1773,7 +1773,7 @@ fn bayesian_directional_derivative_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_directional_derivative_temporal_cpdag_given() {
     derivative_cell(
         "bayesian_directional_derivative_temporal_cpdag_given",
@@ -1799,7 +1799,7 @@ fn bayesian_directional_derivative_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_directional_derivative_temporal_cpdag_graph_posterior() {
     derivative_cell(
         "bayesian_directional_derivative_temporal_cpdag_graph_posterior",
@@ -1837,7 +1837,7 @@ fn bayesian_directional_derivative_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_directional_derivative_temporal_pag_given() {
     derivative_cell(
         "bayesian_directional_derivative_temporal_pag_given",
@@ -1863,7 +1863,7 @@ fn bayesian_directional_derivative_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_directional_derivative_temporal_pag_graph_posterior() {
     derivative_cell(
         "bayesian_directional_derivative_temporal_pag_graph_posterior",
@@ -1889,7 +1889,7 @@ fn bayesian_directional_derivative_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.bayesian.none.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_directional_derivative_temporal_admg_given() {
     admg_derivative_cell(
         "bayesian_directional_derivative_temporal_admg_given",
@@ -1932,7 +1932,7 @@ fn bayesian_directional_derivative_temporal_admg_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_none.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_none.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_curve_temporal_dag_given() {
     surface_cell(
         "bayesian_response_curve_temporal_dag_given",
@@ -1958,7 +1958,7 @@ fn bayesian_response_curve_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_curve_temporal_dag_graph_posterior() {
     surface_cell(
         "bayesian_response_curve_temporal_dag_graph_posterior",
@@ -1996,7 +1996,7 @@ fn bayesian_response_curve_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.bayesian_response_curve_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_curve_temporal_cpdag_given() {
     surface_cell(
         "bayesian_response_curve_temporal_cpdag_given",
@@ -2022,7 +2022,7 @@ fn bayesian_response_curve_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.bayesian_response_curve_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_curve_temporal_cpdag_graph_posterior() {
     surface_cell(
         "bayesian_response_curve_temporal_cpdag_graph_posterior",
@@ -2060,7 +2060,7 @@ fn bayesian_response_curve_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_pag_given.v2_validation_full.v2_structure_accepted.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.bayesian_response_curve_temporal_pag_given.v2_validation_full.v2_structure_accepted.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_curve_temporal_pag_given() {
     surface_cell(
         "bayesian_response_curve_temporal_pag_given",
@@ -2086,7 +2086,7 @@ fn bayesian_response_curve_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.bayesian_response_curve_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_response_curve_temporal_pag_graph_posterior() {
     surface_cell(
         "bayesian_response_curve_temporal_pag_graph_posterior",
@@ -2110,7 +2110,7 @@ fn bayesian_response_curve_temporal_pag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_intervention_response_temporal_dag_given() {
     surface_cell(
         "bayesian_intervention_response_temporal_dag_given",
@@ -2128,7 +2128,7 @@ fn bayesian_intervention_response_temporal_dag_given() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_intervention_response_temporal_dag_graph_posterior() {
     surface_cell(
         "bayesian_intervention_response_temporal_dag_graph_posterior",
@@ -2150,7 +2150,7 @@ fn bayesian_intervention_response_temporal_dag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.bayesian_intervention_response_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_intervention_response_temporal_cpdag_given() {
     surface_cell(
         "bayesian_intervention_response_temporal_cpdag_given",
@@ -2168,7 +2168,7 @@ fn bayesian_intervention_response_temporal_cpdag_given() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.bayesian_intervention_response_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_intervention_response_temporal_cpdag_graph_posterior() {
     surface_cell(
         "bayesian_intervention_response_temporal_cpdag_graph_posterior",
@@ -2190,7 +2190,7 @@ fn bayesian_intervention_response_temporal_cpdag_graph_posterior() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.bayesian_intervention_response_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_intervention_response_temporal_pag_given() {
     surface_cell(
         "bayesian_intervention_response_temporal_pag_given",
@@ -2208,7 +2208,7 @@ fn bayesian_intervention_response_temporal_pag_given() {
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.bayesian_intervention_response_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_intervention_response_temporal_pag_graph_posterior() {
     surface_cell(
         "bayesian_intervention_response_temporal_pag_graph_posterior",

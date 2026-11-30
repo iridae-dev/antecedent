@@ -1,6 +1,6 @@
 # Exact quadratic dose mean
 
-**Suite path:** `conformance/transport/quadratic_dose`
+**Suite path:** `assurance/verification/conformance/transport/quadratic_dose`
 
 Oracle kind: `closed_form`. m(d)=1+.5d+.25d², m'(d)=.5+.5d and m(3)-m(1)=3. Rust/Python fixtures span levels, derivatives, contrasts and admissible fixed bandwidths. The local polynomial design exactly spans this conditional mean; weighted least squares reproduces it in conditional expectation, so smoothing bias is zero under the explicitly declared model. Rows and residuals cannot authenticate that assumption.
 

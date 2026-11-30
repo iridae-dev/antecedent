@@ -122,7 +122,7 @@ fn envelope(ctx: &ExecutionContext) -> [f64; 2] {
 #[doc = "antecedent-calibration-group 2144 once"]
 #[doc = "antecedent-calibration-assay capability:composition.propagation_chain composition.propagation_chain.values.1 cov.chain_values.not_applicable.frequentist.none.l95.chain_values_match_the_hand_algebra.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn chain_values_match_the_hand_algebra() {
     let ctx = ExecutionContext::for_tests(5);
     let bounds = enclosure(&ctx);

@@ -22,7 +22,7 @@
 //! The imputation and the pooling are conservative by construction when the imputation outcome
 //! model is richer than needed; coverage at or above nominal is a pass.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -177,7 +177,7 @@ fn replicate(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_shared_misclassification_rubin_l95() {
     measure(
         "measured_exposure_shared_misclassification_rubin_l95",
@@ -195,7 +195,7 @@ fn measured_exposure_shared_misclassification_rubin_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_differential_misclassification_rubin_l95() {
     measure(
         "measured_exposure_differential_misclassification_rubin_l95",
@@ -213,7 +213,7 @@ fn measured_exposure_differential_misclassification_rubin_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_soft_probabilities_rubin_l95() {
     measure(
         "measured_exposure_soft_probabilities_rubin_l95",
@@ -231,7 +231,7 @@ fn measured_exposure_soft_probabilities_rubin_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_detection_rubin_l95() {
     measure(
         "measured_exposure_detection_rubin_l95",
@@ -249,7 +249,7 @@ fn measured_exposure_detection_rubin_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_repeat_codings_rubin_l95() {
     measure(
         "measured_exposure_repeat_codings_rubin_l95",
@@ -273,7 +273,7 @@ fn measured_exposure_repeat_codings_rubin_l95() {
 #[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_detection_rubin_interval.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_repeat_rubin_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_interval_products() {
     measure_product(
         "measured_exposure_shared_rubin_interval",
@@ -394,7 +394,7 @@ fn planted_cases() -> (Vec<f64>, bool) {
 #[doc = "antecedent-calibration-group 1996 grid"]
 #[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.point.1 cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_point_matches_the_fixture() {
     let mut tally = CoverageTally::for_record(
         RecordKey {

@@ -1,6 +1,6 @@
 # functional_graph_posterior_mixtures
 
-**Suite path:** `conformance/estimate/functional_graph_posterior_mixtures`
+**Suite path:** `assurance/verification/conformance/estimate/functional_graph_posterior_mixtures`
 
 ## Expected summary
 

@@ -2,7 +2,7 @@
 //! cheap and full.
 //!
 //! The data follow the linear law of
-//! `conformance/response/graph_posterior_derivative_states/expected.json`. The posterior holds two
+//! `assurance/verification/conformance/response/graph_posterior_derivative_states/expected.json`. The posterior holds two
 //! DAG atoms that both identify the slope of `y` in `a` (`b` is not a confounder in the first and
 //! is in the second) and, in the second posterior, a cyclic sample, which is not a member of the
 //! DAG class and is unidentified posterior mass. Every identified atom has the structural

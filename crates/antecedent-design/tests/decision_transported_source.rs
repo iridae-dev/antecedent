@@ -967,7 +967,7 @@ fn an_exported_transported_decision_replays_and_refuses_resealed_edits() {
 }
 
 // ---------------------------------------------------------------------------
-// Identity sites (formal/identity_sites.toml)
+// Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
 
 /// `finalize` and `TransportReceipt::canonical_identity`: source populations, transport

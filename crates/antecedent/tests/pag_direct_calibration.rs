@@ -140,7 +140,7 @@ fn published_atoms() -> Vec<f64> {
 #[doc = "antecedent-calibration-group 2154 once"]
 #[doc = "antecedent-calibration-assay capability:identify.pag_direct identify.pag_direct.beyond_adjustment cov.pag_beyond_adjustment.not_applicable.frequentist.none.l95.equation_14_atoms_match_the_factor_product.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn equation_14_atoms_match_the_factor_product() {
     let got = published_atoms();
     let mut tally = CoverageTally::for_record(

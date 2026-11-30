@@ -25,7 +25,7 @@
 //! The routes publish no runtime calibration key for the interval, so their constructions are
 //! declared here in the form the other facade-level harnesses without a runtime key use.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -256,7 +256,7 @@ fn exposure_shared_replicate(seed: u64) -> Option<Reading> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_exposure_differential_by_outcome_wald_l95() {
     measure(
         "measurement_exposure_differential_by_outcome_wald_l95",
@@ -270,7 +270,7 @@ fn measurement_exposure_differential_by_outcome_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_exposure_shared_rates_wald_l95() {
     let truth = ((0.35_f64 / 0.65) / (0.2 / 0.8)).ln();
     measure(
@@ -328,7 +328,7 @@ fn soft_replicate(seed: u64, imputed: bool) -> Option<Reading> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_soft_exposure_posterior_mean_wald_l95() {
     measure(
         "measurement_soft_exposure_posterior_mean_wald_l95",
@@ -342,7 +342,7 @@ fn measurement_soft_exposure_posterior_mean_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_soft_exposure_multiple_imputation_wald_l95() {
     measure(
         "measurement_soft_exposure_multiple_imputation_wald_l95",
@@ -468,7 +468,7 @@ fn logistic_fit(counts: &[u64], hits: &[u64]) -> Option<DetectionFunction> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_detection_declared_function_wald_l95() {
     measure(
         "measurement_detection_declared_function_wald_l95",
@@ -482,7 +482,7 @@ fn measurement_detection_declared_function_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_detection_estimated_function_wald_l95() {
     measure(
         "measurement_detection_estimated_function_wald_l95",
@@ -570,7 +570,7 @@ fn latent_class_replicate(seed: u64, ordinal: bool) -> Option<Reading> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_repeat_codings_binary_latent_class_wald_l95() {
     measure(
         "measurement_repeat_codings_binary_latent_class_wald_l95",
@@ -584,7 +584,7 @@ fn measurement_repeat_codings_binary_latent_class_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_repeat_codings_ordinal_latent_class_wald_l95() {
     measure(
         "measurement_repeat_codings_ordinal_latent_class_wald_l95",
@@ -603,7 +603,7 @@ fn measurement_repeat_codings_ordinal_latent_class_wald_l95() {
 #[doc = "antecedent-calibration-assay capability:measurement.detection_dependent_prevalence measurement.detection_dependent_prevalence.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.detection_prevalence_wald_interval.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay capability:measurement.repeat_codings_latent_class measurement.repeat_codings_latent_class.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.repeat_codings_wald_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_exposure_wald_products() {
     measure_as(
         "exposure_misclassification_wald_interval",

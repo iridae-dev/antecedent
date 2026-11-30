@@ -1,4 +1,4 @@
-//! Temporal mediation on the `conformance/bayesian/posterior_moments` finite sample:
+//! Temporal mediation on the `assurance/verification/conformance/bayesian/posterior_moments` finite sample:
 //! the estimate matches the independently pinned posterior mean, and the
 //! mediation validation targets behave as designed for every graph source,
 //! validation suite and inference mode.

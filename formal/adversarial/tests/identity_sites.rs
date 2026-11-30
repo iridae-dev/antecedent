@@ -1,4 +1,4 @@
-//! Identity sites of `formal/identity_sites.toml`, checked on the production encoders.
+//! Identity sites of `assurance/identity/identity_sites.toml`, checked on the production encoders.
 //!
 //! Exact-law content identity (`ExactDiscreteLaw::content_identity`, scheme v2): the
 //! intervention world is a set, every other field is significant, and the framing is

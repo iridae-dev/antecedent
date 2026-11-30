@@ -238,7 +238,7 @@ fn values_of(result: &antecedent::analysis::inverse_sources::SourcedInverseResul
 #[doc = "antecedent-calibration-group 2092 once"]
 #[doc = "antecedent-calibration-assay capability:inverse.composed_forward_source inverse.composed_forward_source.values.1 cov.composed_forward.not_applicable.frequentist.none.l95.composed_forward_matches_the_enumerated_laws.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_forward_matches_the_enumerated_laws() {
     score(|| {
         let ctx = ExecutionContext::for_tests(1);

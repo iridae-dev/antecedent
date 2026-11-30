@@ -11,7 +11,7 @@ questions for the gates, the same way everywhere:
 * what a test function's *closure* is: its body with comments removed plus the
   bodies of every same-target function, constant and `macro_rules!` it reaches
   (the test file and the modules it declares with `mod`);
-* whether a closure consumes a fixture (names `conformance/<category>/<name>` or
+* whether a closure consumes a fixture (names `assurance/verification/conformance/<category>/<name>` or
   the category directory plus the quoted name, parses it and asserts), and
   whether it exercises support-matrix axis values.
 
@@ -19,11 +19,21 @@ Used by gate_support_matrix.sh and gate_graphless_support.sh (cited evidence),
 gate_evidence_reachability.sh, gate_parity_schema.sh and
 gate_metadata_consistency.sh (fixture consumers).
 
-    python3 scripts/test_evidence.py consumers conformance/estimate/aipw
+    python3 scripts/test_evidence.py consumers assurance/verification/conformance/estimate/aipw
     python3 scripts/test_evidence.py closure crates/antecedent/tests/pag.rs lpcmci_chain
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import ast
 import functools
@@ -1395,9 +1405,9 @@ def closure(path: Path, name: str) -> str:
 
 
 def _names_category(text: str, category: str) -> bool:
-    """The closure builds `conformance/<category>`: as one path, or by joining a
+    """The closure builds `assurance/verification/conformance/<category>`: as one path, or by joining a
     `conformance` path with the quoted category (possibly one of several searched)."""
-    if re.search(rf"conformance/{re.escape(category)}(?![\w-])", text):
+    if re.search(rf"assurance/verification/conformance/{re.escape(category)}(?![\w-])", text):
         return True
     return bool(
         re.search(r"conformance[\"'/)]", text)
@@ -1406,17 +1416,17 @@ def _names_category(text: str, category: str) -> bool:
 
 
 def names_fixture(path: Path, test_name: str, body: str, fixture: str) -> bool:
-    """`conformance/<category>/<name>` as a path in the closure, or the quoted
+    """`assurance/verification/conformance/<category>/<name>` as a path in the closure, or the quoted
     `<name>` passed straight to a helper whose own closure names the category
-    directory (`load_expected("aipw")` with `join("conformance/estimate")`). A quoted
+    directory (`load_expected("aipw")` with `join("assurance/verification/conformance/estimate")`). A quoted
     name used any other way (an estimator id that happens to match) does not count."""
     parts = Path(fixture).parts
-    if len(parts) < 3 or parts[0] != "conformance":
+    if parts[:3] != ("assurance", "verification", "conformance") or len(parts) < 5:
         return False
-    category, name = parts[1], parts[2]
+    category, name = parts[3], parts[4]
     if name not in body:
         return False
-    full = f"conformance/{category}/{name}"
+    full = f"assurance/verification/conformance/{category}/{name}"
     if full in body and re.search(rf"{re.escape(full)}(?![\w-])", body):
         return True
     call = re.compile(r"([A-Za-z_]\w*)\s*\(\s*&?\Z")

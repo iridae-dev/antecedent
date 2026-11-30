@@ -93,13 +93,13 @@ class CurrencyTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name).resolve()
-        for rel, text in (("nix/evidence-target.nix", NIX), ("flake.lock", json.dumps(LOCK, indent=2)),
+        for rel, text in (("assurance/nix/evidence-target.nix", NIX), ("flake.lock", json.dumps(LOCK, indent=2)),
                           ("scripts/policy.py", POLICY)):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.root / rel).write_text(text, encoding="utf-8")
         em._FILE_DIGESTS.clear()
         self.entries = [recipes.entry(rel, (self.root / rel).read_bytes(), "external", recipes=[NIX])
-                        for rel in ("nix/evidence-target.nix", "flake.lock", "scripts/policy.py")]
+                        for rel in ("assurance/nix/evidence-target.nix", "flake.lock", "scripts/policy.py")]
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -123,13 +123,13 @@ class CurrencyTests(unittest.TestCase):
         self.assertIsNone(recipes.entry("rust-toolchain.toml", b"[toolchain]\n", "external"))
 
     def test_comment_and_layout_edits_leave_a_record_current(self):
-        self.edit("nix/evidence-target.nix", "# The evidence build.", "# Reworded.")
+        self.edit("assurance/nix/evidence-target.nix", "# The evidence build.", "# Reworded.")
         self.edit("flake.lock", '"version": 7', '"version":   7')
         self.edit("scripts/policy.py", "# reviewed", "# reviewed again")
         self.assertEqual(self.current(), [True, True, True])
 
     def test_a_change_to_what_is_built_owes_the_record(self):
-        self.edit("nix/evidence-target.nix", "--no-run", "--no-run --release")
+        self.edit("assurance/nix/evidence-target.nix", "--no-run", "--no-run --release")
         self.edit("flake.lock", "sha256-aaa", "sha256-zzz")
         self.edit("scripts/policy.py", "audit-v1", "audit-v2")
         self.assertEqual(self.current(), [False, False, False])

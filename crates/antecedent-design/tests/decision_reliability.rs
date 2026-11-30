@@ -1121,7 +1121,7 @@ fn rank_statements_on_independently_drawn_candidates_are_refused_by_the_propagat
 }
 
 // ---------------------------------------------------------------------------
-// Identity sites (formal/identity_sites.toml)
+// Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
 
 /// `DecisionDraws::canonical_order` and `digest_hex`: candidates are a set keyed by id, so

@@ -1,6 +1,6 @@
 # pag_mag_completion
 
-**Suite path:** `conformance/graph/pag_mag_completion`
+**Suite path:** `assurance/verification/conformance/graph/pag_mag_completion`
 
 ## Expected summary
 
