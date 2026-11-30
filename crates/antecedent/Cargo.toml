@@ -708,6 +708,10 @@ name = "pag_direct_calibration"
 path = "tests/pag_direct_calibration.rs"
 
 [[test]]
+name = "joint_alignment_calibration"
+path = "tests/joint_alignment_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
