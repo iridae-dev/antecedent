@@ -440,6 +440,10 @@ name = "chain_recovery_calibration"
 path = "tests/chain_recovery_calibration.rs"
 
 [[test]]
+name = "binary_recovery_calibration"
+path = "tests/binary_recovery_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

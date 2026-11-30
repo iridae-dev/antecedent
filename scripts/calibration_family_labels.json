@@ -746,6 +746,25 @@
       "review": "Finite declared component-name tuples, deterministically lowercased before simulation."
     },
     {
+      "path": "crates/antecedent/tests/binary_recovery_calibration.rs",
+      "sha256": "e4f871a92d0710ea09b33786bcdf51ab45a474d8e4586784c07af02e4ac21f37",
+      "labelled_calls": [
+        {
+          "line": 61,
+          "call": ".labelled(",
+          "argument": "\"enumerated\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 57,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"seeded_m_graph\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed binary-recovery posterior: a concentration of 1e-8 on the enumerated m-graph pattern stays at that pattern's recovery. The label is that literal recovery. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/bounds_association_calibration.rs",
       "sha256": "907232744608fb16b7dc7da22ac86462ae110e1a80015ccb5d4ad1cd1b70ab7b",
       "labelled_calls": [],
