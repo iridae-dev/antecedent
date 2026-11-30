@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "6f788b286738c978df2749b18e1bdd79bd2f3b3b4cb88bebf9af31ed9763960a",
+  "label_audit_sha256": "68797d832dd84e58367a4e973a079576fff85e3d32d1887d85d51dd1421400bf",
   "groups": [
     {
       "index": 1,
@@ -10477,8 +10477,13 @@
       "index": 2091,
       "label": "published_hand_calibration: cohort_shift_keeps_the_weighted_rows",
       "grid": false
+    },
+    {
+      "index": 2092,
+      "label": "composed_forward_calibration: composed_forward_matches_the_enumerated_laws",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "4e70aea3535b21b60aae6a50060c35b966be1b7a44eca8b24595257e15770bcf",
+  "source_groups_sha256": "99ad8c0df855b3ff5044b71b1b551b0dbbb9839e58b3a7a2e20a2aadd6fa25e7",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

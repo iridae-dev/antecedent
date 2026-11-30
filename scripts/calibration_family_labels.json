@@ -1447,6 +1447,25 @@
       "review": "Five literal assumption-range labels (joint mechanism, outcome kernel, treatment-level kernel, root mechanism, conditional mechanism) on one fixed graph. Each record scores that row's published identified set. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/composed_forward_calibration.rs",
+      "sha256": "56a48df29627f7c497d40ea3c6f8427d7dd21d69aaa5027b8120810579267d18",
+      "labelled_calls": [
+        {
+          "line": 47,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 39,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"composed_forward_matches_the_enumerated_laws\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed composed-forward law: the finite intervention probabilities and the Gaussian intervention means are that publisher's enumerated values. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/composition_chain.rs",
       "sha256": "d67b5d26c60386ac16277e5bf2a4790206918afec54ff22ce21acf8cf8c17ec3",
       "labelled_calls": [],
