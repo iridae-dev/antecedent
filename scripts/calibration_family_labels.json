@@ -3647,6 +3647,25 @@
       "review": "One source-fixed preference decision: the value ranges, worst-case regrets and switch are that publisher's linear programs. The label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/preference_set_calibration.rs",
+      "sha256": "c7cf109e923bffe247dfbb6b25fb8caeeaf3871e05f839623b2e2a6a32ea4494",
+      "labelled_calls": [
+        {
+          "line": 80,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 72,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"compatible_set_matches_the_choice_inequalities\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed compatible preference set: the learned rate bounds are the inequalities those choices write. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/prepared_adjusted_retarget_calibration.rs",
       "sha256": "860842491962f9a592a56226e440b143e8fcf3c9a2ce54d0fd774c5cf7ef9447",
       "labelled_calls": [],

@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "4a6304dd4c767d3cccb56884f3cc32475a113f50eb5360fc8fe24cb95b027cec",
+  "label_audit_sha256": "9cef4698996e22c6af9ff96c100e9ebfa32c523be208334b6f4f0872528f3c13",
   "groups": [
     {
       "index": 1,
@@ -10537,8 +10537,13 @@
       "index": 2103,
       "label": "preference_decision_calibration: preference_decision_matches_the_linear_program",
       "grid": false
+    },
+    {
+      "index": 2104,
+      "label": "preference_set_calibration: compatible_set_matches_the_choice_inequalities",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "ac19f80a7827fa10376bfb36e31ec6480cb2946caf676ccce2596a4636e968d1",
+  "source_groups_sha256": "2330bece0054efafc156e53dfe8104fabcfd53eb2be902e9db541330754f972c",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

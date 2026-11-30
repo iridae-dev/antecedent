@@ -560,6 +560,10 @@ name = "preference_decision_calibration"
 path = "tests/preference_decision_calibration.rs"
 
 [[test]]
+name = "preference_set_calibration"
+path = "tests/preference_set_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
