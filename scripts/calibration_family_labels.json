@@ -4254,6 +4254,25 @@
       "review": "Finite prespecified scientific bridge queries, models and confidence. The two trial-pairs additions fix shared vs independent source law, equal sample counts, 399 refits and nominal 0.95 on the 40/80/160 grid. They use two literal hypotheses and do not choose them from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/sealed_report_calibration.rs",
+      "sha256": "a3a3a5bc4fee039d82d6b6ce3276fa4799e1f74622cef0f09e488c3160ffee7c",
+      "labelled_calls": [
+        {
+          "line": 92,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 84,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"sealed_report_matches_the_gaussian_scores\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed score pair: a standard normal at 0 has CRPS (sqrt(2) - 1) / sqrt(pi) and log score 0.5 ln(2 pi). The label is that literal pair. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/sequential_policy_calibration.rs",
       "sha256": "58031758e04bc9ad0a06bab803f48bc37475f8986e9fe310c05a092f51ad0457",
       "labelled_calls": [

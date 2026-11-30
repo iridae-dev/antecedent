@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "11a8f81d6f07c7a4172ab66aaa1881978b54162f7b7b7cb453c991994fc8b050",
+  "label_audit_sha256": "d5e5f2f3001584e813df8310877d639cfd82ce3a7f774ff8bba43440d7946e33",
   "groups": [
     {
       "index": 1,
@@ -10682,8 +10682,13 @@
       "index": 2132,
       "label": "plugin_scenario_calibration: scenario_ranges_match_the_hand_utilities",
       "grid": false
+    },
+    {
+      "index": 2133,
+      "label": "sealed_report_calibration: sealed_report_matches_the_gaussian_scores",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "25022214b85d7313cc394f0577b16de794bc3f57a29074cca5cee987864d039b",
+  "source_groups_sha256": "2e779ce6a994ae57c453170b90525b74a39d3b4529324e4c489397cd427fec5f",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }
