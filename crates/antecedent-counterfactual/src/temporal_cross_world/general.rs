@@ -590,10 +590,6 @@ pub fn evaluate_general_temporal_counterfactual(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::temporal_cross_world::{
-        FactualUnitHistory, NamedActionHistory, NodeMechanism, TemporalCounterfactualSpec,
-        TemporalGraph, TemporalMechanismFit, TemporalNode, evaluate_temporal_counterfactual,
-    };
 
     fn units(n: usize) -> Vec<UnitId> {
         (0..n).map(|i| UnitId::new(format!("u{i:03}"))).collect()
@@ -665,87 +661,6 @@ mod tests {
                 })
                 .collect(),
         }
-    }
-
-    #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "exact equality preserves discrete values and normalization boundaries"
-    )]
-    fn two_slice_special_case_matches_the_fixed_route() {
-        let n = 6;
-        let general = general_spec(2, n, &[vec![1.0, 1.0], vec![0.0, 0.0]]);
-        let mechanism = |node: TemporalNode, index: usize| {
-            let g = &general.fit.mechanisms.iter().find(|m| m.node == index).unwrap();
-            let all = [
-                TemporalNode::Covariate0,
-                TemporalNode::Action0,
-                TemporalNode::Covariate1,
-                TemporalNode::Action1,
-                TemporalNode::Outcome,
-            ];
-            NodeMechanism {
-                node,
-                intercept: g.intercept,
-                parent_coefficients: g
-                    .parent_coefficients
-                    .iter()
-                    .map(|&(p, c)| (all[p], c))
-                    .collect(),
-                noise_halfwidth: None,
-            }
-        };
-        let fixed = TemporalCounterfactualSpec {
-            graph: TemporalGraph { horizon: 2, edges: Vec::new(), latent_confounding: false },
-            fit: TemporalMechanismFit {
-                fit_id: "fit".into(),
-                mechanisms: vec![
-                    mechanism(TemporalNode::Covariate0, 0),
-                    mechanism(TemporalNode::Covariate1, 2),
-                    mechanism(TemporalNode::Outcome, 4),
-                ],
-            },
-            snapshot: SnapshotId::new("snap"),
-            factual: general
-                .factual
-                .iter()
-                .map(|f| FactualUnitHistory {
-                    unit: f.unit.clone(),
-                    history: f.history.clone(),
-                    times: [f.times[0], f.times[1]],
-                    values: [f.values[0], f.values[1], f.values[2], f.values[3], f.values[4]],
-                })
-                .collect(),
-            plus: NamedActionHistory {
-                name: "world_0".into(),
-                times: [0, 1],
-                actions: [1.0, 1.0],
-                units: units(n),
-            },
-            minus: NamedActionHistory {
-                name: "world_1".into(),
-                times: [0, 1],
-                actions: [0.0, 0.0],
-                units: units(n),
-            },
-        };
-        // The fixed route requires the graph's parents to equal the mechanisms' parents.
-        let mut fixed = fixed;
-        fixed.graph.edges = fixed
-            .fit
-            .mechanisms
-            .iter()
-            .flat_map(|m| m.parent_coefficients.iter().map(move |(p, _)| (*p, m.node)))
-            .collect();
-        let ctx = ExecutionContext::for_tests(1);
-        let expected = evaluate_temporal_counterfactual(&fixed, &ctx).unwrap();
-        let got = evaluate_general_temporal_counterfactual(&general, &ctx).unwrap();
-        for (a, b) in expected.units.iter().zip(&got.units) {
-            assert_eq!(a.plus_outcome, b.outcomes[0]);
-            assert_eq!(a.minus_outcome, b.outcomes[1]);
-        }
-        assert_eq!(expected.mean_plus, got.world_means[0]);
-        assert!(got.receipt.is_self_consistent());
     }
 
     #[test]

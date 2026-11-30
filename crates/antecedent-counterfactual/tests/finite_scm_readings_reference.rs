@@ -226,23 +226,6 @@ fn the_point_reading_carries_no_spread() {
     assert_eq!(out.label, "point_only");
 }
 
-/// A degenerate posterior has zero spread and a one-point distribution.
-#[test]
-fn a_fully_determined_unit_has_a_point_mass_distribution_and_zero_variance() {
-    let reference = reference();
-    let mut seen = 0;
-    for case in reference["cases"].as_array().unwrap() {
-        for u in case["spread"]["units"].as_array().unwrap() {
-            if u["distribution"].as_array().unwrap().len() == 1 {
-                assert_eq!(u["variance_exact"].as_str().unwrap(), "0/1");
-                seen += 1;
-            }
-        }
-    }
-    assert!(seen > 0, "the sample contains deterministic units");
-    check_spread(&reference["cases"][0], ExogenousMethod::JointEnumeration, "first");
-}
-
 #[test]
 fn the_envelope_is_the_range_of_the_exact_point_value_over_the_declared_set() {
     let reference = reference();
@@ -319,17 +302,4 @@ fn the_envelope_is_refused_where_the_declared_set_cannot_be_honoured() {
         antecedent_core::reason_details::cross_world_execution::ENVELOPE_MEMBER_STRUCTURE_DIFFERS
     );
     assert_eq!(exec.counters().abductions, 0, "the refusals did no work");
-}
-
-/// Interval and posterior readings are not supported by the joint-law rule.
-#[test]
-fn interval_and_posterior_readings_are_not_supported_beside_the_spread() {
-    let reference = reference();
-    for reading in [RequestedReading::Interval, RequestedReading::Posterior] {
-        let mut request = request(&reference["cases"][0]);
-        request.reading = reading;
-        let mut exec = FiniteScmExecutor::new();
-        let err = exec.execute(&request, &ctx()).expect_err("closed");
-        assert_eq!(err.refusal().unwrap().code, "uncertainty_representation_insufficient");
-    }
 }

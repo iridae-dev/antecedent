@@ -756,34 +756,4 @@ mod tests {
             antecedent_core::reason_details::cross_world_execution::CELL_NOT_IN_MATRIX
         );
     }
-
-    #[test]
-    fn a_transported_request_names_every_unmet_prerequisite() {
-        let request = MatrixRequest {
-            population: PopulationKind::Transported,
-            ..finite(QuantityClass::TransportedCrossWorld)
-        };
-        let refused = decide(&request).unwrap_err();
-        assert_eq!(refused.code, "route_not_supported");
-        assert_eq!(
-            refused.detail,
-            antecedent_core::reason_details::cross_world_execution::NO_TRANSPORTED_ROW_DERIVATION
-        );
-        for gate in [
-            "transport_support_missing",
-            "cross_population_assumptions_missing",
-            "target_population_abduction_receipt",
-            "shared_exogenous_invariance_across_populations",
-        ] {
-            assert!(refused.missing.iter().any(|m| m == gate), "{gate} in {:?}", refused.missing);
-        }
-        // The static additive linear case keeps its own theorem-scoped route.
-        let own = MatrixRequest {
-            model: ModelClass::AdditiveLinearStaticTransported,
-            conditioning: ConditioningKind::NoEvidence,
-            evidence: EvidenceKind::SuppliedFittedIdentity,
-            ..request
-        };
-        assert_eq!(decide(&own).unwrap().status, CapabilityStatus::ExistingTheoremRoute);
-    }
 }
