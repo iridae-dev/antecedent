@@ -460,6 +460,10 @@ name = "evidence_plan_calibration"
 path = "tests/evidence_plan_calibration.rs"
 
 [[test]]
+name = "generalized_propensity_calibration"
+path = "tests/generalized_propensity_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

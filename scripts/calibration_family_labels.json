@@ -2020,6 +2020,25 @@
       "review": "Four source-fixed flagship fixtures: the three mixed-module policies, the affine utility update, the cost-prior update, and the enumerated period update. Each label is that literal update, scored against the hand relation of the fixed workflow. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/generalized_propensity_calibration.rs",
+      "sha256": "4ac948470479113fbc0bea6854580145b0f6a924359f2aa1ea40bdee8bef0196",
+      "labelled_calls": [
+        {
+          "line": 64,
+          "call": ".labelled(",
+          "argument": "\"fixed_fold\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 60,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"three_levels_two_covariates\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed generalized-propensity contrast: the three-level full-population effects and level means match the fixed-fold reference. The label is that literal contrast. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/graph_imputation_binary_cluster_calibration.rs",
       "sha256": "31e2a79209921eca277cd3cb44a1818777695f38c094af09feaa7a0d1b1e2cda",
       "labelled_calls": [],
