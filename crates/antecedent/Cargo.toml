@@ -628,6 +628,10 @@ name = "transported_additive_calibration"
 path = "tests/transported_additive_calibration.rs"
 
 [[test]]
+name = "plugin_scenario_calibration"
+path = "tests/plugin_scenario_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
