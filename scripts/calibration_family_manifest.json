@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "3c5978381ad1bc8a2172ecea0aa18c4dba3b61f1d73ed838e6bae39e223ed901",
+  "label_audit_sha256": "d9e8133a5ae07215dce8e99205bb65239f64d8e5d5f54d5c9d69f1c5586ca758",
   "groups": [
     {
       "index": 1,
@@ -10362,8 +10362,38 @@
       "index": 2068,
       "label": "hand_enumeration_calibration: inverse_odds_mean_matches_the_dirichlet_moment",
       "grid": false
+    },
+    {
+      "index": 2069,
+      "label": "joint_law_readings_calibration: correlation_range_matches_the_closed_form",
+      "grid": false
+    },
+    {
+      "index": 2070,
+      "label": "joint_law_readings_calibration: linear_spread_matches_the_delta_method",
+      "grid": false
+    },
+    {
+      "index": 2071,
+      "label": "joint_law_readings_calibration: mixture_exceedance_matches_the_weighted_fraction",
+      "grid": false
+    },
+    {
+      "index": 2072,
+      "label": "joint_law_readings_calibration: transported_spread_matches_the_row_sums",
+      "grid": false
+    },
+    {
+      "index": 2073,
+      "label": "joint_law_readings_calibration: transported_moments_match_the_supplied_covariance",
+      "grid": false
+    },
+    {
+      "index": 2074,
+      "label": "joint_law_readings_calibration: product_spread_matches_the_enumerated_rows",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "f634abbae5b860f51028ad5b6ea76cf93fc00a01d11e2376a22d5f06fe73c6c0",
+  "source_groups_sha256": "b32b8ee6abe9f84d32d96c53cdf03278facdbcac8556123932a8dddf1df9f0c8",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

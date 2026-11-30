@@ -2455,6 +2455,25 @@
       "review": "Finite prespecified joint-law composed query constructions and confidence."
     },
     {
+      "path": "crates/antecedent/tests/joint_law_readings_calibration.rs",
+      "sha256": "cf5bad629bdc3d1f27dc1ae844baddd0591bc1504cf500572843dc505214980d",
+      "labelled_calls": [
+        {
+          "line": 42,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 41,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed joint-law reading per publisher: the correlation-range endpoints, the linear spread, the mixture exceedance, the transported row-sum spread, the transported moments and the enumerated product spread are those publishers' hand values. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/joint_panel_calibration.rs",
       "sha256": "7be7c65e3ec924d36ce5d669342ad604dc4c8e559db8e39a0a5076d5f4a0ba85",
       "labelled_calls": [],
