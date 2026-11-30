@@ -5,7 +5,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::ExecutionContext;
+use antecedent_core::{ExecutionContext, SearchStop};
 use antecedent_stats::adaptive_inference::{
     AdaptiveInferenceError, ChoiceKernel, ChoiceProcedureSpec, ChoiceStoppingRule,
     enumerate_choice_law, enumerate_choice_law_in,
@@ -116,18 +116,32 @@ fn bounds_and_domain_are_refused() {
         &never,
         &tight,
     ) {
-        Err(AdaptiveInferenceError::Budget { summary, .. }) => {
-            assert!(summary.contains("not entered"));
-            assert!(!summary.contains("at most"));
+        Err(AdaptiveInferenceError::Budget { receipt, .. }) => {
+            assert_eq!(receipt.stop, SearchStop::Memory);
+            assert_eq!(receipt.memory_limit_bytes, Some(1024));
+            assert!(receipt.operations_consumed.is_none(), "the enumeration was not entered");
+            assert_eq!(receipt.unevaluated.len(), 1);
         }
         other => panic!("expected a search receipt, got {other:?}"),
     }
     let mut bad_rule = base.clone();
     bad_rule.rule.min_probability_best = Some(0.4);
-    assert!(enumerate_choice_law(&bad_rule, &fixed, &never).is_err());
     assert!(
-        enumerate_choice_law(&base, &ChoiceKernel::Fixed { theta: vec![0.9, 0.3] }, &never)
-            .is_err()
+        matches!(
+            enumerate_choice_law(&bad_rule, &fixed, &never),
+            Err(AdaptiveInferenceError::InvalidParameter(_))
+        ),
+        "a stopping rule outside its domain"
     );
-    assert!(enumerate_choice_law(&base, &fixed, &|| true).is_err());
+    assert!(
+        matches!(
+            enumerate_choice_law(&base, &ChoiceKernel::Fixed { theta: vec![0.9, 0.3] }, &never),
+            Err(AdaptiveInferenceError::InvalidParameter(_))
+        ),
+        "shares that are not a distribution"
+    );
+    assert_eq!(
+        enumerate_choice_law(&base, &fixed, &|| true).unwrap_err(),
+        AdaptiveInferenceError::Cancelled
+    );
 }

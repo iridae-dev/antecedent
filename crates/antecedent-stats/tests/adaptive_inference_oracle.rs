@@ -50,6 +50,10 @@ fn counts_update_the_beta_posterior_and_its_moments() {
     close(p.mean(), 8.0 / 12.0, 1e-15, "mean");
     // alpha beta / ((alpha + beta)^2 (alpha + beta + 1)) = 32 / (144 * 13).
     close(p.variance(), 32.0 / (144.0 * 13.0), 1e-15, "variance");
+}
+
+#[test]
+fn a_beta_shape_below_one_or_not_finite_is_refused() {
     let shape = "a Beta shape must be finite and at least one";
     assert_eq!(
         BetaPosterior::new(0.5, 1.0).err(),

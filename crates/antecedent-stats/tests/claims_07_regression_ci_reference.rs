@@ -68,11 +68,7 @@ fn check(test: &dyn ConditionalIndependenceTest, label: &str) {
 }
 
 #[test]
-fn claims_07_regression_ci_matches_multiprecision_partial_correlation() {
+fn claims_07_each_route_matches_multiprecision_partial_correlation() {
     check(&RegressionCi::new(), "regression");
-}
-
-#[test]
-fn claims_07_scalar_block_matches_multiprecision_partial_correlation() {
     check(&MultivariatePartialCorrelation::new(), "scalar-block");
 }

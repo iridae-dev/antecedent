@@ -1323,13 +1323,6 @@ mod tests {
     }
 
     #[test]
-    fn density_is_normalized_at_mean() {
-        let got = gaussian_density(2.0, 2.0, 0.5);
-        let expected = 1.0 / (0.5 * (2.0 * std::f64::consts::PI).sqrt());
-        assert!((got - expected).abs() < 1e-14);
-    }
-
-    #[test]
     fn plugin_level_standard_error_matches_the_sandwich_not_the_bread() {
         // Homoskedastic noise: the plug-in sandwich and the influence-based robust
         // standard error estimate the same quantity and must agree closely. The

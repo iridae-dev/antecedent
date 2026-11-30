@@ -147,7 +147,7 @@ fn gpdc_scaled_z_null_and_power() {
 }
 
 #[test]
-fn gpdc_refuses_constant_series_and_budgets_the_conditional_kernel() {
+fn gpdc_refuses_a_constant_series() {
     let n = 30usize;
     let x = lcg_noise(n, 9);
     let y = vec![3.0; n];
@@ -164,10 +164,12 @@ fn gpdc_refuses_constant_series_and_budgets_the_conditional_kernel() {
     let ctx = ExecutionContext::for_tests(3);
     let err = Gpdc::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap_err();
     assert!(matches!(err, StatsError::Unsupported { .. }), "{err:?}");
+}
 
+#[test]
+fn gpdc_unconditional_statistic_is_distance_correlation_at_any_size() {
     // An unconditional test never builds an n x n matrix (distance correlation is
-    // O(n log n) in time and O(n) in memory), so it runs at any size; a conditional one
-    // factorizes a dense kernel and is quoted against the caller's budget.
+    // O(n log n) in time and O(n) in memory), so it runs at any size.
     let big = 4_001usize;
     let bx = lcg_noise(big, 5);
     let by = lcg_noise(big, 6);
@@ -181,14 +183,33 @@ fn gpdc_refuses_constant_series_and_budgets_the_conditional_kernel() {
         significance: SignificanceMethod::BlockShuffle { replicates: 9, block_size: 1 },
         confidence: ConfidenceMethod::default(),
     };
+    let mut ws = CiWorkspace::default();
+    let ctx = ExecutionContext::for_tests(3);
     let done = Gpdc::new().test_batch_adhoc(&big_req, &mut ws, &ctx).unwrap();
     let dcor = crate::dcor::distance_correlation(
         &big_cols[0].iter().map(|v| v - bx.iter().sum::<f64>() / big as f64).collect::<Vec<_>>(),
         &big_cols[1].iter().map(|v| v - by.iter().sum::<f64>() / big as f64).collect::<Vec<_>>(),
     );
     assert!((done.results[0].statistic - dcor).abs() < 1e-12);
+}
+
+#[test]
+fn gpdc_conditional_kernel_is_quoted_against_the_memory_budget() {
+    // A conditional test factorizes a dense kernel and is quoted against the caller's budget.
+    let big = 4_001usize;
+    let bx = lcg_noise(big, 5);
+    let by = lcg_noise(big, 6);
+    let bz = lcg_noise(big, 7);
+    let big_cols: [&[f64]; 3] = [&bx, &by, &bz];
     let conditional = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 1 }];
-    let big_req = CiBatchRequest { queries: &conditional, z_flat: &[2], ..big_req };
+    let big_req = CiBatchRequest {
+        columns: &big_cols,
+        queries: &conditional,
+        z_flat: &[2],
+        significance: SignificanceMethod::BlockShuffle { replicates: 9, block_size: 1 },
+        confidence: ConfidenceMethod::default(),
+    };
+    let mut ws = CiWorkspace::default();
     // The dense kernel and its factor (2 n^2 * 8 bytes) plus the standardized Z block do
     // not fit 64 MiB: the quote is refused with its numbers before any kernel exists.
     let mut limited = ExecutionContext::for_tests(3);

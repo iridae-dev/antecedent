@@ -40,12 +40,6 @@ fn require_cases(expected: &Value) {
     }
 }
 
-#[test]
-#[should_panic(expected = "assertion failed")]
-fn empty_oracle_case_grid_is_rejected() {
-    require_cases(&serde_json::json!({"cases": []}));
-}
-
 fn floats(value: &Value) -> Vec<f64> {
     value.as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect()
 }

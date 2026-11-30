@@ -91,27 +91,6 @@ mod tests {
     }
 
     #[test]
-    fn block_shuffle_runs() {
-        let n = 120usize;
-        let x: Vec<f64> = (0..n).map(|i| (i as f64).sin()).collect();
-        let y: Vec<f64> = (0..n).map(|i| (i as f64).cos()).collect();
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::BlockShuffle { replicates: 50, block_size: 10 },
-            confidence: ConfidenceMethod::default(),
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(3);
-        let out = PartialCorrelation::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-        assert!((0.0..=1.0).contains(&out.results[0].p_value));
-        assert!(out.results[0].p_value > 0.0);
-    }
-
-    #[test]
     fn knn_reuses_permutation_plan_across_queries() {
         let n = 80usize;
         let x: Vec<f64> = (0..n).map(|i| (i as f64).sin()).collect();

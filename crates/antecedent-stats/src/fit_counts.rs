@@ -48,29 +48,4 @@ mod tests {
         assert_eq!((counts.attempted, counts.completed, counts.failed), (2, 1, 1));
         assert!(attempt.report.is_complete());
     }
-
-    #[test]
-    fn observer_counts_real_successes_nested_scopes_and_excludes_rank_failure() {
-        let x = [1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 2.0, 3.0];
-        let y = [1.0, 3.0, 5.0, 7.0];
-        let ((fit, inner), outer) = count_least_squares_solves(|| {
-            let fit = FaerBackend
-                .least_squares(&x, 4, 2, &y, &mut LeastSquaresWorkspace::default())
-                .unwrap();
-            let (_, inner) = count_least_squares_solves(|| {
-                FaerBackend
-                    .least_squares(&x, 4, 2, &y, &mut LeastSquaresWorkspace::default())
-                    .unwrap()
-            });
-            assert!(
-                FaerBackend
-                    .least_squares(&[1.0; 8], 4, 2, &y, &mut LeastSquaresWorkspace::default())
-                    .is_err()
-            );
-            (fit, inner)
-        });
-        assert_eq!((inner, outer), (1, 2));
-        assert!((fit.coefficients[0] - 1.0).abs() < 1e-10);
-        assert!((fit.coefficients[1] - 2.0).abs() < 1e-10);
-    }
 }

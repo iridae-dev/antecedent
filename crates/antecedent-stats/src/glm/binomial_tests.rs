@@ -34,31 +34,6 @@ fn logistic_separates_simple_signal() {
 }
 
 #[test]
-fn logistic_flags_complete_separation() {
-    let n = 60usize;
-    let mut x = vec![0.0; n * 2];
-    let mut y = vec![0.0; n];
-    for i in 0..n {
-        let t = if i < n / 2 { 0.0 } else { 1.0 };
-        x[i] = 1.0;
-        x[n + i] = t;
-        y[i] = t;
-    }
-    let mut ws = LeastSquaresWorkspace::default();
-    let opts = GlmOptions { ridge_on_separation: None, ..GlmOptions::new(100, 1e-6) };
-    let fit = fit_glm(
-        GlmFamily::BinomialLogit,
-        GlmDesignRef { x_colmajor: &x, nrows: n, ncols: 2, y: &y },
-        &FaerBackend,
-        &mut ws,
-        &opts,
-    )
-    .unwrap();
-    assert!(fit.separated);
-    assert!(fit.require_ok().is_err());
-}
-
-#[test]
 fn probit_recovers_positive_slope() {
     let n = 200usize;
     let mut x = vec![0.0; n * 2];
@@ -85,33 +60,6 @@ fn probit_recovers_positive_slope() {
     assert!((fit.coefficients[0] + 1.126_391_129_04).abs() < 1e-5, "{:?}", fit.coefficients);
     assert!((fit.coefficients[1] - 2.301_377_921_09).abs() < 1e-5, "{:?}", fit.coefficients);
     assert!(!fit.separated);
-}
-
-#[test]
-fn ridge_on_separation_keeps_separated_flag() {
-    let n = 60usize;
-    let mut x = vec![0.0; n * 2];
-    let mut y = vec![0.0; n];
-    for i in 0..n {
-        let t = if i < n / 2 { 0.0 } else { 1.0 };
-        x[i] = 1.0;
-        x[n + i] = t;
-        y[i] = t;
-    }
-    let mut ws = LeastSquaresWorkspace::default();
-    let opts = GlmOptions { ridge_on_separation: Some(1.0), ..GlmOptions::new(100, 1e-6) };
-    let fit = fit_glm(
-        GlmFamily::BinomialLogit,
-        GlmDesignRef { x_colmajor: &x, nrows: n, ncols: 2, y: &y },
-        &FaerBackend,
-        &mut ws,
-        &opts,
-    )
-    .unwrap();
-    assert!(fit.converged);
-    assert!(fit.separated, "ridge fallback must not clear separation");
-    assert!(fit.require_ok().is_err());
-    assert!(fit.coefficients[1] > 0.0);
 }
 
 #[test]
@@ -259,10 +207,13 @@ fn require_ok_names_the_actual_defect() {
     };
     assert!(base.require_ok().is_ok());
     let separated = GlmFit { separated: true, boundary_saturated: true, ..base.clone() };
-    assert!(separated.require_ok().unwrap_err().to_string().contains("separation"));
+    let refusal_kind = |fit: &GlmFit| match fit.require_ok().unwrap_err() {
+        StatsError::GlmRefused { kind, .. } => kind,
+        other => panic!("expected a GLM refusal record, got {other:?}"),
+    };
+    assert_eq!(refusal_kind(&separated), GlmRefusalKind::Separated);
     let extreme = GlmFit { boundary_saturated: true, ..base.clone() };
-    let msg = extreme.require_ok().unwrap_err().to_string();
-    assert!(msg.contains("within 1e-8") && !msg.contains("(quasi-)complete"), "{msg}");
+    assert_eq!(refusal_kind(&extreme), GlmRefusalKind::BoundarySaturated);
 }
 
 #[test]

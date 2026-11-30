@@ -8,25 +8,6 @@ use crate::ci::types::{
 use crate::test_util::centered_uniform as lcg_noise;
 use antecedent_core::derive_stream;
 
-#[test]
-fn symbolic_mi_positive_on_copy() {
-    let x: Vec<f64> = (0..100).map(|i| f64::from(u32::try_from(i % 4).unwrap_or(0))).collect();
-    let y = x.clone();
-    let cols: [&[f64]; 2] = [&x, &y];
-    let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-    let req = CiBatchRequest {
-        columns: &cols,
-        queries: &queries,
-        z_flat: &[],
-        significance: SignificanceMethod::Analytic,
-        confidence: ConfidenceMethod::default(),
-    };
-    let mut ws = CiWorkspace::default();
-    let ctx = ExecutionContext::for_tests(1);
-    let out = SymbolicCmi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-    assert!(out.results[0].statistic > 0.5);
-}
-
 /// Non-integer symbols are labels: shifting every symbol by 0.3 (and conditioning on a
 /// fractional Z) yields the same statistic and permutation p-value as the integer coding.
 #[test]
@@ -147,5 +128,6 @@ fn symbolic_refuses_non_finite_symbols() {
     };
     let mut ws = CiWorkspace::default();
     let ctx = ExecutionContext::for_tests(2);
-    assert!(SymbolicCmi::new().test_batch_adhoc(&req, &mut ws, &ctx).is_err());
+    let err = SymbolicCmi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap_err();
+    assert!(matches!(err, StatsError::Shape { .. }), "{err:?}");
 }

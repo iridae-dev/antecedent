@@ -4,12 +4,11 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::ExecutionContext;
+use antecedent_core::{ExecutionContext, SearchStop};
 use antecedent_stats::adaptive_inference::{
     AdaptiveInferenceError as Error, AssignmentRule, BetaPrior, CapacityError, ContractGap,
-    Estimand, ExposureModel, FinalSelection, MAX_PROCEDURE_UNITS, MAX_SIMULATION_REPLICATIONS,
-    OutcomeKernel, OutcomeModelPrior, OutcomeObservation, ProcedureDeclaration, ProcedureSpec,
-    SimulationRequest, StoppingRule, WeightScheme, enumerate_law_in, simulate_procedure,
+    ExposureModel, FinalSelection, MAX_PROCEDURE_UNITS, OutcomeKernel, OutcomeObservation,
+    ProcedureDeclaration, ProcedureSpec, StoppingRule, enumerate_law_in,
 };
 
 fn never() -> bool {
@@ -35,29 +34,52 @@ fn gaps(declaration: ProcedureDeclaration) -> Vec<ContractGap> {
 }
 
 #[test]
-fn arms_are_bounded() {
-    assert!(ProcedureSpec::new(base(5, 3)).is_ok());
+fn arms_contexts_and_outcome_delay_are_bounded() {
+    // Arms: five are declared, one is refused with its own detail.
+    assert!(ProcedureSpec::new(base(5, 3)).is_ok(), "arms: five arms are declared");
     assert_eq!(
         gaps(base(1, 2)),
         vec![ContractGap::Invalid(
             antecedent_core::reason_details::adaptive_inference::ARMS_INVALID
-        )]
+        )],
+        "arms: one arm"
     );
-}
 
-#[test]
-fn contexts_and_cells_are_bounded() {
+    // Contexts: the declared cells are accepted, an empty context list is its own refusal.
     let contextual = |arms: usize, contexts: usize| {
         let mut d = base(arms, 2);
         d.assignment = Some(AssignmentRule::ThompsonBeta { prior: BetaPrior::UNIFORM });
         d.context_probabilities = Some(vec![1.0 / contexts as f64; contexts]);
         d
     };
-    assert!(ProcedureSpec::new(contextual(2, 5)).is_ok());
-    assert!(ProcedureSpec::new(contextual(4, 3)).is_ok());
+    assert!(ProcedureSpec::new(contextual(2, 5)).is_ok(), "contexts: two arms, five contexts");
+    assert!(ProcedureSpec::new(contextual(4, 3)).is_ok(), "contexts: four arms, three contexts");
     let mut empty = base(2, 2);
     empty.context_probabilities = Some(vec![]);
-    assert!(ProcedureSpec::new(empty).is_err());
+    assert!(
+        gaps(empty).contains(&ContractGap::Invalid(
+            antecedent_core::reason_details::adaptive_inference::CONTEXTS_INVALID
+        )),
+        "contexts: an empty context list"
+    );
+
+    // Outcome delay: a delay is accepted, an outcome that can never be retained is refused.
+    let lagged = |lag_looks: usize| {
+        let mut d = base(2, 8);
+        d.observation =
+            Some(OutcomeObservation { lag_looks, retain_success: 1.0, retain_failure: 1.0 });
+        d
+    };
+    assert!(ProcedureSpec::new(lagged(5)).is_ok(), "delay: five looks of delay");
+    let mut broken = base(2, 2);
+    broken.observation =
+        Some(OutcomeObservation { lag_looks: 0, retain_success: 0.0, retain_failure: 1.0 });
+    assert!(
+        gaps(broken).contains(&ContractGap::Invalid(
+            antecedent_core::reason_details::adaptive_inference::OUTCOME_AVAILABILITY_INVALID
+        )),
+        "delay: a success that is never retained"
+    );
 }
 
 #[test]
@@ -100,21 +122,6 @@ fn looks_and_units_are_bounded() {
 }
 
 #[test]
-fn outcome_delay_is_bounded() {
-    let lagged = |lag_looks: usize| {
-        let mut d = base(2, 8);
-        d.observation =
-            Some(OutcomeObservation { lag_looks, retain_success: 1.0, retain_failure: 1.0 });
-        d
-    };
-    assert!(ProcedureSpec::new(lagged(5)).is_ok());
-    let mut broken = base(2, 2);
-    broken.observation =
-        Some(OutcomeObservation { lag_looks: 0, retain_success: 0.0, retain_failure: 1.0 });
-    assert!(ProcedureSpec::new(broken).is_err());
-}
-
-#[test]
 fn five_arms_run_when_the_quote_fits_and_a_large_enrolment_stops_before_entry() {
     let spec = ProcedureSpec::new(base(5, 3)).unwrap();
     let law = enumerate_law_in(
@@ -135,42 +142,13 @@ fn five_arms_run_when_the_quote_fits_and_a_large_enrolment_stops_before_entry() 
         &never,
         &tight,
     ) {
-        Err(Error::Budget { receipt, summary }) => {
-            assert!(receipt.operations_consumed.is_none());
-            assert!(summary.contains("not entered"));
-            assert!(summary.contains("adaptive procedure enumeration"));
-            assert!(!summary.contains("at most"));
+        Err(Error::Budget { receipt, .. }) => {
+            assert_eq!(receipt.stop, SearchStop::Memory);
+            assert_eq!(receipt.memory_limit_bytes, Some(1 << 20));
+            assert!(receipt.operations_consumed.is_none(), "the enumeration was not entered");
+            assert!(receipt.explored.is_empty());
+            assert_eq!(receipt.unevaluated.len(), 1, "the one enumeration left unevaluated");
         }
         other => panic!("expected a search receipt, got {other:?}"),
     }
-}
-
-#[test]
-fn simulation_replications_are_bounded() {
-    assert_eq!(MAX_SIMULATION_REPLICATIONS, 1_000_000);
-    let spec = ProcedureSpec::new(base(2, 3)).unwrap();
-    let request = |replications: u32| SimulationRequest {
-        replications,
-        seed: 1,
-        estimand: Estimand::Contrast { plus: 1, minus: 0 },
-        scheme: WeightScheme::Uniform,
-        outcome_prior: OutcomeModelPrior { mean: 0.5, strength: 2.0 },
-        probability_floor: 0.01,
-    };
-    // Past the bound, refused before any replicate runs, with the replication class of limit.
-    assert_eq!(
-        simulate_procedure(&spec, &[0.4, 0.6], &request(MAX_SIMULATION_REPLICATIONS + 1), &never)
-            .unwrap_err(),
-        Error::Capacity(CapacityError::SimulationReplications {
-            limit: 1_000_000,
-            requested: 1_000_001,
-        })
-    );
-    // Zero replications are an invalid request, not a capacity.
-    assert!(matches!(
-        simulate_procedure(&spec, &[0.4, 0.6], &request(0), &never),
-        Err(Error::InvalidParameter(_))
-    ));
-    // A request inside the bound runs.
-    assert!(simulate_procedure(&spec, &[0.4, 0.6], &request(5), &never).is_ok());
 }

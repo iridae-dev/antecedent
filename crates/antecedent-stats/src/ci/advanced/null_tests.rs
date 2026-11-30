@@ -122,12 +122,12 @@ fn nonfinite_z_and_rank_path_return_errors() {
     let ctx = ExecutionContext::for_tests(1);
     let knn = KnnDependence::new(3).test_batch_adhoc(&req, &mut ws, &ctx).err();
     assert!(
-        knn.as_ref().is_some_and(|error| error.to_string().contains("must be finite")),
+        matches!(knn, Some(StatsError::Shape { .. })),
         "KnnDependence must refuse non-finite Z: {knn:?}"
     );
     let strata = coarse_z_strata(&cols, &[2], n).err();
     assert!(
-        strata.as_ref().is_some_and(|error| error.to_string().contains("non-finite Z")),
+        matches!(strata, Some(StatsError::Shape { .. })),
         "coarse_z_strata / z_permutation_strata must refuse non-finite Z: {strata:?}"
     );
 
@@ -144,7 +144,7 @@ fn nonfinite_z_and_rank_path_return_errors() {
     };
     let mixed = MixedKnnDependence::new(3).test_batch_adhoc(&req_rank, &mut ws, &ctx).err();
     assert!(
-        mixed.as_ref().is_some_and(|error| error.to_string().contains("non-finite value")),
+        matches!(mixed, Some(StatsError::Shape { .. })),
         "MixedKnnDependence rank path must refuse non-finite input: {mixed:?}"
     );
 }

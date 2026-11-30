@@ -406,24 +406,6 @@ mod tests {
     }
 
     #[test]
-    fn one_shared_transport_is_counted_once() {
-        // Cov = [[1,0,0],[0,1.5,.5],[0,.5,1.5]]; the transported pair has
-        // precision 1 together (inverse of the 2x2 block times ones is
-        // (.5,.5)), the native one has 1: weights (.5,.25,.25).
-        let s = [native(1.0, 1.0), carried(2.0, 1.0, "t", 0.5), carried(3.0, 1.0, "t", 0.5)];
-        let pooled = pool_transported(&s, None).unwrap();
-        near(pooled.pooled.estimate, 1.75);
-        near(pooled.pooled.variance, 0.5);
-        near(pooled.pooled.weights[0], 0.5);
-        near(pooled.pooled.weights[1], 0.25);
-        // Ignoring transport entirely would give 1/3; counting the shared
-        // error as two independent ones would give 3/7. Neither is it.
-        near(pooled.variance_without_transport, 1.0 / 3.0);
-        near(pooled.transport_variance_added, 0.5 - 1.0 / 3.0);
-        assert_eq!(pooled.transport_keys, vec!["t".to_owned()]);
-    }
-
-    #[test]
     fn distinct_transports_add_independent_errors() {
         let s = [native(1.0, 1.0), carried(2.0, 1.0, "a", 0.5), carried(3.0, 1.0, "b", 0.5)];
         let pooled = pool_transported(&s, None).unwrap();

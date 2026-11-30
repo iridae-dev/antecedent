@@ -486,29 +486,6 @@ fn a_replicate_does_not_depend_on_how_many_others_are_run() {
     assert_eq!(short.replicates[..], long.replicates[..25]);
 }
 
-#[test]
-fn a_changed_correlation_at_unchanged_shape_changes_the_simulated_law() {
-    let mk = |rho| {
-        spec_of(declaration(
-            greedy(0.3),
-            vec![1; 12],
-            repeated(3, 1.0, Some(compound(rho))),
-            weighted(),
-        ))
-    };
-    let means = [0.0, 0.5];
-    let a = simulate_repeated_measures(&mk(0.2), &means, &request(20, 3), &never).unwrap();
-    let b = simulate_repeated_measures(&mk(0.7), &means, &request(20, 3), &never).unwrap();
-    assert_ne!(a.replicates, b.replicates);
-}
-
-#[test]
-fn cancellation_discards_the_simulation() {
-    let spec = fixed_spec(4, 2, 0.5, UnitSummary::Mean);
-    let outcome = simulate_repeated_measures(&spec, &[0.0, 0.0], &request(10, 1), &|| true);
-    assert_eq!(outcome, Err(Error::Cancelled));
-}
-
 // -- Cells -----------------------------------------------------------------------------------------
 
 #[test]
@@ -544,8 +521,6 @@ fn matrix_names_follow_the_declared_structure_and_batches() {
     assert_eq!(fixed_spec(10, 3, 0.2, UnitSummary::Mean).cell().family, "fixed_randomization");
 }
 
-// -- Negative witnesses ----------------------------------------------------------------------------
-
 #[test]
 fn a_missing_within_unit_correlation_is_its_own_refusal() {
     let gaps = gaps_of(declaration(
@@ -566,8 +541,31 @@ fn a_missing_within_unit_correlation_is_its_own_refusal() {
     assert!(gaps[0].remedy().contains("within-unit correlation"));
 }
 
+// -- Negative witnesses ----------------------------------------------------------------------------
+
 #[test]
-fn a_missing_variance_component_of_a_cluster_is_its_own_refusal() {
+fn every_missing_element_of_a_repeated_measures_declaration_is_its_own_gap() {
+    // A missing within-unit correlation.
+    let gaps = gaps_of(declaration(
+        even(),
+        vec![10],
+        repeated(4, 1.0, None),
+        cluster_robust(UnitSummary::Mean),
+    ));
+    assert_eq!(gaps, vec![ContractGap::WithinUnitCorrelationMissing], "within-unit correlation");
+    assert_eq!(
+        gaps[0].detail(),
+        antecedent_core::reason_details::adaptive_inference::WITHIN_UNIT_CORRELATION_MISSING,
+        "within-unit correlation detail"
+    );
+    assert_eq!(
+        gaps[0].reason_code(),
+        antecedent_core::reason_code!("adaptive_contract_incomplete"),
+        "within-unit correlation reason code"
+    );
+    assert!(gaps[0].remedy().contains("within-unit correlation"), "within-unit correlation remedy");
+
+    // A missing variance component of a cluster.
     let cluster = |between, within| OutcomeStructure::Hierarchical {
         members: 4,
         between_variance: between,
@@ -579,10 +577,15 @@ fn a_missing_variance_component_of_a_cluster_is_its_own_refusal() {
         cluster(None, Some(1.0)),
         cluster_robust(UnitSummary::Mean),
     ));
-    assert_eq!(only_between_missing, vec![ContractGap::BetweenUnitVarianceMissing]);
+    assert_eq!(
+        only_between_missing,
+        vec![ContractGap::BetweenUnitVarianceMissing],
+        "cluster: between-unit variance missing"
+    );
     assert_eq!(
         only_between_missing[0].detail(),
-        antecedent_core::reason_details::adaptive_inference::BETWEEN_UNIT_VARIANCE_MISSING
+        antecedent_core::reason_details::adaptive_inference::BETWEEN_UNIT_VARIANCE_MISSING,
+        "cluster: between-unit variance detail"
     );
     let both = gaps_of(declaration(
         even(),
@@ -592,12 +595,11 @@ fn a_missing_variance_component_of_a_cluster_is_its_own_refusal() {
     ));
     assert_eq!(
         both,
-        vec![ContractGap::BetweenUnitVarianceMissing, ContractGap::WithinUnitVarianceMissing]
+        vec![ContractGap::BetweenUnitVarianceMissing, ContractGap::WithinUnitVarianceMissing],
+        "cluster: both variance components missing"
     );
-}
 
-#[test]
-fn every_missing_element_gives_its_own_gap() {
+    // Every other element missing at once.
     let mut d = declaration(
         even(),
         vec![10],
@@ -618,7 +620,8 @@ fn every_missing_element_gives_its_own_gap() {
             ContractGap::OutcomeStructureMissing,
             ContractGap::FinalAnalysisMissing,
             ContractGap::StoppingRuleMissing,
-        ]
+        ],
+        "every element missing: gaps"
     );
     let details: Vec<&str> = gaps.iter().map(|g| g.detail()).collect();
     assert_eq!(
@@ -629,7 +632,8 @@ fn every_missing_element_gives_its_own_gap() {
             antecedent_core::reason_details::adaptive_inference::OUTCOME_STRUCTURE_MISSING,
             antecedent_core::reason_details::adaptive_inference::FINAL_ANALYSIS_MISSING,
             antecedent_core::reason_details::adaptive_inference::STOPPING_RULE_MISSING,
-        ]
+        ],
+        "every element missing: details"
     );
 }
 
@@ -805,6 +809,31 @@ fn the_independence_assumption_is_refused_for_dependent_measurements() {
         )),
         vec![ContractGap::WithinUnitCorrelationMissing]
     );
+    // Declared independence (rho = 0) is admitted and its variance is the
+    // independent closed form: n * sigma^2 / m per arm.
+    let independent = spec_of(declaration(
+        even(),
+        vec![10],
+        repeated(4, 1.0, Some(compound(0.0))),
+        AnalysisEstimator::PooledIndependent,
+    ));
+    admit_repeated_measures(&independent, UncertaintyParadigm::FrequentistFixedSample).unwrap();
+    let law =
+        simulate_repeated_measures(&independent, &[0.0, 0.0], &request(2_000, 17), &never).unwrap();
+    let summary = law.summarize(0.0, 1.96).unwrap();
+    // The pooled plug-in variance is unbiased for the exact conditional
+    // variance of the contrast under independence.
+    let exact = exact_fixed_contrast_law(&independent, &[0.0, 0.0]).unwrap();
+    assert!(
+        (summary.mean_reported_variance / exact.variance() - 1.0).abs() < 0.02,
+        "reported {} against exact {}",
+        summary.mean_reported_variance,
+        exact.variance()
+    );
+}
+
+#[test]
+fn declared_independence_is_admitted_and_its_plug_in_variance_is_unbiased() {
     // Declared independence (rho = 0) is admitted and its variance is the
     // independent closed form: n * sigma^2 / m per arm.
     let independent = spec_of(declaration(

@@ -258,8 +258,7 @@ mod tests {
     use super::*;
     use crate::FaerBackend;
 
-    #[test]
-    fn same_pairs_resamples_match_pivoted_qr_with_permutation_and_scaling() {
+    fn compare_scaled_same_pairs_resamples() {
         let n = 512;
         let p = 3;
         let mut x = vec![0.0; n * p];
@@ -380,8 +379,15 @@ mod tests {
     }
 
     #[test]
-    fn wide_pairs_resamples_match_full_qr_and_keep_singular_fallback() {
-        compare_wide_resamples(4096, 12);
+    fn prepared_resamples_match_full_qr_and_keep_the_singular_fallback() {
+        let cases: [(&str, fn()); 2] = [
+            ("same pairs with permutation and scaling", compare_scaled_same_pairs_resamples),
+            ("wide pairs", || compare_wide_resamples(4096, 12)),
+        ];
+        for (case, run) in cases {
+            eprintln!("prepared resamples case: {case}");
+            run();
+        }
     }
 
     #[test]

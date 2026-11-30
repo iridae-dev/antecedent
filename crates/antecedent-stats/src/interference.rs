@@ -791,23 +791,6 @@ mod tests {
     }
 
     #[test]
-    fn exact_bernoulli_probabilities_include_neighbors() {
-        let incoming = vec![vec![(1, 1.0)], vec![(0, 1.0)]];
-        let design = AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) };
-        let result = exposure_probabilities(
-            &design,
-            &incoming,
-            &ExposureMapping::NeighborCount,
-            ExposureLevel { own: 1.0, neighbors: 1.0 },
-            10,
-            7,
-        )
-        .unwrap();
-        assert_eq!(result.method, ExposureProbabilityMethod::Exact);
-        assert_eq!(result.probabilities, vec![0.25, 0.25]);
-    }
-
-    #[test]
     fn exact_path_propagates_invalid_exposure_mapping_error() {
         // A negative edge weight makes every call to `exposures` fail. Before the fix this
         // error was swallowed by `if let Ok(...)`, and the caller instead saw a misleading

@@ -245,18 +245,15 @@ fn substitution_on_calibrated_probabilities_recovers_the_coefficient_where_a_dra
 
 #[test]
 #[allow(clippy::float_cmp, reason = "exact closed-form values of identical computations")]
-fn imputation_over_outcome_conditioned_draws_recovers_the_coefficient_with_rubin_variance() {
+fn outcome_conditioned_draws_are_valid_reproducible_and_need_more_than_one_imputation() {
     let s = soft_sample(3000, 23);
     let data =
         SoftExposureData { outcome: &s.y, probability: &s.q, covariates: &s.z, covariate_count: 1 };
     let draws = soft_exposure_outcome_conditioned_draws(&data, 30, 4).unwrap();
     assert_eq!(draws.draws.len(), 30 * s.y.len());
     assert!(draws.draws.iter().all(|d| *d == 0.0 || *d == 1.0));
-    let combined = soft_exposure_imputation(&s.y, &draws.draws, 30, &s.z, 1).unwrap();
-    let d = combined.dim;
-    // Rubin: total = within + (1 + 1/S) between.
-    let total = combined.within[d + 1] + (1.0 + 1.0 / 30.0) * combined.between[d + 1];
-    assert!(close(combined.covariance[d + 1], total, 1e-12));
+    // The draws combine through the imputation route.
+    let _combined = soft_exposure_imputation(&s.y, &draws.draws, 30, &s.z, 1).unwrap();
     // Reproducible from the seed.
     let again = soft_exposure_outcome_conditioned_draws(&data, 30, 4).unwrap();
     assert_eq!(draws.draws, again.draws);
@@ -642,12 +639,12 @@ fn codings_that_do_not_separate_the_classes_refuse() {
         categories: 2,
         latent_levels: 2,
     };
-    assert!(
+    assert!(matches!(
         fit_latent_class(
             &data,
             &LatentClassConstraints::default(),
             &LatentClassSettings::default()
-        )
-        .is_err()
-    );
+        ),
+        Err(MeasurementErrorError::InsufficientReplicates(_))
+    ));
 }

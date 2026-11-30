@@ -386,7 +386,7 @@ fn varying_set_sizes_fit_and_duplication_halves_the_covariance() {
 }
 
 #[test]
-fn shape_refusals_name_their_cause() {
+fn input_refusals_name_their_cause() {
     let good = binary(2, 1, 0.0, 1.0, None);
     let with = |edit: &dyn Fn(&mut Data)| {
         let mut d = good.clone();
@@ -438,10 +438,8 @@ fn shape_refusals_name_their_cause() {
         }),
         ConditionalLogitError::NonFiniteFeature { row: 0, column: 0 }
     );
-}
 
-#[test]
-fn log_likelihood_refusals_and_options_refusal() {
+    // Coefficient and option refusals, by variant.
     let data = binary(2, 1, 0.0, 1.0, None);
     assert_eq!(
         conditional_logit_log_likelihood(&data.design(), &[0.0, 1.0]),
@@ -488,7 +486,7 @@ fn rank_deficiency_names_the_dependent_columns() {
 }
 
 #[test]
-fn complete_separation_is_refused_with_its_direction() {
+fn separation_is_refused_with_a_unit_direction() {
     // The chosen option always has the larger feature.
     let data = Data::from_sets(
         1,
@@ -504,14 +502,11 @@ fn complete_separation_is_refused_with_its_direction() {
             assert_eq!(direction.len(), 1);
             assert!((direction[0] - 1.0).abs() <= 1e-12);
         }
-        other => panic!("expected separation, got {other:?}"),
+        other => panic!("complete separation: expected separation, got {other:?}"),
     }
-}
 
-#[test]
-fn quasi_separation_is_refused_with_its_direction() {
-    // Feature 0 strictly favours the chosen option in sets 0 and 1 and ties in the rest, where
-    // feature 1 has no separating sign.
+    // Quasi-separation: feature 0 strictly favours the chosen option in sets 0 and 1 and ties
+    // in the rest, where feature 1 has no separating sign.
     let data = Data::from_sets(
         2,
         &[
@@ -531,7 +526,7 @@ fn quasi_separation_is_refused_with_its_direction() {
             let norm: f64 = direction.iter().map(|v| v * v).sum::<f64>().sqrt();
             assert!((norm - 1.0).abs() <= 1e-12);
         }
-        other => panic!("expected separation, got {other:?}"),
+        other => panic!("quasi-separation: expected separation, got {other:?}"),
     }
 }
 

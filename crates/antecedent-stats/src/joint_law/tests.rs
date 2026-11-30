@@ -290,6 +290,17 @@ fn a_value_function_without_the_declared_structure_is_refused() {
 }
 
 #[test]
+fn a_submodular_functional_is_bounded_with_the_roles_swapped() {
+    let x = Marginal::from_draws(&[0.0, 1.0, 2.0]).expect("x");
+    let y = Marginal::from_draws(&[0.0, 1.0, 2.0]).expect("y");
+    let env = functional_envelope(&x, &y, ValueFunctional::SquaredDifference, &token())
+        .expect("envelope");
+    // Comonotone coupling gives E[(X-Y)^2] = 0; countermonotone
+    // pairs (0,2), (1,1), (2,0): (4 + 0 + 4)/3.
+    assert!((env.lower - 0.0).abs() < 1e-15 && (env.upper - 8.0 / 3.0).abs() < 1e-14);
+}
+
+#[test]
 fn correlation_range_endpoints_are_the_closed_form() {
     let x = MomentSummary { mean: 1.0, standard_deviation: 2.0 };
     let y = MomentSummary { mean: 3.0, standard_deviation: 0.5 };

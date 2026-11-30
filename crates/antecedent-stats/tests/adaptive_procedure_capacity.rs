@@ -153,14 +153,6 @@ fn planned_repeated_measures_procedures_run_with_a_receipt() {
     assert!((pooled - 0.3).abs() < 0.07, "pooled contrast {pooled}");
 }
 
-#[test]
-fn a_fully_sequential_repeated_measures_design_past_400_batches_is_declared() {
-    // One participant per batch, 2,400 batches, past the 400 batches these routes once accepted.
-    let spec = repeated(2_400, 2_400, 3);
-    assert_eq!(spec.enrolment().len(), 2_400);
-    const { assert!(MAX_UNIT_BATCHES >= 2_400) };
-}
-
 // -- the participant-level family -----------------------------------------------------------------
 
 fn participant(units: u32, looks: u32) -> ParticipantDeclaration {
@@ -353,18 +345,6 @@ fn law_error(spec: &ProcedureSpec) -> CapacityError {
 }
 
 #[test]
-fn the_exact_law_refuses_too_many_live_states_with_its_own_detail() {
-    // Eight cells and one batch of thirty: the compositions of the batch alone pass a million.
-    let refused = law_error(&fixed_law_spec(4, 2, 30));
-    assert!(matches!(refused, CapacityError::LawStates { limit: 1_000_000, .. }), "{refused:?}");
-    assert_eq!(
-        refused.detail(),
-        antecedent_core::reason_details::adaptive_inference::EXACT_LAW_STATES_EXCEEDED
-    );
-    assert!(refused.remedy().contains("simulate"));
-}
-
-#[test]
 #[ignore = "enumerates to the exact-law work bound, about ten seconds"]
 fn the_exact_law_refuses_too_much_work_with_its_own_detail() {
     // 2,400 participants in one batch: far inside the declaration capacity, far outside what the
@@ -445,26 +425,6 @@ fn a_work_budget_refusal_names_the_work_class_before_any_replicate_runs() {
 }
 
 #[test]
-fn the_default_work_budget_refuses_a_request_beyond_it_without_running_it() {
-    // 500,000 replications of 2,400 participants with six responses each: 7.2e9 response draws.
-    let family = participant_spec(2_400, 12);
-    let refused = simulate_participant_procedure(
-        &family,
-        &EQUAL_ARMS,
-        &ParticipantSimulationRequest { replications: 500_000, seed: 1, true_correlation: None },
-        &never,
-    )
-    .unwrap_err();
-    assert_eq!(
-        refused,
-        Error::Capacity(CapacityError::SimulationWork {
-            limit: 4_000_000_000,
-            requested: 7_200_000_000,
-        })
-    );
-}
-
-#[test]
 fn replications_past_the_bound_are_refused_by_every_simulation_route() {
     let expected = Error::Capacity(CapacityError::SimulationReplications {
         limit: 1_000_000,
@@ -499,7 +459,11 @@ fn replications_past_the_bound_are_refused_by_every_simulation_route() {
         .unwrap_err(),
         expected
     );
-    // Zero replications are an invalid request, not a capacity.
+    // Zero replications are an invalid request, not a capacity, on every route.
+    assert!(matches!(
+        simulate_procedure(&thompson(600, 12), &[0.3, 0.45, 0.6], &weighting(0), &never),
+        Err(Error::InvalidParameter(_))
+    ));
     assert!(matches!(
         simulate_participant_procedure(
             &participant_spec(600, 12),

@@ -157,48 +157,45 @@ mod tests {
     use crate::faer_backend::FaerBackend;
 
     #[test]
-    fn huber_matches_ols_on_clean_data() {
-        let n = 80usize;
-        let mut x = vec![0.0; n * 2];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let t = (i as f64) / n as f64;
-            x[i] = 1.0;
-            x[n + i] = t;
-            y[i] = 1.0 + 2.0 * t;
+    fn huber_agrees_with_ols_on_clean_data_and_downweights_a_planted_outlier() {
+        // (label, n, planted outlier value for the last response)
+        let cases: [(&str, usize, Option<f64>); 2] =
+            [("clean data", 80, None), ("planted outlier", 50, Some(100.0))];
+        for (label, n, outlier) in cases {
+            let mut x = vec![0.0; n * 2];
+            let mut y = vec![0.0; n];
+            for i in 0..n {
+                let t = (i as f64) / n as f64;
+                x[i] = 1.0;
+                x[n + i] = t;
+                y[i] = 1.0 + 2.0 * t;
+            }
+            if let Some(value) = outlier {
+                y[n - 1] = value;
+            }
+            let mut ws = LeastSquaresWorkspace::default();
+            let ols = FaerBackend.least_squares(&x, n, 2, &y, &mut ws).unwrap();
+            let fit =
+                fit_huber_m(&x, n, 2, &y, &MEstimateOptions::default(), &FaerBackend, &mut ws)
+                    .unwrap();
+            assert!(fit.converged, "{label}: not converged");
+            if outlier.is_none() {
+                assert!(
+                    (fit.coefficients[1] - ols.coefficients[1]).abs() < 1e-6,
+                    "{label}: huber={} ols={}",
+                    fit.coefficients[1],
+                    ols.coefficients[1]
+                );
+            } else {
+                // Huber slope should stay closer to 2 than OLS.
+                assert!(
+                    (fit.coefficients[1] - 2.0).abs() < (ols.coefficients[1] - 2.0).abs(),
+                    "{label}: huber={} ols={}",
+                    fit.coefficients[1],
+                    ols.coefficients[1]
+                );
+            }
         }
-        let mut ws = LeastSquaresWorkspace::default();
-        let ols = FaerBackend.least_squares(&x, n, 2, &y, &mut ws).unwrap();
-        let fit =
-            fit_huber_m(&x, n, 2, &y, &MEstimateOptions::default(), &FaerBackend, &mut ws).unwrap();
-        assert!(fit.converged);
-        assert!((fit.coefficients[1] - ols.coefficients[1]).abs() < 1e-6);
-    }
-
-    #[test]
-    fn huber_downweights_outlier_vs_ols() {
-        let n = 50usize;
-        let mut x = vec![0.0; n * 2];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let t = (i as f64) / n as f64;
-            x[i] = 1.0;
-            x[n + i] = t;
-            y[i] = 1.0 + 2.0 * t;
-        }
-        y[n - 1] = 100.0; // plant outlier
-        let mut ws = LeastSquaresWorkspace::default();
-        let ols = FaerBackend.least_squares(&x, n, 2, &y, &mut ws).unwrap();
-        let fit =
-            fit_huber_m(&x, n, 2, &y, &MEstimateOptions::default(), &FaerBackend, &mut ws).unwrap();
-        assert!(fit.converged);
-        // Huber slope should stay closer to 2 than OLS.
-        assert!(
-            (fit.coefficients[1] - 2.0).abs() < (ols.coefficients[1] - 2.0).abs(),
-            "huber={} ols={}",
-            fit.coefficients[1],
-            ols.coefficients[1]
-        );
     }
 
     #[test]

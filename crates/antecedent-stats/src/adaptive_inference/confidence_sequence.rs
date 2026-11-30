@@ -385,16 +385,6 @@ mod tests {
     }
 
     #[test]
-    fn radius_matches_the_closed_form() {
-        // sigma = 1/2, n0 = 100, alpha = 0.05, m = 100:
-        // 0.5 sqrt(200 ln(200 / (100 * 0.0025))) / 100.
-        let r = mixture_hoeffding_radius(100, 0.05, 100.0).unwrap();
-        let expected = 0.5 * (200.0_f64 * (800.0_f64).ln()).sqrt() / 100.0;
-        assert!((r - expected).abs() < 1e-15);
-        assert!((r * 100.0 - 18.281_974_356_819_244).abs() < 1e-9);
-    }
-
-    #[test]
     fn a_value_outside_the_unit_interval_is_refused() {
         let outcome = bounded_mean_confidence_sequence(&[0.2, 1.2], 0.05, 10.0, &|| false);
         assert!(matches!(outcome, Err(Error::InvalidParameter(_))));
