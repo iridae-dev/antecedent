@@ -464,6 +464,10 @@ name = "generalized_propensity_calibration"
 path = "tests/generalized_propensity_calibration.rs"
 
 [[test]]
+name = "target_refutation_retained_calibration"
+path = "tests/target_refutation_retained_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

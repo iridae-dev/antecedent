@@ -3930,6 +3930,25 @@
       "review": "Ten source-fixed synthetic-control range designs (predictive-path intervals and conformal sets at one and three post periods) on the base design's panel with closed-form effects and literal pre-period counts chosen so the permutation size is exact; the design axes and test names are literal."
     },
     {
+      "path": "crates/antecedent/tests/target_refutation_retained_calibration.rs",
+      "sha256": "6816d3b1e030eccfafbd3afcaf1425562215b835563635633f16eea728aed1f5",
+      "labelled_calls": [
+        {
+          "line": 167,
+          "call": ".labelled(",
+          "argument": "\"refit_draws\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 163,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"conjugate_prior_scale_factors\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed retained-target refutation: the compiled prior-sensitivity report equals the direct check on the same refit draws. The label is that literal equality. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/temporal_class_calibration.rs",
       "sha256": "3593c7e2ee537305b0539de8fb8a0b7fd72c4b3cb29dcfaaf1cab0d9c46923c6",
       "labelled_calls": [],
