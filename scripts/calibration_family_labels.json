@@ -3584,6 +3584,25 @@
       "review": "One source-fixed proposal arrival: unequal delivered arms keep each world's own proportion, 0.3 and 0.55. The label is that literal proportion. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/published_hand_calibration.rs",
+      "sha256": "e69c839292b0eef6528005c9d656320b385ac617d339527ec8c7df8284d48bab",
+      "labelled_calls": [
+        {
+          "line": 45,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 44,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed hand value per publisher: the finite-discrete contrast, the planner's sample sizes and design effects, the cohort mean and the declared shift are those publishers' hand values. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/randomized_interval_calibration.rs",
       "sha256": "9daeff62cfd52dfb6e1b899fe74016312aab6fe50e63b3a9d7505fbfcac5dc85",
       "labelled_calls": [

@@ -524,6 +524,10 @@ name = "decision_evidence_calibration"
 path = "tests/decision_evidence_calibration.rs"
 
 [[test]]
+name = "published_hand_calibration"
+path = "tests/published_hand_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
