@@ -1857,6 +1857,25 @@
       "review": "One source-fixed exponential-kernel Hawkes cluster process simulated independently of the fitted model. The history windows are 128, 256 and 512 time units; the record scopes each point by its measured event counts. Each replicate refits the forecast (16 refits, 256 paths) and scores the 0.90 smoothed-rank count interval on a fixed two-unit window against the simulated future count; the runtime basis is bound before coverage is seen. The smoothed-rank construction, separately keyed, replaced inclusive nearest-rank quantiles after a measured over-coverage traced to their always-included tied boundary counts."
     },
     {
+      "path": "crates/antecedent/tests/evidence_plan_calibration.rs",
+      "sha256": "9edf2c4bfef673561879c34c970330cc64013b6def0241068d5593ca144a5b73",
+      "labelled_calls": [
+        {
+          "line": 106,
+          "call": ".labelled(",
+          "argument": "\"hand\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 105,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hedge\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed evidence plan: an experiment closes the hedge and a survey of the variables already measured does not. The label is that literal gate. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/evidence_synthesis_calibration.rs",
       "sha256": "63bb1921290818a539df90442a239d56071aa9681f0e8606a03df5a890aa4cef",
       "labelled_calls": [

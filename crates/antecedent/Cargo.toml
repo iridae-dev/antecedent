@@ -456,6 +456,10 @@ name = "mnar_sensitivity_calibration"
 path = "tests/mnar_sensitivity_calibration.rs"
 
 [[test]]
+name = "evidence_plan_calibration"
+path = "tests/evidence_plan_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 
