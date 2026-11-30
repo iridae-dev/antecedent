@@ -3609,6 +3609,25 @@
       "review": "One source-fixed raw native point per publisher: each closed form is that publisher's own independent reference. The label is that literal point. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/recalc_exact_calibration.rs",
+      "sha256": "183dd56aad04b7359ae80074561763f805a7f44f9679e809d9619f821373a327",
+      "labelled_calls": [
+        {
+          "line": 54,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 50,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"enumerated_law\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed recalculation point per publisher: the Verma means and the composite utilities are those publishers' hand values. The label is that literal point. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/refuter_error_rates_calibration.rs",
       "sha256": "5c25d57443ff72e36891709cc32793fb39eccfc4c899b4bd3d4cd285400f4da7",
       "labelled_calls": [
