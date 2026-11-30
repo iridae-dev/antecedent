@@ -173,10 +173,15 @@ fn cells_01_draw_weights_of_the_retained_law_set_expected_utility_and_variance_e
         .execute(ProgramSearchSource::Law(&point), &ctx)
         .unwrap();
     assert_eq!(value_of(&on_first.rows, "a"), Some(3.));
-    // Negative, non-finite and wrongly counted weights never reach the search.
+}
+
+#[test]
+fn cells_01_negative_non_finite_and_wrongly_counted_weights_never_reach_the_search() {
     for bad in [vec![3., -1.], vec![f64::NAN, 1.], vec![1., 1., 1.], vec![0., 0.]] {
         assert!(
-            DistributionArtifact::new(law_metadata(2, Some(bad), None), DRAWS.to_vec()).is_err()
+            DistributionArtifact::new(law_metadata(2, Some(bad.clone()), None), DRAWS.to_vec())
+                .is_err(),
+            "weights {bad:?} must be refused at the artifact"
         );
     }
 }

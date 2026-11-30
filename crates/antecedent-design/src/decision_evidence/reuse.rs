@@ -256,6 +256,69 @@ mod tests {
     }
 
     #[test]
+    fn each_changed_input_invalidates_only_its_downstream_stages() {
+        // a revised estimate with the same evidence id invalidates downstream stages
+        {
+            let a = evidence(1.0, no_interference());
+            let mut b = a.clone();
+            b.treated_means[0] += 1.0;
+            let q = margin(super::super::InputBinding::Measured("cost".into()));
+            let receipt = reuse_receipt(
+                &StageDigests::of(&a, &q, &frame(0.0)),
+                &StageDigests::of(&b, &q, &frame(0.0)),
+            );
+            assert_eq!(receipt.status(Stage::Adjustment), StageStatus::Reused);
+            assert_eq!(receipt.status(Stage::Estimate), StageStatus::Invalidated);
+            assert_eq!(receipt.status(Stage::Decision), StageStatus::Invalidated);
+        }
+
+        // a rule change reuses everything before the decision
+        {
+            let ev = evidence(1.0, no_interference());
+            let q = margin(InputBinding::Measured("cost".into()));
+            let a = StageDigests::of(&ev, &q, &frame(0.0));
+            let b = StageDigests::of(&ev, &q, &frame(1.0));
+            let r = reuse_receipt(&a, &b);
+            assert_eq!(r.status(Stage::Derived), StageStatus::Reused);
+            assert_eq!(r.status(Stage::Decision), StageStatus::Invalidated);
+        }
+
+        // a transformation change keeps the estimate
+        {
+            let ev = evidence(1.0, no_interference());
+            let a =
+                StageDigests::of(&ev, &margin(InputBinding::Measured("cost".into())), &frame(0.0));
+            let assumed = InputBinding::Assumed {
+                lower: 1.0,
+                upper: 2.0,
+                assumption_id: "a".into(),
+                shared_across_arms: true,
+            };
+            let r = reuse_receipt(&a, &StageDigests::of(&ev, &margin(assumed), &frame(0.0)));
+            assert_eq!(r.status(Stage::Estimate), StageStatus::Reused);
+            assert_eq!(r.status(Stage::Derived), StageStatus::Invalidated);
+        }
+
+        // a premise change reuses nothing and new observations keep the premise
+        {
+            let ev = evidence(1.0, no_interference());
+            let q = margin(InputBinding::Measured("cost".into()));
+            let a = StageDigests::of(&ev, &q, &frame(0.0));
+            let mut other_premise = ev.clone();
+            other_premise.horizon = 9;
+            assert!(
+                !reuse_receipt(&a, &StageDigests::of(&other_premise, &q, &frame(0.0))).reuses_any()
+            );
+            let mut fresh = ev.clone();
+            fresh.evidence_id = "exp-2".into();
+            let r = reuse_receipt(&a, &StageDigests::of(&fresh, &q, &frame(0.0)));
+            assert_eq!(r.status(Stage::Premise), StageStatus::Reused);
+            assert_eq!(r.status(Stage::Adjustment), StageStatus::Reused);
+            assert_eq!(r.status(Stage::Estimate), StageStatus::Invalidated);
+        }
+    }
+
+    #[test]
     fn withdrawal_unsupports_composed_evidence() {
         let mut ledger = EvidenceLedger::new();
         ledger.record("exp-1");

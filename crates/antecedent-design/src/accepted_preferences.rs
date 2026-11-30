@@ -1377,24 +1377,35 @@ mod tests {
     }
 
     #[test]
-    fn a_basis_with_options_of_the_other_kind_is_refused() {
-        let error = AcceptedPreferences::from_parts(
-            model(),
-            PreferenceBasis::Declared,
-            Some(LearningOptions::CompatibleSet(SetLearningOptions::default())),
-            0,
-            1,
-            &[],
-        )
-        .unwrap_err();
-        assert_eq!(error, E::OptionsMismatch { option: "basis" });
-    }
-
-    #[test]
-    fn a_declared_basis_with_stated_comparisons_is_refused() {
-        let error =
-            AcceptedPreferences::from_parts(model(), PreferenceBasis::Declared, None, 2, 1, &[])
-                .unwrap_err();
-        assert_eq!(error, E::OptionsMismatch { option: "stated_comparisons" });
+    fn options_inconsistent_with_the_basis_are_refused() {
+        let cases: Vec<(&str, Result<AcceptedPreferences, E>, E)> = vec![
+            (
+                "declared basis with compatible-set options",
+                AcceptedPreferences::from_parts(
+                    model(),
+                    PreferenceBasis::Declared,
+                    Some(LearningOptions::CompatibleSet(SetLearningOptions::default())),
+                    0,
+                    1,
+                    &[],
+                ),
+                E::OptionsMismatch { option: "basis" },
+            ),
+            (
+                "declared basis with stated comparisons",
+                AcceptedPreferences::from_parts(
+                    model(),
+                    PreferenceBasis::Declared,
+                    None,
+                    2,
+                    1,
+                    &[],
+                ),
+                E::OptionsMismatch { option: "stated_comparisons" },
+            ),
+        ];
+        for (case, result, expected) in cases {
+            assert_eq!(result.unwrap_err(), expected, "{case}");
+        }
     }
 }

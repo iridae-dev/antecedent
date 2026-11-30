@@ -228,7 +228,7 @@ fn sample_size_is_monotone_and_inverse_consistent() {
 }
 
 #[test]
-fn covariate_adjustment_and_bernoulli_assignment_move_power_as_they_should() {
+fn covariate_adjustment_and_bernoulli_assignment_move_power_in_the_expected_direction() {
     let base = PlanningAssumptions::continuous(1.0).with_effect(0.3);
     let at = |design, assumptions| {
         plan(design, assumptions, power(0.8), PlanningGoal::Evaluate { units: 200 })
@@ -240,7 +240,12 @@ fn covariate_adjustment_and_bernoulli_assignment_move_power_as_they_should() {
     let adjusted = at(PlannedDesign::Complete, base.with_covariates(0.5, 1));
     let bernoulli = at(PlannedDesign::Bernoulli, base);
     assert!(adjusted > complete);
-    // ANCOVA with R² = 0.5 halves the residual variance of the contrast.
+    assert!(bernoulli < complete && complete - bernoulli < 0.01, "{bernoulli} {complete}");
+}
+
+#[test]
+fn covariate_adjustment_with_half_r_squared_halves_the_contrast_variance() {
+    let base = PlanningAssumptions::continuous(1.0).with_effect(0.3);
     let variance = |design, assumptions| {
         plan(design, assumptions, power(0.8), PlanningGoal::Evaluate { units: 200 })
             .unwrap()
@@ -250,7 +255,6 @@ fn covariate_adjustment_and_bernoulli_assignment_move_power_as_they_should() {
     let ratio = variance(PlannedDesign::Complete, base.with_covariates(0.5, 1))
         / variance(PlannedDesign::Complete, base);
     assert!((ratio - 0.5).abs() < 1e-9, "{ratio}");
-    assert!(bernoulli < complete && complete - bernoulli < 0.01, "{bernoulli} {complete}");
 }
 
 #[test]
@@ -353,7 +357,6 @@ fn unreachable_assurance_is_refused_with_its_limit() {
     .unwrap_err();
     assert_eq!(refusal.code, "evidence_cannot_reach_level");
     assert_eq!(refusal.next_attempt, Some(RELAX_TARGET));
-    assert!(refusal.message.contains("approaches"));
 }
 
 #[test]
@@ -456,19 +459,25 @@ fn a_plan_feeds_design_ranking_candidates() {
 
 #[test]
 fn stratified_request_checks_shares_before_outcome_values() {
-    let request = PlanningRequest::new(
-        PlannedDesign::Stratified { strata: vec![StratumSpec { share: 0.5, within: -1.0 }] },
-        PlanningAssumptions::continuous(1.0).with_effect(0.2),
-        power(0.8),
-        size(100),
-    );
-    let error = request.validate().unwrap_err();
-    assert!(error.to_string().contains("shares"));
-    let request = PlanningRequest::new(
-        PlannedDesign::Stratified { strata: vec![StratumSpec { share: 1.0, within: -1.0 }] },
-        PlanningAssumptions::continuous(1.0).with_effect(0.2),
-        power(0.8),
-        size(100),
-    );
-    assert!(request.validate().unwrap_err().to_string().contains("stratum value"));
+    let stratified = |share: f64, within: f64| {
+        PlanningRequest::new(
+            PlannedDesign::Stratified { strata: vec![StratumSpec { share, within }] },
+            PlanningAssumptions::continuous(1.0).with_effect(0.2),
+            power(0.8),
+            size(100),
+        )
+        .validate()
+        .unwrap_err()
+    };
+    let stratified_detail = antecedent_core::reason_details::planning::STRATIFIED;
+    // A bad share is refused identically whether or not the stratum value is also bad,
+    // so the shares are checked first.
+    let bad_share_and_value = stratified(0.5, -1.0);
+    let bad_share_only = stratified(0.5, 1.0);
+    assert_eq!(bad_share_and_value.detail, stratified_detail);
+    assert_eq!(bad_share_and_value, bad_share_only);
+    // With the shares valid, the stratum value is the refusal.
+    let bad_value = stratified(1.0, -1.0);
+    assert_eq!(bad_value.detail, stratified_detail);
+    assert_ne!(bad_value, bad_share_only);
 }

@@ -81,116 +81,241 @@ mod tests {
     }
 
     #[test]
-    fn value_model_refusals_are_registered_declarations() {
-        let value = PreferenceModelError::ReversedRange { parameter: "cost".into() }.to_refusal();
-        registered(&value, "declare");
-        assert_eq!(value.code, "invalid_argument");
-        assert_eq!(value.detail, reason_details::preference_model::PARAMETER_RANGE_EMPTY);
-        assert_eq!(value.offending.as_deref(), Some("cost"));
-        assert!(value.remedy.is_some());
-        registered(&PreferenceModelError::NonFiniteValue.to_refusal(), "declare");
-    }
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn each_preference_error_family_maps_to_a_registered_refusal() {
+        // value model refusals are registered declarations
+        {
+            let value =
+                PreferenceModelError::ReversedRange { parameter: "cost".into() }.to_refusal();
+            registered(&value, "declare");
+            assert_eq!(value.code, "invalid_argument");
+            assert_eq!(value.detail, reason_details::preference_model::PARAMETER_RANGE_EMPTY);
+            assert_eq!(value.offending.as_deref(), Some("cost"));
+            assert!(value.remedy.is_some());
+            registered(&PreferenceModelError::NonFiniteValue.to_refusal(), "declare");
+        }
 
-    #[test]
-    fn contract_refusals_keep_wrapped_details_and_name_units() {
-        let value = PreferenceContractError::QuantityUnitsMismatch {
-            action: "treat".into(),
-            attribute: "cost".into(),
-        }
-        .to_refusal();
-        registered(&value, "declare");
-        assert_eq!(value.code, "quantity_semantics_mismatch");
-        assert_eq!(value.offending.as_deref(), Some("treat[cost]"));
-        let nested =
-            PreferenceContractError::Model(PreferenceModelError::BlankUtilityUnits).to_refusal();
-        registered(&nested, "declare");
-        assert_eq!(nested.detail, reason_details::preference_model::UTILITY_UNITS_BLANK);
-        let value = PreferenceContractError::NotLowerable { action: "treat".into() }.to_refusal();
-        registered(&value, "declare");
-        assert_eq!(value.remedy, Some(CERTIFIED_ROUTE));
-    }
-
-    #[test]
-    fn record_refusals_name_double_counting_and_needed_draws() {
-        let value = ChoiceRecordError::ObservationRowDoubleCounted {
-            row: "visit".into(),
-            first_record: "r1".into(),
-            second_record: "r2".into(),
-        }
-        .to_refusal();
-        registered(&value, "declare");
-        assert_eq!(value.code, "evidence_double_counted");
-        assert_eq!(value.supplied.as_deref(), Some("r1,r2"));
-        let value = ChoiceRecordError::BeliefLawRequired {
-            record: "r1".into(),
-            option: "a".into(),
-            term: None,
-        }
-        .to_refusal();
-        registered(&value, "declare");
-        assert_eq!(value.expected.as_deref(), Some("draws"));
-    }
-
-    #[test]
-    fn decision_refusals_point_at_the_certified_route_and_structures() {
-        let value = PreferenceDecisionError::CertifiedRouteRequired {
-            reason: CertifiedRouteReason::ShapeParameters { parameters: vec!["p".into()] },
-        }
-        .to_refusal();
-        registered(&value, "evaluate");
-        assert_eq!(value.code, "route_not_supported");
-        assert_eq!(value.remedy, Some(CERTIFIED_ROUTE));
-        registered(
-            &PreferenceDecisionError::StructureProbabilitiesRequired.to_refusal(),
-            "structural",
-        );
-        registered(&PreferenceDecisionError::MeasureRequired.to_refusal(), "evaluate");
-        let nested =
-            PreferenceDecisionError::Contract(PreferenceContractError::TooFewActions { count: 1 })
+        // contract refusals keep wrapped details and name units
+        {
+            let value = PreferenceContractError::QuantityUnitsMismatch {
+                action: "treat".into(),
+                attribute: "cost".into(),
+            }
+            .to_refusal();
+            registered(&value, "declare");
+            assert_eq!(value.code, "quantity_semantics_mismatch");
+            assert_eq!(value.offending.as_deref(), Some("treat[cost]"));
+            let nested = PreferenceContractError::Model(PreferenceModelError::BlankUtilityUnits)
                 .to_refusal();
-        registered(&nested, "evaluate");
-        assert_eq!(nested.detail, reason_details::preference_contract::TOO_FEW_ACTIONS);
-    }
+            registered(&nested, "declare");
+            assert_eq!(nested.detail, reason_details::preference_model::UTILITY_UNITS_BLANK);
+            let value =
+                PreferenceContractError::NotLowerable { action: "treat".into() }.to_refusal();
+            registered(&value, "declare");
+            assert_eq!(value.remedy, Some(CERTIFIED_ROUTE));
+        }
 
-    #[test]
-    fn certified_refusals_are_registered() {
-        for error in [
-            PreferenceCertifiedError::StructureInputsRequired,
-            PreferenceCertifiedError::MinimaxRegretNeedsExpectation,
-            PreferenceCertifiedError::MeasureIncomplete { parameters: vec!["p".into()] },
-            PreferenceCertifiedError::EmptyPreferenceSet,
-        ] {
-            registered(&error.to_refusal(), "evaluate");
+        // record refusals name double counting and needed draws
+        {
+            let value = ChoiceRecordError::ObservationRowDoubleCounted {
+                row: "visit".into(),
+                first_record: "r1".into(),
+                second_record: "r2".into(),
+            }
+            .to_refusal();
+            registered(&value, "declare");
+            assert_eq!(value.code, "evidence_double_counted");
+            assert_eq!(value.supplied.as_deref(), Some("r1,r2"));
+            let value = ChoiceRecordError::BeliefLawRequired {
+                record: "r1".into(),
+                option: "a".into(),
+                term: None,
+            }
+            .to_refusal();
+            registered(&value, "declare");
+            assert_eq!(value.expected.as_deref(), Some("draws"));
         }
-        for error in [
-            PreferenceCertifiedError::InvalidAtoms,
-            PreferenceCertifiedError::ProbabilitiesRequired,
-            PreferenceCertifiedError::MixtureCriterionUnsupported { criterion: "quantile" },
-        ] {
-            registered(&error.to_refusal(), "structural");
-        }
-    }
 
-    #[test]
-    fn learning_and_estimation_refusals_are_registered() {
-        registered(&SetLearningError::ToleranceNegative { tolerance: -1.0 }.to_refusal(), "learn");
-        registered(&SetLearningError::DeclaredSetEmpty.to_refusal(), "learn");
-        let value = ChoiceModelError::Separated { decider: Some("d1".into()) }.to_refusal();
-        registered(&value, "estimate");
-        assert_eq!(value.code, "glm_fit_refused");
-        assert_eq!(value.remedy, Some(COMPATIBLE_SET));
-        assert_eq!(value.offending.as_deref(), Some("d1"));
-        let value = ChoiceModelError::RankDeficient {
-            decider: None,
-            unit_of_account: true,
-            parameters: vec!["p".into()],
+        // decision refusals point at the certified route and structures
+        {
+            let value = PreferenceDecisionError::CertifiedRouteRequired {
+                reason: CertifiedRouteReason::ShapeParameters { parameters: vec!["p".into()] },
+            }
+            .to_refusal();
+            registered(&value, "evaluate");
+            assert_eq!(value.code, "route_not_supported");
+            assert_eq!(value.remedy, Some(CERTIFIED_ROUTE));
+            registered(
+                &PreferenceDecisionError::StructureProbabilitiesRequired.to_refusal(),
+                "structural",
+            );
+            registered(&PreferenceDecisionError::MeasureRequired.to_refusal(), "evaluate");
+            let nested =
+                PreferenceDecisionError::Contract(PreferenceContractError::TooFewActions {
+                    count: 1,
+                })
+                .to_refusal();
+            registered(&nested, "evaluate");
+            assert_eq!(nested.detail, reason_details::preference_contract::TOO_FEW_ACTIONS);
         }
-        .to_refusal();
-        registered(&value, "estimate");
-        assert_eq!(value.supplied.as_deref(), Some("unit_of_account,p"));
-        let nested = ChoiceModelError::Records(ChoiceRecordError::RecordsMissing).to_refusal();
-        registered(&nested, "estimate");
-        assert_eq!(nested.detail, reason_details::choice_record::RECORDS_MISSING);
+
+        // certified refusals are registered
+        {
+            for error in [
+                PreferenceCertifiedError::StructureInputsRequired,
+                PreferenceCertifiedError::MinimaxRegretNeedsExpectation,
+                PreferenceCertifiedError::MeasureIncomplete { parameters: vec!["p".into()] },
+                PreferenceCertifiedError::EmptyPreferenceSet,
+            ] {
+                registered(&error.to_refusal(), "evaluate");
+            }
+            for error in [
+                PreferenceCertifiedError::InvalidAtoms,
+                PreferenceCertifiedError::ProbabilitiesRequired,
+                PreferenceCertifiedError::MixtureCriterionUnsupported { criterion: "quantile" },
+            ] {
+                registered(&error.to_refusal(), "structural");
+            }
+        }
+
+        // learning and estimation refusals are registered
+        {
+            registered(
+                &SetLearningError::ToleranceNegative { tolerance: -1.0 }.to_refusal(),
+                "learn",
+            );
+            registered(&SetLearningError::DeclaredSetEmpty.to_refusal(), "learn");
+            let value = ChoiceModelError::Separated { decider: Some("d1".into()) }.to_refusal();
+            registered(&value, "estimate");
+            assert_eq!(value.code, "glm_fit_refused");
+            assert_eq!(value.remedy, Some(COMPATIBLE_SET));
+            assert_eq!(value.offending.as_deref(), Some("d1"));
+            let value = ChoiceModelError::RankDeficient {
+                decider: None,
+                unit_of_account: true,
+                parameters: vec!["p".into()],
+            }
+            .to_refusal();
+            registered(&value, "estimate");
+            assert_eq!(value.supplied.as_deref(), Some("unit_of_account,p"));
+            let nested = ChoiceModelError::Records(ChoiceRecordError::RecordsMissing).to_refusal();
+            registered(&nested, "estimate");
+            assert_eq!(nested.detail, reason_details::choice_record::RECORDS_MISSING);
+        }
+
+        // shape learning refusals are registered
+        {
+            let value =
+                PreferenceModelError::ValueRelationRowsInvalid { relation: "choice.r1.b".into() }
+                    .to_refusal();
+            registered(&value, "declare");
+            assert_eq!(value.offending.as_deref(), Some("choice.r1.b"));
+            registered(
+                &PreferenceModelError::ValueRelationToleranceInvalid { relation: "v".into() }
+                    .to_refusal(),
+                "declare",
+            );
+            let value = SetLearningError::RegionBudgetInvalid { option: "max_boxes" }.to_refusal();
+            registered(&value, "learn");
+            assert_eq!(value.offending.as_deref(), Some("max_boxes"));
+            let value = PreferenceDecisionError::CertifiedRouteRequired {
+                reason: CertifiedRouteReason::ValueRelations {
+                    relations: vec!["choice.r1.b".into()],
+                },
+            }
+            .to_refusal();
+            registered(&value, "evaluate");
+            assert_eq!(value.code, "route_not_supported");
+            assert_eq!(value.remedy, Some(CERTIFIED_ROUTE));
+            let value = ChoiceModelError::SeparatedAtShape {
+                decider: None,
+                shape: vec![("risk".into(), 0.5)],
+            }
+            .to_refusal();
+            registered(&value, "estimate");
+            assert_eq!(value.detail, reason_details::preference_choice_model::SEPARATED);
+            assert_eq!(value.supplied.as_deref(), Some("risk=0.5"));
+            for error in [
+                ChoiceModelError::ShapeNotIdentified {
+                    decider: None,
+                    parameter: "risk".into(),
+                    profile_range: 0.1,
+                },
+                ChoiceModelError::ShapeEstimateAtBound {
+                    decider: Some("d1".into()),
+                    parameter: "risk".into(),
+                    estimate: 0.3,
+                    interval: (0.3, 0.6),
+                },
+                ChoiceModelError::ProfileMultimodal {
+                    decider: None,
+                    parameter: "risk".into(),
+                    modes: (0.2, 1.8),
+                },
+                ChoiceModelError::ShapeSearchBudget { decider: None, dimensions: 4, limit: 3 },
+            ] {
+                registered(&error.to_refusal(), "estimate");
+            }
+            let value = AcceptedPreferencesError::Undetermined { decider: None, boundary_boxes: 3 }
+                .to_refusal();
+            registered(&value, "accept");
+            assert_eq!(value.detail, reason_details::accepted_preferences::SET_UNDETERMINED);
+        }
+
+        // too few clusters and foreign learned preferences are registered
+        {
+            let value = ChoiceModelError::TooFewDecidersToCluster {
+                decider: None,
+                deciders: 3,
+                coefficients: 2,
+                required: 5,
+            }
+            .to_refusal();
+            registered(&value, "estimate");
+            assert_eq!(value.supplied.as_deref(), Some("3"));
+            registered(
+                &AcceptedPreferencesError::DeclarationNotKept { part: "relations" }.to_refusal(),
+                "accept",
+            );
+            registered(
+                &AcceptedPreferencesError::RecordsMismatch {
+                    expected: "a".into(),
+                    found: "b".into(),
+                }
+                .to_refusal(),
+                "accept",
+            );
+            let nested = PreferenceCertifiedError::SetProgram(PreferenceDecisionError::Lp(
+                antecedent_stats::linear_program::LpError::BoundsLength {
+                    variables: 1,
+                    lower: 0,
+                    upper: 0,
+                },
+            ))
+            .to_refusal();
+            registered(&nested, "evaluate");
+            assert_eq!(nested.detail, reason_details::preference_decision::LINEAR_PROGRAM_REFUSED);
+        }
+
+        // evaluation and artifact refusals are registered
+        {
+            let value =
+                PreferenceEvaluationError::JointDrawsRequired { reason: "criterion" }.to_refusal();
+            registered(&value, "evaluate");
+            assert_eq!(value.code, "joint_law_required");
+            registered(
+                &PreferenceArtifactError::ReplayMismatch { field: "verdict" }.to_refusal(),
+                "consume",
+            );
+            registered(
+                &PreferenceArtifactError::Malformed { what: "kind".into() }.to_refusal(),
+                "consume",
+            );
+            let nested =
+                PreferenceArtifactError::Accepted(AcceptedPreferencesError::NoItems).to_refusal();
+            registered(&nested, "consume");
+            assert_eq!(nested.detail, reason_details::accepted_preferences::ACKNOWLEDGE_EMPTY);
+        }
     }
 
     #[test]
@@ -213,93 +338,6 @@ mod tests {
             value.remedy,
             Some("raise the tolerance to the stated value or remove one of the named records")
         );
-    }
-
-    #[test]
-    fn shape_learning_refusals_are_registered() {
-        let value =
-            PreferenceModelError::ValueRelationRowsInvalid { relation: "choice.r1.b".into() }
-                .to_refusal();
-        registered(&value, "declare");
-        assert_eq!(value.offending.as_deref(), Some("choice.r1.b"));
-        registered(
-            &PreferenceModelError::ValueRelationToleranceInvalid { relation: "v".into() }
-                .to_refusal(),
-            "declare",
-        );
-        let value = SetLearningError::RegionBudgetInvalid { option: "max_boxes" }.to_refusal();
-        registered(&value, "learn");
-        assert_eq!(value.offending.as_deref(), Some("max_boxes"));
-        let value = PreferenceDecisionError::CertifiedRouteRequired {
-            reason: CertifiedRouteReason::ValueRelations { relations: vec!["choice.r1.b".into()] },
-        }
-        .to_refusal();
-        registered(&value, "evaluate");
-        assert_eq!(value.code, "route_not_supported");
-        assert_eq!(value.remedy, Some(CERTIFIED_ROUTE));
-        let value =
-            ChoiceModelError::SeparatedAtShape { decider: None, shape: vec![("risk".into(), 0.5)] }
-                .to_refusal();
-        registered(&value, "estimate");
-        assert_eq!(value.detail, reason_details::preference_choice_model::SEPARATED);
-        assert_eq!(value.supplied.as_deref(), Some("risk=0.5"));
-        for error in [
-            ChoiceModelError::ShapeNotIdentified {
-                decider: None,
-                parameter: "risk".into(),
-                profile_range: 0.1,
-            },
-            ChoiceModelError::ShapeEstimateAtBound {
-                decider: Some("d1".into()),
-                parameter: "risk".into(),
-                estimate: 0.3,
-                interval: (0.3, 0.6),
-            },
-            ChoiceModelError::ProfileMultimodal {
-                decider: None,
-                parameter: "risk".into(),
-                modes: (0.2, 1.8),
-            },
-            ChoiceModelError::ShapeSearchBudget { decider: None, dimensions: 4, limit: 3 },
-        ] {
-            registered(&error.to_refusal(), "estimate");
-        }
-        let value = AcceptedPreferencesError::Undetermined { decider: None, boundary_boxes: 3 }
-            .to_refusal();
-        registered(&value, "accept");
-        assert_eq!(value.detail, reason_details::accepted_preferences::SET_UNDETERMINED);
-    }
-
-    #[test]
-    fn refusals_of_too_few_clusters_and_foreign_learned_preferences_are_registered() {
-        let value = ChoiceModelError::TooFewDecidersToCluster {
-            decider: None,
-            deciders: 3,
-            coefficients: 2,
-            required: 5,
-        }
-        .to_refusal();
-        registered(&value, "estimate");
-        assert_eq!(value.supplied.as_deref(), Some("3"));
-        registered(
-            &AcceptedPreferencesError::DeclarationNotKept { part: "relations" }.to_refusal(),
-            "accept",
-        );
-        registered(
-            &AcceptedPreferencesError::RecordsMismatch { expected: "a".into(), found: "b".into() }
-                .to_refusal(),
-            "accept",
-        );
-        let nested = PreferenceCertifiedError::SetProgram(PreferenceDecisionError::Lp(
-            antecedent_stats::linear_program::LpError::BoundsLength {
-                variables: 1,
-                lower: 0,
-                upper: 0,
-            },
-        ))
-        .to_refusal();
-        registered(&nested, "evaluate");
-        assert_eq!(nested.detail, reason_details::preference_decision::LINEAR_PROGRAM_REFUSED);
     }
 
     #[test]
@@ -337,25 +375,5 @@ mod tests {
         let surfaced = PreferenceEvaluationError::Contract(declared.clone()).to_refusal();
         registered(&surfaced, "evaluate");
         assert_eq!(surfaced.detail, declared.to_refusal().detail);
-    }
-
-    #[test]
-    fn evaluation_and_artifact_refusals_are_registered() {
-        let value =
-            PreferenceEvaluationError::JointDrawsRequired { reason: "criterion" }.to_refusal();
-        registered(&value, "evaluate");
-        assert_eq!(value.code, "joint_law_required");
-        registered(
-            &PreferenceArtifactError::ReplayMismatch { field: "verdict" }.to_refusal(),
-            "consume",
-        );
-        registered(
-            &PreferenceArtifactError::Malformed { what: "kind".into() }.to_refusal(),
-            "consume",
-        );
-        let nested =
-            PreferenceArtifactError::Accepted(AcceptedPreferencesError::NoItems).to_refusal();
-        registered(&nested, "consume");
-        assert_eq!(nested.detail, reason_details::accepted_preferences::ACKNOWLEDGE_EMPTY);
     }
 }

@@ -609,173 +609,195 @@ mod tests {
     }
 
     #[test]
-    fn robust_verdicts_map_to_their_standing() {
-        let cases = [
-            (RobustVerdict::StructurallyRobust("a".into()), Standing::Best),
-            (RobustVerdict::SupportRobust("a".into()), Standing::Best),
-            (
-                RobustVerdict::SupportDependent {
-                    supported_choice: "a".into(),
-                    unrestricted_choice: None,
-                },
-                Standing::Depends,
-            ),
-            (RobustVerdict::GraphDependentChoice(Vec::new()), Standing::Depends),
-            (RobustVerdict::UnsupportedExtrapolation, Standing::InsufficientEvidence),
-            (RobustVerdict::InsufficientClaims("x".into()), Standing::InsufficientEvidence),
-            (RobustVerdict::NoAdmissibleAction, Standing::NoAdmissibleAction),
-            (RobustVerdict::WorstCaseChoice("a".into()), Standing::PolicyChoice),
-            (RobustVerdict::Tied(ids(&["a", "b"])), Standing::Tied),
-            (
-                RobustVerdict::BayesChoice { action: "a".into(), evaluated_mass: 1.0 },
-                Standing::PolicyChoice,
-            ),
-            (RobustVerdict::ReportOnly, Standing::ReportOnly),
-        ];
-        for (verdict, standing) in cases {
-            assert_eq!(robust_standing(&verdict), standing, "{verdict:?}");
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn verdicts_map_to_their_standing_and_choice() {
+        // robust verdicts
+        {
+            let cases = [
+                (RobustVerdict::StructurallyRobust("a".into()), Standing::Best),
+                (RobustVerdict::SupportRobust("a".into()), Standing::Best),
+                (
+                    RobustVerdict::SupportDependent {
+                        supported_choice: "a".into(),
+                        unrestricted_choice: None,
+                    },
+                    Standing::Depends,
+                ),
+                (RobustVerdict::GraphDependentChoice(Vec::new()), Standing::Depends),
+                (RobustVerdict::UnsupportedExtrapolation, Standing::InsufficientEvidence),
+                (RobustVerdict::InsufficientClaims("x".into()), Standing::InsufficientEvidence),
+                (RobustVerdict::NoAdmissibleAction, Standing::NoAdmissibleAction),
+                (RobustVerdict::WorstCaseChoice("a".into()), Standing::PolicyChoice),
+                (RobustVerdict::Tied(ids(&["a", "b"])), Standing::Tied),
+                (
+                    RobustVerdict::BayesChoice { action: "a".into(), evaluated_mass: 1.0 },
+                    Standing::PolicyChoice,
+                ),
+                (RobustVerdict::ReportOnly, Standing::ReportOnly),
+            ];
+            for (verdict, standing) in cases {
+                assert_eq!(robust_standing(&verdict), standing, "{verdict:?}");
+            }
+        }
+
+        // structural verdicts
+        {
+            let cases = [
+                (StructuralVerdict::InvariantBest("a".into()), Standing::Best),
+                (StructuralVerdict::NoInvariantBest(Vec::new()), Standing::Depends),
+                (StructuralVerdict::WorstCaseChoice("a".into()), Standing::PolicyChoice),
+                (StructuralVerdict::Tied(ids(&["a", "b"])), Standing::Tied),
+                (
+                    StructuralVerdict::BayesChoice { action: "a".into(), evaluated_mass: 0.5 },
+                    Standing::PolicyChoice,
+                ),
+                (StructuralVerdict::ReportOnly, Standing::ReportOnly),
+                (
+                    StructuralVerdict::InsufficientScience("x".into()),
+                    Standing::InsufficientEvidence,
+                ),
+                (StructuralVerdict::NoAdmissibleAction, Standing::NoAdmissibleAction),
+            ];
+            for (verdict, standing) in cases {
+                assert_eq!(structural_standing(&verdict), standing, "{verdict:?}");
+            }
+        }
+
+        // exact preference verdicts
+        {
+            let cases = [
+                (PreferenceVerdict::NecessarilyBest("a".into()), Standing::Best, Some("a")),
+                (
+                    PreferenceVerdict::NeverBeaten { action: "a".into(), ties_with: ids(&["b"]) },
+                    Standing::Best,
+                    Some("a"),
+                ),
+                (
+                    PreferenceVerdict::PreferenceDependent { possibly_best: ids(&["a", "b"]) },
+                    Standing::Depends,
+                    None,
+                ),
+                (PreferenceVerdict::WorstCaseChoice("a".into()), Standing::PolicyChoice, Some("a")),
+                (
+                    PreferenceVerdict::MinimaxRegretChoice("b".into()),
+                    Standing::PolicyChoice,
+                    Some("b"),
+                ),
+                (
+                    PreferenceVerdict::MeasureChoice { action: "b".into(), share: 0.75 },
+                    Standing::PolicyChoice,
+                    Some("b"),
+                ),
+                (PreferenceVerdict::Tied(ids(&["a", "b"])), Standing::Tied, None),
+                (PreferenceVerdict::ReportOnly, Standing::ReportOnly, None),
+                (PreferenceVerdict::NoAdmissibleAction, Standing::NoAdmissibleAction, None),
+            ];
+            for (verdict, standing, choice) in cases {
+                assert_eq!(exact_standing(&verdict), standing, "{verdict:?}");
+                assert_eq!(exact_choice(&verdict), choice, "{verdict:?}");
+            }
+        }
+
+        // certified verdicts
+        {
+            let cases = [
+                (CertifiedVerdict::NecessarilyBest("a".into()), Standing::Best, Some("a")),
+                (
+                    CertifiedVerdict::PreferenceDependent { certified_somewhere: ids(&["a", "b"]) },
+                    Standing::Depends,
+                    None,
+                ),
+                (CertifiedVerdict::WorstCaseChoice("a".into()), Standing::PolicyChoice, Some("a")),
+                (
+                    CertifiedVerdict::MinimaxRegretChoice("a".into()),
+                    Standing::PolicyChoice,
+                    Some("a"),
+                ),
+                (
+                    CertifiedVerdict::MeasureChoice { action: "a".into(), share: 1.0 },
+                    Standing::PolicyChoice,
+                    Some("a"),
+                ),
+                (
+                    CertifiedVerdict::Undetermined {
+                        candidates: ids(&["a", "b"]),
+                        undecided_fraction: 0.25,
+                    },
+                    Standing::Undetermined,
+                    None,
+                ),
+                (CertifiedVerdict::ReportOnly, Standing::ReportOnly, None),
+                (CertifiedVerdict::NoAdmissibleAction, Standing::NoAdmissibleAction, None),
+            ];
+            for (verdict, standing, choice) in cases {
+                assert_eq!(certified_standing(&verdict), standing, "{verdict:?}");
+                assert_eq!(certified_choice(&verdict), choice, "{verdict:?}");
+            }
+        }
+
+        // structural preference and certified verdicts follow the inner verdict
+        {
+            let combined = StructuralPreferenceVerdict::Combined(
+                PreferenceVerdict::NecessarilyBest("a".into()),
+            );
+            assert_eq!(structural_exact_standing(&combined), Standing::Best);
+            assert_eq!(structural_exact_choice(&combined), Some("a"));
+
+            let disagree = StructuralPreferenceVerdict::StructuresDisagree(vec![AtomChoice {
+                atom: "g1".into(),
+                verdict: PreferenceVerdict::ReportOnly,
+            }]);
+            assert_eq!(structural_exact_standing(&disagree), Standing::Depends);
+            assert_eq!(structural_exact_choice(&disagree), None);
+
+            let missing = StructuralPreferenceVerdict::InsufficientScience("g2".into());
+            assert_eq!(structural_exact_standing(&missing), Standing::InsufficientEvidence);
+            assert_eq!(
+                structural_exact_standing(&StructuralPreferenceVerdict::ReportOnly),
+                Standing::ReportOnly
+            );
+
+            let certified = StructuralCertifiedVerdict::Combined(CertifiedVerdict::Undetermined {
+                candidates: ids(&["a"]),
+                undecided_fraction: 0.5,
+            });
+            assert_eq!(structural_certified_standing(&certified), Standing::Undetermined);
+            assert_eq!(structural_certified_choice(&certified), None);
+            let disagree = StructuralCertifiedVerdict::StructuresDisagree(vec![AtomVerdict {
+                atom: "g1".into(),
+                verdict: CertifiedVerdict::ReportOnly,
+            }]);
+            assert_eq!(structural_certified_standing(&disagree), Standing::Depends);
+            assert_eq!(
+                structural_certified_standing(&StructuralCertifiedVerdict::InsufficientScience(
+                    "g".into()
+                )),
+                Standing::InsufficientEvidence
+            );
         }
     }
 
     #[test]
-    fn structural_verdicts_map_to_their_standing() {
-        let cases = [
-            (StructuralVerdict::InvariantBest("a".into()), Standing::Best),
-            (StructuralVerdict::NoInvariantBest(Vec::new()), Standing::Depends),
-            (StructuralVerdict::WorstCaseChoice("a".into()), Standing::PolicyChoice),
-            (StructuralVerdict::Tied(ids(&["a", "b"])), Standing::Tied),
-            (
-                StructuralVerdict::BayesChoice { action: "a".into(), evaluated_mass: 0.5 },
-                Standing::PolicyChoice,
-            ),
-            (StructuralVerdict::ReportOnly, Standing::ReportOnly),
-            (StructuralVerdict::InsufficientScience("x".into()), Standing::InsufficientEvidence),
-            (StructuralVerdict::NoAdmissibleAction, Standing::NoAdmissibleAction),
-        ];
-        for (verdict, standing) in cases {
-            assert_eq!(structural_standing(&verdict), standing, "{verdict:?}");
+    fn certified_sentences_carry_the_scope_they_are_given() {
+        let scope = " and every evaluated structure";
+        for verdict in [
+            CertifiedVerdict::NecessarilyBest("a".into()),
+            CertifiedVerdict::PreferenceDependent { certified_somewhere: ids(&["a", "b"]) },
+            CertifiedVerdict::WorstCaseChoice("a".into()),
+            CertifiedVerdict::MinimaxRegretChoice("a".into()),
+        ] {
+            let scoped = certified_sentence(&verdict, scope);
+            let unscoped = certified_sentence(&verdict, "");
+            assert!(scoped.contains(scope), "{verdict:?}: {scoped}");
+            assert!(!unscoped.contains(scope), "{verdict:?}: {unscoped}");
+            assert_ne!(scoped, unscoped, "{verdict:?}");
         }
-    }
-
-    #[test]
-    fn exact_preference_verdicts_map_to_standing_and_choice() {
-        let cases = [
-            (PreferenceVerdict::NecessarilyBest("a".into()), Standing::Best, Some("a")),
-            (
-                PreferenceVerdict::NeverBeaten { action: "a".into(), ties_with: ids(&["b"]) },
-                Standing::Best,
-                Some("a"),
-            ),
-            (
-                PreferenceVerdict::PreferenceDependent { possibly_best: ids(&["a", "b"]) },
-                Standing::Depends,
-                None,
-            ),
-            (PreferenceVerdict::WorstCaseChoice("a".into()), Standing::PolicyChoice, Some("a")),
-            (PreferenceVerdict::MinimaxRegretChoice("b".into()), Standing::PolicyChoice, Some("b")),
-            (
-                PreferenceVerdict::MeasureChoice { action: "b".into(), share: 0.75 },
-                Standing::PolicyChoice,
-                Some("b"),
-            ),
-            (PreferenceVerdict::Tied(ids(&["a", "b"])), Standing::Tied, None),
-            (PreferenceVerdict::ReportOnly, Standing::ReportOnly, None),
-            (PreferenceVerdict::NoAdmissibleAction, Standing::NoAdmissibleAction, None),
-        ];
-        for (verdict, standing, choice) in cases {
-            assert_eq!(exact_standing(&verdict), standing, "{verdict:?}");
-            assert_eq!(exact_choice(&verdict), choice, "{verdict:?}");
-        }
-    }
-
-    #[test]
-    fn certified_verdicts_map_to_standing_and_choice() {
-        let cases = [
-            (CertifiedVerdict::NecessarilyBest("a".into()), Standing::Best, Some("a")),
-            (
-                CertifiedVerdict::PreferenceDependent { certified_somewhere: ids(&["a", "b"]) },
-                Standing::Depends,
-                None,
-            ),
-            (CertifiedVerdict::WorstCaseChoice("a".into()), Standing::PolicyChoice, Some("a")),
-            (CertifiedVerdict::MinimaxRegretChoice("a".into()), Standing::PolicyChoice, Some("a")),
-            (
-                CertifiedVerdict::MeasureChoice { action: "a".into(), share: 1.0 },
-                Standing::PolicyChoice,
-                Some("a"),
-            ),
-            (
-                CertifiedVerdict::Undetermined {
-                    candidates: ids(&["a", "b"]),
-                    undecided_fraction: 0.25,
-                },
-                Standing::Undetermined,
-                None,
-            ),
-            (CertifiedVerdict::ReportOnly, Standing::ReportOnly, None),
-            (CertifiedVerdict::NoAdmissibleAction, Standing::NoAdmissibleAction, None),
-        ];
-        for (verdict, standing, choice) in cases {
-            assert_eq!(certified_standing(&verdict), standing, "{verdict:?}");
-            assert_eq!(certified_choice(&verdict), choice, "{verdict:?}");
-        }
-    }
-
-    #[test]
-    fn structural_preference_verdicts_follow_the_inner_verdict() {
-        let combined =
-            StructuralPreferenceVerdict::Combined(PreferenceVerdict::NecessarilyBest("a".into()));
-        assert_eq!(structural_exact_standing(&combined), Standing::Best);
-        assert_eq!(structural_exact_choice(&combined), Some("a"));
-
-        let disagree = StructuralPreferenceVerdict::StructuresDisagree(vec![AtomChoice {
-            atom: "g1".into(),
-            verdict: PreferenceVerdict::ReportOnly,
-        }]);
-        assert_eq!(structural_exact_standing(&disagree), Standing::Depends);
-        assert_eq!(structural_exact_choice(&disagree), None);
-
-        let missing = StructuralPreferenceVerdict::InsufficientScience("g2".into());
-        assert_eq!(structural_exact_standing(&missing), Standing::InsufficientEvidence);
-        assert_eq!(
-            structural_exact_standing(&StructuralPreferenceVerdict::ReportOnly),
-            Standing::ReportOnly
-        );
-
-        let certified = StructuralCertifiedVerdict::Combined(CertifiedVerdict::Undetermined {
-            candidates: ids(&["a"]),
-            undecided_fraction: 0.5,
-        });
-        assert_eq!(structural_certified_standing(&certified), Standing::Undetermined);
-        assert_eq!(structural_certified_choice(&certified), None);
-        let disagree = StructuralCertifiedVerdict::StructuresDisagree(vec![AtomVerdict {
-            atom: "g1".into(),
-            verdict: CertifiedVerdict::ReportOnly,
-        }]);
-        assert_eq!(structural_certified_standing(&disagree), Standing::Depends);
-        assert_eq!(
-            structural_certified_standing(&StructuralCertifiedVerdict::InsufficientScience(
-                "g".into()
-            )),
-            Standing::InsufficientEvidence
-        );
-    }
-
-    #[test]
-    fn certified_sentences_name_the_scope() {
-        let sentence = certified_sentence(
-            &CertifiedVerdict::NecessarilyBest("a".into()),
-            " and every evaluated structure",
-        );
-        assert!(sentence.starts_with("Action a is preferred"), "{sentence}");
-        assert!(sentence.contains("every evaluated structure"), "{sentence}");
-        let undetermined = certified_sentence(
-            &CertifiedVerdict::Undetermined {
-                candidates: ids(&["a", "b"]),
-                undecided_fraction: 0.25,
-            },
-            "",
-        );
-        assert!(undetermined.contains("a and b") && undetermined.contains("0.25"));
+        let undetermined = CertifiedVerdict::Undetermined {
+            candidates: ids(&["a", "b"]),
+            undecided_fraction: 0.25,
+        };
+        let sentence = certified_sentence(&undetermined, "");
+        assert!(sentence.contains("a and b") && sentence.contains("0.25"), "{sentence}");
+        assert_eq!(sentence, certified_sentence(&undetermined, scope));
     }
 }

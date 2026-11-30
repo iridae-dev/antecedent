@@ -612,6 +612,101 @@ mod tests {
         );
     }
 
+    fn assert_all_verified_sufficient(
+        case: &str,
+        family: &dyn RepairFamily,
+        templates: &[&CandidateTemplate],
+    ) -> crate::repair::RepairReport {
+        let (candidates, report) = verified_labels(family, templates);
+        for candidate in &candidates {
+            assert_eq!(
+                singleton_classification(&report, candidate),
+                RepairClassification::VerifiedSufficient,
+                "{case}"
+            );
+        }
+        report
+    }
+
+    #[test]
+    fn each_repair_family_obligation_yields_a_template_that_repair_verifies() {
+        // back door: an observation of the adjustment set.
+        let family = BackdoorRepairFamily::try_new(
+            dag(3, &[(0, 1), (2, 0), (2, 1)]),
+            v(0),
+            v(1),
+            "pop",
+            [v(0), v(1)],
+            &[],
+        )
+        .unwrap();
+        let obligations = family.unresolved_obligations();
+        let generation = generate_candidates(&obligations);
+        assert!(generation.unmatched.is_empty(), "back door");
+        assert_eq!(generation.templates.len(), 1, "back door");
+        let template = &generation.templates[0];
+        assert_eq!(template.kind, StudyKind::Observation, "back door");
+        assert_eq!(
+            template.measured.iter().map(|x| x.raw()).collect::<Vec<_>>(),
+            vec![0, 1, 2],
+            "back door"
+        );
+        assert!(template.joint_measurement, "back door");
+        assert_eq!(template.addresses.len(), obligations.len(), "back door");
+        let report = assert_all_verified_sufficient("back door", &family, &[template]);
+        // The obligation screen agrees: the completed candidate addresses it.
+        assert!(report.outcomes.iter().any(|o| !o.addressed.is_empty()), "back door");
+
+        // front door: a study of the mediator set.
+        let family = FrontDoorRepairFamily::try_new(
+            dag(4, &[(0, 1), (1, 2), (3, 0), (3, 2)]),
+            v(0),
+            v(2),
+            "pop",
+            [v(0), v(2)],
+        )
+        .unwrap();
+        let generation = generate_candidates(&family.unresolved_obligations());
+        let template = generation
+            .templates
+            .iter()
+            .find(|t| t.measured.iter().map(|x| x.raw()).collect::<Vec<_>>() == vec![0, 1, 2])
+            .expect("front door: a template measuring the mediator set");
+        assert_all_verified_sufficient("front door", &family, &[template]);
+
+        // hedge: experiments.
+        let family = HedgeRepairFamily::try_new(
+            admg(3, &[(0, 1), (1, 2)], &[(0, 2), (1, 2)]),
+            v(0),
+            v(2),
+            "pop",
+            [v(0), v(1), v(2)],
+        )
+        .unwrap();
+        let generation = generate_candidates(&family.unresolved_obligations());
+        assert_eq!(generation.templates.len(), 2, "hedge");
+        assert!(generation.templates.iter().all(|t| t.kind == StudyKind::Experiment), "hedge");
+        let refs: Vec<&CandidateTemplate> = generation.templates.iter().collect();
+        assert_all_verified_sufficient("hedge", &family, &refs);
+
+        // sensitivity: a study that measures the named confounder.
+        let finding =
+            SensitivityFinding { method: SensitivityMethod::EValue, strength: 1.4, robust: false };
+        let family = SensitivityRepairFamily::try_new(
+            dag(3, &[(0, 1), (2, 0), (2, 1)]),
+            v(0),
+            v(1),
+            "pop",
+            [v(0), v(1), v(2)],
+            finding,
+        )
+        .unwrap();
+        let generation = generate_candidates(&family.unresolved_obligations());
+        let template = &generation.templates[0];
+        assert!(template.measured.contains(&family.confounder()), "sensitivity");
+        assert_all_verified_sufficient("sensitivity", &family, &[template]);
+    }
+
     #[test]
     fn an_instrument_obligation_yields_instrument_and_natural_experiment_but_never_certifies() {
         let family = InstrumentRepairFamily::try_new(

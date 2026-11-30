@@ -1933,7 +1933,8 @@ mod tests {
     }
 
     #[test]
-    fn blockers_name_parameters_inside_kinks_and_parameter_products() {
+    fn blockers_name_parameters_inside_kinks_and_products_and_out_of_dimension_has_no_decomposition()
+     {
         let value = P::sum(
             P::product(P::Parameter(0), P::Parameter(1)),
             P::sum(
@@ -1950,10 +1951,7 @@ mod tests {
         assert_eq!(parts.fixed, zero());
         assert_eq!(parts.terms[3], P::Attribute(0));
         assert_eq!(parts.terms[0], zero());
-    }
-
-    #[test]
-    fn a_parameter_index_beyond_the_dimension_has_no_decomposition() {
+        // A parameter index beyond the dimension has no decomposition.
         assert!(decompose(&P::Parameter(2), 2).is_none());
     }
 }
