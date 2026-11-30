@@ -44,15 +44,17 @@ def test_event_and_panel_and_multi_env_constructors():
         as_multi_env_columns([frame, {"a": [0.0]}])
 
 
-def test_column_ingest_and_arrow_probes():
+def test_mapping_columns_ingest_as_float64_and_a_sequence_is_not_a_frame():
     names, cols = as_columns({"a": [1, 2]})
     assert names == ["a"]
     assert cols[0].dtype == np.float64
     with pytest.raises(TypeError, match="mapping"):
         as_columns([1, 2])
-        with pytest.raises(ValueError, match="1-d"):
-            to_f64([[1.0, 2.0]])
+    with pytest.raises(ValueError, match="1-d"):
+        to_f64([[1.0, 2.0]])
 
+
+def test_coerce_data_args_accepts_names_and_columns_or_a_mapping():
     names2, cols2 = coerce_data_args(names=["z"], columns=[[1.0, 2.0]])
     assert names2 == ["z"]
     assert list(cols2[0]) == [1.0, 2.0]
@@ -62,6 +64,8 @@ def test_column_ingest_and_arrow_probes():
     with pytest.raises(TypeError, match="names="):
         coerce_data_args()
 
+
+def test_a_pandas_like_frame_ingests_through_its_columns():
     class Series:
         def to_numpy(self) -> np.ndarray:
             return np.array([1.0, 2.0])
@@ -79,6 +83,8 @@ def test_column_ingest_and_arrow_probes():
     assert frame_names == ["a"]
     assert list(frame_cols[0]) == [1.0, 2.0]
 
+
+def test_arrow_c_column_probes():
     pa = pytest.importorskip("pyarrow")
 
     class ArrowCol:
@@ -141,6 +147,10 @@ def test_column_ingest_and_arrow_probes():
             return ArrowCol()
 
     assert try_as_arrow_c_columns(FrameCols())[0] == ["a"]
+
+
+def test_an_arrow_stream_table_is_preferred_over_to_numpy():
+    pytest.importorskip("pyarrow")
 
     class StreamTable:
         """Polars/DuckDB table-level capsule; pandas also has this in 2.1+."""

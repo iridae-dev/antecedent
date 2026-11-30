@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+import pytest
 from antecedent.ids import Estimator, Identifier
 
 from _repo_text import REPO_ROOT
@@ -29,19 +30,15 @@ def _rust_wire_ids() -> tuple[set[str], set[str]]:
     return identifiers, estimators
 
 
-def test_identifier_mirror_matches_rust() -> None:
-    rust_identifiers, _ = _rust_wire_ids()
-    python = {member.value for member in Identifier}
-    assert python == rust_identifiers, {
-        "missing_from_python": sorted(rust_identifiers - python),
-        "extra_in_python": sorted(python - rust_identifiers),
-    }
-
-
-def test_estimator_mirror_matches_rust() -> None:
-    _, rust_estimators = _rust_wire_ids()
-    python = {member.value for member in Estimator}
-    assert python == rust_estimators, {
-        "missing_from_python": sorted(rust_estimators - python),
-        "extra_in_python": sorted(python - rust_estimators),
+@pytest.mark.parametrize(
+    "mirror, rust_index",
+    [(Identifier, 0), (Estimator, 1)],
+    ids=["identifier", "estimator"],
+)
+def test_python_enum_mirror_matches_rust_wire_ids(mirror, rust_index) -> None:
+    rust_ids = _rust_wire_ids()[rust_index]
+    python = {member.value for member in mirror}
+    assert python == rust_ids, {
+        "missing_from_python": sorted(rust_ids - python),
+        "extra_in_python": sorted(python - rust_ids),
     }

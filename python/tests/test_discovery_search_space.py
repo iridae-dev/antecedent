@@ -144,12 +144,11 @@ def test_conditional_independence_resolves_by_name_and_refuses_unknown_or_misuse
     )
     assert weighted.ci_name == "weighted_parcorr"
 
-    with pytest.raises(
-        CausalCompileError, match=r"backend error: unknown CI test name: no_such_test"
-    ):
+    with pytest.raises(CausalCompileError) as unknown:
         DISCOVERY.PCMCI(max_lag=1, ci="no_such_test").run(
             (names, cols), execution=antecedent.Execution(seed=1)
         )
+    assert unknown.value.cause_kind == "stats"
     # Weights belong to the weighted test alone, and the weighted test cannot run without them.
     with pytest.raises(CausalCompileError, match="weights"):
         DISCOVERY.PCMCI(max_lag=1, ci="weighted_parcorr").run(

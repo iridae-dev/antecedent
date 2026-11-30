@@ -76,7 +76,7 @@ def test_origin_scoped_joint_forecast_preserves_provider_trust_and_unknown_linea
         )
 
 
-def test_forecast_rejects_changed_specification_and_point_only_uncertainty():
+def test_forecast_rejects_a_specification_changed_during_execution():
     class ChangesSpec(SampleForecaster):
         def execute(self, request):
             result = super().execute(request)

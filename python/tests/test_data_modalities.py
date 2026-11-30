@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import antecedent as ant
 import numpy as np
+import pytest
 from antecedent import PulseEffect
 from antecedent.data import event, multi_env, panel
 from antecedent.outcomes import require_success
@@ -18,11 +19,28 @@ def _series(n: int = 40, seed: int = 8) -> dict[str, np.ndarray]:
     return {"t": t, "y": y}
 
 
-def test_panel_frame_prepares_through_pyo3():
+@pytest.mark.parametrize(
+    ("build", "round_trips_as_analysis_result"),
+    [
+        (lambda series: panel([series, series]), True),
+        (
+            lambda series: event(
+                series,
+                event_times_ns=np.arange(len(series["t"])) * 1_000_000,
+                align_interval_ns=1_000_000,
+            ),
+            False,
+        ),
+        (lambda series: multi_env([series, series]), True),
+    ],
+    ids=["panel", "event", "multi_env"],
+)
+def test_modality_frame_prepares_estimates_and_exports_through_pyo3(
+    build, round_trips_as_analysis_result
+):
     series = _series()
-    frame = panel([series, series])
     prepared = ant.prepare(
-        frame,
+        build(series),
         graph=[("t", 1, "y", 0)],
         query=PulseEffect("t", "y"),
         refute="none",
@@ -30,37 +48,7 @@ def test_panel_frame_prepares_through_pyo3():
     )
     result = require_success(prepared.estimate())
     encoded = bytes(result.export())
-    loaded = ant.artifacts.loads(encoded)
-    assert loaded.payload_kind == "analysis_result"
-
-
-def test_event_frame_prepares_through_pyo3():
-    series = _series()
-    frame = event(
-        series, event_times_ns=np.arange(len(series["t"])) * 1_000_000, align_interval_ns=1_000_000
-    )
-    prepared = ant.prepare(
-        frame,
-        graph=[("t", 1, "y", 0)],
-        query=PulseEffect("t", "y"),
-        refute="none",
-        inference=ant.Frequentist(bootstrap=0),
-    )
-    result = require_success(prepared.estimate())
-    assert bytes(result.export())
-
-
-def test_multi_env_frame_prepares_through_pyo3():
-    series = _series()
-    frame = multi_env([series, series])
-    prepared = ant.prepare(
-        frame,
-        graph=[("t", 1, "y", 0)],
-        query=PulseEffect("t", "y"),
-        refute="none",
-        inference=ant.Frequentist(bootstrap=0),
-    )
-    result = require_success(prepared.estimate())
-    encoded = bytes(result.export())
-    loaded = ant.artifacts.loads(encoded)
-    assert loaded.payload_kind == "analysis_result"
+    assert encoded
+    if round_trips_as_analysis_result:
+        loaded = ant.artifacts.loads(encoded)
+        assert loaded.payload_kind == "analysis_result"

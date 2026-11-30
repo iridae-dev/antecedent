@@ -461,8 +461,62 @@ def test_dag_intervention_response_cheap_runs():
     assert validated.validation.ran
 
 
-def test_analyze_many_keeps_exceedance_functional():
-    rng = np.random.default_rng(218)
+def _batch_members(entry, data, graph, queries):
+    """Run a query batch through ``analyze_many`` or ``prepare_many`` and unwrap the members."""
+    if entry == "analyze_many":
+        batch = require_success(
+            antecedent.estimation.analyze_many(
+                data,
+                graph=graph,
+                queries=queries,
+                estimator="aipw",
+                refute=False,
+                inference=antecedent.Frequentist(bootstrap=0),
+            )
+        )
+    else:
+        batch = require_success(
+            antecedent.estimation.prepare_many(
+                data,
+                graph=graph,
+                queries=queries,
+                estimator="aipw",
+                refute="none",
+                inference=antecedent.Frequentist(bootstrap=0),
+            ).estimate()
+        )
+    return tuple(require_success(member) for member in batch.members)
+
+
+def _solo_prepared(data, graph, query):
+    return require_success(
+        antecedent.prepare(
+            data,
+            query=query,
+            graph=graph,
+            estimator="aipw",
+            refute="none",
+            inference=antecedent.Frequentist(bootstrap=0),
+        ).estimate()
+    )
+
+
+def _solo_analyzed(data, graph, query):
+    return require_success(
+        antecedent.analyze(
+            data,
+            graph=graph,
+            query=query,
+            estimator="aipw",
+            refute="none",
+            inference=antecedent.Frequentist(bootstrap=0),
+        )
+    )
+
+
+@pytest.mark.parametrize(("entry", "seed"), [("analyze_many", 218), ("prepare_many", 216)])
+def test_a_query_batch_keeps_the_exceedance_functional(entry, seed):
+    rng = np.random.default_rng(seed)
     n = 1200
     t = (rng.uniform(size=n) < 0.5).astype(float)
     y = rng.normal(size=n) * (1.0 + 0.4 * t)
@@ -471,188 +525,32 @@ def test_analyze_many_keeps_exceedance_functional():
     q90 = 1.2815515655446004
     mean_q = antecedent.AverageEffect("t", "y")
     exc_q = antecedent.AverageEffect("t", "y", outcome_functional=Exceedance(q90))
-    mean, exc = tuple(
-        require_success(member)
-        for member in require_success(
-            antecedent.estimation.analyze_many(
-                data,
-                graph=graph,
-                queries=[mean_q, exc_q],
-                estimator="aipw",
-                refute=False,
-                inference=antecedent.Frequentist(bootstrap=0),
-            )
-        ).members
-    )
-    assert mean.estimate.exceedance_cdf is None
-    assert exc.estimate.ate != pytest.approx(mean.estimate.ate, abs=1e-6)
+    mean, exc = _batch_members(entry, data, graph, [mean_q, exc_q])
+    assert mean.estimate.exceedance_cdf is None, entry
+    assert exc.estimate.ate != pytest.approx(mean.estimate.ate, abs=1e-6), entry
     # Y(0) ~ N(0, 1), Y(1) ~ N(0, 1.4^2): the exceedance contrast at the 0.9 quantile of Y(0)
     # is Phi(-q/1.4) - Phi(-q) in magnitude (0.0800) and the mean effect is zero.
     assert exc.estimate.ate == pytest.approx(
         NormalDist().cdf(q90) - NormalDist().cdf(q90 / 1.4), abs=0.03
-    )
-    assert abs(mean.estimate.ate) < 0.15
-    solo_mean = require_success(
-        antecedent.prepare(
-            data,
-            query=mean_q,
-            graph=graph,
-            estimator="aipw",
-            refute="none",
-            inference=antecedent.Frequentist(bootstrap=0),
-        ).estimate()
-    )
-    solo_exc = require_success(
-        antecedent.prepare(
-            data,
-            query=exc_q,
-            graph=graph,
-            estimator="aipw",
-            refute="none",
-            inference=antecedent.Frequentist(bootstrap=0),
-        ).estimate()
-    )
-    _assert_same_effect(mean, solo_mean)
-    _assert_same_effect(exc, solo_exc)
+    ), entry
+    assert abs(mean.estimate.ate) < 0.15, entry
+    _assert_same_effect(mean, _solo_prepared(data, graph, mean_q))
+    _assert_same_effect(exc, _solo_prepared(data, graph, exc_q))
 
 
-def test_analyze_many_tiered_codetermined_aipw():
-    data, background, _ = _codetermined_siblings(800, 219)
+@pytest.mark.parametrize(("entry", "seed"), [("analyze_many", 219), ("prepare_many", 217)])
+def test_a_query_batch_on_a_codetermined_tiered_background_matches_solo_runs(entry, seed):
+    data, background, _ = _codetermined_siblings(800, seed)
     mean_q = antecedent.AverageEffect("t", "y")
     grid_q = antecedent.AverageEffect("t", "y", outcome_functional=ExceedanceGrid([0.0, 0.5]))
-    mean, grid = tuple(
-        require_success(member)
-        for member in require_success(
-            antecedent.estimation.analyze_many(
-                data,
-                graph=background,
-                queries=[mean_q, grid_q],
-                estimator="aipw",
-                refute=False,
-                inference=antecedent.Frequentist(bootstrap=0),
-            )
-        ).members
-    )
-    assert np.isfinite(mean.estimate.ate)
-    assert mean.estimate.exceedance_cdf is None
-    assert grid.estimate.ate is None
-    assert grid.estimate.exceedance_cdf is not None
-    solo_mean = require_success(
-        antecedent.analyze(
-            data,
-            graph=background,
-            query=mean_q,
-            estimator="aipw",
-            refute="none",
-            inference=antecedent.Frequentist(bootstrap=0),
-        )
-    )
-    solo_grid = require_success(
-        antecedent.analyze(
-            data,
-            graph=background,
-            query=grid_q,
-            estimator="aipw",
-            refute="none",
-            inference=antecedent.Frequentist(bootstrap=0),
-        )
-    )
-    _assert_same_effect(mean, solo_mean)
-    _assert_same_effect(grid, solo_grid)
-
-
-def test_prepared_batch_keeps_exceedance_functional():
-    rng = np.random.default_rng(216)
-    n = 1200
-    t = (rng.uniform(size=n) < 0.5).astype(float)
-    y = rng.normal(size=n) * (1.0 + 0.4 * t)
-    data = {"t": t, "y": y}
-    graph = antecedent.Dag.from_edges(["t", "y"], [("t", "y")])
-    q90 = 1.2815515655446004
-    mean_q = antecedent.AverageEffect("t", "y")
-    exc_q = antecedent.AverageEffect("t", "y", outcome_functional=Exceedance(q90))
-    batch = antecedent.estimation.prepare_many(
-        data,
-        graph=graph,
-        queries=[mean_q, exc_q],
-        estimator="aipw",
-        refute="none",
-        inference=antecedent.Frequentist(bootstrap=0),
-    )
-    mean, exc = tuple(
-        require_success(member) for member in require_success(batch.estimate()).members
-    )
-    assert mean.estimate.exceedance_cdf is None
-    assert exc.estimate.ate != pytest.approx(mean.estimate.ate, abs=1e-6)
-    assert exc.estimate.ate == pytest.approx(
-        NormalDist().cdf(q90) - NormalDist().cdf(q90 / 1.4), abs=0.03
-    )
-    assert abs(mean.estimate.ate) < 0.15
-    solo_mean = require_success(
-        antecedent.prepare(
-            data,
-            query=mean_q,
-            graph=graph,
-            estimator="aipw",
-            refute="none",
-            inference=antecedent.Frequentist(bootstrap=0),
-        ).estimate()
-    )
-    solo_exc = require_success(
-        antecedent.prepare(
-            data,
-            query=exc_q,
-            graph=graph,
-            estimator="aipw",
-            refute="none",
-            inference=antecedent.Frequentist(bootstrap=0),
-        ).estimate()
-    )
-    _assert_same_effect(mean, solo_mean)
-    _assert_same_effect(exc, solo_exc)
-
-
-def test_prepared_batch_tiered_codetermined_aipw():
-    data, background, _ = _codetermined_siblings(800, 217)
-    mean_q = antecedent.AverageEffect("t", "y")
-    grid_q = antecedent.AverageEffect("t", "y", outcome_functional=ExceedanceGrid([0.0, 0.5]))
-    batch = antecedent.estimation.prepare_many(
-        data,
-        graph=background,
-        queries=[mean_q, grid_q],
-        estimator="aipw",
-        refute="none",
-        inference=antecedent.Frequentist(bootstrap=0),
-    )
-    mean, grid = tuple(
-        require_success(member) for member in require_success(batch.estimate()).members
-    )
-    assert np.isfinite(mean.estimate.ate)
-    assert mean.estimate.exceedance_cdf is None
-    assert grid.estimate.ate is None
-    assert grid.estimate.exceedance_cdf is not None
-    solo_mean = require_success(
-        antecedent.prepare(
-            data,
-            query=mean_q,
-            graph=background,
-            estimator="aipw",
-            refute="none",
-            inference=antecedent.Frequentist(bootstrap=0),
-        ).estimate()
-    )
-    solo_grid = require_success(
-        antecedent.prepare(
-            data,
-            query=grid_q,
-            graph=background,
-            estimator="aipw",
-            refute="none",
-            inference=antecedent.Frequentist(bootstrap=0),
-        ).estimate()
-    )
-    _assert_same_effect(mean, solo_mean)
-    _assert_same_effect(grid, solo_grid)
+    mean, grid = _batch_members(entry, data, background, [mean_q, grid_q])
+    assert np.isfinite(mean.estimate.ate), entry
+    assert mean.estimate.exceedance_cdf is None, entry
+    assert grid.estimate.ate is None, entry
+    assert grid.estimate.exceedance_cdf is not None, entry
+    solo = _solo_analyzed if entry == "analyze_many" else _solo_prepared
+    _assert_same_effect(mean, solo(data, background, mean_q))
+    _assert_same_effect(grid, solo(data, background, grid_q))
 
 
 def test_prepared_retarget_codetermined_exceedance_grid():

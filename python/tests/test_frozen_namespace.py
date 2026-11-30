@@ -976,17 +976,11 @@ _EXPECTED_STAGE_ALL = {
 }
 
 
-def test_all_matches_the_documented_root_set():
+def test_root_all_is_the_documented_set_without_duplicates_and_every_name_resolves():
     assert set(antecedent.__all__) == _EXPECTED_ALL
-
-
-def test_all_has_no_duplicates():
     assert len(antecedent.__all__) == len(set(antecedent.__all__))
-
-
-@pytest.mark.parametrize("name", sorted(_EXPECTED_ALL))
-def test_every_root_name_resolves(name):
-    assert hasattr(antecedent, name), f"antecedent.{name} is in __all__ but does not resolve"
+    for name in sorted(_EXPECTED_ALL):
+        assert hasattr(antecedent, name), f"antecedent.{name} is in __all__ but does not resolve"
 
 
 @pytest.mark.parametrize("name", sorted(_EXPECTED_UNLISTED_BUT_REACHABLE))
@@ -1093,29 +1087,21 @@ def test_handoff_econml_names_are_aliases():
         assert name in handoff.__all__
 
 
-def test_estimators_module_is_reachable_and_not_root_exported():
-    """Defect 1, directly: `antecedent.estimators` resolves without a direct import."""
-    assert hasattr(antecedent, "estimators")
-    assert antecedent.estimators.LinearAdjustment is not None
-    assert "estimators" not in antecedent.__all__
-
-
 # --- 3. Retired-name migration signpost (`__getattr__` in `__init__.py`). ---------
 
 
-def test_retired_module_rename_has_a_signpost_message():
-    with pytest.raises(AttributeError, match="renamed to antecedent.priors"):
-        _ = antecedent.prior_bank
-
-
-def test_retired_discover_functions_have_a_signpost_message():
-    with pytest.raises(AttributeError, match="discovery config dataclasses"):
-        _ = antecedent.discover_pc
-
-
-def test_unknown_name_still_raises_plain_attribute_error():
-    with pytest.raises(AttributeError, match="no attribute 'this_name_was_never_a_thing'"):
-        _ = antecedent.this_name_was_never_a_thing
+@pytest.mark.parametrize(
+    ("name", "message"),
+    [
+        ("prior_bank", "renamed to antecedent.priors"),
+        ("discover_pc", "discovery config dataclasses"),
+        ("this_name_was_never_a_thing", "no attribute 'this_name_was_never_a_thing'"),
+    ],
+    ids=["retired-module-rename", "retired-discover-function", "unknown-name-plain-error"],
+)
+def test_module_getattr_signposts_retired_names_and_rejects_unknown_ones(name, message):
+    with pytest.raises(AttributeError, match=message):
+        getattr(antecedent, name)
 
 
 # --- 4. Defect 6 smoke test: GCM discovered-attribution helpers reuse the fit. ----

@@ -59,41 +59,26 @@ def test_factorial_2x2_recovers_known_cell_means_and_contrasts() -> None:
     assert "no confidence interval" in result.uncertainty_semantics
 
 
-def test_factorial_2x2_refuses_probability_positivity_failure() -> None:
+@pytest.mark.parametrize(
+    ("case", "match"),
+    [
+        ("probability_positivity", "strictly between zero and one"),
+        ("unobserved_cell", "observed support"),
+        ("misaligned_assignment", "one value per data row"),
+    ],
+)
+def test_factorial_2x2_refuses_each_design_failure(case: str, match: str) -> None:
     data, a, b = _balanced_fixture()
-    with pytest.raises(ValueError, match="strictly between zero and one"):
+    design = factorial.FactorialDesign(0.5, 0.5)
+    if case == "probability_positivity":
+        design = factorial.FactorialDesign(0.0, 0.5)
+    elif case == "unobserved_cell":
+        b = [False] * len(b)
+    else:
+        a = a[:-1]
+    with pytest.raises(ValueError, match=match):
         require_success(
-            factorial.estimate(
-                data,
-                factor_a=a,
-                factor_b=b,
-                design=factorial.FactorialDesign(0.0, 0.5),
-                outcome="y",
-            )
-        )
-
-
-def test_factorial_2x2_refuses_unobserved_cell_and_bad_assignment_alignment() -> None:
-    data, a, b = _balanced_fixture()
-    with pytest.raises(ValueError, match="observed support"):
-        require_success(
-            factorial.estimate(
-                data,
-                factor_a=a,
-                factor_b=[False] * len(b),
-                design=factorial.FactorialDesign(0.5, 0.5),
-                outcome="y",
-            )
-        )
-    with pytest.raises(ValueError, match="one value per data row"):
-        require_success(
-            factorial.estimate(
-                data,
-                factor_a=a[:-1],
-                factor_b=b,
-                design=factorial.FactorialDesign(0.5, 0.5),
-                outcome="y",
-            )
+            factorial.estimate(data, factor_a=a, factor_b=b, design=design, outcome="y")
         )
 
 

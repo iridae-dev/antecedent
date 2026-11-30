@@ -316,8 +316,14 @@ def estimate(query, data, seed=7):
     return study, require_success(study.estimate())
 
 
-def test_smoothed_dose_declared_rows_are_read_replayed_and_bound_by_the_artifact():
-    query, plain_data, total = smoothed_fixture()
+def _declared_rows(total):
+    weights = [0.0 if i % 89 == 3 else 0.6 + (i % 5) * 0.3 for i in range(total)]
+    clusters = [i % 30 for i in range(total)]
+    return weights, clusters
+
+
+def test_smoothed_dose_plain_estimate_tracks_the_transported_dose_response():
+    query, plain_data, _ = smoothed_fixture()
     _, plain = estimate(query, plain_data)
     # Truth of the generating law: y = a^2 + z (1 + a/2) + noise with target E[z] = 0.6, so the
     # transported dose response is a^2 + 0.6 (1 + a/2) (1.9 at a = 1, 5.2 at a = 2). The band is
@@ -327,8 +333,12 @@ def test_smoothed_dose_declared_rows_are_read_replayed_and_bound_by_the_artifact
         truth = p.dose**2 + 0.6 * (1.0 + p.dose / 2.0)
         band = 3.0 * p.influence_se_diagnostic + p.smoothing_bias["local_quadratic_bias"]
         assert abs(p.estimate - truth) <= band, (p.dose, p.estimate, truth, band)
-    weights = [0.0 if i % 89 == 3 else 0.6 + (i % 5) * 0.3 for i in range(total)]
-    clusters = [i % 30 for i in range(total)]
+    assert plain.folds["scheme"] == "stratified_seeded_source_and_target"
+
+
+def test_smoothed_dose_declared_rows_replay_from_the_artifact():
+    _, _, total = smoothed_fixture()
+    weights, clusters = _declared_rows(total)
     for declared in (
         {"sampling_weights": weights},
         {"cluster": clusters},
@@ -342,6 +352,11 @@ def test_smoothed_dose_declared_rows_are_read_replayed_and_bound_by_the_artifact
         assert [p.estimate for p in again.grid] == [p.estimate for p in result.grid]
         assert again.folds == result.folds
         assert again.premises_digest == result.premises_digest
+
+
+def test_smoothed_dose_fold_scheme_follows_the_declaration():
+    _, _, total = smoothed_fixture()
+    _, clusters = _declared_rows(total)
     # The recorded fold scheme names the declaration's folds (whole clusters, contiguous blocks);
     # the assignments themselves are checked row by row in the Rust reference tests.
     query, data, _ = smoothed_fixture(cluster=clusters)
@@ -350,7 +365,12 @@ def test_smoothed_dose_declared_rows_are_read_replayed_and_bound_by_the_artifact
     query, data, _ = smoothed_fixture(serial_lag=3)
     _, serial = estimate(query, data)
     assert serial.folds["scheme"] == "contiguous_row_blocks"
-    assert plain.folds["scheme"] == "stratified_seeded_source_and_target"
+
+
+def test_smoothed_dose_equal_weights_keep_the_point_and_real_weights_move_it():
+    query, plain_data, total = smoothed_fixture()
+    _, plain = estimate(query, plain_data)
+    weights, _ = _declared_rows(total)
     # Equal weights at another scale are the unweighted point; real weights move it.
     query, data, _ = smoothed_fixture(sampling_weights=[5.0] * total)
     _, equal = estimate(query, data)

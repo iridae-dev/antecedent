@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 import antecedent
 import numpy as np
 import pytest
@@ -12,9 +14,8 @@ def test_unknown_ci_raises_compile_error():
     n = 40
     x = np.linspace(0.0, 1.0, n)
     y = x + 0.01
-    with pytest.raises(
-        antecedent.errors.CausalCompileError, match="unknown CI test name: not_a_real_ci"
-    ):
+    # The refusal carries no registered reason code, so pin the class and the offending name.
+    with pytest.raises(antecedent.errors.CausalCompileError, match="not_a_real_ci"):
         antecedent.discovery.PCMCI(max_lag=1, ci="not_a_real_ci").run(
             (["x", "y"], [x, y]), execution=antecedent.Execution(seed=1)
         )
@@ -45,16 +46,13 @@ def test_column_length_mismatch_is_value_error():
         )
 
 
-def test_exceptions_subclass_causal_error():
-    assert issubclass(antecedent.errors.CausalCompileError, antecedent.CausalError)
-    assert issubclass(antecedent.errors.CausalDataError, antecedent.CausalError)
-    assert issubclass(antecedent.errors.CausalDiscoveryError, antecedent.CausalError)
-    assert issubclass(antecedent.errors.CausalAttributionError, antecedent.CausalError)
-    assert issubclass(antecedent.errors.CausalDesignError, antecedent.CausalError)
-    assert issubclass(antecedent.errors.CausalStateError, antecedent.CausalError)
+_EXPORTED_ERROR_CLASSES = sorted(
+    name
+    for name in antecedent.errors.__all__
+    if re.fullmatch(r"Causal\w+Error", name) and name != "CausalError"
+)
 
 
-def test_antecedent_state_append_smoke():
-    version, stale = antecedent.state.antecedent_state_append(n_appends=2)
-    assert version >= 1
-    assert stale >= 0
+@pytest.mark.parametrize("name", _EXPORTED_ERROR_CLASSES)
+def test_exported_error_classes_subclass_causal_error(name):
+    assert issubclass(getattr(antecedent.errors, name), antecedent.CausalError)

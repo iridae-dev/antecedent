@@ -230,11 +230,9 @@ def test_no_public_callable_takes_a_loose_physical_control() -> None:
     )
 
 
-def test_the_allowlist_names_only_live_entries() -> None:
+def test_the_allowlist_names_only_live_entries_and_states_each_reason() -> None:
     found = _violations()
     stale = sorted(set(ALLOWLIST) - set(found))
     assert not stale, "migrated or removed entries still allow-listed:\n  " + "\n  ".join(stale)
-
-
-def test_every_allowlist_entry_states_its_reason() -> None:
-    assert all(reason.strip() for reason in ALLOWLIST.values())
+    unexplained = sorted(entry for entry, reason in ALLOWLIST.items() if not reason.strip())
+    assert not unexplained, "allow-listed entries without a reason:\n  " + "\n  ".join(unexplained)

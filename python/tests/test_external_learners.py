@@ -82,23 +82,6 @@ def test_fit_predict_use_separate_registry_requests_and_validate_weights():
         fitted.predict([[1]])
 
 
-def test_probability_prediction_outside_unit_interval_is_refused():
-    class InvalidProbability(MeanProvider):
-        def execute(self, request):
-            result = super().execute(request)
-            if request["operation"] == "predict":
-                return replace(result, estimate=[1.1] * len(request["x"]))
-            return result
-
-    registry = ProviderRegistry()
-    registry.register("mean", InvalidProbability())
-    fitted = ExternalLearner(registry, "mean", "binary_probability").fit([[1], [2]], [0, 1])
-    with pytest.raises(ValueError, match=r"\[0, 1\]"):
-        fitted.predict([[3]])
-    with pytest.raises(ValueError, match="0 or 1"):
-        ExternalLearner(registry, "mean", "binary_probability").fit([[1]], [2])
-
-
 def test_provider_cannot_change_fit_request_or_hide_callback_failure():
     class MutatingProvider(MeanProvider):
         def execute(self, request):
@@ -319,23 +302,39 @@ def test_native_crossfit_preserves_callback_failure_and_cancellation():
         shared._call(cross_fit_aipw, outcome, treatment, x, y, t, folds)
 
 
-def test_native_crossfit_rejects_invalid_provider_probabilities():
+@pytest.mark.parametrize(
+    "entry, estimate",
+    [("single_fit", 1.1), ("native_crossfit", -0.1)],
+)
+def test_provider_probabilities_outside_the_unit_interval_are_refused(entry, estimate):
     class InvalidProbability(MeanProvider):
         def execute(self, request):
             result = super().execute(request)
             if request["operation"] == "predict":
-                return replace(result, estimate=[-0.1] * len(request["x"]))
+                return replace(result, estimate=[estimate] * len(request["x"]))
             return result
 
     registry = ProviderRegistry()
+    registry.register("mean", InvalidProbability())
     registry.register("outcome", MeanProvider())
-    registry.register("treatment", InvalidProbability())
-    outcome = ExternalLearner(registry, "outcome", "regression")
-    treatment = ExternalLearner(registry, "treatment", "binary_probability")
-    with pytest.raises(ValueError, match=r"\[0, 1\]"):
-        cross_fit_aipw(
-            outcome, treatment, [[1], [2], [3], [4]], [1, 2, 3, 4], [0, 1, 0, 1], [0, 0, 1, 1]
-        )
+    probability = ExternalLearner(registry, "mean", "binary_probability")
+    if entry == "single_fit":
+        fitted = probability.fit([[1], [2]], [0, 1])
+        with pytest.raises(ValueError, match=r"\[0, 1\]"):
+            fitted.predict([[3]])
+    else:
+        outcome = ExternalLearner(registry, "outcome", "regression")
+        with pytest.raises(ValueError, match=r"\[0, 1\]"):
+            cross_fit_aipw(
+                outcome,
+                probability,
+                [[1], [2], [3], [4]],
+                [1, 2, 3, 4],
+                [0, 1, 0, 1],
+                [0, 0, 1, 1],
+            )
+    with pytest.raises(ValueError, match="0 or 1"):
+        ExternalLearner(registry, "mean", "binary_probability").fit([[1]], [2])
 
 
 def test_native_crossfit_rejects_a_provider_specification_change_between_fits():
@@ -413,7 +412,8 @@ def test_native_crossfit_cancellation_after_callback_returns_no_result():
     assert "cancel" in str(captured[0]).lower()
 
 
-def test_native_crossfit_serializes_callbacks_under_parallel_execution_policy():
+@pytest.mark.parametrize("mode", ["parallel_execution_policy", "concurrent_runs"])
+def test_callbacks_are_serialized_under_parallel_policy_and_across_concurrent_runs(mode):
     import threading
     import time
 
@@ -441,9 +441,7 @@ def test_native_crossfit_serializes_callbacks_under_parallel_execution_policy():
     registry.register("treatment", ObservedProvider())
     outcome = ExternalLearner(registry, "outcome", "regression")
     treatment = ExternalLearner(registry, "treatment", "binary_probability")
-    execution = Execution(threads=4)
-    execution._call(
-        cross_fit_aipw,
+    arguments = (
         outcome,
         treatment,
         [[i] for i in range(8)],
@@ -451,57 +449,24 @@ def test_native_crossfit_serializes_callbacks_under_parallel_execution_policy():
         [0, 1] * 4,
         [0, 0, 1, 1, 0, 0, 1, 1],
     )
-    assert maximum == 1
+    if mode == "parallel_execution_policy":
+        Execution(threads=4)._call(cross_fit_aipw, *arguments)
+    else:
+        failures = []
 
-
-def test_registry_serializes_callbacks_across_concurrent_runs():
-    import threading
-    import time
-
-    lock = threading.Lock()
-    active = 0
-    maximum = 0
-
-    class ObservedProvider(MeanProvider):
-        def execute(self, request):
-            nonlocal active, maximum
-            with lock:
-                active += 1
-                maximum = max(maximum, active)
+        def run():
             try:
-                time.sleep(0.002)
-                return super().execute(request)
-            finally:
-                with lock:
-                    active -= 1
+                cross_fit_aipw(*arguments)
+            except Exception as error:
+                failures.append(error)
 
-    registry = ProviderRegistry()
-    registry.register("outcome", ObservedProvider())
-    registry.register("treatment", ObservedProvider())
-    outcome = ExternalLearner(registry, "outcome", "regression")
-    treatment = ExternalLearner(registry, "treatment", "binary_probability")
-    failures = []
-
-    def run():
-        try:
-            cross_fit_aipw(
-                outcome,
-                treatment,
-                [[i] for i in range(8)],
-                list(range(8)),
-                [0, 1] * 4,
-                [0, 0, 1, 1, 0, 0, 1, 1],
-            )
-        except Exception as error:
-            failures.append(error)
-
-    workers = [threading.Thread(target=run) for _ in range(2)]
-    for worker in workers:
-        worker.start()
-    for worker in workers:
-        worker.join(20)
-    assert not any(worker.is_alive() for worker in workers)
-    assert not failures
+        workers = [threading.Thread(target=run) for _ in range(2)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(20)
+        assert not any(worker.is_alive() for worker in workers)
+        assert not failures
     assert maximum == 1
 
 

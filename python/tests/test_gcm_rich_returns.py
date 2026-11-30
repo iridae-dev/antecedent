@@ -55,43 +55,35 @@ def test_counterfactual_ite_returns_unit_effects():
     assert np.ptp(result.unit_effects) < 1e-9
 
 
-def test_sample_do_returns_draws():
+@pytest.mark.parametrize(
+    ("entry", "n_draws", "rel", "extra"),
+    [
+        ("sample_do", 50, 0.3, {}),
+        ("sample_interventional_distribution", 40, 0.35, {"outcome": "y"}),
+    ],
+)
+def test_sampled_interventional_draws_pin_the_intervention_and_follow_the_fitted_mechanism(
+    entry, n_draws, rel, extra
+):
     names, cols, edges = _gcm_linear(n=80)
-    n_draws = 50
-    result = antecedent.model.sample_do(
-        names, cols, edges, "t", 1.0, n_draws, execution=antecedent.Execution(seed=2)
+    result = getattr(antecedent.model, entry)(
+        names, cols, edges, "t", 1.0, n_draws, execution=antecedent.Execution(seed=2), **extra
     )
-    assert result.n_draws == n_draws
-    assert result.draws.shape == (result.n_nodes, n_draws)
-    means = result.draws.mean(axis=1)
-    assert np.allclose(means, result.column_means, rtol=1e-9)
+    assert result.n_draws == n_draws, entry
+    assert result.draws.shape == (result.n_nodes, n_draws), entry
+    if entry == "sample_do":
+        means = result.draws.mean(axis=1)
+        assert np.allclose(means, result.column_means, rtol=1e-9)
     # The intervened node is pinned in every draw, and y follows its fitted mechanism
     # (intercept + 1.5 * 1 + 0.5 * z) so the mean sits at the do(t = 1) value, not the observed 0.8.
     t_row = names.index("t")
-    assert np.all(result.draws[t_row] == 1.0)
+    assert np.all(result.draws[t_row] == 1.0), entry
     beta, sigma2 = _ols(cols[2], cols[0], cols[1])
     z_draws = result.draws[names.index("z")]
     predicted = beta[0] + beta[1] * 1.0 + beta[2] * z_draws
     resid = result.draws[names.index("y")] - predicted
-    assert abs(resid.mean()) < 4 * np.sqrt(sigma2 / n_draws)
-    assert np.std(resid, ddof=1) == pytest.approx(np.sqrt(sigma2), rel=0.3)
-
-
-def test_sample_interventional_distribution():
-    names, cols, edges = _gcm_linear(n=80)
-    n_draws = 40
-    result = antecedent.model.sample_interventional_distribution(
-        names, cols, edges, "t", 1.0, n_draws, outcome="y", execution=antecedent.Execution(seed=2)
-    )
-    assert result.n_draws == n_draws
-    assert result.draws.shape == (result.n_nodes, n_draws)
-    assert np.all(result.draws[names.index("t")] == 1.0)
-    beta, sigma2 = _ols(cols[2], cols[0], cols[1])
-    resid = result.draws[names.index("y")] - (
-        beta[0] + beta[1] * 1.0 + beta[2] * result.draws[names.index("z")]
-    )
-    assert abs(resid.mean()) < 4 * np.sqrt(sigma2 / n_draws)
-    assert np.std(resid, ddof=1) == pytest.approx(np.sqrt(sigma2), rel=0.35)
+    assert abs(resid.mean()) < 4 * np.sqrt(sigma2 / n_draws), entry
+    assert np.std(resid, ddof=1) == pytest.approx(np.sqrt(sigma2), rel=rel), entry
 
 
 def test_attribute_path_specific():

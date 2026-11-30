@@ -27,17 +27,24 @@ def _backdoor_graph() -> antecedent.Dag:
     return antecedent.Dag.from_edges(["z", "t", "y"], [("z", "t"), ("z", "y"), ("t", "y")])
 
 
-def test_adjustment_api_keeps_econml_aliases_layout_and_tool() -> None:
-    identified = antecedent.identify(
+def _backdoor_identified():
+    return antecedent.identify(
         graph=_backdoor_graph(), query=antecedent.AverageEffect(treatment="t", outcome="y")
     )
-    spec = antecedent.handoff.adjustment(identified)
+
+
+def test_adjustment_api_keeps_econml_aliases_and_tool() -> None:
+    spec = antecedent.handoff.adjustment(_backdoor_identified())
     assert type(spec) is antecedent.handoff.AdjustmentHandoff
     assert antecedent.handoff.econml is antecedent.handoff.adjustment
     assert antecedent.handoff.EconMLSpec is antecedent.handoff.AdjustmentHandoff
     assert antecedent.handoff.EconMLProviderAdapter is antecedent.handoff.AdjustmentProviderAdapter
     assert spec.tool == "antecedent.handoff.EconMLSpec"
     assert dict(spec.spec.provenance) == {"adapter": "antecedent.handoff.EconMLSpec"}
+
+
+def test_adjustment_columns_keep_the_econml_and_named_layouts() -> None:
+    spec = antecedent.handoff.adjustment(_backdoor_identified())
     data = _backdoor_data()
     econml_cols = spec.columns(data)
     assert set(econml_cols) == {"Y", "T", "W"}
@@ -49,6 +56,12 @@ def test_adjustment_api_keeps_econml_aliases_layout_and_tool() -> None:
     assert named["modifiers"] is None and named["weights"] is None and named["origins"] is None
     with pytest.raises(antecedent.errors.CausalValueError, match="layout"):
         spec.columns(data, layout="sklearn")  # type: ignore[arg-type]
+
+
+def test_adjustment_provider_run_records_the_default_and_a_caller_tool() -> None:
+    identified = _backdoor_identified()
+    spec = antecedent.handoff.adjustment(identified)
+    data = _backdoor_data()
 
     def fit(columns, request):
         assert "Y" in columns and "outcome" not in columns
@@ -190,7 +203,7 @@ def test_analyze_result_handoff_matches_identify() -> None:
     assert spec.identifier == "backdoor.adjustment"
 
 
-def test_partial_id_refuses() -> None:
+def _partial_id_case():
     pin = load_json(REPO_ROOT / "conformance" / "estimate" / "cpdag_ate_envelope" / "expected.json")
     graph = antecedent.Cpdag.from_directed_undirected(
         pin["columns"],
@@ -215,23 +228,18 @@ def test_partial_id_refuses() -> None:
     )
     assert result.plan.structure_source == "explicit"
     assert result.identification.adjustment_set == tuple([])
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="point identification"):
-        antecedent.handoff.econml(result, treatment="t", outcome="y")
     spec = antecedent.handoff.EconMLSpec(
         "t", "y", (), "backdoor.adjustment", result.identification.status, _parent=result
     )
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="point identification"):
-        spec.attach(learner="econml.dml.LinearDML", effect=0.0, data=_backdoor_data())
+    return result, {"treatment": "t", "outcome": "y"}, spec, "point identification"
 
 
-def test_frontdoor_refuses() -> None:
+def _frontdoor_case():
     graph = antecedent.Dag.from_edges(
         ["u", "t", "m", "y"], [("u", "t"), ("u", "y"), ("t", "m"), ("m", "y")]
     )
     query = antecedent.AverageEffect(treatment="t", outcome="y")
     identified = antecedent.identify(graph=graph, query=query, identifier="frontdoor")
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="frontdoor"):
-        antecedent.handoff.econml(identified)
     spec = antecedent.handoff.EconMLSpec(
         "t",
         "y",
@@ -240,11 +248,10 @@ def test_frontdoor_refuses() -> None:
         identified.status,
         _parent=identified,
     )
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="frontdoor"):
-        spec.attach(learner="econml.dml.LinearDML", effect=0.0, data=_backdoor_data())
+    return identified, {}, spec, "frontdoor"
 
 
-def test_frequentist_graph_posterior_refuses() -> None:
+def _frequentist_graph_posterior_case():
     from known_truth import STATIC, static_data, static_posterior
 
     result = require_success(
@@ -260,16 +267,13 @@ def test_frequentist_graph_posterior_refuses() -> None:
     assert result.plan.structure_source == "graph_posterior"
     assert result.identification.status == "GraphDependent"
     assert result.identification.adjustment_set == tuple([])
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="graph-posterior"):
-        antecedent.handoff.econml(result, treatment="t", outcome="y")
     spec = antecedent.handoff.EconMLSpec(
         "t", "y", (), "backdoor.adjustment", "NonparametricallyIdentified", _parent=result
     )
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="graph-posterior"):
-        spec.attach(learner="econml.dml.LinearDML", effect=0.0, data=_backdoor_data())
+    return result, {"treatment": "t", "outcome": "y"}, spec, "graph-posterior"
 
 
-def test_graph_posterior_refuses() -> None:
+def _bayesian_graph_posterior_case():
     data = _backdoor_data()
     result = require_success(
         antecedent.analyze(
@@ -283,12 +287,27 @@ def test_graph_posterior_refuses() -> None:
             execution=antecedent.Execution(seed=7),
         )
     )
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="graph-posterior"):
-        antecedent.handoff.econml(result, treatment="t", outcome="y")
     spec = antecedent.handoff.EconMLSpec(
         "t", "y", (), "backdoor.adjustment", "NonparametricallyIdentified", _parent=result
     )
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="graph-posterior"):
+    return result, {"treatment": "t", "outcome": "y"}, spec, "graph-posterior"
+
+
+@pytest.mark.parametrize(
+    "make_case",
+    [
+        _partial_id_case,
+        _frontdoor_case,
+        _frequentist_graph_posterior_case,
+        _bayesian_graph_posterior_case,
+    ],
+    ids=["partial_id", "frontdoor", "frequentist_graph_posterior", "bayesian_graph_posterior"],
+)
+def test_handoff_and_attach_refuse_structures_without_a_point_adjustment(make_case) -> None:
+    source, handoff_kwargs, spec, match = make_case()
+    with pytest.raises(antecedent.errors.CausalUnsupportedError, match=match):
+        antecedent.handoff.econml(source, **handoff_kwargs)
+    with pytest.raises(antecedent.errors.CausalUnsupportedError, match=match):
         spec.attach(learner="econml.dml.LinearDML", effect=0.0, data=_backdoor_data())
 
 
@@ -654,17 +673,17 @@ def test_attach_refusals_are_typed_with_reason_codes_and_remedies() -> None:
     assert isinstance(error, CausalUnsupportedError)
 
 
+_EXCEEDANCE_GRID_EXPECTED = [[0.0, 0.0], [np.nan, np.nan], [1.0, 0.0], [1.0, 1.0]]
+
+
 @pytest.mark.parametrize("layout,key", [("econml", "Y"), ("named", "outcome")])
 @pytest.mark.parametrize(
     "functional, expected",
     [
         ({"kind": "exceedance", "threshold": 1.0}, [0.0, np.nan, 0.0, 1.0]),
-        (
-            {"kind": "exceedance_grid", "thresholds": [0.0, 1.0]},
-            [[0.0, 0.0], [np.nan, np.nan], [1.0, 0.0], [1.0, 1.0]],
-        ),
+        ({"kind": "exceedance_grid", "thresholds": [0.0, 1.0]}, _EXCEEDANCE_GRID_EXPECTED),
         (Exceedance(1.0), [0.0, np.nan, 0.0, 1.0]),
-        (ExceedanceGrid([0.0, 1.0]), [[0.0, 0.0], [np.nan, np.nan], [1.0, 0.0], [1.0, 1.0]]),
+        (ExceedanceGrid([0.0, 1.0]), _EXCEEDANCE_GRID_EXPECTED),
     ],
 )
 def test_handoff_exceedance_preserves_missing_aligned_outcomes(layout, key, functional, expected):
@@ -696,24 +715,29 @@ def _call_receipt(name: str, version: str) -> ProviderResult:
     )
 
 
-def test_learner_result_and_attached_handoff_are_one_adjustment_claim() -> None:
+_ATTACH_KWARGS = dict(
+    learner="econml.dml.LinearDML",
+    learner_config={"cv": 3},
+    label="ate",
+    learner_version="0.15.1",
+    support=["supported"],
+)
+
+
+def _attached_adjustment_claim():
     identified = antecedent.identify(
         graph=_backdoor_graph(), query=antecedent.AverageEffect("t", "y")
     )
     spec = antecedent.handoff.adjustment(identified)
     data = _backdoor_data()
+    attached = spec.attach(effect=2.0, data=data, **_ATTACH_KWARGS)
+    return spec, data, attached, antecedent.handoff.adjustment_claim(attached)
+
+
+def test_an_attached_handoff_is_one_adjustment_claim() -> None:
+    spec, data, attached, handoff_claim = _attached_adjustment_claim()
     assert set(spec.columns(data)) >= {"Y", "T", "W"}
     assert antecedent.handoff.econml is antecedent.handoff.adjustment
-    attached = spec.attach(
-        learner="econml.dml.LinearDML",
-        learner_config={"cv": 3},
-        effect=2.0,
-        data=data,
-        label="ate",
-        learner_version="0.15.1",
-        support=["supported"],
-    )
-    handoff_claim = antecedent.handoff.adjustment_claim(attached)
     assert type(handoff_claim) is antecedent.handoff.AdjustmentClaim
     assert handoff_claim is attached.adjustment_claim
     assert handoff_claim.fold_policy is FoldPolicy.HANDOFF_UNKNOWN
@@ -734,25 +758,9 @@ def test_learner_result_and_attached_handoff_are_one_adjustment_claim() -> None:
     assert opened == handoff_claim
     assert opened.identity == handoff_claim.identity
     assert opened.fold_policy is FoldPolicy.HANDOFF_UNKNOWN
-    again = spec.attach(
-        learner="econml.dml.LinearDML",
-        learner_config={"cv": 3},
-        effect=2.0,
-        data=data,
-        label="ate",
-        learner_version="0.15.1",
-        support=["supported"],
-    )
+    again = spec.attach(effect=2.0, data=data, **_ATTACH_KWARGS)
     assert again.adjustment_claim == handoff_claim
-    other = spec.attach(
-        learner="econml.dml.LinearDML",
-        learner_config={"cv": 3},
-        effect=2.1,
-        data=data,
-        label="ate",
-        learner_version="0.15.1",
-        support=["supported"],
-    )
+    other = spec.attach(effect=2.1, data=data, **_ATTACH_KWARGS)
     assert other.adjustment_claim.adjustment_identity == handoff_claim.adjustment_identity
     assert other.adjustment_claim.effect_digest != handoff_claim.effect_digest
     assert other.adjustment_claim.identity != handoff_claim.identity
@@ -761,6 +769,10 @@ def test_learner_result_and_attached_handoff_are_one_adjustment_claim() -> None:
     assert opaque.adjustment_claim.fold_policy is FoldPolicy.HANDOFF_UNKNOWN
     assert opaque.adjustment_claim.learner_version == "unspecified"
 
+
+def test_an_adjustment_claim_decodes_the_legacy_fold_policy_and_refuses_an_unknown_one() -> None:
+    _, _, _, handoff_claim = _attached_adjustment_claim()
+    document = json.loads(antecedent.handoff.encode_adjustment_claim(handoff_claim))
     legacy = dict(document)
     legacy["fold_policy"] = "external_learner_owned_not_recorded_by_handoff"
     decoded_legacy = antecedent.handoff.decode_adjustment_claim(
@@ -782,6 +794,8 @@ def test_learner_result_and_attached_handoff_are_one_adjustment_claim() -> None:
             json.dumps(recorded, sort_keys=True, separators=(",", ":")).encode()
         )
 
+
+def test_a_learner_result_carries_its_receipts_into_one_adjustment_claim() -> None:
     fit = _call_receipt("outcome", "1")
     propensity = _call_receipt("treatment", "2")
     learner = ExternalAteEstimate(
@@ -803,7 +817,7 @@ def test_learner_result_and_attached_handoff_are_one_adjustment_claim() -> None:
         fold_policy=FoldPolicy.HOST_OWNED,
     )
     learned = antecedent.handoff.adjustment_claim(learner)
-    assert type(learned) is type(handoff_claim)
+    assert type(learned) is antecedent.handoff.AdjustmentClaim
     assert learned.fold_policy is FoldPolicy.HOST_OWNED
     assert learned.fold_policy.assignment_recorded()
     assert learned.learner_id == '["outcome","treatment"]'

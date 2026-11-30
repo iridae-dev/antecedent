@@ -35,102 +35,93 @@ def _same(direct: dict, compiled: dict, check: str) -> None:
     assert len(compiled["program"]) == 64
 
 
-def test_block_bootstrap_warns_and_the_compiled_check_matches():
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_pcmci_block_bootstrap"):
-        direct = validation.validate_pcmci_block_bootstrap(
-            DATA, alpha=0.1, replicates=6, block_size=15, execution=_execution()
-        )
-    compiled = validate_discovery(
-        DATA, "block_bootstrap", alpha=0.1, replicates=6, block_size=15, execution=_execution()
-    )
-    _same(direct, compiled, "block_bootstrap")
+_ENVIRONMENTS = [_series(120, seed) for seed in (11, 12, 13)]
+_LONG = _series(240, 17)
+_REGIMES = [0] * 120 + [1] * 120
+
+# (deprecated validator, its positional args and kwargs, check kind, compiled data and kwargs)
+_DEPRECATED_PARITY = {
+    "block_bootstrap": (
+        "validate_pcmci_block_bootstrap",
+        (DATA,),
+        {"alpha": 0.1, "replicates": 6, "block_size": 15},
+        DATA,
+        {"alpha": 0.1, "replicates": 6, "block_size": 15},
+    ),
+    "false_positive_permute": (
+        "validate_pcmci_false_positive",
+        (DATA,),
+        {"transform": "permute", "replicates": 5},
+        DATA,
+        {"transform": "permute", "replicates": 5},
+    ),
+    "false_positive_phase": (
+        "validate_pcmci_false_positive",
+        (DATA,),
+        {"transform": "phase", "replicates": 5},
+        DATA,
+        {"transform": "phase", "replicates": 5},
+    ),
+    "alpha": (
+        "validate_pcmci_alpha_sensitivity",
+        (DATA, [0.01, 0.1]),
+        {},
+        DATA,
+        {"alphas": [0.01, 0.1]},
+    ),
+    "lag_window": (
+        "validate_pcmci_lag_sensitivity",
+        (DATA, [1, 2]),
+        {"alpha": 0.1},
+        DATA,
+        {"max_lags": [1, 2], "alpha": 0.1},
+    ),
+    "ci_test": (
+        "validate_pcmci_ci_sensitivity",
+        (DATA, ["parcorr", "robust_parcorr"]),
+        {},
+        DATA,
+        {"ci_names": ["parcorr", "robust_parcorr"]},
+    ),
+    "orientation": (
+        "validate_pcmci_plus_orientation",
+        (DATA,),
+        {"replicates": 5, "block_size": 15},
+        DATA,
+        {"replicates": 5, "block_size": 15},
+    ),
+    "synthetic_null": (
+        "validate_synthetic_null_calibration",
+        (),
+        {"alpha": 0.1, "n_sim": 4, "n_obs": 60, "n_vars": 2},
+        DATA,
+        {"alpha": 0.1, "n_sim": 4, "n_obs": 60, "n_vars": 2},
+    ),
+    "environment_holdout": (
+        "validate_environment_holdout",
+        (_ENVIRONMENTS,),
+        {"n_discovery": 2},
+        _ENVIRONMENTS,
+        {"n_discovery": 2},
+    ),
+    "regime_stability": (
+        "validate_regime_stability",
+        (_LONG, _REGIMES),
+        {"replicates": 4, "block_size": 20},
+        _LONG,
+        {"regimes": _REGIMES, "replicates": 4, "block_size": 20},
+    ),
+}
 
 
-@pytest.mark.parametrize("transform", ["permute", "phase"])
-def test_false_positive_warns_and_the_compiled_check_matches(transform):
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_pcmci_false_positive"):
-        direct = validation.validate_pcmci_false_positive(
-            DATA, transform=transform, replicates=5, execution=_execution()
-        )
-    compiled = validate_discovery(
-        DATA, "false_positive", transform=transform, replicates=5, execution=_execution()
-    )
-    _same(direct, compiled, "false_positive")
-
-
-def test_parameter_grids_warn_and_the_compiled_checks_match():
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_pcmci_alpha_sensitivity"):
-        direct = validation.validate_pcmci_alpha_sensitivity(
-            DATA, [0.01, 0.1], execution=_execution()
-        )
-    compiled = validate_discovery(DATA, "alpha", alphas=[0.01, 0.1], execution=_execution())
-    _same(direct, compiled, "alpha")
-
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_pcmci_lag_sensitivity"):
-        direct = validation.validate_pcmci_lag_sensitivity(
-            DATA, [1, 2], alpha=0.1, execution=_execution()
-        )
-    compiled = validate_discovery(
-        DATA, "lag_window", max_lags=[1, 2], alpha=0.1, execution=_execution()
-    )
-    _same(direct, compiled, "lag_window")
-
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_pcmci_ci_sensitivity"):
-        direct = validation.validate_pcmci_ci_sensitivity(
-            DATA, ["parcorr", "robust_parcorr"], execution=_execution()
-        )
-    compiled = validate_discovery(
-        DATA, "ci_test", ci_names=["parcorr", "robust_parcorr"], execution=_execution()
-    )
-    _same(direct, compiled, "ci_test")
-
-
-def test_orientation_and_synthetic_null_warn_and_the_compiled_checks_match():
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_pcmci_plus_orientation"):
-        direct = validation.validate_pcmci_plus_orientation(
-            DATA, replicates=5, block_size=15, execution=_execution()
-        )
-    compiled = validate_discovery(
-        DATA, "orientation", replicates=5, block_size=15, execution=_execution()
-    )
-    _same(direct, compiled, "orientation")
-
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_synthetic_null_calibration"):
-        direct = validation.validate_synthetic_null_calibration(
-            alpha=0.1, n_sim=4, n_obs=60, n_vars=2, execution=_execution()
-        )
-    compiled = validate_discovery(
-        DATA, "synthetic_null", alpha=0.1, n_sim=4, n_obs=60, n_vars=2, execution=_execution()
-    )
-    _same(direct, compiled, "synthetic_null")
-
-
-def test_environment_holdout_and_regime_stability_warn_and_the_compiled_checks_match():
-    environments = [_series(120, seed) for seed in (11, 12, 13)]
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_environment_holdout"):
-        direct = validation.validate_environment_holdout(
-            environments, n_discovery=2, execution=_execution()
-        )
-    compiled = validate_discovery(
-        environments, "environment_holdout", n_discovery=2, execution=_execution()
-    )
-    _same(direct, compiled, "environment_holdout")
-
-    long = _series(240, 17)
-    regimes = [0] * 120 + [1] * 120
-    with pytest.warns(AntecedentDeprecationWarning, match="validate_regime_stability"):
-        direct = validation.validate_regime_stability(
-            long, regimes, replicates=4, block_size=20, execution=_execution()
-        )
-    compiled = validate_discovery(
-        long,
-        "regime_stability",
-        regimes=regimes,
-        replicates=4,
-        block_size=20,
-        execution=_execution(),
-    )
-    _same(direct, compiled, "regime_stability")
+@pytest.mark.parametrize("case", list(_DEPRECATED_PARITY), ids=list(_DEPRECATED_PARITY))
+def test_each_deprecated_validator_warns_and_the_compiled_check_matches(case):
+    function, args, kwargs, data, compiled_kwargs = _DEPRECATED_PARITY[case]
+    kind = "false_positive" if case.startswith("false_positive") else case
+    with pytest.warns(AntecedentDeprecationWarning, match=function):
+        direct = getattr(validation, function)(*args, **kwargs, execution=_execution())
+    compiled = validate_discovery(data, kind, **compiled_kwargs, execution=_execution())
+    _same(direct, compiled, kind)
 
 
 def test_a_grid_check_without_its_grid_is_refused():

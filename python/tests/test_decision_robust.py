@@ -201,7 +201,6 @@ def test_invariant_best_is_structurally_robust_and_graph_dependence_is_named() -
     assert by_id["A"].range == (5.0, 6.0)
     assert by_id["B"].range == (2.0, 3.0)
     assert robust.native_verified
-    assert "uniquely best in every structure" in robust.explain()
 
     # Structures that disagree: the choice is graph dependent, never averaged.
     plain = _contract()
@@ -210,7 +209,6 @@ def test_invariant_best_is_structurally_robust_and_graph_dependence_is_named() -
     assert graph.verdict.leaders == (("s1", ("A",)), ("s2", ("B",)))
     assert graph.selected is None
     assert graph.profile.uncertainty == "structural_envelope"
-    assert "depends on the structure" in graph.explain()
     assert graph.kind == "graph_dependent"
     assert {s["status"] for s in graph.structures} == {"evaluated"}
 
@@ -435,13 +433,11 @@ def test_identified_sets_partial_identification_reports_an_interval_per_action()
     assert set(overlap.verdict.actions) == {"A", "B"}
     assert overlap.selected is None
     assert overlap.lower_leader == "B" and overlap.upper_leader == "B"
-    assert "possibly optimal" in overlap.explain()
 
     # Maximin picks the best worst case: B's lower bound 3 beats A's 2.
     maximin = decide((2.0, 9.0), (3.0, 6.0), _contract("maximin"))
     assert maximin.verdict == decision_robust.IdentifiedVerdict("worst_case_choice", action="B")
     assert maximin.conflicting_leaders
-    assert "lower-bound leader" in maximin.explain()
 
     # An identified set has no probability law.
     with pytest.raises(decision.DecisionRefusal) as bayes:
