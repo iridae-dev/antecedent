@@ -271,7 +271,7 @@ impl SourceDeclaration {
         match &self.observations {
             ObservationBasis::Declared(rows) => {
                 writer.word(1);
-                let mut canonical = rows.clone();
+                let mut canonical = rows.to_vec();
                 canonical.sort_unstable();
                 canonical.dedup();
                 writer.word(canonical.len() as u64);
