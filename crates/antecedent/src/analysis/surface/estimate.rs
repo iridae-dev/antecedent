@@ -1695,8 +1695,41 @@ pub mod nested_markov_bayesian {
 /// Bounded binary nested-Markov likelihood pilot (record `identify.binary_nested_markov`).
 pub mod nested_markov_binary {
     pub use antecedent_estimate::nested_markov_binary::{
-        AdmgDeclaration, FitOptions, NestedMarkovInput, Regime, RegimeCounts,
+        AdmgDeclaration, FitOptions, NestedMarkovInput, PilotReport, Regime, RegimeCounts,
     };
+
+    /// The same pilot fit, published as `identify.binary_nested_markov`.
+    ///
+    /// # Errors
+    ///
+    /// The support refusal of that unit, or any refusal of
+    /// [`antecedent_estimate::nested_markov_binary::evaluate_nested_markov_pilot`].
+    pub fn published_nested_markov_pilot(
+        input: &NestedMarkovInput,
+        options: &FitOptions,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<PilotReport, Box<antecedent_estimate::nested_markov_binary::NestedMarkovRefusal>>
+    {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("identify.binary_nested_markov")),
+            "evaluate_nested_markov_pilot",
+        )
+        .map_err(|error| {
+            Box::new(antecedent_estimate::nested_markov_binary::NestedMarkovRefusal {
+                error: antecedent_estimate::EstimationError::refused(
+                    error.code(),
+                    error.to_string(),
+                ),
+                diagnostics: None,
+                route: None,
+            })
+        })?;
+        publication.finish(antecedent_estimate::nested_markov_binary::evaluate_nested_markov_pilot(
+            input, options, ctx,
+        ))
+    }
 }
 /// Items of `antecedent-estimate::ou_mechanisms`.
 pub mod ou_mechanisms {

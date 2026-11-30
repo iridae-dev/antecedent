@@ -114,6 +114,7 @@ not (
   (package(=antecedent) and binary(=msm_bounds_calibration) and test(=sharp_bounds_match_the_hand_derivation)) or
   (package(=antecedent) and binary(=mz_transport_calibration) and test(=multi_source_mz_live_independent_studies)) or
   (package(=antecedent) and binary(=mz_transport_point_reference) and test(=complementary_mz_exact_point_accuracy)) or
+  (package(=antecedent) and binary(=nested_markov_pilot_calibration) and test(=fitted_law_matches_the_latent_sum)) or
   (package(=antecedent) and binary(=observation_query_calibration) and test(/^(?:confounded_pair_matches_the_hand_enumeration|evidence_counts_match_the_closed_form|screening_posterior_matches_the_hand_update)$/)) or
   (package(=antecedent) and binary(=observation_recovery_calibration) and test(=recovery_matches_the_enumerated_law)) or
   (package(=antecedent) and binary(=observational_policy_calibration) and test(/^(?:policy_se_matches_the_scores|threshold_sits_within_four_errors)$/)) or

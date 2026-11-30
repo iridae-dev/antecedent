@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "693fb08210e5f617827b4df3cebb9a87b9891e30e84214cd0116f35ae26a5b60",
+  "label_audit_sha256": "6bf77e5a80de03222a1342f798632df38336ec904d3b4dc546b7bbfd8e4a17a3",
   "groups": [
     {
       "index": 1,
@@ -10777,8 +10777,13 @@
       "index": 2151,
       "label": "structure_stability_calibration: frequencies_match_the_hand_counts",
       "grid": false
+    },
+    {
+      "index": 2152,
+      "label": "nested_markov_pilot_calibration: fitted_law_matches_the_latent_sum",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "50e40659b0a0eb699f0144697fe0d886b74a5fb867ee58b7203c86c46f45a224",
+  "source_groups_sha256": "f967aa62d2ac1750f682eb78354391a489a456c90fa8c6f9f4a8c477312a8ead",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }
