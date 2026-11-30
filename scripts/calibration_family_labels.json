@@ -1342,6 +1342,25 @@
       "review": "Shared per-test reporting wrapper; one source-fixed test execution context, no empirical hypothesis selection."
     },
     {
+      "path": "crates/antecedent/tests/compiled_design_planning_calibration.rs",
+      "sha256": "11834584e43b1d3cb433ed0dfc612b3abf1210ef84027823c23aaf72d605deba",
+      "labelled_calls": [
+        {
+          "line": 59,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 58,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed compiled design plans: identification flags of a plain edge and a bidirected edge, and the identified-mass gain of intervening on the treatment. Each label is that literal plan, scored against the hand count. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/compiled_twins_interval_families.rs",
       "sha256": "7e522b951fa1b566a10b2523760810bd76c3c90c752399fcf795c79a6bd48255",
       "labelled_calls": [
@@ -3071,7 +3090,7 @@
     },
     {
       "path": "crates/antecedent/tests/posterior_mean_calibration.rs",
-      "sha256": "2248a908c30ad138cb89df4e4b6f46c35e15984226097ca8d8e85a576c438ac4",
+      "sha256": "774e34dea86afeb55b01f0aff18be59a2082fb0e71fff59f47922f1413faaa88",
       "labelled_calls": [
         {
           "line": 67,

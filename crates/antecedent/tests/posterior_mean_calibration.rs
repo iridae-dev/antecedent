@@ -750,3 +750,38 @@ fn equation_posterior_matches_the_fixture() {
         1e-12,
     );
 }
+
+#[doc = "antecedent-calibration-group 2019 once"]
+#[doc = "antecedent-calibration-assay capability:temporal.uncertain_initial_state.bayesian temporal.uncertain_initial_state.bayesian.point.1 cov.initial_state.not_applicable.frequentist.none.l95.initial_state_posterior_matches_the_fixture.v2_validation_not_applicable.hand_sum"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn initial_state_posterior_matches_the_fixture() {
+    // Responses given s0 are 0.33 and 0.46. A concentration of 1e-8 updates
+    // P(s0) = (0.3, 0.7) by (p + c) / (1 + 2c). The mixture is that finite sum.
+    let concentration = 1e-8;
+    let total = 1.0 + 2.0 * concentration;
+    let absent = (0.3 + concentration) / total;
+    let present = (0.7 + concentration) / total;
+    let effect = absent * 0.33 + present * 0.46;
+    score_components(
+        "initial_state_posterior_matches_the_fixture",
+        "hand_sum",
+        "temporal.uncertain_initial_state.bayesian",
+        "temporal.uncertain_initial_state.bayesian.point.1",
+        "target_law_0.3_0.7",
+        "InitialState",
+        2,
+        || {
+            let mean = posterior_point::dirichlet_supported(
+                &[0.3, 0.7],
+                PosteriorRequest::IndependentNormal { scale: concentration },
+                DirichletNamespace::InitialState,
+                &ctx(),
+            )
+            .unwrap();
+            vec![mean[0] * 0.33 + mean[1] * 0.46]
+        },
+        &[effect],
+        1e-12,
+    );
+}

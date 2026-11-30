@@ -34,6 +34,7 @@ not (
   (package(=antecedent) and binary(=class_posterior_calibration) and test(=class_posterior_frequentist_ate_joint_if_nominal_90_coverage)) or
   (package(=antecedent) and binary(=closed_form_calibration) and test(=closed_form_matches_the_fixture)) or
   (package(=antecedent) and binary(=cluster_sampling_assumption_union_calibration) and test(=cluster_sampling_assumption_union_joint_endpoints_l95)) or
+  (package(=antecedent) and binary(=compiled_design_planning_calibration) and test(/^(?:objective_ranking_matches_the_fixture|structure_identification_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=compiled_twins_interval_families) and test(/^(?:choice_point_table|compiled_interval_table)$/)) or
   (package(=antecedent) and binary(=compiled_twins_z_mechanism_sensitivity) and test(=assumption_range_table)) or
   (package(=antecedent) and binary(=composition_chain) and test(=pooled_imputation_posterior_interval)) or
@@ -84,7 +85,7 @@ not (
   (package(=antecedent) and binary(=panel_did_range_calibration) and test(/^(?:augmented_panel_in_sample_nuisance_bootstrap_interval|bayesian_two_period_posterior_interval_from_the_row_floor)$/)) or
   (package(=antecedent) and binary(=panel_did_statements_calibration) and test(=rollout_group_time_and_pre_trend_simultaneous_bands)) or
   (package(=antecedent) and binary(=pooled_structure_and_prior_selection) and test(/^(?:outcome_prior_selection_bias_aware_interval_l95|outcome_prior_selection_uniform_interval_l95)$/)) or
-  (package(=antecedent) and binary(=posterior_mean_calibration) and test(/^(?:coefficient_posterior_matches_the_fixture|decision_posterior_matches_the_fixture|equation_posterior_matches_the_fixture|posterior_mean_matches_the_fixture|scalar_posterior_matches_the_fixture|transport_posterior_matches_the_fixture)$/)) or
+  (package(=antecedent) and binary(=posterior_mean_calibration) and test(/^(?:coefficient_posterior_matches_the_fixture|decision_posterior_matches_the_fixture|equation_posterior_matches_the_fixture|initial_state_posterior_matches_the_fixture|posterior_mean_matches_the_fixture|scalar_posterior_matches_the_fixture|transport_posterior_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=practitioner_scale_calibration) and test(/^(?:practitioner_bayesian_laplace_64_draw_interval|practitioner_bayesian_laplace_interval|practitioner_class_posterior_interval|practitioner_temporal_bayesian_mediation_interval|practitioner_temporal_bayesian_pulse_interval|practitioner_temporal_mediation_interval|practitioner_temporal_pulse_h1_interval|practitioner_temporal_pulse_h2_interval|practitioner_temporal_sustained_interval|small_sample_bayesian_laplace_64_draw_interval)$/)) or
   (package(=antecedent) and binary(=predictive_assessment_calibration) and test(=predictive_score_matches_the_fixture)) or
   (package(=antecedent) and binary(=randomized_interval_calibration) and test(/^(?:cluster_estimated_cuped_interval|cluster_fixed_cuped_interval|cluster_neyman_interval|complier_wald_influence_interval|estimated_cuped_balanced_interval|factorial_bernoulli_intervals|factorial_fixed_cell_intervals|fixed_cuped_balanced_interval|multi_arm_action_intervals|one_sided_tot_influence_interval|stratified_blocked_neyman_interval|switchback_student_interval)$/)) or

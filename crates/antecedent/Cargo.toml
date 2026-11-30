@@ -428,6 +428,10 @@ name = "chain_decision_calibration"
 path = "tests/chain_decision_calibration.rs"
 
 [[test]]
+name = "compiled_design_planning_calibration"
+path = "tests/compiled_design_planning_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 
