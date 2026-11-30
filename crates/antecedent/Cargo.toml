@@ -568,6 +568,10 @@ name = "admg_conditional_calibration"
 path = "tests/admg_conditional_calibration.rs"
 
 [[test]]
+name = "factorized_joint_calibration"
+path = "tests/factorized_joint_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

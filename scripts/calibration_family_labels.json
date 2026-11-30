@@ -2043,6 +2043,25 @@
       "review": "One source-fixed point per publisher: the policy value, outcome slope, edge effect, response grid, tier E-value, marked likelihood and offspring functionals are those publishers' hand values. The label is that literal point. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/factorized_joint_calibration.rs",
+      "sha256": "2e83b6cbaa6fe8ad048057267331259e97a3b3b3ab2399dcfaef8ed662fa9355",
+      "labelled_calls": [
+        {
+          "line": 76,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 68,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"joint_cells_match_the_counted_means\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed factorized joint-cell mean: the cell means and frequencies are that publisher's fit of the counted table. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/finite_scm_calibration.rs",
       "sha256": "cb0e6c027a7144fe34e75054e394140877cd1337a0373a472e5a905602378a7b",
       "labelled_calls": [

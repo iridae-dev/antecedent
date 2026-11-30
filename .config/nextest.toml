@@ -60,6 +60,7 @@ not (
   (package(=antecedent) and binary(=evidence_synthesis_calibration) and test(/^(?:dependence_range_matches_the_fixture|hierarchical_borrowing_matches_the_fixture|known_point_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=enumerated_law_calibration) and test(/^(?:admg_exact_matches_the_count_table|regression_calibration_matches_the_factorial)$/)) or
   (package(=antecedent) and binary(=exact_point_calibration) and test(/^(?:edge_effect_matches_the_structural_truth|marked_likelihood_matches_the_direct_sum|offspring_matches_the_closed_form|outcome_slope_matches_the_hand_value|response_grid_matches_the_hand_means|set_outcome_matches_the_hand_value|tier_evalue_matches_the_hand_value)$/)) or
+  (package(=antecedent) and binary(=factorized_joint_calibration) and test(=joint_cells_match_the_counted_means)) or
   (package(=antecedent) and binary(=finite_scm_calibration) and test(=finite_scm_matches_the_mechanism_table)) or
   (package(=antecedent) and binary(=flagship_calibration) and test(/^(?:flagship_period_matches_the_fixture|flagship_policy_matches_the_fixture|flagship_prior_matches_the_fixture|flagship_utility_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=generalized_propensity_calibration) and test(=three_level_contrast_matches_the_fixture)) or
