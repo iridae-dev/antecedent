@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "8f85453efba8ff9d15603694cde6095e4e94898783ef9c9c0de204e1ac631307",
+  "label_audit_sha256": "2ae242d7f5d4481e80ec113f5c5bf45e8ddb85de55152335bd5cbdc5aa85e549",
   "groups": [
     {
       "index": 1,
@@ -10577,8 +10577,28 @@
       "index": 2111,
       "label": "z_transport_composition_calibration: factorized_components_match_the_product",
       "grid": false
+    },
+    {
+      "index": 2112,
+      "label": "closed_form_publishers_calibration: recipe_logistic_matches_the_two_by_two",
+      "grid": false
+    },
+    {
+      "index": 2113,
+      "label": "closed_form_publishers_calibration: temporal_prediction_matches_the_lag_law",
+      "grid": false
+    },
+    {
+      "index": 2114,
+      "label": "closed_form_publishers_calibration: root_cause_ranking_matches_the_absolute_scores",
+      "grid": false
+    },
+    {
+      "index": 2115,
+      "label": "closed_form_publishers_calibration: rank_drop_matches_the_normal_equations",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "02fbc88fe949a955916f3bd5fa33588555c0c4946e347ef954b2492c5354493c",
+  "source_groups_sha256": "882b848d743c84f7fea0c91f6ba264b536b7c5c11f5dc681acd8524a9994faec",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

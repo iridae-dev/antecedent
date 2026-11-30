@@ -1316,6 +1316,25 @@
       "review": "Two source-fixed closed forms: the missing-outcome departure at the declared deltas, and the transport assumption range on three declared specifications. Labels are the literal names of those quantities. No label or delta is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/closed_form_publishers_calibration.rs",
+      "sha256": "a20f45206d2f561abdfd469c22faefaa66da22bdcbed9fd46e5ecf4230e52e21",
+      "labelled_calls": [
+        {
+          "line": 34,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 33,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Four source-fixed closed forms: the two-by-two logistic contrast, the lag-law prediction, the absolute root-cause scores, and the reduced normal-equation coefficient. Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/cluster_dml_calibration.rs",
       "sha256": "e17156022b2d17d46ed6b499ef0fd57c603ece56767e68d4eb5bc68caa730683",
       "labelled_calls": [],

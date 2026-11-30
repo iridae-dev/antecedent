@@ -36,6 +36,7 @@ not (
   (package(=antecedent) and binary(=chain_recovery_calibration) and test(=chain_recovery_posterior_matches_the_fixture)) or
   (package(=antecedent) and binary(=class_posterior_calibration) and test(=class_posterior_frequentist_ate_joint_if_nominal_90_coverage)) or
   (package(=antecedent) and binary(=closed_form_calibration) and test(=closed_form_matches_the_fixture)) or
+  (package(=antecedent) and binary(=closed_form_publishers_calibration) and test(/^(?:rank_drop_matches_the_normal_equations|recipe_logistic_matches_the_two_by_two|root_cause_ranking_matches_the_absolute_scores|temporal_prediction_matches_the_lag_law)$/)) or
   (package(=antecedent) and binary(=cluster_sampling_assumption_union_calibration) and test(=cluster_sampling_assumption_union_joint_endpoints_l95)) or
   (package(=antecedent) and binary(=compiled_design_planning_calibration) and test(/^(?:objective_ranking_matches_the_fixture|structure_identification_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=compiled_twins_interval_families) and test(/^(?:choice_point_table|compiled_interval_table)$/)) or

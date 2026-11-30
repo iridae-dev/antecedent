@@ -588,6 +588,10 @@ name = "z_transport_composition_calibration"
 path = "tests/z_transport_composition_calibration.rs"
 
 [[test]]
+name = "closed_form_publishers_calibration"
+path = "tests/closed_form_publishers_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
