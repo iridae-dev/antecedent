@@ -1771,6 +1771,10 @@ path = "tests/assessed_bridge_posterior_decision_reference.rs"
 name = "posterior_mean_calibration"
 path = "tests/posterior_mean_calibration.rs"
 
+[[test]]
+name = "adaptive_inference_calibration"
+path = "tests/adaptive_inference_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"
