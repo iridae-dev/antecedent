@@ -539,6 +539,23 @@ mod tests {
     }
 
     #[test]
+    fn equal_sets_share_key_and_order_while_different_sets_get_different_keys() {
+        let built = AdjacencyMask::EMPTY.with_bit(900, true).with_bit(2, true);
+        let reached =
+            AdjacencyMask::from_words(&[4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1 << 4])
+                .with_bit(2, false)
+                .with_bit(2, true);
+        assert_eq!(built, reached);
+        assert_eq!(built.key(), reached.key());
+        assert_eq!(built.cmp(&reached), std::cmp::Ordering::Equal);
+        assert!(AdjacencyMask::from_word(7) < AdjacencyMask::from_word(8));
+
+        let a = AdjacencyMask::EMPTY.with_bit(100, true);
+        let b = AdjacencyMask::EMPTY.with_bit(101, true);
+        assert_ne!(a.key(), b.key());
+    }
+
+    #[test]
     fn subset_and_overlap_follow_set_semantics() {
         let a = AdjacencyMask::EMPTY.with_bit(5, true).with_bit(100, true);
         let b = AdjacencyMask::EMPTY.with_bit(100, true);

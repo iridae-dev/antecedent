@@ -315,6 +315,51 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::type_complexity, reason = "a case table of checkers")]
+    fn a_changed_component_reruns_exactly_the_stages_that_depend_on_it() {
+        let cases: [(&str, &str, u8, fn(&DiscoveryPlan)); 3] = [
+            (
+                "a threshold change keeps statistics and reruns search onward",
+                "thresholds",
+                2,
+                |plan| {
+                    assert!(plan.decision(DiscoveryStage::Statistics).is_reused());
+                    assert_eq!(
+                        plan.decision(DiscoveryStage::Search),
+                        &StageDecision::Recomputed { because: vec!["thresholds"] }
+                    );
+                    assert!(!plan.decision(DiscoveryStage::Orientation).is_reused());
+                    assert!(!plan.decision(DiscoveryStage::GraphOutput).is_reused());
+                },
+            ),
+            ("new data changes every stage identity", "data", 9, |plan| {
+                assert_eq!(plan.recomputed(), DiscoveryStage::ALL.to_vec());
+                assert_eq!(
+                    plan.decision(DiscoveryStage::GraphOutput),
+                    &StageDecision::Recomputed { because: vec!["data"] }
+                );
+            }),
+            (
+                "orientation settings leave statistics and search reused",
+                "orientation_settings",
+                3,
+                |plan| {
+                    assert!(plan.decision(DiscoveryStage::Statistics).is_reused());
+                    assert!(plan.decision(DiscoveryStage::Search).is_reused());
+                    assert!(!plan.decision(DiscoveryStage::Orientation).is_reused());
+                },
+            ),
+        ];
+        for (case, component, value, check) in cases {
+            let base = inputs(|_| 1);
+            let other = inputs(|name| if name == component { value } else { 1 });
+            let plan = DiscoveryPlan::between(Some(&base), &other);
+            eprintln!("case: {case}");
+            check(&plan);
+        }
+    }
+
+    #[test]
     fn identical_inputs_are_pure_reuse_and_no_state_is_a_recompute() {
         let base = inputs(|_| 1);
         assert!(DiscoveryPlan::between(Some(&base), &base).is_pure_reuse());

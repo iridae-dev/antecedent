@@ -256,6 +256,47 @@ mod tests {
     }
 
     #[test]
+    fn the_lag_layout_matches_the_dbn_lag_masks_in_small_and_wide_lag_spaces() {
+        let cases: [(&str, fn()); 2] = [
+            ("a small lag space", || {
+                // Lag 1 occupies the first p*p bits, lag 2 the next block; `from * p + to` inside.
+                assert_eq!(lagged_edge_bit(3, 1, 0, 0), 0);
+                assert_eq!(lagged_edge_bit(3, 1, 2, 1), 7);
+                assert_eq!(lagged_edge_bit(3, 2, 0, 0), 9);
+                assert_eq!(lagged_edge_bit(3, 2, 1, 2), 9 + 5);
+                let word = with_lagged_edge(0u64, 3, 2, 1, 2, true).unwrap();
+                assert!(has_lagged_edge(&word, 3, 2, 1, 2));
+                assert!(!has_lagged_edge(&word, 3, 1, 1, 2));
+                assert_eq!(with_lagged_edge(word, 3, 2, 1, 2, false).unwrap(), LagMask::EMPTY);
+                assert!(
+                    with_lagged_edge(0u64, 3, 0, 1, 2, true).is_err(),
+                    "lag 0 is not a lagged edge"
+                );
+                assert!(
+                    with_lagged_edge(0u64, 3, 1, 3, 0, true).is_err(),
+                    "variable outside the template"
+                );
+            }),
+            ("a wide lag space past one word", || {
+                // Bit 127 is far past one word.
+                let word = with_lagged_edge(0u64, 8, 2, 7, 7, true).unwrap();
+                assert_eq!(lagged_edge_bit(8, 2, 7, 7), 127);
+                assert!(has_lagged_edge(&word, 8, 2, 7, 7));
+                assert!(!has_lagged_edge(&word, 8, 2, 7, 6));
+                let directed = with_lagged_edge(word, 8, 12, 0, 1, true).unwrap();
+                let template =
+                    temporal_admg_from_lagged_atoms(0u64, directed, 0u64, 8, 12, &variables(8))
+                        .unwrap();
+                assert_eq!(template.node_count(), 4);
+            }),
+        ];
+        for (case, run_case) in cases {
+            eprintln!("case: {case}");
+            run_case();
+        }
+    }
+
+    #[test]
     fn an_atom_unrolls_to_its_stationary_template() {
         let n = 3;
         // x0 -> x1 and x1 <-> x2 in a period; x0(t-1) -> x1(t); x2(t-1) <-> x0(t).

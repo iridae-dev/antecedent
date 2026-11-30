@@ -1670,6 +1670,61 @@ mod tests {
         }
 
         #[test]
+        fn knowledge_orients_or_removes_edges_and_fixed_directions_propagate() {
+            let cases: [(&str, fn()); 4] = [
+                ("without knowledge a single edge stays undirected", || {
+                    let result = run(2, &[(0, 1)], base()).unwrap();
+                    let edge = result
+                        .evidence
+                        .graph
+                        .edge_between(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))
+                        .unwrap();
+                    assert!(edge.is_undirected(), "without knowledge, edge stays undirected");
+                }),
+                ("a tier, a forbidden reverse or a required link orient the edge", || {
+                    let mut tiered = base();
+                    tiered.tiers = Arc::from([Arc::from([v(0)]), Arc::from([v(1)])]);
+                    let g = run(2, &[(0, 1)], tiered).unwrap().evidence.graph;
+                    assert_eq!(directed(&g, 0, 1), Some((0, 1)), "tiers orient the edge");
+
+                    // Forbidding 0 -> 1 leaves only 1 -> 0.
+                    let mut forbidden = base();
+                    forbidden.forbidden = Arc::from([contemp_link(v(0), v(1))]);
+                    let g = run(2, &[(0, 1)], forbidden).unwrap().evidence.graph;
+                    assert_eq!(directed(&g, 0, 1), Some((1, 0)), "forbidden reverse orients");
+
+                    let mut required = base();
+                    required.required = Arc::from([contemp_link(v(1), v(0))]);
+                    let g = run(2, &[(0, 1)], required).unwrap().evidence.graph;
+                    assert_eq!(directed(&g, 0, 1), Some((1, 0)), "required link orients");
+                }),
+                ("forbidding both directions removes the adjacency", || {
+                    let mut c = base();
+                    c.forbidden = Arc::from([contemp_link(v(0), v(1)), contemp_link(v(1), v(0))]);
+                    let g = run(2, &[(0, 1)], c).unwrap().evidence.graph;
+                    assert!(
+                        !g.has_edge(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)),
+                        "forbidding both directions removes the adjacency"
+                    );
+                }),
+                ("fixed directions propagate by Meek rule two", || {
+                    // Triangle, no unshielded triple. 0 -> 1 -> 2 are required, so 0 - 2 must be
+                    // 0 -> 2 (the other orientation closes a directed cycle).
+                    let mut c = base();
+                    c.required = Arc::from([contemp_link(v(0), v(1)), contemp_link(v(1), v(2))]);
+                    let g = run(3, &[(0, 1), (1, 2), (0, 2)], c).unwrap().evidence.graph;
+                    assert_eq!(directed(&g, 0, 1), Some((0, 1)), "required 0 -> 1 kept");
+                    assert_eq!(directed(&g, 1, 2), Some((1, 2)), "required 1 -> 2 kept");
+                    assert_eq!(directed(&g, 0, 2), Some((0, 2)), "Meek R2 orients 0 -> 2");
+                }),
+            ];
+            for (case, run_case) in cases {
+                eprintln!("case: {case}");
+                run_case();
+            }
+        }
+
+        #[test]
         fn a_collider_against_a_fixed_direction_is_a_reported_conflict() {
             // 0 - 1 - 2 is an unshielded collider (0 and 2 are independent given nothing), but
             // 1 -> 0 is required: the data-implied arrow into 1 disagrees, and the edge is
@@ -1731,6 +1786,48 @@ mod tests {
             c.required = Arc::from([contemp_link(v(0), v(1))]);
             let result = run(4, &STAR, c).unwrap();
             assert_eq!(degree(&result.evidence.graph, 0), 3);
+        }
+
+        #[test]
+        fn a_parent_limit_counts_only_adjacencies_that_could_be_parents() {
+            let cases: [(&str, fn()); 2] = [
+                ("a parent limit drops the weakest adjacencies and reports them", || {
+                    let mut capped = base();
+                    capped.max_parents = Some(2);
+                    let result = run(4, &STAR, capped).unwrap();
+                    assert_eq!(degree(&result.evidence.graph, 0), 2, "a binding limit drops one");
+                    assert!(
+                        result
+                            .diagnostics
+                            .iter()
+                            .any(|d| &*d.code == "pc.parent_limit_removed_adjacencies"),
+                        "{:?}",
+                        result.diagnostics
+                    );
+                    // A limit that never binds changes nothing and reports nothing.
+                    let mut loose = base();
+                    loose.max_parents = Some(3);
+                    let result = run(4, &STAR, loose).unwrap();
+                    assert_eq!(degree(&result.evidence.graph, 0), 3, "a loose limit drops nothing");
+                    assert!(result.diagnostics.iter().all(|d| !d.code.contains("parent_limit")));
+                }),
+                ("adjacencies known to be children do not count toward the limit", || {
+                    // 0 -> 1 is required, so 1 cannot be a parent of 0: only 2 and 3 count.
+                    let mut c = base();
+                    c.max_parents = Some(2);
+                    c.required = Arc::from([contemp_link(v(0), v(1))]);
+                    let result = run(4, &STAR, c).unwrap();
+                    assert_eq!(
+                        degree(&result.evidence.graph, 0),
+                        3,
+                        "a known child does not count toward the limit"
+                    );
+                }),
+            ];
+            for (case, run_case) in cases {
+                eprintln!("case: {case}");
+                run_case();
+            }
         }
 
         #[test]

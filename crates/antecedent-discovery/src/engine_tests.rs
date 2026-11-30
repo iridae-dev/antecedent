@@ -176,78 +176,111 @@ fn pcmci_alpha_filters_unthresholded_engine() {
     assert!(!kept.is_empty() && kept.len() < raw.evidence.links.len());
 }
 
+/// Benjamini-Hochberg adjusted p-values, in the order of `p_values`:
+/// adjusted_(i) = min over j >= i of p_(j) m / j, capped at 1.
+fn bh_adjusted(p_values: &[f64]) -> Vec<f64> {
+    let m = p_values.len();
+    let mut order: Vec<usize> = (0..m).collect();
+    order.sort_by(|&i, &j| p_values[i].total_cmp(&p_values[j]));
+    let mut adjusted = vec![0.0; m];
+    let mut running = f64::INFINITY;
+    for (rank, &index) in order.iter().enumerate().rev() {
+        running = running.min(p_values[index] * m as f64 / (rank as f64 + 1.0)).min(1.0);
+        adjusted[index] = running;
+    }
+    adjusted
+}
+
 #[test]
-#[allow(clippy::float_cmp, reason = "the fixture checks exact boundary values")]
-fn fdr_adjusts_full_mci_family() {
+fn mci_scores_the_full_constrained_family() {
     let (data, vars) = var_series();
     let mut ws = DiscoveryWorkspace::default();
     let ctx = ExecutionContext::for_tests(11);
     let cons = constraints();
     let engine = PcmciEngine::new().with_constraints(cons.clone());
     let raw = engine.run_pc_mci(&data, &vars, &mut ws, &ctx).unwrap();
-    // Full family: N targets × candidates per target (min_lag..=max_lag, skip self@0).
-    let mut expected = 0usize;
-    for &t in &vars {
-        expected += cons.candidate_sources(&vars, t).len();
-    }
-    assert_eq!(
-        raw.evidence.links.len(),
-        expected,
-        "MCI must score the full constrained family, got {:?}",
-        raw.evidence.links.len()
-    );
+    // Full family: N targets x candidates per target (min_lag..=max_lag, skip self@0).
+    let expected: usize = vars.iter().map(|&t| cons.candidate_sources(&vars, t).len()).sum();
+    assert_eq!(raw.evidence.links.len(), expected, "MCI must score the full constrained family");
+}
 
+#[test]
+fn fdr_keeps_the_links_a_reference_benjamini_hochberg_keeps() {
+    let (data, vars) = var_series();
+    let mut ws = DiscoveryWorkspace::default();
+    let ctx = ExecutionContext::for_tests(11);
+    let cons = constraints();
+    let raw = PcmciEngine::new()
+        .with_constraints(cons.clone())
+        .run_pc_mci(&data, &vars, &mut ws, &ctx)
+        .unwrap();
     let with_fdr = Pcmci::new().with_fdr(true).with_constraints(cons.clone());
     let without = Pcmci::new().with_fdr(false).with_constraints(cons.clone());
     let a = with_fdr.run(&data, &vars, &mut ws, &ctx).unwrap();
     let b = without.run(&data, &vars, &mut ws, &ctx).unwrap();
-    // FDR is more conservative; retained set is a subset (or equal) of alpha-only.
     let set_a: std::collections::BTreeSet<_> = a.evidence.links.iter().map(|s| s.link).collect();
     let set_b: std::collections::BTreeSet<_> = b.evidence.links.iter().map(|s| s.link).collect();
+    // FDR is more conservative; the spurious x_{t-2} -> y link (raw p = 0.034) is exactly what
+    // the correction removes.
     assert!(set_a.is_subset(&set_b));
-    // Benjamini-Hochberg over the full family of m scored links, recomputed from the raw
-    // p-values: adjusted_(i) = min over j >= i of p_(j) m / j, kept when adjusted <= alpha.
-    let mut sorted: Vec<f64> = raw.evidence.links.iter().map(|s| s.p_value).collect();
-    sorted.sort_by(f64::total_cmp);
-    let m = sorted.len() as f64;
-    let mut adjusted = vec![0.0; sorted.len()];
-    let mut running = f64::INFINITY;
-    for i in (0..sorted.len()).rev() {
-        running = running.min(sorted[i] * m / (i as f64 + 1.0)).min(1.0);
-        adjusted[i] = running;
-    }
-    let bh = |p: f64| adjusted[sorted.iter().position(|q| *q == p).unwrap()];
+    assert!(set_b.len() > set_a.len(), "alpha-only {} vs FDR {}", set_b.len(), set_a.len());
+    assert!(a.evidence.links.iter().all(|s| s.adjusted_p_value.is_some()));
+    assert!(b.evidence.links.iter().all(|s| s.adjusted_p_value.is_none()));
+    assert!(a.evidence.edge_evidence.iter().all(|e| e.adjusted_p_value.is_some()));
+
+    // Benjamini-Hochberg over the full family of scored links, recomputed from the raw p-values.
+    let raw_p: Vec<f64> = raw.evidence.links.iter().map(|s| s.p_value).collect();
+    let reference = bh_adjusted(&raw_p);
     for link in a.evidence.links.iter() {
-        let expected = bh(link.p_value);
+        let index = raw.evidence.links.iter().position(|s| s.link == link.link).unwrap();
         let got = link.adjusted_p_value.expect("adjusted");
-        assert!((got - expected).abs() < 1e-12, "{:?}: {got} vs {expected}", link.link);
+        assert!(
+            (got - reference[index]).abs() < 1e-12,
+            "{:?}: {got} vs {}",
+            link.link,
+            reference[index]
+        );
     }
-    let expected_kept: std::collections::BTreeSet<_> =
-        raw.evidence.links.iter().filter(|s| bh(s.p_value) <= 0.05).map(|s| s.link).collect();
+    let expected_kept: std::collections::BTreeSet<_> = raw
+        .evidence
+        .links
+        .iter()
+        .zip(&reference)
+        .filter(|(_, adjusted)| **adjusted <= 0.05)
+        .map(|(s, _)| s.link)
+        .collect();
     assert_eq!(set_a, expected_kept);
+}
+
+#[test]
+fn fdr_threshold_straddles_the_corrected_value_of_the_spurious_link() {
+    let (data, vars) = var_series();
+    let mut ws = DiscoveryWorkspace::default();
+    let ctx = ExecutionContext::for_tests(11);
+    let cons = constraints();
     // The kept set is pinned at levels straddling the corrected value of the spurious
     // x_{t-2} -> y link (raw 0.034, BH 0.034 * 8 / 4 = 0.068): kept at 0.07, dropped at 0.065.
+    let spurious = LaggedLink {
+        source: VariableId::from_raw(0),
+        source_lag: Lag::from_raw(2),
+        target: VariableId::from_raw(1),
+        target_lag: Lag::CONTEMPORANEOUS,
+    };
     for (alpha, spurious_kept) in [(0.05, false), (0.065, false), (0.07, true)] {
         let c = DiscoveryConstraints { alpha, ..cons.clone() };
         let family = PcmciEngine::new()
             .with_constraints(c.clone())
             .run_pc_mci(&data, &vars, &mut ws, &ctx)
             .unwrap();
-        let mut sorted: Vec<f64> = family.evidence.links.iter().map(|s| s.p_value).collect();
-        sorted.sort_by(f64::total_cmp);
-        let m = sorted.len();
-        let mut adjusted = vec![0.0; m];
-        let mut running = f64::INFINITY;
-        for i in (0..m).rev() {
-            running = running.min(sorted[i] * m as f64 / (i as f64 + 1.0)).min(1.0);
-            adjusted[i] = running;
-        }
+        let family_p: Vec<f64> = family.evidence.links.iter().map(|s| s.p_value).collect();
+        let adjusted = bh_adjusted(&family_p);
         let expected: std::collections::BTreeSet<_> = family
             .evidence
             .links
             .iter()
-            .filter(|s| adjusted[sorted.iter().position(|q| *q == s.p_value).unwrap()] <= alpha)
-            .map(|s| s.link)
+            .zip(&adjusted)
+            .filter(|(_, adjusted)| **adjusted <= alpha)
+            .map(|(s, _)| s.link)
             .collect();
         let got = Pcmci::new()
             .with_fdr(true)
@@ -257,19 +290,8 @@ fn fdr_adjusts_full_mci_family() {
         let got: std::collections::BTreeSet<_> =
             got.evidence.links.iter().map(|s| s.link).collect();
         assert_eq!(got, expected, "alpha {alpha}");
-        let spurious = LaggedLink {
-            source: VariableId::from_raw(0),
-            source_lag: Lag::from_raw(2),
-            target: VariableId::from_raw(1),
-            target_lag: Lag::CONTEMPORANEOUS,
-        };
         assert_eq!(got.contains(&spurious), spurious_kept, "alpha {alpha}");
     }
-    // The spurious x_{t-2} -> y link (raw p = 0.034) is exactly what the correction removes.
-    assert!(set_b.len() > set_a.len(), "alpha-only {} vs FDR {}", set_b.len(), set_a.len());
-    assert!(a.evidence.links.iter().all(|s| s.adjusted_p_value.is_some()));
-    assert!(b.evidence.links.iter().all(|s| s.adjusted_p_value.is_none()));
-    assert!(a.evidence.edge_evidence.iter().all(|e| e.adjusted_p_value.is_some()));
 }
 
 #[test]
@@ -476,24 +498,58 @@ fn engine_accepts_oracle_ci() {
     );
 }
 
+/// Parents of the link's source and target are shifted by the lag of their own endpoint before
+/// they condition the MCI test; entries colliding with the link endpoints are dropped.
 #[test]
-fn mci_conditioning_shifts_source_parents_by_link_lag() {
-    // Link X_{t-2} → Y_t: pa(X) = {(X,1)} keyed at lag 0 must condition as X_{t-3},
-    // and pa(Y) entries pass through minus the link endpoints.
-    let x = VariableId::from_raw(0);
-    let y = VariableId::from_raw(1);
-    let link = LaggedLink {
-        source: x,
-        source_lag: Lag::from_raw(2),
-        target: y,
-        target_lag: Lag::CONTEMPORANEOUS,
+fn mci_conditioning_shifts_parents_by_their_endpoint_lag() {
+    let (x, y, z, w) = (
+        VariableId::from_raw(0),
+        VariableId::from_raw(1),
+        VariableId::from_raw(2),
+        VariableId::from_raw(3),
+    );
+    let lagged = |source, source_lag, target, target_lag| LaggedLink {
+        source,
+        source_lag: Lag::from_raw(source_lag),
+        target,
+        target_lag: Lag::from_raw(target_lag),
     };
-    let parents_target = [(x, Lag::from_raw(2)), (y, Lag::from_raw(1))];
-    let parents_source = [(x, Lag::from_raw(1))];
-    let mut out = Vec::new();
-    let dropped = mci_conditioning(link, &parents_target, &parents_source, usize::MAX, &mut out);
-    assert_eq!(dropped, 0);
-    assert_eq!(out, vec![(y, Lag::from_raw(1)), (x, Lag::from_raw(3))]);
+    let cases = [
+        (
+            // Link X_{t-2} -> Y_t: pa(X) = {(X,1)} keyed at lag 0 must condition as X_{t-3},
+            // and pa(Y) entries pass through minus the link endpoints.
+            "source parents shift by the link lag",
+            lagged(x, 2, y, 0),
+            vec![(x, Lag::from_raw(2)), (y, Lag::from_raw(1))],
+            vec![(x, Lag::from_raw(1))],
+            vec![(y, Lag::from_raw(1)), (x, Lag::from_raw(3))],
+        ),
+        (
+            // Link X_{t-1} -> Y_t with pa(X) = {(X,1)}: the unshifted parent would collide with
+            // the link source and be dropped; the shifted parent X_{t-2} must be conditioned on.
+            "shifted autocorrelation parent is kept",
+            lagged(x, 1, y, 0),
+            vec![(x, Lag::from_raw(1))],
+            vec![(x, Lag::from_raw(1))],
+            vec![(x, Lag::from_raw(2))],
+        ),
+        (
+            // For `a_t _||_ b_{t-2}` the conditioning set is `pa(a_t) U pa(b_{t-2})`, not
+            // `pa(b_t)`: the target's parents shift by the target lag, as the source's do.
+            "target parents shift by the target lag",
+            lagged(x, 0, y, 2),
+            vec![(z, Lag::from_raw(1))],
+            vec![(w, Lag::from_raw(1))],
+            vec![(z, Lag::from_raw(3)), (w, Lag::from_raw(1))],
+        ),
+    ];
+    for (label, link, parents_target, parents_source, expected) in cases {
+        let mut out = Vec::new();
+        let dropped =
+            mci_conditioning(link, &parents_target, &parents_source, usize::MAX, &mut out);
+        assert_eq!(dropped, 0, "{label}");
+        assert_eq!(out, expected, "{label}");
+    }
 }
 
 /// The budget must bind on the lagged block *before* a caller prepends its own conditions.
@@ -724,26 +780,6 @@ fn a_conditioning_set_over_the_memory_limit_is_refused_not_truncated() {
 }
 
 #[test]
-fn mci_conditioning_keeps_shifted_autocorrelation_parent() {
-    // Link X_{t-1} → Y_t with pa(X) = {(X,1)}: the unshifted parent would collide with
-    // the link source and be dropped; the shifted parent X_{t-2} must be conditioned on.
-    let x = VariableId::from_raw(0);
-    let y = VariableId::from_raw(1);
-    let link = LaggedLink {
-        source: x,
-        source_lag: Lag::from_raw(1),
-        target: y,
-        target_lag: Lag::CONTEMPORANEOUS,
-    };
-    let parents_target = [(x, Lag::from_raw(1))];
-    let parents_source = [(x, Lag::from_raw(1))];
-    let mut out = Vec::new();
-    let dropped = mci_conditioning(link, &parents_target, &parents_source, usize::MAX, &mut out);
-    assert_eq!(dropped, 0);
-    assert_eq!(out, vec![(x, Lag::from_raw(2))]);
-}
-
-#[test]
 fn pc1_ranks_required_independent_edge_by_statistic_not_infinity() {
     // Y ← X (strong) plus independent noise Z. Force-require Z_{t-1} → Y so it survives
     // PC1 despite independence; it must rank *after* the strong parent, not first via +∞.
@@ -926,26 +962,4 @@ fn cancelled_parent_selection_is_an_error() {
     assert!(matches!(serial, Err(DiscoveryError::Cancelled)), "{serial:?}");
     let all = engine.select_parents_all(&frame, &vars, &compiled, &mut ws, &ctx, 2);
     assert!(matches!(all, Err(DiscoveryError::Cancelled)), "parallel path must not return Ok");
-}
-
-/// A lagged target's parents are shifted by the target lag, exactly as the source's are:
-/// for `a_t ⊥ b_{t-2}` the conditioning set is `pa(a_t) ∪ pa(b_{t-2})`, not `pa(b_t)`.
-#[test]
-fn mci_conditioning_shifts_target_parents_by_target_lag() {
-    let a = VariableId::from_raw(0);
-    let b = VariableId::from_raw(1);
-    let z = VariableId::from_raw(2);
-    let w = VariableId::from_raw(3);
-    let link = LaggedLink {
-        source: a,
-        source_lag: Lag::CONTEMPORANEOUS,
-        target: b,
-        target_lag: Lag::from_raw(2),
-    };
-    let parents_target = [(z, Lag::from_raw(1))];
-    let parents_source = [(w, Lag::from_raw(1))];
-    let mut out = Vec::new();
-    let dropped = mci_conditioning(link, &parents_target, &parents_source, usize::MAX, &mut out);
-    assert_eq!(dropped, 0);
-    assert_eq!(out, vec![(z, Lag::from_raw(3)), (w, Lag::from_raw(1))]);
 }

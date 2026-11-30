@@ -1013,6 +1013,46 @@ mod tests {
         );
     }
 
+    /// At 180 rows the screen's drop of `a—c` is not decisive, so a retaining screen keeps all
+    /// three pairs. A caller's explicit `required` link is likewise an explicit prior belief:
+    /// `infer_graphs` must not silently discard it by replacing the whole constraint set with
+    /// the engine's own screening constraints, so it widens the screened set from 2 pairs to 3.
+    ///
+    /// The three-pair space needs more chains and draws than the other tests in this module to
+    /// clear the per-edge MCSE gate reliably.
+    #[test]
+    fn screened_candidate_set_keeps_undecided_and_caller_required_pairs() {
+        let (data, vars) = chain_data(180);
+        let mut required_prior = GraphPrior::uniform();
+        required_prior.constraints.required =
+            Arc::from([crate::graph_posterior::static_link(&vars, 0, 2)]);
+        let cases = [
+            (
+                "retain_undecided keeps the pair the screen cannot decide",
+                CiScreenedPosterior::new().with_retain_undecided(true),
+                GraphPrior::uniform(),
+            ),
+            (
+                "caller's required a—c link stays in the screened candidate set",
+                CiScreenedPosterior::new(),
+                required_prior,
+            ),
+        ];
+        for (label, eng, prior) in cases {
+            let eng = eng.with_mcmc(StructureMcmc::new().with_schedule(4, 400, 1200, 1));
+            let ctx = ExecutionContext::for_tests(5);
+            let mut ws = DiscoveryWorkspace::default();
+            let post = eng
+                .run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &mut ws, &ctx)
+                .unwrap();
+            assert!(
+                post.diagnostics().notes.iter().any(|n| n.contains("ci_screened_pairs=3")),
+                "{label}: {:?}",
+                post.diagnostics().notes
+            );
+        }
+    }
+
     /// When the engine's own screening constraints and the caller's prior
     /// disagree outright (one forbids what the other requires), overwriting
     /// one with the other hides a real conflict. `infer_graphs` must refuse.

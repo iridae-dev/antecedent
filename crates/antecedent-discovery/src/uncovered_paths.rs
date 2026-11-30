@@ -260,4 +260,41 @@ mod tests {
         );
         assert!(!exhausted);
     }
+
+    #[test]
+    fn the_search_finds_paths_reports_budget_exhaustion_and_stops_when_the_visitor_breaks() {
+        let cases: [(&str, fn()); 3] = [
+            ("a path of any length is found under the default budget", || {
+                let (paths, exhausted) = collect(&directed_chain4(), 0, 3, PdPathBudget::default());
+                let n = DenseNodeId::from_raw;
+                assert_eq!(paths, vec![vec![n(0), n(1), n(2), n(3)]]);
+                assert!(!exhausted);
+            }),
+            ("a budget that stops the search is reported", || {
+                let (paths, exhausted) =
+                    collect(&directed_chain4(), 0, 3, PdPathBudget { max_expansions: 2 });
+                assert!(paths.is_empty());
+                assert!(exhausted, "two extensions cannot reach a four-node path");
+                let (_, exhausted) =
+                    collect(&directed_chain4(), 0, 3, PdPathBudget { max_expansions: 0 });
+                assert!(exhausted);
+            }),
+            ("a visitor that breaks ends the search without exhaustion", || {
+                let g = directed_chain4();
+                let exhausted = for_each_uncovered_pd_path(
+                    &g,
+                    DenseNodeId::from_raw(0),
+                    DenseNodeId::from_raw(3),
+                    &[EndpointPattern::directed()],
+                    PdPathBudget::default(),
+                    |_| ControlFlow::Break(()),
+                );
+                assert!(!exhausted);
+            }),
+        ];
+        for (case, run_case) in cases {
+            eprintln!("case: {case}");
+            run_case();
+        }
+    }
 }
