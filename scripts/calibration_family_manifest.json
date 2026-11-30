@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "10d6df92132dbd1c399557ac9e4a323c99f36e04a02816bec5819cdac31e49e8",
+  "label_audit_sha256": "f5350d6dc3493e32d4b9b6ac25b9e693f200bcff7a7e75a27eaa18e66f53776e",
   "groups": [
     {
       "index": 1,
@@ -10767,8 +10767,13 @@
       "index": 2149,
       "label": "mechanism_discrepancy_calibration: wald_statistics_match_the_closed_forms",
       "grid": false
+    },
+    {
+      "index": 2150,
+      "label": "effect_constancy_consumers_calibration: source_scores_and_policy_leaders_match_the_hand_values",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "c029a1d77835cdf9c2f9397d026f466cf6a9ddb7a7ac4dc4d262e1f05d7f4817",
+  "source_groups_sha256": "1cc5754d38e77f6f2d13c038cb9ced4597d3a88b9c77d2c04e4595a7ac6e8b7e",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

@@ -688,6 +688,10 @@ name = "mechanism_discrepancy_calibration"
 path = "tests/mechanism_discrepancy_calibration.rs"
 
 [[test]]
+name = "effect_constancy_consumers_calibration"
+path = "tests/effect_constancy_consumers_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

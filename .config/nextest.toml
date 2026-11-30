@@ -60,6 +60,7 @@ not (
   (package(=antecedent) and binary(=discretized_scm_calibration) and test(=discretized_contrast_matches_the_cell_means)) or
   (package(=antecedent) and binary(=dml_outcome_prior_calibration) and test(/^(?:aipw_composed_prior_informative_interval|aipw_outcome_prior_informative_interval|aipw_outcome_prior_misspecified_interval|aipw_outcome_prior_weak_interval|dml_composed_prior_informative_interval|dml_composed_prior_misspecified_interval|dml_outcome_prior_informative_interval|dml_outcome_prior_misspecified_interval|dml_outcome_prior_weak_interval)$/)) or
   (package(=antecedent) and binary(=dose_grid_functional_calibration) and test(=local_quadratic_matches_the_levels)) or
+  (package(=antecedent) and binary(=effect_constancy_consumers_calibration) and test(=source_scores_and_policy_leaders_match_the_hand_values)) or
   (package(=antecedent) and binary(=evidence_plan_calibration) and test(=hedge_plan_matches_the_fixture)) or
   (package(=antecedent) and binary(=evidence_synthesis_calibration) and test(/^(?:dependence_range_matches_the_fixture|hierarchical_borrowing_matches_the_fixture|known_point_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=enumerated_law_calibration) and test(/^(?:admg_exact_matches_the_count_table|regression_calibration_matches_the_factorial)$/)) or

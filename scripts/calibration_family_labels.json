@@ -2015,6 +2015,25 @@
       "review": "Five source-fixed bias-aware dose-grid designs (exact quadratic and cubic means with declared third-derivative bounds of zero and M) at the fixed bandwidth: each pointwise label is a literal quantity name (level, derivative) joined to a dose of the constant grid 1, 1.5, 2, 2.5, 3, and the one joint label is the literal band, each scored at the reported 0.95 level against a closed-form truth; no label, level or coordinate is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/effect_constancy_consumers_calibration.rs",
+      "sha256": "01aa54970220bbb145e3c25376eb238adc24d27f775854c86399b49cccc5ac95",
+      "labelled_calls": [
+        {
+          "line": 188,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 180,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"source_scores_and_policy_leaders_match_the_hand_values\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed ranking: sources at distance 0.1 and 1.1 from the target score -0.1 and -1.1, and the affine policy shares no leader, both leaders, or treatment. The label is that literal ranking. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/enumerated_law_calibration.rs",
       "sha256": "94a6cda15d40b8c7161f7dd3f010d4945548cc1e4e7a4a6d12b90997362989a2",
       "labelled_calls": [
