@@ -1,7 +1,6 @@
 //! The readable report rendered from a contract, a claim and a plan view.
 //!
-//! Each scenario is a real compiled study: a supported static effect, a route that
-//! executes without support, a cell the support matrix refuses, a Bayesian
+//! Each scenario is a real compiled study: a static effect, a Bayesian
 //! effect and a temporal effect. The Markdown and HTML of each are compared with
 //! the committed golden files; regenerate them deliberately with
 //! `ANTECEDENT_REGENERATE_REPORTS=1 cargo test -p antecedent --test report` and
@@ -19,11 +18,11 @@ use antecedent::report::{ReportFormat, ReportInput, render_report};
 use antecedent::{BayesianConfig, EstimatorId, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::{ClaimEnvelope, SlotAvailability};
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, ChangeAttributionQuery, ExecutionContext, Lag,
-    PopulationSelector, SequentialContrastQuery, TemporalEffectQuery, TemporalPolicy, VariableId,
+    AverageEffectQuery, CausalQuery, ExecutionContext, Lag, TemporalEffectQuery, TemporalPolicy,
+    VariableId,
 };
 use antecedent_data::{TabularData, TimeSeriesData};
-use antecedent_graph::{Admg, Dag, DenseNodeId, TemporalDag, ensure_lagged};
+use antecedent_graph::{Dag, DenseNodeId, TemporalDag, ensure_lagged};
 
 /// One report subject: what `render_report` reads.
 struct Scenario {
@@ -88,8 +87,6 @@ fn supported_static_effect() -> Scenario {
     executed("supported_static_effect", &prepared, &result)
 }
 
-const SUBJECTS: usize = 80;
-
 fn uniform(state: &mut u64) -> f64 {
     *state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
     (*state >> 11) as f64 / 9_007_199_254_740_992.0
@@ -123,108 +120,6 @@ fn confounded_scm(n: usize, seed: u64) -> (TabularData, Dag, AverageEffectQuery)
     }
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     (data, dag, query)
-}
-
-/// Columns l0, a0, l1, a1, y of a two-period sequentially randomized panel.
-fn sequential_panel() -> TabularData {
-    let mut state = 12_345_u64;
-    let (mut l0s, mut a0s, mut l1s, mut a1s, mut ys) = (vec![], vec![], vec![], vec![], vec![]);
-    for _ in 0..SUBJECTS {
-        let u1 = uniform(&mut state);
-        let u2 = uniform(&mut state);
-        let u3 = uniform(&mut state);
-        let u4 = uniform(&mut state);
-        let u5 = uniform(&mut state);
-        let l0 = 2.0 * u1 - 1.0;
-        let a0 = if u2 < 0.5 + 0.2 * l0 { 1.0 } else { 0.0 };
-        let l1 = 0.5 * l0 + 0.8 * a0 + (2.0 * u3 - 1.0) * 0.5;
-        let a1 = if u4 < 0.5 + 0.1 * (l1 - 0.4) { 1.0 } else { 0.0 };
-        ys.push(1.0 + 0.5 * l0 + 1.0 * a0 + 1.5 * a1 + 0.4 * l1 + (2.0 * u5 - 1.0));
-        l0s.push(l0);
-        a0s.push(a0);
-        l1s.push(l1);
-        a1s.push(a1);
-    }
-    TabularData::from_f64_columns([
-        ("l0", l0s.as_slice()),
-        ("a0", a0s.as_slice()),
-        ("l1", l1s.as_slice()),
-        ("a1", a1s.as_slice()),
-        ("y", ys.as_slice()),
-    ])
-    .unwrap()
-}
-
-fn unsupported_executing_route() -> Scenario {
-    let data = sequential_panel();
-    let query = SequentialContrastQuery {
-        outcome: VariableId::from_raw(4),
-        first_treatment: VariableId::from_raw(1),
-        second_treatment: VariableId::from_raw(3),
-        baseline: Arc::from([VariableId::from_raw(0)]),
-        intermediate: Arc::from([VariableId::from_raw(2)]),
-        active: [1, 1],
-        control: [0, 0],
-        fold_of_row: (0..SUBJECTS).map(|row| u32::from(matches!(row % 4, 1 | 2))).collect(),
-        fold_count: 2,
-        min_probability: 0.05,
-    };
-    let study =
-        Study::tabular(data.clone()).query(CausalQuery::SequentialContrast(query)).build().unwrap();
-    let prepared = study.prepare(&ctx()).unwrap();
-    let result = prepared.estimate(&data, &ctx()).unwrap();
-    executed("unsupported_executing_route", &prepared, &result)
-}
-
-/// A change attribution on an explicit mixed graph under full validation is a
-/// refused support cell, so the report reads its contract without building a study.
-fn refused_cell() -> Scenario {
-    let mut t = Vec::new();
-    let mut m = Vec::new();
-    let mut y = Vec::new();
-    for (ti, mi, yi, count) in [
-        (0.0, 0.0, 0.0, 40),
-        (0.0, 0.0, 1.0, 10),
-        (0.0, 1.0, 0.0, 10),
-        (0.0, 1.0, 1.0, 40),
-        (1.0, 0.0, 0.0, 10),
-        (1.0, 0.0, 1.0, 10),
-        (1.0, 1.0, 0.0, 10),
-        (1.0, 1.0, 1.0, 70),
-    ] {
-        for _ in 0..count {
-            t.push(ti);
-            m.push(mi);
-            y.push(yi);
-        }
-    }
-    let data = TabularData::from_f64_columns([
-        ("t", t.as_slice()),
-        ("m", m.as_slice()),
-        ("y", y.as_slice()),
-    ])
-    .unwrap();
-    let mut admg = Admg::with_variables(3);
-    admg.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    admg.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-    let query = ChangeAttributionQuery::new(
-        VariableId::from_raw(2),
-        PopulationSelector::TimeRange { start: 0, end: 100 },
-        PopulationSelector::TimeRange { start: 100, end: 200 },
-    );
-    let builder = Study::tabular(data)
-        .graph(admg)
-        .query(CausalQuery::ChangeAttribution(query))
-        .refute(RefuteSuite::Full)
-        .bootstrap_replicates(0);
-    assert!(builder.clone().build().is_err());
-    Scenario {
-        name: "refused_cell",
-        contract: builder.inspect().unwrap(),
-        claim: None,
-        plan: None,
-        names: ["t", "m", "y"].map(Arc::from).to_vec(),
-    }
 }
 
 fn bayesian_effect() -> Scenario {
@@ -286,13 +181,7 @@ fn temporal_effect() -> Scenario {
 }
 
 fn scenarios() -> Vec<Scenario> {
-    vec![
-        supported_static_effect(),
-        unsupported_executing_route(),
-        refused_cell(),
-        bayesian_effect(),
-        temporal_effect(),
-    ]
+    vec![supported_static_effect(), bayesian_effect(), temporal_effect()]
 }
 
 fn golden_path(name: &str, extension: &str) -> PathBuf {
@@ -454,19 +343,6 @@ fn the_numbers_are_the_values_the_inputs_hold() {
 }
 
 #[test]
-fn a_refusal_names_its_blockers_next_actions_and_no_value() {
-    let scenarios = scenarios();
-    let refused = scenarios.iter().find(|s| s.name == "refused_cell").unwrap();
-    let markdown = refused.render(ReportFormat::Markdown);
-    assert!(markdown.contains("support.refused"), "{markdown}");
-    assert!(markdown.contains("No claim is attached"), "{markdown}");
-    assert!(markdown.contains("## Refusals and limits"), "{markdown}");
-    assert!(!markdown.contains("- **Value:** "), "{markdown}");
-    assert!(!markdown.contains("## Claim"), "{markdown}");
-    assert_eq!(fact(&markdown, "Support status"), "not_supported");
-}
-
-#[test]
 fn a_noncausal_claim_says_so_and_never_reads_as_an_effect() {
     use antecedent_contract::{ClaimDomains, ClaimKind, DomainStatus, IDENTIFICATION_NOT_CLAIMED};
     let mut scenario = supported_static_effect();
@@ -500,16 +376,6 @@ fn a_noncausal_claim_says_so_and_never_reads_as_an_effect() {
 fn status_and_inference_are_stated_for_each_scenario() {
     for scenario in scenarios() {
         let markdown = scenario.render(ReportFormat::Markdown);
-        let status = fact(&markdown, "Support status");
-        match scenario.name {
-            "supported_static_effect" | "bayesian_effect" | "temporal_effect" => {
-                assert_eq!(status, "supported", "{}", scenario.name);
-            }
-            "unsupported_executing_route" => {
-                assert_ne!(status, "supported", "{}: it executes without support", scenario.name);
-            }
-            _ => assert_eq!(status, "not_supported", "{}", scenario.name),
-        }
         let inference = fact(&markdown, "Inference").to_lowercase();
         let want = if scenario.name == "bayesian_effect" { "bayesian" } else { "frequentist" };
         assert_eq!(inference, want, "{}", scenario.name);

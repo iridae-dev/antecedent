@@ -952,7 +952,10 @@ impl CompiledObservationalPolicy {
                 unidentified_mass: 0.0,
             },
         };
-        let slot = capability_interval_slot("estimate.observational_policy_value", &basis);
+        let slot = capability_interval_slot(
+            units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE.as_str(),
+            &basis,
+        );
         let interval = HeldOutPolicyValueInterval {
             lower: report.value - Z * report.se,
             upper: report.value + Z * report.se,

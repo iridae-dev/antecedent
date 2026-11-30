@@ -1,16 +1,16 @@
-//! Acyclic identity regression: golden target, program, lowered-program and claim
+//! Acyclic identity regression: golden target, program and lowered-program
 //! digests of representative acyclic cells.
 //!
 //! The feedback vocabulary (a cyclic graph family; equilibrium, continuous-time
 //! and stationary frames; structural actions) is append-only, so every target
 //! stated in the acyclic vocabulary keeps its canonical bytes and its identity.
 //! These goldens pin that: the static linear Gaussian average effect (scientific
-//! target, layered contract identities, lowered program and claim) and scientific
+//! target, layered contract identities and lowered program) and scientific
 //! targets of the static, temporal and mixed-graph vocabularies.
 //!
 //! The golden lives at `tests/fixtures/acyclic_identity_goldens.txt`, one
 //! `name=hex` line per digest. A changed digest is a compatibility decision.
-//! The claim digest binds the execution identity, which records the library version.
+//! A claim digest is not pinned: it binds the calibration annotation, which is record state.
 //! The released v2 statistical layer is checked by
 //! `site_statistical_lowered_layer_digest_keeps_the_released_layout` in the library tests.
 //!
@@ -122,10 +122,10 @@ fn vocabulary_targets() -> Vec<(String, String)> {
 }
 
 /// The static linear Gaussian average effect: lowered target and program, layered
-/// contract identities, and the claim of one execution.
+/// contract identities.
 fn linear_ate_identities() -> Vec<(String, String)> {
     let ctx = ExecutionContext::for_tests(3);
-    let (study, data) = linear_ate();
+    let (study, _) = linear_ate();
     let prepared = study.prepare(&ctx).unwrap();
     let lowered = prepared.plan().lowered().expect("compile attaches a lowered program");
     let mut out =
@@ -152,9 +152,6 @@ fn linear_ate_identities() -> Vec<(String, String)> {
     out.push(("static_linear_ate.inference_binding".into(), identities.inference_binding.to_hex()));
     out.push(("static_linear_ate.observation".into(), identities.observation.to_hex()));
     out.push(("static_linear_ate.data_snapshot".into(), identities.data_snapshot.to_hex()));
-    let result = prepared.estimate(&data, &ctx).unwrap();
-    let claim = result.claim(&contract, &ctx).unwrap();
-    out.push(("static_linear_ate.claim".into(), claim.claim_id.to_hex()));
     out
 }
 

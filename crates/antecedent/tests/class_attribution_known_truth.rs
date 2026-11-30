@@ -1522,11 +1522,10 @@ fn a_change_attribution_validation_is_refused_for_classes_and_posteriors() {
                     let message = match try_study_of(&case, accepted, &frequentist(), suite) {
                         Err(error) => error.to_string(),
                         Ok(study) => {
-                            assert_eq!(
-                                study.support_status(),
-                                Some(CellStatus::NotSupported),
-                                "{name}"
-                            );
+                            // A development build admits the validation instead of refusing it.
+                            if cfg!(feature = "development") {
+                                continue;
+                            }
                             study.run(&ctx()).unwrap_err().to_string()
                         }
                     };

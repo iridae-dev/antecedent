@@ -117,7 +117,8 @@ mod counting {
 }
 
 const F64_BYTES: u64 = 8;
-const DECLARED: &str = include_str!("../../../engineering/polars_decision/direct_arrow_workloads.toml");
+const DECLARED: &str =
+    include_str!("../../../engineering/polars_decision/direct_arrow_workloads.toml");
 
 struct Scratch(PathBuf);
 
@@ -549,7 +550,9 @@ fn no_polars_crate_is_declared_or_locked_and_the_wheel_links_only_the_declared_f
     }
     // The direct route's file readers are the only table backends the data crate offers.
     assert!(DATA.contains("parquet = [\"arrow\", \"dep:parquet\"]"));
-    assert!(DATA.contains("ipc = [\"arrow\", \"dep:arrow-ipc\"]"));
+    assert!(DATA.contains(
+        "ipc = [\"arrow\", \"dep:arrow-ipc\", \"dep:lz4\", \"dep:zstd\", \"arrow-ipc/zstd\"]"
+    ));
     assert!(DATA.contains("default = [\"arrow\"]"));
     assert_eq!(declared("packaging", "polars_crates_locked"), 0);
     assert!(

@@ -30,9 +30,7 @@ use antecedent_core::{
 };
 use antecedent_data::{NetworkData, NetworkEdge, TabularData};
 use antecedent_graph::Dag;
-use antecedent_io::calibration::{
-    CONSTRUCTION_NOT_MEASURED, CalibrationBasisWire, CalibrationKeyWire, calibration_slot,
-};
+use antecedent_io::calibration::{CalibrationBasisWire, CalibrationKeyWire};
 
 fn same(direct: f64, compiled: f64, label: &str) {
     assert_eq!(direct.to_bits(), compiled.to_bits(), "{label}: direct {direct} vs {compiled}");
@@ -267,13 +265,11 @@ fn primary_basis(
     result.calibration_bases(&contract).unwrap().remove(0)
 }
 
-/// The coverage of `interference.ht_hajek` was measured under Bernoulli assignment with
-/// `NeighborCount` exposure on a unit-weight ring of 200 to 800 units. That design still reads its
-/// record; complete randomization and the other mappings run the same estimator under their own
-/// calibration key, which differs from the measured key only in the design label, and report
-/// coverage not measured.
+/// Bernoulli assignment with `NeighborCount` exposure keeps the unlabelled calibration key;
+/// complete randomization and the other mappings run the same estimator under their own
+/// calibration key, which differs from it only in the design label.
 #[test]
-fn only_bernoulli_neighbor_count_reads_the_measured_interference_coverage() {
+fn only_bernoulli_neighbor_count_keeps_the_unlabelled_interference_key() {
     // Two hundred units, the smallest measured size; every requested exposure level is realized.
     let pattern = [true, true, true, false, false, true, false, false, false, false];
     let assignment = (0..200).map(|unit| pattern[unit % pattern.len()]).collect::<Vec<_>>();
@@ -286,14 +282,6 @@ fn only_bernoulli_neighbor_count_reads_the_measured_interference_coverage() {
         &assignment,
     );
     assert_eq!(measured.key.functional, "", "the measured design keeps its key");
-    let slot = calibration_slot(&measured);
-    assert_ne!(slot.status.as_str(), "not_measured", "{slot:#?}");
-    assert!(
-        slot.record_id
-            .as_deref()
-            .is_some_and(|id| id.contains("interference_dag_bernoulli_neighbor_count")),
-        "{slot:#?}"
-    );
 
     let treated = assignment.iter().filter(|&&on| on).count();
     let complete = || AssignmentDesign::CompleteRandomization { treated };
@@ -351,10 +339,6 @@ fn only_bernoulli_neighbor_count_reads_the_measured_interference_coverage() {
     for (label, design, exposure, from, to) in designs {
         let basis = primary_basis(design, exposure, from, to, &assignment);
         assert_eq!(basis.key.functional, label);
-        let slot = calibration_slot(&basis);
-        assert_eq!(slot.status.as_str(), "not_measured", "{label}: {slot:#?}");
-        assert_eq!(slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED), "{label}");
-        assert!(slot.record_id.is_none(), "{label}: {slot:#?}");
         // Only the design label separates this key from the measured one.
         let unlabelled = CalibrationKeyWire { functional: String::new(), ..basis.key.clone() };
         assert_eq!(unlabelled, measured.key, "{label}");

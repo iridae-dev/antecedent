@@ -1019,6 +1019,43 @@ fn conformance_dir() -> PathBuf {
     spec_dir().join("conformance")
 }
 
+/// The container as a release build writes it. A development build stamps the manifest's
+/// provenance note with a trailing `build=development` line; the committed fixtures are the
+/// release form, so the stamp is removed from the manifest bytes and the sections are untouched.
+fn release_form(bytes: &[u8]) -> Vec<u8> {
+    const STAMP: &str = "\nbuild=development";
+    const HEADER: usize = 16;
+    if !bytes.starts_with(b"CAUSAL\0\0") || bytes.len() < HEADER {
+        return bytes.to_vec();
+    }
+    let manifest_len =
+        u32::from_le_bytes(bytes[12..HEADER].try_into().expect("four bytes")) as usize;
+    let Some(manifest_bytes) = bytes.get(HEADER..HEADER + manifest_len) else {
+        return bytes.to_vec();
+    };
+    let Ok(mut manifest) = ciborium::from_reader::<Value, _>(manifest_bytes) else {
+        return bytes.to_vec();
+    };
+    let Some(note) = try_at(&mut manifest, &[Step::Field("provenance"), Step::Field("note")])
+    else {
+        return bytes.to_vec();
+    };
+    let Value::Text(text) = note else {
+        return bytes.to_vec();
+    };
+    let Some(release) = text.strip_suffix(STAMP) else {
+        return bytes.to_vec();
+    };
+    *text = release.to_owned();
+    let mut encoded = Vec::new();
+    ciborium::into_writer(&manifest, &mut encoded).expect("encodes");
+    let mut out = bytes[..12].to_vec();
+    out.extend_from_slice(&u32::try_from(encoded.len()).expect("fits").to_le_bytes());
+    out.extend_from_slice(&encoded);
+    out.extend_from_slice(&bytes[HEADER + manifest_len..]);
+    out
+}
+
 #[test]
 fn committed_fixtures_regenerate_bit_for_bit() {
     let expected = expected_files();
@@ -1055,6 +1092,7 @@ fn committed_fixtures_regenerate_bit_for_bit() {
     );
     for (name, bytes) in &expected {
         let committed = std::fs::read(directory.join(name)).expect("reads");
+        let bytes = &release_form(bytes);
         assert!(
             &committed == bytes,
             "fixture {name} differs from what the implementation produces; the specification \
@@ -1325,11 +1363,11 @@ fn schema_vocabularies_equal_the_implementations() {
         CompositionStage::Claim,
     ];
     assert_eq!(
-        enum_of(&ic, "/$defs/producedPort/properties/assurance/verification/provenance/items/enum"),
+        enum_of(&ic, "/$defs/producedPort/properties/provenance/items/enum"),
         set(stages.iter().map(|s| s.as_str()))
     );
     assert_eq!(
-        enum_of(&ic, "/$defs/consumedPort/properties/assurance/verification/provenance/items/enum"),
+        enum_of(&ic, "/$defs/consumedPort/properties/provenance/items/enum"),
         set(stages.iter().map(|s| s.as_str()))
     );
     assert_eq!(

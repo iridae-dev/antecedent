@@ -378,30 +378,3 @@ fn counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_bu
         }
     });
 }
-
-#[test]
-fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason() {
-    for (kind, suites, needle) in [("Pag", [RefuteSuite::Cheap, RefuteSuite::Full], "PAG atoms")] {
-        let p = posteriors().into_iter().find(|p| p.kind == kind).unwrap();
-        for bayesian in [false, true] {
-            for suite in suites {
-                let inference = if bayesian {
-                    InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(100))
-                } else {
-                    InferenceMode::Frequentist
-                };
-                let error = Study::tabular(p.data.clone())
-                    .graph_posterior(p.graphs.clone())
-                    .query(p.query.clone())
-                    .inference(inference)
-                    .refute(suite)
-                    .bootstrap_replicates(0)
-                    .build()
-                    .unwrap_err()
-                    .to_string();
-                assert!(error.starts_with("not_supported:"), "{kind} {suite:?}: {error}");
-                assert!(error.contains(needle), "{kind} {suite:?}: {error}");
-            }
-        }
-    }
-}

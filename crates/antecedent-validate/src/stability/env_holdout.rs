@@ -138,9 +138,18 @@ mod tests {
         let schema = b.build().unwrap();
         let mut x = vec![0.0; n];
         let mut y = vec![0.0; n];
+        // Both series carry their own noise: a noise-free system leaves the lagged tests
+        // collinear, so no link has a defined partial correlation.
+        let mut state = (seed.to_bits()) ^ 0x9E37_79B9_7F4A_7C15;
+        let mut noise = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
         for t in 1..n {
-            x[t] = 0.4 * x[t - 1] + ((t as f64) * 0.02 + seed).sin() * 0.1;
-            y[t] = 0.75 * x[t - 1] + 0.2 * y[t - 1];
+            x[t] = 0.4 * x[t - 1] + 0.5 * noise();
+            y[t] = 0.75 * x[t - 1] + 0.2 * y[t - 1] + 0.3 * noise();
         }
         let cols = vec![
             OwnedColumn::Float64(

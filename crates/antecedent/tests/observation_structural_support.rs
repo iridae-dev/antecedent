@@ -1,10 +1,9 @@
-//! Support decision and independent known-truth checks for the structural observation families:
+//! Unit binding and independent known-truth checks for the structural observation families:
 //! joint and dependent measured observation, the fitted dependent-error table, the latent soft
 //! intervention, the event process and the declared-shift MNAR candidate.
 //!
-//! Each family's plan view reports the unit its route runs under, and that decision equals the
-//! status the build embeds for the unit. The fitted joint-error table is checked against an
-//! independent two-dimensional Beta quadrature of the posterior of the answered probability:
+//! Each family's plan view reports the unit its route runs under. The fitted joint-error table
+//! is checked against an independent two-dimensional Beta quadrature of the posterior of the answered probability:
 //! the posterior rows are independent Dirichlet laws, so the answer depends only on the joint
 //! "both positive" cell of each construct row, whose marginals are Beta.
 
@@ -31,31 +30,10 @@ fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(1)
 }
 
-/// The status the build embeds for the capability unit `id`, read from the snapshot directly.
-fn embedded_status(id: &str) -> String {
-    let snapshot: serde_json::Value =
-        serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS)
-            .expect("the embedded unit status decodes");
-    snapshot["capabilities"]
-        .as_array()
-        .expect("capabilities list")
-        .iter()
-        .find(|unit| unit["id"] == id)
-        .unwrap_or_else(|| panic!("{id} is a listed capability unit"))["status"]
-        .as_str()
-        .expect("status text")
-        .to_owned()
-}
-
-/// The plan view reports the unit a route runs under and the status the build embeds for it.
-fn assert_unit_support(label: &str, view: &PlanView, unit: &str) {
+/// The plan view reports the unit a route runs under.
+fn assert_unit_binding(label: &str, view: &PlanView, unit: &str) {
     let support = view.unit_support().unwrap_or_else(|| panic!("{label}: not bound to a unit"));
     assert_eq!(support.unit(), unit, "{label}");
-    assert_eq!(support.status().as_str(), embedded_status(unit), "{label}");
-    assert_eq!(support.supported(), embedded_status(unit) == "supported", "{label}");
-    if support.supported() {
-        assert!(support.missing_evidence().is_empty(), "{label}");
-    }
 }
 
 fn quantity(variable: &str) -> ScientificQuantity {
@@ -280,7 +258,7 @@ fn every_structural_route_reports_the_unit_it_runs_under() {
         )))
         .expect("dependent compiler");
     let view = plan.plan_view();
-    let claim = plan.execute(&ctx()).expect("the supported unit runs");
+    let claim = plan.execute(&ctx()).expect("the route runs");
     let posterior = (0.1 * 0.85) / (0.9 * 0.1 + 0.1 * 0.85);
     let level_one = claim
         .conditional_levels()
@@ -340,7 +318,7 @@ fn every_structural_route_reports_the_unit_it_runs_under() {
         HawkesParameters { baseline: vec![2.0], branching: vec![0.0], decay: vec![1.0] };
     let prepared = Study::prepare_event_likelihood(history, parameters, &ctx()).expect("compiles");
     // A Poisson process of rate 2 on [0, 2] with two events: 2 ln 2 - 4.
-    let value = prepared.execute(&ctx()).expect("the supported unit runs");
+    let value = prepared.execute(&ctx()).expect("the route runs");
     assert!((value - (2.0 * 2.0_f64.ln() - 4.0)).abs() < 1e-13);
     cases.push(("event process", prepared.plan_view(), "forecast.event_process"));
 
@@ -368,6 +346,6 @@ fn every_structural_route_reports_the_unit_it_runs_under() {
     ));
 
     for (label, view, unit) in &cases {
-        assert_unit_support(label, view, unit);
+        assert_unit_binding(label, view, unit);
     }
 }

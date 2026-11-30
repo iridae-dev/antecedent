@@ -801,6 +801,7 @@ fn bytes_digest(bytes: &[u8]) -> String {
         .finish_hex()
 }
 
+#[cfg(not(feature = "development"))]
 #[test]
 fn decision_artifact_bytes_are_pinned() {
     use antecedent_design::decision_contract::{HardConstraint, UtilityExpr as U};

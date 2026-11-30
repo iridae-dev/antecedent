@@ -231,9 +231,12 @@ mod tests {
         .unwrap();
         // `y = 3x`: shifting the causal parent by δ = 1 moves E[Y] by about 3 (within the
         // sampling error of the fitted root law), while the non-parent `z` cannot move Y at all.
+        // The fit of the exact relation `y = 3x` leaves a residual spread near 1e-9 (floating
+        // point error of the least-squares solve, which differs by build profile), and the
+        // intervention on `z` redraws that noise; the bound sits far below the parent's score.
         assert_eq!(scores[0].feature, VariableId::from_raw(0));
         assert_eq!(scores[1].feature, VariableId::from_raw(1));
         assert!(scores[0].score > 1.5 && scores[0].score < 4.5, "x score {}", scores[0].score);
-        assert!(scores[1].score < 1e-9, "non-parent z score {}", scores[1].score);
+        assert!(scores[1].score < 1e-6, "non-parent z score {}", scores[1].score);
     }
 }

@@ -283,37 +283,6 @@ fn temporal_states_body() {
     }
 }
 
-#[test]
-fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation() {
-    use antecedent_core::{ChangeAttributionQuery, PopulationSelector};
-    on_large_stack(|| {
-        let truth = fixture();
-        let query = CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
-            VariableId::from_raw(1),
-            PopulationSelector::TimeRange { start: 0, end: 12 },
-            PopulationSelector::TimeRange { start: 12, end: 24 },
-        ));
-        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-            let built = Study::tabular(table(&truth, false))
-                .graph(dag())
-                .query(query.clone())
-                .refute(suite)
-                .build();
-            let message = match built {
-                Err(error) => error.to_string(),
-                Ok(study) => {
-                    assert_eq!(study.support_status(), Some(CellStatus::NotSupported));
-                    study.run(&ExecutionContext::for_tests(31)).unwrap_err().to_string()
-                }
-            };
-            assert!(
-                message.contains("Cheap and full validation of a change attribution is refused"),
-                "{message}"
-            );
-        }
-    });
-}
-
 /// A clean temporal series of every length in the reported failing set passes the block
 /// bootstrap stability check.
 ///

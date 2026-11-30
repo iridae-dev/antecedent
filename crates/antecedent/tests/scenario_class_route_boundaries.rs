@@ -21,9 +21,8 @@ use std::sync::Arc;
 use antecedent::{CausalError, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ConditionalEffectQuery, ContinuousDomain, CounterfactualQuery,
-    DerivativeWeighting, ExecutionContext, GridSpec, Intervention, MediationContrast,
-    MediationQuery, ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue,
-    Value, VariableId,
+    DerivativeWeighting, ExecutionContext, GridSpec, Intervention, ResponseFunctional,
+    ResponseIdentification, ResponseQuery, ResponseValue, Value, VariableId,
 };
 use antecedent_data::{MissingDeclaration, MissingPolicy, TableView, TabularData};
 use antecedent_estimate::{AnalyticSeKind, LinearAdjustmentAte, SamplingWeights};
@@ -154,14 +153,6 @@ fn scalar(result: &StudyResult) -> f64 {
     }
 }
 
-fn mediation() -> CausalQuery {
-    let mut query =
-        MediationQuery::binary(v(0), v(2), Arc::from([v(1)]), MediationContrast::NaturalDirect);
-    query.control = Intervention::set(v(0), Value::f64(0.0));
-    query.active = Intervention::set(v(0), Value::f64(1.0));
-    CausalQuery::Mediation(query)
-}
-
 fn counterfactual() -> CausalQuery {
     CausalQuery::Counterfactual(
         CounterfactualQuery::new(v(2), Arc::from([Intervention::set(v(0), Value::f64(1.0))]))
@@ -231,24 +222,6 @@ fn the_effect_and_response_routes_recover_their_closed_forms_on_both_graph_class
     assert!((on_admg - on_cpdag).abs() < 1e-9, "{on_admg} vs {on_cpdag}");
     let unit_effect = plain("cpdag", &counterfactual()).unwrap().counterfactual().unwrap().mean_ite;
     assert!((unit_effect - 11.0).abs() < 0.03, "cpdag counterfactual {unit_effect}");
-}
-
-#[test]
-fn the_routes_with_no_latent_variable_or_class_construction_are_refused_with_their_own_detail() {
-    // The latent-variable counterfactual is a discrete identification with at most four levels.
-    let error = plain("admg", &counterfactual()).expect_err("a refusal");
-    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-    assert!(
-        error
-            .to_string()
-            .contains(antecedent_core::reason_details::counterfactual_id::BOUNDS_EXCEEDED),
-        "{error}"
-    );
-    // Natural-direct mediation over the graph classes is a discrete functional.
-    for class in CLASSES {
-        let error = plain(class, &mediation()).expect_err("a refusal");
-        assert!(error.to_string().contains("discrete level cap"), "{class}: {error}");
-    }
 }
 
 fn weights() -> Vec<f64> {

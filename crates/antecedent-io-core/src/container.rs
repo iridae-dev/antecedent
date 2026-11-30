@@ -1317,7 +1317,8 @@ mod tests {
                 },
             )
             .unwrap();
-            assert_eq!(manifest, artifact.manifest);
+            // A development build stamps the manifest it writes.
+            assert_eq!(manifest, *artifact.manifest.sealed().unwrap());
             assert_eq!(read.logical_bytes, (text.len() + noise.len() + 3) as u64);
             assert_eq!(seen[0], ("text".to_owned(), text));
             assert_eq!(seen[1], ("noise".to_owned(), noise));
@@ -1395,7 +1396,8 @@ mod tests {
             )
             .unwrap();
             let _ = std::fs::remove_file(&path);
-            assert_eq!(read_manifest, manifest);
+            // A development build stamps the manifest it writes.
+            assert_eq!(read_manifest, *manifest.sealed().unwrap());
             assert!(largest <= 32 * 1024, "{largest}");
             assert!(read.leased_bytes <= BUDGET);
             assert_eq!(hashers[0].finalize().as_bytes(), &hash_of(&sources[0]));

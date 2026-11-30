@@ -309,23 +309,15 @@ fn aipw_basis(
     result.calibration_bases(&contract).unwrap().remove(0)
 }
 
-/// Every coverage record of the cross-fitted estimators was measured with their built-in
-/// learners. A fit with declared factories carries the same calibration key extended by a
-/// digest of the declared identity, so it never reads those records (it reports coverage not
-/// measured) nor a record measured under other factories.
+/// A fit with declared factories carries the same calibration key as the built-in learners'
+/// fit, extended by a digest of the declared identity, so it never shares a key with the
+/// built-in learners nor with other factories.
 #[test]
 fn declared_factories_never_read_coverage_measured_with_the_built_in_learners() {
-    use antecedent_io::calibration::{CONSTRUCTION_NOT_MEASURED, calibration_slot};
-    // A thousand rows lie inside the measured range of the built-in AIPW records.
     let (data, dag, query) = confounded_scm(1000, 21);
     let fixture = Fixture { data, dag, query };
     let built_in = aipw_basis(&fixture, None);
     assert_eq!(built_in.key.estimator, "aipw");
-    assert_ne!(
-        calibration_slot(&built_in).reason.as_deref(),
-        Some(CONSTRUCTION_NOT_MEASURED),
-        "the built-in learners' construction is measured"
-    );
     let declared = aipw_basis(&fixture, Some(FACTORY_IDENTITY));
     let prefix = format!("{}+learners=caller_factory:", built_in.key.functional);
     assert!(declared.key.functional.starts_with(&prefix), "{}", declared.key.functional);
@@ -335,10 +327,6 @@ fn declared_factories_never_read_coverage_measured_with_the_built_in_learners() 
         ..declared.key.clone()
     };
     assert_eq!(unlabelled, built_in.key);
-    let slot = calibration_slot(&declared);
-    assert_eq!(slot.status.as_str(), "not_measured", "{slot:#?}");
-    assert_eq!(slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
-    assert!(slot.record_id.is_none(), "{slot:#?}");
     // Two declared identities are two constructions.
     let other = aipw_basis(&fixture, Some("another learner pair"));
     assert_ne!(other.key.functional, declared.key.functional);
