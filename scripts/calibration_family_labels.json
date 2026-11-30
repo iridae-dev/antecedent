@@ -3158,6 +3158,35 @@
       "review": "One source-fixed exact MZ point study. Each seed varies shared latent-bit probabilities in the complementary two-source SCM and alternates the contrast sign. The live publisher returns both complete target laws and their active-minus-baseline risk difference, all scored against the closed-form target readouts at absolute tolerance 1e-12 under the fixed exact point criterion."
     },
     {
+      "path": "crates/antecedent/tests/observational_policy_calibration.rs",
+      "sha256": "57001997aefd221ef141d88d5f8a2d7bc3496cffa38b791e7421232c65b5f4fb",
+      "labelled_calls": [
+        {
+          "line": 102,
+          "call": ".labelled(",
+          "argument": "\"score_replay\""
+        },
+        {
+          "line": 133,
+          "call": ".labelled(",
+          "argument": "\"closed_form\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 98,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"seeded_threshold_policy\", interval: \"none\" },\n        LEVEL,"
+        },
+        {
+          "line": 129,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"offset_threshold_policy\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed observational policy: the threshold policy's value and its score standard error are the closed form and the retained scores. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/observational_survival_calibration.rs",
       "sha256": "774d0602ec0b4fc5295e5e564de124036d0f31d587e487b789a4204c61be32c8",
       "labelled_calls": [
