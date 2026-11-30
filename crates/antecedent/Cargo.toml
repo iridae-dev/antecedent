@@ -588,6 +588,10 @@ name = "mechanism_composition_interval_calibration"
 path = "tests/mechanism_composition_interval_calibration.rs"
 
 [[test]]
+name = "mechanism_composition_point_calibration"
+path = "tests/mechanism_composition_point_calibration.rs"
+
+[[test]]
 name = "typed_transported_mechanism_interval_calibration"
 path = "tests/typed_transported_mechanism_interval_calibration.rs"
 

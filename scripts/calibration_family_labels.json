@@ -2641,6 +2641,25 @@
       "review": "Fixed recursive Gaussian chain with closed-form interventional means, composed and transported variants, and static record keys."
     },
     {
+      "path": "crates/antecedent/tests/mechanism_composition_point_calibration.rs",
+      "sha256": "83aa676b3afd44530d2135898fd5a7e69aa8f08f4778c9f73263326b99d6e85a",
+      "labelled_calls": [
+        {
+          "line": 48,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 47,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed mechanism-composition fixtures: the hand linear-Gaussian joint law and contrast, and the hand delta-method variance under the declared cross-covariance. Each label is that literal law, scored against the closed form. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/missing_outcome_calibration.rs",
       "sha256": "28c0f51e625155f43421363a1e71c6d6f2069534b1cee934ac9f7ea964591595",
       "labelled_calls": [],
