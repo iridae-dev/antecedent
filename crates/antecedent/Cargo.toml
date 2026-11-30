@@ -484,6 +484,10 @@ name = "dose_grid_functional_calibration"
 path = "tests/dose_grid_functional_calibration.rs"
 
 [[test]]
+name = "proposal_arrival_calibration"
+path = "tests/proposal_arrival_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

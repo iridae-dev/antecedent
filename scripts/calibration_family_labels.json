@@ -3422,6 +3422,25 @@
       "review": "Two fixed adjusted-retarget interval procedures with source-declared Fisher/HC1 keys, fixed four-cell target and truth, and one 0.95 confidence level; observed coverage selects no hypothesis."
     },
     {
+      "path": "crates/antecedent/tests/proposal_arrival_calibration.rs",
+      "sha256": "a6e7ca830cc08bffba70fa30a5681d5393fd4fe6d39ac3a02166fd994406c930",
+      "labelled_calls": [
+        {
+          "line": 248,
+          "call": ".labelled(",
+          "argument": "\"arm_proportions\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 244,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"unequal_delivered_arms\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed proposal arrival: unequal delivered arms keep each world's own proportion, 0.3 and 0.55. The label is that literal proportion. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/randomized_interval_calibration.rs",
       "sha256": "9daeff62cfd52dfb6e1b899fe74016312aab6fe50e63b3a9d7505fbfcac5dc85",
       "labelled_calls": [
