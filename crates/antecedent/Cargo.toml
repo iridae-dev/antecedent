@@ -552,6 +552,10 @@ name = "discretized_scm_calibration"
 path = "tests/discretized_scm_calibration.rs"
 
 [[test]]
+name = "z_transport_point_calibration"
+path = "tests/z_transport_point_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
