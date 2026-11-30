@@ -712,6 +712,10 @@ name = "joint_alignment_calibration"
 path = "tests/joint_alignment_calibration.rs"
 
 [[test]]
+name = "randomized_quantile_hand_calibration"
+path = "tests/randomized_quantile_hand_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

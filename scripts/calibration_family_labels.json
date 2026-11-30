@@ -4280,6 +4280,25 @@
       "review": "Fixed randomized procedures and source-declared interval levels."
     },
     {
+      "path": "crates/antecedent/tests/randomized_quantile_hand_calibration.rs",
+      "sha256": "f0d69e401a4ebe027dc24478baa31a5f3495d6dceddfbcd374f013d51c9f6cb9",
+      "labelled_calls": [
+        {
+          "line": 61,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 53,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"declared_grid_matches_the_hand_median_interval\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed randomized quantile: on arms 1..=20 and 3..=22 the declared-grid median is 10 and 12, the effect is 2, both densities are 1/19, and the interval is 2 plus or minus 1.959963984540054 times the influence standard error. The label is that literal table. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/randomized_quantile_interval_calibration.rs",
       "sha256": "28871042c2b7070dbb46218cf974fb2f12b6826a8f38301410b3b382009c09cc",
       "labelled_calls": [],

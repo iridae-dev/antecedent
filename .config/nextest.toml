@@ -485,6 +485,7 @@ not (
   (package(=antecedent-estimate) and binary(=penalized_aipw) and test(/^(?:scores_match_an_independent_calculation_and_retarget_exactly|the_refit_bootstrap_is_close_to_an_independent_bootstrap_through_the_public_fit)$/)) or
   (package(=antecedent-estimate) and binary(=policy_value_reference) and test(/^(?:binary_scores_standard_errors_and_point_values_match_the_exact_scores|finite_class_regret_interval_matches_the_exact_bonferroni_contrasts|multi_action_scores_point_values_and_stratum_effects_match_the_exact_scores)$/)) or
   (package(=antecedent-estimate) and binary(=randomized_posterior_reference) and test(=every_contrast_law_matches_the_exact_reference)) or
+  (package(=antecedent) and binary(=randomized_quantile_hand_calibration) and test(=declared_grid_matches_the_hand_median_interval)) or
   (package(=antecedent-estimate) and binary(=randomized_quantile_reference) and test(=empirical_grid_recovers_the_location_shift_at_three_levels)) or
   (package(=antecedent-estimate) and binary(=randomized_scores_enumeration) and test(/^(?:three_action_contrast_selects_the_right_columns_and_stays_unbiased|two_action_contrast_is_unbiased_and_its_sandwich_slack_is_the_effect_variation|wald_ratio_components_are_unbiased_and_the_variance_is_the_delta_method)$/)) or
   (package(=antecedent-estimate) and binary(=recovery_binary_posterior_exact) and test(=binary_recovery_of_the_dirichlet_updated_pattern_law_equals_the_enumerated_truth)) or

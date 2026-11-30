@@ -16,8 +16,11 @@ use super::{
     IdentifierId, Instant, OverlapPolicy, PhysicalExecutionPlan, Strategy, Study, StudyResult,
     TabularData, elapsed_ns, require_identified,
 };
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_estimate::EstimationError;
-use antecedent_estimate::randomized_quantile::randomized_quantile_effect;
+use antecedent_estimate::randomized_quantile::{
+    RandomizedQuantileEffect, randomized_quantile_effect, randomized_quantile_effect_on_grid,
+};
 
 fn refuse(code: &'static str, detail: &str, message: &str) -> CausalError {
     CausalError::Estimate(EstimationError::refused_detail(code, detail, message))
@@ -128,4 +131,27 @@ impl Study {
             .wall_time_ns(elapsed_ns(started)),
         ))
     }
+}
+
+/// The declared-grid quantile effect, published as `estimate.randomized_quantile`.
+///
+/// # Errors
+/// The support refusal of that unit, or any refusal of [`randomized_quantile_effect_on_grid`].
+pub fn published_randomized_quantile_on_grid(
+    outcome: &[f64],
+    treated: &[bool],
+    thresholds: &[f64],
+    tau: f64,
+    ctx: &ExecutionContext,
+) -> Result<RandomizedQuantileEffect, CausalError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("estimate.randomized_quantile")),
+        "randomized_quantile_effect_on_grid",
+    )
+    .map_err(|error| refuse(error.code(), error.detail, &error.to_string()))?;
+    publication.finish(
+        randomized_quantile_effect_on_grid(outcome, treated, thresholds, tau)
+            .map_err(CausalError::Estimate),
+    )
 }
