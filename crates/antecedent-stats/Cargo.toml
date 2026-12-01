@@ -12,6 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 description = "Statistical kernels, regression, and linear-algebra backends for the Antecedent causal inference engine; start with the `antecedent` crate"
 readme = "README.md"
+autotests = false
 
 [lints]
 workspace = true
@@ -54,3 +55,99 @@ name = "portable_layout"
 [[bench]]
 name = "blas_layout"
 harness = false
+
+[[test]]
+name = "adaptive_inference_oracle"
+path = "tests/adaptive_inference_oracle.rs"
+
+[[test]]
+name = "adaptive_inversion_oracle"
+path = "tests/adaptive_inversion_oracle.rs"
+
+[[test]]
+name = "adaptive_participant_correlation_reference"
+path = "tests/adaptive_participant_correlation_reference.rs"
+
+[[test]]
+name = "adaptive_participant_family"
+path = "tests/adaptive_participant_family.rs"
+
+[[test]]
+name = "adaptive_participant_posterior"
+path = "tests/adaptive_participant_posterior.rs"
+
+[[test]]
+name = "adaptive_procedure_uncertainty_oracle"
+path = "tests/adaptive_procedure_uncertainty_oracle.rs"
+
+[[test]]
+name = "adaptive_repeated_measures_oracle"
+path = "tests/adaptive_repeated_measures_oracle.rs"
+
+[[test]]
+name = "advanced_ci_oracle"
+path = "tests/advanced_ci_oracle.rs"
+
+[[test]]
+name = "bayesian_ci_oracle"
+path = "tests/bayesian_ci_oracle.rs"
+
+[[test]]
+name = "conditional_logit"
+path = "tests/conditional_logit.rs"
+
+[[test]]
+name = "conditional_logit_reference"
+path = "tests/conditional_logit_reference.rs"
+
+[[test]]
+name = "discovery_ci_stats"
+path = "tests/discovery_ci_stats.rs"
+
+[[test]]
+name = "foundations_oracle"
+path = "tests/foundations_oracle.rs"
+
+[[test]]
+name = "graphless_g_formula_interval_known_truth"
+path = "tests/graphless_g_formula_interval_known_truth.rs"
+
+[[test]]
+name = "hierarchical_choice_reference"
+path = "tests/hierarchical_choice_reference.rs"
+
+[[test]]
+name = "linear_program"
+path = "tests/linear_program.rs"
+
+[[test]]
+name = "linear_program_reference"
+path = "tests/linear_program_reference.rs"
+
+[[test]]
+name = "longitudinal_regime_reference"
+path = "tests/longitudinal_regime_reference.rs"
+
+[[test]]
+name = "measurement_continuous_reference"
+path = "tests/measurement_continuous_reference.rs"
+
+[[test]]
+name = "repeated_measures_posterior"
+path = "tests/repeated_measures_posterior.rs"
+
+[[test]]
+name = "synthesis_oracle"
+path = "tests/synthesis_oracle.rs"
+
+[[test]]
+name = "measurement_observed_work"
+path = "tests/measurement_observed_work.rs"
+
+[[test]]
+name = "solver_workspace_ownership"
+path = "tests/solver_workspace_ownership.rs"
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

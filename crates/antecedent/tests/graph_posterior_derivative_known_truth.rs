@@ -20,8 +20,8 @@ use std::sync::Arc;
 use antecedent::support::CellStatus;
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, IdentificationStatus,
-    ResponseFunctional as F, ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
+    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, ResponseFunctional as F,
+    ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_discovery::{GraphPosterior, SamplingSummary, set_edge};
@@ -32,8 +32,6 @@ use serde_json::Value;
 const ROWS: u32 = 800;
 const PLAIN_EDGES: [(usize, usize); 4] = [(0, 2), (0, 3), (1, 2), (1, 3)];
 const CONFOUNDED_EDGES: [(usize, usize); 5] = [(0, 2), (0, 3), (1, 2), (1, 3), (1, 0)];
-/// `a -> y` and `y -> a`: not a DAG, so the sample is not a member of the posterior's class.
-const CYCLIC_EDGES: [(usize, usize); 2] = [(0, 2), (2, 0)];
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
@@ -304,142 +302,4 @@ fn graph_posterior_derivative_mixtures_and_refuter_states_known_truth() {
             }
         }
     }
-}
-
-#[test]
-fn frequentist_dag_posterior_vector_derivative_uncertainty_is_not_measured() {
-    let pin = fixture();
-    let weights = numbers(&pin["atoms"], "fully_identified_weights");
-    for (key, functional, _) in cases(number(&pin, "at")) {
-        if !matches!(key, "jacobian" | "directional") {
-            continue;
-        }
-        let gp = posterior(&[&PLAIN_EDGES, &CONFOUNDED_EDGES], &weights);
-        let ctx = ExecutionContext::for_tests(818);
-        let result = study(gp, &functional, false, RefuteSuite::None)
-            .build()
-            .unwrap()
-            .prepare(&ctx)
-            .unwrap()
-            .estimate(&table(), &ctx)
-            .unwrap();
-        assert!(
-            matches!(
-                result.response().unwrap().uncertainty,
-                antecedent_core::ResponseUncertainty::None
-                    | antecedent_core::ResponseUncertainty::PointwiseBand {
-                        interpretation: antecedent_core::IntervalInterpretation::Confidence,
-                        ..
-                    }
-            ),
-            "{key}: {:?}",
-            result.response().unwrap().uncertainty
-        );
-    }
-}
-
-#[test]
-fn graph_posterior_derivative_lost_mass_is_stated_and_the_identified_mixture_is_the_truth() {
-    let pin = fixture();
-    let weights = numbers(&pin["atoms"], "weights");
-    let (identified, unidentified) =
-        (number(&pin["atoms"], "identified_mass"), number(&pin["atoms"], "unidentified_mass"));
-    let truth = number(&pin, "point");
-    for bayesian in [false, true] {
-        let label = format!("bayesian={bayesian}");
-        let gp = posterior(&[&PLAIN_EDGES, &CONFOUNDED_EDGES, &CYCLIC_EDGES], &weights);
-        let functional = point(DerivativeScale::Identity, number(&pin, "at"));
-        let builder = study(gp, &functional, bayesian, RefuteSuite::None).build().unwrap();
-        assert_eq!(builder.support_status(), Some(CellStatus::Supported), "{label}");
-        let result = builder.run(&ExecutionContext::for_tests(819)).unwrap();
-        let mixture = result.structural_response.as_ref().expect("a structural mixture");
-        assert!((mixture.identified_mass - identified).abs() < 1e-9, "{label}");
-        assert!((mixture.unidentified_mass - unidentified).abs() < 1e-9, "{label}");
-        assert_eq!(result.identification.status, IdentificationStatus::GraphDependent, "{label}");
-        let values = published(&result, &label);
-        assert!((values[0] - truth).abs() <= 0.1 * truth, "{label}: {} vs {truth}", values[0]);
-    }
-}
-
-#[test]
-fn graph_posterior_derivative_planted_off_support_point_is_detected() {
-    let pin = fixture();
-    let weights = numbers(&pin["atoms"], "fully_identified_weights");
-    for bayesian in [false, true] {
-        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-            let label = format!("bayesian={bayesian} {suite:?}");
-            let run = |at: f64| {
-                let gp = posterior(&[&PLAIN_EDGES, &CONFOUNDED_EDGES], &weights);
-                study(gp, &point(DerivativeScale::Identity, at), bayesian, suite)
-                    .build()
-                    .unwrap()
-                    .run(&ExecutionContext::for_tests(820))
-            };
-            let clean = run(number(&pin, "at")).unwrap_or_else(|e| panic!("{label}: {e}"));
-            assert!(report(&clean, "derivative.support").is_some_and(|r| r.passed), "{label}");
-            match run(number(&pin, "off_support_at")) {
-                Ok(result) => {
-                    let support = report(&result, "derivative.support").expect("support report");
-                    assert!(!support.passed, "{label}: off-support point not detected");
-                }
-                Err(error) => assert!(
-                    error.to_string().contains("too little effective weight"),
-                    "{label}: {error}"
-                ),
-            }
-        }
-    }
-}
-
-/// `a -> v`, `b -> y`, `b -> v` and no path from `a` to `y`.
-const NO_PATH_EDGES: [(usize, usize); 3] = [(0, 3), (1, 2), (1, 3)];
-
-#[test]
-fn a_posterior_atom_without_a_directed_path_contributes_the_structural_zero() {
-    let functional = point(DerivativeScale::Identity, 2.0);
-    let ctx = ExecutionContext::for_tests(826);
-    // One atom with no path: the mixture is exactly the structural zero.
-    let lone = study(posterior(&[&NO_PATH_EDGES], &[1.0]), &functional, false, RefuteSuite::None)
-        .build()
-        .unwrap()
-        .run(&ctx)
-        .unwrap();
-    assert_eq!(published(&lone, "lone"), vec![0.0]);
-    // Beside an atom that carries the slope, the mixture is the hand-weighted mean of that
-    // atom's explicit value and zero.
-    let mut graph = antecedent_graph::Dag::with_variables(4);
-    for (from, to) in PLAIN_EDGES {
-        graph
-            .insert_directed(
-                antecedent_graph::DenseNodeId::from_raw(u32::try_from(from).unwrap()),
-                antecedent_graph::DenseNodeId::from_raw(u32::try_from(to).unwrap()),
-            )
-            .unwrap();
-    }
-    let explicit = Study::tabular(table())
-        .graph(graph)
-        .query(CausalQuery::Response(ResponseQuery::new(functional.clone())))
-        .response_options(ContinuousResponseOptions {
-            bandwidth: Some(0.35),
-            ..ContinuousResponseOptions::default()
-        })
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .run(&ctx)
-        .unwrap();
-    let carried = published(&explicit, "explicit")[0];
-    let mixed = study(
-        posterior(&[&PLAIN_EDGES, &NO_PATH_EDGES], &[0.6, 0.4]),
-        &functional,
-        false,
-        RefuteSuite::None,
-    )
-    .build()
-    .unwrap()
-    .run(&ctx)
-    .unwrap();
-    let got = published(&mixed, "mixed")[0];
-    assert!((got - 0.6 * carried).abs() < 1e-9, "{got} vs {}", 0.6 * carried);
 }

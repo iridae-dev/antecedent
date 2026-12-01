@@ -154,14 +154,6 @@ fn construction() -> Construction {
 }
 
 #[test]
-fn the_known_value_is_the_importance_weighted_estimate_of_the_balanced_pair() {
-    let log = [trajectory("a".into(), LEFT, LEFT_MEAN), trajectory("b".into(), RIGHT, RIGHT_MEAN)];
-    let (estimate, _) = evaluate(&log, 1).expect("the evaluation runs");
-    assert!((estimate - TRUTH).abs() < 1e-12, "{estimate} vs {TRUTH}");
-    assert!((TRUTH - 2.8).abs() < 1e-12);
-}
-
-#[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn off_policy_importance_weighted_wald_interval() {
     let n = grid_n(BASE_TRAJECTORIES);

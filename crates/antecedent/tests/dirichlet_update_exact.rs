@@ -236,65 +236,9 @@ fn functional_inverse_boundary_is_the_conjugate_posterior_mean() {
 }
 
 #[test]
-fn functional_inverse_selection_flips_where_the_update_flips_it() {
-    // E[Y] = 2 (3 + c) / (4 + 2 c): 1.5 plug-in, 1.4 at c = 1/2, 4/3 at c = 1. Against the
-    // target E[Y] >= 1.35 (the constant action `ref` has mean 1) the plug-in and c = 1/2
-    // select Y while c = 1 selects nothing.
-    let target = 1.35;
-    let plug_in = inverse_report(
-        DirichletNamespace::FunctionalInverse,
-        &[1.0, 3.0],
-        1e-12,
-        target,
-        Comparison::AtLeast,
-    );
-    assert_eq!(plug_in.2.as_deref(), Some("Y"));
-    let half = inverse_report(
-        DirichletNamespace::FunctionalInverse,
-        &[1.0, 3.0],
-        0.5,
-        target,
-        Comparison::AtLeast,
-    );
-    close(half.0, 1.4, "E at c = 1/2");
-    assert_eq!(half.2.as_deref(), Some("Y"));
-    let one = inverse_report(
-        DirichletNamespace::FunctionalInverse,
-        &[1.0, 3.0],
-        1.0,
-        target,
-        Comparison::AtLeast,
-    );
-    close(one.0, 4.0 / 3.0, "E at c = 1");
-    assert_eq!(one.2, None);
-}
-
-#[test]
 fn finite_action_inverse_boundary_is_the_conjugate_posterior_mean() {
     // A different finite law (mass mostly on 0): E = 2 (1 + c) / (4 + 2 c).
     inverse_boundary_tracks_the_posterior_mean(DirichletNamespace::FiniteActionInverse, [3.0, 1.0]);
-}
-
-#[test]
-fn finite_action_inverse_selection_flips_where_the_update_flips_it() {
-    // Counts [3, 1]: plug-in E = 1/2, c = 1 gives 2 (1 + 1) / 6 = 2/3, c = 2 gives 3/4. Against
-    // the target E[Y] >= 0.7 only c = 2 reaches the target, and the constant action `ref` (mean
-    // 1) is then not selected because Y comes first in grid order.
-    let target = 0.7;
-    for (concentration, selected, mean) in
-        [(1e-12, "ref", 0.5), (1.0, "ref", 2.0 / 3.0), (2.0, "Y", 0.75)]
-    {
-        let (value, _, picked) = inverse_report(
-            DirichletNamespace::FiniteActionInverse,
-            &[3.0, 1.0],
-            concentration,
-            target,
-            Comparison::AtLeast,
-        );
-        close(value, mean, "forward value");
-        // `ref` has mean 1 >= 0.7, so it is the selection whenever Y misses the target.
-        assert_eq!(picked.as_deref(), Some(selected), "c = {concentration}");
-    }
 }
 
 fn binary(rate: f64) -> MsmOutcomeLaw {

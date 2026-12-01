@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from antecedent import _native
+from antecedent import _reason_details as reason_details
 from antecedent.errors import (
     CausalError,
     CausalSerializationError,
@@ -307,7 +308,7 @@ def test_original_recovery_consumer_refuses_a_memory_budget_below_the_replay():
     # The stored derivation names the memory its search used; a consumer whose budget is
     # below it refuses before any replay work.
     result = produce()
-    with pytest.raises(CausalError, match="recovery.bounds_exceeded") as caught:
+    with pytest.raises(CausalError, match=reason_details.recovery.BOUNDS_EXCEEDED) as caught:
         transport.SampledRecoveryCandidate.load(
             bytes(result.export()),
             expected=result.expected_identity,

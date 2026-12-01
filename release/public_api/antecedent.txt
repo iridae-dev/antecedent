@@ -281,6 +281,7 @@
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::discovery::discover_structure_mcmc(data: &antecedent_data::dataset::TabularData, variables: &[antecedent_core::ids::VariableId], params: &antecedent::discovery::BayesianDiscoverParams, schedule: &antecedent::discovery::GraphMcmcSchedule, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::graph_posterior::GraphPosterior, antecedent::CausalError>
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::estimate::estimate_smoothed_dose_with_factories(id: &antecedent_identify::transport::TransportIdentification, query: &antecedent_core::query::smoothed_dose::SmoothedDoseTransportQuery, input: &antecedent_estimate::smoothed_dose::SmoothedDoseInput, options: &antecedent_estimate::smoothed_dose::SmoothedDoseOptions, ctx: &antecedent_core::execution::context::ExecutionContext, outcome: &dyn antecedent_learn::learner::LearnerFactory, membership: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::smoothed_dose::SmoothedDoseEstimate, antecedent_estimate::error::EstimationError>
 #[doc(hidden)] #[deprecated(since = "3.1.0")] pub fn antecedent::estimate::fit_factorized_joint_cells_with_factories(data: &antecedent_data::dataset::TabularData, treatments: &[antecedent_core::ids::VariableId], outcome: antecedent_core::ids::VariableId, adjustment: &[antecedent_core::ids::VariableId], orderings: &[alloc::vec::Vec<usize>], config: &antecedent_estimate::joint_cell_factorized::FactorizedJointConfig, ctx: &antecedent_core::execution::context::ExecutionContext, outcome_factory: &dyn antecedent_learn::learner::LearnerFactory, propensity_factory: &dyn antecedent_learn::learner::LearnerFactory) -> core::result::Result<antecedent_estimate::joint_cell_factorized::FactorizedJointFit, antecedent_estimate::error::EstimationError>
+#[doc(hidden)] #[non_exhaustive] pub enum antecedent::support::RecipeRefusal
 #[doc(hidden)] pub const fn antecedent::error::is_runtime_refusal_code(code: &str) -> bool
 #[doc(hidden)] pub enum antecedent::analysis::file_table::RowFault
 #[doc(hidden)] pub fn <antecedent::EvidenceLedgerSession>::fn pooled_interval_candidate(&self, result: antecedent_contract::evidence_ledger::ids::ResultId) -> core::result::Result<antecedent::analysis::evidence_ledger::PooledIntervalCandidate, antecedent::EvidenceLedgerRefusal>
@@ -298,12 +299,15 @@
 #[doc(hidden)] pub fn antecedent::execution::copied_bytes(report: &antecedent_core::execution_attempt::AttemptReport) -> core::option::Option<u64>
 #[doc(hidden)] pub fn antecedent::execution::copies(report: &antecedent_core::execution_attempt::AttemptReport) -> core::option::Option<u64>
 #[doc(hidden)] pub fn antecedent::execution::record_input_copy(bytes: u64)
+#[doc(hidden)] pub fn antecedent::support::axis_product() -> impl core::iter::traits::iterator::Iterator<Item = antecedent::SupportCell>
 #[doc(hidden)] pub fn antecedent::support::binary_name() -> alloc::string::String
 #[doc(hidden)] pub fn antecedent::support::caller_thread() -> std::thread::builder::Builder
 #[doc(hidden)] pub fn antecedent::support::declare_unit(kind: &str, id: &str)
+#[doc(hidden)] pub fn antecedent::support::recipe(cell: antecedent::SupportCell) -> core::result::Result<antecedent::support::Recipe, antecedent::support::RecipeRefusal>
 #[doc(hidden)] pub mod antecedent::support::raw_native
 #[doc(hidden)] pub struct antecedent::analysis::evidence_ledger::PooledIntervalCandidate
 #[doc(hidden)] pub struct antecedent::support::RawNativeEvidence
+#[doc(hidden)] pub struct antecedent::support::Recipe
 #[non_exhaustive] pub enum antecedent::AttributionOutcome
 #[non_exhaustive] pub enum antecedent::CausalError
 #[non_exhaustive] pub enum antecedent::CompileCause
@@ -2057,6 +2061,8 @@ impl core::clone::Clone for antecedent::strategy_table::TemporalDesignShape
 impl core::clone::Clone for antecedent::strategy_table::TemporalPolicyShape
 impl core::clone::Clone for antecedent::strategy_table::UnknownStrategy
 impl core::clone::Clone for antecedent::strategy_table::ValidationTarget
+impl core::clone::Clone for antecedent::support::Recipe
+impl core::clone::Clone for antecedent::support::RecipeRefusal
 impl core::clone::Clone for antecedent::support::UnitId
 impl core::clone::Clone for antecedent::support::UnitRef
 impl core::cmp::Eq for antecedent::ActionConstraint
@@ -2319,6 +2325,8 @@ impl core::cmp::Eq for antecedent::strategy_table::TemporalDesignShape
 impl core::cmp::Eq for antecedent::strategy_table::TemporalPolicyShape
 impl core::cmp::Eq for antecedent::strategy_table::UnknownStrategy
 impl core::cmp::Eq for antecedent::strategy_table::ValidationTarget
+impl core::cmp::Eq for antecedent::support::Recipe
+impl core::cmp::Eq for antecedent::support::RecipeRefusal
 impl core::cmp::Eq for antecedent::support::UnitId
 impl core::cmp::Eq for antecedent::support::UnitRef
 impl core::cmp::Ord for antecedent::SupportGraphClass
@@ -3048,6 +3056,8 @@ impl core::cmp::PartialEq for antecedent::strategy_table::TemporalDesignShape
 impl core::cmp::PartialEq for antecedent::strategy_table::TemporalPolicyShape
 impl core::cmp::PartialEq for antecedent::strategy_table::UnknownStrategy
 impl core::cmp::PartialEq for antecedent::strategy_table::ValidationTarget
+impl core::cmp::PartialEq for antecedent::support::Recipe
+impl core::cmp::PartialEq for antecedent::support::RecipeRefusal
 impl core::cmp::PartialEq for antecedent::support::UnitId
 impl core::cmp::PartialEq for antecedent::support::UnitRef
 impl core::cmp::PartialOrd for antecedent::SupportGraphClass
@@ -4917,6 +4927,8 @@ impl core::fmt::Debug for antecedent::strategy_table::TemporalDesignShape
 impl core::fmt::Debug for antecedent::strategy_table::TemporalPolicyShape
 impl core::fmt::Debug for antecedent::strategy_table::UnknownStrategy
 impl core::fmt::Debug for antecedent::strategy_table::ValidationTarget
+impl core::fmt::Debug for antecedent::support::Recipe
+impl core::fmt::Debug for antecedent::support::RecipeRefusal
 impl core::fmt::Debug for antecedent::support::UnitId
 impl core::fmt::Debug for antecedent::support::UnitRef
 impl core::fmt::Display for antecedent::ActionReason
@@ -5031,6 +5043,7 @@ impl core::fmt::Display for antecedent::analysis::trial_ipw_transport_decision::
 impl core::fmt::Display for antecedent::execution::AdmissionRefusal
 impl core::fmt::Display for antecedent::strategy_table::ScientificRefusal
 impl core::fmt::Display for antecedent::strategy_table::UnknownStrategy
+impl core::fmt::Display for antecedent::support::RecipeRefusal
 impl core::hash::Hash for antecedent::ComputeBudget
 impl core::hash::Hash for antecedent::EstimatorId
 impl core::hash::Hash for antecedent::FallbackPart
@@ -5091,6 +5104,7 @@ impl core::hash::Hash for antecedent::planner::statistical::ResamplingMethod
 impl core::hash::Hash for antecedent::planner::statistical::ResamplingPlan
 impl core::hash::Hash for antecedent::report::ReportFormat
 impl core::hash::Hash for antecedent::retained_refresh::RefreshFamily
+impl core::hash::Hash for antecedent::support::RecipeRefusal
 impl core::hash::Hash for antecedent::support::UnitId
 impl core::iter::traits::collect::FromIterator<(alloc::string::String, alloc::vec::Vec<f64>)> for antecedent::analysis::recalc_receipt::Columns
 impl core::marker::Copy for antecedent::ActionReason
@@ -5310,6 +5324,7 @@ impl core::marker::Copy for antecedent::strategy_table::TemporalAccept
 impl core::marker::Copy for antecedent::strategy_table::TemporalDesignShape
 impl core::marker::Copy for antecedent::strategy_table::TemporalPolicyShape
 impl core::marker::Copy for antecedent::strategy_table::ValidationTarget
+impl core::marker::Copy for antecedent::support::RecipeRefusal
 impl core::marker::Copy for antecedent::support::UnitId
 impl core::marker::Freeze for antecedent::AcceptedPosterior [auto]
 impl core::marker::Freeze for antecedent::ActionConstraint [auto]
@@ -9056,6 +9071,8 @@ impl core::marker::StructuralPartialEq for antecedent::strategy_table::TemporalD
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::TemporalPolicyShape
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::UnknownStrategy
 impl core::marker::StructuralPartialEq for antecedent::strategy_table::ValidationTarget
+impl core::marker::StructuralPartialEq for antecedent::support::Recipe
+impl core::marker::StructuralPartialEq for antecedent::support::RecipeRefusal
 impl core::marker::StructuralPartialEq for antecedent::support::UnitId
 impl core::marker::StructuralPartialEq for antecedent::support::UnitRef
 impl core::marker::Sync for antecedent::AcceptedGraph [auto]
@@ -15746,6 +15763,12 @@ pub const <antecedent::MissingModality>::ALL: [Self; 5]
 pub const <antecedent::StudyBuilder>::OMITTED_BOOTSTRAP: u32
 pub const <antecedent::StudyBuilder>::OMITTED_REFUTE: antecedent::RefuteSuite
 pub const <antecedent::SupportBasis>::ALL: &'static [Self]
+pub const <antecedent::SupportGraphClass>::ALL: [Self; 10]
+pub const <antecedent::SupportInference>::ALL: [Self; 2]
+pub const <antecedent::SupportQuery>::ALL: [Self; 24]
+pub const <antecedent::SupportStructure>::ALL: [Self; 5]
+pub const <antecedent::SupportStructure>::MATRIX: [Self; 3]
+pub const <antecedent::SupportValidation>::ALL: [Self; 3]
 pub const <antecedent::TargetDirection>::ALL: &'static [Self]
 pub const <antecedent::analysis::cross_world_interval::IntervalScalar>::ALL: &'static [Self]
 pub const <antecedent::analysis::cross_world_interval::RouteClosure>::ALL: &'static [Self]
@@ -15753,6 +15776,7 @@ pub const <antecedent::analysis::file_table::SummaryMissing>::ALL: &'static [Sel
 pub const <antecedent::analysis::recalc_receipt::RecalcRequestCode>::ALL: &'static [Self]
 pub const <antecedent::analysis::sample_split_analysis::SplitAnalysisEffect>::TARGET_POPULATION: &'static str
 pub const <antecedent::host::HostStatus>::ALL: [Self; 3]
+pub const <antecedent::support::RecipeRefusal>::ALL: [Self; 12]
 pub const antecedent::BATCH_RETARGET_SCOPE_NOTE: &str
 pub const antecedent::IDENTIFICATION_REFUSAL_CODES: [&str; 2]
 pub const antecedent::INVERSE_SCOPE_NOTE: &str
@@ -24520,6 +24544,10 @@ pub fn <antecedent::review::PendingGraphReview>::fn require_edge(self, from: ant
 pub fn <antecedent::strategy_table::GraphScope>::fn allows(self, class: antecedent::GraphClass) -> bool
 pub fn <antecedent::support::RawNativeEvidence>::fn assays(&self) -> core::option::Option<&'static alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_io_core::unit_calibration::PerformanceEvidence>>
 pub fn <antecedent::support::RawNativeEvidence>::fn performance(&self) -> antecedent_io_core::unit_calibration::PerformanceEvidence
+pub fn <antecedent::support::Recipe>::const fn route(&self) -> antecedent::planner::PlanRoute
+pub fn <antecedent::support::Recipe>::fn estimators(&self) -> &[antecedent::EstimatorId]
+pub fn <antecedent::support::RecipeRefusal>::const fn detail(self) -> &'static str
+pub fn <antecedent::support::RecipeRefusal>::const fn is_not_applicable(self) -> bool
 pub fn <antecedent::support::UnitId>::const fn as_str(self) -> &'static str
 pub fn <antecedent::support::UnitRef>::const fn kind(&self) -> &'static str
 pub fn <antecedent::support::UnitRef>::fn label(&self) -> alloc::string::String
@@ -24838,6 +24866,7 @@ pub fn antecedent::analysis::joint_law_composed_basis::dependence_label(dependen
 pub fn antecedent::analysis::joint_law_composed_basis::resolve(basis: &antecedent_core::calibration_basis::CalibrationBasis) -> antecedent::analysis::joint_law_composed_basis::Resolution
 pub fn antecedent::analysis::joint_law_composed_basis::slot(basis: &antecedent_core::calibration_basis::CalibrationBasis) -> antecedent_io_core::contract_section::CalibrationSlotWire
 pub fn antecedent::analysis::joint_law_propagation::consume_joint_distribution(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::error::IoError>
+pub fn antecedent::analysis::joint_law_propagation::consume_joint_distribution_expecting(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::joint_law_propagation::propagate(declared: &antecedent_contract::joint_law_rule::PropagationRequest, numbers: antecedent_io_core::joint_law_propagation_artifact::wire::PropagationRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PropagationClaim, antecedent::analysis::JointLawPropagationRefusal>
 pub fn antecedent::analysis::joint_law_propagation::propagate_aligned_functional(operation: antecedent_contract::joint_law_rule::PropagationOperation, x: &antecedent::analysis::PropagationDraws, y: &antecedent::analysis::PropagationDraws, functional: antecedent_stats::joint_law::ValueFunctional, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PropagationClaim, antecedent::analysis::JointLawPropagationRefusal>
 pub fn antecedent::analysis::joint_law_propagation::propagate_aligned_linear(operation: antecedent_contract::joint_law_rule::PropagationOperation, coefficients: (f64, f64), x: &antecedent::analysis::PropagationDraws, y: &antecedent::analysis::PropagationDraws, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PropagationClaim, antecedent::analysis::JointLawPropagationRefusal>
@@ -24856,6 +24885,7 @@ pub fn antecedent::analysis::joint_law_propagation::published_aligned_draw_momen
 pub fn antecedent::analysis::joint_law_propagation::published_interventional_probability_above(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact, column: usize, threshold: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::joint_law_propagation::published_joint_moments(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<[f64; 4], antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::joint_law_propagation::published_loaded_joint_moments(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<[f64; 4], antecedent_io_core::error::IoError>
+pub fn antecedent::analysis::joint_law_propagation::published_loaded_joint_moments_expecting(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<[f64; 4], antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::joint_law_propagation::published_posterior_interval(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact, column: usize, mass: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<(f64, f64), antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::joint_panel::declare_joint_panel_exogenous_context(target: &antecedent_core::scientific_target::identity::ScientificTarget) -> antecedent_core::scientific_target::identity::ScientificTarget
 pub fn antecedent::analysis::joint_panel::declare_joint_panel_gaussian_restriction(target: &antecedent_core::scientific_target::identity::ScientificTarget) -> antecedent_core::scientific_target::identity::ScientificTarget
@@ -27492,6 +27522,7 @@ pub struct antecedent::strategy_table::Site
 pub struct antecedent::strategy_table::StaticEstimateInput<'a>
 pub struct antecedent::strategy_table::TemporalAccept
 pub struct antecedent::strategy_table::UnknownStrategy
+pub struct antecedent::support::Recipe has private fields
 pub struct antecedent::support::UnitId
 pub struct antecedent::support::UnitId has private fields
 pub struct antecedent::support::raw_native::ObservationalExposurePoint
@@ -34391,6 +34422,18 @@ pub variant antecedent::strategy_table::TemporalPolicyShape::SustainedMultiStep
 pub variant antecedent::strategy_table::TemporalPolicyShape::SustainedOneStep
 pub variant antecedent::strategy_table::ValidationTarget::Any
 pub variant antecedent::strategy_table::ValidationTarget::NoneOnly
+pub variant antecedent::support::RecipeRefusal::ChangeAttributionRefuters
+pub variant antecedent::support::RecipeRefusal::CoDeterminedTierQuery
+pub variant antecedent::support::RecipeRefusal::NoAdmissibleEstimator
+pub variant antecedent::support::RecipeRefusal::NoRoute
+pub variant antecedent::support::RecipeRefusal::PagCounterfactualRefuters
+pub variant antecedent::support::RecipeRefusal::PosteriorNestedFullSuite
+pub variant antecedent::support::RecipeRefusal::StaticDesignOnTemporalGraph
+pub variant antecedent::support::RecipeRefusal::StaticQueryOnTemporalGraph
+pub variant antecedent::support::RecipeRefusal::TemporalContrastOnStaticGraph
+pub variant antecedent::support::RecipeRefusal::TierRefuterSuite
+pub variant antecedent::support::RecipeRefusal::TierStructureNotExplicit
+pub variant antecedent::support::RecipeRefusal::UnknownTierQuery
 pub variant antecedent::support::UnitRef::Capability(antecedent::support::UnitId)
 pub variant antecedent::support::UnitRef::Construction { cell: antecedent::SupportCell, key: &'static str }
 pub variant antecedent::support::UnitRef::Graphless { family: alloc::string::String, design: alloc::string::String, method: alloc::string::String, inference_claim: alloc::string::String }

@@ -110,30 +110,3 @@ fn a_two_variable_design_has_the_ridge_posterior_mean_of_the_treatment_coefficie
     .unwrap();
     check(&plan.execute(&ctx).unwrap(), truth);
 }
-
-#[test]
-fn a_covariate_with_imputed_cells_cannot_move_a_root_treatment_mixture() {
-    let (treatment, outcome) = rows();
-    let truth = ridge_treatment_effect(&treatment, &outcome, PRIOR_SCALE);
-    // A covariate unrelated to the design, with every fourth cell missing so the chained
-    // equations must fill it. Treatment is a root in every retained graph, so the identifying
-    // adjustment set is empty in all six and the mixture mean equals the two-variable answer
-    // whatever weight each graph receives.
-    let covariate: Vec<f64> = (0..ROWS)
-        .map(|row| if row % 4 == 3 { f64::NAN } else { ((row * 7) % 11) as f64 / 11.0 - 0.5 })
-        .collect();
-    let data = TabularData::from_f64_columns([
-        ("t", &treatment[..]),
-        ("y", &outcome[..]),
-        ("x", &covariate[..]),
-    ])
-    .unwrap();
-    let ctx = ExecutionContext::for_tests(19);
-    let plan = CompiledGraphImputation::compile(
-        data,
-        &spec(GraphImputationSupport::TreatmentRootDirectEffect, 3),
-        &ctx,
-    )
-    .unwrap();
-    check(&plan.execute(&ctx).unwrap(), truth);
-}

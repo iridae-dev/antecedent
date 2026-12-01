@@ -57,7 +57,11 @@ def main() -> None:
             found.setdefault(package, set()).update(enabled.split(",") if enabled else ())
         return found
 
-    full = features("--workspace")
+    # The single-workspace build the suites split: the same features, selected in one resolve.
+    facade_selection = ",".join(
+        f"antecedent/{name}" if "/" not in name else name for name in facade_features.split(",")
+    )
+    full = features("--workspace", "--features", f"{rest_features},{facade_selection}")
     shards = {
         "rest": features("--workspace", "--exclude", "antecedent", "--features", rest_features),
         "facade": features("-p", "antecedent", "--features", facade_features),
@@ -69,6 +73,8 @@ def main() -> None:
             if package not in graph:
                 problems.append(f"{shard}: {package} is absent from the Cargo graph")
         for package, enabled in sorted(graph.items()):
+            if package not in expected[shard]:
+                continue  # a dependency of the shard the other shard owns and tests
             if enabled != full.get(package):
                 problems.append(
                     f"{shard}: {package} features {sorted(enabled)} differ from full workspace "

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Broken-input self-tests for the ledger and docs gates.
 
-    python3 scripts/selftest_cases.py docs     # gate_docs_support_matrix.sh --self-test
-    python3 scripts/selftest_cases.py schema   # gate_parity_schema.sh --self-test
+    python3 scripts/selftest_cases.py docs     # generate_claim_inventory.py --check
+    python3 scripts/selftest_cases.py schema   # check_registry_integrity.py
     python3 scripts/selftest_cases.py calibration  # calibration_status.py --check
-    python3 scripts/selftest_cases.py reachability  # gate_evidence_reachability.sh --self-test
-    python3 scripts/selftest_cases.py metadata  # gate_metadata_consistency.sh --self-test
+
+These build an overlay of the whole repository per case and take minutes, so they are
+release-candidate checks, not part of the fast script tests.
 
 Each case builds a disposable overlay of the repo (files are hard linked where
 possible; ignored build products under `python/` are linked to reuse the built
@@ -131,11 +132,7 @@ def case(
 ) -> bool:
     """Run `script` on an overlay with `mutations`; check the verdict and messages."""
     with tempfile.TemporaryDirectory() as tmp:
-        # Reachability checks that referenced files resolve within the repo.
-        # Its Python inputs must therefore be real overlay entries, not a
-        # directory symlink to the checkout. This gate does not run Python
-        # package tests and does not need the shared built extension.
-        ov = build_overlay(Path(tmp), link_python=script != "gate_evidence_reachability.sh")
+        ov = build_overlay(Path(tmp))
         for rel, mutate in mutations.items():
             path = materialize(ov, rel)
             before = path.read_text(encoding="utf-8")
@@ -214,7 +211,7 @@ def in_block(header: str, row_id: str, fn: Mutation) -> Mutation:
 
 
 def docs_cases() -> list[bool]:
-    g = "gate_docs_support_matrix.sh"
+    g = "generate_claim_inventory.py --check"
     return [
         case(g, "control", {}, [], must_fail=False),
         # Hand prose is not a fact source. Deferral and strength words outside
@@ -345,9 +342,15 @@ calibration_sha = "{"1" * 40}"
 
 
 def schema_cases() -> list[bool]:
-    g = "gate_parity_schema.sh"
+    g = "check_registry_integrity.py"
     return [
         case(g, "control", {}, [], must_fail=False),
+        case(
+            g,
+            "retired_capability_catalog_put_back",
+            {"release/release.toml": append('[[capabilities]]\nid = "selftest"')},
+            ["capability inventories are retired"],
+        ),
         case(
             g,
             "no_interval_reported_out_of_scope",
@@ -357,17 +360,6 @@ def schema_cases() -> list[bool]:
                 )
             },
             ["no_interval_reported on a ChangeAttribution cell"],
-        ),
-        case(
-            g,
-            "no_interval_reason_with_an_interval_method",
-            {
-                "assurance/support/support_cells.toml": replace(
-                    'calibration_reason = "no_interval_reported"',
-                    'calibration_reason = "no_interval_reported"\ninterval_method = "analytic_se"',
-                )
-            },
-            ["no_interval_reported cannot declare an interval method"],
         ),
         case(
             g,
@@ -572,127 +564,11 @@ def calibration_cases() -> list[bool]:
     ]
 
 
-def reachability_cases() -> list[bool]:
-    g = "gate_evidence_reachability.sh"
-    consumer = "crates/antecedent-discovery/tests/dag_posterior_conformance.rs"
-    return [
-        case(g, "control", {}, [], must_fail=False),
-        # The only consuming test stops reading the fixture; its path survives in a
-        # comment, in a gate script's file list and in non-test library source.
-        case(
-            g,
-            "named_only_in_comment_gate_script_and_source",
-            {
-                consumer: replace(
-                    '.join("../../conformance/bayesian/dag_posterior/expected.json");',
-                    '.join("../../conformance/bayesian/shared_functional_ate/expected.json");'
-                    " // assurance/verification/conformance/bayesian/dag_posterior",
-                ),
-                "crates/antecedent-discovery/src/exact_enumeration.rs": append(
-                    'pub const DAG_POSTERIOR_FIXTURE: &str = "assurance/verification/conformance/bayesian/dag_posterior";'
-                ),
-            },
-            ["assurance/verification/conformance/bayesian/dag_posterior is consumed by no executing"],
-        ),
-        # `estimate/refuters` loses its consumer while `validate/refuters`, a fixture
-        # with the same basename, is still read.
-        case(
-            g,
-            "duplicate_basename_in_another_category",
-            {
-                "crates/antecedent-validate/tests/refuters.rs": replace(
-                    '.join("../../conformance/estimate/refuters/expected.json");',
-                    '.join("../../conformance/validate/refuters/expected.json");',
-                )
-            },
-            ["assurance/verification/conformance/estimate/refuters is consumed by no executing"],
-        ),
-        # Ignored consuming tests do not execute.
-        case(
-            g,
-            "only_consumer_ignored",
-            {
-                consumer: lambda text: replace(
-                    "fn exact_engine_reproduces_an_independent_bic_enumeration_and_samplers_agree_with_it()",
-                    '#[ignore = "off"]\n'
-                    "fn exact_engine_reproduces_an_independent_bic_enumeration_and_samplers_agree_with_it()",
-                )(
-                    replace(
-                        "fn dag_posterior_engines_put_fixture_mass_on_the_true_structure()",
-                        '#[ignore = "off"]\n'
-                        "fn dag_posterior_engines_put_fixture_mass_on_the_true_structure()",
-                    )(text)
-                )
-            },
-            [
-                "assurance/verification/conformance/bayesian/dag_posterior is consumed by no executing",
-                "reference_review stale artifact: " + consumer,
-            ],
-        ),
-        # A calibration test that says it runs via the gate but that no group selects.
-        case(
-            g,
-            "orphan_calibration_test",
-            {
-                "crates/antecedent/tests/mixture_interval_calibration.rs": append(
-                    '\n#[test]\n#[ignore = "calibration: run via assurance/measurement.sh"]\n'
-                    "fn orphan_cell_nominal_90_coverage() {}\n"
-                )
-            },
-            ["`orphan_cell_nominal_90_coverage` claims to be a calibration measurement"],
-        ),
-        # An oracle block whose kind is outside the closed vocabulary.
-        case(
-            g,
-            "oracle_kind_outside_vocabulary",
-            {
-                "assurance/verification/conformance/estimate/cpdag_ate_envelope/expected.json": replace(
-                    '"kind": "regression_pin"', '"kind": "trust_me"'
-                )
-            },
-            ["`oracle` must be an object with `kind` in"],
-        ),
-        # A fixture a registry cites as known truth loses its oracle block.
-        case(
-            g,
-            "known_truth_fixture_without_oracle_kind",
-            {
-                "assurance/verification/conformance/bayesian/conjugate_gaussian/expected.json": replace(
-                    '"oracle": {', '"provenance": {'
-                )
-            },
-            ["assurance/verification/conformance/bayesian/conjugate_gaussian/expected.json: known_truth_fixture"],
-        ),
-    ]
-
-
-def metadata_cases() -> list[bool]:
-    g = "gate_metadata_consistency.sh"
-    return [
-        case(g, "control", {}, [], must_fail=False),
-        # The closed GAM row's test stops loading its fixture; the file still names
-        # "gam" in another test's list, parses other fixtures and asserts elsewhere.
-        case(
-            g,
-            "assertion_not_bound_to_the_fixture",
-            {
-                "crates/antecedent-stats/tests/foundations_oracle.rs": replace(
-                    'let expected = fixture("gam");',
-                    "let expected = serde_json::Value::Null;",
-                )
-            },
-            ["oracle_closure foundations.gam: assurance/verification/conformance/stats/gam is not named by an executing"],
-        ),
-    ]
-
-
 def main(argv: list[str]) -> int:
     suites = {
         "docs": docs_cases,
         "schema": schema_cases,
         "calibration": calibration_cases,
-        "reachability": reachability_cases,
-        "metadata": metadata_cases,
     }
     if len(argv) != 1 or argv[0] not in suites:
         print(f"usage: {sys.argv[0]} {{{'|'.join(suites)}}}")

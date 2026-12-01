@@ -167,27 +167,3 @@ fn jpcmci_plus_tigramite_matrix_is_reproducible() {
         assert_eq!(result.algorithm.id.as_ref(), "jpcmci_plus");
     }
 }
-
-#[test]
-fn jpcmci_plus_fixture_records_retained_harness_and_historical_pins() {
-    let fixture = fixture();
-    let oracle = &fixture["oracle"];
-    assert_eq!(oracle["packages"]["tigramite"]["version"], "5.2.9.7");
-    assert_eq!(oracle["packages"]["numpy"]["version"], "2.1.3");
-    assert_eq!(
-        fixture["historical_oracle"]["generation_location"],
-        "temporary external harness; not retained"
-    );
-    assert_eq!(oracle["generator_retained"], true);
-    for name in ["reference.py", "reference.py.lock"] {
-        assert!(
-            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../assurance/verification/conformance/discovery/jpcmci_plus_matrix")
-                .join(name)
-                .is_file()
-        );
-    }
-    for package in ["tigramite", "numpy", "scipy", "joblib"] {
-        assert_eq!(oracle["packages"][package]["metadata_sha256"].as_str().unwrap().len(), 64);
-    }
-}

@@ -82,9 +82,9 @@ When is an envelope useful vs “don’t publish a point”?
 
 Pinned contracts for the math and refusal behavior:
 
-- [Bayesian graph effect envelope](assurance/verification/conformance/bayesian__graph_effect_envelope.md) (`assurance/verification/conformance/bayesian/graph_effect_envelope`) — weighted ensemble with known unidentified fraction; `renormalize_identified_only` refuses a 100% mixture after dropping mass.
-- [PAG envelope unidentified mass](assurance/verification/conformance/pag__envelope_unidentified_mass.md) (`assurance/verification/conformance/pag/envelope_unidentified_mass`) — for `x o-> y`, both completions (`x -> y`, `x <-> y`) lack an adjustment certificate, so the effect is reported as not identified by the implemented adjustment method and the unidentified mass is preserved (this is a refusal of that method, not a claim of a zero effect).
-- [Known-truth mixtures](assurance/verification/conformance/bayesian__known_truth_mixtures.md) — analytic `E[τ | identified]` with retained unidentified mass (e.g. static mixture mean `2.625` with mass `0.2`).
+- [Bayesian graph effect envelope](conformance/bayesian__graph_effect_envelope.md) (`assurance/verification/conformance/bayesian/graph_effect_envelope`) — weighted ensemble with known unidentified fraction; `renormalize_identified_only` refuses a 100% mixture after dropping mass.
+- [PAG envelope unidentified mass](conformance/pag__envelope_unidentified_mass.md) (`assurance/verification/conformance/pag/envelope_unidentified_mass`) — for `x o-> y`, both completions (`x -> y`, `x <-> y`) lack an adjustment certificate, so the effect is reported as not identified by the implemented adjustment method and the unidentified mass is preserved (this is a refusal of that method, not a claim of a zero effect).
+- [Known-truth mixtures](conformance/bayesian__known_truth_mixtures.md) — analytic `E[τ | identified]` with retained unidentified mass (e.g. static mixture mean `2.625` with mass `0.2`).
 
 ## When `CausalReviewError` is raised
 
@@ -467,8 +467,8 @@ Codes and remedies are in the [refusal reference](reference/refusal-codes.md).
 ## Further reading
 
 - Notebook: [marketing channel structural uncertainty](https://github.com/iridae-dev/antecedent/blob/v3.1.0/examples/notebooks/marketing_channel_structural_uncertainty.ipynb)
-- Conformance: [graph effect envelope](assurance/verification/conformance/bayesian__graph_effect_envelope.md),
-  [PAG envelope unidentified mass](assurance/verification/conformance/pag__envelope_unidentified_mass.md),
-  [known-truth mixtures](assurance/verification/conformance/bayesian__known_truth_mixtures.md)
+- Conformance: [graph effect envelope](conformance/bayesian__graph_effect_envelope.md),
+  [PAG envelope unidentified mass](conformance/pag__envelope_unidentified_mass.md),
+  [known-truth mixtures](conformance/bayesian__known_truth_mixtures.md)
 - UX pins: `python/tests/test_review_required_ux.py`
 - Workflow: [Python workflow](start/first-analysis.md), [artifacts](artifacts.md)

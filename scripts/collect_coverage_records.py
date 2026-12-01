@@ -137,7 +137,7 @@ HEADER = """# Coverage records bound onto executions at claim time.
 # `CoverageTally::for_record` (crates/antecedent/tests/common/calibration.rs)
 # and collected by `scripts/collect_coverage_records.py`, which stamps the SHA
 # of the commit the logs were measured at. Do not edit rows by hand; re-run
-# the collector. `scripts/gate_parity_schema.sh` checks every row. The pass/fail
+# the collector. `assurance/measurement/calibration_status.py --check` checks every row. The pass/fail
 # groups that emit no record are attested in assurance/measurement/calibration_gates.toml. Each
 # row's `fingerprint` is the dependency fingerprint of its `test` target at
 # `calibration_sha` (scripts/evidence_fingerprint.py); assurance/measurement/calibration_status.py
@@ -1056,7 +1056,7 @@ GATES_HEADER = """# Pass/fail calibration groups that emit no coverage record (C
 # One row per group log the calibration gate (`assurance/measurement/calibration_groups.py`) wrote and
 # `scripts/collect_coverage_records.py` accepted: the group ran, passed at least
 # one test and failed none, at `calibration_sha`. Do not edit rows by hand; re-run
-# the collector. `scripts/gate_parity_schema.sh` checks every row.
+# the collector. `assurance/measurement/calibration_status.py --check` checks every row.
 """
 
 
@@ -1489,42 +1489,6 @@ def write_registry(records: dict[str, dict], out: Path = OUT, *, prune_probes: b
         dropped = calibration_probe.prune_attestations(list(records.values()))
         if dropped:
             print(f"dropped {dropped} probe attestation(s) of measurements this registry replaces")
-
-
-REPORTED_LEVEL = 0.95
-
-
-def replace_pair(
-    block: str, calibration: list[str] | None, reason: str | None, boundary_only: bool = False
-) -> str:
-    """Replace the calibration / calibration_reason pair inside one TOML block.
-
-    A cell whose every reported-level record is a boundary keeps its record list
-    and also states `boundary_record`: the list says what was measured, the
-    reason says that none of it is a nominal pass."""
-    kept = [
-        line
-        for line in block.splitlines()
-        if not line.startswith("calibration = ") and not line.startswith("calibration_reason = ")
-    ]
-    # The last cell of a generated region is followed in the same chunk by that
-    # region's end marker and the next region's begin marker: the pair belongs
-    # to the cell, so it goes before those comment lines, never after them.
-    tail: list[str] = []
-    while kept and (not kept[-1].strip() or kept[-1].startswith("#")):
-        tail.append(kept.pop())
-    tail.reverse()
-    while tail and not tail[-1].strip():
-        tail.pop()
-    if calibration:
-        ids = ", ".join(f'"{rid}"' for rid in calibration)
-        kept.append(f"calibration = [{ids}]")
-        if boundary_only:
-            kept.append('calibration_reason = "boundary_record"')
-    else:
-        kept.append(f'calibration_reason = "{reason}"')
-    kept.extend(tail)
-    return "\n".join(kept) + "\n\n"
 
 
 def conditional_record_dgp_labels(path: Path) -> set[str]:

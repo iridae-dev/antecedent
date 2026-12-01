@@ -925,25 +925,6 @@ fn gcomp_effect_on_the_untreated_credible_interval() {
 
 // ---------------------------------------------------------------------------- quick checks
 
-/// The known truths are the ones the designs state.
-#[test]
-fn the_stated_truths_are_the_ones_the_generators_imply() {
-    let [survival, restricted] = survival_truths();
-    assert!((survival - (-0.75_f64).exp() + (-1.2_f64).exp()).abs() < 1e-12);
-    assert!(
-        (restricted - (4.0 * (1.0 - (-0.75_f64).exp()) - 2.5 * (1.0 - (-1.2_f64).exp()))).abs()
-            < 1e-12
-    );
-    let [policy, reference, increment] = dose_truths();
-    assert!((policy - reference - increment).abs() < 1e-12);
-    // Group A at 1.5: 1 + 0.75 + 0.25 * (2.25 + 0.2); group B at 2.5: 2 - 0.75 + 0.4 * (6.25 + 0.2).
-    let expected = 0.5 * (1.0 + 0.75 + 0.25 * 2.45) + 0.5 * (2.0 - 0.75 + 0.4 * 6.45);
-    assert!((policy - expected).abs() < 1e-12, "{policy} vs {expected}");
-    let (control, treated, truth) = fixed_unit_outcomes(300);
-    let mean_difference = treated.iter().zip(&control).map(|(t, c)| t - c).sum::<f64>() / 300.0;
-    assert!((mean_difference - truth).abs() < 1e-12);
-}
-
 /// The declared Normal-Inverse-Gamma arm prior of the IPOW design: `mu | s2 ~ N(0, s2 / 5)`,
 /// `s2 ~ InvGamma(2, 1)`, proper, so its credible interval is scored prior-predictively.
 const IPOW_PRIOR: ArmNormalPrior =

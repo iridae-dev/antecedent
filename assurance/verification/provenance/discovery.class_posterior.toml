@@ -22,7 +22,7 @@ implementation_deviations = [
 upstream_implementations_observed = []
 
 test_sources = [
- "crates/antecedent-discovery/tests/graph_mcmc_oracle.rs::class_collapse_partitions_every_dag_by_skeleton_and_unshielded_colliders (all 25 and 543 labelled DAGs on three and four variables against an independent skeleton-plus-unshielded-collider partition)",
+ "crates/antecedent-discovery/tests/graph_mcmc_oracle_engineering.rs::class_collapse_partitions_every_dag_by_skeleton_and_unshielded_colliders (all 25 and 543 labelled DAGs on three and four variables against an independent skeleton-plus-unshielded-collider partition)",
  "crates/antecedent-discovery/src/graph_posterior.rs unit test dags_of_one_equivalence_class_pool_their_mass (hand-built chain and collider atoms with known classes and summed mass)",
  "crates/antecedent/tests/structure_uncertainty_routes.rs (compiled class posterior equals the engine collapse bit for bit on three variables)",
  "python/tests/test_structure_uncertainty_routes.py (a chain without a collider pools three DAGs into one class)",

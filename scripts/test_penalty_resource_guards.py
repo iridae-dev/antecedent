@@ -4,7 +4,7 @@
 import unittest
 from pathlib import Path
 
-from check_limits_agreement import (
+from ridge_resource_guards import (
     RIDGE_RESOURCE_FILES,
     ridge_configuration_guard_errors,
 )

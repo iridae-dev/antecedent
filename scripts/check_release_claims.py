@@ -1,17 +1,6 @@
 #!/usr/bin/env python3
 """Release closure: the notes describe every registry cell with its real claim.
 
-The claim vocabulary is the one in the header of assurance/support/capability_records.toml (`inference_claim`):
-
-  point_only           exact or plug-in point, no interval
-  calibrated           interval with a coverage record at its own coordinate
-  structural_envelope  range over supplied structural scenarios; not a CI
-  assumption_range     range over a declared sensitivity set; not a CI
-  none                 no numerical claim (identification/inspection only)
-
-plus the release-notes phrase `statistical interval` (the reader-facing name of a `calibrated`
-interval).
-
 Cells and Refusals are generated marker blocks. The checker compares those blocks to
 the renderer. It does not read claim lines, glossary headings, or `## Explicit refusals` out of
 hand-written prose, so rewording a heading in shipped notes does not fail the check.
@@ -57,8 +46,6 @@ CELLS_END = "<!-- generated:release-claims:cells:end -->"
 REFUSALS_BEGIN = "<!-- generated:release-claims:refusals:begin -->"
 REFUSALS_END = "<!-- generated:release-claims:refusals:end -->"
 NOTES_VERSION = re.compile(r"v(\d+\.\d+\.\d+)\.md$")
-
-CLAIMS = ("point_only", "calibrated", "structural_envelope", "assumption_range", "none")
 
 
 def workspace_version(root: Path) -> str:
@@ -489,12 +476,6 @@ def _block_errors(
     text: str, records: list[dict], present: set[str], queries: list[str], frozen: bool
 ) -> list[str]:
     errors: list[str] = []
-    for rec in records:
-        if rec.get("inference_claim") not in CLAIMS:
-            errors.append(
-                f"{rec.get('id')}: record inference_claim {rec.get('inference_claim')!r} "
-                "is not in the vocabulary"
-            )
     which = "frozen snapshot" if frozen else "live registry"
     cells = extract_block(text, CELLS_BEGIN, CELLS_END)
     refusals = extract_block(text, REFUSALS_BEGIN, REFUSALS_END)

@@ -38,21 +38,6 @@
     },
     {
       "queries": [
-        "TransportQuery",
-        "InterferenceQuery"
-      ],
-      "graph_classes": [
-        "TemporalDag",
-        "TemporalCpdag",
-        "TemporalPag"
-      ],
-      "structures": null,
-      "inferences": null,
-      "validations": null,
-      "reason": "TransportQuery and InterferenceQuery are typed against static graphs; they do not denote on a temporal graph class."
-    },
-    {
-      "queries": [
         "AnomalyAttribution",
         "AverageDerivative",
         "ChangeAttribution",
@@ -121,23 +106,6 @@
       "inferences": null,
       "validations": null,
       "reason": "Tier-rule backgrounds are an explicit structure source."
-    },
-    {
-      "queries": [
-        "AverageEffect",
-        "InterventionResponse"
-      ],
-      "graph_classes": [
-        "CoDetermined",
-        "Unknown"
-      ],
-      "structures": null,
-      "inferences": null,
-      "validations": [
-        "cheap",
-        "full"
-      ],
-      "reason": "cheap and full name the ATE-shaped scalar refuter suite; CoDetermined joint IR and the Unknown envelope have no supported scalar-refuter state."
     }
   ],
   "closed_rules": [
@@ -306,6 +274,38 @@
         "full"
       ],
       "reason": "A natural direct effect over a graph posterior of Dag atoms is refused under full validation. The full suite runs the Dag-native refuters on every atom, which need linear-Gaussian mechanism families a discrete atom table does not have, so every atom fails and the failure would read as non-identification. Next attempt: answer the full suite of a Dag atom through the functional refuter state, as the ADMG atoms are, then earn it with the atom-mixture fixture."
+    },
+    {
+      "queries": [
+        "TransportQuery",
+        "InterferenceQuery"
+      ],
+      "graph_classes": [
+        "TemporalDag",
+        "TemporalCpdag",
+        "TemporalPag"
+      ],
+      "structures": null,
+      "inferences": null,
+      "validations": null,
+      "reason": "A transport or interference query on a TemporalDag, TemporalCpdag or TemporalPag is not supported yet: the routes read a static or contemporaneous graph. Next attempt: state it on a static graph or a TemporalAdmg."
+    },
+    {
+      "queries": [
+        "AverageEffect",
+        "InterventionResponse"
+      ],
+      "graph_classes": [
+        "CoDetermined",
+        "Unknown"
+      ],
+      "structures": null,
+      "inferences": null,
+      "validations": [
+        "cheap",
+        "full"
+      ],
+      "reason": "The cheap and full suites are not supported yet on a tier background: no refuter state is built for the CoDetermined joint response or the Unknown two-scenario envelope. Next attempt: use the none suite."
     }
   ],
   "supported": [

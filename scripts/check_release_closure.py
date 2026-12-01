@@ -159,26 +159,26 @@ def replay_identity_problems(data: dict[str, Any], root: Path = ROOT) -> list[st
     return problems
 
 
-def attestation_problems(candidate: str, release: str) -> list[str]:
-    """The release candidate runs the release gate, and the release gate requires every manifest case bound."""
+def attestation_problems(candidate: str, gates: str) -> list[str]:
+    """The release candidate runs the release gate, and the gate table requires every manifest case bound."""
     problems = []
     if "gate_release.sh" not in candidate:
         problems.append("gate_release_candidate.sh does not run gate_release.sh")
-    if "check_acceptance_manifest.py --require-bound" not in release:
-        problems.append("gate_release.sh does not require every manifest case to be bound")
+    if '"scripts/check_acceptance_manifest.py", "--require-bound"' not in gates:
+        problems.append("engineering/gates.toml does not require every manifest case to be bound")
     return problems
 
 
 def closure_problems(root: Path = ROOT) -> list[str]:
     data = load_toml(root / "release/acceptance_manifest.toml")
     read = lambda rel: (root / rel).read_text(encoding="utf-8")  # noqa: E731
-    candidate, release = (read(f"scripts/{n}") for n in ("gate_release_candidate.sh", "gate_release.sh"))
+    candidate, gates = read("scripts/gate_release_candidate.sh"), read("engineering/gates.toml")
     return [
         *installed_wheel_problems(candidate),
         *example_problems(root),
         *refusal_boundary_problems(data, root, read(".github/workflows/ci.yml")),
         *replay_identity_problems(data, root),
-        *attestation_problems(candidate, release),
+        *attestation_problems(candidate, gates),
     ]
 
 

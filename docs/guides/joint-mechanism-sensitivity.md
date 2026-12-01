@@ -254,7 +254,7 @@ The `one_sided` role is defined in three places:
 
 - `CoverageTally::assert_one_sided` in
   `crates/antecedent/tests/common/calibration.rs`;
-- `scripts/gate_parity_schema.sh`, which requires each `one_sided` record to
+- `assurance/measurement/calibration_status.py --check`, which requires each `one_sided` record to
   state `one_sided = { side, target }` and checks each grid point against the
   floor;
 - `scripts/collect_coverage_records.py`, which keeps the side and target when

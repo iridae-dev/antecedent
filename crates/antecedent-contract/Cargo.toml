@@ -33,16 +33,8 @@ name = "suite_01"
 path = "tests/suite_01.rs"
 
 [[test]]
-name = "interface_cyclic_composition_reference"
-path = "tests/interface_cyclic_composition_reference.rs"
-
-[[test]]
 name = "typed_bridges_reference"
 path = "tests/typed_bridges_reference.rs"
-
-[[test]]
-name = "checked_world_composition"
-path = "tests/checked_world_composition.rs"
 
 [[test]]
 name = "ledger_transport_exact"
@@ -59,10 +51,6 @@ path = "tests/adaptive_design_exact.rs"
 [[test]]
 name = "composition_provenance_exact"
 path = "tests/composition_provenance_exact.rs"
-
-[[test]]
-name = "external_verification_exact"
-path = "tests/external_verification_exact.rs"
 
 [[test]]
 name = "external_probe_enumeration"
@@ -91,3 +79,7 @@ path = "tests/provider_admission_table.rs"
 [[test]]
 name = "external_trust_probe_verdicts"
 path = "tests/external_trust_probe_verdicts.rs"
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

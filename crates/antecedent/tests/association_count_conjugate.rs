@@ -196,18 +196,3 @@ fn the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_cl
         assert!((cell.predictive_variance - closed.predictive_variance(1.0)).abs() <= 1e-12);
     }
 }
-
-#[test]
-fn a_prior_of_the_wrong_family_or_a_continuous_conditional_mean_is_refused_with_the_next_attempt() {
-    let (data, _) = exceedance_table();
-    // A Gamma prior has no reading of an exceedance probability.
-    let exceedance =
-        AssociationQuery::new(v(1), [v(0)]).with_functional(AssociationFunctional::exceedance(0.5));
-    let refused = study(data.clone(), exceedance, gamma(2.0, 1.0)).run(&ctx(4)).unwrap_err();
-    assert!(refused.to_string().contains("Beta prior"), "{refused}");
-    // A continuous outcome's conditional mean has no count posterior.
-    let mean =
-        AssociationQuery::new(v(1), [v(0)]).with_functional(AssociationFunctional::Conditional);
-    let refused = study(data, mean, beta(2.0, 3.0)).run(&ctx(4)).unwrap_err();
-    assert!(refused.to_string().contains("Next attempt"), "{refused}");
-}

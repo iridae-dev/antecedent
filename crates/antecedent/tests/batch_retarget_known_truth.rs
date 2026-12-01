@@ -135,20 +135,3 @@ fn the_max_t_band_covers_the_known_retargeted_truths_family_wise() {
         "family-wise coverage {coverage} above {LEVEL} + {tolerance}: the band is too wide"
     );
 }
-
-/// The family band is strictly wider than each marginal Wald band on a replication with enough
-/// draws that the Monte-Carlo error of `c` is negligible.
-#[test]
-fn the_max_t_band_is_strictly_wider_than_each_marginal_band() {
-    let band = replicate(52_000, 0, 400_000);
-    assert!(band.critical_value > Z975, "c = {} vs {Z975}", band.critical_value);
-    for member in &band.members {
-        let marginal_half = Z975 * member.std_error;
-        assert!(member.upper - member.value > marginal_half, "{}", member.name);
-        assert!(member.value - member.lower > marginal_half, "{}", member.name);
-    }
-    // Three correlated claims need less than the independent three-claim multiplier (about 2.39).
-    // The observed multiplier is 2.217 (400000 draws); the independent-claims value 2.39, which
-    // the Bonferroni split also gives, and the marginal 1.96 are both excluded.
-    assert!((2.15..2.28).contains(&band.critical_value), "c = {}", band.critical_value);
-}

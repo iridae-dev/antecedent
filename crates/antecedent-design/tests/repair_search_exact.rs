@@ -149,13 +149,3 @@ fn the_replayed_receipt_holds_exactly_the_hand_derived_sufficient_subsets_and_be
         assert!(derivation.verified);
     }
 }
-
-#[test]
-fn the_stored_costs_of_the_best_subsets_are_the_declared_sums() {
-    let (artifact, _) = artifact_for(RepairObjective::MinimizeCost);
-    let report = artifact.consume(RepairConsumeLimits::default(), &ctx()).unwrap();
-    assert_eq!(report.best().unwrap().cost_units, 20);
-    let (artifact, _) = artifact_for(RepairObjective::MinimizeSampleBudget);
-    let report = artifact.consume(RepairConsumeLimits::default(), &ctx()).unwrap();
-    assert_eq!(report.best().unwrap().sample_budget, 100);
-}

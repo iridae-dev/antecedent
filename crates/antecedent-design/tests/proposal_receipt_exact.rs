@@ -23,10 +23,7 @@ use antecedent_design::design_ranking_artifact::{DesignRankingArtifactWire, Seal
 use antecedent_design::evsi::{
     CostToUtilityMap, EvsiCandidate, EvsiRequest, StudyCostSpec, evaluate_evsi,
 };
-use antecedent_design::proposal_receipt::{
-    Arrival, ArrivalVerdict, ArrivedEvidence, ObservedLaw, ProposalBundle, ProposalReceipt,
-    on_arrival,
-};
+use antecedent_design::proposal_receipt::{ProposalBundle, ProposalReceipt};
 use antecedent_design::signal::{
     ExternalLaw, ExternalSignal, ExternalSignalBody, SignalLimits, SignalProvider, SignalRequest,
 };
@@ -235,6 +232,10 @@ fn seal_ranking(candidates: Vec<EvsiCandidate>) -> DesignRankingArtifactWire {
     .unwrap()
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with proposal_receipt_exact_engineering.rs, whose tests use the rest"
+)]
 struct Fx {
     family: BackdoorRepairFamily,
     minimal: DurableStudyCandidate,
@@ -267,18 +268,6 @@ fn receipt<'a>(bundle: &'a ProposalBundle, s: &DurableStudyCandidate) -> &'a Pro
     bundle.proposal(s.semantic_id().as_ref()).expect("candidate in bundle")
 }
 
-fn law(measured: &[u32]) -> Arrival {
-    Arrival {
-        snapshot_id: "snapshot:delivered".into(),
-        sample_size: SAMPLES,
-        evidence: ArrivedEvidence::ObservedLaw(ObservedLaw {
-            population: Arc::from("pop"),
-            measured: measured.iter().copied().map(v).collect(),
-            joint: true,
-        }),
-    }
-}
-
 #[test]
 fn a_sufficient_study_ranks_before_an_insufficient_one_with_larger_net_value() {
     let fx = fixture();
@@ -294,27 +283,4 @@ fn a_sufficient_study_ranks_before_an_insufficient_one_with_larger_net_value() {
     assert!((net(irr) - 0.075).abs() < 1e-12);
     assert!((net(min) - 0.05).abs() < 1e-12);
     assert_eq!((min.valuation.rank, irr.valuation.rank), (0, 1));
-}
-
-#[test]
-fn arrival_derives_the_adjustment_set_without_the_irrelevant_nodes() {
-    let fx = fixture();
-    let min = receipt(&fx.bundle, &fx.minimal);
-    let family = RepairFamilyRef::Backdoor(&fx.family);
-    match on_arrival(min, family, &fx.minimal, &law(&[T, Y, Z1, Z2]), &ctx()).unwrap() {
-        ArrivalVerdict::Verified { steps, exact, .. } => {
-            assert_eq!(steps[1], "adjustment_set:[2,3]");
-            assert!(exact);
-        }
-        other => panic!("expected Verified, got {other:?}"),
-    }
-    // A law over the irrelevant nodes does not close the back-door paths.
-    let verdict = on_arrival(min, family, &fx.minimal, &law(&[T, Y, I, D]), &ctx()).unwrap();
-    assert!(matches!(verdict, ArrivalVerdict::StillInsufficient { .. }), "{verdict:?}");
-    // Even with every variable delivered, the set adjusted for excludes I and D.
-    if let ArrivalVerdict::Verified { steps, .. } =
-        on_arrival(min, family, &fx.minimal, &law(&[T, Y, Z1, Z2, I, D]), &ctx()).unwrap()
-    {
-        assert_eq!(steps[1], "adjustment_set:[2,3]");
-    }
 }

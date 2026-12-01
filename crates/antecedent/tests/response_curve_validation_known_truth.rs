@@ -199,29 +199,6 @@ fn response_curve_validation_known_truth() {
     }
 }
 
-#[test]
-fn response_curve_validation_detects_a_grid_beyond_the_observed_treatment_range() {
-    let pin = fixture();
-    let (data, _) = table();
-    let mut planted = grid(&pin);
-    planted.push(number(&pin, "off_support_at"));
-    for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-        let clean = run_retained(
-            study(&data, &grid(&pin), false, suite),
-            "retained run",
-            &ExecutionContext::for_tests(914),
-        );
-        assert!(report(&clean, "curve.support").is_some_and(|r| r.passed), "{suite:?}");
-        let broken = run_retained(
-            study(&data, &planted, false, suite),
-            "retained run",
-            &ExecutionContext::for_tests(915),
-        );
-        let support = report(&broken, "curve.support").expect("support report");
-        assert!(!support.passed, "{suite:?}: an off-support grid point was not detected");
-    }
-}
-
 fn bayesian() -> InferenceMode {
     InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(256))
 }
@@ -502,38 +479,6 @@ fn assert_frontdoor_contrast(
         (contrast - truth).abs() <= tolerance,
         "{label}: front-door contrast {contrast} vs fixture {truth} (tolerance {tolerance})"
     );
-}
-
-/// An ADMG with no bidirected edge is identified by back-door adjustment and runs the
-/// adjustment-based curve fit: the same three perturbations apply, including the random common cause.
-#[test]
-fn response_curve_validation_adjustable_admg_known_truth() {
-    let (data, _) = table();
-    let mut graph = Admg::with_variables(3);
-    for (source, target) in [(0, 1), (0, 2), (1, 2)] {
-        graph
-            .insert_directed(DenseNodeId::from_raw(source), DenseNodeId::from_raw(target))
-            .unwrap();
-    }
-    let result = run_retained(
-        Study::tabular(data.clone())
-            .graph(graph)
-            .query(curve(&[-0.8, 0.0, 0.8]))
-            .refute(RefuteSuite::Full)
-            .bootstrap_replicates(0),
-        "retained run",
-        &ExecutionContext::for_tests(919),
-    );
-    assert_eq!(result.support_status(), Some(CellStatus::Supported));
-    for name in [
-        "curve.support",
-        "curve.placebo_treatment",
-        "curve.random_common_cause",
-        "curve.data_subset",
-    ] {
-        let found = report(&result, name).unwrap_or_else(|| panic!("no {name} report"));
-        assert!(found.passed, "{name}: {:?}", found.failure_condition);
-    }
 }
 
 #[test]

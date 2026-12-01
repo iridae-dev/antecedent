@@ -8,7 +8,7 @@
     "software"
   ],
   "evidence_kind": "implementation_exists",
-  "evidence_source": "crates/antecedent/tests/bayesian.rs::ppc",
+  "evidence_source": "crates/antecedent/tests/bayesian_engineering.rs::ppc",
   "evidence_proposition": "Prior/posterior predictive checks produce the requested kind and finite p-values, and attach to the facade.",
   "limitations": "Finiteness and attachment only; this fixture establishes no null rejection rate, power, posterior calibration or causal identification."
 }

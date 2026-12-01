@@ -27,7 +27,7 @@ from scipy.integrate import quad
 from scipy.special import gammaln
 from scipy.stats import invgamma, norm
 
-ROOT = Path(__file__).resolve().parents[3]
+ROOT = Path(__file__).resolve().parents[5]
 sys.path.insert(0, str(ROOT / "scripts"))
 # The local helper path is installed immediately above.
 from reference_compare import values_close  # noqa: E402

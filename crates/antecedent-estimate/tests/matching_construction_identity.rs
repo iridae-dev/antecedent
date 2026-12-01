@@ -37,14 +37,16 @@ fn matching_changed_numerical_construction_has_own_identity() {
 
     // Provenance: a record of its own, distinct from the single-neighbour records, that
     // says it is a separate numerical construction and names its evidence.
-    let own = repository_file("assurance/verification/provenance/estimate.knn_distance_matching.toml");
+    let own =
+        repository_file("assurance/verification/provenance/estimate.knn_distance_matching.toml");
     assert!(own.contains("feature_id = \"estimate.knn_distance_matching\""));
     assert!(own.contains("separate numerical construction"));
     assert!(own.contains("no coverage measured for estimate.distance_matching applies"));
     assert!(own.contains("crates/antecedent-estimate/tests/knn_matching_calibration.rs"));
     assert!(own.contains("crates/antecedent-estimate/src/propensity/knn.rs"));
     for neighbour in ["estimate.distance_matching", "estimate.propensity_matching"] {
-        let record = repository_file(&format!("assurance/verification/provenance/{neighbour}.toml"));
+        let record =
+            repository_file(&format!("assurance/verification/provenance/{neighbour}.toml"));
         assert!(record.contains(&format!("feature_id = \"{neighbour}\"")));
         assert!(!record.contains("estimate.knn_distance_matching"));
     }

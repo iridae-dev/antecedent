@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Generate the cross-family conformance rows from the public route table.
+"""Generate the cross-family conformance rows, one per route family.
 
-One row per route family. Each row lists the route ids of
-assurance/support/capabilities/route_manifest.toml that the family owns, the representative
-studies the facade conformance suite runs, and the test that discharges each
-shared obligation. A route id absent from every row fails
-crates/antecedent/tests/family_contract_conformance.rs.
+Every compiled route has exactly one family (`PlanRoute::family`), so a row per family covers
+every route. A covered row names the representative studies the facade conformance suite runs
+and the test that discharges each shared obligation; a gap row states what discharging them
+needs. crates/antecedent/tests/family_contract_conformance.rs requires one row per
+`RouteFamily` variant.
 
     python3 scripts/generate_family_conformance.py            # rewrite the row table
     python3 scripts/generate_family_conformance.py --check    # fail when it is stale
@@ -15,9 +15,8 @@ from __future__ import annotations
 
 import sys
 
-from _repo import REPO_ROOT, load_toml, read_text, write_text
+from _repo import REPO_ROOT, read_text, write_text
 
-MANIFEST = REPO_ROOT / "assurance/support/capabilities/route_manifest.toml"
 ROWS = REPO_ROOT / "assurance/support/capabilities/family_conformance.toml"
 
 OBLIGATIONS = {
@@ -27,78 +26,6 @@ OBLIGATIONS = {
     "artifact_consumer": "a_saved_result_is_re_derived_by_an_independent_consumer",
     "plan_view": "the_plan_view_agrees_with_the_lowered_program",
     "refusal_next_attempt": "every_refusal_names_its_next_attempt",
-}
-
-# Manifest target -> route family (`RouteFamily::as_str`).
-FAMILY_OF_TARGET = {
-    "static_effect": [
-        "AverageEffect",
-        "ConditionalEffect",
-        "InterventionalDistribution",
-        "PathSpecificEffect",
-        "Counterfactual",
-        "NestedCounterfactualEffect",
-    ],
-    "static_response": [
-        "AverageDerivative",
-        "DirectionalDerivative",
-        "Elasticity",
-        "PointDerivative",
-        "ResponseJacobian",
-        "SemiElasticity",
-        "InterventionResponse",
-        "ResponseCurve",
-        "DoseResponse",
-    ],
-    "structural": [
-        "AnomalyAttribution",
-        "ChangeAttribution",
-        "MediationEffect",
-        "Attribute",
-        "MechanismChange",
-        "UnitChange",
-        "Simulate",
-        "intrinsic_influence",
-        "mechanism_selection",
-    ],
-    "temporal": [
-        "PulseEffect",
-        "SustainedEffect",
-        "TemporalConditionalPulse",
-        "TemporalConditionalSustained",
-        "TemporalMediationEffect",
-        "temporal_effect",
-    ],
-    "design_based": [
-        "TransportQuery",
-        "InterferenceQuery",
-        "interference",
-        "InterferenceExposureContrast",
-        "survival",
-        "Survival",
-        "continuous_dose_policy",
-        "randomized_effect",
-        "RandomizedEffect",
-        "policy_value",
-        "PolicyValue",
-        "PolicyProgramValue",
-        "difference_in_differences",
-        "longitudinal_regime",
-        "LongitudinalRegime",
-        "complier_effect",
-        "local_polynomial_ratio",
-        "SyntheticControl",
-        "SequentialContrast",
-        "HistoryMatch",
-        "TemporalDesign",
-        "IvBounds",
-    ],
-    "discovery": ["Discover"],
-    "associational": ["Association"],
-    "propagation_chain": ["ComposedQuantity", "MeasurementCorrectedFunctional"],
-    "graph_posterior": [],
-    "cyclic": [],
-    "planning": [],
 }
 
 # Representative studies the facade suite runs per family. A study is built through the
@@ -145,8 +72,7 @@ ORDER = [
     "joint_panel",
 ]
 
-# Families that own no route in the public route table and have no representative study in the
-# suite. Each states what the family does and what discharging the obligations needs. The suite
+# Families with no representative study in the suite. Each states what the family does and what discharging the obligations needs. The suite
 # requires the gap and the next step to be nonempty and no study to exist for the family.
 GAPS = {
     "categorical_posterior_candidate": (
@@ -155,8 +81,7 @@ GAPS = {
         "fits a declared normal-inverse-gamma model per level, and exposes no posterior result, "
         "causal claim or decision carrier; its only interval is a measured inference that a "
         "covering coverage record supports. It is compiled through its own request, not a Study "
-        "route, so the route table lists no route for it and the shared obligation suite runs "
-        "no study for it.",
+        "route, so the shared obligation suite runs no study for it.",
         "Compile a representative request through the candidate entry and discharge the six "
         "shared obligations on it, or record why the bounded candidate (no claim, no decision "
         "carrier) is outside each.",
@@ -167,8 +92,7 @@ GAPS = {
         "operation sealed into the lowered program, executed and replayed through the single "
         "native implementation, with its interval reported only through the measured route when "
         "a current coverage record covers the execution. It is built through its own candidate "
-        "entry, not a route-table row, so the route table lists no route for it and the shared "
-        "obligation suite runs no study for it.",
+        "entry, not a Study route, so the shared obligation suite runs no study for it.",
         "Build a representative candidate through its entry and discharge the six shared "
         "obligations on it, or record why the bounded composite is outside each.",
     ),
@@ -177,8 +101,7 @@ GAPS = {
         "the program search and selection over it, the experiment update and the design-native "
         "joint functionals, each lowered to its own program and executed inside that program's "
         "dispatch. They are prepared through Study::prepare_joint_panel and their own compile "
-        "entries, not route-table rows, so the route table lists no route for them and the "
-        "shared obligation suite runs no study for them.",
+        "entries, not Study routes, so the shared obligation suite runs no study for them.",
         "Prepare a representative joint panel through Study::prepare_joint_panel and discharge "
         "the six shared obligations on it, or record why the family is outside each.",
     ),
@@ -194,25 +117,15 @@ def array(items: list[str]) -> str:
 
 
 def render() -> str:
-    routes = load_toml(MANIFEST)["route"]
-    owner = {target: family for family, targets in FAMILY_OF_TARGET.items() for target in targets}
-    unmapped = sorted({r["target"] for r in routes} - owner.keys())
-    if unmapped:
-        sys.exit(f"route targets with no family: {unmapped}; map them in FAMILY_OF_TARGET")
-    by_family: dict[str, list[str]] = {family: [] for family in ORDER}
-    if sorted(set(FAMILY_OF_TARGET) - set(ORDER)):
-        sys.exit("a mapped family is missing from ORDER")
-    for route in routes:
-        by_family[owner[route["target"]]].append(route["id"])
+    if missing := sorted(set(REPRESENTATIVES) - set(ORDER)):
+        sys.exit(f"families missing from ORDER: {missing}")
     lines = [
         "# Cross-family contract conformance rows, one per route family.",
-        "# Generated by scripts/generate_family_conformance.py from",
-        "# assurance/support/capabilities/route_manifest.toml; do not edit by hand.",
+        "# Generated by scripts/generate_family_conformance.py; do not edit by hand.",
         "#",
-        "# `routes` lists every route id the family owns. A route id missing from every row",
-        "# fails crates/antecedent/tests/family_contract_conformance.rs. A covered family names",
-        "# the representative studies the suite runs and the test that discharges each shared",
-        "# obligation on all of them.",
+        "# Every compiled route has one family, and crates/antecedent/tests/family_contract_conformance.rs",
+        "# requires a row per family. A covered family names the representative studies the suite",
+        "# runs and the test that discharges each shared obligation on all of them.",
         "",
         "schema = 1",
     ]
@@ -223,7 +136,6 @@ def render() -> str:
             lines.append('status = "gap"')
             lines.append(f"gap = {quote(gap)}")
             lines.append(f"next_step = {quote(next_step)}")
-            lines.append("routes = []")
             continue
         if family not in REPRESENTATIVES:
             sys.exit(f"family `{family}` has no representative study; add one to the suite")
@@ -231,7 +143,6 @@ def render() -> str:
         lines.append(f"representatives = {array(REPRESENTATIVES[family])}")
         for key, test in OBLIGATIONS.items():
             lines.append(f"{key} = {quote(test)}")
-        lines.append(f"routes = {array(by_family[family])}")
     return "\n".join(lines) + "\n"
 
 

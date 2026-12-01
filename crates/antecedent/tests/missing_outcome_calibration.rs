@@ -110,20 +110,6 @@ fn measure(test: &'static str, dgp: &'static str, estimator: &str, mechanism: Me
     tally.assert();
 }
 
-/// The scored interval is finite, ordered and centred near the truth.
-#[test]
-fn the_scored_intervals_are_ordered_and_centred_near_the_truth() {
-    for mechanism in [Mechanism::AtRandomGivenBaseline, Mechanism::CompletelyAtRandom] {
-        let ((lo, hi), rows) = replicate(4_000, 71_001, mechanism).expect("a responder fit");
-        assert_eq!(rows, 4_000);
-        assert!(lo.is_finite() && hi.is_finite() && lo < hi);
-        let centre = f64::midpoint(lo, hi);
-        // The half-width is about 1.96 se with se near 0.04 at 4000 rows; the centre is the effect.
-        assert!((centre - TRUTH).abs() < 0.1, "centre {centre}");
-        assert!(hi - lo > 0.05 && hi - lo < 0.4, "width {}", hi - lo);
-    }
-}
-
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn responder_weighted_mar_interval() {

@@ -94,16 +94,20 @@ fn a_temporal_graph_is_refused_by_the_interference_contrast_which_runs_on_a_stat
         [NetworkEdge::new(0, 1, 1.0), NetworkEdge::new(1, 0, 1.0)],
     )
     .unwrap();
-    let error = Study::tabular(units)
+    let built = Study::tabular(units)
         .graph(TemporalDag::empty())
         .query(CausalQuery::Interference(contrast(0.0, 1.0)))
         .interference(InterferenceSpec { network, assignment: Arc::from([true, false]) })
         .refute(RefuteSuite::None)
-        .build()
-        .expect_err("a temporal graph was read as a static structure");
-    let text = error.to_string();
-    assert!(text.contains("typed against static graphs"), "{text}");
-    assert!(text.contains("do not denote on a temporal graph class"), "{text}");
+        .build();
+    // A release build refuses the route as not supported; a development build runs it.
+    if cfg!(feature = "development") {
+        assert!(built.is_ok(), "a development build runs a not-supported route");
+    } else {
+        let text = built.expect_err("a temporal graph was read as a static structure").to_string();
+        assert!(text.starts_with("not_supported"), "{text}");
+        assert!(text.contains("read a static or contemporaneous graph"), "{text}");
+    }
 }
 
 #[test]

@@ -14,7 +14,6 @@ use antecedent::{
     ContinuousErrorInput, MeasurementAnalysisBinding, MeasurementInput, PreparedMeasurementModel,
     StudyBuilder,
 };
-use antecedent_contract::measurement::MeasurementOperation;
 use antecedent_core::measurement_model::{
     ArmBinding, ErrorStructure, MeasurementBinding, MeasurementInference, MeasurementKind,
     MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
@@ -178,85 +177,6 @@ fn logistic_calibration_and_linear_simex_recover_the_slope() {
         "linear_coefficient.simex.quadratic_extrapolation_limit"
     );
     assert!(linear.effect().simex.is_some());
-}
-
-#[test]
-fn the_nonlinear_operation_stays_refused_and_names_the_continuous_entry_point() {
-    let (y, w) = simulate(100, 43, false);
-    let prepared = prepare(&classical(0.25), &y, &w);
-    let refusal =
-        prepared.check_operation(MeasurementOperation::NonlinearOutcomeModel).unwrap_err();
-    assert_eq!(refusal.code, "route_not_supported");
-    assert!(refusal.remedy.as_deref().is_some_and(|r| r.contains("estimate_continuous")));
-}
-
-#[test]
-fn interval_and_export_refuse() {
-    let (y, w) = simulate(500, 44, false);
-    let prepared = prepare(&classical(0.25), &y, &w);
-    let estimate = prepared
-        .estimate_continuous(
-            input(&y, &w, OutcomeLink::Identity, CorrectionMethod::RegressionCalibration),
-            &ctx(),
-        )
-        .unwrap();
-    // The classical-error variance has an executed independent check, so the Wald interval is
-    // open: `point -/+ z * standard_error`.
-    let (lo, hi) = estimate.interval(0.95).unwrap();
-    let half = 1.959_963_984_540_054 * estimate.standard_error().unwrap();
-    assert!((lo - (estimate.point() - half)).abs() < 1e-9, "{lo}");
-    assert!((hi - (estimate.point() + half)).abs() < 1e-9, "{hi}");
-    assert_eq!(
-        estimate.interval(1.0).unwrap_err().detail,
-        antecedent_core::reason_details::measurement_model::INTERVAL_LEVEL
-    );
-    let export = estimate.export("continuous").unwrap_err();
-    assert_eq!(export.code, "route_not_supported");
-    assert_eq!(
-        export.detail,
-        antecedent_core::reason_details::measurement_model::CONTINUOUS_EXPORT
-    );
-}
-
-#[test]
-fn unidentified_error_variance_and_binary_outcome_error_carry_their_remedies() {
-    let (y, w) = simulate(300, 45, true);
-    let repeated = model(
-        MeasurementRoute::RepeatedMeasurements,
-        MeasurementParameters::Repeated { min_replicated_units: 2, min_reliability: 0.1 },
-    );
-    let ones = vec![1_u32; w.len()];
-    let prepared = StudyBuilder::measurement_model(
-        repeated,
-        binding(),
-        MeasurementInput::RepeatedLinear {
-            outcome: y.clone(),
-            replicate_values: w.clone(),
-            replicate_counts: ones,
-            covariates: Vec::new(),
-            covariate_count: 0,
-        },
-        None,
-        &ctx(),
-    )
-    .unwrap();
-    let refusal = prepared
-        .estimate_continuous(
-            input(&y, &w, OutcomeLink::Identity, CorrectionMethod::RegressionCalibration),
-            &ctx(),
-        )
-        .unwrap_err();
-    assert_eq!(refusal.code, "measurement_not_identified");
-    assert_eq!(refusal.remedy.as_deref(), Some("supply replicates or a validation sample"));
-    assert!(refusal.message.ends_with("next attempt: supply replicates or a validation sample"));
-
-    let classical_prepared = prepare(&classical(0.25), &y, &w);
-    let mut outcome_error =
-        input(&y, &w, OutcomeLink::Logit, CorrectionMethod::RegressionCalibration);
-    outcome_error.spec.location = ErrorLocation::Outcome;
-    let refusal = classical_prepared.estimate_continuous(outcome_error, &ctx()).unwrap_err();
-    assert_eq!(refusal.code, "route_not_supported");
-    assert!(refusal.remedy.as_deref().is_some_and(|r| r.contains("binary misclassification")));
 }
 
 #[test]

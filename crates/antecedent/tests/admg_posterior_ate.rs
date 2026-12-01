@@ -8,14 +8,13 @@
 )]
 
 use antecedent::{
-    BayesianConfig, CellStatus, InferenceMode, RefuteSuite, SemanticApplicability,
-    StructuralAggregationPolicy, StructuralWeightBasis, Study,
+    BayesianConfig, InferenceMode, RefuteSuite, StructuralAggregationPolicy, StructuralWeightBasis,
+    Study,
 };
 use antecedent_core::{AverageEffectQuery, ExecutionContext, IdentificationStatus, VariableId};
 use antecedent_data::TabularData;
 use antecedent_discovery::adjacency_mask::{
-    adjacency_mask_from_admg, admg_from_adjacency_mask, dag_from_adjacency_mask, mask_is_dag,
-    set_edge,
+    adjacency_mask_from_admg, admg_from_adjacency_mask, set_edge,
 };
 use antecedent_discovery::{
     AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, SamplingSummary,
@@ -138,21 +137,6 @@ fn run(
 }
 
 #[test]
-fn admg_frontdoor_mask_is_not_a_dag() {
-    let pin = pin();
-    let admg = admg_from_pin(&pin);
-    assert!(admg.has_bidirected());
-    let mask = adjacency_mask_from_admg(&admg).unwrap();
-    assert!(!mask_is_dag(&mask, admg.node_count()));
-    assert!(
-        dag_from_adjacency_mask(&mask, admg.node_count()).is_err(),
-        "bidirected ADMG packing must not coerce to Dag"
-    );
-    let back = admg_from_adjacency_mask(mask, admg.node_count()).unwrap();
-    assert!(back.has_bidirected());
-}
-
-#[test]
 fn admg_posterior_average_effect_none_runs() {
     let pin = pin();
     let data = expand_contingency(&pin);
@@ -236,112 +220,4 @@ fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPol
         d.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
             && d.message.contains(policy.as_str())
     })
-}
-
-#[test]
-fn admg_graph_posterior_inspect_and_execute_agree_on_support_status() {
-    let pin = pin();
-    let data = expand_contingency(&pin);
-    let query = query_from_pin(&pin);
-    let identified = admg_from_pin(&pin);
-    let n = identified.node_count();
-    let identified_mask = adjacency_mask_from_admg(&identified).unwrap();
-    // Inspect encodes every posterior atom; keep only encodable ADMG masks here.
-    let gp = admg_posterior(n, &[1.0], &[identified_mask]);
-    let ctx = ExecutionContext::for_tests(1);
-
-    for inference in [
-        InferenceMode::Frequentist,
-        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(32)),
-    ] {
-        for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
-            let builder = Study::tabular(data.clone())
-                .graph_posterior(gp.clone())
-                .query(query.clone())
-                .refute(suite)
-                .inference(inference.clone())
-                .bootstrap_replicates(0);
-            let inspected = builder.clone().inspect().unwrap();
-            assert_eq!(
-                inspected.support_status,
-                Some(CellStatus::Supported),
-                "{inference:?} {suite:?} inspect must publish supported"
-            );
-            let preflight = builder.clone().capability().unwrap();
-            assert_eq!(
-                preflight.applicability,
-                SemanticApplicability::Supported,
-                "{inference:?} {suite:?} capability must agree with inspect"
-            );
-            let built = builder.build().unwrap();
-            assert_eq!(
-                built.inspect().unwrap().support_status,
-                inspected.support_status,
-                "built Study::inspect must reuse the same support_status"
-            );
-            let result = built.run(&ctx).unwrap();
-            assert_eq!(
-                result.support_status(),
-                inspected.support_status,
-                "{inference:?} {suite:?} execute must match cheap inspect"
-            );
-        }
-    }
-}
-
-#[test]
-fn admg_posterior_average_effect_cheap_and_full_run() {
-    let pin = pin();
-    let data = expand_contingency(&pin);
-    let query = query_from_pin(&pin);
-    let identified = admg_from_pin(&pin);
-    let n = identified.node_count();
-    let identified_mask = adjacency_mask_from_admg(&identified).unwrap();
-    let weights = [0.8, 0.2];
-    let gp = admg_posterior(n, &weights, &[identified_mask, cyclic_mask(n)]);
-
-    for inference in [
-        InferenceMode::Frequentist,
-        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(32)),
-    ] {
-        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-            let result = run(data.clone(), gp.clone(), query.clone(), inference.clone(), suite);
-            assert_eq!(result.support_status().unwrap().as_str(), "supported");
-            assert_eq!(result.logical_plan.identifier.as_deref(), Some("general.id"));
-            assert_eq!(result.logical_plan.estimator.as_deref(), Some("functional.effect"));
-            assert!(
-                !result.refutations.is_empty(),
-                "{inference:?} {suite:?} must run per-atom functional refuters"
-            );
-            assert!(
-                result.diagnostics.iter().any(|d| {
-                    d.code.as_ref() == "refute.envelope.admg_posterior"
-                        && d.message.contains("single graphs")
-                        && d.message.contains("posterior")
-                }),
-                "{inference:?} {suite:?} must name ADMG atom vs posterior mixing"
-            );
-            assert!(
-                !result.diagnostics.iter().any(|d| {
-                    d.code.as_ref() == "refute.envelope.class_posterior"
-                        || d.code.as_ref() == "estimate.class_graph_posterior"
-                }),
-                "{inference:?} {suite:?} must not route through class envelope refuters"
-            );
-            assert!(
-                has_policy(&result, StructuralAggregationPolicy::SameEstimandWeightedMean),
-                "{inference:?} {suite:?} front-door atom should scalar-mix refuters"
-            );
-            let mixture = result.structural_response.as_ref().expect("ADMG posterior mixture");
-            assert_eq!(mixture.weight_basis, StructuralWeightBasis::PosteriorProbability);
-            assert!((mixture.unidentified_mass - 0.2).abs() < 1e-12);
-            assert!(
-                result.diagnostics.iter().all(|d| {
-                    d.code.as_ref() != "refute.envelope.effect_mixture"
-                        || d.message.contains("every contributing atom passes")
-                }),
-                "{inference:?} {suite:?} outer mix must follow StructuralAggregationPolicy"
-            );
-        }
-    }
 }

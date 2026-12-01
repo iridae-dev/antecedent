@@ -31,7 +31,7 @@ from dit.shannon import mutual_information
 from scipy.stats import entropy
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[4]
 sys.path.insert(0, str(ROOT / "scripts"))
 from reference_compare import values_close  # noqa: E402
 

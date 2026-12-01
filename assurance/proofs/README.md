@@ -32,6 +32,12 @@ AENEAS_DIR=/path/to/aeneas python3 assurance/proofs.py run
 python3 assurance/proofs.py check
 ```
 
+`python3 assurance/proofs.py check` is the one entry point for the formal group. It checks the
+assurance records and their receipts, the identity and standing site inventories
+(`assurance/identity/`), the operation records, the adversarial campaign declaration and its
+receipt, and the retained artifact loader scan, reading files only. A record or campaign
+without a current receipt is listed as owed with the command that earns it.
+
 The verifier compares the committed pass against the shared evidence store. Proof
 passes bind the record's scope and assumptions, the Lean source and lockfiles, and
 conservative Rust source trees for implementation checks. The earning run checks
@@ -53,7 +59,7 @@ and executes mutations inside a disposable checkout.
 
 ```bash
 AENEAS_DIR=/path/to/aeneas python3 scripts/adversarial.py run --mutations
-python3 scripts/adversarial.py check --receipt
+python3 scripts/adversarial.py check --receipt   # also part of proofs.py check
 ```
 
 ## Operation records
@@ -70,7 +76,7 @@ the code.
 
 ```bash
 python3 scripts/operation_records.py --write   # regenerate; add a skeleton for a new operation
-python3 scripts/operation_records.py check     # static gate
+python3 scripts/operation_records.py check     # also part of proofs.py check
 ```
 
 ## Adding a translated kernel

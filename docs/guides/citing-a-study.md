@@ -84,7 +84,7 @@ for citation in loaded.citations():
 
 ## Where the table comes from
 
-`scripts/generate_method_provenance.py` builds the table from the existing links: the provenance pointer on each identifier and estimator row in `crates/antecedent/src/strategy_table/ids.rs` (resolved through `scripts/provenance_links.py`), the admitted methods in `assurance/verification/method_specs/specs.toml`, the capability records in `assurance/support/capability_records.toml`, and the records in `assurance/verification/provenance/`. The unit registry supplies explicit links and records gaps for units whose method records cannot be resolved from those declarations. It writes `crates/antecedent-io-core/data/method_provenance.json`. `scripts/gate_provenance_schema.sh` fails when that file is stale. After editing a provenance record, regenerate it:
+`scripts/generate_method_provenance.py` builds the table from the existing links: the provenance pointer on each identifier and estimator row in `crates/antecedent/src/strategy_table/ids.rs` (resolved through `scripts/provenance_links.py`), the capability records in `assurance/support/capability_records.toml`, and the records in `assurance/verification/provenance/`. The `[[method_provenance]]` entries of `assurance/support/compiled_units.toml` add the records a unit cites beyond its own, name the records of an estimator whose strategy-table pointer names none, and record why a compiled unit has no method record. It writes `crates/antecedent-io-core/data/method_provenance.json`. `scripts/check_generated.py` fails when that file is stale. After editing a provenance record, regenerate it:
 
 ```bash
 python3 scripts/generate_method_provenance.py

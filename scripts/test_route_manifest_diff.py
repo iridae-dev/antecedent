@@ -65,7 +65,10 @@ def test_the_working_tree_loses_no_capability_the_published_predecessor_had():
     result = rmd.build()
     assert result["coordinates"] > 4000
     assert result["lost"] == [], result["lost"][:3]
-    assert result["changed_refusals"] == [], result["changed_refusals"][:3]
+    # Combinations the matrix no longer lists as impossible are refused as not supported; a
+    # refusal never turns into another class that runs, and none moves the other way.
+    changed = result["changed_refusals"]
+    assert all(e["before"] == "n_a" and e["after"] == "not_supported" for e in changed), changed[:3]
 
 
 _CASES = [

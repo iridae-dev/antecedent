@@ -12,8 +12,7 @@ use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, RefuteSuite, Study, StudyResult,
 };
 use antecedent_core::{AnomalyAttributionQuery, CausalQuery, ExecutionContext, Lag, VariableId};
-use antecedent_data::column::ValidityBitmap;
-use antecedent_data::{TableView, TabularData, TimeSeriesData};
+use antecedent_data::{TabularData, TimeSeriesData};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_graph::{TemporalDag, ensure_lagged};
 use serde_json::Value;
@@ -68,53 +67,6 @@ fn on_large_stack(body: fn()) {
         .expect("spawn evidence thread")
         .join()
         .expect("evidence body panicked");
-}
-
-#[test]
-fn a_masked_attribution_is_the_attribution_of_the_visible_rows() {
-    on_large_stack(masked_body);
-}
-
-fn masked_body() {
-    let truth = fixture();
-    let data = table(&truth, false);
-    let ctx = ExecutionContext::for_tests(31);
-    let prepared = Study::tabular(data.clone())
-        .graph(dag())
-        .query(query())
-        .refute(RefuteSuite::None)
-        .build()
-        .unwrap()
-        .prepare(&ctx)
-        .unwrap();
-    // The visible rows are the even positions.
-    let rows = data.row_count();
-    let visible: Vec<usize> = (0..rows).filter(|row| row % 2 == 0).collect();
-    let mut bytes = vec![0_u8; rows.div_ceil(8)];
-    for &row in &visible {
-        bytes[row / 8] |= 1 << (row % 8);
-    }
-    let masked = data.with_analysis_mask(ValidityBitmap::from_bytes(bytes, rows).unwrap()).unwrap();
-    let column = |name: usize| -> Vec<f64> {
-        let view = data.column(VariableId::from_raw(u32::try_from(name).unwrap())).unwrap();
-        let antecedent_data::ColumnView::Float64(values) = view else { panic!("float column") };
-        visible.iter().map(|&row| values.values[row]).collect()
-    };
-    let (x, y) = (column(0), column(1));
-    let gathered =
-        TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())]).unwrap();
-
-    let from_mask = prepared.estimate(&masked, &ctx).unwrap();
-    let from_rows = prepared.estimate(&gathered, &ctx).unwrap();
-    let (a, b) = (&from_mask.anomaly().unwrap()[0], &from_rows.anomaly().unwrap()[0]);
-    assert_eq!(a.scores.len(), visible.len(), "only the visible rows are scored");
-    assert_eq!(a.rows.as_ref(), visible.as_slice(), "rows are the submitted positions");
-    for (got, want) in a.scores.iter().zip(b.scores.iter()) {
-        assert!((got - want).abs() < 1e-12, "{got} vs {want}");
-    }
-    for (got, want) in a.noise_contributions.iter().zip(b.noise_contributions.iter()) {
-        assert!((got - want).abs() < 1e-12, "{got} vs {want}");
-    }
 }
 
 #[test]
@@ -279,99 +231,4 @@ fn temporal_states_body() {
             }
         }
     }
-}
-
-/// A clean temporal series of every length in the reported failing set passes the block
-/// bootstrap stability check.
-///
-/// Before the gathered block resample hid the design rows whose lag window crosses a block join
-/// (an attribution reads no row weights, so the zero weights on those rows were ignored and the
-/// artificial lag pairs were fitted and scored), the same seeded construction failed at 48, 64,
-/// 80 and 96 periods with discrepancy tail probabilities 0.0009, 0.0032, 0.0003 and 0.0024,
-/// and passed at 24, 32 and 40 periods (0.70, 0.094, 0.64).
-#[test]
-fn clean_temporal_series_pass_bootstrap_stability_at_every_length() {
-    on_large_stack(|| {
-        let truth = fixture();
-        for rows in [24usize, 32, 40, 48, 64, 80, 96] {
-            let mut clean = truth.clone();
-            clean["series"]["rows"] = serde_json::json!(rows);
-            let study = Study::series(series(&clean, false))
-                .graph(temporal_dag())
-                .query(query())
-                .refute(RefuteSuite::Full)
-                .build()
-                .unwrap();
-            let result = study.run(&ExecutionContext::for_tests(31)).unwrap();
-            let bootstrap = report(&result, "target.bootstrap_stability");
-            assert!(
-                bootstrap.passed,
-                "clean series of {rows} periods: tail {:.4}, {:?}",
-                bootstrap.comparison, bootstrap.failure_condition
-            );
-            assert!(
-                (bootstrap.refuted_ate - bootstrap.original_ate).abs() > 1e-6,
-                "the block bootstrap must resample the series at {rows} periods"
-            );
-        }
-    });
-}
-
-/// Deterministic standard normals (xorshift64* and Box-Muller).
-struct Normals(u64);
-
-impl Normals {
-    fn uniform(&mut self) -> f64 {
-        self.0 ^= self.0 >> 12;
-        self.0 ^= self.0 << 25;
-        self.0 ^= self.0 >> 27;
-        let bits = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11;
-        (bits as f64 + 0.5) / (1u64 << 53) as f64
-    }
-
-    fn next(&mut self) -> f64 {
-        let (u, v) = (self.uniform(), self.uniform());
-        (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
-    }
-}
-
-/// `x_t = 0.5 x_{t-1} + u_t`, `y_t = 1 + 2 x_{t-1} + 0.3 e_t` with random innovations: a clean
-/// series whose replicate spread is a real sampling spread, unlike the fixture's noise-free one.
-fn noisy_series(rows: usize, seed: u64) -> TimeSeriesData {
-    let mut draw = Normals(seed | 1);
-    let mut x = vec![0.0; rows];
-    let mut y = vec![0.0; rows];
-    for t in 0..rows {
-        let past = if t > 0 { x[t - 1] } else { 0.0 };
-        x[t] = 0.5 * past + draw.next();
-        y[t] = 1.0 + 2.0 * past + 0.3 * draw.next();
-    }
-    TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1).unwrap()
-}
-
-/// A clean random series is not rejected by either stability check across a seed sweep. Over
-/// 60 seeds per length the checks rejected 1, 0 and 0 (subset) and 0, 0 and 0 (bootstrap) times
-/// at 24, 48 and 96 periods; before the block resample hid the design rows that cross a join
-/// the bootstrap check rejected 18, 37 and 59 of 60, rising with the length because the share
-/// of artificial lag pairs stayed fixed while the replicate spread shrank. The sweep here is
-/// smaller and is a correctness check of the verdict, not a calibration of the check.
-#[test]
-fn clean_random_temporal_series_pass_every_stability_check_across_seeds() {
-    on_large_stack(|| {
-        for rows in [24usize, 48, 96] {
-            let (mut subset, mut bootstrap) = (0, 0);
-            for seed in 1..=15_u64 {
-                let study = Study::series(noisy_series(rows, seed * 7919))
-                    .graph(temporal_dag())
-                    .query(query())
-                    .refute(RefuteSuite::Full)
-                    .build()
-                    .unwrap();
-                let result = study.run(&ExecutionContext::for_tests(seed)).unwrap();
-                subset += usize::from(!report(&result, "target.subset_stability").passed);
-                bootstrap += usize::from(!report(&result, "target.bootstrap_stability").passed);
-            }
-            assert!(subset <= 2 && bootstrap <= 2, "{rows} periods: {subset}, {bootstrap} of 15");
-        }
-    });
 }

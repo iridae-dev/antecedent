@@ -10416,6 +10416,7 @@ pub const antecedent_core::reason_details::scientific_bridge::PROPAGATION_OVERFL
 pub const antecedent_core::reason_details::scientific_bridge::PROPAGATION_WORK_LIMIT: &str
 pub const antecedent_core::reason_details::scientific_bridge::PROVENANCE: &str
 pub const antecedent_core::reason_details::scientific_bridge::PROXY_AS_CONSTRUCT: &str
+pub const antecedent_core::reason_details::scientific_bridge::PUBLICATION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::scientific_bridge::QUANTITY_MISMATCH: &str
 pub const antecedent_core::reason_details::scientific_bridge::REGIME_MISMATCH: &str
 pub const antecedent_core::reason_details::scientific_bridge::REPLAY_MISMATCH: &str
@@ -10687,6 +10688,18 @@ pub const antecedent_core::reason_details::study_plan::NONE_CERTIFIED: &str
 pub const antecedent_core::reason_details::study_plan::NO_FAILURE_TO_REPAIR: &str
 pub const antecedent_core::reason_details::study_plan::THEOREM_LIMITED: &str
 pub const antecedent_core::reason_details::supplied_estimate_evalue::REENTRY: &str
+pub const antecedent_core::reason_details::support_recipe::CHANGE_ATTRIBUTION_REFUTERS: &str
+pub const antecedent_core::reason_details::support_recipe::CODETERMINED_TIER_QUERY: &str
+pub const antecedent_core::reason_details::support_recipe::NO_ADMISSIBLE_ESTIMATOR: &str
+pub const antecedent_core::reason_details::support_recipe::NO_ROUTE: &str
+pub const antecedent_core::reason_details::support_recipe::PAG_COUNTERFACTUAL_REFUTERS: &str
+pub const antecedent_core::reason_details::support_recipe::POSTERIOR_NESTED_FULL_SUITE: &str
+pub const antecedent_core::reason_details::support_recipe::STATIC_DESIGN_ON_TEMPORAL_GRAPH: &str
+pub const antecedent_core::reason_details::support_recipe::STATIC_QUERY_ON_TEMPORAL_GRAPH: &str
+pub const antecedent_core::reason_details::support_recipe::TEMPORAL_CONTRAST_ON_STATIC_GRAPH: &str
+pub const antecedent_core::reason_details::support_recipe::TIER_REFUTER_SUITE: &str
+pub const antecedent_core::reason_details::support_recipe::TIER_STRUCTURE_NOT_EXPLICIT: &str
+pub const antecedent_core::reason_details::support_recipe::UNKNOWN_TIER_QUERY: &str
 pub const antecedent_core::reason_details::survival::CONDITIONAL_OBSERVATION_IDENTIFICATION_INPUTS: &str
 pub const antecedent_core::reason_details::survival::CONDITIONAL_OBSERVATION_INFERENCE: &str
 pub const antecedent_core::reason_details::survival::CONDITIONAL_OBSERVATION_SUPPORT: &str
@@ -13839,6 +13852,7 @@ pub mod antecedent_core::reason_details::structured_refusals
 pub mod antecedent_core::reason_details::study_candidate
 pub mod antecedent_core::reason_details::study_plan
 pub mod antecedent_core::reason_details::supplied_estimate_evalue
+pub mod antecedent_core::reason_details::support_recipe
 pub mod antecedent_core::reason_details::survival
 pub mod antecedent_core::reason_details::survival_effect
 pub mod antecedent_core::reason_details::synthetic_control_panel

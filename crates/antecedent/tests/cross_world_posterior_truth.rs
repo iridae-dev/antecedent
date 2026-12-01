@@ -328,29 +328,3 @@ fn nested_graph_posterior_executes_from_the_retained_plan_without_the_builder() 
         }
     });
 }
-
-#[test]
-fn a_full_suite_over_dag_atoms_is_refused_with_its_reason() {
-    let dag = posteriors().into_iter().find(|p| p.kind == "Dag").unwrap();
-    for bayesian in [false, true] {
-        let inference = if bayesian {
-            InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(100))
-        } else {
-            InferenceMode::Frequentist
-        };
-        let built = Study::tabular(dag.data.clone())
-            .graph_posterior(dag.graphs.clone())
-            .query(dag.query.clone())
-            .inference(inference)
-            .refute(RefuteSuite::Full)
-            .bootstrap_replicates(0)
-            .build();
-        // A development build admits the suite a release build refuses.
-        if cfg!(feature = "development") {
-            continue;
-        }
-        let error = built.unwrap_err().to_string();
-        assert!(error.starts_with("not_supported:"), "{error}");
-        assert!(error.contains("Dag atoms"), "{error}");
-    }
-}

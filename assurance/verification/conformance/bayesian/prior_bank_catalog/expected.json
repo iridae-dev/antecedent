@@ -26,7 +26,7 @@
     "software"
   ],
   "evidence_kind": "implementation_exists",
-  "evidence_source": "crates/antecedent/tests/bayesian.rs::prior_bank_catalog",
+  "evidence_source": "crates/antecedent/tests/bayesian_engineering.rs::prior_bank_catalog",
   "evidence_proposition": "Metadata compatibility reports have the expected accepted, partial and rejected identities and missing/mappable labels.",
   "limitations": "Catalog bookkeeping only; this fixture does not validate numerical prior content, posterior calibration or causal transport."
 }

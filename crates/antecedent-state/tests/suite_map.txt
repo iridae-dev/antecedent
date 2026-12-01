@@ -1,1 +1,1 @@
-suite_01: conjugate_refresh_oracle, ols_refresh_contract, particle_filter_oracle, refresh_families_oracle, rolling_mechanism_oracle
+suite_engineering_01: conjugate_offset_reference, conjugate_refresh_oracle, incremental_ols_reference, ols_refresh_contract, ols_refresh_reference, particle_filter_oracle, refresh_families_oracle, rolling_mechanism_oracle, scenario_refresh_designs, state_incremental_particle_graph_score_reference

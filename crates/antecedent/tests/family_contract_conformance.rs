@@ -1,8 +1,8 @@
 //! Cross-family contract conformance.
 //!
 //! Every route family obeys the same contracts, not merely compiles. The row table
-//! `assurance/support/capabilities/family_conformance.toml` is generated from the public route
-//! table and holds one row per route family; this suite runs the same six obligations
+//! `assurance/support/capabilities/family_conformance.toml` holds one row per route family, and
+//! every compiled route has exactly one family (`PlanRoute::family`); this suite runs the same six obligations
 //! on a representative study of each covered family:
 //!
 //! - uncertainty is published through the typed slot with its declared components, or
@@ -14,7 +14,7 @@
 //! - the plan view agrees with the lowered program and with `Study::inspect`;
 //! - every refusal names its next attempt.
 //!
-//! A route id the table does not list fails the build, as does a family without a row.
+//! A family without a row fails the build.
 //! A violation is an integration gap: the finding names the study and the obligation.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -2390,24 +2390,6 @@ fn quoted(value: &str) -> Vec<String> {
     value.split('"').skip(1).step_by(2).map(str::to_owned).collect()
 }
 
-/// Route ids of the public route table, in file order.
-fn manifest_route_ids() -> Vec<String> {
-    let text = fs::read_to_string(
-        workspace_root().join("assurance/support/capabilities/route_manifest.toml"),
-    )
-    .expect("route manifest");
-    let mut ids = Vec::new();
-    let mut in_route = false;
-    for line in text.lines() {
-        if line.starts_with("[[") {
-            in_route = line == "[[route]]";
-        } else if in_route && let Some(value) = line.strip_prefix("id = ") {
-            ids.push(quoted(value).remove(0));
-        }
-    }
-    ids
-}
-
 type Row = BTreeMap<String, Vec<String>>;
 
 fn conformance_rows() -> Vec<Row> {
@@ -2451,29 +2433,6 @@ fn declared_families() -> BTreeSet<String> {
             name
         })
         .collect()
-}
-
-#[test]
-fn every_route_in_the_route_table_has_a_conformance_row() {
-    let manifest = manifest_route_ids();
-    assert!(manifest.len() > 200, "the route table parsed to {} routes", manifest.len());
-    let mut listed: BTreeMap<String, String> = BTreeMap::new();
-    for row in conformance_rows() {
-        let family = row["id"][0].clone();
-        for route in &row["routes"] {
-            if let Some(other) = listed.insert(route.clone(), family.clone()) {
-                panic!("route `{route}` is in the rows of `{other}` and `{family}`");
-            }
-        }
-    }
-    let missing: Vec<&String> = manifest.iter().filter(|id| !listed.contains_key(*id)).collect();
-    assert!(
-        missing.is_empty(),
-        "routes without a conformance row (run scripts/generate_family_conformance.py): {missing:?}"
-    );
-    let manifest: BTreeSet<&String> = manifest.iter().collect();
-    let stale: Vec<&String> = listed.keys().filter(|id| !manifest.contains(id)).collect();
-    assert!(stale.is_empty(), "conformance rows for routes that no longer exist: {stale:?}");
 }
 
 #[test]

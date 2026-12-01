@@ -4,7 +4,7 @@
     "statistical_smoke"
   ],
   "evidence_kind": "regression_pin",
-  "evidence_source": "crates/antecedent-stats/tests/foundations_oracle.rs::rng_stream_and_gaussian_sampler_match_frozen_scipy_battery",
+  "evidence_source": "crates/antecedent-stats/tests/foundations_oracle_engineering.rs::rng_stream_and_gaussian_sampler_match_frozen_scipy_battery",
   "evidence_proposition": "The repository SplitMix64 stream and Box-Muller sampler reproduce the moments, bin counts, tail counts and chi-square and Kolmogorov statistics re-derived by the retained stdlib generator, and the stored screening p-values meet the pinned thresholds.",
   "limitations": "The stream conventions are restated, not derived; the checks are exact reproduction of one stream per seed (20000 draws each) plus screening bands on p-values, not a test of randomness quality. The Kolmogorov p-values use the asymptotic law and agree with the stored SciPy values to about 1 percent. The normaltest statistic and p-value are stored but not recomputed here and are read from the fixture by the test. Uniform bin and pair chi-squares and the uniform Kolmogorov distance are recomputed from the product stream in the test; the normal Kolmogorov distance, skew and kurtosis are not asserted against the product. Calibration not_measured.",
   "oracle": {

@@ -152,12 +152,3 @@ fn weighted_target_effect_interval_covers_under_thin_overlap() {
         &[0.5, 0.8],
     );
 }
-
-#[test]
-fn a_target_far_from_the_rows_is_refused_on_every_replicate() {
-    // The kernel at centre 6 with bandwidth 0.3 leaves no arm with effective rows.
-    let n = BASE_ROWS / 2;
-    for rep in 0..20 {
-        assert!(interval(6.0, 0.3, n, grid_seed(SEED_BASE + rep)).is_none());
-    }
-}

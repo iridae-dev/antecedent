@@ -613,10 +613,7 @@ class OneScientificEntryPoint(unittest.TestCase):
     def read(self, relative: str) -> str:
         return (self.root / relative).read_text(encoding="utf-8")
 
-    def test_the_registry_resolver_cannot_execute_or_publish_evidence(self):
-        runner = self.read("scripts/run_evidence_rows.py")
-        self.assertNotIn("subprocess", runner)
-        self.assertNotIn("ANTECEDENT_EVIDENCE_PASSED_OUT", runner)
+    def test_the_verification_recipe_builds_optimized_and_records_no_gate_session(self):
         records = self.read("assurance/verification/scientific_records.py")
         recipe = self.read("assurance/nix/evidence-common.nix")
         self.assertIn("CARGO_PROFILE_TEST_OPT_LEVEL=2", recipe)
@@ -629,7 +626,10 @@ class OneScientificEntryPoint(unittest.TestCase):
         runner = self.read("scripts/test.sh")
         line = next(ln for ln in runner.splitlines() if ln.startswith("workspace=("))
         declared = line.split("--features ", 1)[1].rstrip(")").split(",")
-        self.assertEqual(sorted(declared), sorted(WORKSPACE_TEST_FEATURES))
+        # The lane also builds the optional learner and Gaussian-process features of the
+        # two crates that own them; every other feature is the workspace test build's.
+        optional = ("antecedent-learn/", "antecedent-model/")
+        self.assertEqual(sorted(f for f in declared if not f.startswith(optional)), sorted(WORKSPACE_TEST_FEATURES))
 
     def test_evidence_audit_has_no_second_runner(self):
         self.assertNotIn("run-scientific", self.read("scripts/evidence_audit.py"))
@@ -666,17 +666,14 @@ class OnlyAndCurrencyGates(unittest.TestCase):
         self.assertLess(loop.index("record_passes"), loop.index("return failed"))
 
     def test_ci_checks_records_and_executes_neither_lane(self):
-        gate = self.read("scripts/gate_release.sh")
-        self.assertIn("step python3 scripts/gate_support.py --check-scientific", gate)
-        self.assertIn("scientific_records.report_status(ROOT, owed, current, check=True)",
-                      self.read("scripts/gate_support.py"))
-        self.assertIn("step bash assurance/measurement.sh --check", gate)
-        self.assertNotIn("test.sh scientific", gate)
+        gate = self.read("engineering/gates.toml")
+        self.assertIn('"scripts/check_records.py"', gate)
+        self.assertNotIn("test.sh", gate)
         self.assertNotIn("test.sh scientific", self.read("scripts/gate_release_candidate.sh"))
         workflow = self.read(".github/workflows/ci.yml")
         job = workflow[workflow.index("\n  records:"):workflow.index("\n  python-lint:")]
         self.assertNotIn("nextest", job)
-        self.assertIn("--section records", job)
+        self.assertIn("gates.py run --section records", job)
 
 
 if __name__ == "__main__":

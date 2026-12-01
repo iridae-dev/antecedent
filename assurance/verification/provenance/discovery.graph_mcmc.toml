@@ -22,7 +22,7 @@ test_sources = [
  "crates/antecedent-discovery/src/graph_posterior.rs unit tests",
  "crates/antecedent-discovery/tests/graph_mcmc_oracle.rs (shared machinery and composed samplers against small clean-room exhaustive Gaussian-BIC targets)",
  "assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py (retained standard-library exhaustive Gaussian-BIC enumeration; reproduces the fixture edge marginals to 2.5e-14)",
- "crates/antecedent-discovery/tests/graph_mcmc_oracle.rs::exact_enumeration_matches_the_independent_stdlib_enumeration_to_rounding",
+ "crates/antecedent-discovery/tests/graph_mcmc_oracle_engineering.rs::exact_enumeration_matches_the_independent_stdlib_enumeration_to_rounding",
  "assurance/verification/conformance/discovery/graph_mcmc_exact (three-node exhaustive Gaussian-BIC evidence; no paper or external oracle covers the composed shared MCMC machinery)",
 ]
 

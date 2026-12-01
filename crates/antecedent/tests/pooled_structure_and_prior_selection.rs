@@ -170,12 +170,6 @@ fn a_study_on_the_pooled_posterior_carries_the_provenance_like_a_compiled_one() 
     assert!(plain.prepare(&ctx()).unwrap().inspect().unwrap().structure_provenance.is_none());
 }
 
-#[test]
-fn a_method_that_lists_no_graphs_does_not_pool() {
-    let spec = DiscoverySpec::exact_dag_marginals(params());
-    assert!(spec.pooled_posterior(&tables(), &variables(), None, &ctx()).is_err());
-}
-
 // ---- alpha selection in the study ---------------------------------------------------------
 
 fn gaussian_prior(mean: Vec<f64>, variance: Vec<f64>) -> PriorSet {
@@ -213,10 +207,6 @@ fn selection(sources: Vec<ExternalPriorSource>) -> OutcomePriorSelection {
 /// The pooled regression of `y` on `(1, z)` has intercept about 0.5 and slope about 0.75.
 fn concordant() -> ExternalPriorSource {
     source("concordant", [0.5, 0.75], [0.01, 0.01])
-}
-
-fn discrepant() -> ExternalPriorSource {
-    source("discrepant", [6.0, -4.0], [0.01, 0.01])
 }
 
 #[test]
@@ -331,28 +321,6 @@ fn closed_form_selection_on_a_known_variance_intercept() {
     near(report.interval.0, uniform.0, "reported lower");
     near(report.interval.1, uniform.1, "reported upper");
     assert_eq!(report.level, 0.95);
-}
-
-#[test]
-fn a_discrepant_source_is_discounted_below_a_concordant_one() {
-    let data = table(78);
-    let kept = selection(vec![concordant()]).resolve(&data, v(2)).unwrap();
-    let dropped = selection(vec![discrepant()]).resolve(&data, v(2)).unwrap();
-    assert!(
-        dropped.report.selected_alpha < kept.report.selected_alpha,
-        "discrepant {} against concordant {}",
-        dropped.report.selected_alpha,
-        kept.report.selected_alpha
-    );
-    // A coefficient that names no column of the table is refused.
-    let bad = OutcomePriorSelection::new(
-        vec![concordant()],
-        gaussian_prior(vec![0.0; 2], vec![100.0; 2]),
-        vec![Arc::from("intercept"), Arc::from("coef_missing")],
-        AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes),
-    )
-    .unwrap();
-    assert!(bad.resolve(&data, v(2)).is_err());
 }
 
 fn measure_outcome_alpha_selection(
@@ -523,16 +491,4 @@ fn the_selection_is_recorded_and_a_diffuse_prior_leaves_the_weighted_estimate_un
         "the diffuse-prior estimate {regularized} against the unregularized {plain}"
     );
     assert_eq!(antecedent::data::TableView::row_count(&data), ROWS);
-}
-
-#[test]
-fn a_selection_beside_another_prior_or_estimator_is_refused() {
-    let data = table(80);
-    let refused = Study::tabular(data)
-        .graph(dag(&[(0, 1), (0, 2), (1, 2)]))
-        .refute(RefuteSuite::None)
-        .outcome_prior_selection(selection(vec![concordant()]))
-        .query(AverageEffectQuery::binary_ate(v(1), v(2)))
-        .build();
-    assert!(refused.is_err(), "no AipwAte or DmlAte estimator carries the selected prior");
 }

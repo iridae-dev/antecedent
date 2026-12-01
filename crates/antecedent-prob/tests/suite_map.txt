@@ -1,0 +1,1 @@
+suite_engineering_01: bayes_posterior_oracle, conjugate_counts_oracle, dense_v0_sequential, external_prior_quadrature, finite_belief_reference, prior_support_oracle_engineering

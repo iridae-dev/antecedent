@@ -4,7 +4,7 @@
     "statistical_smoke"
   ],
   "evidence_kind": "internal_cross_check",
-  "evidence_source": "crates/antecedent/tests/temporal_class_bayesian_envelope.rs::temporal_class_prior_transfer_conflict_does_not_flip_identification",
+  "evidence_source": "crates/antecedent/tests/temporal_class_bayesian_envelope_engineering.rs::temporal_class_prior_transfer_conflict_does_not_flip_identification",
   "evidence_proposition": "On the stationary two-completion temporal class law, a mechanism-prior transfer with a conflict diagnostic leaves the identification status unchanged, and the pinned transfer cells name the filter used.",
   "limitations": "A mechanism prior is not a class prior; this checks that transfer cannot upgrade identification and that routes hydrate per completion. Seeded synthetic law; no posterior calibration, numerical reference or class-probability validity is established.",
   "oracle": {

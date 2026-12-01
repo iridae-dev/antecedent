@@ -347,33 +347,31 @@ fn formula_from_wire(value: &TransportFormulaWire) -> TransportFormula {
     }
 }
 
-    #[test]
-    fn missing_evidence_transport_round_trip_is_not_not_certified() {
-        let original = TransportIdentification::MissingEvidence(MissingEvidenceCertificate {
-            reason: Arc::from("transport.source_experiment_missing"),
-            missing: Arc::from([antecedent_core::VariableId::from_raw(0)]),
-            message: Arc::from(
-                "the source experiment required by this transport query is unavailable",
-            ),
-        });
-        let bytes = crate::to_cbor(&transport_identification_to_wire(&original)).unwrap();
-        let wire: TransportIdentificationWire = crate::from_cbor(&bytes).unwrap();
-        assert!(matches!(wire, TransportIdentificationWire::MissingEvidence(_)));
-        assert_eq!(transport_identification_from_wire(&wire).unwrap(), original);
-        assert_ne!(original.outcome().kind.as_str(), "not_certified");
-    }
+#[test]
+fn missing_evidence_transport_round_trip_is_not_not_certified() {
+    let original = TransportIdentification::MissingEvidence(MissingEvidenceCertificate {
+        reason: Arc::from("transport.source_experiment_missing"),
+        missing: Arc::from([antecedent_core::VariableId::from_raw(0)]),
+        message: Arc::from("the source experiment required by this transport query is unavailable"),
+    });
+    let bytes = crate::to_cbor(&transport_identification_to_wire(&original)).unwrap();
+    let wire: TransportIdentificationWire = crate::from_cbor(&bytes).unwrap();
+    assert!(matches!(wire, TransportIdentificationWire::MissingEvidence(_)));
+    assert_eq!(transport_identification_from_wire(&wire).unwrap(), original);
+    assert_ne!(original.outcome().kind.as_str(), "not_certified");
+}
 
-    #[test]
-    fn not_certified_transport_round_trip_preserves_scope() {
-        let original = TransportIdentification::NotCertified(NotCertifiedCertificate {
-            reason: Arc::from("transport.sid.multinode_c_component_not_implemented"),
-            witness: Arc::from([antecedent_core::VariableId::from_raw(2)]),
-            message: Arc::from("no non-transportability claim is made"),
-        });
-        let bytes = crate::to_cbor(&transport_identification_to_wire(&original)).unwrap();
-        let wire: TransportIdentificationWire = crate::from_cbor(&bytes).unwrap();
-        assert_eq!(transport_identification_from_wire(&wire).unwrap(), original);
-    }
+#[test]
+fn not_certified_transport_round_trip_preserves_scope() {
+    let original = TransportIdentification::NotCertified(NotCertifiedCertificate {
+        reason: Arc::from("transport.sid.multinode_c_component_not_implemented"),
+        witness: Arc::from([antecedent_core::VariableId::from_raw(2)]),
+        message: Arc::from("no non-transportability claim is made"),
+    });
+    let bytes = crate::to_cbor(&transport_identification_to_wire(&original)).unwrap();
+    let wire: TransportIdentificationWire = crate::from_cbor(&bytes).unwrap();
+    assert_eq!(transport_identification_from_wire(&wire).unwrap(), original);
+}
 
 #[cfg(test)]
 mod tests {

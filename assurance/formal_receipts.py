@@ -111,25 +111,33 @@ def publish(root: Path, manifests: list[dict]) -> None:
     claim_passes.write_index(root, lambda index: index.update(updates))
 
 
-def check(root: Path, records: list[dict]) -> list[str]:
+def owed(root: Path, records: list[dict]) -> dict[str, list[str]]:
+    """Each record without a current, complete receipt, with the reasons it owes one."""
     checker = evidence.Checker(root)
-    errors = []
+    owing: dict[str, list[str]] = {}
     for record in records:
         ref = claim_passes.pass_ref("formal", record["id"])
         verdict = checker.check(binding(record), ref)
         if not verdict["current"]:
-            errors.extend(f"{record['id']}: {reason}" for reason in verdict["reasons"])
+            owing[record["id"]] = list(verdict["reasons"])
             continue
         receipt = checker.load(ref)
         # Check completeness as well as freshness. A pass cannot omit a required input or tool.
+        reasons = []
         if sorted(receipt["inputs"], key=lambda input: input["path"]) != sorted(
             inputs(checker, record), key=lambda input: input["path"]
         ):
-            errors.append(f"{record['id']}: incomplete formal input coverage")
+            reasons.append("incomplete formal input coverage")
         expected = {TOOLS[entry["kind"]] for entry in record["checks"]}
         if set(receipt["formal_execution"]) != expected:
-            errors.append(f"{record['id']}: incomplete formal execution")
-    return errors
+            reasons.append("incomplete formal execution")
+        if reasons:
+            owing[record["id"]] = reasons
+    return owing
+
+
+def check(root: Path, records: list[dict]) -> list[str]:
+    return [f"{rid}: {reason}" for rid, reasons in owed(root, records).items() for reason in reasons]
 
 
 def clean_environment() -> dict[str, str]:

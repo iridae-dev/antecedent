@@ -2,8 +2,8 @@
 """One evidence record per executable unit (ADR 0031): `assurance/unit_index.json`.
 
     python3 scripts/unit_index.py            # write assurance/unit_index.json
-    python3 scripts/unit_index.py --check    # fail when it is stale
-    python3 scripts/unit_index.py --diff     # fail when the index drops evidence parity/claims/ attached
+
+`scripts/gate_evidence_closure.py` fails when the committed index differs from a rebuild.
 
 A unit is a support-matrix cell, a construction on a cell (`<cell>#<key>`, from
 `CONSTRUCTION_CHECKS` in crates/antecedent/src/analysis/builder/finish.rs), a graphless
@@ -13,8 +13,12 @@ join, computed and never edited:
   claim        digest of the unit's claim-source row
   scientific   the recorded passes of the checks its claim source cites, and the passes
                whose test executed the unit (assurance/evidence_links.json)
-  calibration  the coverage records whose test executed the unit, and the records a
-               resolution assigns it (assurance/evidence_resolutions.toml)
+  calibration  the coverage records whose test executed the unit
+  calibration_reason
+               why the unit states no calibration, derived for cells and constructions:
+               `no_interval_reported` when the cell declares `interval = ["none"]`,
+               `estimator_grid_not_measured` when it publishes an interval and no record
+               measures it. Graphless rows and capability records still declare theirs.
   state        derived support status (embedded snapshot) and calibration state
 
 Lower-layer method propositions own their exact independent assertion passes in
@@ -40,7 +44,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 import json
 import re
-import subprocess
 import sys
 import tomllib
 from collections import defaultdict
@@ -60,6 +63,8 @@ TEMPORAL_MODALITY_ROW = re.compile(
 CONSTRUCTION_CHECK_OWED = "no independent check executes the exact construction scope"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 NOT_MEASURED = "not_measured"
+NO_INTERVAL = "no_interval_reported"
+UNMEASURED = "estimator_grid_not_measured"
 ModalityReferences = tuple[tuple[str, tuple[str, ...]], ...]
 
 
@@ -406,6 +411,19 @@ def not_a_measured_claim(row: dict | None) -> bool:
     return bool(row) and row.get("measured_claim") is False
 
 
+def calibration_reason(kind: str, row: dict | None, calibration: list[str]) -> str | None:
+    """Why a unit states no calibration.
+
+    A cell that declares `interval = ["none"]` reports no interval. A cell or construction
+    that publishes an interval and that no coverage record measures states that its estimator
+    grid is not measured. A graphless row or capability record states its own reason."""
+    if kind == "matrix" and row is not None and row.get("interval") == ["none"]:
+        return NO_INTERVAL
+    if kind in ("matrix", "construction"):
+        return None if calibration else UNMEASURED
+    return row.get("calibration_reason") if row else None
+
+
 def publishes_product(kind: str, row: dict | None) -> bool:
     """Whether this unit declares a computed output whose performance can be scored."""
     if kind == "construction":
@@ -529,12 +547,11 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     import calibration_status as cs
     from calibration_source_groups import source_groups
     from collect_coverage_records import active_measurements, source_assays
-    import evidence_baseline as eb
     import evidence_links as el
-    import evidence_residue as er
+    import unit_sources as us
     from scientific_records import FACADE
-    sources = er.claim_sources()
-    aliases = {key for key, row in sources.items() if er.is_alias(key, row)}
+    sources = us.claim_sources()
+    aliases = {key for key, row in sources.items() if us.is_alias(key, row)}
     constructions = construction_units(sources)
     units: dict[tuple[str, str], dict] = {
         key: {"scientific": set(), "calibration": set()}
@@ -599,9 +616,9 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                 # assertion its claim cites is the execution that backs it. A publisher
                 # still needs a facade test handed its result.
                 decided |= {tuple(u) for u in entry.get("cited", [])}
-            for kind, unit in er.reached_units(entry):
+            for kind, unit in us.reached_units(entry):
                 key = (kind, unit)
-                if key in units and er.credits(entry, key):
+                if key in units and us.credits(entry, key):
                     # A source-owned assay measures the unit its declaration names. A stale
                     # declared link does not keep the record on a sibling.
                     target = key
@@ -621,23 +638,6 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         if ident in current_record_links:
                             traced_measurements.setdefault(key, set()).add(ident)
     measurement_claims = read("assurance/measurement/calibration_obligations.toml").get("claims", {})
-    baseline = {(item["kind"], item["id"]): item for item in eb.load()["items"]}
-    for res in er.load_resolutions():
-        # A narrowing names the unit whose claim no longer holds the evidence; a retirement none.
-        if res.get("kind") not in ("same", "split", "merged"):
-            continue
-        if er.resolution_problems([res], baseline, sources):
-            continue
-        targets = [er.unit_key(str(u)) for u in res.get("units") or []]
-        for evidence in er.evidence_of(res):
-            half, _, ident = evidence.partition(":")
-            for key in targets:
-                if key not in units:
-                    continue
-                if half == "record" and ident in coverage:
-                    units[key]["calibration"].add(ident)
-                elif half == "pass" and ident in recorded_passes:
-                    units[key]["scientific"].add(ident)
 
     held_passes = {selector for unit in units.values() for selector in unit["scientific"]}
     unowned_lower = {selector for selector in recorded_passes - held_passes
@@ -667,10 +667,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         kind, ident = key
         unit = units[key]
         row = sources.get(key) if kind != "construction" else None
-        reason = row.get("calibration_reason") if row else None
         calibration = sorted(r for r in unit["calibration"] if r in coverage)
-        if kind == "construction" and not calibration:
-            reason = "estimator_grid_not_measured"
+        reason = calibration_reason(kind, row, calibration)
         eligible = measurements_for_unit(calibration, assay_owners, key)
         valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes
@@ -701,7 +699,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         out.append({
             "kind": kind,
             "id": ident,
-            "claim": er.unit_digest(sources, key),
+            "claim": us.unit_digest(sources, key),
             "publishes_product": emits_product,
             "measurement_groups": sorted(set(measurement_groups(key, measurement_claims))
                                          | registered_groups.get(key, set())),
@@ -746,7 +744,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         out.append({
             "kind": "method",
             "id": ident,
-            "claim": er.digest(scope),
+            "claim": us.digest(scope),
             "method_source": scope["source"],
             "publishes_product": False,
             "measurement_groups": [],
@@ -855,112 +853,11 @@ def resolve(data: dict) -> dict[tuple[str, str], dict]:
     return out
 
 
-def committed_claims() -> dict[tuple[str, str], dict]:
-    """`(kind, id-with-colons-as-underscores)` -> the claim file at HEAD.
-
-    The worktree may already have deleted `parity/claims/`. The report is against the
-    committed files, and it has to be empty before that deletion is committed.
-    """
-    listed = subprocess.run(
-        ["git", "ls-tree", "-r", "--name-only", "HEAD", "parity/claims"],
-        cwd=ROOT, capture_output=True, text=True, check=True,
-    )
-    paths = [line for line in listed.stdout.splitlines() if line.endswith(".json")]
-    if not paths:
-        return {}
-    proc = subprocess.run(
-        ["git", "cat-file", "--batch"],
-        cwd=ROOT, input="".join(f"HEAD:{path}\n" for path in paths).encode(),
-        capture_output=True, check=True,
-    )
-    out: dict[tuple[str, str], dict] = {}
-    pos = 0
-    blob = proc.stdout
-    for path in paths:
-        newline = blob.index(b"\n", pos)
-        header = blob[pos:newline].decode()
-        pos = newline + 1
-        if header.endswith(" missing"):
-            continue
-        size = int(header.rsplit(" ", 1)[1])
-        kind, _, name = path.removeprefix("parity/claims/").partition("/")
-        out[(kind, name.removesuffix(".json"))] = json.loads(blob[pos:pos + size])
-        pos += size + 1
-    return out
-
-
-def differential(index: dict[tuple[str, str], dict]) -> dict[str, list[str]]:
-    """Evidence a committed claim attached that the index dropped.
-
-    A resolution keeps its evidence when a merged, split or same target holds it, or when
-    a narrowing leaves it held by some unit. Empty before `parity/claims/` is deleted.
-    """
-    import evidence_residue as er
-
-    claims = committed_claims()
-    coverage = {str(r["id"]) for r in read("assurance/measurement/records.toml").get("record", [])}
-    by_item: dict[str, list[dict]] = {}
-    for res in er.load_resolutions():
-        by_item.setdefault(str(res.get("item", "")), []).append(res)
-    held: dict[str, dict[str, set[tuple[str, str]]]] = {"record": {}, "pass": {}}
-    for key, unit in index.items():
-        for rid in unit["calibration"]:
-            held["record"].setdefault(rid, set()).add(key)
-        for pid in unit["scientific"]:
-            held["pass"].setdefault(pid, set()).add(key)
-
-    def settled(item: str, evidence: str) -> bool:
-        half, _, ident = evidence.partition(":")
-        for res in by_item.get(item, []):
-            if evidence not in er.evidence_of(res) and "*" not in er.evidence_of(res):
-                continue
-            if res.get("kind") in ("same", "split", "merged"):
-                targets = {er.unit_key(str(u)) for u in res.get("units") or []}
-                if held[half].get(ident, set()) & targets:
-                    return True
-            elif res.get("kind") == "narrowed" and ident in held[half]:
-                return True
-            elif res.get("kind") == "retired":
-                return True
-        return False
-
-    variants: dict[str, set[str]] = {}
-    for (kind, ident), unit in index.items():
-        if kind == "construction":
-            variants.setdefault(ident.partition("#")[0], set()).update(unit["calibration"])
-    report: dict[str, list[str]] = {}
-    for (kind, ident), unit in index.items():
-        if kind == "construction":
-            continue
-        item = f"{kind}:{ident}"
-        claim = claims.get((kind, ident.replace(":", "_")))
-        if claim is None:
-            continue
-        records = set(unit["calibration"]) | (variants.get(ident, set()) if kind == "matrix" else set())
-        dropped = [f"pass:{p}" for p in claim.get("assertions") or []
-                   if p not in unit["scientific"] and not settled(item, f"pass:{p}")]
-        dropped += [f"record:{r}" for r in claim.get("measurements") or []
-                    if r in coverage and r not in records and not settled(item, f"record:{r}")]
-        if dropped:
-            report[item] = dropped
-    return report
-
-
 def main() -> int:
+    if sys.argv[1:]:
+        print("usage: python3 scripts/unit_index.py", file=sys.stderr)
+        return 2
     text = render(build())
-    if "--check" in sys.argv:
-        if not OUT.is_file() or OUT.read_text(encoding="utf-8") != text:
-            print("assurance/unit_index.json is stale: run python3 scripts/unit_index.py", file=sys.stderr)
-            return 1
-        print("unit index: current")
-        return 0
-    if "--diff" in sys.argv:
-        report = differential(resolve(json.loads(text)))
-        dropped = sum(len(v) for v in report.values())
-        print(f"differential: {len(report)} unit(s) would drop {dropped} attachment(s)")
-        if "--json" in sys.argv:
-            print(json.dumps(report, indent=1, sort_keys=True))
-        return 1 if report else 0
     OUT.write_text(text, encoding="utf-8")
     data = json.loads(text)
     measured = sum(1 for u in data["units"] if u["calibration"])

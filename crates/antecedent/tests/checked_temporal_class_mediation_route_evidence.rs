@@ -113,14 +113,6 @@ fn oriented_cpdag() -> TemporalCpdag {
     graph
 }
 
-fn changed_cpdag() -> TemporalCpdag {
-    let mut graph = oriented_cpdag();
-    // An unused older node changes the prepared structure while leaving the
-    // causal target and observed schema intact.
-    graph.add_lagged(VariableId::from_raw(3), Lag::from_raw(2)).unwrap();
-    graph
-}
-
 fn class_graph(accepted: bool) -> AcceptedGraph {
     if accepted {
         AcceptedGraph::temporal_cpdag(oriented_cpdag()).unwrap()
@@ -381,11 +373,6 @@ fn known_truth_posterior(pin: &MediationPin, kind: GraphPosteriorAtomKind) -> Gr
     posterior_with_weights(pin, kind, &pin.weights)
 }
 
-/// The same atoms under other frozen weights: a different structure proof.
-fn changed_posterior(pin: &MediationPin, kind: GraphPosteriorAtomKind) -> GraphPosterior {
-    posterior_with_weights(pin, kind, &[0.6, 0.4])
-}
-
 fn posterior_with_weights(
     pin: &MediationPin,
     kind: GraphPosteriorAtomKind,
@@ -556,99 +543,4 @@ fn checked_temporal_class_mediation_lifecycle_covers_all_graph_posterior_coordin
             }
         }
     }
-}
-
-#[test]
-fn checked_temporal_class_mediation_refuses_schema_changes_and_binds_its_structure() {
-    let context = ExecutionContext::for_tests(829);
-    let query = mediation_query(&[1]);
-
-    // Fixed TemporalCpdag: schema change refused, structure bound to the proof.
-    let initial = confounded_series(0.0, false);
-    let mut prepared = Study::series(initial.clone())
-        .graph(oriented_cpdag())
-        .query(CausalQuery::Mediation(query.clone()))
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .prepare(&context)
-        .unwrap();
-    let RetainedOperation::TemporalClassMediation(plan) = prepared.retained_operation() else {
-        panic!("temporal class mediation retained")
-    };
-    assert!(prepared.refresh_series(confounded_series(0.0, true), &context).is_err());
-    let other = Study::series(initial.clone())
-        .graph(changed_cpdag())
-        .query(CausalQuery::Mediation(query.clone()))
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .prepare(&context)
-        .unwrap();
-    let RetainedOperation::TemporalClassMediation(other_plan) = other.retained_operation() else {
-        panic!("temporal class mediation retained")
-    };
-    assert_ne!(
-        plan.proof_signature, other_plan.proof_signature,
-        "the retained proof identity must include disconnected lagged nodes"
-    );
-    let other_result = other.estimate_series(&initial, &context).unwrap();
-    assert!(
-        prepared.encode_contracted_result(&other_result, "wrong-class-graph", &context).is_err(),
-        "a result prepared under another graph must not bind to this handle"
-    );
-
-    // Graph posterior: schema change refused, posterior identity retained.
-    let pin = mediation_pin();
-    let series = posterior_series(0.0, false);
-    for kind in [GraphPosteriorAtomKind::Dag, GraphPosteriorAtomKind::Cpdag] {
-        let mut prepared = Study::series(series.clone())
-            .graph_posterior(known_truth_posterior(&pin, kind))
-            .query(CausalQuery::Mediation(query.clone()))
-            .refute(RefuteSuite::None)
-            .bootstrap_replicates(0)
-            .build()
-            .unwrap()
-            .prepare(&context)
-            .unwrap();
-        let RetainedOperation::TemporalClassMediation(plan) = prepared.retained_operation() else {
-            panic!("{kind:?}: temporal class mediation retained")
-        };
-        assert!(prepared.refresh_series(posterior_series(0.0, true), &context).is_err());
-        let other = Study::series(series.clone())
-            .graph_posterior(changed_posterior(&pin, kind))
-            .query(CausalQuery::Mediation(query.clone()))
-            .refute(RefuteSuite::None)
-            .bootstrap_replicates(0)
-            .build()
-            .unwrap()
-            .prepare(&context)
-            .unwrap();
-        let RetainedOperation::TemporalClassMediation(other_plan) = other.retained_operation()
-        else {
-            panic!("{kind:?}: temporal class mediation retained")
-        };
-        assert_ne!(
-            plan.proof_signature, other_plan.proof_signature,
-            "{kind:?}: the retained proof identity must include the frozen posterior weights"
-        );
-    }
-
-    // A multi-horizon frequentist posterior grid has no joint uncertainty
-    // contract, so the one-shot facade keeps the legacy refusal rather than
-    // retaining a checked operation for it.
-    let multi = Study::series(series)
-        .graph_posterior(known_truth_posterior(&pin, GraphPosteriorAtomKind::Dag))
-        .query(CausalQuery::Mediation(mediation_query(&[1, 2])))
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap();
-    assert!(multi.run(&context).is_err());
-    assert!(multi.prepare(&context).map_or(true, |prepared| !matches!(
-        prepared.retained_operation(),
-        RetainedOperation::TemporalClassMediation(..)
-    )));
 }

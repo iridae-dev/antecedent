@@ -13,29 +13,9 @@
 #![allow(clippy::cast_precision_loss, reason = "fixture counts are far below 2^52")]
 
 use antecedent::analysis::posterior_boundaries::{
-    SerialErrorModel, TemporalCurvePosteriorMeaning, TrajectoryRows,
-    require_ordinary_temporal_curve_posterior, temporal_curve_posterior_meaning,
-    trajectory_hazard_credible_interval, trajectory_survival_bootstrap,
-    trajectory_survival_contrast,
+    TrajectoryRows, trajectory_survival_bootstrap, trajectory_survival_contrast,
 };
 use antecedent::prelude::ExecutionContext;
-
-#[test]
-fn unmodeled_serial_dependence_refuses_the_ordinary_curve_posterior_with_the_next_attempt() {
-    let refused =
-        require_ordinary_temporal_curve_posterior(SerialErrorModel::Unmodeled).unwrap_err();
-    assert_eq!(refused.reason_code(), Some("distribution_meaning_mismatch"));
-    let text = refused.to_string();
-    assert!(text.contains("temporal_curve.ordinary_posterior_not_supported"), "{text}");
-    assert!(text.contains("next attempt") && text.contains("autoregressive innovation law"));
-    assert_eq!(
-        temporal_curve_posterior_meaning(SerialErrorModel::Unmodeled),
-        TemporalCurvePosteriorMeaning::TemperedGeneralized
-    );
-    assert!(
-        require_ordinary_temporal_curve_posterior(SerialErrorModel::IndependentInnovations).is_ok()
-    );
-}
 
 struct OnePeriod {
     treatment: Vec<bool>,
@@ -163,30 +143,4 @@ fn trajectory_bootstrap_contains_the_hand_weighted_two_period_contrasts() {
         assert!(lower < truth && truth < upper, "{lower} < {truth} < {upper}");
     }
     assert_eq!(intervals.replicates_ok, 999);
-}
-
-#[test]
-fn trajectory_credible_interval_always_refuses_naming_the_missing_likelihood() {
-    let data = OnePeriod::new(200);
-    let refused = trajectory_hazard_credible_interval(&data.rows(), &[true], &[false]).unwrap_err();
-    assert_eq!(refused.reason_code(), Some("route_not_supported"));
-    let text = refused.to_string();
-    assert!(text.contains("trajectory_survival.credible_interval_not_supported"), "{text}");
-    assert!(text.contains("joint likelihood") && text.contains("g-formula"), "{text}");
-    assert!(text.contains("next attempt"), "{text}");
-    // Invalid trajectories are a data error, never the boundary.
-    let invalid =
-        trajectory_hazard_credible_interval(&data.rows(), &[false], &[false]).unwrap_err();
-    assert_ne!(invalid.reason_code(), Some("not_supported"));
-    // The replicate floor is a data error of the bootstrap.
-    let few = trajectory_survival_bootstrap(
-        &data.rows(),
-        &[true],
-        &[false],
-        10,
-        1,
-        &ExecutionContext::for_tests(0),
-    )
-    .unwrap_err();
-    assert!(few.to_string().contains("at least 199"), "{few}");
 }

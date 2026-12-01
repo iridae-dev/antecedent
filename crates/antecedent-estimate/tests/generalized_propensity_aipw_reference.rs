@@ -122,32 +122,3 @@ fn level_means_and_pairwise_contrasts_match_the_fixed_fold_references() {
         plans.join("\n")
     );
 }
-
-#[test]
-fn an_undeclared_level_is_refused_and_a_trim_is_refused() {
-    let doc: Value = serde_json::from_str(include_str!(
-        "oracle_data/generalized_propensity_aipw_reference.json"
-    ))
-    .unwrap();
-    let case = &doc["cases"][0];
-    let cat = floats(&case["cat"]);
-    let y = floats(&case["y"]);
-    let z: Vec<Vec<f64>> = case["z"].as_array().unwrap().iter().map(floats).collect();
-    let data = data_for(&cat, &y, &z);
-    let ctx = ExecutionContext::for_tests(11);
-    let query = AverageEffectQuery::with_levels(id(0), id(1), 0.0, 1.0);
-    // Level 2 is observed but not declared: the population would silently change.
-    let narrow = MultiLevelAipw::full_population(vec![0.0, 1.0]);
-    assert!(
-        format!("{:?}", narrow.fit(&data, &estimand(2), &query, &ctx, AssumptionSet::new()).err())
-            .contains("treatment_level_undeclared"),
-        "treatment_level_undeclared"
-    );
-    let trimmed = MultiLevelAipw::full_population(vec![0.0, 1.0, 2.0])
-        .with_overlap(OverlapPolicy::RequireDiagnostics { clip: Some(0.05), trim: Some(0.1) });
-    assert!(
-        format!("{:?}", trimmed.fit(&data, &estimand(2), &query, &ctx, AssumptionSet::new()).err())
-            .contains("generalized-propensity estimators do not trim"),
-        "generalized-propensity estimators do not trim"
-    );
-}

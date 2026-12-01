@@ -13,12 +13,10 @@ use std::collections::BTreeMap;
 
 use antecedent::analysis::mechanism_composition::MechanismCompositionRefusal;
 use antecedent::analysis::typed_transported_mechanism::{
-    DETAIL_INVARIANCE_CONTRADICTED, DETAIL_SHIFTED_WITHOUT_TARGET_EVIDENCE,
-    DETAIL_TYPED_IDENTITY_MISMATCH, FittedMechanism, MeanSpec, MechanismRole, MechanismSpec,
-    ParameterDependence, ResponseFamily, TYPED_TRANSPORT_INFERENCE, TYPED_TRANSPORT_ROUTE,
-    TYPED_TRANSPORT_SUPPORT, TypedTransportRequest, TypedTransportedComposition, UNCERTAINTY_SCOPE,
-    fit_typed_mechanism, refit_typed_mechanism_in_target, transport_typed_mechanisms,
-    verify_typed_transport,
+    FittedMechanism, MeanSpec, MechanismRole, MechanismSpec, ParameterDependence, ResponseFamily,
+    TYPED_TRANSPORT_INFERENCE, TYPED_TRANSPORT_ROUTE, TYPED_TRANSPORT_SUPPORT,
+    TypedTransportRequest, TypedTransportedComposition, UNCERTAINTY_SCOPE, fit_typed_mechanism,
+    refit_typed_mechanism_in_target, transport_typed_mechanisms, verify_typed_transport,
 };
 use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_model::compose::{
@@ -194,99 +192,6 @@ fn a_shifted_count_mechanism_is_refit_and_the_invariant_covariate_is_carried() {
         let u = composition.model().mean_contrast_uncertainty(&level(x), 50_000, &ctx).unwrap();
         let band = 4.5 * (u.standard_error.powi(2) + u.estimate.monte_carlo_se.powi(2)).sqrt();
         assert!((u.estimate.value - truth).abs() <= band, "x={x}: {} vs {truth}", u.estimate.value);
-    }
-}
-
-#[test]
-fn a_shifted_mechanism_without_target_evidence_is_refused() {
-    let f = fits();
-    let ctx = ExecutionContext::for_tests(1);
-    let refusal: MechanismCompositionRefusal =
-        transport_typed_mechanisms(&request(&f, &["n"], vec![f.target_x.clone()]), &ctx)
-            .unwrap_err();
-    if refusal.code() == "not_supported" && !cfg!(feature = "development") {
-        return;
-    }
-    assert_eq!(refusal.code(), "transport_missing_evidence");
-    assert_eq!(refusal.details(), vec![DETAIL_SHIFTED_WITHOUT_TARGET_EVIDENCE]);
-}
-
-#[test]
-fn a_wrongly_declared_invariance_is_flagged_by_target_data() {
-    let f = fits();
-    let ctx = ExecutionContext::for_tests(1);
-    // The count mechanism shifted, but the diagram declares no selection node into it.
-    let refusal =
-        transport_typed_mechanisms(&request(&f, &[], vec![f.target_n.clone()]), &ctx).unwrap_err();
-    if refusal.code() == "not_supported" && !cfg!(feature = "development") {
-        return;
-    }
-    assert_eq!(refusal.code(), "quantity_semantics_mismatch");
-    assert_eq!(refusal.details(), vec![DETAIL_INVARIANCE_CONTRADICTED]);
-}
-
-#[test]
-fn the_identity_is_verified_only_against_what_it_re_derives() {
-    let f = fits();
-    let ctx = ExecutionContext::for_tests(1);
-    let req = request(&f, &["n"], vec![f.target_x.clone(), f.target_n.clone()]);
-    let identity = transport_typed(&req).unwrap().identity_hex();
-    assert!(verify_typed_transport(&req, &identity, &ctx).is_ok());
-    let refusal = verify_typed_transport(&req, &"0".repeat(64), &ctx).unwrap_err();
-    assert_eq!(refusal.details(), vec![DETAIL_TYPED_IDENTITY_MISMATCH]);
-}
-
-#[test]
-fn replay_binds_passing_consistency_evidence_and_its_diagnostic() {
-    let f = fits();
-    let ctx = ExecutionContext::for_tests(1);
-    let retained = request(&f, &["n"], vec![f.target_x.clone(), f.target_n.clone()]);
-    let baseline = transport_typed(&retained).unwrap();
-    let identity = baseline.identity_hex();
-    let check = baseline.dispositions()[1].consistency.unwrap();
-    assert!(!check.rejected);
-    let replayed = verify_typed_transport(&retained, &identity, &ctx).unwrap();
-    assert_eq!(replayed.dispositions()[1].consistency, Some(check));
-    let standing = replayed.claim_standing();
-    assert!(matches!(
-        &standing.support,
-        antecedent_contract::composition_verification::SupportStanding::Unsupported { coordinates }
-            if coordinates == &["transport.typed_mechanism_composition"]
-    ));
-    assert_eq!(replayed.composition_node("replayed").support, standing.support);
-
-    let target = population(true, 5000, 22);
-    let mut relabelled_provenance = provenance("target", "x");
-    relabelled_provenance.evidence_id = "other-target-evidence".into();
-    let relabelled =
-        refit_in_target(&f.source_x, &target, context("target"), relabelled_provenance).unwrap();
-    let mut shifted_target = target;
-    for value in shifted_target.get_mut("x").unwrap() {
-        *value += 0.01;
-    }
-    let slightly_shifted =
-        refit_in_target(&f.source_x, &shifted_target, context("target"), provenance("target", "x"))
-            .unwrap();
-    let variants = [
-        (vec![f.target_n.clone()], "removed"),
-        (vec![relabelled, f.target_n.clone()], "relabelled"),
-        (vec![slightly_shifted, f.target_n.clone()], "changed"),
-    ];
-    for (target_mechanisms, variant) in variants {
-        let mutation = TypedTransportRequest { target_mechanisms, ..retained.clone() };
-        let changed = transport_typed(&mutation).unwrap();
-        let changed_check = changed.dispositions()[1].consistency;
-        match variant {
-            "removed" => assert!(changed_check.is_none()),
-            "relabelled" => assert_eq!(changed_check, Some(check)),
-            _ => {
-                let changed_check = changed_check.unwrap();
-                assert!(!changed_check.rejected);
-                assert_ne!(changed_check.statistic.to_bits(), check.statistic.to_bits());
-            }
-        }
-        let error = verify_typed_transport(&mutation, &identity, &ctx).unwrap_err();
-        assert_eq!(error.details(), vec![DETAIL_TYPED_IDENTITY_MISMATCH], "{variant}");
     }
 }
 

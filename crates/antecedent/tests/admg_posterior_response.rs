@@ -9,19 +9,13 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, RefuteSuite, SemanticApplicability,
-    StructuralAggregationPolicy, StructuralWeightBasis, Study,
-};
+use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, StructuralAggregationPolicy, Study};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, ResponseFunctional,
     ResponseQuery, Value, VariableId,
 };
 use antecedent_data::TabularData;
-use antecedent_discovery::adjacency_mask::{
-    adjacency_mask_from_admg, admg_from_adjacency_mask, dag_from_adjacency_mask, mask_is_dag,
-    set_edge,
-};
+use antecedent_discovery::adjacency_mask::adjacency_mask_from_admg;
 use antecedent_discovery::{
     AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, SamplingSummary,
 };
@@ -73,18 +67,6 @@ fn admg_from_pin(pin: &serde_json::Value) -> Admg {
         .unwrap();
     }
     admg
-}
-
-fn cyclic_mask(n: usize) -> AdjacencyMask {
-    let mut mask = AdjacencyMask::EMPTY;
-    mask = set_edge(mask, n, 0, 1, true);
-    if n >= 3 {
-        mask = set_edge(mask, n, 1, 2, true);
-        mask = set_edge(mask, n, 2, 0, true);
-    } else {
-        mask = set_edge(mask, n, 1, 0, true);
-    }
-    mask
 }
 
 fn admg_posterior(n: usize, weights: &[f64], masks: &[AdjacencyMask]) -> GraphPosterior {
@@ -253,193 +235,6 @@ fn admg_graph_posterior_response_curve_matches_identified_atom() {
     }
 }
 
-#[test]
-fn admg_graph_posterior_response_retains_unidentified_mass() {
-    let pin = pin();
-    let data = expand_contingency(&pin);
-    let admg = admg_from_pin(&pin);
-    let n = admg.node_count();
-    let identified_mask = adjacency_mask_from_admg(&admg).unwrap();
-    assert!(admg_from_adjacency_mask(cyclic_mask(n), n).is_err());
-    let t = VariableId::from_raw(0);
-    let y = VariableId::from_raw(2);
-    let response = intervention_response(t, y, 0.0);
-    let gp = admg_posterior(n, &[0.8, 0.2], &[identified_mask, cyclic_mask(n)]);
-
-    let result = Study::tabular(data)
-        .graph_posterior(gp)
-        .query(CausalQuery::Response(response))
-        .inference(InferenceMode::Frequentist)
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .run(&ExecutionContext::for_tests(3))
-        .unwrap();
-    let mixture = result.structural_response.as_ref().expect("mixture");
-    assert_eq!(mixture.weight_basis, StructuralWeightBasis::PosteriorProbability);
-    assert!((mixture.unidentified_mass - 0.2).abs() < 1e-12);
-    assert!(result.diagnostics.iter().any(|d| {
-        d.code.as_ref() == "estimate.response.admg_graph_posterior"
-            && d.message.contains("functional.effect")
-    }));
-}
-
-fn assert_plugin_level_ir(
-    result: &antecedent::StudyResult,
-    inference: &InferenceMode,
-    suite: RefuteSuite,
-) {
-    assert_eq!(result.support_status().unwrap().as_str(), "supported", "{inference:?} {suite:?}");
-    assert!(
-        !result.refutations.is_empty(),
-        "{inference:?} {suite:?} must run plugin-level refuters"
-    );
-    assert!(
-        result.diagnostics.iter().any(|d| d.code.as_ref() == "refute.evalue.not_a_contrast"),
-        "{inference:?} {suite:?} missing plugin-level not-a-contrast diagnostic"
-    );
-    assert!(
-        result.refutations.iter().any(|r| r.refuter.contains("overlap")),
-        "{inference:?} {suite:?} cheap/full must report overlap on the intervention level"
-    );
-    if suite == RefuteSuite::Full {
-        let stability_report = result.refutations.iter().any(|r| {
-            r.refuter.contains("bootstrap")
-                || r.refuter.contains("data_subset")
-                || r.refuter.contains("graph")
-                || r.refuter.contains("stability")
-        });
-        let stability_requested = result.diagnostics.iter().any(|d| {
-            d.code.as_ref() == "refute.validator.not_applicable"
-                && d.fields.iter().any(|(k, v)| {
-                    k.as_ref() == "validator"
-                        && matches!(v.as_ref(), "bootstrap" | "data_subset" | "graph")
-                })
-        });
-        assert!(
-            stability_report || stability_requested,
-            "{inference:?} {suite:?} full must request sampling-stability \
-             (report or not_applicable skip): reports={:?} diags={:?}",
-            result.refutations.iter().map(|r| r.refuter.as_ref()).collect::<Vec<_>>(),
-            result.diagnostics.iter().map(|d| d.code.as_ref()).collect::<Vec<_>>()
-        );
-    }
-}
-
-#[test]
-fn admg_graph_posterior_intervention_response_cheap_and_full_run() {
-    let pin = pin();
-    let data = expand_contingency(&pin);
-    let admg = admg_from_pin(&pin);
-    let n = admg.node_count();
-    let identified_mask = adjacency_mask_from_admg(&admg).unwrap();
-    let t = VariableId::from_raw(0);
-    let y = VariableId::from_raw(2);
-    let response = intervention_response(t, y, 1.0);
-    let gp = admg_posterior(n, &[1.0], &[identified_mask]);
-
-    for inference in [
-        InferenceMode::Frequentist,
-        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(32)),
-    ] {
-        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-            let result = Study::tabular(data.clone())
-                .graph_posterior(gp.clone())
-                .query(CausalQuery::Response(response.clone()))
-                .inference(inference.clone())
-                .refute(suite)
-                .bootstrap_replicates(0)
-                .build()
-                .unwrap()
-                .run(&ExecutionContext::for_tests(3))
-                .unwrap();
-            assert_plugin_level_ir(&result, &inference, suite);
-        }
-    }
-}
-
-#[test]
-fn admg_explicit_and_accepted_intervention_response_cheap_and_full_run() {
-    let pin = pin();
-    let data = expand_contingency(&pin);
-    let admg = admg_from_pin(&pin);
-    let t = VariableId::from_raw(0);
-    let y = VariableId::from_raw(2);
-    let response = intervention_response(t, y, 1.0);
-
-    for accepted in [false, true] {
-        for inference in [
-            InferenceMode::Frequentist,
-            InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(32)),
-        ] {
-            for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-                let mut builder = Study::tabular(data.clone());
-                builder = if accepted {
-                    builder.graph(AcceptedGraph::from(admg.clone()))
-                } else {
-                    builder.graph(admg.clone())
-                };
-                let result = builder
-                    .query(CausalQuery::Response(response.clone()))
-                    .identifier(antecedent::IdentifierId::GeneralId)
-                    .estimator(antecedent::EstimatorId::FunctionalEffect)
-                    .inference(inference.clone())
-                    .refute(suite)
-                    .bootstrap_replicates(0)
-                    .build()
-                    .unwrap()
-                    .run(&ExecutionContext::for_tests(3))
-                    .unwrap();
-                assert_plugin_level_ir(&result, &inference, suite);
-            }
-        }
-    }
-}
-
-#[test]
-fn admg_graph_posterior_response_inspect_and_execute_agree() {
-    let pin = pin();
-    let data = expand_contingency(&pin);
-    let admg = admg_from_pin(&pin);
-    let n = admg.node_count();
-    let identified_mask = adjacency_mask_from_admg(&admg).unwrap();
-    let t = VariableId::from_raw(0);
-    let y = VariableId::from_raw(2);
-    let response = intervention_response(t, y, 1.0);
-    let gp = admg_posterior(n, &[1.0], &[identified_mask]);
-    let ctx = ExecutionContext::for_tests(3);
-
-    for inference in [
-        InferenceMode::Frequentist,
-        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(32)),
-    ] {
-        let builder = Study::tabular(data.clone())
-            .graph_posterior(gp.clone())
-            .query(CausalQuery::Response(response.clone()))
-            .inference(inference)
-            .refute(RefuteSuite::None)
-            .bootstrap_replicates(0);
-        let inspected = builder.clone().inspect().unwrap();
-        assert_eq!(inspected.support_status, Some(CellStatus::Supported));
-        assert_eq!(
-            builder.clone().capability().unwrap().applicability,
-            SemanticApplicability::Supported
-        );
-        let result = builder.build().unwrap().run(&ctx).unwrap();
-        assert_eq!(result.support_status(), inspected.support_status);
-    }
-}
-
-#[test]
-fn admg_frontdoor_mask_is_not_a_dag_for_response() {
-    let pin = pin();
-    let admg = admg_from_pin(&pin);
-    let mask = adjacency_mask_from_admg(&admg).unwrap();
-    assert!(!mask_is_dag(&mask, admg.node_count()));
-    assert!(dag_from_adjacency_mask(mask, admg.node_count()).is_err());
-}
-
 /// Hand front-door adjustment on the enumerated table, written from the formula
 /// `E[Y | do(t)] = sum_m P(m | t) sum_t' P(t') P(Y = 1 | t', m)` over the fixture counts; it
 /// shares no code with the product.
@@ -474,50 +269,4 @@ fn frontdoor_interventional_mean(pin: &serde_json::Value, level: f64) -> f64 {
             p_m * inner
         })
         .sum()
-}
-
-#[test]
-fn claims_03_admg_posterior_response_equals_frontdoor_formula_on_the_table() {
-    let pin = pin();
-    let data = expand_contingency(&pin);
-    let admg = admg_from_pin(&pin);
-    let n = admg.node_count();
-    let mask = adjacency_mask_from_admg(&admg).unwrap();
-    let t = VariableId::from_raw(0);
-    let y = VariableId::from_raw(2);
-    let gp = admg_posterior(n, &[1.0], &[mask]);
-    let truth =
-        [frontdoor_interventional_mean(&pin, 0.0), frontdoor_interventional_mean(&pin, 1.0)];
-    // The fixture's own pinned contrast ties the hand formula to the enumerated oracle.
-    assert!(
-        ((truth[1] - truth[0]) - pin["frequentist"]["expected_ate"].as_f64().unwrap()).abs()
-            < 1e-12
-    );
-    let ctx = ExecutionContext::for_tests(3);
-    for (inference, atol) in [
-        (InferenceMode::Frequentist, 1e-9),
-        (InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(32)), 0.05),
-    ] {
-        let run = |query: ResponseQuery| {
-            Study::tabular(data.clone())
-                .graph_posterior(gp.clone())
-                .query(CausalQuery::Response(query))
-                .inference(inference.clone())
-                .refute(RefuteSuite::None)
-                .bootstrap_replicates(0)
-                .build()
-                .unwrap()
-                .run(&ctx)
-                .unwrap()
-        };
-        let curve = response_values(&run(response_curve(t, y)));
-        assert_eq!(curve.len(), 2);
-        for (got, want) in curve.iter().zip(truth) {
-            assert!((got - want).abs() < atol, "{inference:?} curve {got} vs {want}");
-        }
-        for (level, want) in [(0.0, truth[0]), (1.0, truth[1])] {
-            let got = response_values(&run(intervention_response(t, y, level)))[0];
-            assert!((got - want).abs() < atol, "{inference:?} do(t={level}) {got} vs {want}");
-        }
-    }
 }

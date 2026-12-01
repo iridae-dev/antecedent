@@ -16,16 +16,13 @@
 use std::fs;
 use std::path::PathBuf;
 
-use antecedent_core::{CausalRng, ExecutionContext, Lag, VariableId};
-use antecedent_data::{
-    OwnedColumnarStorage, SamplingRegularity, TabularData, TimeIndex, TimeSeriesData,
-};
+use antecedent_core::{CausalRng, ExecutionContext, VariableId};
+use antecedent_data::{OwnedColumnarStorage, TabularData};
 
 mod common;
 use antecedent_discovery::{
-    CiScreenedPosterior, DbnPosterior, DiscoveryConstraints, DiscoveryWorkspace,
-    EXACT_ENUM_MAX_NODES, ExactDagPosterior, GraphPosterior, GraphPrior, OrderMcmc, StructureMcmc,
-    TemporalConstraints,
+    CiScreenedPosterior, DiscoveryWorkspace, ExactDagPosterior, GraphPosterior, GraphPrior,
+    OrderMcmc, StructureMcmc,
 };
 use antecedent_state::GraphScoreFamily;
 use serde_json::Value as JsonValue;
@@ -72,34 +69,6 @@ fn collider(n: usize) -> (TabularData, Vec<VariableId>) {
     (TabularData::new(s), vars)
 }
 
-/// `x_{t-1} -> y_t`.
-fn lag1(n: usize) -> (TimeSeriesData, Vec<VariableId>) {
-    let mut rng = CausalRng::from_seed(99);
-    let (mut x, mut y) = (vec![0.0; n], vec![0.0; n]);
-    x[0] = uniform(&mut rng);
-    y[0] = uniform(&mut rng);
-    for t in 1..n {
-        x[t] = 0.2 * uniform(&mut rng);
-        y[t] = 1.4 * x[t - 1] + 0.15 * uniform(&mut rng);
-    }
-    let (s, vars) = storage(&["x", "y"], vec![x, y]);
-    let data = TimeSeriesData::try_new(
-        s,
-        TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: n },
-    )
-    .unwrap();
-    (data, vars)
-}
-
-fn index(names: &[&str], name: &str) -> usize {
-    names.iter().position(|n| *n == name).unwrap_or_else(|| panic!("unknown variable {name}"))
-}
-
-/// Posterior mass of the directed edge `from -> to` (`edge_marginals[from * n + to]`).
-fn directed(post: &GraphPosterior, n: usize, from: usize, to: usize) -> f64 {
-    post.edge_marginals()[from * n + to]
-}
-
 /// Runs every static engine the fixture names with its default configuration.
 ///
 /// `screened_gate = false` turns off the CI-screened engine's MCMC publication gate.
@@ -137,143 +106,6 @@ fn static_engines(
             ((*engine).to_owned(), post.unwrap_or_else(|e| panic!("{engine}: {e}")))
         })
         .collect()
-}
-
-#[test]
-#[allow(clippy::items_after_statements, reason = "the local helper belongs to this test setup")]
-#[allow(
-    clippy::too_many_lines,
-    reason = "the exhaustive fixture keeps its setup and checks together"
-)]
-fn dag_posterior_engines_put_fixture_mass_on_the_true_structure() {
-    let fx = fixture();
-    assert_eq!(fx["score_family"].as_str(), Some("GaussianBic"));
-    assert_eq!(fx["exact_max_nodes"].as_u64(), Some(EXACT_ENUM_MAX_NODES as u64));
-    let engines: Vec<&str> =
-        fx["engines"].as_array().unwrap().iter().map(|e| e.as_str().unwrap()).collect();
-    assert!(engines.contains(&"DbnPosterior"), "fixture names the DBN engine");
-    let names = ["a", "b", "c"];
-
-    // Chain: skeleton mass on each true adjacency, for every static engine.
-    let spec = &fx["chain_fixture"];
-    assert_eq!(spec["n_vars"].as_u64(), Some(3));
-    let min_mass = spec["min_undirected_mass"].as_f64().unwrap();
-    let (data, vars) = chain(200);
-    let posts = static_engines(&data, &vars, &engines, true);
-    assert_eq!(posts.len(), engines.len() - 1, "every static engine ran");
-    for (engine, post) in &posts {
-        for pair in spec["expect_skeleton"].as_array().unwrap() {
-            let (i, j) = (
-                index(&names, pair[0].as_str().unwrap()),
-                index(&names, pair[1].as_str().unwrap()),
-            );
-            let mass = directed(post, 3, i, j) + directed(post, 3, j, i);
-            assert!(mass >= min_mass, "{engine}: P({pair}) = {mass} < {min_mass}");
-        }
-    }
-
-    // Collider: both arrows into the collider are oriented, for every static engine.
-    let spec = &fx["collider_fixture"];
-    assert_eq!(spec["n_vars"].as_u64(), Some(3));
-    let min_mass = spec["min_directed_mass"].as_f64().unwrap();
-    let (data, vars) = collider(400);
-    for (engine, post) in &static_engines(&data, &vars, &engines, false) {
-        for arrow in spec["expect_oriented"].as_array().unwrap() {
-            let (from, to) = (
-                index(&names, arrow[0].as_str().unwrap()),
-                index(&names, arrow[1].as_str().unwrap()),
-            );
-            let mass = directed(post, 3, from, to);
-            assert!(mass >= min_mass, "{engine}: P({arrow}) = {mass} < {min_mass}");
-        }
-    }
-
-    // DBN: the lag-1 edge.
-    let spec = &fx["dbn_lag1_fixture"];
-    assert_eq!(spec["n_vars"].as_u64(), Some(2));
-    let max_lag = spec["max_lag"].as_u64().unwrap() as u32;
-    let min_mass = spec["min_lag_mass"].as_f64().unwrap();
-    let (data, vars) = lag1(200);
-    let prior = GraphPrior::uniform().with_constraints(DiscoveryConstraints {
-        temporal: TemporalConstraints {
-            max_lag: Lag::from_raw(max_lag),
-            min_lag: Lag::from_raw(1),
-        },
-        ..Default::default()
-    });
-    let post = DbnPosterior::new(max_lag)
-        .run(&data, &vars, &prior, GraphScoreFamily::GaussianBic, &ExecutionContext::for_tests(1))
-        .unwrap();
-    let edge = spec["expect_lag_edge"].as_array().unwrap();
-    let series = ["x", "y"];
-    let (from, to) =
-        (index(&series, edge[0].as_str().unwrap()), index(&series, edge[1].as_str().unwrap()));
-    let lagged = post.lagged_edge_marginals().expect("lagged marginals");
-    let mass = lagged[from * 2 + to];
-    assert!(mass >= min_mass, "DbnPosterior: P(x_(t-1) -> y_t) = {mass} < {min_mass}");
-
-    // Exact reference: the configured min_lag=1 excludes contemporaneous edges. Enumerate
-    // the empty contemporaneous DAG times the 2^4 lag-1 edge sets under the uniform prior,
-    // and weight each by the Gaussian BIC of the aligned design, exactly as for the
-    // static enumeration. The design rows are t = 1..n-1 with columns (x_t, y_t, x_(t-1),
-    // y_(t-1)); a node's parents are its contemporaneous parents and its lagged sources.
-    use antecedent_data::TableView;
-    let series_x = data.float64_values(vars[0]).unwrap().clone();
-    let series_y = data.float64_values(vars[1]).unwrap().clone();
-    let rows = series_x.len() - 1;
-    let design: Vec<Vec<f64>> = vec![
-        series_x[1..].to_vec(),
-        series_y[1..].to_vec(),
-        series_x[..rows].to_vec(),
-        series_y[..rows].to_vec(),
-    ];
-    let n = rows as f64;
-    let contemporaneous: [&[(usize, usize)]; 1] = [&[]];
-    let mut logs = Vec::new();
-    let mut lag_sets = Vec::new();
-    let mut cmasks = Vec::new();
-    for (ci, edges) in contemporaneous.iter().enumerate() {
-        for lword in 0_u32..16 {
-            // lag bit = from * 2 + to
-            let lag_edge = |from: usize, to: usize| lword >> (from * 2 + to) & 1 == 1;
-            let log_weight: f64 = (0..2)
-                .map(|node| {
-                    let mut parents: Vec<usize> =
-                        edges.iter().filter(|e| e.1 == node).map(|e| e.0).collect();
-                    parents
-                        .extend((0..2).filter(|&from| lag_edge(from, node)).map(|from| 2 + from));
-                    -(n / 2.0) * (ols_rss(&design, node, &parents) / n).ln()
-                        - (parents.len() as f64 / 2.0) * n.ln()
-                })
-                .sum();
-            logs.push(log_weight);
-            lag_sets.push(lword);
-            cmasks.push(ci);
-        }
-    }
-    let top = logs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let total: f64 = logs.iter().map(|w| (w - top).exp()).sum();
-    let mut lag_marginals = [0.0_f64; 4];
-    for ((w, lword), _) in logs.iter().zip(&lag_sets).zip(&cmasks) {
-        for (bit, slot) in lag_marginals.iter_mut().enumerate() {
-            if lword >> bit & 1 == 1 {
-                *slot += (w - top).exp() / total;
-            }
-        }
-    }
-    for (bit, want) in lag_marginals.iter().enumerate() {
-        assert!(
-            (lagged[bit] - want).abs() < 1e-6,
-            "DbnPosterior lag-1 marginal of edge {} -> {}: {} vs enumeration {want}",
-            bit / 2,
-            bit % 2,
-            lagged[bit]
-        );
-    }
-    // The true edge x_(t-1) -> y_t carries essentially all the mass, and the enumeration says
-    // exactly how much.
-    assert!((mass - lag_marginals[1]).abs() < 1e-6);
-    assert!(lag_marginals[1] > 0.999, "enumerated mass {}", lag_marginals[1]);
 }
 
 /// Residual sum of squares of `target` regressed on an intercept and `parents` (normal

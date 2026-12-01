@@ -151,6 +151,34 @@ pub enum SupportQuery {
 }
 
 impl SupportQuery {
+    /// Every value of this axis, in declaration order.
+    pub const ALL: [Self; 24] = [
+        Self::AverageEffect,
+        Self::ConditionalEffect,
+        Self::Counterfactual,
+        Self::NestedCounterfactualEffect,
+        Self::InterventionalDistribution,
+        Self::PathSpecificEffect,
+        Self::MediationEffect,
+        Self::TemporalMediationEffect,
+        Self::PulseEffect,
+        Self::SustainedEffect,
+        Self::TemporalConditionalPulse,
+        Self::TemporalConditionalSustained,
+        Self::ResponseCurve,
+        Self::AverageDerivative,
+        Self::PointDerivative,
+        Self::SemiElasticity,
+        Self::Elasticity,
+        Self::DirectionalDerivative,
+        Self::ResponseJacobian,
+        Self::InterventionResponse,
+        Self::TransportQuery,
+        Self::InterferenceQuery,
+        Self::AnomalyAttribution,
+        Self::ChangeAttribution,
+    ];
+
     /// Wire name (`assurance/support/support_axes.toml`).
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -245,6 +273,20 @@ pub enum SupportGraphClass {
 }
 
 impl SupportGraphClass {
+    /// Every value of this axis, in declaration order.
+    pub const ALL: [Self; 10] = [
+        Self::Dag,
+        Self::Admg,
+        Self::Cpdag,
+        Self::Pag,
+        Self::TemporalDag,
+        Self::TemporalCpdag,
+        Self::TemporalPag,
+        Self::TemporalAdmg,
+        Self::CoDetermined,
+        Self::Unknown,
+    ];
+
     /// Wire name (`assurance/support/support_axes.toml`).
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -315,6 +357,20 @@ pub enum SupportStructure {
 }
 
 impl SupportStructure {
+    /// Every value of this axis, in declaration order.
+    pub const ALL: [Self; 5] = [
+        Self::Explicit,
+        Self::Accepted,
+        Self::GraphPosterior,
+        Self::RandomizedTrial,
+        Self::Discovered,
+    ];
+
+    /// The structures of a support-matrix coordinate: a supplied, reviewed or posterior graph.
+    /// A randomized trial and a structure search supply no graph; their studies are graphless
+    /// and capability units, not matrix coordinates.
+    pub const MATRIX: [Self; 3] = [Self::Explicit, Self::Accepted, Self::GraphPosterior];
+
     /// Wire name.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -364,6 +420,9 @@ pub enum SupportInference {
 }
 
 impl SupportInference {
+    /// Every value of this axis, in declaration order.
+    pub const ALL: [Self; 2] = [Self::Frequentist, Self::Bayesian];
+
     /// Wire name.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
@@ -397,6 +456,9 @@ pub enum SupportValidation {
 }
 
 impl SupportValidation {
+    /// Every value of this axis, in declaration order.
+    pub const ALL: [Self; 3] = [Self::None, Self::Cheap, Self::Full];
+
     /// Wire name.
     #[must_use]
     pub const fn as_str(self) -> &'static str {

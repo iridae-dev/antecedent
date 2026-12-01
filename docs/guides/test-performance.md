@@ -46,9 +46,8 @@ Most integration files are compiled into a few consolidated `suite_NN` targets
 per crate (`scripts/consolidate_tests.py`). The files stay where they are, are
 included with `#[path]`, and are listed in the crate's `tests/suite_map.txt`.
 Calibration harnesses and any target a script names with `--test` stay
-separate. `scripts/check_test_targets.py` fails when a test file is not
-compiled, and `scripts/check_test_registry.py` fails when a registry row
-names a missing file or a stale suite-map line.
+separate. `scripts/check_test_registry.py` fails when a test file is compiled by no
+target, when a registry row names a missing file and when a suite-map line is stale.
 
 ## Lanes
 
@@ -208,7 +207,7 @@ local edits. See [sccache Rust support](https://github.com/mozilla/sccache/blob/
 ## CI build strategy
 
 The `python-native` job builds one release extension for Linux x86_64 and
-CPython 3.12. The `cited-tests` shards and the coverage/lint job
+CPython 3.12. The coverage/lint job and the `static` job
 consume this run's artifact. The static, public-API, bench and `rust` jobs start
 independently while the extension builds.
 
@@ -220,9 +219,9 @@ the checkout, matching tests that launch child processes from temporary
 directories. Python source coverage still covers the checkout package.
 
 CI runs in four tiers: `static` (source
-reading only, seconds), the build jobs (`public-api`, `cited-tests`, `benches`, `features`,
+reading only, seconds), the build jobs (`public-api`, `benches`, `features`,
 `python-native`, `deny`), the engineering tests (`rust`, `development`, `python-lint`,
-`python-wheels`) and one `scientific` job. See [CI vs local gates](../development.md#ci-vs-local-gates).
+`python-wheels`) and one `records` job. See [CI vs local gates](../development.md#ci-vs-local-gates).
 CI executes no scientific assertion and no calibration
 measurement. The `scientific` job builds nothing and only checks that every record in
 `assurance/verification/records.toml` and `assurance/measurement/records.toml` is current. Those records are
@@ -232,10 +231,8 @@ their own installed wheels. Sharing the Linux source-tree extension does not
 replace packaged-wheel testing. Wheel test environments and the local release
 candidate environment also install mypy, which the two typing tests require.
 
-The cited-tests job uses the same test optimization and debug-info settings
-as the main Rust jobs. Compiler caches remain enabled on
-the jobs that already use them. Cache hits do not replace same-run artifact
-reuse.
+Compiler caches remain enabled on the jobs that already use them. Cache hits do not
+replace same-run artifact reuse.
 
 ## Timing reports and verification
 

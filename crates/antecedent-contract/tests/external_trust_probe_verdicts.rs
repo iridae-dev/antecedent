@@ -70,6 +70,10 @@ fn quantities(pmf: &[f64; 4]) -> [f64; 5] {
     [mean, cdf_at_one, top_atom, second - mean * mean, pmf[3]]
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with external_trust_probe_verdicts_engineering.rs, whose tests use the rest"
+)]
 struct Candidate {
     name: &'static str,
     pmf: [f64; 4],
@@ -157,50 +161,6 @@ fn probes(truth: &[f64; 5], observed: &[f64; 5]) -> Vec<VerificationProbe> {
             tolerance: TOLERANCE[k],
         })
         .collect()
-}
-
-/// The enumerated quantities equal the hand derivations in the module table.
-#[test]
-fn the_enumerated_probe_quantities_equal_the_hand_derivations() {
-    let truth = quantities(&TRUE_LAW);
-    for (got, want) in truth.iter().zip([2.0, 0.3, 3.0, 1.0, 0.4]) {
-        assert!((got - want).abs() < 1e-12, "truth {got} vs hand {want}");
-    }
-    for candidate in candidates() {
-        let computed = quantities(&candidate.pmf);
-        for (k, (got, by_hand)) in computed.iter().zip(&candidate.by_hand).enumerate() {
-            assert!(
-                (got - by_hand).abs() < 1e-12,
-                "{}: probe {k} enumerates to {got} but was derived by hand as {by_hand}",
-                candidate.name,
-            );
-        }
-    }
-}
-
-/// Each probe alone is the deviant (the other four report the truth): the verdict is the
-/// hand-derived `outside` flag, for every provider and every probe kind.
-#[test]
-fn each_probe_verdict_follows_the_hand_derived_gap_against_its_tolerance() {
-    let truth = quantities(&TRUE_LAW);
-    let law = object("v1");
-    for candidate in candidates() {
-        for k in 0..5 {
-            let mut observed = truth;
-            observed[k] = candidate.by_hand[k];
-            let verdict = verify_external_object(&law, &probes(&truth, &observed));
-            if candidate.outside[k] {
-                assert_eq!(
-                    verdict.err(),
-                    Some(ExternalVerificationError::FailedProbe(KINDS[k])),
-                    "{}: probe {k} is outside its tolerance",
-                    candidate.name
-                );
-            } else {
-                assert!(verdict.is_ok(), "{}: probe {k} is inside its tolerance", candidate.name);
-            }
-        }
-    }
 }
 
 /// All five probes together: the receipt is issued exactly for providers with no probe

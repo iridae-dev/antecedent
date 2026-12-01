@@ -189,60 +189,6 @@ fn the_serial_log_score_and_difference_are_measured_but_the_serial_crps_mean_is_
     );
 }
 
-#[test]
-fn a_design_no_record_measured_is_reported_not_calibrated() {
-    // Below the measured number of cases, at another level, and for a different dependence
-    // declaration at the same cases.
-    let small = assess(&spec(Design::Iid, 100, FitDeclaration::NotFitted, true));
-    let reported = small.expected_score_interval(&mean_query(ScoreKind::Crps)).unwrap();
-    assert_ne!(
-        reported.calibration.status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
-    );
-    let measured = assess(&spec(Design::Iid, 800, FitDeclaration::NotFitted, true));
-    let mut ninety = mean_query(ScoreKind::Crps);
-    ninety.level = 0.9;
-    assert_ne!(
-        measured.expected_score_interval(&ninety).unwrap().calibration.status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
-    );
-    let serial_short = assess(&spec(Design::Serial, 800, FitDeclaration::NotFitted, true));
-    assert_ne!(
-        serial_short
-            .expected_score_interval(&mean_query(ScoreKind::Log))
-            .unwrap()
-            .calibration
-            .status,
-        antecedent_io_core::contract_section::CalibrationStatus::Calibrated
-    );
-}
-
-#[test]
-fn an_in_sample_predictor_and_an_undeclared_dependence_are_refused() {
-    let in_sample = assess(&spec(Design::Iid, 800, FitDeclaration::FittedOn(Vec::new()), true));
-    let refused = in_sample.expected_score_interval(&mean_query(ScoreKind::Crps)).unwrap_err();
-    assert_eq!(refused.code, "evidence_double_counted");
-    assert_eq!(refused.detail, antecedent_core::reason_details::predictive_assessment::IN_SAMPLE);
-    let undeclared = assess(&spec(Design::Iid, 800, FitDeclaration::NotFitted, false));
-    let refused = undeclared.expected_score_interval(&mean_query(ScoreKind::Crps)).unwrap_err();
-    assert_eq!(refused.code, "sampling_dependence_unknown");
-    assert_eq!(
-        refused.detail,
-        antecedent_core::reason_details::predictive_assessment::INTERVAL_DEPENDENCE_UNDECLARED
-    );
-}
-
-#[test]
-fn the_unscoped_request_stays_refused() {
-    let prepared = assess(&spec(Design::Iid, 800, FitDeclaration::NotFitted, true));
-    let refused = prepared.request_score_interval().unwrap_err();
-    assert_eq!(refused.code, "quantity_semantics_mismatch");
-    assert_eq!(
-        refused.detail,
-        antecedent_core::reason_details::predictive_assessment::INTERVAL_NOT_SUPPORTED
-    );
-}
-
 /// The frozen 60-digit evaluation of the Student-t score-interval definition
 /// (`antecedent-validate/tests/oracle_data/predictive_assessment_reference.py`), which never
 /// calls the code under test.

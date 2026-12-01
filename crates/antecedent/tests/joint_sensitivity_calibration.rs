@@ -44,9 +44,8 @@ use antecedent_validate::{
     joint_sensitivity_bootstrap_interval_internal,
 };
 use common::calibration::{
-    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts,
-    coverage_mcse, gated, grid_n, map_replicates, n_sim, needs_one_sided_recheck, passes_one_sided,
-    passes_precision, stream_seed, unit_uniform,
+    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
+    map_replicates, n_sim, stream_seed, unit_uniform,
 };
 
 const INTERVAL: &str = "percentile_bootstrap";
@@ -268,114 +267,6 @@ fn measure(tally: &mut CoverageTally, fraction: f64, n: usize) {
             None => tally.skip(),
         }
     }
-}
-
-/// The coverage truths are the extremal vertex of the exact range on the true
-/// law: the upper end `U` the joint evaluator computes, and the baseline at the
-/// zero box.
-#[test]
-fn the_calibration_truths_are_the_extremal_vertex_of_the_true_law() {
-    let ctx = ExecutionContext::for_tests(1);
-    let law = ExactDiscreteLaw::try_new(
-        "source",
-        RegimeId::from_raw(0),
-        [antecedent_expr::InterventionAssignment::concrete(Z, Value::Bool(false))],
-        [W, X, Y].map(|variable| DiscreteAxis {
-            variable,
-            values: Arc::from([Value::Bool(false), Value::Bool(true)]),
-        }),
-        probabilities(),
-        "snapshot-0",
-        LawTolerance::default(),
-    )
-    .unwrap();
-    let exact = ExactTransportData::try_new([law], 64).unwrap();
-    for fraction in [0.0, 0.05, 0.3] {
-        let result = antecedent_validate::z_transport_joint_mechanism_sensitivity(
-            &diagram(),
-            &functional(),
-            &exact,
-            &box_spec(fraction),
-            &ctx,
-        )
-        .unwrap();
-        assert!((result.range.maximum - truth(fraction)).abs() <= 1e-12, "fraction {fraction}");
-        if fraction > 0.0 {
-            assert_eq!(result.range.maximizing_parent_level, Some(1));
-            assert!(truth(fraction) > result.baseline, "the vertex is not the interior point");
-        } else {
-            assert_eq!(result.range.maximum.to_bits(), result.baseline.to_bits());
-            assert_eq!(result.range.maximizing_parent_level, None);
-        }
-    }
-}
-
-/// The positive-box record's acceptance is one-sided: a floor at the level and
-/// no ceiling, so the conservative interval's over-coverage passes and a
-/// shortfall fails, and a short run that shortfalls by more than the recheck
-/// margin is rechecked rather than passed.
-#[test]
-fn the_one_sided_role_accepts_over_coverage_and_refuses_a_shortfall() {
-    let level = REPORTED_LEVEL;
-    // Over-coverage that the two-sided gate refuses passes one-sided.
-    assert!(!passes_precision(2000, level, 0.995));
-    assert!(passes_one_sided(2000, level, 0.995));
-    assert!(passes_one_sided(400, level, 1.0));
-    assert!(!needs_one_sided_recheck(400, level, 1.0));
-    // A shortfall below the floor fails at either count.
-    let mcse = coverage_mcse(2000, level);
-    assert!(!passes_one_sided(2000, level, level - 2.5 * mcse));
-    assert!(passes_one_sided(2000, level, level - 1.5 * mcse));
-    assert!(!passes_one_sided(400, level, level - 3.5 * coverage_mcse(400, level)));
-    // A short run under the level by more than the recheck margin is rechecked.
-    assert!(needs_one_sided_recheck(400, level, level - 0.025));
-    assert!(!needs_one_sided_recheck(2000, level, level - 0.025));
-    assert_eq!(CoverageSide::Upper.as_str(), "upper");
-    assert_eq!(CoverageSide::Lower.as_str(), "lower");
-}
-
-/// A record tally of `covered` out of `n` synthetic replicates of the
-/// positive-box construction, for the role's own acceptance tests.
-fn synthetic_one_sided_tally(test: &'static str, n: u32, covered: u32) -> CoverageTally {
-    let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp: "z_joint_surrogate_counts", interval: INTERVAL },
-        REPORTED_LEVEL,
-    );
-    for rep in 0..n {
-        tally.bind_validation(
-            &construction(),
-            ScopeFacts {
-                row_count: 400,
-                replicates_ok: Some(REPLICATES),
-                posterior_draws: None,
-                unidentified_mass: 0.0,
-            },
-            "not_applicable",
-        );
-        let truth = if rep < covered { 0.5 } else { 2.0 };
-        tally.record(Some((0.0, 1.0)), truth);
-    }
-    tally
-}
-
-/// The conservative interval's over-coverage (1000 of 1000) passes the
-/// one-sided assertion, where the two-sided gate's ceiling would refuse it.
-#[test]
-fn assert_one_sided_accepts_the_over_coverage_of_a_conservative_interval() {
-    let tally = synthetic_one_sided_tally("synthetic_one_sided_over_coverage", 1000, 1000);
-    assert!(!passes_precision(tally.attempts(), REPORTED_LEVEL, tally.rate()));
-    tally.assert_one_sided(CoverageSide::Upper, UPPER_TARGET);
-}
-
-/// A shortfall (900 of 1000, below the precision floor) fails the one-sided
-/// assertion.
-#[test]
-#[should_panic(expected = "one-sided (upper) coverage=0.900")]
-fn assert_one_sided_refuses_a_shortfall() {
-    gated(|| {
-        synthetic_one_sided_tally("synthetic_one_sided_shortfall", 1000, 900)
-            .assert_one_sided(CoverageSide::Upper, UPPER_TARGET);
-    });
 }
 
 #[test]

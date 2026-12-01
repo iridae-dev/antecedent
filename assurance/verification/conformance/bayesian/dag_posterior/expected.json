@@ -114,7 +114,7 @@
   "evidence_roles": [
     "software"
   ],
-  "evidence_source": "crates/antecedent-discovery/tests/dag_posterior_conformance.rs::dag_posterior_engines_put_fixture_mass_on_the_true_structure",
+  "evidence_source": "crates/antecedent-discovery/tests/dag_posterior_conformance_engineering.rs::dag_posterior_engines_put_fixture_mass_on_the_true_structure",
   "evidence_proposition": "On known chain, collider and lag-1 series, every graph-posterior engine puts at least the declared minimum posterior mass on the generating skeleton, orientation or lag edge.",
   "limitations": "Exact marginals exist only for the two static three-node tables; the sampling engines are checked against them within a Monte Carlo budget (0.06) by the test, and the CI-screened engine only on edges the full posterior keeps. The declared minimum masses (0.999, 0.8, 0.999) are thresholds set below the exact masses, and the DBN lag-1 mass has no exact reference here. The marginals describe the BIC posterior, not a calibrated posterior over true structures. Calibration not_measured.",
   "exact_marginals": {

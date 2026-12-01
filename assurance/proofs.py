@@ -19,14 +19,24 @@ models without translating them. They are bound by digest the same way, so editi
 stales the record, but nothing about them is machine-checked against the code. A
 change to any of them makes the record stale until its checks run again.
 
-    python3 assurance/proofs.py check            # schema, theorems, no sorry, digests current
-    python3 assurance/proofs.py run [ID ...]     # run the checks, then rebind the records
-    python3 assurance/proofs.py --self-test      # the check rejects deliberately broken inputs
+    python3 assurance/proofs.py check            # the whole formal group, files only
+    python3 assurance/proofs.py run [ID ...]     # run the checks, then earn receipts
 
-`check` reads files only. `run` needs `lake` (assurance/proofs/lean-toolchain), `cargo kani` at the
-version in `assurance/proofs/toolchain.toml`, and, for a `verified_implementation`, `AENEAS_DIR`
-pointing to the pinned Aeneas release: it retranslates the Rust and fails if the committed
-translation differs. The legacy CI proof jobs stay in place until the proof receipts have been earned.
+`check` is the one entry point for the formal group. It reads files only and runs, in order:
+the assurance records (schema, theorems, no sorry, inputs resolve, the lean pins agree), their
+receipts in the shared evidence store, the identity and standing site inventories
+(assurance/identity/site_inventory.py), the operation records (scripts/operation_records.py),
+the adversarial campaign declaration and its receipt (scripts/adversarial.py) and the retained
+artifact loader scan (scripts/check_retained_artifact_loaders.py). A record without a current
+receipt is owed: `check` lists the owed records and names the command that earns them. The
+scripts/test_proofs.py, test_site_inventory.py, test_operation_records.py,
+test_check_retained_artifact_loaders.py and test_adversarial.py unit tests show that each of
+these rejects deliberately broken inputs.
+
+`run` needs `lake` (assurance/proofs/lean-toolchain), `cargo kani` at the version in
+`assurance/proofs/toolchain.toml`, and, for a `verified_implementation`, `AENEAS_DIR` pointing
+to the pinned Aeneas release: it retranslates the Rust and fails if the committed translation
+differs. The campaign receipt is earned by `python3 scripts/adversarial.py run --mutations`.
 """
 
 from __future__ import annotations
@@ -41,19 +51,18 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
         _assurance_sys.path.append(_assurance_entry)
 
 
-import copy
-import hashlib
-import json
 import os
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+import adversarial
+import check_retained_artifact_loaders
 import formal_receipts
-import identity_sites
+import operation_records
 import rust_items
-import standing_sites
+import site_inventory
 from _repo import REPO_ROOT, load_toml
 
 RECORDS = Path("assurance/proof_records.toml")
@@ -81,8 +90,7 @@ KIND_TOOLCHAIN_FILES = {
     ],
     "bounded_model_check": ["assurance/proofs/kani/Cargo.toml", "assurance/proofs/kani/Cargo.lock"],
 }
-RECORD_KEYS = {"id", "proposition", "scope", "trusted", "limitations", "operations", "checks", "result"}
-RESULT_KEYS = {"inputs_digest", "checked_commit"}
+RECORD_KEYS = {"id", "proposition", "scope", "trusted", "limitations", "operations", "checks"}
 # Statements that end a proof without proving it, or assume what should be proved.
 UNPROVED = re.compile(r"\b(sorry|admit|native_decide)\b|^\s*axiom\s", re.MULTILINE)
 LEAN_LEXEME = re.compile(r'/\-|\-/|--|"|\\.|\n')
@@ -90,14 +98,6 @@ LEAN_LEXEME = re.compile(r'/\-|\-/|--|"|\\.|\n')
 
 class Problem(Exception):
     pass
-
-
-def _sha(*parts: str) -> str:
-    h = hashlib.sha256()
-    for part in parts:
-        h.update(part.encode())
-        h.update(b"\0")
-    return h.hexdigest()
 
 
 def _read(root: Path, rel: str) -> str:
@@ -146,30 +146,21 @@ def check_files(check: dict) -> list[str]:
     return files
 
 
-def inputs_digest(root: Path, record: dict) -> str:
-    """Digest of everything the record's checks depend on."""
-    parts: list[str] = [record["id"], record["proposition"], record["scope"]]
+def resolve_inputs(root: Path, record: dict) -> None:
+    """Raise Problem unless every file and Rust item a record's checks depend on exists."""
     pins = list(TOOLCHAIN_FILES)
     for check in record["checks"]:
         pins += KIND_TOOLCHAIN_FILES[check["kind"]]
-        parts.append(json.dumps(
-            {k: check[k] for k in sorted(check) if k not in {"files", "rust_items", "model_items"}},
-            sort_keys=True,
-        ))
         for rel in check_files(check):
-            parts += [rel, _read(root, rel)]
+            _read(root, rel)
         for field in ("rust_items", "model_items"):
             for binding in check.get(field, []):
                 parsed = rust_items.File(_read(root, binding["file"]))
                 for locator in binding["items"]:
-                    digest = parsed.digest(locator, "full")
-                    if digest is None:
+                    if parsed.digest(locator, "full") is None:
                         raise Problem(f"{record['id']}: no Rust item {locator} in {binding['file']}")
-                    # Rust items keep their unlabelled form, so existing digests are unchanged.
-                    parts += ([field] if field == "model_items" else []) + [binding["file"], locator, digest]
     for rel in sorted(set(pins)):
-        parts += [rel, _read(root, rel)]
-    return _sha(*parts)
+        _read(root, rel)
 
 
 def _theorem_declared(text: str, name: str) -> bool:
@@ -183,7 +174,7 @@ def _theorem_declared(text: str, name: str) -> bool:
     return any((f"{ns}.{d}" if ns else d) == name for ns in namespaces for d in declared)
 
 
-def validate(root: Path, data: dict, toolchain: dict, *, legacy: bool = True) -> list[str]:
+def validate(root: Path, data: dict, toolchain: dict) -> list[str]:
     errors: list[str] = []
     seen: set[str] = set()
     records = data.get("records", [])
@@ -240,31 +231,11 @@ def validate(root: Path, data: dict, toolchain: dict, *, legacy: bool = True) ->
                         errors.append(f"{rid}: theorem {name} is not declared in {check.get('files')}")
                 if not check.get("theorems"):
                     errors.append(f"{rid}: a {kind} names its theorems")
-        if not legacy:
-            if kinds_known:
-                try:
-                    inputs_digest(root, record)
-                except Problem as problem:
-                    errors.append(f"{rid}: {problem}")
-            continue
-        result = record["result"]
-        if set(result) != RESULT_KEYS:
-            errors.append(f"{rid}: result fields must be exactly {sorted(RESULT_KEYS)}")
-            continue
-        if not kinds_known:
-            continue
-        if not re.fullmatch(r"[0-9a-f]{40}", result["checked_commit"]):
-            errors.append(f"{rid}: checked_commit must be a full commit id")
-        try:
-            current = inputs_digest(root, record)
-        except Problem as problem:
-            errors.append(f"{rid}: {problem}")
-            continue
-        if current != result["inputs_digest"]:
-            errors.append(
-                f"{rid}: stale; an input changed since its checks ran at {result['checked_commit'][:12]}. "
-                f"Rerun: python3 assurance/proofs.py run {rid}"
-            )
+        if kinds_known:
+            try:
+                resolve_inputs(root, record)
+            except Problem as problem:
+                errors.append(f"{rid}: {problem}")
     for path in sorted((root / "assurance/proofs").rglob("*.lean")):
         if ".lake" in path.parts:
             continue
@@ -284,20 +255,59 @@ def validate(root: Path, data: dict, toolchain: dict, *, legacy: bool = True) ->
     return errors
 
 
-def check(root: Path = REPO_ROOT, *, legacy: bool = False) -> int:
-    data = load_toml(root / RECORDS)
-    errors = validate(root, data, load_toml(root / TOOLCHAIN), legacy=legacy)
-    if not errors and not legacy:
-        errors += formal_receipts.check(root, data["records"])
-    # The identity-site inventory the identity records cite must resolve against the code.
-    errors += [f"identity sites: {e}" for e in identity_sites.validate(root, *identity_sites._load(root))]
-    # So must the standing-site inventory the standing records cite.
-    errors += [f"standing sites: {e}" for e in standing_sites.validate(root, *standing_sites._load(root))]
-    for error in errors:
-        print(f"assurance: {error}", file=sys.stderr)
-    if not errors:
-        print(f"assurance: {len(load_toml(root / RECORDS)['records'])} records current")
-    return 1 if errors else 0
+def owed_report(owed: dict[str, list[str]], total: int, command: str) -> list[str]:
+    """Lines saying which records owe a receipt, why, and how to earn them."""
+    if not owed:
+        return []
+    lines = [f"{len(owed)} of {total} owe a receipt; earn with: {command}"]
+    for rid, reasons in owed.items():
+        shown = "; ".join(reasons[:3]) + (f"; ... {len(reasons) - 3} more" if len(reasons) > 3 else "")
+        lines.append(f"  owed {rid}: {shown}")
+    return lines
+
+
+def load_records(path: Path) -> dict:
+    """The record definitions. A `[records.result]` block is not read: receipts are the only
+    evidence this module checks."""
+    data = load_toml(path)
+    for record in data.get("records", []):
+        record.pop("result", None)
+    return data
+
+
+def check(root: Path = REPO_ROOT) -> int:
+    """The formal group: proof records and receipts, site inventories, operation records,
+    the adversarial campaign and its receipt, and the retained artifact loader scan."""
+    data = load_records(root / RECORDS)
+    records = data["records"]
+    groups: list[tuple[str, list[str]]] = []
+    structural = validate(root, data, load_toml(root / TOOLCHAIN))
+    groups.append(("assurance", structural))
+    owed: dict[str, list[str]] = {}
+    if not structural:
+        owed = formal_receipts.owed(root, records)
+    groups.append(("sites", site_inventory.errors(root)))
+    groups.append(("operation records", operation_records.errors(root)))
+    campaign = adversarial.errors(root)
+    campaign_owed = adversarial.receipt_owed(root) if not campaign else {}
+    groups.append(("adversarial", campaign))
+    groups.append(("retained loaders", check_retained_artifact_loaders.errors(root)))
+    failed = False
+    for name, errors in groups:
+        for error in errors:
+            failed = True
+            print(f"{name}: {error}", file=sys.stderr)
+    for name, entries, total, command in (
+        ("assurance", owed, len(records), "python3 assurance/proofs.py run"),
+        ("adversarial", campaign_owed, 1, "python3 scripts/adversarial.py run --mutations"),
+    ):
+        for line in owed_report(entries, total, command):
+            failed = True
+            print(f"{name}: {line}", file=sys.stderr)
+    if not failed:
+        print(f"assurance: {len(records)} records current; sites, operation records, "
+              f"adversarial campaign and retained loaders hold")
+    return 1 if failed else 0
 
 
 def _invoke(command: list[str], cwd: Path) -> str:
@@ -402,13 +412,13 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
 def run(ids: list[str], root: Path = REPO_ROOT) -> int:
     try:
         with formal_receipts.committed_source(root) as (source, head):
-            data = load_toml(source / RECORDS)
+            data = load_records(source / RECORDS)
             toolchain = load_toml(source / TOOLCHAIN)
             chosen = [record for record in data["records"] if not ids or record["id"] in ids]
             unknown = set(ids) - {record["id"] for record in chosen}
             if unknown:
                 raise ValueError(f"unknown assurance records {sorted(unknown)}")
-            if errors := validate(source, data, toolchain, legacy=False):
+            if errors := validate(source, data, toolchain):
                 raise ValueError("\n".join(errors))
             checker = formal_receipts.evidence.Checker(source)
             receipts = [formal_receipts.manifest(record, head, {}, checker) for record in chosen]
@@ -426,40 +436,11 @@ def run(ids: list[str], root: Path = REPO_ROOT) -> int:
     return 0
 
 
-def self_test(root: Path = REPO_ROOT) -> int:
-    """Deliberately broken declarations must each be rejected."""
-    data = load_toml(root / RECORDS)
-    toolchain = load_toml(root / TOOLCHAIN)
-    if errors := validate(root, data, toolchain, legacy=False):
-        print("\n".join(errors), file=sys.stderr)
-        return 1
-
-    mutations = {
-        "unknown check kind": lambda r: r["checks"][0].update(kind="verified"),
-        "theorem not declared": lambda r: r["checks"][0]["theorems"].append(
-            "Antecedent.Missing.no_such"),
-        "no operations": lambda r: r.update(operations=[]),
-        "nothing trusted": lambda r: r.update(trusted=[]),
-    }
-    for name, mutate in mutations.items():
-        broken = copy.deepcopy(data)
-        mutate(broken["records"][0])
-        if not validate(root, broken, toolchain, legacy=False):
-            print(f"assurance self-test: {name} was accepted", file=sys.stderr)
-            return 1
-    print(f"assurance self-test: {len(mutations)} broken declarations rejected")
-    return 0
-
-
 def main(argv: list[str]) -> int:
     if argv == ["check"]:
         return check()
-    if argv == ["check", "--legacy"]:
-        return check(legacy=True)
     if argv[:1] == ["run"]:
         return run(argv[1:])
-    if argv[:1] == ["--self-test"]:
-        return self_test()
     print(__doc__, file=sys.stderr)
     return 2
 

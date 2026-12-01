@@ -47,24 +47,6 @@ fn coverage(kink: bool, quartic: f64) -> (usize, usize) {
 }
 
 #[test]
-fn fuzzy_rd_bias_corrected_normal_interval_has_nominal_95_coverage() {
-    let (accepted, covered) = coverage(false, 0.0);
-    let rate = covered as f64 / accepted as f64;
-    eprintln!("fuzzy RD: {covered}/{accepted} = {rate:.4} coverage at nominal 0.95");
-    assert!(accepted >= 1_900, "weak-stage refusal rate exceeded the fixture boundary");
-    assert!((0.925..=0.975).contains(&rate), "fuzzy RD coverage {rate:.4}");
-}
-
-#[test]
-fn regression_kink_bias_corrected_normal_interval_has_nominal_95_coverage() {
-    let (accepted, covered) = coverage(true, 0.0);
-    let rate = covered as f64 / accepted as f64;
-    eprintln!("regression kink: {covered}/{accepted} = {rate:.4} coverage at nominal 0.95");
-    assert!(accepted >= 1_900, "weak-stage refusal rate exceeded the fixture boundary");
-    assert!((0.925..=0.975).contains(&rate), "regression-kink coverage {rate:.4}");
-}
-
-#[test]
 fn regression_kink_quartic_trend_uses_the_higher_order_pilot() {
     let (accepted, covered) = coverage(true, 4.0);
     let rate = covered as f64 / accepted as f64;

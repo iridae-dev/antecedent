@@ -46,7 +46,7 @@ use common::calibration::{
     CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, Z90, Z95, gaussian, grid_n,
     map_replicates, n_sim, normal_interval, quantile_interval,
 };
-use common::calibration_bind::{bind, bind_all, constructions};
+use common::calibration_bind::{bind, bind_all};
 // The laws this suite shares with the `calibration_*` suites live in one owner, so the
 // two measurements of a cell cannot silently diverge.
 use common::static_dgp::{
@@ -858,15 +858,6 @@ fn class_response_data(n: usize, seed: u64) -> TabularData {
     table(&[("t", &t), ("y", &y), ("z", &z), ("w", &w)])
 }
 
-/// Two identified completions that disagree (see [`class_response_data`]).
-fn disagreeing_cpdag() -> Cpdag {
-    let mut g = Cpdag::with_variables(4);
-    g.insert_directed(d(2), d(1)).unwrap();
-    g.insert_directed(d(0), d(1)).unwrap();
-    g.insert_undirected(d(2), d(0)).unwrap();
-    g
-}
-
 /// `z -> t`, `z -> y`, `t -> y`, `w — z`: both orientations of `w — z` are
 /// completions and both adjust `{z}`, so they agree and the class response is
 /// point identified at `E[Y | do(t = a)] = a`, published with the joint
@@ -878,49 +869,6 @@ fn agreeing_cpdag() -> Cpdag {
     g.insert_directed(d(0), d(1)).unwrap();
     g.insert_undirected(d(3), d(2)).unwrap();
     g
-}
-
-/// Disagreeing completions publish the completion identified set `[a, (1+κ)a]`
-/// with no band, and no stray scalar SE for an unreported mixture.
-#[test]
-fn class_response_cpdag_disagreeing_completions_publish_unbanded_identified_set() {
-    for query in [level_query(1.0), curve_query()] {
-        let result = run_response(
-            class_response_data(grid_n(500), 7),
-            disagreeing_cpdag(),
-            query,
-            InferenceMode::Frequentist,
-            Some(response_options(None)),
-            None,
-            7,
-        )
-        .expect("class response runs");
-        let response = result.response().unwrap();
-        assert!(
-            matches!(
-                response.estimate,
-                ResponseIdentification::PartiallyIdentified(ResponseValue::Envelope(_))
-            ),
-            "{:?}",
-            response.estimate
-        );
-        assert!(matches!(response.uncertainty, ResponseUncertainty::None));
-        assert!(!result.estimate().as_effect().unwrap().ate.is_finite());
-        assert!(
-            !result.estimate().as_effect().unwrap().se_analytic().is_finite(),
-            "no SE may be attached to an unreported mixture: se={}",
-            result.estimate().as_effect().unwrap().se_analytic()
-        );
-        assert!(result.estimate().as_effect().unwrap().joint.covariance.is_none());
-        assert!(
-            result
-                .diagnostics
-                .iter()
-                .any(|d| d.code.as_ref() == "estimate.envelope.response_identified_set_unbanded")
-        );
-        let mixture = result.structural_response.as_ref().unwrap();
-        assert_eq!(mixture.atoms.iter().filter(|atom| atom.value.is_some()).count(), 2);
-    }
 }
 
 /// Joint-IF scalar interval of the class-aware level `E[Y | do(t = 1)] = 1`
@@ -1323,58 +1271,6 @@ fn mediation_contrasts_bayesian_nominal_95_coverage() {
         400,
         37_500,
     );
-}
-
-/// One replicate of the contrast design: the Total, Direct and Mediated queries
-/// execute separately on one dataset (one content digest), report the interval
-/// the design scores, and bind to three distinct records at the reported level.
-#[test]
-fn mediation_contrasts_bind_separate_records_on_one_dataset() {
-    let seed = 41;
-    let data = mediation_data(grid_n(400), 0.0, seed);
-    let digest = data.storage().content_digest();
-    assert_eq!(
-        digest,
-        mediation_data(grid_n(400), 0.0, seed).storage().content_digest(),
-        "the generator is deterministic in its seed, so a re-draw is the same dataset"
-    );
-    for bayesian in [false, true] {
-        let key = RecordKey {
-            test: "mediation_contrasts_fixture",
-            dgp: "mediation_data",
-            interval: if bayesian { "posterior_quantile" } else { "bootstrap_se" },
-        };
-        let mut ids = Vec::new();
-        for (label, contrast, truth) in [
-            ("total", MediationContrast::Total, 0.7),
-            ("direct", MediationContrast::Direct, 0.4),
-            ("mediated", MediationContrast::Mediated, 0.3),
-        ] {
-            let inference = if bayesian { bayes() } else { InferenceMode::Frequentist };
-            let (study, result) =
-                run_mediation_study_on(data.clone(), 0.0, contrast, inference, seed)
-                    .expect("the contrast executes");
-            let (construction, _, _) = constructions(&study.inspect().expect("inspect"), &result)
-                .into_iter()
-                .find(|(construction, _, _)| construction.interval_method == key.interval)
-                .expect("the contrast reports the scored interval");
-            assert!(
-                construction.functional.starts_with(label),
-                "{label}: bound under {}",
-                construction.functional
-            );
-            assert!((construction.reported_level - REPORTED_LEVEL).abs() < 1e-12);
-            let interval = mediation_interval_at(&result, bayesian, REPORTED_LEVEL)
-                .expect("the contrast reports an interval");
-            assert!(interval.0 < interval.1 && (interval.0 - truth).abs() < 2.0);
-            let mut tally = CoverageTally::for_record(key, REPORTED_LEVEL).labelled(label);
-            bind(&mut tally, &study, &result);
-            ids.push(tally.record_id().expect("a bound tally has an id"));
-        }
-        let distinct: std::collections::HashSet<_> = ids.iter().collect();
-        assert_eq!(distinct.len(), 3, "three contrasts, three records: {ids:?}");
-        assert!(ids.iter().all(|id| id.contains(".l95.")), "{ids:?}");
-    }
 }
 
 /// Mediator–outcome confounder `x -> m` (γ = 0.7) that is in the graph but not
@@ -1949,37 +1845,4 @@ fn bayesian_gcomp_misspecification_probe() {
     }
     gated.assert();
     gated_reported.emit();
-}
-
-/// Drift pin on every law this suite shares with the `calibration_*` suites.
-///
-/// These digests were measured on the data these generators produce, and the
-/// `assurance/measurement/records.toml` rows that cite these DGPs were measured on
-/// the same data. An edit to one of the laws in `common::static_dgp` — a
-/// coefficient, the draw order, the column order — moves every one of those
-/// rows, so it has to be a deliberate change that re-measures them rather than
-/// a passing tidy-up. Not `#[ignore]`: it generates 64 rows and runs on every
-/// PR, unlike the gated tests it protects.
-#[test]
-fn shared_laws_generate_the_data_the_records_were_measured_on() {
-    use common::static_dgp::digest;
-    const SEED: u64 = 0x19A0_0000;
-    let measured = [
-        digest(&path_data(64, SEED)),
-        digest(&two_path_data(64, SEED)),
-        digest(&distribution_data(64, 0.9, SEED)),
-        digest(&counterfactual_data(64, SEED)),
-        digest(&common::static_dgp::response_data(64, SEED)),
-    ];
-    assert_eq!(
-        measured,
-        [
-            7_285_740_247_627_977_253,
-            3_628_430_532_996_216_613,
-            18_261_012_539_529_876_005,
-            5_756_928_795_141_031_193,
-            4_860_295_311_701_183_034,
-        ],
-        "a shared DGP changed; re-measure every coverage record citing it"
-    );
 }

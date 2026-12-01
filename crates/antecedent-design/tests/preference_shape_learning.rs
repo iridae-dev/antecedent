@@ -5,13 +5,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ScientificQuantity;
-use antecedent_core::reason_details;
-use antecedent_design::accepted_preferences::{
-    AcceptedPreferencesError, estimate_accepted, learn_compatible_set_accepted,
-};
+use antecedent_design::accepted_preferences::{estimate_accepted, learn_compatible_set_accepted};
 use antecedent_design::choice_record::{
-    BeliefSource, ChoiceOption, ChoiceRecord, ChoiceRecordError, ChoiceRecordSet, OptionBelief,
-    Pooling, choice_features, choice_features_at,
+    BeliefSource, ChoiceOption, ChoiceRecord, ChoiceRecordSet, OptionBelief, Pooling,
 };
 use antecedent_design::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy};
 use antecedent_design::preference_artifact::AcceptedPreferencesArtifact;
@@ -19,26 +15,19 @@ use antecedent_design::preference_certified::{
     CertifiedOptions, CertifiedVerdict, evaluate_preference_certified,
 };
 use antecedent_design::preference_choice_model::{
-    ChoiceModelError, ChoiceModelOptions, ParameterIntervalMethod, estimate_choice_model,
+    ChoiceModelOptions, ParameterIntervalMethod, estimate_choice_model,
 };
 use antecedent_design::preference_contract::{
     ActionInput, PreferenceAction, PreferenceContract, PreferencePolicy,
 };
-use antecedent_design::preference_decision::{
-    CertifiedRouteReason, PreferenceDecisionError, PreferenceDecisionOptions,
-    evaluate_preference_contract,
-};
 use antecedent_design::preference_evaluation::{
-    PreferenceEvaluationOptions, PreferenceRoute, ROUTE_VALUE_RELATIONS, decide_preferences,
-    preference_route,
+    PreferenceEvaluationOptions, PreferenceRoute, decide_preferences,
 };
 use antecedent_design::preference_model::{
-    Attribute, BeliefRows, LinearRelation, PreferenceExpr as P, PreferenceModelError,
-    PreferenceParameter, PreferenceSet, RelationOrigin, RelationSense, ValueModel, ValueRelation,
+    Attribute, PreferenceExpr as P, PreferenceParameter, PreferenceSet, ValueModel,
 };
 use antecedent_design::preference_set_learning::{
-    CellStatus, ConflictKind, RangeBasis, SetLearningError, SetLearningOptions, SetOutcome,
-    learn_compatible_set,
+    CellStatus, RangeBasis, SetLearningOptions, SetOutcome, learn_compatible_set,
 };
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -128,16 +117,6 @@ fn prudent(id: &str) -> ChoiceRecord {
     )
 }
 
-/// An even lottery on 0 and 3 chosen over a sure 1.2: `r` at most about 0.275.
-fn bold(id: &str) -> ChoiceRecord {
-    record(
-        id,
-        "panel",
-        vec![("sure", draws(&[1.2], None)), ("lottery", draws(&[0.0, 3.0], Some(vec![0.5, 0.5])))],
-        "lottery",
-    )
-}
-
 fn only_pooled(
     model: &ValueModel,
     records: &ChoiceRecordSet,
@@ -187,54 +166,6 @@ fn a_risk_attitude_interval_is_enclosed_from_one_recorded_choice() {
     }
     // The declared model's identity is unchanged by learning; the learned model's differs.
     assert_ne!(set_model.identity().unwrap(), model.identity().unwrap());
-}
-
-#[test]
-fn records_that_cannot_hold_together_are_proven_to_conflict() {
-    let model = risk_model(0.1, 3.0);
-    let records = pooled(vec![attribute("x")], vec![prudent("r1"), bold("r2")]);
-    let SetOutcome::Contradictory(conflict) =
-        only_pooled(&model, &records, SetLearningOptions::default())
-    else {
-        panic!("contradictory");
-    };
-    assert_eq!(conflict.records, vec!["r1".to_owned(), "r2".to_owned()]);
-    assert_eq!(conflict.kind, ConflictKind::Smallest);
-    assert!(conflict.tolerance_needed > 0.0 && conflict.tolerance_needed.is_finite());
-    let error =
-        learn_compatible_set_accepted(&model, &records, None, SetLearningOptions::default())
-            .unwrap_err();
-    assert!(matches!(error, AcceptedPreferencesError::Contradictory { .. }));
-    // With the reported tolerance the records hold together.
-    let tolerant =
-        SetLearningOptions { tolerance: conflict.tolerance_needed * 1.5, ..Default::default() };
-    assert!(matches!(only_pooled(&model, &records, tolerant), SetOutcome::Learned(_)));
-}
-
-#[test]
-fn an_exhausted_box_budget_leaves_the_set_undetermined() {
-    let model = risk_model(0.1, 3.0);
-    let records = pooled(vec![attribute("x")], vec![prudent("r1")]);
-    let one_box = SetLearningOptions { max_boxes: 1, ..Default::default() };
-    let SetOutcome::Undetermined(undetermined) = only_pooled(&model, &records, one_box) else {
-        panic!("undetermined");
-    };
-    assert!(undetermined.region.budget_exhausted);
-    assert_eq!(undetermined.region.boxes_used, 1);
-    assert!(undetermined.region.cells.iter().all(|c| c.status == CellStatus::Boundary));
-    let error = learn_compatible_set_accepted(&model, &records, None, one_box).unwrap_err();
-    assert_eq!(error, AcceptedPreferencesError::Undetermined { decider: None, boundary_boxes: 1 });
-    assert_eq!(error.detail(), reason_details::accepted_preferences::SET_UNDETERMINED);
-
-    let zero = SetLearningOptions { max_boxes: 0, ..Default::default() };
-    assert_eq!(
-        learn_compatible_set(&model, &records, zero).unwrap_err(),
-        SetLearningError::RegionBudgetInvalid { option: "max_boxes" }
-    );
-    let wide = SetLearningOptions { min_width_fraction: 1.5, ..Default::default() };
-    let error = learn_compatible_set(&model, &records, wide).unwrap_err();
-    assert_eq!(error, SetLearningError::RegionBudgetInvalid { option: "min_width_fraction" });
-    assert_eq!(error.detail(), reason_details::preference_set_learning::REGION_BUDGET_INVALID);
 }
 
 fn quantity(name: &str) -> ScientificQuantity {
@@ -348,203 +279,6 @@ fn a_learned_risk_attitude_decides_on_the_certified_route_as_a_dense_grid_does()
     );
 }
 
-#[test]
-fn the_learned_region_survives_the_accepted_preferences_artifact() {
-    let model = risk_model(0.1, 3.0);
-    let records = pooled(vec![attribute("x")], vec![prudent("r1")]);
-    let options = SetLearningOptions { min_width_fraction: 1e-3, ..Default::default() };
-    let accepted =
-        learn_compatible_set_accepted(&model, &records, None, options).expect("accepted");
-    let bytes = AcceptedPreferencesArtifact::new(accepted.clone()).to_bytes("accepted").unwrap();
-    let loaded = AcceptedPreferencesArtifact::from_bytes(&bytes, accepted.identity()).unwrap();
-    assert_eq!(loaded.accepted(), &accepted);
-    loaded.replay(&records).expect("replayed");
-}
-
-/// `v = w x` with `w` in `[0, 2]` and the value relation `w * 1 - w * 2 >= 0`, so `w = 0`.
-fn linear_with_value_relation() -> ValueModel {
-    let mut preferences = PreferenceSet::new(vec![parameter("w", 0.0, 2.0)], vec![]);
-    preferences.value_relations.push(ValueRelation {
-        id: "v1".into(),
-        origin: RelationOrigin::Choice { record_id: "r1".into(), rejected_option: "b".into() },
-        chosen: BeliefRows { rows: vec![1.0], weights: vec![1.0] },
-        rejected: BeliefRows { rows: vec![2.0], weights: vec![1.0] },
-        tolerance: 0.0,
-    });
-    ValueModel {
-        attributes: vec![attribute("x")],
-        preferences,
-        value: P::product(P::Parameter(0), P::Attribute(0)),
-        utility_units: UNITS.into(),
-    }
-}
-
-#[test]
-fn value_relations_are_checked_identified_and_sent_to_the_certified_route() {
-    let model = linear_with_value_relation();
-    model.validate().expect("valid");
-    assert!(model.contains(&[0.0], 0.0));
-    assert!(!model.contains(&[0.5], 0.0));
-    // The set alone cannot read a value relation.
-    assert!(model.preferences.contains(&[0.5], 0.0));
-    assert_eq!(model.value_relation_gap(&model.preferences.value_relations[0], &[0.5]), Ok(-0.5));
-
-    let plain = ValueModel {
-        preferences: PreferenceSet::new(model.preferences.parameters.clone(), vec![]),
-        ..model.clone()
-    };
-    let explicit = ValueModel {
-        preferences: PreferenceSet {
-            parameters: plain.preferences.parameters.clone(),
-            relations: vec![],
-            value_relations: vec![],
-        },
-        ..plain.clone()
-    };
-    assert_eq!(plain.identity().unwrap(), explicit.identity().unwrap());
-    assert_ne!(plain.identity().unwrap(), model.identity().unwrap());
-
-    let invalid = |edit: &dyn Fn(&mut ValueRelation)| {
-        let mut broken = model.clone();
-        edit(&mut broken.preferences.value_relations[0]);
-        broken.validate().unwrap_err()
-    };
-    assert_eq!(
-        invalid(&|r| r.tolerance = -1.0),
-        PreferenceModelError::ValueRelationToleranceInvalid { relation: "v1".into() }
-    );
-    assert_eq!(
-        invalid(&|r| r.chosen.weights = vec![0.0]),
-        PreferenceModelError::ValueRelationRowsInvalid { relation: "v1".into() }
-    );
-    assert_eq!(
-        invalid(&|r| r.rejected.rows = vec![2.0, 3.0]),
-        PreferenceModelError::ValueRelationRowsInvalid { relation: "v1".into() }
-    );
-    let mut duplicate = model.clone();
-    duplicate.preferences.relations.push(LinearRelation {
-        id: "v1".into(),
-        terms: vec![(0, 1.0)],
-        sense: RelationSense::AtLeast,
-        bound: 0.0,
-        origin: RelationOrigin::Declared,
-    });
-    assert_eq!(
-        duplicate.validate().unwrap_err(),
-        PreferenceModelError::DuplicateRelation { id: "v1".into() }
-    );
-
-    let contract = PreferenceContract {
-        actions: vec![
-            PreferenceAction {
-                id: "a".into(),
-                kind: ActionKind::Intervention,
-                inputs: vec![ActionInput::Quantity(quantity("s"))],
-            },
-            PreferenceAction {
-                id: "b".into(),
-                kind: ActionKind::Intervention,
-                inputs: vec![ActionInput::Quantity(quantity("x"))],
-            },
-        ],
-        ..lottery_contract(model)
-    };
-    assert_eq!(preference_route(&contract).unwrap().reason, ROUTE_VALUE_RELATIONS);
-    let source = lottery_law(&[0.0, 2.5]);
-    assert_eq!(
-        evaluate_preference_contract(
-            &contract,
-            &source,
-            None,
-            PreferenceDecisionOptions::default()
-        )
-        .unwrap_err(),
-        PreferenceDecisionError::CertifiedRouteRequired {
-            reason: CertifiedRouteReason::ValueRelations { relations: vec!["v1".into()] }
-        }
-    );
-}
-
-#[test]
-fn forward_gradients_match_central_differences() {
-    // max(p0 x0, ln(p1 + x1)) * exp(-p2 x0) - min(p0, p1 * p2)
-    let value = P::difference(
-        P::product(
-            P::maximum(
-                P::product(P::Parameter(0), P::Attribute(0)),
-                P::ln(P::sum(P::Parameter(1), P::Attribute(1))),
-            ),
-            P::exp(P::negate(P::product(P::Parameter(2), P::Attribute(0)))),
-        ),
-        P::minimum(P::Parameter(0), P::product(P::Parameter(1), P::Parameter(2))),
-    );
-    let attributes = [1.3, 0.4];
-    for point in [[0.2, 1.1, 0.7], [1.5, 0.3, -0.4], [0.9, 2.0, 0.1]] {
-        let (at, gradient) = value.evaluate_with_gradient(&attributes, &point).unwrap();
-        assert!((at - value.evaluate(&attributes, &point).unwrap()).abs() <= 0.0);
-        for j in 0..3 {
-            let h = 1e-6;
-            let (mut up, mut down) = (point, point);
-            up[j] += h;
-            down[j] -= h;
-            let numeric = (value.evaluate(&attributes, &up).unwrap()
-                - value.evaluate(&attributes, &down).unwrap())
-                / (2.0 * h);
-            assert!((numeric - gradient[j]).abs() <= 1e-6 * (1.0 + numeric.abs()), "{point:?} {j}");
-        }
-    }
-    let ln = P::ln(P::Parameter(0));
-    assert_eq!(ln.evaluate_with_gradient(&[], &[-1.0]), Err(PreferenceModelError::NonFiniteValue));
-}
-
-#[test]
-fn features_at_a_shape_value_substitute_it_and_agree_with_the_linear_features() {
-    // A linear model: the features at any point are the linear features.
-    let linear = ValueModel {
-        attributes: vec![attribute("x"), attribute("h")],
-        preferences: PreferenceSet::new(vec![parameter("w", 0.0, 2.0)], vec![]),
-        value: P::difference(P::Attribute(0), P::product(P::Parameter(0), P::Attribute(1))),
-        utility_units: UNITS.into(),
-    };
-    let records = pooled(
-        vec![attribute("x"), attribute("h")],
-        vec![record(
-            "r1",
-            "panel",
-            vec![
-                ("a", OptionBelief::Means(vec![2.0, 1.0])),
-                ("b", draws(&[1.0, 0.0, 3.0, 2.0], Some(vec![1.0, 3.0]))),
-            ],
-            "a",
-        )],
-    );
-    assert_eq!(
-        choice_features_at(&linear, &records, &[0.7]).unwrap(),
-        choice_features(&linear, &records).unwrap()
-    );
-    // A risk model: the plain features refuse the free shape parameter; at a point they hold
-    // the expectation of the value there.
-    let risky = risk_model(0.1, 3.0);
-    let lottery = pooled(vec![attribute("x")], vec![prudent("r1")]);
-    assert_eq!(
-        choice_features(&risky, &lottery).unwrap_err(),
-        ChoiceRecordError::ShapeParametersNotFixed { parameters: vec!["r".into()] }
-    );
-    let features = choice_features_at(&risky, &lottery, &[0.5]).unwrap();
-    let fixed = &features.sets[0].fixed;
-    assert!((fixed[0] + (-0.5_f64).exp()).abs() <= 1e-15);
-    assert!((fixed[1] + 0.5 * (1.0 + (-1.5_f64).exp())).abs() <= 1e-15);
-    assert_eq!(features.sets[0].terms, vec![0.0, 0.0]);
-    assert_eq!(
-        choice_features_at(&risky, &lottery, &[0.5, 1.0]).unwrap_err(),
-        ChoiceRecordError::Model(PreferenceModelError::ParameterCount { expected: 1, found: 2 })
-    );
-    assert_eq!(
-        choice_features_at(&risky, &lottery, &[f64::NAN]).unwrap_err(),
-        ChoiceRecordError::Model(PreferenceModelError::NonFiniteParameterValue { index: 0 })
-    );
-}
-
 // ---------------------------------------------------------------------------------------------
 // Noisy choices.
 // ---------------------------------------------------------------------------------------------
@@ -654,126 +388,4 @@ fn a_risk_attitude_and_a_harm_weight_are_recovered_from_noisy_choices() {
     let loaded = AcceptedPreferencesArtifact::from_bytes(&bytes, accepted.identity()).unwrap();
     assert_eq!(loaded.accepted(), &accepted);
     loaded.replay(&records).expect("replayed");
-}
-
-#[test]
-fn a_shape_parameter_the_value_differences_never_read_is_not_learnable() {
-    // v = x - w h + exp(r): exp(r) adds the same amount to every option.
-    let model = ValueModel {
-        attributes: vec![attribute("x"), attribute("h")],
-        preferences: PreferenceSet::new(
-            vec![parameter("w", 0.0, 3.0), parameter("r", 0.0, 1.0)],
-            vec![],
-        ),
-        value: P::sum(
-            P::difference(P::Attribute(0), P::product(P::Parameter(0), P::Attribute(1))),
-            P::exp(P::Parameter(1)),
-        ),
-        utility_units: UNITS.into(),
-    };
-    let records = simulated(
-        &["x", "h"],
-        300,
-        19,
-        2.0,
-        |v| v[0] - 1.2 * v[1],
-        |rng| vec![rng.between(0.0, 3.0), rng.between(0.0, 2.0)],
-        true,
-    );
-    let estimate = estimate_choice_model(&model, &records, quick()).unwrap().pooled.unwrap();
-    assert_eq!(estimate.not_learnable, vec!["r".to_owned()]);
-    assert!(estimate.shape_parameters.is_empty());
-    assert_eq!(estimate.parameters.len(), 1);
-    assert!((estimate.parameters[0].estimate - 1.2).abs() < 0.4);
-    assert_eq!(estimate.measure.unresolved, vec![1]);
-}
-
-#[test]
-fn a_barely_informed_shape_parameter_is_refused() {
-    let model = risk_model(0.05, 2.0);
-    let records = simulated(
-        &["x"],
-        300,
-        17,
-        2000.0,
-        |v| -(-0.05 * v[0]).exp(),
-        |rng| vec![rng.between(0.0, 0.02)],
-        false,
-    );
-    let error = estimate_choice_model(&model, &records, quick()).unwrap_err();
-    assert!(
-        matches!(&error, ChoiceModelError::ShapeNotIdentified { parameter, .. } if parameter == "r"),
-        "{error:?}"
-    );
-    assert_eq!(error.detail(), reason_details::preference_choice_model::SHAPE_NOT_IDENTIFIED);
-}
-
-#[test]
-fn a_shape_estimate_on_a_declared_bound_refuses_the_measure() {
-    // Risk-neutral choices read with a risk attitude of at least 0.3.
-    let model = risk_model(0.3, 2.0);
-    let records =
-        simulated(&["x"], 800, 23, 2.0, |v| v[0], |rng| vec![rng.between(0.0, 5.0)], false);
-    let error = estimate_choice_model(&model, &records, quick()).unwrap_err();
-    let ChoiceModelError::ShapeEstimateAtBound { parameter, estimate, interval, .. } = &error
-    else {
-        panic!("{error:?}");
-    };
-    assert_eq!(parameter, "r");
-    assert!((estimate - 0.3).abs() <= 1e-6);
-    assert!(interval.0.total_cmp(&0.3).is_eq() && interval.1 > 0.3);
-    assert_eq!(error.detail(), reason_details::preference_choice_model::SHAPE_ESTIMATE_AT_BOUND);
-}
-
-#[test]
-fn a_profile_with_two_separated_maxima_is_refused() {
-    // v = x + z exp(-(s - 1)^2) is symmetric in s about 1: every fit at s has its mirror image.
-    let bump = P::exp(P::negate(P::product(
-        P::difference(P::Parameter(0), P::Const(1.0)),
-        P::difference(P::Parameter(0), P::Const(1.0)),
-    )));
-    let model = ValueModel {
-        attributes: vec![attribute("x"), attribute("z")],
-        preferences: PreferenceSet::new(vec![parameter("s", 0.0, 2.0)], vec![]),
-        value: P::sum(P::Attribute(0), P::product(P::Attribute(1), bump)),
-        utility_units: UNITS.into(),
-    };
-    let records = simulated(
-        &["x", "z"],
-        1500,
-        3,
-        5.0,
-        |v| v[0] + 0.5 * v[1],
-        |rng| vec![rng.between(-1.0, 1.0), rng.between(-2.0, 2.0)],
-        true,
-    );
-    let error = estimate_choice_model(&model, &records, quick()).unwrap_err();
-    assert!(
-        matches!(&error, ChoiceModelError::ProfileMultimodal { parameter, modes, .. }
-            if parameter == "s" && modes.0 < 0.6 && modes.1 > 1.4),
-        "{error:?}"
-    );
-    assert_eq!(error.detail(), reason_details::preference_choice_model::PROFILE_MULTIMODAL);
-}
-
-#[test]
-fn more_shape_parameters_than_the_search_covers_are_refused() {
-    // v = x (exp(a) + exp(b) + exp(c) + exp(d)): four shape parameters, each read with x.
-    let sum = (1..5).map(|j| P::exp(P::Parameter(j - 1))).reduce(P::sum).unwrap();
-    let model = ValueModel {
-        attributes: vec![attribute("x")],
-        preferences: PreferenceSet::new(
-            ["a", "b", "c", "d"].iter().map(|id| parameter(id, 0.0, 1.0)).collect(),
-            vec![],
-        ),
-        value: P::product(P::Attribute(0), sum),
-        utility_units: UNITS.into(),
-    };
-    let records = simulated(&["x"], 50, 29, 1.0, |v| v[0], |rng| vec![rng.between(0.0, 1.0)], true);
-    let error = estimate_choice_model(&model, &records, quick()).unwrap_err();
-    assert_eq!(
-        error,
-        ChoiceModelError::ShapeSearchBudget { decider: None, dimensions: 4, limit: 3 }
-    );
-    assert_eq!(error.detail(), reason_details::preference_choice_model::SHAPE_SEARCH_BUDGET);
 }

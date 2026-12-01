@@ -544,6 +544,10 @@ disposition = "owner"
 unit = "PreferenceCompatibleSet"
 route = "PreferenceCompatibleSet"
 [[row]]
+path = "antecedent::analysis::published_stability_frequencies"
+disposition = "owner"
+unit = "discovery.structure_posterior"
+[[row]]
 path = "antecedent::analysis::recovery_chain::RecoveryChain::recover"
 disposition = "forwarder"
 unit = "ChainObservationRecovery"
@@ -2396,18 +2400,6 @@ reason = "construction, serialization or parsing helper of the preference declar
 path = "antecedent_design::preference_model::shape::shortfall"
 disposition = "not_scientific"
 reason = "construction, serialization or parsing helper of the preference declarations; computes no estimate, identification or ranking"
-[[row]]
-path = "antecedent_design::proposal_receipt::on_arrival"
-disposition = "consumer"
-[[row]]
-path = "antecedent_design::proposal_receipt::verify"
-disposition = "consumer"
-[[row]]
-path = "antecedent_design::rollout_artifact::consume"
-disposition = "consumer"
-[[row]]
-path = "antecedent_design::rollout_artifact::consume_expecting"
-disposition = "consumer"
 [[row]]
 path = "antecedent_design::sensitivity_decision::contract_from_artifact"
 disposition = "consumer"
@@ -5107,6 +5099,36 @@ disposition = "forwarded"
 witness = "self.run_unnamed(ctx)"
 
 [[rust_result]]
+path = "antecedent::PreparedStudy::reconfigure_execution"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.analysis.prepare_deferred_retaining(&self.plan, ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rebind_data"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.rebind_input(DataInput::Tabular(data), ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rebind_series"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.rebind_input(series_input(&self.analysis.data, data), ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rebind_panel"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.rebind_input(DataInput::Panel(data), ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rebind_multi_env"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.rebind_input(DataInput::MultiEnv(data), ctx)"
+
+[[rust_result]]
 path = "antecedent::PreparedStudy::estimate"
 source = "crates/antecedent/src/analysis/prepared/estimate.rs"
 disposition = "forwarded"
@@ -5518,3 +5540,297 @@ path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultAr
 source = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
 disposition = "computed"
 witness = "let result = replay_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, result)?; encode_meta(&meta, artifact_id)"
+
+[[rust_result]]
+path = "antecedent::PreparedPredictiveAssessment::expected_score_interval_with_context"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "forwarded"
+witness = "self.published_score_interval(query, Some(ctx))"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::scenario_invariance"
+source = "crates/antecedent/src/analysis/transport_scenarios.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::compact_export::evaluate_export"
+source = "crates/antecedent/src/analysis/compact_export.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::compact_export::evaluate_export_with_refusal"
+source = "crates/antecedent/src/analysis/compact_export.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::decision_reliability_programs::sampled_decision_estimate"
+source = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::decision_reliability_programs::selection_aware_winners_curse"
+source = "crates/antecedent/src/analysis/decision_reliability_programs.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::effect_constancy_consumers::published_policy_review"
+source = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
+disposition = "consumer"
+witness = "publish_consumer("
+
+[[rust_result]]
+path = "antecedent::analysis::effect_constancy_consumers::published_prior_ranking"
+source = "crates/antecedent/src/analysis/effect_constancy_consumers.rs"
+disposition = "consumer"
+witness = "publish_consumer("
+
+[[rust_result]]
+path = "antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision::execute"
+source = "crates/antecedent/src/analysis/input_decision_programs.rs"
+disposition = "computed"
+witness = "sources.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::published_aligned_draw_moments"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::published_interventional_probability_above"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::published_joint_moments"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::published_loaded_joint_moments"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::published_posterior_interval"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::mechanism_discrepancy::published_mechanism_discrepancy"
+source = "crates/antecedent/src/analysis/mechanism_discrepancy.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::msm_sensitivity::published_msm_ate_bounds"
+source = "crates/antecedent/src/analysis/msm_sensitivity.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::categorical_treatment"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::covariance_entries"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::dirichlet_mean"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::dirichlet_supported"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::known_variance"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::latent_class"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::learned_continuous"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::local_quadratic"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::marginal_structural_model"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::mechanism_coefficients"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::mediation_coefficients"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::normal_mean"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::score_contrast"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::smoothed_dose"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::posterior_point::vector_treatment"
+source = "crates/antecedent/src/analysis/posterior_point.rs"
+disposition = "computed"
+witness = "publish("
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::calibration_diagnostics"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive("
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::distribution_drift_diagnostic"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive("
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::proper_score_brier"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive("
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::proper_score_case"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive("
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::proper_score_crps_gaussian"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive("
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::proper_score_energy"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive("
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::proper_score_log_gaussian"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive("
+
+[[rust_result]]
+path = "antecedent::analysis::predictive_assessment::score_difference_variance"
+source = "crates/antecedent/src/analysis/predictive_assessment.rs"
+disposition = "computed"
+witness = "publish_predictive("
+
+[[rust_result]]
+path = "antecedent::analysis::published_randomized_quantile_on_grid"
+source = "crates/antecedent/src/analysis/execute/randomized_quantile_path.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::temporal_counterfactual::execute_selective"
+source = "crates/antecedent/src/analysis/temporal_counterfactual.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::trial_ipw_transport_decision::CompiledTrialIpwTransportDecision::calibration_candidate"
+source = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+disposition = "computed"
+witness = "self.admit(ctx)?"
+
+[[rust_result]]
+path = "antecedent::analysis::trial_ipw_transport_decision::CompiledTrialIpwTransportDecision::execute"
+source = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::trial_ipw_transport_decision::CompiledTrialIpwTransportDecision::export"
+source = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+disposition = "consumer"
+witness = "self.replay(ctx)?"
+
+[[rust_result]]
+path = "antecedent::analysis::trial_ipw_transport_decision::consume_trial_ipw_transport_decision"
+source = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+disposition = "consumer"
+witness = "antecedent_io::from_cbor(bytes)?"
+
+[[rust_result]]
+path = "antecedent::design::proposal_receipt::on_arrival"
+source = "crates/antecedent-design/src/proposal_receipt.rs"
+disposition = "computed"
+witness = "run_family(family, &arrived, ctx)?"
+
+[[rust_result]]
+path = "antecedent::estimate::nested_markov_binary::published_nested_markov_pilot"
+source = "crates/antecedent/src/analysis/surface/estimate.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::support::refuse_if_not_applicable_in"
+source = "crates/antecedent/src/support/matrix.rs"
+disposition = "forwarded"
+witness = "refuse_cell(cell, |detail, missing| {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::published_loaded_joint_moments_expecting"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "published_loaded_joint_moments(bound, expected, ctx)"

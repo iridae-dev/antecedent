@@ -14,14 +14,14 @@ use antecedent_contract::{
     ExternalScientificObject, ExternalTrustState, ExternalUncertaintyMeaning, LawProviderContract,
     ProviderObjectIdentity, QuantityRole, ScientificQuantity, bind_external_result,
 };
-use antecedent_core::{CausalRng, IdentificationStatus, SupportStatus};
+use antecedent_core::{IdentificationStatus, SupportStatus};
 use antecedent_design::composition_verifiers::mean_source_of;
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
     StructuralPolicy, Tail, UtilityExpr,
 };
 use antecedent_design::decision_eval::{
-    DecisionEvalError, Verdict, evaluate_contract, evaluate_contract_on_means, evaluate_functional,
+    Verdict, evaluate_contract, evaluate_contract_on_means, evaluate_functional,
 };
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -174,20 +174,6 @@ fn a_bound_response_grid_gives_the_hand_derived_decision() {
     near(utility("half"), 28.0, "half");
     near(utility("switch"), 20.0, "switch");
     assert_eq!(result.verdict, Verdict::UniquelyOptimal("half".into()));
-}
-
-/// A dose the grid did not bind has no value: an action reading do(a=3) is refused naming the
-/// action and the input, never answered by extending or interpolating the bound doses.
-#[test]
-fn a_dose_outside_the_bound_grid_is_not_answered() {
-    let source = mean_source_of(&bound_grid([0.25, 0.75, 0.5])).unwrap();
-    let mut contract = grid_decision();
-    contract.actions[2] = action("extrapolate", vec![risk(3)], linear(80.0, 12.0));
-    let error = evaluate_contract_on_means(&contract, &source).unwrap_err();
-    assert!(matches!(
-        error,
-        DecisionEvalError::QuantityNotFound { ref action, input: 0 } if action == "extrapolate"
-    ));
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -346,29 +332,4 @@ fn a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals() {
     assert_eq!(decision.verdict, Verdict::UniquelyOptimal("B".into()));
     assert_eq!(decision.source.provider_id, provider_identity().provider_id);
     assert_eq!(decision.source.snapshot_id, provider_identity().snapshot_id);
-}
-
-/// The provider's seeded sample (the declared `sample` operation) is consumed as an equally
-/// weighted law. Its mean, `P(Y > 0)` and expected utility of A estimate the hand values 1/4, 1/4
-/// and 0; with n = 20000 draws the standard deviation of the mean is `sqrt(3/16 / n)`, and the
-/// band is five of them (and 4 times five for A, whose utility is 4y - 1).
-#[test]
-fn a_seeded_sample_from_the_provider_estimates_the_hand_values_within_five_sigma() {
-    let n = 20_000_usize;
-    let mut rng = CausalRng::from_seed(11);
-    let draws: Vec<f64> = (0..n).map(|_| f64::from(u8::from(rng.next_f64() >= 0.75))).collect();
-    let sample = bernoulli_artifact(None, draws, DistributionCalibration::NotMeasured);
-    let band = 5.0 * (3.0 / 16.0 / n as f64).sqrt();
-    let mean = sample.mean(0).unwrap();
-    assert!((mean - 0.25).abs() <= band, "sample mean {mean}");
-    let above = sample.interventional_probability_above(0, 0.0).unwrap();
-    assert!((above - 0.25).abs() <= band, "P(Y>0) {above}");
-    let expectation =
-        evaluate_functional(&payoff(), "A", DecisionFunctional::Expectation, &sample).unwrap();
-    assert!(expectation.value.abs() <= 4.0 * band, "E[U_A] {}", expectation.value);
-    assert_eq!(expectation.standard_error, None);
-    // Another seed is another stream.
-    let mut other = CausalRng::from_seed(12);
-    let again: Vec<f64> = (0..n).map(|_| f64::from(u8::from(other.next_f64() >= 0.75))).collect();
-    assert_ne!(sample.draws(), again.as_slice());
 }

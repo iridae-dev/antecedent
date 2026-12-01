@@ -12,6 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 description = "Prediction contract and nuisance learners for the Antecedent causal inference engine; start with the `antecedent` crate"
 readme = "README.md"
+autotests = false
 
 [lints]
 workspace = true
@@ -48,3 +49,11 @@ antecedent-core = { workspace = true, features = ["test-support"] }
 [[example]]
 name = "neural_crossfit_benchmark"
 required-features = ["ml-neural"]
+
+[[test]]
+name = "bayesian_basis"
+path = "tests/bayesian_basis.rs"
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

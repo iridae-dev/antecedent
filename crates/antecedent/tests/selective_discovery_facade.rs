@@ -14,8 +14,7 @@ use antecedent::analysis::selective_discovery::{
     CiTestSpec, DataIdentity, DeclaredCompletion, DiscoveryClaimKeys, DiscoveryOutcome,
     DiscoverySnapshot, GraphAcceptance, StageInputs, StaticAlgorithm, StaticDiscoveryContract,
     StaticSelectiveDiscovery, accepted_graph_stage_identity, add_discovery_claims,
-    discovered_graph_source, discovered_structure_refusal, discovery_data_source,
-    request_selection_diagram, revalidate_after_discovery,
+    discovered_graph_source, discovery_data_source, revalidate_after_discovery,
 };
 use antecedent_contract::composition_verification::{
     CompositionGraph, CompositionNode, DependencyKind, NodeKind, NumericalCause, PriorAuthority,
@@ -27,7 +26,6 @@ use antecedent_core::recalc::{
 };
 use antecedent_core::{ExecutionContext, SemanticDigest, VariableId};
 use antecedent_data::TabularData;
-use antecedent_io::selective_discovery_artifact::SelectiveDiscoveryArtifact;
 use antecedent_stats::{
     CiBatchRequest, CiBatchResult, CiResult, CiWorkspace, ConditionalIndependenceTest,
     PreparedCiTest, StatsError,
@@ -459,26 +457,6 @@ fn a_changed_structure_recomputes_and_a_changed_completion_reaches_the_anchor() 
     }
 }
 
-#[test]
-fn an_exhausted_search_bound_withdraws_every_downstream_claim() {
-    let data = table(40, 8);
-    let complete = run(&collider(), &data);
-    let before = claim_graph(&complete, None);
-    let mut bounded = run(&collider(), &data);
-    bounded.outcome.search_incomplete = true;
-    bounded.outcome.bounded_search_receipts =
-        vec![("fci.discriminating_path_budget".to_owned(), "exhausted on 2 edges".to_owned())];
-    let after = claim_graph(&bounded, None);
-    let node = after.node("discovery.graph").unwrap();
-    assert!(node.assumptions.iter().any(|a| a.starts_with("bounded_search:")));
-    let result = revalidate_after_discovery(&before, &after).unwrap();
-    for key in ["discovery.graph"].into_iter().chain(DOWNSTREAM) {
-        let claim = result.claim(key).unwrap();
-        assert_eq!(claim.class, Revalidation::Withdrawn, "{key}");
-        assert!(claim.withdrawn_for(WithdrawalKind::Support), "{key}");
-    }
-}
-
 // -- evidence ledger --------------------------------------------------------------------------------------
 
 #[test]
@@ -510,82 +488,4 @@ fn reusing_the_discovery_rows_in_an_analysis_is_a_shared_observation_overlap() {
 
 // -- transport ------------------------------------------------------------------------------------------------
 
-#[test]
-fn a_discovered_structure_transport_request_returns_the_unresolved_edges() {
-    let data = table(40, 9);
-    let class = run(&chain(), &data);
-    let refusal =
-        request_selection_diagram(&class.outcome, &[VariableId::from_raw(2)]).unwrap_err();
-    let external = discovered_structure_refusal(&refusal);
-    external.validate().unwrap();
-    assert_eq!(external.code, "discovered_structure_unresolved");
-    assert_eq!(
-        external.detail,
-        antecedent_core::reason_details::selective_discovery::UNRESOLVED_STRUCTURE
-    );
-    let offending = external.offending.as_deref().unwrap();
-    assert_eq!(offending.split(';').count(), 3);
-    assert!(offending.contains("undirected_in_equivalence_class"));
-    assert!(external.remedy.unwrap().contains("not computed across an equivalence class"));
-}
-
 // -- fresh process ------------------------------------------------------------------------------------------------
-
-#[test]
-fn a_fresh_process_resumes_from_the_artifact_only_with_the_raw_data() {
-    let data = table(250, 10);
-    let contract = StaticDiscoveryContract::new(
-        StaticAlgorithm::Pc,
-        vars(4),
-        CiTestSpec::named("parcorr"),
-        SEED,
-    );
-    let mut producer = StaticSelectiveDiscovery::new();
-    producer.run(&contract, &data, &ctx()).unwrap();
-    let state = producer.export_state().unwrap();
-    let bytes = SelectiveDiscoveryArtifact::to_bytes(&state, "run-0001").unwrap();
-    let retained =
-        SelectiveDiscoveryArtifact::from_bytes(&bytes, None).unwrap().identity().to_owned();
-
-    // Fresh consumer: bytes and retained identity only, then the raw data.
-    let artifact = SelectiveDiscoveryArtifact::from_bytes(&bytes, Some(&retained)).unwrap();
-    let missing = StaticSelectiveDiscovery::resume(&contract, None, artifact.state(), &ctx());
-    assert_eq!(
-        missing.unwrap_err().detail(),
-        Some(antecedent_core::reason_details::selective_discovery::RAW_DATA_MISSING)
-    );
-    let (resumed, report) =
-        StaticSelectiveDiscovery::resume(&contract, Some(&data), artifact.state(), &ctx()).unwrap();
-    assert_eq!(report.work.ci_tests_attempted, 0);
-    assert_eq!(
-        resumed.outcome().unwrap().result_identity,
-        producer.outcome().unwrap().result_identity
-    );
-
-    // Different raw data of the same shape: refused, not resumed.
-    let other = table(250, 11);
-    let err = StaticSelectiveDiscovery::resume(&contract, Some(&other), artifact.state(), &ctx())
-        .unwrap_err();
-    assert_eq!(
-        err.detail(),
-        Some(antecedent_core::reason_details::selective_discovery::DATA_MISMATCH)
-    );
-
-    // A semantic mutation, resealed so the container is consistent: each statistic is a valid
-    // statistic, and the replay reaches another graph than the recorded one.
-    let mut edited_state = state.clone();
-    for receipt in &mut edited_state.receipts {
-        receipt.p_value = 1.0;
-    }
-    edited_state.reseal();
-    let edited_bytes = SelectiveDiscoveryArtifact::to_bytes(&edited_state, "run-0001").unwrap();
-    let edited = SelectiveDiscoveryArtifact::from_bytes(&edited_bytes, None).unwrap();
-    let err = StaticSelectiveDiscovery::resume(&contract, Some(&data), edited.state(), &ctx())
-        .unwrap_err();
-    assert_eq!(
-        err.detail(),
-        Some(antecedent_core::reason_details::selective_discovery::REPLAY_DIVERGED)
-    );
-    // And a consumer that retained the identity refuses the resealed artifact outright.
-    assert!(SelectiveDiscoveryArtifact::from_bytes(&edited_bytes, Some(&retained)).is_err());
-}

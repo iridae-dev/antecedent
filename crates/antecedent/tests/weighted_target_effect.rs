@@ -13,14 +13,9 @@
     reason = "test scaffolding compares identical computations and indexes with small literals"
 )]
 
-use antecedent::inference::{KernelFamily, TargetOverlap, TransportKernel};
-use antecedent::{
-    EstimatorId, PreparedStudy, RefuteSuite, Study, StudyResult, WeightedTargetDeclaration,
-};
-use antecedent_core::{
-    AverageEffectQuery, DistributionRef, ExecutionContext, PopulationRegistry, StreamDomain,
-    TargetPopulation, VariableId,
-};
+use antecedent::inference::{KernelFamily, TransportKernel};
+use antecedent::{EstimatorId, RefuteSuite, Study, StudyResult, WeightedTargetDeclaration};
+use antecedent_core::{AverageEffectQuery, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
@@ -188,91 +183,4 @@ fn the_effect_tracks_the_closed_form_across_bandwidths_and_families() {
     let (all_ate, all_se) = ate_and_se(&run(&fx, None, 22).unwrap());
     let all_truth = closed_form(&fx.z, &vec![1.0; fx.z.len()]);
     assert!((all_ate - all_truth).abs() < 4.0 * all_se, "ate {all_ate} truth {all_truth}");
-}
-
-#[test]
-fn a_declared_target_is_the_custom_distribution_of_the_same_weights() {
-    let fx = fixture(2_500, 26);
-    let declared = declaration(KernelFamily::Gaussian, 0.5, 1.0);
-    let weights = kernel_weights(&fx.z, KernelFamily::Gaussian, 0.5, 1.0);
-    let by_declaration = run(&fx, Some(declared), 26).unwrap();
-    // The existing mechanism, registered by hand under another id.
-    let href = DistributionRef::from_raw(9);
-    let mut registry = PopulationRegistry::new();
-    registry.insert_distribution_with_dependence(href, weights, [VariableId::from_raw(Z)]);
-    let by_registry = builder(&fx)
-        .population_registry(registry)
-        .query(fx.query.clone().with_target_population(TargetPopulation::CustomDistribution(href)))
-        .build()
-        .unwrap()
-        .run(&ExecutionContext::for_tests(26))
-        .unwrap();
-    assert_eq!(ate_and_se(&by_declaration), ate_and_se(&by_registry));
-}
-
-#[test]
-fn the_report_holds_the_hand_computed_kish_quantities_and_the_declaration() {
-    let fx = fixture(2_000, 23);
-    let weights = kernel_weights(&fx.z, KernelFamily::Gaussian, 0.5, 1.0);
-    let prepared: PreparedStudy = builder(&fx)
-        .weighted_target(declaration(KernelFamily::Gaussian, 0.5, 1.0))
-        .query(fx.query.clone())
-        .build()
-        .unwrap()
-        .prepare(&ExecutionContext::for_tests(23))
-        .unwrap();
-    let report = prepared.weighted_target_report().unwrap();
-    let mass: f64 = weights.iter().sum();
-    let squares: f64 = weights.iter().map(|w| w * w).sum();
-    let max = weights.iter().copied().fold(0.0_f64, f64::max);
-    let overlap = report.overlap();
-    assert_eq!(overlap.n_rows, weights.len());
-    assert_eq!(overlap.n_support, weights.iter().filter(|w| **w > 0.0).count());
-    assert!((overlap.kish_ess - mass * mass / squares).abs() < 1e-9 * overlap.kish_ess);
-    assert!((overlap.max_weight_share - max / mass).abs() < 1e-15);
-    assert_eq!(report.family(), Some(KernelFamily::Gaussian));
-    assert_eq!(report.center(), Some(&[1.0][..]));
-    assert_eq!(report.scale(), Some(&[1.0][..]));
-    // The kernel is part of the identity: another bandwidth is another claim.
-    let other = builder(&fx)
-        .weighted_target(declaration(KernelFamily::Gaussian, 0.8, 1.0))
-        .query(fx.query.clone())
-        .build()
-        .unwrap()
-        .prepare(&ExecutionContext::for_tests(23))
-        .unwrap();
-    assert_ne!(report.identity(), other.weighted_target_report().unwrap().identity());
-}
-
-#[test]
-fn a_target_without_overlap_with_the_rows_refuses() {
-    let fx = fixture(2_000, 24);
-    let weights = kernel_weights(&fx.z, KernelFamily::Gaussian, 0.3, 6.0);
-    assert!(TargetOverlap::from_weights(&weights).failure(0.05).is_some());
-    let error = run(&fx, Some(declaration(KernelFamily::Gaussian, 0.3, 6.0)), 24).unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("transport_target_overlap_failed"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
-}
-
-#[test]
-fn a_declared_ess_fraction_floor_is_applied() {
-    let fx = fixture(2_000, 27);
-    let strict = declaration(KernelFamily::Gaussian, 0.5, 1.0).with_min_ess_fraction(0.9).unwrap();
-    let error = run(&fx, Some(strict), 27).unwrap_err();
-    assert!(error.to_string().contains("transport_target_overlap_failed"), "{error}");
-}
-
-#[test]
-fn tag_populations_are_unchanged_by_the_weighted_machinery() {
-    let fx = fixture(2_000, 25);
-    let default = run(&fx, None, 25).unwrap();
-    let explicit = builder(&fx)
-        .query(fx.query.clone().with_target_population(TargetPopulation::AllObserved))
-        .build()
-        .unwrap()
-        .run(&ExecutionContext::for_tests(25))
-        .unwrap();
-    assert_eq!(ate_and_se(&default), ate_and_se(&explicit));
-    assert!(default.retarget_population().is_none());
 }

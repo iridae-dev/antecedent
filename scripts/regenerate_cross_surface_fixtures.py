@@ -17,7 +17,7 @@ import os
 import subprocess
 import sys
 
-from _repo import REPO_ROOT
+from _repo import REPO_ROOT, test_target
 
 
 def python_executable() -> str:
@@ -35,43 +35,16 @@ def python_steps() -> tuple[list[str], ...]:
     )
 
 
+def _rust_step(crate: str, stem: str, test: str) -> list[str]:
+    """`cargo test` of one ignored writer, in the binary that compiles its file."""
+    target, prefix = test_target(crate, stem)
+    return ["cargo", "test", "-p", crate, "--test", target, "--", "--ignored", "--exact", f"{prefix}{test}"]
+
+
 RUST_STEPS = (
-    [
-        "cargo",
-        "test",
-        "-p",
-        "antecedent-io",
-        "--test",
-        "suite_01",
-        "--",
-        "--ignored",
-        "--exact",
-        "cross_surface_external_claim::regenerate_rust_fixtures",
-    ],
-    [
-        "cargo",
-        "test",
-        "-p",
-        "antecedent-design",
-        "--test",
-        "suite_01",
-        "--",
-        "--ignored",
-        "--exact",
-        "cross_surface_decision::regenerate_rust_fixtures",
-    ],
-    [
-        "cargo",
-        "test",
-        "-p",
-        "antecedent-design",
-        "--test",
-        "suite_01",
-        "--",
-        "--ignored",
-        "--exact",
-        "cross_surface_bundle::regenerate_rust_fixtures",
-    ],
+    _rust_step("antecedent-io", "cross_surface_external_claim", "regenerate_rust_fixtures"),
+    _rust_step("antecedent-design", "cross_surface_decision", "regenerate_rust_fixtures"),
+    _rust_step("antecedent-design", "cross_surface_bundle", "regenerate_rust_fixtures"),
 )
 
 

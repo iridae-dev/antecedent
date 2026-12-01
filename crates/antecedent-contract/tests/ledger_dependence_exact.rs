@@ -80,46 +80,6 @@ fn the_plan_names_exactly_the_sources_that_share_rows() {
     assert!(!plan.shared_evidence.contains(&w.c.to_hex()));
 }
 
-/// Declared independence is decided pair by pair from the rows: (a, c) is accepted with nothing
-/// shared, and adding b (which shares row 3 with a) or pairing b with d (row 4) refuses.
-#[test]
-fn declared_independence_is_accepted_only_for_the_row_disjoint_inputs() {
-    let w = world();
-    let ok = check_propagation_with_ledger(
-        &request(
-            vec![input("x", w.a), input("z", w.c)],
-            PropagationDependence::DeclaredIndependent,
-        ),
-        &w.ledger,
-    )
-    .expect("a and c share no row");
-    assert!(ok.shared_evidence.is_empty());
-    for (first, second) in [(w.a, w.b), (w.b, w.d)] {
-        let error = check_propagation_with_ledger(
-            &request(
-                vec![input("x", first), input("y", second)],
-                PropagationDependence::DeclaredIndependent,
-            ),
-            &w.ledger,
-        )
-        .expect_err("a row is shared");
-        assert_eq!(
-            error.detail,
-            antecedent_core::reason_details::joint_law_propagation::SHARED_EVIDENCE_DECLARED_INDEPENDENT
-        );
-    }
-    // Three-way: a, c and d are pairwise row-disjoint, so independence holds for the triple.
-    let triple = check_propagation_with_ledger(
-        &request(
-            vec![input("x", w.a), input("z", w.c), input("w", w.d)],
-            PropagationDependence::DeclaredIndependent,
-        ),
-        &w.ledger,
-    )
-    .expect("a, c, d are pairwise disjoint");
-    assert!(triple.shared_evidence.is_empty());
-}
-
 fn q(name: &str) -> ScientificQuantity {
     ScientificQuantity {
         variable_id: format!("schema:{name}"),

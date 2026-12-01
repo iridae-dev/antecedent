@@ -295,6 +295,39 @@ pub fn consume_joint_distribution(
     publication.finish(DistributionArtifact::from_bytes(bytes, expected))
 }
 
+/// [`published_loaded_joint_moments`], admitting only the artifact the consumer retained: the
+/// bytes bind to `retained` before they are read.
+///
+/// # Errors
+/// As [`published_loaded_joint_moments`], and `external_binding_mismatch` when the bytes are not
+/// the retained artifact.
+pub fn published_loaded_joint_moments_expecting(
+    bytes: &[u8],
+    expected: &antecedent_io::distribution_artifact::DistributionIdentity,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ctx: &ExecutionContext,
+) -> Result<[f64; 4], antecedent_io::IoError> {
+    antecedent_io_core::load_expecting(bytes, retained, |bound| {
+        published_loaded_joint_moments(bound, expected, ctx)
+    })
+}
+
+/// [`consume_joint_distribution`], admitting only the artifact the consumer retained: the bytes
+/// bind to `retained` before they are read.
+///
+/// # Errors
+/// As [`consume_joint_distribution`], and `external_binding_mismatch` when the bytes are not the
+/// retained artifact.
+pub fn consume_joint_distribution_expecting(
+    bytes: &[u8],
+    expected: &antecedent_io::distribution_artifact::DistributionIdentity,
+    retained: &antecedent_io_core::RetainedArtifactIdentity,
+) -> Result<DistributionArtifact, antecedent_io::IoError> {
+    antecedent_io_core::load_expecting(bytes, retained, |bound| {
+        consume_joint_distribution(bound, expected)
+    })
+}
+
 /// The probability that `column` of an interventional predictive law exceeds `threshold`,
 /// published as `distribution.meanings`.
 ///

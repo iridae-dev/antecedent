@@ -184,93 +184,6 @@ fn ridge_coefficient(t: &[f64], z: &[f64], y: &[f64], m: &[f64], v0: &[f64], whi
     a[which][3] / a[which][which]
 }
 
-#[test]
-fn a_named_prior_with_no_coordinate_of_the_design_is_refused_with_the_next_attempt() {
-    let refused = effect_mean(
-        vec![source("a", vec![0.0, 1.0, 2.0], vec![1.0, 1.0, 1.0], 1.0)],
-        Some(names(&["a", "b", "c"])),
-    )
-    .unwrap_err();
-    assert!(refused.to_string().contains("coefficient_names"), "{refused}");
-}
-
-#[test]
-fn a_selected_power_prior_discount_is_part_of_the_composed_prior() {
-    use antecedent_prob::{
-        AlphaCriterion, AlphaSelectionOptions, LinearTarget, select_linear_prior,
-    };
-    let (_, _, t, y, z) = data_and_graph();
-    let design: Vec<f64> = (0..ROWS).flat_map(|i| [1.0, t[i], z[i]]).collect();
-    let sources = vec![
-        source("a", vec![0.8, 1.7, 0.9], vec![0.5, 0.4, 0.3], 1.0),
-        source("b", vec![1.2, 2.3, 1.1], vec![0.6, 0.5, 0.4], 1.0),
-    ];
-    let mut baseline = gaussian(vec![0.0; 3], vec![100.0; 3]);
-    baseline.push(PriorSpec::KnownResidualVariance(0.05));
-    let mut options = AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes);
-    options.grid = vec![0.0, 0.25, 0.5, 0.75, 1.0];
-    options.discrepancy_bound = Some(0.5);
-    let functional = [0.0, 1.0, 0.0];
-    let target =
-        LinearTarget { x: &design, y: &y, n_rows: ROWS, n_cols: 3, functional: &functional };
-    let (selected, report) = select_linear_prior(&sources, &baseline, target, &options).unwrap();
-    // The composition at the selected alpha is the ordinary composition at that alpha.
-    let alphas = vec![report.selected_alpha; 2];
-    let direct =
-        antecedent_prob::compose_external_priors_with_alphas(&sources, &alphas, &alphas, &baseline)
-            .unwrap();
-    assert_eq!(selected.prior.gaussian_coefficients(), direct.prior.gaussian_coefficients());
-    // The selection and its interval semantics are in the prior's provenance.
-    let id = report.provenance_id();
-    assert!(id.starts_with("power_prior_alpha_selected:criterion=empirical_bayes"), "{id}");
-    assert!(id.contains("interval=bias_aware") && id.contains("discrepancy_bound=0.5"), "{id}");
-    assert!(selected.prior.restrictions.iter().any(|r| &*r.id == id.as_str()));
-    assert_eq!(report.interval_semantics(), "bias_aware");
-}
-
-#[test]
-fn a_named_prior_equal_to_the_design_is_used_unchanged() {
-    let composed = compose_external_priors(
-        &[source("a", vec![0.8, 1.7, 0.9], vec![0.5, 0.4, 0.3], 1.0)],
-        &gaussian(vec![0.0; 3], vec![100.0; 3]),
-    )
-    .unwrap();
-    let design = names(&["intercept", "coef_t", "coef_z"]);
-    let mapped = antecedent::inference::map_named_composed(
-        &composed,
-        &design,
-        &design,
-        &gaussian(vec![0.0; 3], vec![100.0; 3]),
-    )
-    .unwrap();
-    assert_eq!(mapped, composed.prior);
-}
-
-#[test]
-fn the_name_mapping_is_recorded_as_a_prior_restriction() {
-    let composed = compose_external_priors(
-        &[source("a", vec![0.8, 1.7, 0.9, 5.0], vec![0.5, 0.4, 0.3, 2.0], 1.0)],
-        &gaussian(vec![0.0; 4], vec![100.0; 4]),
-    )
-    .unwrap();
-    let source_names = names(&["intercept", "coef_t", "coef_z", "extra"]);
-    let design = names(&["intercept", "coef_t", "coef_z", "coef_w"]);
-    let mapped = antecedent::inference::map_named_composed(
-        &composed,
-        &source_names,
-        &design,
-        &gaussian(vec![0.0; 4], vec![9.0; 4]),
-    )
-    .unwrap();
-    let restriction = mapped
-        .restrictions
-        .iter()
-        .find(|r| &*r.id == "external_prior_name_mapping")
-        .expect("the mapping is a restriction");
-    assert!(restriction.description.contains("[coef_w]"), "{}", restriction.description);
-    assert!(restriction.description.contains("[extra]"), "{}", restriction.description);
-}
-
 mod conflict {
     use antecedent::inference::{
         ExternalComposeSpec, declared_design_baseline, project_external_sources,
@@ -331,20 +244,5 @@ mod conflict {
         assert_eq!(sa.alphas_applied, sb.alphas_applied);
         assert!(sa.alphas_applied[0] < sa.alphas_requested[0], "the conflicting source shrinks");
         assert_eq!(a.prior.gaussian_coefficients(), b.prior.gaussian_coefficients());
-    }
-
-    #[test]
-    fn a_source_lacking_a_design_column_cannot_be_shrunk_over_the_design_and_says_so() {
-        let spec = named_spec(None);
-        let design = names(&["intercept", "coef_t", "coef_z", "coef_w"]);
-        let fill = declared_design_baseline(&BayesianConfig::conjugate(), 4);
-        let refused = project_external_sources(
-            &spec,
-            spec.composed.coefficient_names.as_ref().unwrap(),
-            &design,
-            &fill,
-        )
-        .unwrap_err();
-        assert!(refused.to_string().contains("[coef_w]"), "{refused}");
     }
 }

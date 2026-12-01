@@ -804,6 +804,9 @@ mod tests {
         let refused = many_edges.graph_in(&ctx).unwrap_err().to_string();
         assert!(refused.contains("search.memory"), "{refused}");
         let error = many_edges.graph().unwrap_err().to_string();
-        assert!(error.contains("cyclic graph bounds"), "the released graph keeps its edge cap: {error}");
+        assert!(
+            error.contains("cyclic graph bounds"),
+            "the released graph keeps its edge cap: {error}"
+        );
     }
 }

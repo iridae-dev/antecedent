@@ -112,21 +112,21 @@ class CiAttestationTest(unittest.TestCase):
         )
 
 
-class CitationJobsTest(unittest.TestCase):
-    def test_citations_consume_the_current_runs_successful_prerequisites(self) -> None:
-        jobs = ci.load_jobs()
-        cited = jobs["cited-tests"]
-        self.assertEqual(set(cited["needs"]), {"python-native", "static", "records", "rust"})
-        self.assertNotIn("if", cited)
-        artifacts = [step["with"] for step in cited["steps"]
-                     if step.get("uses", "").startswith("actions/download-artifact@")]
-        self.assertTrue(all("run-id" not in artifact for artifact in artifacts))
-        self.assertEqual({a["pattern"] for a in artifacts if "pattern" in a},
-                         {"citation-*", "rust-test-results-ubuntu-latest-*"})
-        for job, artifact in [("static", "citation-ci-static"), ("records", "citation-records")]:
-            self.assertTrue(any(step.get("with", {}).get("name") == artifact
-                                and step["with"].get("if-no-files-found") == "error"
-                                for step in jobs[job]["steps"]))
+class GateSectionJobsTest(unittest.TestCase):
+    def test_every_section_has_a_job_that_runs_exactly_its_command(self) -> None:
+        import gates
+
+        self.assertEqual(gates.workflow_problems(), [])
+
+    def test_a_section_job_with_another_command_is_refused(self) -> None:
+        import gates
+
+        rows = [
+            {"id": "x", "section": "static", "command": ["true"]},
+            {"id": "y", "section": "records", "command": ["true"]},
+            {"id": "z", "section": "no-such-job", "command": ["true"]},
+        ]
+        self.assertTrue(any("no-such-job" in p for p in gates.workflow_problems(rows=rows)))
 
 
 class PublicationOrderTest(unittest.TestCase):
@@ -186,7 +186,7 @@ class FullHistoryTest(unittest.TestCase):
 
     READERS = re.compile(
         r"generate_support_matrix_docs\.py|gate_support\.py|calibration_status\.py|scientific_records\.py"
-        r"|gate_release\.sh --section (?:ci-static|static|scientific)\b|scripts/test\.sh scripts\b"
+        r"|gates\.py run --section (?:static|records)\b|scripts/test\.sh scripts\b"
     )
 
     def test_every_job_that_reads_records_checks_out_full_history(self) -> None:

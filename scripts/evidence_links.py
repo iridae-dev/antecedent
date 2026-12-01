@@ -4,8 +4,6 @@
     python3 scripts/evidence_links.py run [--only NAME ...] [--jobs N] [--batch N] [--again]
     python3 scripts/evidence_links.py link              # write assurance/evidence_links.json
     python3 scripts/evidence_links.py link --check      # fail when the traces give another file
-    python3 scripts/evidence_links.py residue           # baseline items no link or resolution covers
-    python3 scripts/evidence_links.py resolve --item KIND:ID --evidence E --kind K --unit U --reason R
 
 `run` builds the facade's test binaries with the test-only `evidence-trace` feature and
 runs them with `ANTECEDENT_EVIDENCE_TRACE` set and a two-replicate calibration budget, so
@@ -27,7 +25,7 @@ decisions could be attributed to none:
 
 `link` projects structural and calibration diagnostics into `assurance/evidence_links.json`.
 The scientific ledger uses exact Nix publication receipts for current standing.
-Smoke links to scientific assertions remain readable for the migration baseline. A coverage record links to its exact returned publisher when the protected
+Smoke links to scientific assertions remain readable. A coverage record links to its exact returned publisher when the protected
 measurement and traced tally identify the same owner. `CoverageTally::measures` preserves
 manual declarations for historical lower-crate records.
 """
@@ -457,27 +455,26 @@ def test_matches(selector_path: str, test: str) -> bool:
 
 def cited_units() -> dict[str, set[str]]:
     """Check `path::name` -> the units whose current claim source cites it."""
-    import evidence_baseline as eb
-    import evidence_residue as er
     import unit_index as ui
+    import unit_sources as us
 
-    cells = tomllib.loads((ROOT / er.CELLS).read_text(encoding="utf-8"))
-    rows = tomllib.loads((ROOT / er.GRAPHLESS).read_text(encoding="utf-8"))
-    caps = tomllib.loads((ROOT / er.CAPABILITIES).read_text(encoding="utf-8"))
+    cells = tomllib.loads((ROOT / us.CELLS).read_text(encoding="utf-8"))
+    rows = tomllib.loads((ROOT / us.GRAPHLESS).read_text(encoding="utf-8"))
+    caps = tomllib.loads((ROOT / us.CAPABILITIES).read_text(encoding="utf-8"))
     cited: dict[str, set[str]] = {}
     for cell in cells.get("cell", []):
         if cell.get("evidence_test") and cell.get("evidence_assertion"):
             check = f"{cell['evidence_test']}::{cell['evidence_assertion']}"
-            cited.setdefault(check, set()).add(f"matrix\t{eb.cell_ident(cell)}")
+            cited.setdefault(check, set()).add(f"matrix\t{us.cell_ident(cell)}")
     for row in rows.get("support", []):
         for field in ("independent_check", "known_truth_test"):
             check = row.get(field)
             if isinstance(check, str) and "::" in check:
-                cited.setdefault(check, set()).add(f"graphless\t{eb.graphless_ident(row)}")
+                cited.setdefault(check, set()).add(f"graphless\t{us.graphless_ident(row)}")
     for record in caps.get("record", []):
-        for check in eb.capability_checks(record):
+        for check in us.capability_checks(record):
             cited.setdefault(check, set()).add(f"capability\t{record['id']}")
-    for (kind, ident), check in ui.construction_units(er.claim_sources()).items():
+    for (kind, ident), check in ui.construction_units(us.claim_sources()).items():
         if check is not None:
             cited.setdefault(check, set()).add(f"{kind}\t{ident}")
     return cited
@@ -485,10 +482,10 @@ def cited_units() -> dict[str, set[str]]:
 
 def claimable_units() -> set[str]:
     """`<kind>\t<id>` of every unit a record may name: a claim source that is not an alias."""
-    import evidence_residue as er
     import unit_index as ui
+    import unit_sources as us
 
-    sources = {key: row for key, row in er.claim_sources().items() if not er.is_alias(key, row)}
+    sources = {key: row for key, row in us.claim_sources().items() if not us.is_alias(key, row)}
     return {f"{kind}\t{ident}" for kind, ident in sources.keys() | ui.construction_units(sources).keys()}
 
 
@@ -825,19 +822,6 @@ def cmd_link(args: argparse.Namespace) -> int:
         return 0
 
 
-def cmd_residue(args: argparse.Namespace) -> int:
-    import evidence_residue
-
-    return evidence_residue.main(args)
-
-
-def cmd_resolve(args: argparse.Namespace) -> int:
-    import evidence_residue as er
-
-    er.append_resolutions([er.resolution(args.item, args.evidence, args.kind, args.unit, args.reason)])
-    return 0
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -854,16 +838,6 @@ def main() -> int:
     link.add_argument("--only", action="append", metavar="TARGET",
                       help="refresh verified target attachments while retaining unrelated historical links")
     link.set_defaults(func=cmd_link)
-    residue = sub.add_parser("residue")
-    residue.add_argument("--json", action="store_true")
-    residue.set_defaults(func=cmd_residue)
-    resolve = sub.add_parser("resolve", help="append a digest-bound resolution")
-    resolve.add_argument("--item", required=True, metavar="KIND:ID")
-    resolve.add_argument("--evidence", action="append", required=True, metavar="pass:TEST|record:ID|*")
-    resolve.add_argument("--kind", required=True, choices=("same", "split", "merged", "narrowed", "retired"))
-    resolve.add_argument("--unit", action="append", default=[], metavar="KIND:ID")
-    resolve.add_argument("--reason", required=True)
-    resolve.set_defaults(func=cmd_resolve)
     args = parser.parse_args()
     return args.func(args)
 

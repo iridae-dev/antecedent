@@ -215,6 +215,7 @@ fn bayes() -> InferenceMode {
 }
 
 /// The conjugate posterior with the white-innovation premise the untempered curve reads.
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn white_bayes() -> InferenceMode {
     InferenceMode::Bayesian(
         BayesianConfig::conjugate()
@@ -707,124 +708,6 @@ fn frequentist_temporal_dag_response_curve_ar1_rho09_n100_boundary() {
     boundary(&tallies, &disclosed);
 }
 
-/// `[block length, rule, uncapped testing length, rows, factor]` of a Frequentist band.
-fn block_length_record(response: &antecedent_core::CausalResponse) -> Vec<f64> {
-    assert!(pointwise(response).is_some(), "the bootstrap publishes a band");
-    diagnostic(response, "response.temporal.block_length").expect("block-length record").to_vec()
-}
-
-/// The block length is dependence-aware: `max(span, ceil(sqrt(n)))` is a floor, and a
-/// persistent treatment lengthens it through the centered treatment column (the
-/// covariate average the level reads) beyond what the same seed's iid treatment gives.
-/// Every published band carries the persistence-boundary disclosure; a withheld one
-/// does not.
-#[test]
-fn frequentist_temporal_response_lengthens_blocks_under_persistence() {
-    let fit = |phi: f64, replicates: u32| {
-        run(
-            persistent_treatment_series(phi, 0.0, 42),
-            dag(&[(0, 1, 1, 0)]),
-            curve_query(&DOSES, &[1]),
-            InferenceMode::Frequentist,
-            replicates,
-            42,
-        )
-    };
-    let (iid, persistent) = (fit(0.0, BOOT), fit(0.9, BOOT));
-    let iid = iid.response().expect("surface");
-    let persistent = persistent.response().expect("surface");
-    let (short, long) = (block_length_record(iid), block_length_record(persistent));
-    assert!(short[0] >= short[1], "the sqrt(n) rule is a floor: {short:?}");
-    // 159 lag-aligned rows (160 minus the one lost to the lag): the floor is ceil(sqrt(159)) = 13
-    // for both fits, the iid treatment keeps it (its uncapped testing length is only 3), and the
-    // persistent treatment lengthens to the uncapped length, which is below the n/3 = 53 cap.
-    assert_eq!((short[3], short[1], short[0]), (159.0, 13.0, 13.0), "{short:?}");
-    assert_eq!((long[3], long[1]), (159.0, 13.0), "{long:?}");
-    assert_eq!(long[0], long[2].min((long[3] / 3.0).floor()), "{long:?}");
-    assert!(long[0] > long[1], "a persistent treatment must lengthen the blocks: {long:?}");
-    assert!(long[0] > short[0], "persistent blocks exceed the iid ones: {long:?} {short:?}");
-    assert!(long[0] <= (long[3] / 3.0).floor(), "capped at n/3: {long:?}");
-    assert!(long[4] > short[4], "longer blocks carry a larger fixed-b factor");
-    assert!(discloses_persistence_boundary(iid) && discloses_persistence_boundary(persistent));
-    // Every published band carries each cell's kernel-bias factor and effective rows in
-    // the mean layout; the dose cells of a persistent treatment read the slope's
-    // influence (short memory), so they neither inflate much nor warn short-series.
-    for response in [iid, persistent] {
-        let factors =
-            diagnostic(response, "response.temporal.kernel_bias_factor").expect("factors");
-        let rows = diagnostic(response, "response.temporal.effective_rows").expect("rows");
-        assert_eq!(factors.len(), DOSES.len());
-        assert_eq!(rows.len(), DOSES.len());
-        assert!(factors.iter().all(|f| (1.0..1.2).contains(f)), "{factors:?}");
-        assert!(rows.iter().all(|r| *r > 30.0), "{rows:?}");
-        assert!(!warns_short_series(response));
-    }
-    let withheld = fit(0.9, 0);
-    let withheld = withheld.response().expect("surface");
-    assert!(pointwise(withheld).is_none());
-    assert!(!discloses_persistence_boundary(withheld), "no band, no band disclosure");
-    assert!(diagnostic(withheld, "response.temporal.block_length").is_none());
-    assert!(diagnostic(withheld, "response.temporal.kernel_bias_factor").is_none());
-}
-
-/// A shift response reads the treatment mean, whose influence under an AR(1) φ = 0.9
-/// treatment has few effective rows at n = 60: its cell carries the short-series warning
-/// (`< RESPONSE_SHORT_SERIES_ROWS` rows), while the same data's iid-treatment twin at the
-/// full n = 160 stays quiet with a factor near 1. The persistent influence here is the raw
-/// AR(1) treatment mean itself (not a residual under an omitted lag), so
-/// `kernel_bias_factor`'s own AR(1)/AR(q) fit sees it and lifts the factor a little above 1
-/// — but per that function's documented limit, a fit at few effective rows cannot fully see
-/// a strong persistence, so the short-series warning carries the real signal here, not a
-/// large factor. At the full n = 160 this same φ = 0.9 case reads too many effective rows
-/// (≈ 19, above the threshold) to trigger the warning, so the series is shortened instead
-/// of relying on n = 160 alone.
-#[test]
-fn frequentist_temporal_shift_response_reads_short_under_a_persistent_treatment() {
-    let fit = |rows: usize, phi: f64| {
-        run(
-            persistent_treatment_series_n(rows, phi, 0.0, 42),
-            dag(&[(0, 1, 1, 0)]),
-            intervention_query(
-                Intervention::soft(VariableId::from_raw(0), MechanismOverride::additive_shift(0.5)),
-                &[1],
-            ),
-            InferenceMode::Frequentist,
-            BOOT,
-            42,
-        )
-    };
-    let (iid, persistent) = (fit(N, 0.0), fit(60, 0.9));
-    let iid = iid.response().expect("shift response");
-    let persistent = persistent.response().expect("shift response");
-    let factor = |r: &antecedent_core::CausalResponse| {
-        diagnostic(r, "response.temporal.kernel_bias_factor").expect("factor")[0]
-    };
-    let rows = |r: &antecedent_core::CausalResponse| {
-        diagnostic(r, "response.temporal.effective_rows").expect("rows")[0]
-    };
-    // An iid influence has no persistence to correct: the factor is exactly 1 and every one of
-    // the 159 lag-aligned rows is effective (observed 1.0 and 159.0).
-    assert!((factor(iid) - 1.0).abs() < 1e-9, "iid factor {}", factor(iid));
-    assert!((rows(iid) - 159.0).abs() < 1e-6, "iid rows {}", rows(iid));
-    assert!(!warns_short_series(iid));
-    assert!(factor(persistent) > 1.01, "persistent factor {}", factor(persistent));
-    assert!(rows(persistent) < 30.0, "persistent rows {}", rows(persistent));
-    assert!(warns_short_series(persistent));
-    // The factor widens the published band beyond the fixed-b block band alone.
-    let (lo, hi) = pointwise(persistent).expect("band");
-    let block = block_length_record(persistent);
-    assert!(hi[0] - lo[0] > 0.0 && block[4] > 1.0);
-}
-
-/// Persistent treatment: `T` stationary AR(1) with coefficient `phi` (marginal SD 0.8, the
-/// persistence is exogenous noise, as in the persistent-treatment Pulse suites),
-/// `Y_s = 1 + 2 T_{s-1} + e_s`, `e` AR(1)(`rho`) with marginal SD 0.5. Only `T@-1` enters
-/// `Y`, so the declared `T@-1 -> Y` graph identifies horizon 1 without adjustment.
-/// Truth: `E[Y_1 | do(T_{-1} = a)] = 1 + 2a` and `E[Y_1 | do(T := T + δ)] = 1 + 2δ`.
-fn persistent_treatment_series(phi: f64, rho: f64, seed: u64) -> TimeSeriesData {
-    persistent_treatment_series_n(grid_n(N), phi, rho, seed)
-}
-
 /// [`persistent_treatment_series`] with `rows` retained rows.
 fn persistent_treatment_series_n(rows: usize, phi: f64, rho: f64, seed: u64) -> TimeSeriesData {
     let n = rows + BURN;
@@ -1287,6 +1170,7 @@ fn bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage() {
     );
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn run_joint_horizon_study(
     data: TimeSeriesData,
     graph: impl antecedent::IntoGraphInput,
@@ -1310,6 +1194,7 @@ fn run_joint_horizon_study(
     (study, result)
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn joint_horizon_coverage<G>(
     test: &'static str,
     graph: G,
@@ -1346,6 +1231,7 @@ where
     tallies.all()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn joint_horizon_intervention_coverage(test: &'static str, seed_base: u64) -> Vec<CoverageTally> {
     let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
     let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
@@ -1377,9 +1263,11 @@ fn bayesian_temporal_dag_intervention_response_joint_horizon_coverage() {
     );
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const JOINT_INTERVENTION_UNMEASURED: [[Option<f64>; 3]; 3] =
     [[None, None, None], [None, None, None], [None, None, None]];
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_joint_intervention(test: &'static str, accepted: bool, suite: RefuteSuite, seed: u64) {
     let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
     let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
@@ -1494,8 +1382,10 @@ fn joint_horizon_intervention_accepted_full() {
     );
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const JOINT_CURVE_UNMEASURED: [[Option<f64>; 3]; 7] = [[None; 3]; 7];
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_joint_curve(test: &'static str, accepted: bool, suite: RefuteSuite, seed: u64) {
     let labels = cell_labels(&DOSES, &HORIZONS);
     let truth = curve_truth();
@@ -1645,6 +1535,7 @@ fn joint_horizon_response_curve_accepted_full() {
 }
 
 /// One atom, the dose × horizon DAG: `t` at lag 1 and lag 2 into `y`.
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn dose_horizon_posterior() -> GraphPosterior {
     let n = 2;
     // Bit `(lag - 1) * n² + from * n + to`.
@@ -1671,6 +1562,7 @@ fn dose_horizon_posterior() -> GraphPosterior {
     .unwrap()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn joint_horizon_posterior_coverage(
     test: &'static str,
     query: ResponseQuery,
@@ -1703,6 +1595,7 @@ fn joint_horizon_posterior_coverage(
     tallies.all()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn run_joint_horizon_posterior(
     data: TimeSeriesData,
     posterior: GraphPosterior,
@@ -1725,6 +1618,7 @@ fn run_joint_horizon_posterior(
     (study, result)
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_joint_intervention_posterior(test: &'static str, suite: RefuteSuite, seed: u64) {
     let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
     let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
@@ -1739,6 +1633,7 @@ fn assert_joint_intervention_posterior(test: &'static str, suite: RefuteSuite, s
     assert_all_at(&tallies, &JOINT_INTERVENTION_UNMEASURED);
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_joint_curve_posterior(test: &'static str, suite: RefuteSuite, seed: u64) {
     let labels = cell_labels(&DOSES, &HORIZONS);
     let tallies = joint_horizon_posterior_coverage(
@@ -1854,12 +1749,15 @@ fn joint_horizon_response_curve_graph_posterior_full() {
     );
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const WHITE_CURVE_HORIZON: [u32; 1] = [1];
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn white_curve_truth() -> Vec<f64> {
     DOSES.iter().map(|a| 1.0 + BETA[0] * a).collect()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn white_innovation_curve_coverage(
     test: &'static str,
     accepted: bool,
@@ -1902,6 +1800,7 @@ fn white_innovation_curve_coverage(
     tallies.all()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_white_curve(test: &'static str, accepted: bool, suite: RefuteSuite, seed: u64) {
     let tallies = white_innovation_curve_coverage(test, accepted, suite, seed);
     assert_all(&tallies);

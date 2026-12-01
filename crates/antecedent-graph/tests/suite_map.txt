@@ -1,1 +1,2 @@
-suite_01: dsep_exhaustive, oracle_closure, mec_uniform_sampling
+suite_01: mec_uniform_sampling
+suite_engineering_01: admg_msep_exhaustive, cpdag_mec_exhaustive, dsep_exhaustive, latent_projection_claims_02_reference, mec_uniform_sampling_engineering, oracle_closure, pag_completion_exhaustive, sigma_separation_walk_reference, temporal_cpdag_invariants_reference

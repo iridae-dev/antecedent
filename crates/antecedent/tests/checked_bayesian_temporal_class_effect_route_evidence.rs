@@ -8,7 +8,7 @@
 mod common;
 
 use antecedent::analysis::RetainedOperation;
-use antecedent::{AcceptedGraph, BayesianConfig, ClassPrior, InferenceMode, RefuteSuite, Study};
+use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, TemporalEffectQuery, TemporalPolicy, VariableId,
 };
@@ -263,36 +263,4 @@ fn in_parallel<T: Sync>(cases: &[T], run: impl Fn(&T) + Sync) {
             std::panic::resume_unwind(payload);
         }
     });
-}
-
-#[test]
-fn bayesian_temporal_class_effect_retains_a_caller_supplied_class_mass() {
-    let ctx = ExecutionContext::for_tests(9_772);
-    let graph = SourceGraph::Cpdag(confounded_cpdag());
-    let data = series(&graph, 979);
-    let query = query(false);
-    let builder = Study::series(data.clone())
-        .graph(structure(&graph, true))
-        .query(CausalQuery::TemporalEffect(query.clone()))
-        .inference(inference())
-        .class_prior(ClassPrior::from_ordered([0.25, 0.75]).unwrap())
-        .refute(RefuteSuite::None)
-        .build()
-        .unwrap();
-    let prepared = builder.prepare(&ctx).unwrap();
-    drop(builder);
-    let RetainedOperation::BayesianTemporalClassEffect(plan) = prepared.retained_operation() else {
-        panic!("sealed plan")
-    };
-    assert!(plan.class_prior_supplied);
-    assert_eq!(plan.completion_count, 2);
-    let result = prepared.estimate_series(&data, &ctx).unwrap();
-    let [unadjusted, adjusted] = fixtures::cpdag_completion_truths(0.0);
-    let mixed_truth = 0.25 * unadjusted + 0.75 * adjusted;
-    assert!(
-        (result.estimate().as_effect().unwrap().ate - mixed_truth).abs() < 0.05,
-        "class-mass mixture {} far from {mixed_truth}",
-        result.estimate().as_effect().unwrap().ate
-    );
-    assert!(result.posterior.is_some(), "a class mass supports one mixed posterior");
 }

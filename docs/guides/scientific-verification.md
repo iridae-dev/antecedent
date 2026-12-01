@@ -20,7 +20,7 @@ Every reported answer rests on one small model. Five terms carry it. Other pages
 
 The machinery behind the model:
 
-- `antecedent_core::support_gate::require_supported` is the only place a `not_supported` refusal is built. `scripts/gate_not_supported_sites.py` enforces that.
+- `antecedent_core::support_gate::require_supported` is the only place a `not_supported` refusal is built. `scripts/gate_refusal_sites.py` enforces that.
 - `scripts/gate_support.py` applies the one support rule to every unit and prints the one support count: supported units, with the not-supported units split into those owed only scientific records and those missing other evidence. It reads the ledger through `assurance/verification/scientific_records.py`. It does not fingerprint or record anything itself. Route counts are never a support count.
 - Estimator declarations (`crates/antecedent/src/strategy_table/targets.rs`) list the estimators valid for a cell. An explicit `estimator=` may choose any estimator listed for the cell. The listed set equals the declared-valid set (the `assurance/support/estimator_validity.toml` snapshot).
 - Calibration records (`assurance/measurement/records.toml`) are measured by a separate calibration flow. A record is current while its dependency manifest matches. A changed input makes it owed. A probe (`assurance/measurement/calibration_probe.py`) decides whether the measured numbers still reproduce. A calibration record never changes support and never refuses a route. CI fails while one is owed (see [Earning and checking the records](#earning-and-checking-the-records)).
@@ -154,15 +154,15 @@ The example shows why a close point estimate can coexist with an incorrect stand
 
 This AIPW review excludes bootstrap inference, penalized propensities, sampling weights, custom targets, cluster-DML, and cluster, multiway and HAC standard errors. Its multiprecision generator has retained output, but the record says the generator is not run in a locked isolated environment or wired into a gate. The Rust tests compare against its frozen output.
 
-There is also a separate [AIPW conformance fixture](https://github.com/iridae-dev/antecedent/blob/v3.1.0/conformance/estimate/aipw/expected.json). It checks an estimate against the known effect of a simulated structural model. Its historical DoWhy block ran propensity-score weighting, not AIPW, and the executing assertion does not compare that block. The fixture therefore labels it as context rather than external AIPW evidence.
+There is also a separate [AIPW conformance fixture](https://github.com/iridae-dev/antecedent/blob/v3.1.0/assurance/verification/conformance/estimate/aipw/expected.json). It checks an estimate against the known effect of a simulated structural model. Its historical DoWhy block ran propensity-score weighting, not AIPW, and the executing assertion does not compare that block. The fixture therefore labels it as context rather than external AIPW evidence.
 
 These are useful checks with different propositions. Combining their names into a general “externally validated AIPW” claim would lose the distinction the records preserve.
 
 ## Arrow strength: derive the same quantity two ways
 
-The [arrow-strength reference](https://github.com/iridae-dev/antecedent/blob/v3.1.0/conformance/attribution/arrow_strength/reference.py) checks linear-Gaussian structural models. An edge's coefficient alone does not describe the variation it transmits: the parent's variance matters too.
+The [arrow-strength reference](https://github.com/iridae-dev/antecedent/blob/v3.1.0/assurance/verification/conformance/attribution/arrow_strength/reference.py) checks linear-Gaussian structural models. An edge's coefficient alone does not describe the variation it transmits: the parent's variance matters too.
 
-In the [fixture](https://github.com/iridae-dev/antecedent/blob/v3.1.0/conformance/attribution/arrow_strength/expected.json), one parent has variance 100 and coefficient 0.75. Another has variance 0.001 and coefficient 2.5. Their variance contributions are respectively:
+In the [fixture](https://github.com/iridae-dev/antecedent/blob/v3.1.0/assurance/verification/conformance/attribution/arrow_strength/expected.json), one parent has variance 100 and coefficient 0.75. Another has variance 0.001 and coefficient 2.5. Their variance contributions are respectively:
 
 ```text
 0.75² × 100   = 56.25
@@ -185,7 +185,7 @@ This reference uses only the Python standard library and retains a locked script
 
 Evidence can become stale when an implementation, a reference or an assertion changes. Method-review records bind the provenance content and named artifacts with content digests. Fixture reference reviews similarly record their generators, comparison helpers, environment locks, assertions and numerical payloads.
 
-For example, [the provenance checker](https://github.com/iridae-dev/antecedent/blob/v3.1.0/scripts/provenance_links.py) compares a method review's stored artifact digests with the files currently present. Source and test artifacts bind the named items the review read, so editing one of those items without updating its review produces a stale-artifact problem, and editing another function in the same file does not. Changing citation or deviation content can also invalidate the recorded review. The [evidence rules](https://github.com/iridae-dev/antecedent/blob/v3.1.0/parity/README.md) describe the corresponding fixture checks.
+For example, [the provenance checker](https://github.com/iridae-dev/antecedent/blob/v3.1.0/scripts/provenance_links.py) compares a method review's stored artifact digests with the files currently present. Source and test artifacts bind the named items the review read, so editing one of those items without updating its review produces a stale-artifact problem, and editing another function in the same file does not. Changing citation or deviation content can also invalidate the recorded review.
 
 A digest establishes which bytes were reviewed. A reviewer must still determine whether the reference is independent, the assertion exercises the claimed behavior, and the scientific correspondence is justified. Updating a hash alone does not perform that review.
 
@@ -197,7 +197,7 @@ The measured procedure needs to include the operations that affect its answer, s
 
 Antecedent retains measurement records with their settings and source revision. [Development's coverage documentation](../development.md#coverage-records) explains how code dependencies are assigned to facets and how attestation checks whether a measurement still applies. Relevant changes require affected measurements or the reviewed replay evidence permitted by that process. CI checks applicability. It does not rerun every simulation on every commit.
 
-[Calibration runtime and evidence reuse](../calibration-runtime.md) explains the operational side: frozen measurement sources, seed domains, retained tallies, producer executables and partial-run recovery. Historical measurements and successful component checks do not automatically confer current calibration. Read the matching status for the procedure and build in use.
+[Calibration runtime and evidence reuse](../../assurance/measurement/calibration-runtime.md) explains the operational side: frozen measurement sources, seed domains, retained tallies, producer executables and partial-run recovery. Historical measurements and successful component checks do not automatically confer current calibration. Read the matching status for the procedure and build in use.
 
 ## Read the evidence in the result
 

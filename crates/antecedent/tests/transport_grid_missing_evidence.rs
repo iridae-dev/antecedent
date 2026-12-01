@@ -134,31 +134,3 @@ fn the_coordinate_without_a_value_is_kept_at_its_requested_position() {
     let mean = result.points()[1].distribution().unwrap().mean(v(1)).unwrap();
     assert!((mean - 0.7).abs() < 1e-12, "{mean}");
 }
-
-#[test]
-fn missing_evidence_survives_the_artifact_round_trip_unchanged() {
-    let ctx = ExecutionContext::for_tests(0);
-    let result = grid().estimate(&ctx).unwrap();
-    let bytes = result.export().unwrap();
-    let (_, loaded) = PreparedStudy::<TransportGridState>::consume(
-        &bytes,
-        ExactEvaluationLimits::default(),
-        &ctx,
-    )
-    .unwrap();
-    assert_eq!(loaded.points().len(), 2);
-    assert_eq!(loaded.points()[0].support_status(), SupportStatus::MissingEvidence);
-    assert_eq!(loaded.points()[1].support_status(), SupportStatus::Supported);
-    assert_eq!(loaded.identity(), result.identity());
-    assert_eq!(loaded.export().unwrap(), bytes);
-    // A support failure is a different kind and a different label.
-    let TransportGridPoint::Unavailable(missing) = &loaded.points()[0] else {
-        panic!("unavailable point");
-    };
-    let mut failed = missing.clone();
-    failed.kind = "support_failure".into();
-    assert_eq!(
-        TransportGridPoint::Unavailable(failed).support_status(),
-        SupportStatus::OutsideEmpiricalSupport
-    );
-}

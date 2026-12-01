@@ -1,12 +1,13 @@
 //! Independent consumers of the previous-release route inventory.
 //!
-//! The consumer here reads the route manifest and the support model
+//! The consumer here reads the frozen route inventory of the published predecessor
+//! (`tests/fixtures/previous_release_route_inventory.toml`) and the support model
 //! (`assurance/support/support_cells.toml`, `assurance/support/support_graphless.toml`,
-//! `assurance/support/capability_records.toml`) as plain text, with no use of the manifest parsers
-//! elsewhere in the workspace. The manifest's `[[route]]` records are the previous-release
-//! routes; the current methods are the support model's units: one per estimator and inference
-//! of a support-matrix cell, and one per route that is an entry point of a supported estimator,
-//! a graphless support row or a supported capability record. Every route is carried onto the
+//! `assurance/support/capability_records.toml`) as plain text, with no use of the inventory
+//! parsers elsewhere in the workspace. The inventory's `[[route]]` records are the
+//! previous-release routes; the current methods are the support model's units: one per estimator
+//! and inference of a support-matrix cell, and one per previous route that is an entry point of a
+//! supported estimator, a graphless support row or a supported capability record. Every route is carried onto the
 //! methods that carry it; each gets an explicit one-to-one, split, retired or kept-refusal
 //! outcome, or an explicit error that names the remedy. A frozen previous-release route
 //! artifact is read through the current reader.
@@ -100,19 +101,22 @@ fn inference_of(text: &str) -> &'static str {
 }
 
 fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
-    let routes: Vec<Route> = tables(&read("assurance/support/capabilities/route_manifest.toml"), "[[route]]")
-        .iter()
-        .map(|t| Route {
-            id: value(t, "id").unwrap_or_default(),
-            status: value(t, "status").unwrap_or_default(),
-            design_time_model: value(t, "design_time_model").unwrap_or_default(),
-            inference: value(t, "inference").unwrap_or_default(),
-            graph_class: value(t, "graph_class").unwrap_or_default(),
-            notes: value(t, "notes").unwrap_or_default(),
-            retained_route_test: value(t, "retained_route_test"),
-            capability_records: strings(t, "capability_record"),
-        })
-        .collect();
+    let routes: Vec<Route> = tables(
+        &read("crates/antecedent-io/tests/fixtures/previous_release_route_inventory.toml"),
+        "[[route]]",
+    )
+    .iter()
+    .map(|t| Route {
+        id: value(t, "id").unwrap_or_default(),
+        status: value(t, "status").unwrap_or_default(),
+        design_time_model: value(t, "design_time_model").unwrap_or_default(),
+        inference: value(t, "inference").unwrap_or_default(),
+        graph_class: value(t, "graph_class").unwrap_or_default(),
+        notes: value(t, "notes").unwrap_or_default(),
+        retained_route_test: value(t, "retained_route_test"),
+        capability_records: strings(t, "capability_record"),
+    })
+    .collect();
 
     // Support-matrix cells: one method per (query, graph class, estimator, inference).
     let mut units: BTreeSet<(String, String, String, String)> = BTreeSet::new();
@@ -147,8 +151,13 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
             format!("graphless.{}.{}.{}", get("family"), get("design"), get("method"))
         })
         .collect();
-    let graphless_tests: BTreeSet<String> =
-        rows.iter().filter_map(|r| value(r, "retained_route_test")).collect();
+    // A retained test moved beside the assertions of its file keeps its name: the previous
+    // inventory cites `<stem>.rs::name`, the current one `<stem>_engineering.rs::name`.
+    let graphless_tests: BTreeSet<String> = rows
+        .iter()
+        .filter_map(|r| value(r, "retained_route_test"))
+        .map(|test| test.replacen("_engineering.rs::", ".rs::", 1))
+        .collect();
     // Capability records the support model supports.
     let supported_records: BTreeSet<String> =
         tables(&read("assurance/support/capability_records.toml"), "[[record]]")
@@ -262,7 +271,7 @@ fn every_previous_route_gets_an_explicit_outcome_and_none_is_a_break() {
     assert_eq!(carried + added.len(), methods.len());
     assert!(
         added.iter().all(|m| m.route == "unlisted"),
-        "a method names a route not in the manifest"
+        "a method names a route not in the previous inventory"
     );
     assert_eq!(narrowed, 0, "current linked method statuses carry their route support kind");
     for axis in RouteAxis::ALL {

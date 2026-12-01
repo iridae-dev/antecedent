@@ -45,6 +45,8 @@ COMPILED = "compiled only"
 NONE = "no disposition"
 
 RUST_SUITE = "crates/antecedent/tests/examples_run.rs"
+# The examples run by an engineering test live in the file beside the suite.
+RUST_ENGINEERING_SUITE = "crates/antecedent/tests/examples_run_engineering.rs"
 RUST_MANIFEST = "crates/antecedent/Cargo.toml"
 PYTHON_SUITE = "python/tests/test_examples_run.py"
 
@@ -115,7 +117,8 @@ def selections(root: Path = ROOT) -> dict[str, list[tuple[str, str, str]]]:
             "scripts/run_optional_doc_example.py",
             f"external half, with {dependency} installed",
         )
-    for path in sorted(rust_suite_runs(read_text(root / RUST_SUITE))):
+    suites = read_text(root / RUST_SUITE) + read_text(root / RUST_ENGINEERING_SUITE)
+    for path in sorted(rust_suite_runs(suites)):
         claim(path, EXECUTED, RUST_SUITE)
     for path in sorted(cargo_example_targets(read_text(root / RUST_MANIFEST))):
         claim(path, COMPILED, RUST_MANIFEST, "[[example]] target")

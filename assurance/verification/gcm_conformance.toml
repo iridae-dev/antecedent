@@ -1,8 +1,7 @@
 # Conformance registry for programmable interventions, mechanism selection, graph
 # falsification, batch noise replay and intrinsic causal influence.
 #
-# Every row names one test; `scripts/gate_gcm_conformance.sh` resolves each one
-# (`scripts/run_evidence_rows.py --static`) and the test lanes run them: the tree-provider
+# Every row names one test, and the test lanes run them: the tree-provider
 # rows are gated on the `ml-gbdt` and `ml-forest` features and run with the optional-feature
 # step of `bash scripts/test.sh` (`-p antecedent-model --features gaussian-process,ml-full`). `scripts/check_gcm_conformance.py` requires every clause below to have
 # evidence, every cited test to exist, and every benchmark to be registered and to assert its
@@ -38,7 +37,7 @@ evidence_assertion = "a_price_floor_holds_for_every_realized_price_and_flows_dow
 [[conformance]]
 id = "price_floor_downstream_closed_form"
 clause = "policy_floor_downstream"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "downstream_means_under_a_price_floor_match_the_closed_form_expectation"
 
 [[conformance]]
@@ -68,37 +67,37 @@ evidence_assertion = "a_lagged_policy_matches_a_hand_recursion_on_every_temporal
 [[conformance]]
 id = "callback_outputs_validated"
 clause = "callback_validation"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "callback_outputs_are_validated_and_failures_keep_their_message"
 
 [[conformance]]
 id = "callback_inputs_are_reads"
 clause = "callback_validation"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "callback_inputs_are_reads_like_any_expression_variable"
 
 [[conformance]]
 id = "callback_equals_expression"
 clause = "callback_validation"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "a_callback_floor_equals_the_expression_floor_on_every_node_with_one_call_per_batch"
 
 [[conformance]]
 id = "dependency_cycle_refused"
 clause = "dependency_failures"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "circular_dependencies_are_refused_naming_the_cycle_before_any_draw"
 
 [[conformance]]
 id = "dependency_unavailable_refused"
 clause = "dependency_failures"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "unavailable_dependencies_are_refused_before_any_draw"
 
 [[conformance]]
 id = "dependency_conflict_refused"
 clause = "dependency_failures"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "conflicting_directives_on_one_node_are_refused_but_identical_repeats_are_not"
 
 [[conformance]]
@@ -110,19 +109,19 @@ evidence_assertion = "history_the_route_cannot_supply_is_refused"
 [[conformance]]
 id = "portability_routes_supported_separately"
 clause = "portability_restrictions"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "each_route_is_supported_separately"
 
 [[conformance]]
 id = "portability_callback_supports"
 clause = "portability_restrictions"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "a_callback_is_supported_for_simulation_and_conditionally_for_counterfactuals"
 
 [[conformance]]
 id = "portability_durable_form"
 clause = "portability_restrictions"
-evidence_test = "crates/antecedent-model/tests/intervention_programs.rs"
+evidence_test = "crates/antecedent-model/tests/intervention_programs_engineering.rs"
 evidence_assertion = "only_a_recoverable_callback_has_a_durable_form"
 
 [[conformance]]
@@ -134,7 +133,7 @@ evidence_assertion = "basis_families_recover_the_family_that_suits_each_known_tr
 [[conformance]]
 id = "selection_every_candidate_scored_on_shared_folds"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
 evidence_assertion = "every_candidate_is_scored_on_the_same_folds_with_a_comparable_decomposition"
 
 [[conformance]]
@@ -146,7 +145,7 @@ evidence_assertion = "a_tree_ensemble_recovers_a_quadratic_mechanism"
 [[conformance]]
 id = "selection_with_providers_a_tree_ensemble_recovers_a_threshold_mechanism"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
 evidence_assertion = "a_tree_ensemble_recovers_a_threshold_mechanism"
 
 [[conformance]]
@@ -158,37 +157,37 @@ evidence_assertion = "a_tree_ensemble_recovers_an_interaction_mechanism"
 [[conformance]]
 id = "selection_with_providers_a_tree_ensemble_recovers_a_sinusoidal_mechanism"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
 evidence_assertion = "a_tree_ensemble_recovers_a_sinusoidal_mechanism"
 
 [[conformance]]
 id = "selection_with_providers_a_tree_ensemble_beats_the_linear_family_on_a_step"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
 evidence_assertion = "a_tree_ensemble_beats_the_linear_family_on_a_step"
 
 [[conformance]]
 id = "selection_with_providers_linear_truth_keeps_the_linear_family"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
 evidence_assertion = "linear_truth_keeps_the_linear_family"
 
 [[conformance]]
 id = "selection_with_providers_a_binary_node_with_a_nonlinear_logit_selects_a_tree_classifier"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
 evidence_assertion = "a_binary_node_with_a_nonlinear_logit_selects_a_tree_classifier"
 
 [[conformance]]
 id = "selection_with_providers_additive_tree_noise_inversion_round_trips_and_samples_the_truth"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
 evidence_assertion = "additive_tree_noise_inversion_round_trips_and_samples_the_truth"
 
 [[conformance]]
 id = "selection_with_providers_categorical_tree_abduction_replays_the_observation_and_normalises"
 clause = "mechanism_selection_known_truth"
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
+evidence_test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs"
 evidence_assertion = "categorical_tree_abduction_replays_the_observation_and_normalises"
 
 [[conformance]]
@@ -356,13 +355,13 @@ evidence_assertion = "test_replay_does_not_depend_on_how_the_noise_array_is_enco
 [[conformance]]
 id = "shared_term_one_realization_across_mechanisms"
 clause = "shared_exogenous_execution"
-evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs"
+evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution_engineering.rs"
 evidence_assertion = "one_exogenous_draw_is_used_by_every_mechanism_that_names_it"
 
 [[conformance]]
 id = "shared_term_across_factual_and_counterfactual_worlds"
 clause = "shared_exogenous_execution"
-evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs"
+evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution_engineering.rs"
 evidence_assertion = "a_shared_term_keeps_one_realization_across_the_factual_and_counterfactual_worlds"
 
 [[conformance]]
@@ -374,13 +373,13 @@ evidence_assertion = "shared_exogenous_cross_world_values_equal_an_independent_e
 [[conformance]]
 id = "shared_term_joint_state_elimination"
 clause = "shared_exogenous_execution"
-evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs"
+evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution_engineering.rs"
 evidence_assertion = "the_enumeration_bound_holds_at_its_edge_and_elimination_takes_over_past_it"
 
 [[conformance]]
 id = "shared_term_unsupported_is_not_nonidentification"
 clause = "shared_exogenous_execution"
-evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs"
+evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution_engineering.rs"
 evidence_assertion = "a_law_to_be_fitted_is_unsupported_execution_while_latent_confounding_is_nonidentification"
 
 [[conformance]]

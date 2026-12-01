@@ -10,7 +10,7 @@ evidence it cites and its boundary prose. The behaviour that follows from it is 
   registry, so `assurance/support/transport_stages.toml` holds only the contract a stage adds.
 
 `scripts/generate_route_behaviour.py` writes the result to `assurance/support/generated/route_behaviour.toml`
-and `--check` fails on drift; `scripts/check_capability_records.py` reads that file instead of
+and `--check` fails on drift; the support tooling reads that file instead of
 comparing hand-written rows against source. This module is pure: no argv, no cargo.
 """
 

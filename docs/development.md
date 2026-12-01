@@ -44,22 +44,21 @@ Published pages link repository sources (provenance and parity records, tests, e
 For optimized local test commands, test scheduling and the CI build
 strategy, see [test performance](guides/test-performance.md).
 
-GitHub Actions CI (`ci.yml`) runs the gate in tiers. The gate jobs run sections of
-`scripts/gate_release.sh`, and the engineering jobs run the selections of its `engineering`,
-`development` and `python-lint` sections; cheap checks come first and the record-currency job last.
-CI executes no scientific assertion and no calibration measurement:
+GitHub Actions CI (`ci.yml`) runs the gate in tiers. The `static` and `records` jobs run
+`python3 scripts/gates.py run --section static` and `--section records`: the checks of each section are
+the rows of `engineering/gates.toml`, run in parallel, with every failure reported together.
+`python3 scripts/gates.py check-ci` (a static check) fails unless every section has a CI job that runs
+exactly that command. The other jobs run the build and test sections of `scripts/gate_release.sh`.
+Cheap checks come first and the record-currency job last. CI executes no verification assertion and no
+calibration measurement:
 
-0. **`static`** — source reading only, no build and no test: the DCO sign-off of every commit (a
-   step of the CI job, not of the gate script), rustfmt, lint allows, test
-   targets, crate ownership, the test registry and lane filters, parity inventories, provenance,
-   capability records, the one support count (`scripts/gate_support.py`), the method children and
-   method specifications, bounds, release claims, links and
-   every generated file being current, and that every scientific and calibration record is current
-   (`scientific_records.py status --check`, `calibration_status.py --check`).
+0. **`static`** — engineering checks that read source; no build and no test: the DCO sign-off of every
+   commit (a step of the CI job, not of the gate), rustfmt, lint allows, crate ownership, the test
+   registry and lane filters, ignored-test classes, the compiled-path and refusal-site gates, links, and
+   every generated file being current. It never judges a claim: that is done when a record is earned.
 1. **Builds** — compile, list or lint; no test runs. **`features`** (Clippy and the feature
    combinations crates.io users get: default features, each optional feature alone,
    `--no-default-features`), **`public-api`** (public items match `release/public_api/*.txt`),
-   **`cited-tests`** (eight shards; every cited test is a compiled, non-ignored test),
    **`benches`** (Criterion smoke, skipped on a pull request that touches no bench),
    **`python-native`** (the extension the Python jobs share) and **`deny`** (`cargo deny check`,
    and the crates.io publish dry-run on a pull request that changes a crate manifest or the
@@ -72,9 +71,9 @@ CI executes no scientific assertion and no calibration measurement:
    `requires_measurement` and `measurement_simulation` markers, with an 85% coverage floor) and **`python-wheels`** (builds
    and tests the supported wheel matrix). The optional learner and Gaussian-process feature tests
    run in `features` on every pull request.
-3. **`records`** — one job, `bash scripts/gate_release.sh --section records`: the same two
-   currency checks as `static`, alone and without a build. It fails while any verification or
-   measurement record is owed; the records a change owes are earned on a development machine
+3. **`records`** — one job, `python3 scripts/gates.py run --section records`: every verification,
+   measurement and formal record is current (`gate_evidence_closure.py`, `check_records.py`,
+   `assurance/proofs.py check`), without a build. It fails while any record is owed; the records a change owes are earned on a development machine
    (`bash scripts/test.sh`) and committed with it.
 4. **Release candidate** — `scripts/gate_release_candidate.sh`, run locally (below): the CI-run
    check, the record-currency checks, scale cases and the installed wheel. It re-runs no
@@ -93,30 +92,16 @@ when `cargo-deny` is on PATH and otherwise warns and continues; the release-cand
 
 ## Gates (local)
 
-Run one of these on its own when a change might break something unintended. All but
-`scripts/test.sh` (bare) and `assurance/measurement.sh`, which earn records on a development
-machine, are steps of `scripts/gate_release.sh`:
+Run `python3 scripts/gates.py list` for the checks of each section and
+`python3 scripts/gates.py run --section static` (or `records`) to run one. Every check is also runnable
+on its own (its command is in `engineering/gates.toml`). The remaining steps of
+`scripts/gate_release.sh` and the commands that earn records are:
 
 ```bash
-python3 scripts/check_parity_inventories.py   # every parity inventory: done rows have evidence, exit artifacts exist
-bash scripts/gate_upstream_names.sh
-bash scripts/gate_composition.sh   # composition consuming contract/claim tests resolve to real tests
-bash scripts/gate_transport.sh     # transport stage contracts; every fixture family has a positive and a counterexample
-bash scripts/gate_gcm_conformance.sh   # policies, mechanism selection, falsification, noise replay, intrinsic influence: every clause cites a test
-bash scripts/gate_metadata_consistency.sh
-bash scripts/gate_evidence_reachability.sh
-python3 scripts/gate_support.py       # the one support rule over every unit, and the one support count
-python3 scripts/gate_support.py --cited-tests   # every cited test is compiled and not ignored (builds test binaries)
-python3 scripts/gate_not_supported_sites.py   # `not_supported` is built only in require_supported
-python3 scripts/check_method_children.py
-python3 scripts/reconcile_method_specs.py --check
-python3 scripts/check_acceptance_manifest.py --require-bound
-bash scripts/gate_checked_execution.sh   # every supported estimator cites a test that executes from its retained checked plan
-bash scripts/gate_docs_support_matrix.sh
 bash scripts/gate_public_api.sh   # published crates' public items match release/public_api/*.txt
-bash scripts/test.sh                  # engineering, then owed scientific and owed calibration
+bash scripts/test.sh                  # engineering, then owed verification and owed calibration
 bash assurance/measurement.sh   # coverage / CI Type I: measure what is not current, collect, print the status
-bash scripts/gate_release.sh       # tiers 0 to 3 in order
+bash scripts/gate_release.sh       # every section in tier order
 bash scripts/gate_python_lint.sh   # local equivalent of the CI lint/type checks
 ```
 
@@ -228,7 +213,7 @@ and developing their evidence; artifacts it seals are stamped `development` and
 release consumers refuse them, so never ship, publish or write fixtures from one.
 The only place a `not_supported` refusal is built is
 `antecedent_core::support_gate::require_supported`, and
-`scripts/gate_not_supported_sites.py` enforces that. See
+`scripts/gate_refusal_sites.py` enforces that. See
 [How Antecedent checks its scientific methods](guides/scientific-verification.md#the-evidence-model).
 CI compiles the feature combinations crates.io users get (default features, each
 optional feature alone, `--no-default-features`) in the `features` job.
@@ -263,8 +248,7 @@ in the engineering lane. The verification runner builds each owed Rust target on
 instrumentation and runs the selected assertions. Each verification pass is
 recorded with its dependency manifest, as each target finishes, only while its inputs still match (see
 [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records)).
-The capability, transport, composition, checked-execution and
-GCM conformance gates only resolve their rows to exact tests (`run_evidence_rows.py`).
+No gate re-checks a claim's citations: earning its verification record runs the cited test.
 The runner proves the exact assertion executed and was not ignored; failures are reported and never
 recorded. A recorded pass is evidence for support only; it is never a measurement or
 coverage record.
@@ -393,7 +377,7 @@ axis, the attestation and the scope checks unchanged), governed by the lowest
 coverage over those points in the measurement and the confirmation, and it
 reports that range as the scope. A row count in the failing region, or between
 it and the range, is still `measured_below_nominal` / `boundary_record`.
-`scripts/gate_parity_schema.sh` checks that the stated range is exactly what the
+`assurance/measurement/calibration_status.py --check` checks that the stated range is exactly what the
 grid and the confirmation establish.
 
 `antecedent_io_core::calibration::resolve_passing_range(record, rows)` says why a
@@ -463,7 +447,7 @@ exits 1 while any item is flagged and is what CI and the release candidate run. 
 
 ### Measuring
 
-See [calibration runtime and evidence reuse](calibration-runtime.md) for the
+See [calibration runtime and evidence reuse](../assurance/measurement/calibration-runtime.md) for the
 measured runtime audit, scheduling fixes, prefix-extension limits and shared
 resource budgeting.
 
@@ -635,12 +619,12 @@ jobs first (falling back to pilot timings) to reduce the final straggler. A chan
 costs only the groups behind the records it owes.
 
 The collector refuses to stamp HEAD while the sources a manifest reads
-(`crates/`, `python/`, the manifests and the toolchain file) differ from HEAD. It keeps a rechecked point's more precise run, rewrites the
-`calibration` / `calibration_reason` pair on every supported cell and estimator
-row (a supported cell whose every reported-level record is a boundary also states
-`calibration_reason = "boundary_record"` beside its list), and regenerates `crates/antecedent-io-core/data/coverage_records.json`
-(the snapshot `coverage_records_data` loads).
-`scripts/gate_parity_schema.sh` then checks what those rows claim. To collect
+(`crates/`, `python/`, the manifests and the toolchain file) differ from HEAD. It keeps a rechecked point's more precise run and regenerates
+`crates/antecedent-io-core/data/coverage_records.json` (the snapshot `coverage_records_data`
+loads). A cell names no records: the unit index links the records whose test executed it,
+and derives the cell's calibration reason (`no_interval_reported` for `interval = ["none"]`,
+`estimator_grid_not_measured` when no record measures it).
+To collect
 logs measured at another commit, pass `--sha <commit>`; those records carry no
 manifest and stay owed to a probe or a re-measurement.
 
@@ -726,7 +710,7 @@ CI_RUN_ID=<GitHub Actions ci run on this exact HEAD> \
   The gate reads it with `gh run view <id> --json headSha,jobs` and requires
   every job id listed in `release/release.toml` `required_jobs` to have
   succeeded. Job ids are `ci.yml` keys (`static`, `rust`, `features`, `public-api`,
-  `cited-tests`, `benches`, `deny`, `development`, `python-lint`, `scientific`,
+  `benches`, `deny`, `development`, `python-lint`, `records`,
   `python-wheels`); a run reports display names instead, one per matrix
   combination ("Rust ubuntu-latest", "Rust ubuntu-latest facade",
   "Rust macos-latest facade", "Wheel macos-latest py3.12"). The Rust facade
@@ -742,14 +726,11 @@ CI_RUN_ID=<GitHub Actions ci run on this exact HEAD> \
   the documented examples, the cyclic-systems gate and the full Python test suite against that
   installed wheel (outside `python/`, so the source tree cannot shadow it).
 
-Each gate that decides a release has a `--self-test` mode that feeds it
-deliberately broken input and requires a failure: `gate_composition.sh`, `gate_transport.sh`, `gate_gcm_conformance.sh`,
-`gate_parity_schema.sh`, `gate_docs_support_matrix.sh`,
-`gate_release_candidate.sh`, plus the
-citation, reachability, metadata and support gates.
-`scripts/gate_selftests.sh` runs all of them. Each case builds a repo overlay and
-runs a whole gate, so it takes tens of minutes and is run on demand (after
-changing a gate or its cases), not by `gate_release.sh` or CI.
+The gate self-tests, which feed a gate deliberately broken input and require a failure
+(`gate_gcm_conformance.sh --self-test`, `selftest_cases.py` and the other `--self-test` entries), run in
+`scripts/gate_release_candidate.sh`, not in `gate_release.sh` or CI. Each case that builds a repo overlay
+runs a whole gate, so it takes minutes. The script tests themselves run in the `scripts` lane of
+`bash scripts/test.sh`.
 
 ## Releases
 

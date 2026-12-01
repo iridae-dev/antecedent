@@ -27,8 +27,8 @@ env:
   RUSTFLAGS: -D warnings
 
 jobs:
-  # Tier 0: source reading only, no Rust build and no test execution (scripts/gate_release.sh
-  # --section static). Registry integrity collects the generated Python route tests, which
+  # Tier 0: source reading only, no Rust build and no test execution (scripts/gates.py
+  # run --section static). Registry integrity collects the generated Python route tests, which
   # import the package, so the job installs this run's native extension as python-lint does.
   static:
     name: Static checks
@@ -93,18 +93,7 @@ jobs:
         run: uv run --no-sync python ../scripts/ci_python_native.py install ../target/ci-python-native "$GITHUB_SHA"
 
       - name: Static gate
-        env:
-          ANTECEDENT_RC_RECEIPTS: ${{ runner.temp }}/citations
-        run: |
-          mkdir -p "$ANTECEDENT_RC_RECEIPTS"
-          bash scripts/gate_release.sh --section ci-static
-
-      - name: Retain verified citation inputs
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: citation-ci-static
-          path: ${{ runner.temp }}/citations/capabilities.toml
-          if-no-files-found: error
+        run: python3 scripts/gates.py run --section static
 
   rust:
     name: Rust ${{ matrix.display }}
@@ -117,7 +106,7 @@ jobs:
     # binaries fit on the Ubuntu runner; the last run died in ld with
     # "No space left on device" after Clippy had already filled the disk.
     env:
-      CARGO_PROFILE_TEST_OPT_LEVEL: ${{ inputs.rust_test_opt_level || '2' }}
+      CARGO_PROFILE_TEST_OPT_LEVEL: ${{ inputs.rust_test_opt_level || '1' }}
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_INCREMENTAL: "0"
       SCCACHE_GHA_ENABLED: "true"
@@ -125,9 +114,11 @@ jobs:
       RUST_CI_FACADE_FEATURES: development,ml-gbdt,ml-forest,ml-neural,antecedent-data/arrow
     strategy:
       fail-fast: false
-      # The facade owns most integration test targets. Both Ubuntu suites are
-      # required; their package selections cover the workspace without overlap.
-      # Main runs both macOS suites too, preserving its float-sensitive checks.
+      # The facade owns most integration test targets; its engineering targets are
+      # split into three disjoint shards (evidence_audit.py --shard K/3; the first
+      # adds the library, binaries and examples, the second runs the doctests). Every Ubuntu suite is
+      # required; their selections cover the workspace without overlap. Main runs
+      # the macOS suites too, preserving its float-sensitive checks.
       matrix:
         include:
           - os: ubuntu-latest
@@ -135,13 +126,31 @@ jobs:
             display: ubuntu-latest
           - os: ubuntu-latest
             suite: facade
-            display: ubuntu-latest facade
+            shard: 1
+            display: ubuntu-latest facade 1
+          - os: ubuntu-latest
+            suite: facade
+            shard: 2
+            display: ubuntu-latest facade 2
+          - os: ubuntu-latest
+            suite: facade
+            shard: 3
+            display: ubuntu-latest facade 3
           - os: macos-latest
             suite: rest
             display: macos-latest
           - os: macos-latest
             suite: facade
-            display: macos-latest facade
+            shard: 1
+            display: macos-latest facade 1
+          - os: macos-latest
+            suite: facade
+            shard: 2
+            display: macos-latest facade 2
+          - os: macos-latest
+            suite: facade
+            shard: 3
+            display: macos-latest facade 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -216,21 +225,23 @@ jobs:
         if: matrix.suite == 'facade' && (matrix.os != 'macos-latest' || github.event_name != 'pull_request')
         run: |
           set -euo pipefail
-          trap 'if [[ -f target/nextest/ci/junit.xml ]]; then mkdir -p target/ci-test-results; cp target/nextest/ci/junit.xml target/ci-test-results/facade.xml; fi; df -h /' EXIT
+          trap 'if [[ -f target/nextest/ci/junit.xml ]]; then mkdir -p target/ci-test-results; cp target/nextest/ci/junit.xml target/ci-test-results/facade-${{ matrix.shard }}.xml; fi; df -h /' EXIT
           # Python's default features activate ml-gbdt, ml-forest, ml-neural and
           # data/arrow in the former full-workspace command. calibration-internal
           # is not a default feature; the closed-estimator targets opt into it here.
           rm -f target/nextest/ci/junit.xml
-          selection="$(python3 scripts/evidence_audit.py rust-engineering-targets -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal")"
+          selection="$(python3 scripts/evidence_audit.py rust-engineering-targets -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal" --shard "${{ matrix.shard }}/3")"
           read -r -a targets <<< "$selection"
           cargo nextest run --locked --timings -P ci -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal" "${targets[@]}"
-          cargo test -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal" --doc
+          if [[ "${{ matrix.shard }}" == 2 ]]; then
+            cargo test -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal" --doc
+          fi
 
       - name: Upload Cargo timings
         if: always() && (matrix.os != 'macos-latest' || github.event_name != 'pull_request')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: cargo-timings-${{ matrix.os }}-${{ matrix.suite }}
+          name: cargo-timings-${{ matrix.os }}-${{ matrix.suite }}${{ matrix.shard }}
           path: target/cargo-timings/*.html
           if-no-files-found: warn
 
@@ -265,7 +276,7 @@ jobs:
         if: always() && (matrix.os != 'macos-latest' || github.event_name != 'pull_request')
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: rust-test-results-${{ matrix.os }}-${{ matrix.suite }}
+          name: rust-test-results-${{ matrix.os }}-${{ matrix.suite }}${{ matrix.shard }}
           path: target/ci-test-results/*.xml
           if-no-files-found: warn
 
@@ -280,7 +291,7 @@ jobs:
     permissions:
       contents: read
     env:
-      CARGO_PROFILE_TEST_OPT_LEVEL: ${{ inputs.rust_test_opt_level || '2' }}
+      CARGO_PROFILE_TEST_OPT_LEVEL: ${{ inputs.rust_test_opt_level || '1' }}
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_INCREMENTAL: "0"
       SCCACHE_GHA_ENABLED: "true"
@@ -544,7 +555,7 @@ jobs:
       - name: Build the Lean specifications and proofs
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
         with:
-          lake-package-directory: formal
+          lake-package-directory: assurance/proofs
           build: true
           test: false
           lint: false
@@ -704,93 +715,6 @@ jobs:
       - name: Public API snapshots
         run: bash scripts/gate_release.sh --section public-api
 
-  # Every cited test of the support matrix, the graphless supports and the transport stages is a
-  # compiled, non-ignored test: cargo lists the test binaries, nothing runs. Eight shards of the
-  # matrix cells run in parallel; shard 0 also takes the graphless and transport citations.
-  cited-tests:
-    name: Cited tests ${{ matrix.shard }}
-    needs: [python-native, static, records, rust]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    env: &domain_test_env
-      # Cited tests exercise the same numeric kernels as the Rust suites.
-      # Keep their test profile aligned and avoid large debug-info links.
-      CARGO_PROFILE_TEST_OPT_LEVEL: ${{ inputs.rust_test_opt_level || '2' }}
-      CARGO_PROFILE_TEST_DEBUG: "0"
-      CARGO_INCREMENTAL: "0"
-      SCCACHE_GHA_ENABLED: "true"
-      # Libtest threads otherwise overflow on cited CPDAG pins.
-      RUST_MIN_STACK: "67108864"
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [0, 1, 2, 3, 4, 5, 6, 7]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - name: Install Rust 1.97
-        uses: dtolnay/rust-toolchain@02cb101ec7c40f2c49e1d9714d64511d8e1b74de # pinned action ref; toolchain below
-        with:
-          toolchain: "1.97"
-
-      - name: Cache cargo
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
-
-      - name: Cache Rust compilation
-        uses: mozilla-actions/sccache-action@fd02668681acd5f960e1372061bee5e3e987195c # v0.0.11
-
-      - name: Enable compiler cache
-        run: echo 'RUSTC_WRAPPER=sccache' >> "$GITHUB_ENV"
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
-        with:
-          python-version: "3.12"
-
-      - name: Sync Python dependencies
-        working-directory: python
-        run: uv sync --locked --python 3.12 --group dev --no-install-project
-
-      - name: Download same-run native extension
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: ci-python-native-linux-cp312
-          path: target/ci-python-native
-
-      - name: Install and verify same-run native extension
-        working-directory: python
-        run: uv run --no-sync python ../scripts/ci_python_native.py install ../target/ci-python-native "$GITHUB_SHA"
-
-      - name: Download verified citation inputs from this run
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          pattern: citation-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/citations
-
-      - name: Download Linux engineering results from this run
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          pattern: rust-test-results-ubuntu-latest-*
-          merge-multiple: true
-          path: ${{ runner.temp }}/citations
-
-      - name: Resolve the cited tests
-        env:
-          UV_NO_SYNC: "1"
-          RECEIPTS: ${{ runner.temp }}/citations
-          SHARD: ${{ matrix.shard }}
-        run: |
-          for suite in rest facade; do mv "$RECEIPTS/$suite.xml" "$RECEIPTS/rust-$suite.xml"; done
-          python3 scripts/gate_support.py --cited-tests --matrix-shard "$SHARD" --release-receipts "$RECEIPTS"
-
-      - name: Compiler cache statistics
-        if: always()
-        run: sccache --show-stats
-
   # Every bench target compiles and passes Criterion's smoke mode. Pull requests skip it unless
   # they touch a bench file or a [[bench]] entry; main always runs it.
   benches:
@@ -798,7 +722,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    env: *domain_test_env
+    env: &domain_test_env
+      # The same numeric kernels as the Rust suites: keep the test profile aligned and avoid
+      # large debug-info links.
+      CARGO_PROFILE_TEST_OPT_LEVEL: ${{ inputs.rust_test_opt_level || '1' }}
+      CARGO_PROFILE_TEST_DEBUG: "0"
+      CARGO_INCREMENTAL: "0"
+      SCCACHE_GHA_ENABLED: "true"
+      RUST_MIN_STACK: "67108864"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -884,18 +815,7 @@ jobs:
           ignore-nothing-to-cache: true
 
       - name: Verification and measurement records are current
-        env:
-          ANTECEDENT_RC_RECEIPTS: ${{ runner.temp }}/citations
-        run: |
-          mkdir -p "$ANTECEDENT_RC_RECEIPTS"
-          bash scripts/gate_release.sh --section records
-
-      - name: Retain verified citation inputs
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: citation-records
-          path: ${{ runner.temp }}/citations/current.json
-          if-no-files-found: error
+        run: python3 scripts/gates.py run --section records
 
   # Python lint / type check. `uv sync` creates python/.venv, which is what
   # scripts/gate_python_lint.sh requires, so CI runs the very script the release

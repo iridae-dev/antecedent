@@ -81,7 +81,7 @@ cargo bench -p antecedent --bench transport -- --test
 ```
 
 Absolute timings in baseline files are machine-class references (Apple M1).
-CI does not compare absolute timings with them: `scripts/gate_hot_path_baselines.sh` checks only
+CI does not compare absolute timings with them: `scripts/gate_hot_path_baselines.py` checks only
 that each linked baseline file exists and records a wall time or the statement "none
 published", because shared runners cannot enforce M1 times. Comparing
 Criterion means with the documented budgets is a manual step on the reference
@@ -93,7 +93,7 @@ runs the `bench-regression` CI job, which benchmarks the gather, reductions,
 traversal, d-separation, adjustment and PCMCI targets at the base and the head
 commit in one job and fails when the head is more than 25% slower beyond noise
 (`scripts/bench_regression.py`). Every baseline file carries an `Established`, `Machine class` and `Commit`
-line (`scripts/gate_hot_path_baselines.sh` requires them); where the original
+line (`scripts/gate_hot_path_baselines.py` requires them); where the original
 measurement did not record one, the line says so and gives what version-control
 history supports: the commit that added the file and its date, never a guessed
 machine or measured commit.

@@ -104,21 +104,6 @@ fn construction() -> Construction {
     }
 }
 
-/// The scored interval is the published one: `estimate ± t_{G-1,0.975} · se` of the
-/// cluster-sandwich standard error, with the Student-t quantile of 29 degrees of freedom
-/// (2.045229642...) rather than the normal 1.96.
-#[test]
-fn the_scored_interval_is_the_published_t_interval() {
-    const T_29_0975: f64 = 2.045_229_642_132_703;
-    let ((lo, hi), rows, ate, se) = replicate_with_estimate(30, 90_001).expect("a cluster-DML fit");
-    assert_eq!(rows, 300);
-    assert!(se.is_finite() && se > 0.0, "{se}");
-    assert!((lo - (ate - T_29_0975 * se)).abs() < 1e-9, "lower {lo} vs {}", ate - T_29_0975 * se);
-    assert!((hi - (ate + T_29_0975 * se)).abs() < 1e-9, "upper {hi} vs {}", ate + T_29_0975 * se);
-    // The cluster-level effect heterogeneity (sd 1.5) is sampled; the population average is 2.
-    assert!((ate - TRUTH).abs() < 4.0 * se, "estimate {ate} se {se}");
-}
-
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_dml_t_wald_interval() {

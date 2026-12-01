@@ -155,44 +155,6 @@ fn surrogate_contract() -> BridgeContract {
     }
 }
 
-fn affine_contract() -> BridgeContract {
-    BridgeContract {
-        kind: BridgeKind::PreferenceRealizedBehavior,
-        source: BridgeEndpoint {
-            quantity: quantity("survey:intent", "probability", "uptake", "panel", "observational"),
-            class: QuantityClass::StatedPreference,
-        },
-        target: BridgeEndpoint {
-            quantity: quantity(
-                "behavior:uptake",
-                "probability",
-                "uptake",
-                "panel",
-                "observational",
-            ),
-            class: QuantityClass::RealizedBehavior,
-        },
-        source_value: ValueKind::Mean,
-        target_value: ValueKind::Mean,
-        evidence_scope: BridgeScope {
-            population_id: "panel".into(),
-            regime_id: "observational".into(),
-        },
-        mapping: BridgeMapping::Affine { intercept: 0.1, slope: 0.6 },
-        assumptions: vec![BridgeAssumption {
-            id: "linkage".into(),
-            kind: AssumptionKind::BehavioralLinkage,
-            statement: "stated intent maps to uptake by the declared line".into(),
-            evidence: Some("linkage-study:2023".into()),
-        }],
-        transport: None,
-
-        mapping_uncertainty: None,
-        source_dependence: None,
-        estimand_bridge: None,
-    }
-}
-
 fn correction_contract() -> BridgeContract {
     let model = MeasurementModel {
         model_id: "screening-flag".into(),
@@ -281,12 +243,6 @@ fn derive(
         .expect("derived")
 }
 
-fn refusal(
-    result: Result<impl std::fmt::Debug, ScientificBridgeRefusal>,
-) -> ScientificBridgeRefusal {
-    result.expect_err("the request must be refused")
-}
-
 // Exercise matching independently of the shipped attestation list. The explicit-table
 // resolver assumes attestation for test purposes only; it cannot publish an interval.
 // The production resolver and facade must then agree with the actual governing record.
@@ -321,56 +277,6 @@ fn assert_not_attesting(
         interval.calibration.reason.as_deref(),
         Some(antecedent_io_core::calibration::RECORD_NOT_ATTESTING)
     );
-}
-
-#[test]
-fn a_trial_level_prediction_interval_matches_the_hand_computed_variance_and_t_quantile() {
-    let contract = surrogate_contract();
-    let result = derive(&contract, 0.8, "mmol_per_l", Some(0.1));
-    let built = construct_bridged_claim_interval(result.bridged(), Some(0.1), 0.95).expect("built");
-    let expected_sd = (0.006_f64 * 1.252 + 0.92_f64 * 0.92 * 0.01).sqrt();
-    let half = 4.302_653 * expected_sd;
-    assert!(close(built.interval.value, 0.796, 1e-12));
-    assert!(
-        close(built.interval.standard_error, expected_sd, 1e-9),
-        "{}",
-        built.interval.standard_error
-    );
-    assert!(close(built.interval.lower, 0.796 - half, 1e-4), "{}", built.interval.lower);
-    assert!(close(built.interval.upper, 0.796 + half, 1e-4), "{}", built.interval.upper);
-    assert_eq!(built.interval.degrees_of_freedom, Some(2.0));
-    assert!(built.interval.coverage_record.is_empty(), "construction is not support");
-    // The record's scope is the number of validation trials.
-    assert_eq!(built.basis.scope.row_count, 4);
-    assert_eq!(built.basis.key.estimator, "scientific_bridge_trial_level_linear");
-}
-
-#[test]
-fn an_affine_map_transforms_the_declared_source_interval_exactly() {
-    let contract = affine_contract();
-    let result = derive(&contract, 0.5, "probability", Some(0.05));
-    let interval = result.bridged_interval(0.95).expect("an exact transform needs no record");
-    let half = 1.959_964 * 0.6 * 0.05;
-    assert!(close(interval.value, 0.4, 1e-12));
-    assert!(close(interval.lower, 0.4 - half, 1e-5));
-    assert!(close(interval.upper, 0.4 + half, 1e-5));
-    assert_eq!(interval.supported_by, "exact_transform_of_declared_source_interval");
-    assert!(interval.coverage_record.is_empty());
-}
-
-#[test]
-fn a_correction_propagates_the_source_and_both_rate_variances_by_the_delta_method() {
-    let contract = correction_contract();
-    let result = derive(&contract, 0.31, "probability", Some(0.02));
-    let built =
-        construct_bridged_claim_interval(result.bridged(), Some(0.02), 0.95).expect("built");
-    let p = 11.0_f64 / 70.0;
-    let variance = (0.02_f64 * 0.02 + p * p * 0.0004 + (1.0 - p) * (1.0 - p) * 0.0004) / 0.49;
-    assert!(close(built.interval.value, p, 1e-12));
-    assert!(close(built.interval.standard_error, variance.sqrt(), 1e-9));
-    assert!(close(built.interval.lower, p - 1.959_964 * variance.sqrt(), 1e-5));
-    assert!(close(built.interval.upper, p + 1.959_964 * variance.sqrt(), 1e-5));
-    assert_eq!(built.basis.scope.row_count, 400, "the stated validation units");
 }
 
 #[test]
@@ -437,52 +343,4 @@ fn a_trial_level_prediction_interval_inside_a_measured_record_is_published_bound
     assert_eq!(interval.supported_by, "coverage_record");
     assert_eq!(interval.degrees_of_freedom, Some(18.0));
     assert!(interval.coverage_record.contains("student_t_prediction_interval"));
-}
-
-#[test]
-fn an_interval_without_the_source_standard_error_is_refused_with_its_remedy() {
-    let contract = affine_contract();
-    let result = derive(&contract, 0.5, "probability", None);
-    let refused = refusal(result.bridged_interval(0.95));
-    assert_eq!(refused.code, antecedent_core::reason_code!("required_option_missing"));
-    assert_eq!(
-        refused.detail,
-        antecedent_core::reason_details::scientific_bridge::INTERVAL_SOURCE_UNCERTAINTY_REQUIRED
-    );
-    assert!(refused.remedy.as_deref().is_some_and(|remedy| remedy.contains("standard error")));
-}
-
-#[test]
-fn an_unscoped_request_a_posterior_and_an_not_measured_level_stay_refused() {
-    let contract = surrogate_contract();
-    let result = derive(&contract, 0.8, "mmol_per_l", Some(0.1));
-    assert_eq!(
-        refusal(result.interval()).detail,
-        antecedent_core::reason_details::scientific_bridge::INTERVAL_NOT_SUPPORTED,
-        "an unscoped request"
-    );
-    // No record measures the trial-level construction at level 0.8: the interval is reported
-    // with a calibration that is not `calibrated`.
-    let reported = result.bridged_interval(0.8).expect("reported at a not_measured level");
-    assert_ne!(reported.calibration.status, CalibrationStatus::Calibrated);
-    // A level outside (0, 1) has no interval at all.
-    assert_eq!(
-        refusal(result.bridged_interval(1.5)).detail,
-        antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED
-    );
-}
-
-#[test]
-fn rates_declared_without_a_validation_sample_are_outside_the_measured_scope() {
-    let mut contract = correction_contract();
-    if let BridgeMapping::MeasurementCorrection(model) = &mut contract.mapping {
-        model.evidence = ParameterEvidence::Declared { declarer: "lab".into() };
-        contract.assumptions = vec![BridgeAssumption::for_measurement_model("flag-model", model)];
-    }
-    let result = derive(&contract, 0.31, "probability", Some(0.02));
-    let refused = refusal(result.bridged_interval(0.95));
-    assert_eq!(
-        refused.detail,
-        antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED
-    );
 }

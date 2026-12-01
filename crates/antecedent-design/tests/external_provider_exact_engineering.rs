@@ -1,0 +1,242 @@
+//! Engineering tests of the surface `external_provider_exact.rs` covers. `external_provider_exact.rs` keeps the
+//! registered verification assertions and measurement tests of that surface.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use antecedent_contract::{
+    CheckedCausalContract, DistributionMeaning, ExternalCapability, ExternalResponse,
+    ExternalResult, ExternalResultHeader, ExternalScientificObject, ExternalTrustState,
+    ExternalUncertaintyMeaning, LawProviderContract, ProviderObjectIdentity, QuantityRole,
+    ScientificQuantity, bind_external_result,
+};
+use antecedent_core::{CausalRng, IdentificationStatus, SupportStatus};
+use antecedent_design::composition_verifiers::mean_source_of;
+use antecedent_design::decision_contract::{
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
+    StructuralPolicy, UtilityExpr,
+};
+use antecedent_design::decision_eval::{
+    DecisionEvalError, evaluate_contract_on_means, evaluate_functional,
+};
+use antecedent_io_core::distribution_artifact::{
+    DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
+    DistributionProvenance, DistributionTrust, DrawAlignment,
+};
+use antecedent_io_core::external_claim_artifact::ExternalClaimArtifact;
+use antecedent_io_core::quantity_wire::DistributionMeaningWire;
+
+mod common;
+
+// ---------------------------------------------------------------------------------------------
+// Response binding
+// ---------------------------------------------------------------------------------------------
+
+fn risk(dose: u32) -> ScientificQuantity {
+    ScientificQuantity {
+        variable_id: "schema:y".into(),
+        variable_name: "Y".into(),
+        role: QuantityRole::Outcome,
+        units: "probability".into(),
+        population_id: "target".into(),
+        regime_id: format!("do(a={dose})"),
+        horizon: 0,
+        functional_id: "risk".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    }
+}
+
+/// Bind the risk grid `values` on doses 0, 1, 2 and return the claim.
+fn bound_grid(values: [f64; 3]) -> ExternalClaimArtifact {
+    let quantities: Vec<ScientificQuantity> = (0..3).map(risk).collect();
+    let identity = ProviderObjectIdentity {
+        provider_id: "lab".into(),
+        object_id: "risk-grid".into(),
+        version_id: "v1".into(),
+        snapshot_id: "snap-1".into(),
+        request_id: "req-1".into(),
+    };
+    let object = ExternalScientificObject::Law(LawProviderContract {
+        identity,
+        quantities: quantities.clone(),
+        meaning: DistributionMeaning::InterventionalPredictive,
+        capabilities: vec![ExternalCapability::Mean],
+    });
+    let contract = CheckedCausalContract {
+        graph_id: "graph:binary".into(),
+        identification: IdentificationStatus::NonparametricallyIdentified,
+        estimand: quantities.clone(),
+        accepted_meanings: vec![DistributionMeaning::InterventionalPredictive],
+        required_evidence_ids: vec![],
+        required_assumption_ids: vec![],
+        equivalences: vec![],
+    };
+    let response = ExternalResponse {
+        header: ExternalResultHeader {
+            object,
+            graph_id: "graph:binary".into(),
+            quantities,
+            evidence_ids: vec![],
+            assumption_ids: vec![],
+            trust: ExternalTrustState::ExternallyAttested { attestor: "lab".into() },
+        },
+        values: values.to_vec(),
+        uncertainty: ExternalUncertaintyMeaning::None,
+        point_support: Some(vec![SupportStatus::Supported; 3]),
+    };
+    let bound = bind_external_result(&contract, &ExternalResult::Response(response)).unwrap();
+    ExternalClaimArtifact::from_bound_claim(&bound, "binary-contract").unwrap()
+}
+
+fn action(id: &str, inputs: Vec<ScientificQuantity>, utility: UtilityExpr) -> DecisionAction {
+    DecisionAction { id: id.into(), kind: ActionKind::Intervention, inputs, utility }
+}
+
+/// `scale * x - cost` of the action's first input.
+fn linear(scale: f64, cost: f64) -> UtilityExpr {
+    UtilityExpr::difference(
+        UtilityExpr::product(UtilityExpr::Input(0), UtilityExpr::Const(scale)),
+        UtilityExpr::Const(cost),
+    )
+}
+
+fn grid_decision() -> DecisionContract {
+    DecisionContract {
+        actions: vec![
+            action("none", vec![risk(0)], linear(80.0, 10.0)),
+            action("full", vec![risk(1)], linear(80.0, 30.0)),
+            action("half", vec![risk(2)], linear(80.0, 12.0)),
+            // 100 * (risk under do(a=1) - risk under do(a=0)) - 5: a contrast of two bound doses.
+            action(
+                "switch",
+                vec![risk(1), risk(0)],
+                UtilityExpr::difference(
+                    UtilityExpr::product(
+                        UtilityExpr::difference(UtilityExpr::Input(0), UtilityExpr::Input(1)),
+                        UtilityExpr::Const(100.0),
+                    ),
+                    UtilityExpr::Const(5.0),
+                ),
+            ),
+        ],
+        utility_units: "utility".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "target".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::ReportOnly,
+    }
+}
+
+/// A dose the grid did not bind has no value: an action reading do(a=3) is refused naming the
+/// action and the input, never answered by extending or interpolating the bound doses.
+#[test]
+fn a_dose_outside_the_bound_grid_is_not_answered() {
+    let source = mean_source_of(&bound_grid([0.25, 0.75, 0.5])).unwrap();
+    let mut contract = grid_decision();
+    contract.actions[2] = action("extrapolate", vec![risk(3)], linear(80.0, 12.0));
+    let error = evaluate_contract_on_means(&contract, &source).unwrap_err();
+    assert!(matches!(
+        error,
+        DecisionEvalError::QuantityNotFound { ref action, input: 0 } if action == "extrapolate"
+    ));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Scientific providers
+// ---------------------------------------------------------------------------------------------
+
+fn provider_identity() -> ProviderObjectIdentity {
+    ProviderObjectIdentity {
+        provider_id: "lab".into(),
+        object_id: "bernoulli".into(),
+        version_id: "v1".into(),
+        snapshot_id: "enumeration".into(),
+        request_id: "req-1".into(),
+    }
+}
+
+fn outcome() -> ScientificQuantity {
+    ScientificQuantity { regime_id: "do(a=1)".into(), ..common::quantity("y") }
+}
+
+fn bernoulli_artifact(
+    weights: Option<Vec<f64>>,
+    draws: Vec<f64>,
+    calibration: DistributionCalibration,
+) -> DistributionArtifact {
+    let identity = DistributionIdentity::new(
+        DistributionMeaningWire::InterventionalPredictive,
+        &[outcome()],
+        DrawAlignment::Joint,
+        DistributionProvenance::from_provider(
+            &provider_identity(),
+            "study",
+            "deterministic_exact",
+            "checked",
+        ),
+    )
+    .unwrap();
+    let rows = draws.len();
+    DistributionArtifact::new(
+        DistributionMetadata {
+            version: 1,
+            identity,
+            axes: ["draw".into(), "quantity".into()],
+            shape: [rows, 1],
+            weights,
+            supported: None,
+            calibration,
+            trust: DistributionTrust::ExternalAttested,
+            legacy_posterior: None,
+            legacy_bindings: None,
+        },
+        draws,
+    )
+    .unwrap()
+}
+
+/// Action A pays `4y - 1`, action B pays `1 - y`.
+fn payoff() -> DecisionContract {
+    DecisionContract {
+        actions: vec![
+            action("A", vec![outcome()], linear(4.0, 1.0)),
+            action(
+                "B",
+                vec![outcome()],
+                UtilityExpr::difference(UtilityExpr::Const(1.0), UtilityExpr::Input(0)),
+            ),
+        ],
+        utility_units: "utility".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "target".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::ReportOnly,
+    }
+}
+
+/// The provider's seeded sample (the declared `sample` operation) is consumed as an equally
+/// weighted law. Its mean, `P(Y > 0)` and expected utility of A estimate the hand values 1/4, 1/4
+/// and 0; with n = 20000 draws the standard deviation of the mean is `sqrt(3/16 / n)`, and the
+/// band is five of them (and 4 times five for A, whose utility is 4y - 1).
+#[test]
+fn a_seeded_sample_from_the_provider_estimates_the_hand_values_within_five_sigma() {
+    let n = 20_000_usize;
+    let mut rng = CausalRng::from_seed(11);
+    let draws: Vec<f64> = (0..n).map(|_| f64::from(u8::from(rng.next_f64() >= 0.75))).collect();
+    let sample = bernoulli_artifact(None, draws, DistributionCalibration::NotMeasured);
+    let band = 5.0 * (3.0 / 16.0 / n as f64).sqrt();
+    let mean = sample.mean(0).unwrap();
+    assert!((mean - 0.25).abs() <= band, "sample mean {mean}");
+    let above = sample.interventional_probability_above(0, 0.0).unwrap();
+    assert!((above - 0.25).abs() <= band, "P(Y>0) {above}");
+    let expectation =
+        evaluate_functional(&payoff(), "A", DecisionFunctional::Expectation, &sample).unwrap();
+    assert!(expectation.value.abs() <= 4.0 * band, "E[U_A] {}", expectation.value);
+    assert_eq!(expectation.standard_error, None);
+    // Another seed is another stream.
+    let mut other = CausalRng::from_seed(12);
+    let again: Vec<f64> = (0..n).map(|_| f64::from(u8::from(other.next_f64() >= 0.75))).collect();
+    assert_ne!(sample.draws(), again.as_slice());
+}

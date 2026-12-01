@@ -12,6 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 description = "Structural causal models, mechanisms, and interventional sampling for the Antecedent engine; start with the `antecedent` crate"
 readme = "README.md"
+autotests = false
 
 [package.metadata.scientific-test-features]
 mechanism_selection = ["ml-forest", "ml-gbdt"]
@@ -69,3 +70,71 @@ harness = false
 [[bench]]
 name = "noise_replay"
 harness = false
+
+[[test]]
+name = "discretized_scm"
+path = "tests/discretized_scm.rs"
+
+[[test]]
+name = "discretized_scm_reference"
+path = "tests/discretized_scm_reference.rs"
+
+[[test]]
+name = "evidence_requirement_reference"
+path = "tests/evidence_requirement_reference.rs"
+
+[[test]]
+name = "finite_law_conditioning_reference"
+path = "tests/finite_law_conditioning_reference.rs"
+
+[[test]]
+name = "gcm_sampling_reference"
+path = "tests/gcm_sampling_reference.rs"
+
+[[test]]
+name = "intervention_programs"
+path = "tests/intervention_programs.rs"
+
+[[test]]
+name = "linear_gaussian_evaluation_reference"
+path = "tests/linear_gaussian_evaluation_reference.rs"
+
+[[test]]
+name = "mechanism_composition"
+path = "tests/mechanism_composition.rs"
+
+[[test]]
+name = "mechanism_selection"
+path = "tests/mechanism_selection.rs"
+
+[[test]]
+name = "mechanism_transport"
+path = "tests/mechanism_transport.rs"
+
+[[test]]
+name = "observation_query"
+path = "tests/observation_query.rs"
+
+[[test]]
+name = "program_expression_reference"
+path = "tests/program_expression_reference.rs"
+
+[[test]]
+name = "registry_family_selection_reference"
+path = "tests/registry_family_selection_reference.rs"
+
+[[test]]
+name = "scm_oracle"
+path = "tests/scm_oracle.rs"
+
+[[test]]
+name = "transport_obstruction_agreement"
+path = "tests/transport_obstruction_agreement.rs"
+
+[[test]]
+name = "typed_mechanism_transport"
+path = "tests/typed_mechanism_transport.rs"
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

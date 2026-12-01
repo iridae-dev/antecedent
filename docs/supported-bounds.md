@@ -41,8 +41,7 @@ protocol checks; underlying engine bounds do not confer measured authority.
 
 ## Bounds by record
 
-`python3 scripts/check_limits_agreement.py` regenerates the table between the
-markers below and compares it. Prose outside those markers is not read.
+The table between the markers below is generated from the records. Prose outside those markers is not read.
 
 <!-- generated:supported-bounds:begin -->
 | Record | Bound | Value | Implementation |

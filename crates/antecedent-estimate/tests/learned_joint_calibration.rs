@@ -147,8 +147,3 @@ fn learned_degree2_gaussian_two_varying_covariates_l95() {
         SourceSharing::IndependentVaryingBlocks,
     );
 }
-
-#[test]
-fn candidate_uses_checked_standardization() {
-    proof();
-}

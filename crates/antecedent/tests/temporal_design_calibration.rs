@@ -93,19 +93,6 @@ enum Design {
 }
 
 impl Design {
-    const ALL: [Self; 10] = [
-        Self::TwoArm,
-        Self::MultiArm,
-        Self::Categorical,
-        Self::Factorial,
-        Self::Interference,
-        Self::ContinuousDose,
-        Self::SmoothedDose,
-        Self::DoseGrid,
-        Self::Quantile,
-        Self::RegimeSurvival,
-    ];
-
     /// Units (or interference clusters, or subjects) at this run's sample-size grid point.
     fn units(self) -> usize {
         grid_n(match self {
@@ -556,6 +543,10 @@ fn survival_truth() -> f64 {
 
 /// One replicate: the scored coordinate, its published interval and the construction the
 /// execution is keyed under.
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_design_calibration_engineering.rs, whose tests use the rest"
+)]
 struct Replicate {
     coordinate: String,
     estimate: f64,
@@ -633,27 +624,6 @@ fn measure(test: &'static str, dgp: &'static str, design: Design, bayesian: bool
         tally.record(Some(run.interval), truth);
     }
     tally.assert();
-}
-
-/// One panel per route, quickly: the scored coordinate is the one named here, its estimate sits
-/// near the known truth and the published interval is ordered and finite.
-#[test]
-fn every_route_scores_its_named_coordinate_near_the_known_truth() {
-    for design in Design::ALL {
-        let run = execute(design, false, design.units(), 0x7D00_0001)
-            .unwrap_or_else(|| panic!("{design:?}: the study runs and publishes an interval"));
-        assert_eq!(run.coordinate, design.coordinate().1, "{design:?}");
-        let (lower, upper) = run.interval;
-        assert!(lower.is_finite() && upper.is_finite() && lower <= upper, "{design:?}");
-        assert!(run.standard_error.is_finite() && run.standard_error > 0.0, "{design:?}");
-        let truth = design.truth();
-        assert!(
-            (run.estimate - truth).abs() < 5.0 * run.standard_error + 0.01,
-            "{design:?}: estimate {} vs truth {truth}, se {}",
-            run.estimate,
-            run.standard_error
-        );
-    }
 }
 
 // ------------------------------------------------------------- frequentist

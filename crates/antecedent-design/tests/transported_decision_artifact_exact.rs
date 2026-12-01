@@ -24,9 +24,7 @@ use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
 use antecedent_design::decision_eval::Verdict;
-use antecedent_design::decision_transported_source::{
-    TransportedDemand, TransportedResponse, evaluate_transported_decision,
-};
+use antecedent_design::decision_transported_source::TransportedResponse;
 use antecedent_design::transported_decision_artifact::{
     consume_transported_decision, export_transported_decision,
 };
@@ -145,26 +143,4 @@ fn the_exported_decision_replays_the_hand_pooled_target_value() {
     // The retained identity re-admits the bytes.
     let identity = consumed.decision.identity.clone();
     consume_transported_decision(&bytes, Some(&identity)).unwrap();
-}
-
-#[test]
-fn the_choice_depends_on_counting_the_transport_variance() {
-    // Without the 0.3 transport variance the claim weighs 10 and the pooled mean is 17/15,
-    // whose treat value 4 * 17/15 - 3.5 = 31/30 is positive: treat is chosen instead.
-    let contract = contract(&coordinate());
-    let decide = |transport_variance: f64| {
-        evaluate_transported_decision(
-            &contract,
-            &pooled_response(transport_variance),
-            TransportedDemand::ExpectedUtility,
-            &policy(),
-        )
-        .unwrap()
-        .decision
-        .outcomes[0]
-            .expected_utility
-    };
-    assert!((decide(0.3) - (-1.0 / 30.0)).abs() < 1e-12);
-    // Transport variance 1e-300 stands in for none (zero is refused): weights 5 and 10.
-    assert!((decide(1e-300) - 31.0 / 30.0).abs() < 1e-9);
 }

@@ -117,58 +117,6 @@ fn the_account_is_the_enumerated_spread_bound_to_its_execution() {
     assert_eq!(sealed.posterior().unwrap_err().code, "uncertainty_representation_insufficient");
 }
 
-#[test]
-fn a_fresh_consumer_derives_the_same_account_from_the_artifact() {
-    let sealed = CrossWorldExecution::seal(&three_units(), &ctx()).unwrap();
-    let account = sealed.whole_path_uncertainty(UnitSampling::FixedUnits, &ctx()).unwrap();
-    assert_eq!(account.uncertainty().unit_mean_sampling_variance, None);
-
-    let bytes = sealed.to_bytes("whole-path").unwrap();
-    let consumed = CrossWorldExecution::consume(&bytes, Some(sealed.identity()), &ctx()).unwrap();
-    let rederived = consumed.whole_path_uncertainty(UnitSampling::FixedUnits, &ctx()).unwrap();
-    assert_eq!(rederived, account);
-    account.verify_against(&consumed, &ctx()).unwrap();
-
-    // The declared unit sampling is part of the account: another declaration is another
-    // account, not a relabelled one.
-    let sampled = consumed.whole_path_uncertainty(UnitSampling::IndependentSample, &ctx()).unwrap();
-    assert_ne!(sampled.uncertainty().identity, account.uncertainty().identity);
-}
-
-#[test]
-fn an_account_of_other_units_is_refused_rather_than_annotated() {
-    let sealed = CrossWorldExecution::seal(&three_units(), &ctx()).unwrap();
-    let account = sealed.whole_path_uncertainty(UnitSampling::IndependentSample, &ctx()).unwrap();
-    // New factual evidence is new units and a new execution: the earlier account does
-    // not describe it.
-    let other = CrossWorldExecution::seal(
-        &request(vec![unit("case", &[(0, 1), (1, 1)]), unit("clean", &[(0, 0), (1, 0)])]),
-        &ctx(),
-    )
-    .unwrap();
-    let error = account.verify_against(&other, &ctx()).unwrap_err();
-    let refusal = error.refusal().unwrap();
-    assert_eq!(
-        refusal.detail,
-        antecedent_core::reason_details::cross_world_uncertainty::ACCOUNT_MISMATCH
-    );
-    assert_eq!(refusal.code, "invalid_argument");
-    assert!(refusal.remedy.is_some());
-}
-
-#[test]
-fn undeclared_unit_sampling_is_refused_with_its_remedy() {
-    let sealed = CrossWorldExecution::seal(&three_units(), &ctx()).unwrap();
-    let error = sealed.whole_path_uncertainty(UnitSampling::Undeclared, &ctx()).unwrap_err();
-    let refusal = error.refusal().unwrap();
-    assert_eq!(refusal.code, "sampling_dependence_unknown");
-    assert_eq!(
-        refusal.detail,
-        antecedent_core::reason_details::cross_world_uncertainty::UNIT_SAMPLING_UNDECLARED
-    );
-    assert!(refusal.remedy.is_some());
-}
-
 /// Independent construction check of the whole-path interval: the endpoints equal the hand
 /// closed form on the three-unit fixture (point 169/210; sampling variance of the mean
 /// 2526/264600 with Student t on 2 degrees of freedom, t(0.975, 2) = 4.302652729911275;

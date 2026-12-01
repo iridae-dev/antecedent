@@ -17,29 +17,30 @@
 
 use std::sync::Arc;
 
-use antecedent::analysis::z_transport_sensitivity_program::{
-    TerminalError, compile_z_transport_mechanism_sensitivity,
-};
+use antecedent::analysis::z_transport_sensitivity_program::compile_z_transport_mechanism_sensitivity;
+#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
     EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding, RegimeId, RegimeKind,
-    SamplingDesign, SemanticDigest, TargetSampling, Value, VariableCoordinate, VariableDomain,
-    VariableId,
+    SamplingDesign, TargetSampling, Value, VariableCoordinate, VariableDomain, VariableId,
 };
+#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
 use antecedent_expr::{
     DiscreteAxis, ExactDiscreteLaw, ExactTransportData, InterventionAssignment as LawIntervention,
     LawTolerance,
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
+#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
 use antecedent_identify::{
     BoundZTransportFunctional, CatalogTransportResult, ClassicalTransportQuery, SidLimits,
     ZTransportQuery, ZTransportResult, bind_z_transport_catalog, identify_catalog_transport,
     identify_z_transport,
 };
+#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
 use antecedent_validate::{
     FixedGraphMechanismSensitivitySpec, JointDeviationSpec, JointFactor, JointFactorBound,
     SourceOutcomeKernelRow, SourceParentLawRow, TargetParentLawRow,
-    z_transport_joint_mechanism_sensitivity, z_transport_mechanism_sensitivity,
+    z_transport_joint_mechanism_sensitivity,
 };
 
 const W: VariableId = VariableId::from_raw(0);
@@ -169,69 +170,6 @@ fn functional() -> BoundZTransportFunctional {
 }
 
 #[test]
-fn the_compiled_range_equals_the_direct_kernel_call() {
-    for (fraction, threshold) in [(0.2, None), (0.2, Some(0.45)), (0.05, Some(0.3)), (0.5, None)] {
-        let program = compile_z_transport_mechanism_sensitivity(
-            diagram(),
-            functional(),
-            data(0.0),
-            fraction,
-            threshold,
-            &ctx(),
-        )
-        .unwrap();
-        assert_eq!(program.lowered().route(), "ZTransportMechanismSensitivity");
-        let compiled = program.execute(&ctx()).unwrap();
-        let direct = z_transport_mechanism_sensitivity(
-            &diagram(),
-            &functional(),
-            &data(0.0),
-            fraction,
-            threshold,
-            &ctx(),
-        )
-        .unwrap();
-        assert_eq!(compiled, direct);
-        assert_eq!(compiled.response.baseline.to_bits(), direct.response.baseline.to_bits());
-        assert_eq!(compiled.response.minimum.to_bits(), direct.response.minimum.to_bits());
-        assert_eq!(compiled.response.maximum.to_bits(), direct.response.maximum.to_bits());
-        assert_eq!(
-            compiled.response.tipping_fraction.map(f64::to_bits),
-            direct.response.tipping_fraction.map(f64::to_bits)
-        );
-    }
-    // A kernel refusal is the same refusal on both paths.
-    let program = compile_z_transport_mechanism_sensitivity(
-        diagram(),
-        functional(),
-        data(0.0),
-        1.5,
-        None,
-        &ctx(),
-    )
-    .unwrap();
-    let Err(TerminalError::Kernel(compiled)) = program.execute(&ctx()) else {
-        panic!("a fraction above one is the kernel's refusal");
-    };
-    let direct =
-        z_transport_mechanism_sensitivity(&diagram(), &functional(), &data(0.0), 1.5, None, &ctx())
-            .unwrap_err();
-    assert_eq!(compiled, direct);
-    // Inside another program's lowered dispatch the compiler refuses.
-    let scoped = ctx().enter_lowered_dispatch(SemanticDigest::from_bytes([9_u8; 32]));
-    let refusal = compile_z_transport_mechanism_sensitivity(
-        diagram(),
-        functional(),
-        data(0.0),
-        0.2,
-        None,
-        &scoped,
-    )
-    .unwrap_err();
-    assert!(refusal.to_string().contains("public_builder_reentry"));
-}
-
-#[test]
 fn the_compiled_one_factor_range_is_the_joint_route_with_only_the_kernel_factor() {
     let program = compile_z_transport_mechanism_sensitivity(
         diagram(),
@@ -272,29 +210,6 @@ fn the_compiled_one_factor_range_is_the_joint_route_with_only_the_kernel_factor(
     assert!((compiled.response.minimum - ((1.0 - eps) * psi - eps)).abs() < 1e-12);
     let tipping = compiled.response.tipping_fraction.unwrap();
     assert!((tipping - (0.45 - psi) / (1.0 - psi)).abs() < 1e-6, "{tipping}");
-}
-
-#[test]
-fn the_z_mechanism_program_identity_is_its_declared_inputs() {
-    let identity = |shift: f64, fraction: f64, threshold: Option<f64>| {
-        compile_z_transport_mechanism_sensitivity(
-            diagram(),
-            functional(),
-            data(shift),
-            fraction,
-            threshold,
-            &ctx(),
-        )
-        .unwrap()
-        .identity()
-    };
-    let base = identity(0.0, 0.2, Some(0.45));
-    assert_eq!(base, identity(0.0, 0.2, Some(0.45)));
-    assert_ne!(base, identity(0.0, 0.25, Some(0.45)));
-    assert_ne!(base, identity(0.0, 0.2, None));
-    assert_ne!(base, identity(0.0, 0.2, Some(0.4)));
-    // Another source law is another program.
-    assert_ne!(base, identity(0.05, 0.2, Some(0.45)));
 }
 
 #[cfg(feature = "calibration-internal")]

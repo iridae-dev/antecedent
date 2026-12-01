@@ -6,8 +6,8 @@
 use antecedent_contract::{ExternalTrustState, QuantityRole, ScientificQuantity};
 use antecedent_core::SupportStatus;
 use antecedent_design::composition_boundary::{
-    ActionStatus, CoordinateIssue, DecisionInput, SupportPolicy, SupportedVerdict, TrustEvidence,
-    TrustRequirement, UnsupportedReason, evaluate_with_support,
+    ActionStatus, DecisionInput, SupportPolicy, SupportedVerdict, TrustEvidence, TrustRequirement,
+    evaluate_with_support,
 };
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
@@ -120,50 +120,4 @@ fn the_support_policy_decides_which_hand_utilities_are_compared() {
         lenient.verdict,
         SupportedVerdict::Compared(Verdict::UniquelyOptimal("extend".into()))
     );
-}
-
-/// Two grids answer different actions: the first has wait = 2 (utility 3) and extend = 0.5
-/// (utility 0), the second treat = 1.5 (utility 2). Compared by value the best is wait at 3, and
-/// each action is attributed to the grid that answered it; a grid that lacks a coordinate leaves
-/// that action unsupported with the missing-coordinate reason.
-#[test]
-fn actions_answered_by_different_grids_are_compared_by_their_hand_values() {
-    let first = mean_input(
-        "first",
-        &[("do(a=0)", 2.0), ("do(a=2)", 0.5)],
-        &[SupportStatus::Supported, SupportStatus::Supported],
-    );
-    let second = mean_input("second", &[("do(a=1)", 1.5)], &[SupportStatus::Supported]);
-    let decision = evaluate_with_support(
-        &contract(),
-        &[first.clone(), second],
-        &SupportPolicy::compare_supported(),
-    )
-    .unwrap();
-    assert_eq!(
-        decision.verdict,
-        SupportedVerdict::Compared(Verdict::UniquelyOptimal("wait".into()))
-    );
-    let utilities: Vec<f64> = decision.outcomes.iter().map(|o| o.expected_utility).collect();
-    for (got, want) in utilities.iter().zip([3.0, 2.0, 0.0]) {
-        assert!(near(*got, want), "{got} vs {want}");
-    }
-    assert_eq!(decision.dispositions[0].input_id.as_deref(), Some("first"));
-    assert_eq!(decision.dispositions[1].input_id.as_deref(), Some("second"));
-    assert_eq!(decision.dispositions[2].input_id.as_deref(), Some("first"));
-
-    let alone =
-        evaluate_with_support(&contract(), &[first], &SupportPolicy::compare_supported()).unwrap();
-    assert_eq!(alone.outcomes.len(), 2);
-    assert_eq!(
-        alone.dispositions[1].status,
-        ActionStatus::Unsupported {
-            reasons: vec![UnsupportedReason {
-                input_id: "first".into(),
-                coordinate: 0,
-                issue: CoordinateIssue::NotInSource,
-            }],
-        }
-    );
-    assert_eq!(alone.verdict, SupportedVerdict::Compared(Verdict::UniquelyOptimal("wait".into())));
 }

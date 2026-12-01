@@ -82,7 +82,7 @@ Examples:
   bash scripts/test.sh python --durations=30
   bash scripts/test.sh python-test tests/test_response_api.py -q
 
-Rust test opt-level defaults to 2; CARGO_PROFILE_TEST_OPT_LEVEL=0 restores the
+Rust test opt-level defaults to 1; CARGO_PROFILE_TEST_OPT_LEVEL=0 restores the
 usual edit/compile setting. Existing Cargo profile environment overrides are respected.
 Install cargo-nextest before running engineering, rust, verification or the default run.
 docs/guides/scientific-verification.md describes the model these lanes implement.
@@ -144,14 +144,15 @@ if [[ "$suite" == dev && $# -eq 0 ]]; then
   exit 2
 fi
 
-default_test_opt=2
+default_test_opt=1
 if [[ "$suite" == dev ]]; then default_test_opt=0; fi
 export CARGO_PROFILE_TEST_OPT_LEVEL="${CARGO_PROFILE_TEST_OPT_LEVEL:-$default_test_opt}"
-export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-line-tables-only}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
+export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
 if [[ "${ANTECEDENT_TEST_RECEIPT_ACTIVE:-0}" != 1 ]]; then
   exec python3 "$ROOT/scripts/test_run_receipt.py" -- bash "$ROOT/scripts/test.sh" ${original_args[@]+"${original_args[@]}"}
 fi
-workspace=(--workspace --features antecedent/development,antecedent/calibration-internal,antecedent-identify/test-util,antecedent-io/calibration-internal,antecedent-validate/calibration-internal)
+workspace=(--workspace --features antecedent/development,antecedent/calibration-internal,antecedent-identify/test-util,antecedent-io/calibration-internal,antecedent-validate/calibration-internal,antecedent-learn/ml-full,antecedent-learn/ml-neural,antecedent-learn/development,antecedent-model/gaussian-process,antecedent-model/ml-full,antecedent-model/development)
 rust_run_index=0
 report_directory="$ROOT/target/test-performance/$(date -u +%Y%m%dT%H%M%SZ)-$$"
 
@@ -161,7 +162,7 @@ rust_tests() {
     return 1
   fi
   local status=0
-  local report="$ROOT/target/nextest/ci/junit.xml"
+  local report="${CARGO_TARGET_DIR:-$ROOT/target}/nextest/ci/junit.xml"
   rust_run_index=$((rust_run_index + 1))
   rm -f "$report"
   if [[ "$suite" == engineering && -n "${ANTECEDENT_RC_RECEIPTS:-}" ]]; then
@@ -184,33 +185,66 @@ rust_tests() {
 # Nextest builds every selected target before its default-filter applies. The engineering
 # lane selects lib, bins, examples and only the integration targets holding a test that filter
 # keeps, read from source for these packages and features (evidence_audit.py).
+# The orchestration crates (the facade, its artifact I/O, design, contract and the Python
+# binding) are large and do little arithmetic: the engineering lane compiles them unoptimized.
+# The numerical crates keep the optimization Cargo.toml gives them.
+orchestration_packages=(antecedent antecedent-io antecedent-io-core antecedent-design antecedent-contract antecedent-py)
+engineering_config=()
+extension_config=()
+for package in "${orchestration_packages[@]}"; do
+  engineering_config+=(--config "profile.test.package.$package.opt-level=0")
+  extension_config+=(--config "profile.dev.package.$package.opt-level=0")
+done
 engineering_tests_of() {
   local selection engineering_targets=()
   selection="$(python3 "$ROOT/scripts/evidence_audit.py" rust-engineering-targets "$@")" || return
   read -r -a engineering_targets <<< "$selection"
-  rust_tests "$@" "${engineering_targets[@]}"
+  rust_tests "${engineering_config[@]}" "$@" "${engineering_targets[@]}"
 }
 doctests() {
   cargo test --locked --doc "$@"
 }
+# The extension the engineering Python tests load: the binding crate built with the profile
+# settings and features of the lane's Rust test build. Cargo's dev and test profiles share
+# library artifacts when their settings agree, so every workspace library is compiled once
+# for both and only the binding is compiled here. `--examples` selects the dev-dependency
+# features the test build resolves.
+engineering_extension() {
+  local python="$ROOT/python/.venv/bin/python" target_dir="${CARGO_TARGET_DIR:-$ROOT/target}" built suffix
+  CARGO_PROFILE_DEV_OPT_LEVEL="$CARGO_PROFILE_TEST_OPT_LEVEL" CARGO_PROFILE_DEV_DEBUG="$CARGO_PROFILE_TEST_DEBUG" \
+    PYO3_PYTHON="$python" cargo build --locked "${extension_config[@]}" "${workspace[@]}" --lib --examples || return
+  for built in "$target_dir/debug/lib_native.dylib" "$target_dir/debug/lib_native.so" "$target_dir/debug/_native.dll"; do
+    [[ -f "$built" ]] && break
+  done
+  suffix="$("$python" -c 'import importlib.machinery as m; print(m.EXTENSION_SUFFIXES[0])')" || return
+  cp "$built" "$ROOT/python/antecedent/_native$suffix"
+  # An editable install, as maturin's: a fresh interpreter without PYTHONPATH imports the
+  # package from python/ too.
+  "$python" -c 'import pathlib, sys, sysconfig; pathlib.Path(sysconfig.get_paths()["purelib"], "antecedent.pth").write_text(sys.argv[1] + "\n")' "$ROOT/python"
+}
 prepare_python_extension() {
   # Engineering tests run on the development build, so routes whose records are owed run
   # instead of refusing; python-build prepares the release extension consumers get.
-  local native_features=()
-  if [[ "$suite" != python-build ]]; then native_features=(--features development); fi
   if [[ "${ANTECEDENT_SKIP_NATIVE_BUILD:-0}" != 1 ]]; then
-    uv sync --project "$ROOT/python" --locked --group dev --no-install-project
+    # --inexact keeps the project installed.
+    uv sync --project "$ROOT/python" --locked --group dev --no-install-project --inexact
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" begin)
-    # uv selects this project's venv; an inherited Conda prefix must not make
-    # maturin see two competing environments.
-    (cd "$ROOT/python" && env -u CONDA_PREFIX uv run --no-sync maturin develop --release --locked ${native_features[@]+"${native_features[@]}"})
+    if [[ "$suite" == python-build ]]; then
+      # uv selects this project's venv; an inherited Conda prefix must not make
+      # maturin see two competing environments.
+      (cd "$ROOT/python" && env -u CONDA_PREFIX uv run --no-sync maturin develop --release --locked)
+    else
+      engineering_extension || return
+    fi
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" stamp)
   fi
   (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" check)
 }
 python_tests() {
-  prepare_python_extension
-  (cd "$ROOT/python" && uv run --no-sync pytest "$@")
+  prepare_python_extension || return
+  local debug_native=()
+  if [[ "$suite" != python-build ]]; then debug_native=(ANTECEDENT_ALLOW_DEBUG_NATIVE=1); fi
+  (cd "$ROOT/python" && env ${debug_native[@]+"${debug_native[@]}"} uv run --no-sync pytest "$@")
 }
 
 python_engineering_selection() {
@@ -239,26 +273,29 @@ python_engineering_tests() {
   python_tests "${python_engineering_args[@]}"
 }
 engineering_tests() {
-  if [[ -n "${ANTECEDENT_RC_RECEIPTS:-}" ]]; then
-    # The script suite does not consume Rust artifacts. Start it alongside the
-    # workspace build and wait for both before starting another Cargo profile.
-    ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" &
-    local script_pid=$! status=0
-    engineering_tests_of "${workspace[@]}" || status=$?
-    wait "$script_pid" || status=$?
-    if [[ "$status" -ne 0 ]]; then return "$status"; fi
-  else
-    uv run --frozen --script "$ROOT/scripts/run_script_tests.py"
-    engineering_tests_of "${workspace[@]}"
-  fi
-  doctests "${workspace[@]}"
-  engineering_tests_of -p antecedent-learn --features ml-full,ml-neural,development
-  doctests -p antecedent-learn --features ml-full,ml-neural,development
-  engineering_tests_of -p antecedent-model --features gaussian-process,ml-full,development
-  doctests -p antecedent-model --features gaussian-process,ml-full,development
-  python_engineering_tests --durations=30 -n auto --maxprocesses=4 --dist worksteal
+  # The script suite does not consume Rust artifacts: it runs beside the workspace build.
+  # The script tests check the compile environment the verification lane earns under,
+  # so they run without this lane's Cargo profile overrides. The publication tests read
+  # rendered notebook previews; the docs workflow renders them and runs those tests.
+  env -u CARGO_PROFILE_TEST_OPT_LEVEL -u CARGO_PROFILE_TEST_DEBUG -u CARGO_INCREMENTAL \
+    ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" \
+    --exclude-module test_docs_publication &
+  local script_pid=$! python_pid status=0
+  # The extension build compiles the workspace libraries the Rust tests link; the Python
+  # tests then run beside the Rust test build and run.
+  prepare_python_extension || status=$?
+  if [[ "$status" -ne 0 ]]; then wait "$script_pid"; return "$status"; fi
+  local python_engineering_args=()
+  python_engineering_selection --durations=30 -n auto --maxprocesses=8 --dist worksteal
+  # The extension is the test-profile build, not the optimized one consumers get.
+  (cd "$ROOT/python" && ANTECEDENT_ALLOW_DEBUG_NATIVE=1 uv run --no-sync pytest "${python_engineering_args[@]}") &
+  python_pid=$!
+  engineering_tests_of "${workspace[@]}" || status=$?
+  wait "$python_pid" || status=$?
+  wait "$script_pid" || status=$?
+  if [[ "$status" -ne 0 ]]; then return "$status"; fi
+  doctests "${engineering_config[@]}" "${workspace[@]}"
 }
-
 
 case "$suite" in
   dev|rust)

@@ -35,7 +35,8 @@ def _assert_example_is_registered(example):
 
     cargo = read_text(REPO_ROOT / "crates" / "antecedent" / "Cargo.toml")
     assert f'name = "{example}"\npath = "../../examples/rust/{example}.rs"' in cargo
-    suite = read_text(REPO_ROOT / "crates" / "antecedent" / "tests" / "examples_run.rs")
+    tests = REPO_ROOT / "crates" / "antecedent" / "tests"
+    suite = read_text(tests / "examples_run.rs") + read_text(tests / "examples_run_engineering.rs")
     assert f'#[path = "../../../examples/rust/{example}.rs"]' in suite
     assert f"{example}::run().unwrap()" in suite
 

@@ -14,13 +14,14 @@
 # raises a result's standing; it says what was established, about which code, under
 # which trust.
 #
-# `result` is written by `python3 assurance/proofs.py run`: the digest of every input
-# (Lean and harness files, the covered Rust items by token, the pinned toolchain) when the
-# checks last passed, and the commit they ran at. A changed input makes the record stale.
+# A record carries no result. `python3 assurance/proofs.py run` earns a receipt in the shared
+# evidence store, bound to the record's definition and to every input (Lean and harness files,
+# the covered Rust trees, the pinned toolchain); `python3 assurance/proofs.py check` reports a
+# record whose receipt is missing or no longer current as owed.
 
 [[records]]
 id = "claim_standing.never_raised"
-proposition = "An accepted claim relay keeps or lowers its parent's identification and domain standing, so no finite chain of relays raises the original claim's standing or creates a positive domain status, and a checked derivation claims no stronger identification than any parent. The production relay domain rule and identification rule compute exactly the specification's rules. Every place a claim's standing is set, transformed, composed, carried or restored is listed in assurance/proofs/standing_sites.toml with the production checks that cover it."
+proposition = "An accepted claim relay keeps or lowers its parent's identification and domain standing, so no finite chain of relays raises the original claim's standing or creates a positive domain status, and a checked derivation claims no stronger identification than any parent. The production relay domain rule and identification rule compute exactly the specification's rules. Every place a claim's standing is set, transformed, composed, carried or restored is listed in assurance/identity/standing_sites.toml with the production checks that cover it."
 scope = "The Retarget relay of compose_claims and the identification-status rule of identification_strengthened. The relay's requirement that every other field is unchanged is modeled, not translated; masses, the other departure checks and the compositions compose_claims refuses are outside this record."
 trusted = [
     "the Lean 4 kernel",
@@ -43,7 +44,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["assurance/proofs/Antecedent/Standing.lean", "assurance/proofs/standing_sites.toml"]
+files = ["assurance/proofs/Antecedent/Standing.lean", "assurance/identity/standing_sites.toml"]
 theorems = [
     "Antecedent.Standing.domainChangeAllowed_le",
     "Antecedent.Standing.domainChangeAllowed_asserts",

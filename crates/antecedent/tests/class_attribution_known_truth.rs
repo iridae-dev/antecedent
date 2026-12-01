@@ -13,12 +13,10 @@
 //! modes, and again from the retained plan after the builder is gone.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::analysis::RetainedOperation;
 use antecedent::{
     AcceptedGraph, BayesianConfig, CausalError, CellStatus, InferenceMode, IntoGraphInput,
     RefuteSuite, Study, StudyResult,
 };
-use antecedent_attribution::HEDGE_WITNESS_ID;
 use antecedent_core::{
     AnomalyAttributionQuery, AnomalyReference, CausalQuery, ChangeAttributionQuery, ComponentId,
     ExecutionContext, IdentificationStatus, IntervalMethod, Lag, OrderedFloatBits,
@@ -1067,155 +1065,6 @@ fn graph_posterior_attribution_known_truth() {
     });
 }
 
-/// Run the retained plan with the builder gone.
-fn retained_run(case: &Case<'_>, accepted: bool, inference: &InferenceMode) -> StudyResult {
-    let builder = study_of(case, accepted, inference, RefuteSuite::None);
-    let prepared = builder.prepare(&ctx()).unwrap();
-    assert!(
-        matches!(prepared.retained_operation(), RetainedOperation::ClassAttribution),
-        "{}: a sealed class attribution",
-        case.name
-    );
-    drop(builder);
-    match data_of(case) {
-        Data::Table(table) => prepared.estimate(&table, &ctx()).unwrap(),
-        Data::Series(series) => prepared.estimate_series(&series, &ctx()).unwrap(),
-    }
-}
-
-#[test]
-fn class_attribution_executes_from_retained_plan_after_builder_is_dropped() {
-    on_large_stack(|| {
-        let document = fixture();
-        for name in ANOMALY_CASES.iter().chain(CHANGE_CASES.iter()) {
-            let case = Case::of(&document, name);
-            for accepted in [false, true] {
-                let result = retained_run(&case, accepted, &frequentist());
-                assert_supported(result.support_status(), name);
-                verify_payload(&case, &result);
-            }
-            let result = retained_run(&case, false, &bayesian(24));
-            assert_supported(result.support_status(), name);
-            verify_payload(&case, &result);
-            // A frequentist class attribution is a point value: it reports no interval.
-            let point = retained_run(&case, false, &frequentist());
-            assert_eq!(
-                point.interval().as_ref().map(|binding| binding.method),
-                Some(IntervalMethod::None),
-                "{name}"
-            );
-        }
-    });
-}
-
-/// A graph posterior run from the retained plan with the builder gone.
-fn retained_posterior_run(case: &Case<'_>, inference: &InferenceMode) -> StudyResult {
-    let builder = study_of(case, false, inference, RefuteSuite::None);
-    let prepared = builder.prepare(&ctx()).unwrap();
-    // The plan carries the lowered program of the posterior attribution.
-    let program = prepared.plan().lowered_program_identity();
-    drop(builder);
-    let result = match data_of(case) {
-        Data::Table(table) => prepared.estimate(&table, &ctx()).unwrap(),
-        Data::Series(series) => prepared.estimate_series(&series, &ctx()).unwrap(),
-    };
-    assert_eq!(result.lowered_program_identity(), program, "{}", case.name);
-    result
-}
-
-#[test]
-fn class_graph_posterior_attribution_executes_from_retained_plan_after_builder_is_dropped() {
-    on_large_stack(|| {
-        let document = fixture();
-        for name in POSTERIOR_CASES {
-            let case = Case::of(&document, name);
-            let result = retained_posterior_run(&case, &frequentist());
-            assert_supported(result.support_status(), name);
-            verify_payload(&case, &result);
-            let result = retained_posterior_run(&case, &bayesian(24));
-            assert_supported(result.support_status(), name);
-            verify_payload(&case, &result);
-        }
-    });
-}
-
-#[test]
-fn a_hedged_class_attribution_is_refused_with_the_witness_and_the_masses_are_stated() {
-    on_large_stack(|| {
-        let document = fixture();
-        // A latent common cause of a mechanism and its parent: no regression identifies it.
-        let data = Case::of(&document, "cpdag_pair_anomaly");
-        let columns = data.columns();
-        let named: Vec<(&str, &[f64])> =
-            columns.iter().map(|(n, v)| (n.as_str(), v.as_slice())).collect();
-        let table = TabularData::from_f64_columns(named).unwrap();
-        let mut hedge = Admg::with_variables(2);
-        hedge.insert_directed(node(0), node(1)).unwrap();
-        hedge.insert_bidirected(node(0), node(1)).unwrap();
-        let queries = [
-            data.query(),
-            CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
-                variable(1),
-                PopulationSelector::TimeRange { start: 0, end: 20 },
-                PopulationSelector::TimeRange { start: 20, end: 40 },
-            )),
-        ];
-        for query in queries {
-            let study = Study::tabular(table.clone())
-                .graph(hedge.clone())
-                .query(query)
-                .refute(RefuteSuite::None)
-                .build()
-                .unwrap();
-            assert_supported(study.support_status(), "hedge");
-            let error = study.run(&ctx()).unwrap_err();
-            assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
-            let text = error.to_string();
-            assert!(text.contains(HEDGE_WITNESS_ID), "{text}");
-            assert!(text.contains("latent_block_witness.rs"), "{text}");
-        }
-        // A PAG whose only completion is the invisible directed edge x -> y (read as possibly
-        // confounded) has no identified member: the class is refused, not published empty.
-        let mut pag = Pag::with_variables(2);
-        pag.insert_marked(MarkedEdge {
-            a: node(0),
-            b: node(1),
-            at_a: Endpoint::Tail,
-            at_b: Endpoint::Arrow,
-            middle: MiddleMark::Empty,
-        })
-        .unwrap();
-        let study = Study::tabular(table)
-            .graph(pag)
-            .query(data.query())
-            .refute(RefuteSuite::None)
-            .build()
-            .unwrap();
-        let error = study.run(&ctx()).unwrap_err();
-        assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
-        // The temporal analogue: a lagged cause and its effect sharing a latent cause.
-        let series = Case::of(&document, "temporal_cpdag_anomaly");
-        let columns = series.columns();
-        let named: Vec<(&str, &[f64])> =
-            columns.iter().map(|(n, v)| (n.as_str(), v.as_slice())).collect();
-        let series_data = TimeSeriesData::from_f64_columns(named, 1).unwrap();
-        let mut template = TemporalAdmg::empty();
-        let cause = template.add_lagged(variable(0), Lag::from_raw(1)).unwrap();
-        let effect = template.add_lagged(variable(1), Lag::CONTEMPORANEOUS).unwrap();
-        template.insert_directed(cause, effect).unwrap();
-        template.insert_bidirected(cause, effect).unwrap();
-        let study = Study::series(series_data)
-            .graph(template)
-            .query(series.query())
-            .refute(RefuteSuite::None)
-            .build()
-            .unwrap();
-        let error = study.run(&ctx()).unwrap_err();
-        assert!(matches!(error, CausalError::NotIdentified { .. }), "{error}");
-        assert!(error.to_string().contains(HEDGE_WITNESS_ID));
-    });
-}
-
 // ---------------------------------------------------------------------------------------------
 // Refuter states: the whole attribution vector refitted on subsets of the rows and on resamples.
 
@@ -1499,42 +1348,5 @@ fn graph_posterior_anomaly_attribution_refuter_states_known_truth() {
             "posterior_temporal_pag",
             "posterior_temporal_admg",
         ]);
-    });
-}
-
-#[test]
-fn a_change_attribution_validation_is_refused_for_classes_and_posteriors() {
-    on_large_stack(|| {
-        let document = fixture();
-        for name in [
-            "cpdag_pair_change",
-            "pag_circle_arrow_change",
-            "admg_collider_change",
-            "temporal_cpdag_change",
-            "temporal_pag_change",
-            "temporal_admg_change",
-            "posterior_dag_change",
-            "posterior_temporal_dag_change",
-        ] {
-            let case = Case::of(&document, name);
-            for accepted in [false, true] {
-                for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-                    let message = match try_study_of(&case, accepted, &frequentist(), suite) {
-                        Err(error) => error.to_string(),
-                        Ok(study) => {
-                            // A development build admits the validation instead of refusing it.
-                            if cfg!(feature = "development") {
-                                continue;
-                            }
-                            study.run(&ctx()).unwrap_err().to_string()
-                        }
-                    };
-                    assert!(
-                        message.contains("Cheap and full validation of a change attribution"),
-                        "{name}: {message}"
-                    );
-                }
-            }
-        }
     });
 }

@@ -32,10 +32,6 @@ use antecedent_core::{
     ResponseIdentification, ResponseUncertainty, ResponseValue, SupportRegion, SupportReport,
     SupportStatus,
 };
-use antecedent_design::composition_boundary::{
-    ActionStatus, CoordinateIssue, DecisionInput, NativeExecutionRecord, SupportPolicy,
-    SupportedVerdict, TrustEvidence, TrustRequirement, UnsupportedReason, evaluate_with_support,
-};
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
     SourceRepresentation, StructuralPolicy, Tail, UtilityExpr,
@@ -216,63 +212,4 @@ fn retained_draws_give_the_hand_derived_aligned_expected_utilities_and_probabili
     )
     .unwrap();
     assert!(near(p.value, 0.25));
-}
-
-#[test]
-fn a_mean_only_claim_cannot_answer_the_nonlinear_utility() {
-    let claim =
-        NativeResponseClaim::from_response(&response(false), &schema(), &context()).unwrap();
-    assert!(!claim.has_joint_law());
-    let requirement = contract(false).source_requirement().unwrap().unwrap();
-    let refusal = claim.decision_source(&requirement).unwrap_err();
-    assert_eq!(refusal.detail, antecedent_core::reason_details::native_claims::SOURCE_NOT_SUPPLIED);
-    assert_eq!(refusal.supplied.as_deref(), Some("mean"));
-}
-
-#[test]
-fn the_claims_support_labels_decide_which_action_the_composed_decision_scores() {
-    let claim = NativeResponseClaim::from_response(&response(true), &schema(), &context()).unwrap();
-    let three = contract(true);
-    let requirement = three.source_requirement().unwrap().unwrap();
-    let input = claim.decision_source(&requirement).unwrap();
-    let NativeDecisionSource::JointLaw(artifact) = input.source else {
-        panic!("joint law expected");
-    };
-    // The law is native-supported only with a matching execution record for its provider
-    // ("native:antecedent") and snapshot.
-    let evidence = TrustEvidence::NativeExecution(NativeExecutionRecord {
-        execution_id: "exec-1".into(),
-        provider_id: "native:antecedent".into(),
-        snapshot_id: "snap-1".into(),
-    });
-    let composed = DecisionInput::from_distribution_artifact(
-        "native",
-        &artifact,
-        &evidence,
-        TrustRequirement::Native,
-    )
-    .unwrap();
-    let decision =
-        evaluate_with_support(&three, &[composed], &SupportPolicy::compare_supported()).unwrap();
-    let scored: Vec<(&str, f64)> =
-        decision.outcomes.iter().map(|o| (o.id.as_str(), o.expected_utility)).collect();
-    assert_eq!(scored.len(), 2);
-    assert_eq!(scored[0].0, "pair");
-    assert!(near(scored[0].1, 23.0));
-    assert_eq!(scored[1].0, "sure");
-    assert!(near(scored[1].1, 20.0));
-    assert_eq!(
-        decision.dispositions[2].status,
-        ActionStatus::Unsupported {
-            reasons: vec![UnsupportedReason {
-                input_id: "native".into(),
-                coordinate: 0,
-                issue: CoordinateIssue::BelowSupport(SupportStatus::OutsideEmpiricalSupport),
-            }],
-        }
-    );
-    assert_eq!(
-        decision.verdict,
-        SupportedVerdict::Compared(Verdict::UniquelyOptimal("pair".into()))
-    );
 }

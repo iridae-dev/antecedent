@@ -149,17 +149,3 @@ fn external_posterior_derives_the_generating_likelihood_and_the_independent_post
     close(predictive(2), 0.31, "hand P(y = 2)");
     close(posterior(2)[2], 0.64 / 0.93, "hand posterior");
 }
-
-#[test]
-fn a_supplied_likelihood_table_updates_to_the_independent_posterior() {
-    let law = ExternalLaw::Likelihood {
-        states: STATES.to_vec(),
-        statistics: vec![0.0, 1.0, 2.0],
-        probabilities: (0..3).map(|y| STATES.iter().map(|t| binomial(y, *t)).collect()).collect(),
-    };
-    let signal = signal_over(
-        vec![ExternalCapability::Sample, ExternalCapability::Factor, ExternalCapability::Update],
-        law,
-    );
-    check_against_bayes(signal.as_ref());
-}

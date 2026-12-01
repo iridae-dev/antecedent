@@ -54,7 +54,7 @@ use antecedent_core::{
     ResponseValue, VariableId,
 };
 use antecedent_data::TabularData;
-use antecedent_estimate::{ContinuousResponseEstimator, ContinuousResponseOptions};
+use antecedent_estimate::ContinuousResponseOptions;
 use antecedent_graph::{Dag, DenseNodeId};
 use common::calibration::{
     CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, SampleGrid, assert_measured,
@@ -299,14 +299,6 @@ fn run_study_at(
         return Err("no response".to_owned());
     }
     Ok((study, result))
-}
-
-fn scalar_value(response: &CausalResponse) -> f64 {
-    let ResponseIdentification::PointIdentified(ResponseValue::Scalar(v)) = &response.estimate
-    else {
-        panic!("expected a point-identified scalar, got {:?}", response.estimate)
-    };
-    *v
 }
 
 fn scalar_interval(response: &CausalResponse) -> Option<(f64, f64)> {
@@ -1105,41 +1097,6 @@ fn directional_derivative_bayesian_nominal_90_coverage() {
 // (`ContinuousResponseEstimator::plugin_gradient_interval_internal`) is kept only to check
 // that the published band is that construction, bit for bit, in the non-ignored test below.
 
-/// The estimator the Frequentist facade runs for the GAM plug-in cells of
-/// [`gam_graph`] (adjustment set `{x}`), at the gate's level.
-fn gam_frequentist_estimator() -> ContinuousResponseEstimator {
-    let mut estimator = ContinuousResponseEstimator::new([vid(2)]);
-    estimator.options = ContinuousResponseOptions {
-        confidence_level: LEVEL,
-        ..ContinuousResponseOptions::default()
-    };
-    estimator
-}
-
-/// Point values and per-coordinate `(lower, upper)` of the internal band.
-type GamBand = (Vec<f64>, Vec<(f64, f64)>);
-
-/// The internal band's point values and per-coordinate intervals.
-fn gam_internal_band(data: &TabularData, functional: &F) -> GamBand {
-    try_gam_internal_band(data, functional).unwrap()
-}
-
-/// [`gam_internal_band`], keeping the estimator's refusal.
-fn try_gam_internal_band(data: &TabularData, functional: &F) -> Result<GamBand, String> {
-    let (value, uncertainty) = gam_frequentist_estimator()
-        .plugin_gradient_interval_internal(data, functional)
-        .map_err(|error| error.to_string())?;
-    let values = match value {
-        ResponseValue::Jacobian { values, .. } | ResponseValue::Vector(values) => values.to_vec(),
-        other => panic!("unexpected plug-in value {other:?}"),
-    };
-    let ResponseUncertainty::PointwiseBand { lower, upper, level, .. } = uncertainty else {
-        panic!("expected a pointwise band, got {uncertainty:?}");
-    };
-    assert!((level - LEVEL).abs() < 1e-12, "band level {level} != {LEVEL}");
-    Ok((values, lower.iter().copied().zip(upper.iter().copied()).collect()))
-}
-
 /// Per-coordinate tallies of the Frequentist band the study publishes on the Bayesian cells'
 /// replicates of [`gam_data`], each backing a record of `test` labelled by its coordinate `j`.
 /// The band is refitted at the gated `LEVEL` (the level enters only the band quantile) and
@@ -1243,152 +1200,3 @@ fn directional_derivative_dag_frequentist_nominal_90_coverage() {
 // transforms. Only the multivariate GAM plug-in (Jacobian / directional) still
 // withholds the Frequentist interval; it needs a coefficient covariance the
 // additive-GAM plug-in does not yet expose (see the calibration-readiness audit).
-
-#[test]
-#[allow(
-    clippy::too_many_lines,
-    reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
-)]
-fn frequentist_point_derivative_transforms_publish_a_delta_method_interval() {
-    let data = point_data(400, 7);
-    let graph = point_graph();
-    let delta_note = |response: &CausalResponse| {
-        response
-            .support
-            .warnings
-            .iter()
-            .any(|w| w.code.as_ref() == "response.derivative_interval_delta_method")
-    };
-    let no_withheld = |response: &CausalResponse| {
-        !response
-            .support
-            .warnings
-            .iter()
-            .any(|w| w.code.as_ref() == "response.no_derivative_interval_method")
-    };
-    // Each transform publishes a Confidence scalar. Elasticity uses Fieller
-    // bounds; the remaining transforms use a delta-method interval.
-    for (label, functional, truth) in [
-        ("elasticity", point_query(DerivativeScale::LogLog), Some(AT * mu_prime(AT) / mu(AT))),
-        (
-            "semi_elasticity_log_outcome",
-            point_query(DerivativeScale::LogOutcome),
-            Some(mu_prime(AT) / mu(AT)),
-        ),
-        (
-            "semi_elasticity_log_treatment_order_2",
-            F::PointDerivative {
-                outcome: vid(2),
-                treatment: vid(0),
-                at: AT,
-                order: 2,
-                scale: DerivativeScale::LogTreatment,
-            },
-            None,
-        ),
-    ] {
-        let response = run(&data, &graph, functional, Some(BANDWIDTH), None, 7).unwrap();
-        assert!(scalar_value(&response).is_finite(), "{label}: point value must publish");
-        let (lower, upper) =
-            scalar_interval(&response).unwrap_or_else(|| panic!("{label}: interval must publish"));
-        assert!(lower <= upper, "{label}: interval must be ordered");
-        if let Some(truth) = truth {
-            let value = scalar_value(&response);
-            assert!(lower <= value && value <= upper, "{label}: the point lies in its interval");
-            assert!(
-                lower <= truth && truth <= upper,
-                "{label}: the interval ({lower}, {upper}) covers the true {truth}"
-            );
-            let half = (upper - lower) / 2.0;
-            assert!(
-                (value - truth).abs() <= half,
-                "{label}: {value} vs truth {truth}, half {half}"
-            );
-        }
-        assert!(
-            matches!(
-                response.uncertainty,
-                ResponseUncertainty::Scalar {
-                    interpretation: antecedent_core::IntervalInterpretation::Confidence,
-                    ..
-                }
-            ),
-            "{label}: interval must be a confidence scalar"
-        );
-        let note = if label == "elasticity" {
-            response
-                .support
-                .warnings
-                .iter()
-                .any(|w| w.code.as_ref() == "response.derivative_interval_fieller")
-        } else {
-            delta_note(&response)
-        };
-        assert!(note, "{label}: must disclose the interval construction");
-        assert!(no_withheld(&response), "{label}: must not withhold");
-    }
-    // The identity / log-treatment order-1 cases keep their direct-SE interval.
-    for (label, functional, truth) in [
-        (
-            "semi_elasticity_log_treatment",
-            point_query(DerivativeScale::LogTreatment),
-            AT * mu_prime(AT),
-        ),
-        ("point_derivative", point_query(DerivativeScale::Identity), mu_prime(AT)),
-    ] {
-        let response = run(&data, &graph, functional, Some(BANDWIDTH), None, 7).unwrap();
-        let (lower, upper) =
-            scalar_interval(&response).unwrap_or_else(|| panic!("{label}: interval is published"));
-        let value = scalar_value(&response);
-        assert!(lower <= value && value <= upper, "{label}: the point lies in its interval");
-        assert!(
-            lower <= truth && truth <= upper,
-            "{label}: the interval ({lower}, {upper}) covers the true {truth}"
-        );
-        let half = (upper - lower) / 2.0;
-        assert!((value - truth).abs() <= half, "{label}: {value} vs truth {truth}, half {half}");
-    }
-    // The multivariate GAM plug-in reports its coefficient-sandwich band around the published
-    // point; the band is not disclosed as withheld.
-    let gam = gam_data(3_000, 7);
-    for (label, functional) in
-        [("jacobian", jacobian_query()), ("directional", directional_query())]
-    {
-        let response = run(&gam, &gam_graph(), functional.clone(), None, None, 7).unwrap();
-        let ResponseUncertainty::PointwiseBand { lower, upper, .. } = &response.uncertainty else {
-            panic!(
-                "{label}: Frequentist GAM plug-in reports a band, got {:?}",
-                response.uncertainty
-            );
-        };
-        assert!(
-            !response
-                .support
-                .warnings
-                .iter()
-                .any(|w| w.code.as_ref() == "response.no_derivative_interval_method"),
-            "{label}: a published band is not disclosed as withheld"
-        );
-        let ResponseIdentification::PointIdentified(
-            ResponseValue::Jacobian { values, .. } | ResponseValue::Vector(values),
-        ) = &response.estimate
-        else {
-            panic!("{label}: unexpected estimate {:?}", response.estimate);
-        };
-        let (internal, bands) = gam_internal_band(&gam, &functional);
-        assert_eq!(internal, values.to_vec(), "{label}: the gate measures the published point");
-        assert_eq!(lower.len(), values.len(), "{label}: one lower bound per coordinate");
-        assert_eq!(upper.len(), values.len(), "{label}: one upper bound per coordinate");
-        for ((lo, hi), value) in lower.iter().zip(upper.iter()).zip(values.iter()) {
-            assert!(lo <= value && value <= hi, "{label}: {lo} <= {value} <= {hi}");
-        }
-        let truth: &[f64] = if label == "jacobian" { &JACOBIAN_TRUTH } else { &DIRECTIONAL_TRUTH };
-        assert_eq!(values.len(), truth.len(), "{label}: dimension");
-        for (value, truth) in values.iter().zip(truth) {
-            // n = 3,000 spline plug-in (observed error at most 0.08; it shrinks to 0.05 at
-            // 20,000 rows): a transposed or sign-flipped Jacobian is off by 0.5 or more.
-            assert!((value - truth).abs() < 0.15, "{label}: {value} vs truth {truth}");
-        }
-        assert!(bands.iter().zip(&internal).all(|(&(lo, hi), &v)| lo < v && v < hi));
-    }
-}

@@ -22,9 +22,9 @@
 mod common;
 
 use antecedent::analysis::multi_level_treatment::{
-    AdjustmentColumn, MULTI_LEVEL_INTERVAL_NOT_MEASURED, MultiLevelReportWire, MultiLevelSpecWire,
-    MultiLevelTargetWire, MultiLevelTreatment, MultiLevelTreatmentRequest,
-    multi_level_interval_basis, multi_level_normal_interval, multi_level_treatment_calibration,
+    AdjustmentColumn, MultiLevelReportWire, MultiLevelSpecWire, MultiLevelTargetWire,
+    MultiLevelTreatment, MultiLevelTreatmentRequest, multi_level_normal_interval,
+    multi_level_treatment_calibration,
 };
 use antecedent::result::{REPORTED_SE_INTERVAL_LEVEL, reported_se_interval_z};
 use antecedent_core::{ExecutionContext, StreamDomain};
@@ -118,29 +118,6 @@ fn construction() -> Construction {
     }
 }
 
-/// The design binds exactly the construction the route keys, at the route's reported level.
-#[test]
-fn the_design_construction_is_the_one_the_route_keys() {
-    let basis = multi_level_interval_basis(MultiLevelTargetWire::FullPopulation, 3, FOLDS, 3000);
-    let design = construction();
-    let key = &basis.key;
-    assert_eq!(key.query, design.query);
-    assert_eq!(key.graph_class, design.graph_class);
-    assert_eq!(key.structure, design.structure);
-    assert_eq!(key.modality, design.modality);
-    assert_eq!(key.inference, design.inference);
-    assert_eq!(key.estimator, design.estimator);
-    assert_eq!(key.interval_method, design.interval_method);
-    assert_eq!(key.se_kind, design.se_kind);
-    assert_eq!(key.dependence, design.dependence);
-    assert_eq!(key.posterior, design.posterior);
-    assert_eq!(key.functional, design.functional);
-    assert_eq!(key.identification, design.identification);
-    assert_eq!(key.level, REPORTED_SE_INTERVAL_LEVEL);
-    assert_eq!(design.reported_level, REPORTED_SE_INTERVAL_LEVEL);
-    assert_eq!(basis.scope.row_count, 3000);
-}
-
 /// A published interval is `effect ± z · se` of the report; without a covering record the
 /// interval is withheld with its calibration status and the standard error stays `not_measured`.
 #[test]
@@ -172,34 +149,6 @@ fn a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withh
         assert_eq!(report.calibration, multi_level_treatment_calibration());
         assert!(report.interval_reason.is_some());
     }
-}
-
-/// The pairwise subpopulation target has no measurement design: its interval is reported and
-/// annotated `not_measured`.
-#[test]
-fn the_pairwise_target_reports_its_interval_as_not_measured() {
-    let (treatment, outcome, z) = simulate(1500, BASE_SEED);
-    let report = MultiLevelTreatment::evaluate(
-        &MultiLevelTreatmentRequest {
-            outcome,
-            treatment,
-            adjustment: vec![AdjustmentColumn { name: "z".into(), values: z }],
-            spec: MultiLevelSpecWire {
-                target: MultiLevelTargetWire::PairwiseSubpopulation,
-                active: 2.0,
-                control: 0.0,
-                levels: None,
-                folds: None,
-                seed: 1,
-            },
-        },
-        &antecedent::prelude::ExecutionContext::production_default(1),
-    )
-    .expect("a pairwise fit");
-    assert_eq!(report.adjustment_basis, "declared");
-    assert!(report.interval.is_some());
-    assert_eq!(report.interval_status, MULTI_LEVEL_INTERVAL_NOT_MEASURED);
-    assert_eq!(report.calibration, multi_level_treatment_calibration());
 }
 
 #[test]

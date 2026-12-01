@@ -2203,7 +2203,7 @@ producer = "transported_response"
 consumer = "inverse_query"
 status = "DIRECT"
 detail = "under an input policy that accepts a transported input (target mean 2 keeps `xb`); a native-only policy is REFUSED `decision_contract_unsatisfied` `inverse_forward_source.transported_not_accepted`; a quantile is REFUSED `inverse_forward_source.point_only_law_requested`"
-evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade.rs"
+evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade_engineering.rs"
 evidence_assertion = "a_transported_response_is_read_only_when_accepted_and_carries_its_receipt"
 
 [[rust_cell]]
@@ -2235,7 +2235,7 @@ producer = "composed_model"
 consumer = "inverse_query"
 status = "DIRECT"
 detail = "a linear-Gaussian composition supplies a replayed mean per action (0.5, 7.0, 13.5; target 5 keeps `x1` and `x2`); Python: `inverse_sources.composed_forward_source` (`python/tests/test_inverse_sources.py::test_a_linear_gaussian_composition_supplies_a_replayed_point_per_action`); the Python matrix row above stays ADAPTER because it reads declared means"
-evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade.rs"
+evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade_engineering.rs"
 evidence_assertion = "a_linear_gaussian_composition_supplies_a_replayed_point_per_action"
 
 [[rust_cell]]
@@ -2243,7 +2243,7 @@ producer = "composed_model"
 consumer = "inverse_query"
 status = "REFUSED"
 detail = "a quantile or probability of a Gaussian composition is `decision_contract_unsatisfied` `inverse_forward_source.composed_law_not_materialized`; an interval is `not_supported` `inverse_forward_source.interval_not_supported`"
-evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade.rs"
+evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade_engineering.rs"
 evidence_assertion = "a_point_composition_refuses_laws_intervals_and_the_wrong_family"
 
 [[rust_cell]]
@@ -2251,7 +2251,7 @@ producer = "composed_model"
 consumer = "inverse_query"
 status = "DIRECT"
 detail = "a finite-table composition supplies the exact law of each action under the caller's coding of outcome levels (P(Y = 1 given do) = 0.18 and 0.72); Python: `inverse_sources.composed_forward_source` (`python/tests/test_inverse_sources.py::test_a_finite_composition_supplies_the_exact_law_of_each_action`)"
-evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade.rs"
+evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade_engineering.rs"
 evidence_assertion = "a_finite_composition_supplies_the_exact_law_of_each_action"
 
 [[rust_cell]]
@@ -2259,7 +2259,7 @@ producer = "composed_model"
 consumer = "inverse_query"
 status = "ADAPTER"
 detail = "a composition with admitted mechanisms is a transported claim: it needs the carrying receipt and an accepting input policy and is labelled extrapolative; without a receipt `inverse_forward_source.composed_response_invalid`, under a native-only policy `inverse_forward_source.transported_not_accepted`"
-evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade.rs"
+evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade_engineering.rs"
 evidence_assertion = "a_composition_with_admitted_mechanisms_is_a_transported_claim"
 
 [[rust_cell]]
@@ -2275,7 +2275,7 @@ producer = "cohort_decision_source"
 consumer = "inverse_query"
 status = "ADAPTER"
 detail = "a cohort from another population under a declared shift is a transported source only when accepted; a native-only policy refuses `inverse_forward_source.transported_not_accepted` (replacing `cohort_decision.inverse_shift_not_supported`)"
-evidence_test = "crates/antecedent-design/tests/inverse_forward_source.rs"
+evidence_test = "crates/antecedent-design/tests/inverse_forward_source_engineering.rs"
 evidence_assertion = "a_shifted_cohort_is_a_transported_source_only_when_accepted"
 
 [[rust_cell]]
@@ -2299,7 +2299,7 @@ producer = "transported_response"
 consumer = "decision"
 status = "ADAPTER"
 detail = "a synthesis that contains a transported claim is a transported decision source whose populations come from the ledger (1.4 with variance 0.6 gives utility 4.1)"
-evidence_test = "crates/antecedent-design/tests/decision_transported_source.rs"
+evidence_test = "crates/antecedent-design/tests/decision_transported_source_engineering.rs"
 evidence_assertion = "a_synthesis_with_a_transported_claim_is_a_transported_decision_source"
 
 [[rust_cell]]
@@ -2307,7 +2307,7 @@ producer = "observational_law"
 consumer = "observational_scenarios"
 status = "DIRECT"
 detail = "associational scenario inversion labelled `ranks_actions = false` and `is_intervention_effect = false`; an interventional meaning is REFUSED `distribution_meaning_mismatch`"
-evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade.rs"
+evidence_test = "crates/antecedent/tests/inverse_forward_sources_facade_engineering.rs"
 evidence_assertion = "observational_scenarios_are_associational_and_re_derive"
 
 [[rust_cell]]
@@ -2426,7 +2426,7 @@ producer = "composed_spread_claim"
 consumer = "propagation_artifact"
 status = "DIRECT"
 detail = "a spread claim exports, and a consumer rebuilds it from the bytes under the retained identity; a truncated or mis-identified artifact is refused"
-evidence_test = "crates/antecedent/tests/composed_uncertainty_facade.rs"
+evidence_test = "crates/antecedent/tests/composed_uncertainty_facade_engineering.rs"
 evidence_assertion = "an_envelope_has_no_composed_interval_and_an_edited_artifact_is_refused"
 
 [[rust_cell]]
@@ -2442,7 +2442,7 @@ producer = "composed_exceedance_claim"
 consumer = "propagation_artifact"
 status = "DIRECT"
 detail = "an exceedance claim is consumed with probability 0.2 and its verdict code under the label `uncalibrated_spread`"
-evidence_test = "crates/antecedent/tests/composed_uncertainty_facade.rs"
+evidence_test = "crates/antecedent/tests/composed_uncertainty_facade_engineering.rs"
 evidence_assertion = "a_composed_exceedance_reports_the_probability_band_and_verdict"
 
 [[rust_cell]]
@@ -2450,7 +2450,7 @@ producer = "derived_decision_uncertainty"
 consumer = "decision_reliability_derived"
 status = "DIRECT"
 detail = "a fresh consumer re-derives the components from the carried draws and refuses an edited derivation"
-evidence_test = "crates/antecedent/tests/decision_reliability_derived_facade.rs"
+evidence_test = "crates/antecedent/tests/decision_reliability_derived_facade_engineering.rs"
 evidence_assertion = "a_fresh_consumer_rederives_from_the_carried_draws"
 
 [[rust_cell]]
@@ -2458,7 +2458,7 @@ producer = "derived_decision_uncertainty"
 consumer = "published_route"
 status = "DIRECT"
 detail = "every published route is published with its calibration slot, and the components are never combined (`uncertainty_components_not_combined`)"
-evidence_test = "crates/antecedent/tests/decision_reliability_derived_facade.rs"
+evidence_test = "crates/antecedent/tests/decision_reliability_derived_facade_engineering.rs"
 evidence_assertion = "derived_uncertainty_is_published_with_its_calibration_and_never_combined"
 
 [[rust_cell]]
@@ -2482,7 +2482,7 @@ producer = "transported_measurement_estimate"
 consumer = "measurement_artifact"
 status = "DIRECT"
 detail = "the corrected estimate is the existing measurement artifact and replays; the receipt is re-derived by a consumer"
-evidence_test = "crates/antecedent/tests/transported_measurement_facade.rs"
+evidence_test = "crates/antecedent/tests/transported_measurement_facade_engineering.rs"
 evidence_assertion = "the_existing_artifact_replays_and_the_receipt_is_rederived"
 
 [[rust_cell]]
@@ -2498,7 +2498,7 @@ producer = "transported_mechanism_composition"
 consumer = "published_route"
 status = "DIRECT"
 detail = "Under independently fitted mechanisms the parameter-only variance and first-order Wald endpoints match the reference. Unknown dependence still refuses the variance."
-evidence_test = "crates/antecedent/tests/transported_mechanism_facade.rs"
+evidence_test = "crates/antecedent/tests/transported_mechanism_facade_engineering.rs"
 evidence_assertion = "the_variance_is_parameter_only_scoped_and_the_interval_is_its_first_order_wald_band"
 
 [[rust_cell]]
@@ -2522,7 +2522,7 @@ producer = "sample_split_discovery"
 consumer = "evidence_ledger"
 status = "DIRECT"
 detail = "the parts are declared as disjoint sources; reusing the rows that selected is refused and the ledger sees the overlap"
-evidence_test = "crates/antecedent/tests/sample_split_analysis_facade.rs"
+evidence_test = "crates/antecedent/tests/sample_split_analysis_facade_engineering.rs"
 evidence_assertion = "reusing_the_rows_that_selected_is_refused_and_the_ledger_sees_the_overlap"
 
 [[rust_cell]]
@@ -2530,7 +2530,7 @@ producer = "sample_split_discovery"
 consumer = "analysis_interval"
 status = "REFUSED"
 detail = "an interval on the rows that selected the graph is refused; only the analysis part passes the check"
-evidence_test = "crates/antecedent/tests/sample_split_analysis_facade.rs"
+evidence_test = "crates/antecedent/tests/sample_split_analysis_facade_engineering.rs"
 evidence_assertion = "only_the_analysis_part_passes_the_check_and_the_binding_states_what_it_supports"
 
 [[rust_cell]]
@@ -2659,7 +2659,7 @@ producer = "compiled_joint_scenarios"
 consumer = "compiled_robust_replay"
 status = "DIRECT"
 detail = "Separately bound source, program and contract identities plus recomputed terminal; Python `ant.load` requires `LoadContext(robust_source=independent)` for result replay."
-evidence_test = "crates/antecedent/tests/compiled_robust_decisions.rs"
+evidence_test = "crates/antecedent/tests/compiled_robust_decisions_engineering.rs"
 evidence_assertion = "compiler_binds_joint_source_without_scalar_fit_and_replays_under_independent_owner"
 
 [[rust_cell]]
@@ -2667,7 +2667,7 @@ producer = "compiled_joint_scenarios"
 consumer = "compiled_robust_replay"
 status = "REFUSED"
 detail = "Marginal-only dependence, Bayes policy, missing joint structure, incompatible owner, tampered readout, insufficient admission and cancellation refuse."
-evidence_test = "crates/antecedent/tests/compiled_robust_decisions.rs"
+evidence_test = "crates/antecedent/tests/compiled_robust_decisions_engineering.rs"
 evidence_assertion = "joint_policy_identity_admission_and_cancellation_refusals_preserve_the_owner"
 
 [[rust_producer]]
@@ -2685,7 +2685,7 @@ producer = "delayed_entry_survival_band"
 consumer = "delayed_entry_band_bundle"
 status = "DIRECT"
 detail = "Replays the unweighted and fixed-known censoring designs for both endpoints; distinct cause and horizon are retained."
-evidence_test = "crates/antecedent/tests/survival_route.rs"
+evidence_test = "crates/antecedent/tests/survival_route_engineering.rs"
 evidence_assertion = "delayed_entry_bands_replay_both_endpoints_with_and_without_fixed_g"
 
 [[rust_cell]]
@@ -2693,7 +2693,7 @@ producer = "delayed_entry_survival_band"
 consumer = "delayed_entry_band_bundle"
 status = "REFUSED"
 detail = "A compact artifact names the unresolved checked band operation. Inadequate original horizon overlap withholds the band."
-evidence_test = "crates/antecedent/tests/survival_route.rs"
+evidence_test = "crates/antecedent/tests/survival_route_engineering.rs"
 evidence_assertion = "delayed_entry_bands_replay_both_endpoints_with_and_without_fixed_g"
 
 [[rust_producer]]
@@ -2706,7 +2706,7 @@ producer = "standardized_conditional_survival_band"
 consumer = "delayed_entry_band_bundle"
 status = "DIRECT"
 detail = "The bundle verifies the training subject snapshot and refits censoring on every reproduced draw before publishing endpoints."
-evidence_test = "crates/antecedent/tests/survival_route.rs"
+evidence_test = "crates/antecedent/tests/survival_route_engineering.rs"
 evidence_assertion = "fitted_conditional_survival_band_replays_its_training_subjects"
 
 [[rust_cell]]
@@ -2714,7 +2714,7 @@ producer = "standardized_conditional_survival_band"
 consumer = "delayed_entry_band_bundle"
 status = "REFUSED"
 detail = "A compact export names the missing censoring training subjects. An empty baseline stratum prevents estimation."
-evidence_test = "crates/antecedent/tests/survival_route.rs"
+evidence_test = "crates/antecedent/tests/survival_route_engineering.rs"
 evidence_assertion = "fitted_conditional_survival_band_replays_its_training_subjects"
 
 [[rust_producer]]
@@ -2732,7 +2732,7 @@ producer = "patient_surrogate_bounds"
 consumer = "patient_surrogate_threshold"
 status = "DIRECT"
 detail = "Replayed subset bounds return a unanimous or ambiguous comparison and bind the source identity; changed joint evidence invalidates replay under the old identities."
-evidence_test = "crates/antecedent/tests/patient_surrogate.rs"
+evidence_test = "crates/antecedent/tests/patient_surrogate_engineering.rs"
 evidence_assertion = "threshold_decision_consumes_exact_bounds_and_replays_under_both_identities"
 
 [[rust_cell]]
@@ -2740,7 +2740,7 @@ producer = "patient_surrogate_bounds"
 consumer = "patient_surrogate_threshold"
 status = "REFUSED"
 detail = "Empirical plug-in endpoints and absent identification premises cannot supply a population threshold decision."
-evidence_test = "crates/antecedent/tests/patient_surrogate.rs"
+evidence_test = "crates/antecedent/tests/patient_surrogate_engineering.rs"
 evidence_assertion = "empirical_joint_counts_cannot_license_a_population_point_or_decision"
 
 [[rust_producer]]
@@ -2758,7 +2758,7 @@ producer = "delayed_entry_competing_incidence_interval"
 consumer = "delayed_entry_incidence_bundle"
 status = "DIRECT"
 detail = "The source-bearing competing-incidence interval and target coordinates replay under the bundle identity in the unweighted and fixed-known censoring designs."
-evidence_test = "crates/antecedent/tests/survival_route.rs"
+evidence_test = "crates/antecedent/tests/survival_route_engineering.rs"
 evidence_assertion = "supported_delayed_entry_incidence_round_trips_and_refuses_forgery"
 
 [[rust_cell]]
@@ -2766,7 +2766,7 @@ producer = "delayed_entry_competing_incidence_interval"
 consumer = "delayed_entry_incidence_bundle"
 status = "REFUSED"
 detail = "Compact exports name the missing source data and changed subject rows cannot satisfy an earlier contract."
-evidence_test = "crates/antecedent/tests/survival_route.rs"
+evidence_test = "crates/antecedent/tests/survival_route_engineering.rs"
 evidence_assertion = "supported_delayed_entry_fixed_known_incidence_round_trips_and_refuses_forgery"
 
 [[rust_producer]]
@@ -2977,7 +2977,7 @@ producer = "direct_oracle_pag_identification"
 consumer = "direct_pag_functional_replay"
 status = "REFUSED"
 detail = "A deterministic budget stop remains inspectable evidence. It cannot supply an interventional law, and a verifier with an inadequate work allowance refuses replay."
-evidence_test = "crates/antecedent/tests/pag_direct_identification.rs"
+evidence_test = "crates/antecedent/tests/pag_direct_identification_engineering.rs"
 evidence_assertion = "retained_search_stop_replays_under_its_original_budget"
 
 [[rust_producer]]

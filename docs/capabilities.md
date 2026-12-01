@@ -159,14 +159,14 @@ Do not edit this block by hand.
 |---|---:|---:|---:|
 | AnomalyAttribution | 0 | 36 | 144 |
 | AverageDerivative | 0 | 36 | 144 |
-| AverageEffect | 0 | 32 | 148 |
+| AverageEffect | 0 | 24 | 156 |
 | ChangeAttribution | 0 | 36 | 144 |
 | ConditionalEffect | 0 | 90 | 90 |
 | Counterfactual | 0 | 36 | 144 |
 | DirectionalDerivative | 0 | 36 | 144 |
 | Elasticity | 0 | 36 | 144 |
 | InterventionalDistribution | 0 | 36 | 144 |
-| InterventionResponse | 0 | 34 | 146 |
+| InterventionResponse | 0 | 30 | 150 |
 | MediationEffect | 0 | 90 | 90 |
 | NestedCounterfactualEffect | 0 | 36 | 144 |
 | PathSpecificEffect | 0 | 36 | 144 |
@@ -179,10 +179,10 @@ Do not edit this block by hand.
 | TemporalConditionalPulse | 0 | 108 | 72 |
 | TemporalConditionalSustained | 0 | 108 | 72 |
 | TemporalMediationEffect | 0 | 108 | 72 |
-| TransportQuery | 0 | 90 | 90 |
-| InterferenceQuery | 0 | 90 | 90 |
+| TransportQuery | 0 | 36 | 144 |
+| InterferenceQuery | 0 | 36 | 144 |
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3478 (scientific evidence owed only 3314, other 164).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3611 (scientific evidence owed only 616, other 2995).**
 
 The table covers the 0 supported matrix cells. The headline also counts graphless rows, capabilities outside the matrix, and constructions.
 
@@ -238,7 +238,7 @@ the record still attests the current code.
 
 ### `exact_dag_posterior_is_enumeration`
 
-Supported by `parity/bayesian.toml`.
+Supported by `assurance/verification/provenance/discovery.structure_posterior.toml`.
 
 ```text
 * exact DAG posterior;
@@ -246,7 +246,7 @@ Supported by `parity/bayesian.toml`.
 
 ### `kennedy_dr_is_a_least_squares_construction`
 
-Supported by `parity/estimate.toml`.
+Supported by `assurance/verification/provenance/estimate.response.kennedy_dr.toml`.
 
 ```text
 a local-quadratic of the doubly robust pseudo-outcome) and needs finite

@@ -28,7 +28,7 @@
     "software"
   ],
   "evidence_kind": "implementation_exists",
-  "evidence_source": "crates/antecedent/tests/bayesian.rs::prior_bank_transport",
+  "evidence_source": "crates/antecedent/tests/bayesian_engineering.rs::prior_bank_transport",
   "evidence_proposition": "A population-tag mismatch without a transport policy refuses with the named error code; with the declared policy the required assumption ids are recorded and alpha is unchanged; propensity transport without weights forces alpha to zero.",
   "limitations": "Policy and refusal contract only; no transport assumption, numerical prior or posterior is validated.",
   "oracle": {

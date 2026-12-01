@@ -2,6 +2,7 @@
 //!
 //! Callers keep the values they already built. Packing them here does not move
 //! an oracle edge.
+#![allow(dead_code, reason = "shared by several test binaries, each of which uses a subset")]
 
 use std::sync::Arc;
 

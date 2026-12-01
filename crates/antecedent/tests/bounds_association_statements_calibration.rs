@@ -407,39 +407,6 @@ const SERIES_STRATUM: Analysis = Analysis {
 };
 
 #[test]
-fn the_distance_correlation_of_the_normal_law_matches_its_closed_form() {
-    // Independence gives 0 and a perfect line 1; at correlation 0.5 the value is 0.4541...
-    assert!(bivariate_normal_distance_correlation(0.0).abs() < 1e-12);
-    assert!((bivariate_normal_distance_correlation(1.0) - 1.0).abs() < 1e-12);
-    let value = bivariate_normal_distance_correlation(CORRELATION);
-    assert!((value - 0.454_126_504_440_247_7).abs() < 1e-12, "{value}");
-}
-
-#[test]
-fn descriptive_logistic_bounds_do_not_borrow_the_linear_slope_owner() {
-    for design in [
-        Analysis {
-            replicates: REPLICATES,
-            source: Source::Spread,
-            interval: "studentized_spread",
-            ..LOGISTIC
-        },
-        Analysis {
-            bayesian: true,
-            source: Source::Posterior,
-            interval: "posterior_equal_tailed",
-            ..LOGISTIC
-        },
-    ] {
-        let ([lower, upper], (scored, _, _)) = analysis_interval(TABLE_ROWS, 325_000, design)
-            .expect("the descriptive logistic output");
-        assert!(lower.is_finite() && upper.is_finite() && lower < upper);
-        assert_eq!(scored.interval_method, design.interval);
-        assert_eq!(scored.unit, None);
-    }
-}
-
-#[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_stratum_mean_interval() {
     measure_analysis(

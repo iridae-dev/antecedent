@@ -1,6 +1,6 @@
-"""Evidence primitives shared by the method inventories.
+"""Evidence primitives for the tests and consumers a support unit names.
 
-A method child and a method spec rest on the same few facts: a named test exists and is run, a named artifact consumer
+A unit's named evidence rests on a few facts: a named test exists and is run, a named artifact consumer
 reads the artifact, and the uncertainty a route publishes is the one its implementation
 or its coverage records show. This module answers those questions from the sources, so
 no inventory has to infer them from prose.
@@ -317,8 +317,8 @@ def fixture_problem(repo: Repo, token: str) -> str | None:
         if "/golden/" in path and f'"{stem}"' in body:
             return None
     if path.startswith("scripts/") and path.endswith(".py"):
-        gates = (repo.text("scripts/gate_selftests.sh") or "") + (
-            repo.text("scripts/gate_release.sh") or ""
+        gates = (repo.text("engineering/gates.toml") or "") + (
+            repo.text("scripts/gate_release_candidate.sh") or ""
         )
         if base in gates:
             return None

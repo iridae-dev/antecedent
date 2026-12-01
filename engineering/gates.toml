@@ -1,0 +1,122 @@
+# The checks the pull-request gate runs, by section. `python3 scripts/gates.py run --section NAME`
+# runs one section; every section is one CI job that calls exactly that command.
+#
+# static   engineering only: the code is in order. No build, no test, no record read for currency.
+# records  every record is current: nothing is executed, nothing is earned.
+#
+# Each row is `id`, `section` and `command` (an argv list run from the repository root).
+
+[[check]]
+id = "rustfmt"
+section = "static"
+command = ["bash", "scripts/gate_rustfmt.sh"]
+
+[[check]]
+id = "lint-allows"
+section = "static"
+command = ["python3", "scripts/gate_lint_allows.py"]
+
+[[check]]
+id = "architecture"
+section = "static"
+command = ["python3", "scripts/check_architecture.py"]
+
+[[check]]
+id = "rust-ci-feature-parity"
+section = "static"
+command = ["python3", "scripts/check_rust_ci_feature_parity.py"]
+
+[[check]]
+id = "test-registry"
+section = "static"
+command = ["python3", "scripts/check_test_registry.py"]
+
+[[check]]
+id = "ignored-tests"
+section = "static"
+command = ["python3", "scripts/check_ignored_tests.py"]
+
+[[check]]
+id = "child-test-selectors"
+section = "static"
+command = ["python3", "scripts/check_child_test_selectors.py"]
+
+[[check]]
+id = "registry-integrity"
+section = "static"
+command = ["python3", "scripts/check_registry_integrity.py"]
+
+[[check]]
+id = "upstream-names"
+section = "static"
+command = ["python3", "scripts/gate_upstream_names.py"]
+
+[[check]]
+id = "hot-path-baselines"
+section = "static"
+command = ["python3", "scripts/gate_hot_path_baselines.py"]
+
+[[check]]
+id = "metadata-consistency"
+section = "static"
+command = ["python3", "scripts/gate_metadata_consistency.py"]
+
+[[check]]
+id = "gcm-conformance-registry"
+section = "static"
+command = ["python3", "scripts/check_gcm_conformance.py"]
+
+[[check]]
+id = "gcm-conformance-tests"
+section = "static"
+command = ["bash", "scripts/gate_gcm_conformance.sh"]
+
+[[check]]
+id = "compiled-path"
+section = "static"
+command = ["python3", "scripts/gate_compiled_path.py"]
+
+[[check]]
+id = "compiled-path-audit"
+section = "static"
+command = ["python3", "scripts/gate_compiled_path.py", "--audit-rust"]
+
+[[check]]
+id = "refusal-sites"
+section = "static"
+command = ["python3", "scripts/gate_refusal_sites.py"]
+
+[[check]]
+id = "generated-files"
+section = "static"
+command = ["python3", "scripts/check_generated.py"]
+
+[[check]]
+id = "doc-links"
+section = "static"
+command = ["python3", "scripts/check_doc_links.py"]
+
+[[check]]
+id = "acceptance-manifest"
+section = "static"
+command = ["python3", "scripts/check_acceptance_manifest.py", "--require-bound"]
+
+[[check]]
+id = "ci-workflow"
+section = "static"
+command = ["python3", "scripts/gates.py", "check-ci"]
+
+[[check]]
+id = "evidence-closure"
+section = "records"
+command = ["python3", "scripts/gate_evidence_closure.py"]
+
+[[check]]
+id = "records-current"
+section = "records"
+command = ["python3", "scripts/check_records.py"]
+
+[[check]]
+id = "formal-receipts"
+section = "records"
+command = ["python3", "assurance/proofs.py", "check"]

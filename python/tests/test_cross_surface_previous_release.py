@@ -39,6 +39,7 @@ ROUTE_FIXTURE = (
     / "fixtures"
     / "previous_release_routes_v1.json"
 )
+ROUTE_INVENTORY = ROUTE_FIXTURE.with_name("previous_release_route_inventory.toml")
 DERIVED = ("identification", "score_artifact", "law", "decision")
 
 
@@ -181,10 +182,11 @@ def manifest_methods() -> list[rm.CurrentMethod]:
     """The current methods, read from the support model.
 
     A support-matrix cell is carried by `supported.<query>.<graph class>`, one method per
-    estimator and inference. Every other route is an entry point of one support unit: a
-    supported estimator, a graphless support row or a supported capability record.
+    estimator and inference. Every other route of the predecessor's frozen inventory is an entry
+    point of one support unit: a supported estimator, a graphless support row or a supported
+    capability record.
     """
-    manifest = load_toml(REPO_ROOT / "assurance" / "support" / "capabilities" / "route_manifest.toml")
+    manifest = load_toml(ROUTE_INVENTORY)
     cells = load_toml(REPO_ROOT / "assurance" / "support" / "support_cells.toml")["cell"]
     rows = load_toml(REPO_ROOT / "assurance" / "support" / "support_graphless.toml")["support"]
     records = load_toml(REPO_ROOT / "assurance" / "support" / "capability_records.toml")["record"]

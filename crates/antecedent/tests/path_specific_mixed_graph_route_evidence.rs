@@ -411,83 +411,6 @@ fn path_specific_pag_accepted_bayesian_none() {
     verify_coordinate("PathSpecificEffect:Pag:accepted:Bayesian:none", "Pag", true, true, "none");
 }
 
-/// The class whose completions disagree publishes the identified set the generator derives: the
-/// generating completion's effect below, the adjusted completion's above, and the completion with
-/// no directed path through the selected child as unidentified mass.
-#[test]
-fn a_collider_class_publishes_the_enumerated_identified_set() {
-    let fixture = pin();
-    let case = &fixture["collider_class"];
-    let mut cpdag = Cpdag::with_variables(4);
-    for edge in case["cpdag"]["directed_edges"].as_array().unwrap() {
-        cpdag
-            .insert_directed(
-                DenseNodeId::from_raw(node(case, edge[0].as_str().unwrap())),
-                DenseNodeId::from_raw(node(case, edge[1].as_str().unwrap())),
-            )
-            .unwrap();
-    }
-    for edge in case["cpdag"]["undirected_edges"].as_array().unwrap() {
-        cpdag
-            .insert_undirected(
-                DenseNodeId::from_raw(node(case, edge[0].as_str().unwrap())),
-                DenseNodeId::from_raw(node(case, edge[1].as_str().unwrap())),
-            )
-            .unwrap();
-    }
-    let result = Study::tabular(expand(case))
-        .graph(cpdag)
-        .query(CausalQuery::PathSpecific(query(case)))
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .run(&ExecutionContext::for_tests(2_125))
-        .unwrap();
-    let mixture = result.structural_response.as_ref().expect("a partially identified class");
-    let set = mixture.identified_set.as_ref().expect("an identified set over the completions");
-    let truth = &case["truth"];
-    // The completion with no selected path identifies a structural zero. The reference
-    // still independently pins the generating and adjusted completion values.
-    let generating = fixture["routed_markov"]["truth"]["path_specific_effect"].as_f64().unwrap();
-    assert!(generating > 0.0);
-    assert!((set.lower[0] - truth["identified_set_lower"].as_f64().unwrap()).abs() < 1e-9);
-    assert!((set.upper[0] - truth["identified_set_upper"].as_f64().unwrap()).abs() < 1e-9);
-    assert!(
-        (mixture.unidentified_mass - truth["unidentified_mass"].as_f64().unwrap()).abs() < 1e-12,
-        "the structurally zero completion is identified: {}",
-        mixture.unidentified_mass
-    );
-}
-
-/// A latent common cause of the selected child and the complementary child puts both in one
-/// district: the path is a recanting district and is refused, never estimated.
-#[test]
-fn a_recanting_district_is_refused_with_a_typed_reason() {
-    let fixture = pin();
-    let case = &fixture["district_admg"];
-    let mut graph = admg(case);
-    graph
-        .insert_bidirected(
-            DenseNodeId::from_raw(node(case, "a")),
-            DenseNodeId::from_raw(node(case, "b")),
-        )
-        .unwrap();
-    let study = Study::tabular(expand(case))
-        .graph(graph)
-        .query(CausalQuery::PathSpecific(query(case)))
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .expect("the study builds; identification refuses at run");
-    let error = study.run(&ExecutionContext::for_tests(2_126)).unwrap_err();
-    assert!(
-        matches!(&error, antecedent::CausalError::NotIdentified { .. })
-            && error.to_string().contains("reason=effect_not_identified"),
-        "{error}"
-    );
-}
-
 /// The case's table with every count multiplied by `scale`, the same law on more rows.
 fn scaled(case: &Value, scale: u64) -> Value {
     let mut case = case.clone();
@@ -496,48 +419,6 @@ fn scaled(case: &Value, scale: u64) -> Value {
         cell["count"] = Value::from(count * scale);
     }
     case
-}
-
-/// On the exact-law table the refuter states run and pass, and the cross-world placebo is
-/// declared not run: the district formula sums the selected child out, so permuting its column
-/// cannot move the effect. A bootstrap refit on the unscaled table can also
-/// refuse when a required probability cell is empty.
-#[test]
-fn the_validation_states_run_on_the_exact_law_and_decline_what_they_cannot_check() {
-    let fixture = pin();
-    let notes = |result: &antecedent::StudyResult| -> Vec<String> {
-        result.diagnostics.iter().map(|d| d.message.to_string()).collect()
-    };
-    for (scale, suite, expected) in
-        [(1, RefuteSuite::Full, 4), (40, RefuteSuite::Cheap, 3), (40, RefuteSuite::Full, 5)]
-    {
-        let case = scaled(&fixture["district_admg"], scale);
-        let result = Study::tabular(expand(&case))
-            .graph(admg(&case))
-            .query(CausalQuery::PathSpecific(query(&case)))
-            .refute(suite)
-            .bootstrap_replicates(0)
-            .build()
-            .unwrap()
-            .run(&ExecutionContext::for_tests(5))
-            .unwrap();
-        assert_eq!(result.refutations.len(), expected, "scale {scale} {suite:?}");
-        for report in &result.refutations {
-            assert!(report.passed, "scale {scale} {suite:?}: {}", report.refuter);
-            assert!((report.original_ate - 0.125).abs() < 1e-12);
-        }
-        assert!(
-            notes(&result).iter().any(|note| note.contains("target.cross_world_placebo")
-                && note.contains("does not read the permuted mediator column")),
-            "scale {scale} {suite:?}"
-        );
-        if scale == 1 {
-            assert!(
-                notes(&result).iter().any(|note| note.contains("required probability cell empty")),
-                "the refused bootstrap states its reason"
-            );
-        }
-    }
 }
 
 /// The refuter states of a validation suite against the enumerated truth: the placebos give the

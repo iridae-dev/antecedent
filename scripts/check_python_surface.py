@@ -48,12 +48,19 @@ TYPE_SUFFIX = re.compile(r"::(Prepared[A-Za-z]*|[A-Za-z]*Session|[A-Za-z]*Study|
 
 
 def snapshot_entries(text: str, tracked: frozenset[str] = frozenset()) -> dict[str, str]:
-    """Public free functions, prepared/session types, and explicitly registered API items."""
+    """Public free functions, prepared/session types, and explicitly registered API items.
+
+    An item marked `#[doc(hidden)]`, or inside a module so marked, is not part of the facade."""
     entries: dict[str, str] = {}
+    hidden_modules = tuple(
+        f"{m}::" for m in re.findall(r"^#\[doc\(hidden\)\] pub mod (antecedent(?:::[a-z_0-9]+)+)$", text, re.M)
+    )
     for line in text.splitlines():
         if line.startswith("#") and not line.startswith("#["):
             continue
         if "#[doc(hidden)]" in line:
+            continue
+        if hidden_modules and any(f" {m}" in line or f"<{m}" in line for m in hidden_modules):
             continue
         line = re.sub(r"^(#\[[^\]]*\]\s*)+", "", line)
         match = re.match(r"pub (?:const )?fn (antecedent(?:::[a-z_0-9]+)+)[(<]", line)
@@ -311,6 +318,9 @@ def self_test() -> int:
     )
     assert public_items(hidden_source, r"(?:const )?fn ([a-z_0-9]+)[(<]") == ["open_helper"]
     assert snapshot_entries("#[doc(hidden)] pub fn antecedent::gcm::hidden_one(x: i32)\n") == {}
+    assert snapshot_entries(
+        "#[doc(hidden)] pub mod antecedent::support::raw\npub fn antecedent::support::raw::helper(x: i32)\n"
+    ) == {}
     print("check_python_surface self-test OK")
     return 0
 
