@@ -45,6 +45,7 @@ IDS = ROOT / "crates/antecedent/src/strategy_table/ids.rs"
 CAPABILITIES = ROOT / "assurance/support/capability_records.toml"
 CITATIONS = ROOT / "assurance/verification/provenance/citation_metadata.json"
 COMPILED_UNITS = ROOT / "assurance/support/compiled_units.toml"
+GRAPHLESS = ROOT / "assurance/support/support_graphless.toml"
 
 ROW = re.compile(r"\b(IdentifierData|EstimatorData)\s*\{(?P<body>[^{}]*)\}", re.S)
 NAME = re.compile(r'\bname:\s*"([^"]+)"')
@@ -157,11 +158,16 @@ def declared_links(
 
     A unit entry adds its records after the unit's own record, or states why a compiled unit
     has none. An estimator entry names the records of an estimator whose strategy-table pointer
-    resolves to none. Every compiled unit ends with records or a stated reason.
+    resolves to none. Every compiled unit ends with records or a stated reason, and every graphless
+    row with records.
     """
     units = load(COMPILED_UNITS)
     compiled = {route["unit"] for route in units["route"]}
-    known_units = compiled | references.keys()
+    graphless = {
+        f"{r['family']}:{r['design']}:{r['method']}:{r['inference_claim']}"
+        for r in load(GRAPHLESS).get("support") or []
+    }
+    known_units = compiled | references.keys() | graphless
     gaps: set[str] = set()
     declared: set[str] = set()
     by_estimator: dict[str, list[str]] = {}
@@ -197,6 +203,8 @@ def declared_links(
             capability[unit] = [match[1]]
     if missing := compiled - capability.keys() - gaps:
         raise ValueError(f"compiled units without a method provenance disposition: {sorted(missing)}")
+    if missing := graphless - capability.keys():
+        raise ValueError(f"graphless rows that name no method provenance record: {sorted(missing)}")
     return sorted(gaps), by_estimator
 
 

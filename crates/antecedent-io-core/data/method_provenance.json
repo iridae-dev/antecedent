@@ -54,6 +54,24 @@
   "association.conjugate_count_posterior": [
    "association.conjugate_count_posterior"
   ],
+  "association:cross_section_linear_slope:bootstrap_row:slope_95_studentized_spread": [
+   "estimate.association"
+  ],
+  "association:cross_section_linear_slope:conjugate_normal_inverse_gamma:slope_95_posterior_equal_tailed_interval": [
+   "estimate.association"
+  ],
+  "association:cross_section_linear_slope:sandwich_leverage_student:slope_standard_error_95_normal_reference_interval": [
+   "estimate.association"
+  ],
+  "association:series_linear_slope:bayesian_bootstrap:slope_95_posterior_equal_tailed_interval": [
+   "estimate.association"
+  ],
+  "association:series_linear_slope:bootstrap_circular_block:slope_95_fixed_b_percentile_spread": [
+   "estimate.association"
+  ],
+  "association:series_linear_slope:sandwich_newey_west:slope_standard_error_95_normal_reference_interval": [
+   "estimate.association"
+  ],
   "attribution.mechanism_change_detection": [
    "attribution.mechanism_change_detection"
   ],
@@ -86,6 +104,22 @@
   ],
   "cohort_decision.mean_contrast": [
    "cohort_decision.mean_contrast"
+  ],
+  "complier_effect:bernoulli:bayesian_bootstrap_wald_ratio:pointwise_95_posterior_quantiles": [
+   "estimate.randomized_ipow_modular",
+   "estimate.bayesian_complier_effect"
+  ],
+  "complier_effect:bernoulli:wald_ratio_influence:pointwise_95_normal_interval": [
+   "estimate.randomized.wald_cace_late",
+   "estimate.randomized.estimated_cuped_ht_itt",
+   "estimate.randomized.fixed_cuped_ht_itt",
+   "estimate.randomized.ht_itt"
+  ],
+  "complier_effect:bernoulli_one_sided:wald_ratio_influence:pointwise_95_normal_interval": [
+   "estimate.randomized.wald_cace_late",
+   "estimate.randomized.estimated_cuped_ht_itt",
+   "estimate.randomized.fixed_cuped_ht_itt",
+   "estimate.randomized.ht_itt"
   ],
   "composition.boundary": [
    "composition.boundary"
@@ -173,6 +207,14 @@
   ],
   "composition_verification.revalidated_interval": [
    "composition_verification.revalidated_interval"
+  ],
+  "continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals": [
+   "estimate.policy.continuous_dose",
+   "identify.policy.continuous_dose"
+  ],
+  "continuous_dose_policy:fixed_group_kernel:quadratic_group_dose_conjugate_posterior:policy_reference_incremental_pointwise_95_posterior_quantiles": [
+   "estimate.policy.continuous_dose",
+   "identify.policy.continuous_dose"
   ],
   "counterfactual.admg_exact_evaluation": [
    "counterfactual.admg_exact_evaluation"
@@ -395,6 +437,46 @@
   ],
   "design.study_planning": [
    "design.study_planning"
+  ],
+  "difference_in_differences:augmented_panel:whole_cluster_bootstrap_supplied_nuisance_held_fixed:pointwise_95_normal_interval": [
+   "estimate.panel_did_cluster_scores"
+  ],
+  "difference_in_differences:covariate_adjusted_two_period:doubly_robust_cluster_multiplier_refit:pointwise_95_student_interval": [
+   "estimate.heterogeneity_robust_did"
+  ],
+  "difference_in_differences:covariate_adjusted_two_period:inverse_probability_weighting_cluster_multiplier_refit:pointwise_95_student_interval": [
+   "estimate.heterogeneity_robust_did"
+  ],
+  "difference_in_differences:covariate_adjusted_two_period:outcome_regression_cluster_multiplier_refit:pointwise_95_student_interval": [
+   "estimate.heterogeneity_robust_did"
+  ],
+  "difference_in_differences:panel_2x2:cluster_change_scores_cr1:pointwise_95_normal_interval": [
+   "estimate.panel_did_cluster_scores"
+  ],
+  "difference_in_differences:panel_2x2:normal_inverse_gamma_change_score_posterior_prior_scale_100:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_panel_did"
+  ],
+  "difference_in_differences:repeated_cross_section_2x2:four_cell_cluster_scores_cr1:pointwise_95_normal_interval": [
+   "estimate.panel_did_cluster_scores"
+  ],
+  "difference_in_differences:staggered_event_study:never_treated_event_study_cluster_cr1:post_adoption_event_time_pointwise_95_normal_intervals": [
+   "estimate.panel_did_cluster_scores"
+  ],
+  "difference_in_differences:staggered_heterogeneity_robust:bayesian_bootstrap_callaway_santanna_not_yet_treated:simple_aggregate_pointwise_95_posterior_quantiles": [
+   "estimate.heterogeneity_robust_did",
+   "estimate.bayesian_panel_did"
+  ],
+  "difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_never_treated_cluster_bootstrap_refit:simple_aggregate_pointwise_95_student_interval": [
+   "estimate.heterogeneity_robust_did"
+  ],
+  "difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": [
+   "estimate.heterogeneity_robust_did"
+  ],
+  "difference_in_differences:staggered_heterogeneity_robust:imputation_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": [
+   "estimate.heterogeneity_robust_did"
+  ],
+  "difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval": [
+   "estimate.heterogeneity_robust_did"
   ],
   "discovery.per_population": [
    "discovery.per_population"
@@ -667,6 +749,14 @@
   "graph_imputation.compiled_decision": [
    "graph_imputation.compiled_decision"
   ],
+  "history_match:within_period_history_outcome_model:conjugate_gaussian_period_outcome_model_prior_scale_10:pointwise_95_posterior_quantiles": [
+   "estimate.history_match",
+   "estimate.history_outcome_model"
+  ],
+  "history_match:within_period_nearest_history:period_newey_west_fixed_b:pointwise_95_fixed_b_interval": [
+   "estimate.history_match",
+   "estimate.history_outcome_model"
+  ],
   "identify.binary_nested_markov": [
    "identify.binary_nested_markov"
   ],
@@ -700,6 +790,24 @@
   "interface_contract.scientific_interface": [
    "interface_contract.scientific_interface"
   ],
+  "interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles": [
+   "estimate.interference.cluster_neyman",
+   "estimate.interference.observational_ipw",
+   "estimate.interference.cluster_bayesian_bootstrap",
+   "estimate.interference.saturation_exact"
+  ],
+  "interference:cluster_randomization_total:cluster_total_neyman_welch:exposure_contrast_pointwise_95_student_interval": [
+   "stats.randomized_interference",
+   "estimate.interference.cluster_neyman",
+   "estimate.interference.bayesian_gaussian",
+   "estimate.interference.cluster_bayesian_bootstrap"
+  ],
+  "interference:observational_known_exposure:observational_known_exposure_cluster_t:exposure_contrast_pointwise_95_student_interval": [
+   "estimate.interference.observational_ipw"
+  ],
+  "interference:two_stage_saturation:saturation_cluster_neyman_welch:exposure_contrast_pointwise_95_student_interval": [
+   "estimate.interference.saturation_exact"
+  ],
   "inverse.cohort_forward_source": [
    "inverse.cohort_forward_source"
   ],
@@ -711,6 +819,12 @@
   ],
   "inverse.transported_forward_source": [
    "inverse.transported_forward_source"
+  ],
+  "iv_bounds:binary_instrument:imbens_manski_row_bootstrap:identified_set_endpoints_95_imbens_manski_interval": [
+   "estimate.iv_bounds_sharp"
+  ],
+  "iv_bounds:binary_instrument:posterior_endpoint_quantiles:identified_set_endpoints_95_posterior_quantiles": [
+   "estimate.iv_bounds_sharp"
   ],
   "joint_law.aligned_nonlinear_functional": [
    "joint_law.aligned_nonlinear_functional"
@@ -747,6 +861,81 @@
   ],
   "joint_response.interval_readings": [
    "response.joint_panel"
+  ],
+  "local_polynomial_ratio:fuzzy_jump:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_local_ratio"
+  ],
+  "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta:pointwise_95_normal_interval": [
+   "estimate.local_polynomial_ratio"
+  ],
+  "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta_declared_bandwidth_with_diagnostics:pointwise_95_normal_interval": [
+   "estimate.local_ratio_design"
+  ],
+  "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval": [
+   "estimate.local_ratio_design"
+  ],
+  "local_polynomial_ratio:regression_kink:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_local_ratio"
+  ],
+  "local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta:pointwise_95_normal_interval": [
+   "estimate.local_polynomial_ratio"
+  ],
+  "local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval": [
+   "estimate.local_ratio_design"
+  ],
+  "local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles": [
+   "estimate.local_ratio_design"
+  ],
+  "local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval": [
+   "estimate.local_ratio_design"
+  ],
+  "local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles": [
+   "estimate.local_ratio_design"
+  ],
+  "local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval": [
+   "estimate.local_ratio_design"
+  ],
+  "longitudinal_regime:fitted_q_binary_baseline_h2_external_split_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval": [
+   "estimate.longitudinal.g_formula_regime"
+  ],
+  "longitudinal_regime:fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval": [
+   "estimate.longitudinal.g_formula_regime"
+  ],
+  "longitudinal_regime:fixed_h2_four_schedules_vs_never_treat_gaussian_v1:paired_schedule_score_max_t:simultaneous_95_fixed_schedule_contrasts": [
+   "estimate.longitudinal.ipw_regime"
+  ],
+  "longitudinal_regime:known_sequential_randomized_additive_msm:stabilized_ipw_cr1_scores:intercept_and_period_effects_pointwise_95_normal_intervals": [
+   "estimate.longitudinal.marginal_structural_model"
+  ],
+  "longitudinal_regime:known_sequential_randomized_four_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval": [
+   "estimate.longitudinal.sequential_dr_regime",
+   "estimate.longitudinal.ipw_regime",
+   "estimate.longitudinal.g_formula_regime"
+  ],
+  "longitudinal_regime:known_sequential_randomized_three_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval": [
+   "estimate.longitudinal.sequential_dr_regime",
+   "estimate.longitudinal.ipw_regime",
+   "estimate.longitudinal.g_formula_regime"
+  ],
+  "longitudinal_regime:known_sequential_randomized_two_period:fixed_known_q_g_formula_scores:conditional_q_pointwise_95_normal_interval": [
+   "estimate.longitudinal.sequential_dr_regime",
+   "estimate.longitudinal.ipw_regime",
+   "estimate.longitudinal.g_formula_regime"
+  ],
+  "longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_bayesian_bootstrap:conditional_q_pointwise_95_posterior_quantiles": [
+   "estimate.policy_value.bayesian_bootstrap",
+   "estimate.longitudinal.sequential_dr_regime"
+  ],
+  "longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval": [
+   "estimate.longitudinal.sequential_dr_regime",
+   "estimate.longitudinal.ipw_regime",
+   "estimate.longitudinal.g_formula_regime"
+  ],
+  "longitudinal_regime:learned_h2_four_schedules_tied_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set": [
+   "estimate.longitudinal.ipw_regime"
+  ],
+  "longitudinal_regime:learned_h2_four_schedules_unique_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set": [
+   "estimate.longitudinal.ipw_regime"
   ],
   "measurement.binary_misclassification": [
    "measurement.binary_misclassification"
@@ -823,6 +1012,49 @@
   "observation_query.posterior_update": [
    "observation_query.posterior_update"
   ],
+  "policy_value:binary_aipw:fixed_held_out_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": [
+   "estimate.policy_value.ipw",
+   "estimate.policy_value.multi_action_ipw",
+   "estimate.policy_value.doubly_robust"
+  ],
+  "policy_value:binary_aipw_crossfit:fixed_crossfit_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": [
+   "estimate.policy_value.ipw",
+   "estimate.policy_value.multi_action_ipw",
+   "estimate.policy_value.doubly_robust"
+  ],
+  "policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": [
+   "estimate.policy_value.ipw",
+   "estimate.policy_value.multi_action_ipw",
+   "estimate.policy_value.doubly_robust"
+  ],
+  "policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": [
+   "estimate.policy_value.ipw",
+   "estimate.policy_value.multi_action_ipw",
+   "estimate.policy_value.doubly_robust"
+  ],
+  "policy_value:binary_ipw:fixed_randomized_ipw_scores_bayesian_bootstrap:incremental_pointwise_95_posterior_quantiles": [
+   "estimate.policy_value.bayesian_bootstrap"
+  ],
+  "policy_value:binary_ipw_regret:fixed_randomized_ipw_finite_class_scores:finite_class_regret_simultaneous_95_normal_interval": [
+   "estimate.policy_value.ipw",
+   "estimate.policy_value.multi_action_ipw",
+   "estimate.policy_value.doubly_robust"
+  ],
+  "policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals": [
+   "estimate.policy_value.ipw",
+   "estimate.policy_value.multi_action_ipw",
+   "estimate.policy_value.doubly_robust"
+  ],
+  "policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals": [
+   "estimate.policy_value.ipw",
+   "estimate.policy_value.multi_action_ipw",
+   "estimate.policy_value.doubly_robust"
+  ],
+  "policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals": [
+   "estimate.policy_value.ipw",
+   "estimate.policy_value.multi_action_ipw",
+   "estimate.policy_value.doubly_robust"
+  ],
   "predictive_assessment.calibration_diagnostics": [
    "predictive_assessment.calibration_diagnostics"
   ],
@@ -888,6 +1120,90 @@
   ],
   "quasi.synthetic_control": [
    "quasi.synthetic_control"
+  ],
+  "randomized_effect:bernoulli:ancova_hc0:pointwise_95_normal_interval": [
+   "estimate.randomized.small_arm_interval",
+   "estimate.randomized.ancova_itt"
+  ],
+  "randomized_effect:bernoulli:estimated_cuped_ht_score:pointwise_95_normal_interval": [
+   "estimate.randomized.wald_cace_late",
+   "estimate.randomized.estimated_cuped_ht_itt",
+   "estimate.randomized.fixed_cuped_ht_itt",
+   "estimate.randomized.ht_itt"
+  ],
+  "randomized_effect:bernoulli:fixed_cuped_ht_score:pointwise_95_normal_interval": [
+   "estimate.randomized.wald_cace_late",
+   "estimate.randomized.estimated_cuped_ht_itt",
+   "estimate.randomized.fixed_cuped_ht_itt",
+   "estimate.randomized.ht_itt"
+  ],
+  "randomized_effect:bernoulli:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles": [
+   "estimate.randomized_ipow_modular"
+  ],
+  "randomized_effect:bernoulli:independent_action_ht_score:pointwise_95_normal_interval": [
+   "estimate.randomized.wald_cace_late",
+   "estimate.randomized.estimated_cuped_ht_itt",
+   "estimate.randomized.fixed_cuped_ht_itt",
+   "estimate.randomized.ht_itt"
+  ],
+  "randomized_effect:cluster:estimated_cuped_cluster_totals:pointwise_95_normal_interval": [
+   "estimate.randomized.neyman_itt",
+   "estimate.randomized.cluster_estimated_cuped_itt",
+   "estimate.randomized.cluster_fixed_cuped_itt"
+  ],
+  "randomized_effect:cluster:fixed_cuped_cluster_totals:pointwise_95_normal_interval": [
+   "estimate.randomized.neyman_itt",
+   "estimate.randomized.cluster_estimated_cuped_itt",
+   "estimate.randomized.cluster_fixed_cuped_itt"
+  ],
+  "randomized_effect:cluster:neyman_unit_weighted_cluster_totals:pointwise_95_normal_interval": [
+   "estimate.randomized.neyman_itt",
+   "estimate.randomized.cluster_estimated_cuped_itt",
+   "estimate.randomized.cluster_fixed_cuped_itt"
+  ],
+  "randomized_effect:complete:bernoulli_arm_superpopulation_posterior:pointwise_95_posterior_quantiles": [
+   "estimate.randomized_ipow_modular"
+  ],
+  "randomized_effect:complete:gaussian_arm_finite_population_posterior:pointwise_95_posterior_quantiles": [
+   "estimate.randomized_ipow_modular"
+  ],
+  "randomized_effect:complete:gaussian_arm_superpopulation_posterior:pointwise_95_posterior_quantiles": [
+   "estimate.randomized_ipow_modular"
+  ],
+  "randomized_effect:complete:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles": [
+   "estimate.randomized_ipow_modular"
+  ],
+  "randomized_effect:complete:neyman_difference_in_means:pointwise_95_normal_interval": [
+   "estimate.randomized.neyman_itt",
+   "estimate.randomized.cluster_estimated_cuped_itt",
+   "estimate.randomized.cluster_fixed_cuped_itt"
+  ],
+  "randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals": [
+   "estimate.randomized.neyman_itt",
+   "estimate.randomized.cluster_estimated_cuped_itt",
+   "estimate.randomized.cluster_fixed_cuped_itt"
+  ],
+  "randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals": [
+   "estimate.randomized.factorial_bernoulli"
+  ],
+  "randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals": [
+   "estimate.randomized.wald_cace_late",
+   "estimate.randomized.estimated_cuped_ht_itt",
+   "estimate.randomized.fixed_cuped_ht_itt",
+   "estimate.randomized.ht_itt"
+  ],
+  "randomized_effect:stratified:blocked_neyman_difference_in_means:pointwise_95_normal_interval": [
+   "estimate.randomized.neyman_itt",
+   "estimate.randomized.cluster_estimated_cuped_itt",
+   "estimate.randomized.cluster_fixed_cuped_itt"
+  ],
+  "randomized_effect:switchback:compound_symmetric_gaussian_sequence_posterior:pointwise_95_posterior_quantiles": [
+   "estimate.randomized_ipow_modular"
+  ],
+  "randomized_effect:switchback:independent_sequence_ht_score:pointwise_95_student_interval": [
+   "estimate.randomized.wald_cace_late",
+   "estimate.randomized.cupac_declaration",
+   "identify.randomized.design"
   ],
   "recalculation.adjusted": [
    "recalculation.adjusted"
@@ -1057,11 +1373,76 @@
   "sensitivity.supplied_estimate_evalue": [
    "sensitivity.supplied_estimate_evalue"
   ],
+  "sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles": [
+   "estimate.sequential_aipw_inference"
+  ],
+  "sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval": [
+   "estimate.sequential_aipw_inference"
+  ],
   "sequential_evaluation.policy_evaluation": [
    "sequential_evaluation.policy_evaluation"
   ],
   "support.coordinate": [
    "support.coordinate"
+  ],
+  "survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band": [
+   "estimate.survival.standardized_conditional_band"
+  ],
+  "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": [
+   "estimate.survival.product_limit"
+  ],
+  "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": [
+   "estimate.survival.product_limit"
+  ],
+  "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_cumulative_incidence_difference_band": [
+   "estimate.survival.product_limit",
+   "estimate.survival.delayed_entry_bands"
+  ],
+  "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_survival_difference_band": [
+   "estimate.survival.product_limit",
+   "estimate.survival.delayed_entry_bands"
+  ],
+  "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval": [
+   "estimate.survival.product_limit"
+  ],
+  "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": [
+   "estimate.survival.product_limit"
+  ],
+  "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_cumulative_incidence_difference_band": [
+   "estimate.survival.product_limit",
+   "estimate.survival.delayed_entry_bands"
+  ],
+  "survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_survival_difference_band": [
+   "estimate.survival.product_limit",
+   "estimate.survival.delayed_entry_bands"
+  ],
+  "survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": [
+   "estimate.survival.product_limit"
+  ],
+  "survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals": [
+   "estimate.survival.product_limit"
+  ],
+  "survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_cumulative_incidence_difference_band": [
+   "estimate.survival.product_limit"
+  ],
+  "survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_survival_difference_band": [
+   "estimate.survival.product_limit"
+  ],
+  "survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles": [
+   "estimate.survival.product_limit"
+  ],
+  "synthetic_control:single_treated_unit:simplex_dirichlet_donor_weight_posterior:average_effect_pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_synthetic_control"
+  ],
+  "synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals": [
+   "estimate.synthetic_rollout",
+   "estimate.bayesian_synthetic_control"
+  ],
+  "synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets": [
+   "estimate.synthetic_rollout"
+  ],
+  "synthetic_control:staggered_multi_unit:simplex_donor_weights_placebo_variance:post_weighted_average_pointwise_95_normal_interval": [
+   "estimate.synthetic_rollout"
   ],
   "temporal.dependent_interval": [
    "temporal.dependent_interval"
@@ -1086,6 +1467,72 @@
   ],
   "temporal.uncertain_initial_state.bayesian": [
    "temporal.uncertain_initial_state.bayesian"
+  ],
+  "temporal_design:categorical:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:continuous_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:dose_grid:bayesian_bootstrap_local_quadratic_projection:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:factorial:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:multi_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:quantile:bayesian_bootstrap_over_units_weighted_quantile:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:regime_survival:joint_likelihood_parametric_g_formula_posterior:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_regime_survival"
+  ],
+  "temporal_design:regime_survival:whole_procedure_subject_bootstrap_refitting_hazard_and_confounder_transition_models:pointwise_95_percentile_interval": [
+   "estimate.temporal_regime_survival"
+  ],
+  "temporal_design:smoothed_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": [
+   "estimate.bayesian_temporal_design_excursion"
+  ],
+  "temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles": [
+   "measurement.binary_misclassification"
+  ],
+  "temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": [
+   "estimate.temporal_design_excursion"
+  ],
+  "temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval": [
+   "measurement.binary_misclassification"
   ],
   "transport.adaptive_trial_source": [
    "transport.adaptive_trial_source"
@@ -5340,6 +5787,130 @@
   },
   {
    "deviations": [
+    "The declared selection rule (association_selection_rule) is this project's own: it reads the outcome scale and the functional and picks a stratified mean or probability, linear, logistic or Poisson regression, a Pearson or distance correlation, or a predictive model. It is a deterministic dispatch, not an estimator from any paper.",
+    "A regression coefficient's error for rows is the root sum of squares of its leverage-adjusted influence values times the Student-t to normal quantile ratio at their Satterthwaite-effective number (the HC1 covariance only scales the bootstrap-t pivot); for a series it is the Bartlett Newey-West error of the influence series times the kernel-bias factor at the bandwidth and the Student-t ratio at the Bartlett equivalent degrees of freedom. The truncation lag floor(4 (n / 100)^(2/9)) is the common rule of thumb, not an optimal bandwidth.",
+    "The error of the mean of one stratum of a series is the Bartlett Newey-West error of its influence series times the kernel-bias factor, the Kiefer-Vogelsang fixed-b ratio at the bandwidth over the stratum's rows of positive weight (the influence is zero off the stratum, so the stratum is the support the long-run variance is estimated from), and the inverse square root of one minus the bandwidth over that support, capped at one half. The last factor is a first-order expansion of the loss of long-run variance from centring the influence series at the estimated mean (cross term minus 2M, squared mean error plus M, the Bartlett weights summing to M; at bandwidth one it is the n/(n-1) of independent rows), checked by simulation, not proved as a theorem.",
+    "The distance correlation is published as the root, clamped at zero, of the unbiased squared distance correlation of Szekely and Rizzo (2014), not the V-statistic, with a normal interval of its delete-one jackknife error as the spread (the V-statistic is biased upward and so is its bootstrap law). With fewer than five rows, or when a leave-one-out numerator is not positive, the point falls back to the V-statistic and no spread is published. The bootstrap standard error of the distance correlation is still the spread of V-statistic draws of resampled rows and is not calibrated.",
+    "The circular-block bootstrap takes its block length from the outcome's own persistence (the shared dependence rule), not from the persistence of every estimating score, and scales the replicate standard deviation by the circular fixed-b factor. Replicate standard errors and percentile spreads are uncalibrated: no coverage record measures them.",
+    "The Gaussian Bayesian reading is the conjugate Normal-Inverse-Gamma marginals with an independent weakly informative prior scaled to the outcome and per-stratum models for conditional means; every other Bayesian reading, a weighted study and a dependent series use the Bayesian bootstrap (Dirichlet weights on rows, or on contiguous blocks of a series), which has no prior and no likelihood.",
+    "Predictive models are scored on held-out folds with plug-in predictive laws (the fitted mean and the training residual standard deviation for a real outcome, the fitted probability for a 0/1 outcome, the fitted rate for a count) against the training-mean baseline. A series is split into consecutive blocks with no embargo. Scores are point values.",
+    "The Pearson correlation standard error for rows is the normal-theory delta approximation on the Kish effective row count; the distance correlation reports no analytic standard error (its jackknife error is the spread) and has no weighted form.",
+    "A group mean's linearised or Newey-West error divides by the number of rows of positive weight in the group (a zero-weight row is not part of the sample the mean describes, as in the regression routes), and the HC1 factor of a regression is n/(n-p) over the rows of positive weight, not over a Kish count.",
+    "A categorical predictor enters a regression as indicators of every level present except the omitted one, which is the level the column's domain declares as its reference when the rows hold it and otherwise the lowest level present."
+   ],
+   "digest": "7ecdb7515fb360fcac186023dc86d794b9a301104b3d10a3f5b6318a0df470f3",
+   "id": "estimate.association",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the proper-score formulas that consume the held-out cases (predictive_assessment"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Halbert White"
+     ],
+     "doi": "10.2307/1912934",
+     "doi_verified": true,
+     "sections": [
+      "the heteroskedasticity-consistent sandwich covariance of a regression coefficient"
+     ],
+     "title": "A Heteroskedasticity-Consistent Covariance Matrix Estimator and a Direct Test for Heteroskedasticity",
+     "year": 1980
+    },
+    {
+     "authors": [
+      "Whitney K. Newey",
+      "Kenneth D. West"
+     ],
+     "doi": "10.2307/1913610",
+     "doi_verified": true,
+     "sections": [
+      "the Bartlett-kernel long-run covariance of the estimating scores"
+     ],
+     "title": "A Simple, Positive Semi-Definite, Heteroskedasticity and Autocorrelation Consistent Covariance Matrix",
+     "year": 1987
+    },
+    {
+     "authors": [
+      "Hans R. Kunsch"
+     ],
+     "doi": "10.1214/aos/1176347265",
+     "doi_verified": true,
+     "sections": [
+      "the moving and circular block bootstrap of a stationary series"
+     ],
+     "title": "The Jackknife and the Bootstrap for General Stationary Observations",
+     "year": 1989
+    },
+    {
+     "authors": [
+      "Gábor J. Székely",
+      "Maria L. Rizzo",
+      "Nail K. Bakirov"
+     ],
+     "doi": "10.1214/009053607000000505",
+     "doi_verified": true,
+     "sections": [
+      "distance covariance and distance correlation of two samples"
+     ],
+     "title": "Measuring and testing dependence by correlation of distances",
+     "year": 2007
+    },
+    {
+     "authors": [
+      "Gábor J. Székely",
+      "Maria L. Rizzo"
+     ],
+     "doi": "10.1214/14-AOS1255",
+     "doi_verified": true,
+     "sections": [
+      "the unbiased U-centred estimator of the squared distance covariance and distance correlation"
+     ],
+     "title": "Partial distance correlation with methods for dissimilarities",
+     "year": 2014
+    },
+    {
+     "authors": [
+      "Nicholas M. Kiefer",
+      "Timothy J. Vogelsang"
+     ],
+     "doi": "10.1017/S0266466605050565",
+     "doi_verified": true,
+     "sections": [
+      "the fixed-b critical values of a Bartlett-kernel long-run variance"
+     ],
+     "title": "A New Asymptotic Theory for Heteroskedasticity-Autocorrelation Robust Tests",
+     "year": 2005
+    },
+    {
+     "authors": [
+      "Donald B. Rubin"
+     ],
+     "doi": "10.1214/aos/1176345338",
+     "doi_verified": true,
+     "sections": [
+      "Dirichlet weights on the observed rows as a posterior over the sampling distribution"
+     ],
+     "title": "The Bayesian Bootstrap",
+     "year": 1981
+    },
+    {
+     "authors": [
+      "Tilmann Gneiting",
+      "Adrian E Raftery"
+     ],
+     "doi": "10.1198/016214506000001437",
+     "doi_verified": true,
+     "sections": [
+      "the logarithmic, Brier and continuous ranked probability scores"
+     ],
+     "title": "Strictly Proper Scoring Rules, Prediction, and Estimation",
+     "year": 2007
+    }
+   ]
+  },
+  {
+   "deviations": [
     "The batch facade embeds centered influence values from the member fits into their common row universe. The joint sampling covariance uses the paired rows and preserves each member's complete-case variance.",
     "The interval construction uses simulated max-t critical values from the paired covariance. The facade applies Benjamini–Hochberg and Benjamini–Yekutieli adjustments to the member tests. The reference checks the two-claim covariance, bivariate Gaussian probability mass, and both adjustments. Coverage has a separate evidence requirement."
    ],
@@ -6764,6 +7335,124 @@
   },
   {
    "deviations": [
+    "Uncertainty is a whole-procedure refit, not the papers' influence-function variance or multiplier bootstrap of influence functions: every replicate reweights whole clusters and refits each group-time comparison, nuisance model and aggregation. The standard error is the interquartile range of the refits over the normal interquartile range, and the pointwise interval is the estimate plus or minus a Student-t quantile whose degrees of freedom combine clusters minus one with 0.3675 times the completed refits (Satterthwaite).",
+    "The multiplier scheme draws Mammen's two-point law shifted to mean one (values (3 - sqrt 5)/2 and (3 + sqrt 5)/2 with probabilities (5 + sqrt 5)/10 and (5 - sqrt 5)/10): mean one, variance one and third central moment one, every weight positive. Exponential multipliers have third moment two; the variance of a refit ratio carries the weights' third moment times the sum of each unit's influence and own curvature at relative order one over the effective sample, a negative term for an odds-weighted mean, so exponential weights understate the variance of the inverse-probability and doubly robust comparisons (offline: about 2% in the standard error at 200 comparison units against the resample). The Bayesian bootstrap keeps exponential (flat-Dirichlet) weights: it is a posterior, not a sampling interval.",
+    "A covariate-adjusted comparison's standard error is scaled by sqrt(K / (K - p - 1)), K the Kish effective number of comparison clusters under the comparison's own weights (the propensity odds for inverse probability weighting and the doubly robust comparison, equal weights for the outcome regression) and p the covariates, the denominator held at one or above; the fit uses the largest scale over its comparisons. A reweighted refit reproduces the fitted residuals, which fall short of the errors by the fitted degrees of freedom. Unadjusted comparisons are not scaled: with the two-point multipliers their interval measured at nominal without it.",
+    "Offline check of the adjusted interval (numpy replica, 6,000 panels per size, one uniform covariate with the propensity inside (0.15, 0.85)): outcome regression, inverse probability weighting and doubly robust cover 0.9505, 0.9480, 0.9488 at 200 units, 0.9498, 0.9503, 0.9500 at 400 and 0.9505, 0.9537, 0.9525 at 800; with exponential multipliers and no scale the same designs cover 0.943, 0.929, 0.934 at 200. The unadjusted rollout (6,000 panels, 135 to 360 units) covers 0.950 to 0.954 with the two-point multipliers against 0.946 to 0.949 with exponential ones.",
+    "Sun-Abraham on a balanced panel is computed as the equivalent 2x2 contrasts; on an unbalanced panel as the saturated regression on the observed unit-periods. The imputation estimator fits unit and period effects by alternating projections on untreated observations.",
+    "Parallel untreated trends (conditional on the covariates when declared), no anticipation beyond the declared periods, overlap and the nuisance model forms are declared assumptions; the pre-trend leads are falsification diagnostics."
+   ],
+   "digest": "362f3de188423c7693489db783f89d00d4971cad250396ee9ac7c73d6d692504",
+   "id": "estimate.heterogeneity_robust_did",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Brantly Callaway",
+      "Pedro H.C. Sant’Anna"
+     ],
+     "doi": "10.1016/j.jeconom.2020.12.001",
+     "doi_verified": true,
+     "sections": [
+      "group-time average treatment effects by 2x2 comparisons with never-treated or not-yet-treated units, and their simple, dynamic, group and calendar aggregations"
+     ],
+     "title": "Difference-in-Differences with multiple time periods",
+     "year": 2021
+    },
+    {
+     "authors": [
+      "Liyang Sun",
+      "Sarah Abraham"
+     ],
+     "doi": "10.1016/j.jeconom.2020.09.006",
+     "doi_verified": true,
+     "sections": [
+      "interaction-weighted cohort-by-period contrasts against never-treated or last-treated units"
+     ],
+     "title": "Estimating dynamic treatment effects in event studies with heterogeneous treatment effects",
+     "year": 2021
+    },
+    {
+     "authors": [
+      "Kirill Borusyak",
+      "Xavier Jaravel",
+      "Jann Spiess"
+     ],
+     "doi": "10.1093/restud/rdae007",
+     "doi_verified": true,
+     "sections": [
+      "imputation of untreated outcomes from unit and period effects fitted on untreated observations"
+     ],
+     "title": "Revisiting Event-Study Designs: Robust and Efficient Estimation",
+     "year": 2024
+    },
+    {
+     "authors": [
+      "Pedro H.C. Sant’Anna",
+      "Jun Zhao"
+     ],
+     "doi": "10.1016/j.jeconom.2020.06.003",
+     "doi_verified": true,
+     "sections": [
+      "outcome regression, inverse probability weighting with normalized odds weights and their doubly robust combination for a two-period comparison"
+     ],
+     "title": "Doubly robust difference-in-differences estimators",
+     "year": 2020
+    },
+    {
+     "authors": [
+      "Enno Mammen"
+     ],
+     "doi": "10.1214/aos/1176349025",
+     "doi_verified": true,
+     "sections": [
+      "two-point multiplier law with unit variance and unit third moment"
+     ],
+     "title": "Bootstrap and Wild Bootstrap for High Dimensional Linear Models",
+     "year": 1993
+    },
+    {
+     "authors": [
+      "James G MacKinnon",
+      "Halbert White"
+     ],
+     "doi": "10.1016/0304-4076(85)90158-7",
+     "doi_verified": true,
+     "sections": [
+      "degrees-of-freedom rescaling of a residual-based variance (HC1)"
+     ],
+     "title": "Some heteroskedasticity-consistent covariance matrix estimators with improved finite sample properties",
+     "year": 1985
+    },
+    {
+     "authors": [
+      "F. E. Satterthwaite"
+     ],
+     "doi": "10.2307/3002019",
+     "doi_verified": true,
+     "sections": [
+      "effective degrees of freedom of a sum of independent variance estimates"
+     ],
+     "title": "An Approximate Distribution of Estimates of Variance Components",
+     "year": 1946
+    },
+    {
+     "authors": [
+      "Donald B. Rubin"
+     ],
+     "doi": "10.1214/aos/1176345338",
+     "doi_verified": true,
+     "sections": [
+      "flat-Dirichlet posterior weights on the observed units"
+     ],
+     "title": "The Bayesian Bootstrap",
+     "year": 1981
+    }
+   ]
+  },
+  {
+   "deviations": [
     "The implementing module is crates/antecedent-estimate/src/history_match.rs. It states: A slope fitted to the history, or a coefficient from a contemporaneous regression, is not the score and is not computed.",
     "The contrast is the sampling-weight mean of treated-minus-matched-control outcome differences, with no outcome regression.",
     "The lowest input index is the only donor a later query can meet, and a donor may be reused.",
@@ -6781,6 +7470,199 @@
       "the matching estimator with replacement and its variance estimator"
      ],
      "title": "Large Sample Properties of Matching Estimators for Average Treatment Effects (Abadie and Imbens, Econometrica 74:235-267)"
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The implementing module is crates/antecedent-estimate/src/history_outcome_model.rs. It states: A history-matched contrast has no posterior (see crate::matching_posterior_boundary).",
+    "It is not a matching estimand: no unit is paired with a donor, the model's linearity in the score and its period effects carry the confounding adjustment, and a period without both arms contributes no information about the contrast, so its units are left out and reported."
+   ],
+   "digest": "ee2e8a994e38f36950938515e9c49404daaa12fb6fecc2292f3050f3177feacf",
+   "id": "estimate.history_outcome_model",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the history-matched contrast (estimate"
+   ],
+   "sources": [
+    {
+     "sections": [
+      "Chapter 14, Section 14.2: Bayesian analysis of the classical regression model"
+     ],
+     "title": "Bayesian Data Analysis (3rd edition, Gelman, Carlin, Stern, Dunson, Vehtari and Rubin)"
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Model-based, not design-based: the estimand is the finite-network mean potential-outcome contrast under the declared additive Gaussian model, and the interval is model-conditional with no repeated-sampling coverage record.",
+    "Residual variance is fixed to one and is neither estimated nor given a prior; the same unit disturbance is assumed shared across that unit's exposures.",
+    "Supported only for Bernoulli assignment with the NeighborCount exposure mapping on a caller-supplied fixed network; complete or cluster randomization and other mappings are refused.",
+    "The posterior conditions on the realised assignment, so the declared Bernoulli probabilities are support tag and do not enter it; a probability vector that is neither scalar nor one per unit is refused (invalid_argument). NeighborCount counts treated in-neighbours whatever the edge weight, so weights do not enter it either; a weighted or fractional mapping is refused (route_not_supported) rather than approximated.",
+    "Both requested exposure levels must appear in the realized assignment, and the observed [1, own, neighbors] design must be full rank; otherwise the fit is refused rather than extrapolated.",
+    "Every posterior draw retains the network and realized assignment frozen at prepare; a refresh refits changed outcomes under that frozen design."
+   ],
+   "digest": "908134ea1d123aac8474d1a1a9c44730a4a07e4157b17285057106d0939109bb",
+   "id": "estimate.interference.bayesian_gaussian",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the design-based cells of the same file (Horvitz-Thompson, cluster totals, saturation), the support and rank refusals beyond what the existing in-module tests pin, or any coverage claim"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Peter M. Aronow",
+      "Cyrus Samii"
+     ],
+     "doi": "10.1214/16-AOAS1005",
+     "doi_verified": true,
+     "sections": [
+      "Section 3, definitions 1-2: exposure mappings (neighbor-count exposure reused from the design-based cell)"
+     ],
+     "title": "Estimating average causal effects under general interference, with application to a social network experiment",
+     "year": 2017
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The clusters are the units of the Bayesian bootstrap: a Dirichlet(1..1) weight vector over all clusters restricted to an arm is that arm's posterior, and a draw is the contrast of the two arms' weighted means of the scaled cluster totals.",
+    "Complete cluster randomization identifies the total-effect contrast between (0,0) and (1,1); partial interference and the exposure mapping are declared, not tested, and the prior identifies nothing.",
+    "Unsupported and uncalibrated: no coverage record covers the credible interval."
+   ],
+   "digest": "d4ec76416f2c2dfd446213ae085b064f9ccaa544f20f4e0aa5b8948fd4871528",
+   "id": "estimate.interference.cluster_bayesian_bootstrap",
+   "review": "method_review",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Donald B. Rubin"
+     ],
+     "doi": "10.1214/aos/1176345338",
+     "doi_verified": true,
+     "sections": [
+      "Dirichlet(1..1) observation weights, here on independent clusters"
+     ],
+     "title": "The Bayesian Bootstrap",
+     "year": 1981
+    },
+    {
+     "authors": [
+      "Peter M. Aronow",
+      "Cyrus Samii"
+     ],
+     "doi": "10.1214/16-AOAS1005",
+     "doi_verified": true,
+     "sections": [
+      "Section 3: exposure mapping f(z, theta_i) and Condition 1 (properly specified exposure mapping); section numbering is that of the arXiv v4 manuscript"
+     ],
+     "title": "Estimating average causal effects under general interference, with application to a social network experiment",
+     "year": 2017
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Supported for complete cluster randomization on a fixed partial-interference network. The contrast is the (0,0) to (1,1) total effect of assigning a cluster, not a direct-versus-spillover decomposition.",
+    "The interval is a pointwise Welch interval from between-cluster Neyman variation. It is not Aronow and Samii's joint-exposure-probability variance.",
+    "Cluster totals are scaled by K/n so the contrast is the unit-weighted mean total effect; the Welch t interval with an eight-clusters-per-arm gate is a repository policy, not a result of either cited paper.",
+    "Partial interference and the exposure mapping are declared. Bernoulli and observational designs do not inherit this estimator."
+   ],
+   "digest": "a66b80be2b05f980227d405e34f59f6633d50fd62db4add896be392b7bf2ec28",
+   "id": "estimate.interference.cluster_neyman",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the general exposure-mapping estimator, nor Bernoulli or observational designs"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Peter M. Aronow",
+      "Cyrus Samii"
+     ],
+     "doi": "10.1214/16-AOAS1005",
+     "doi_verified": true,
+     "sections": [
+      "Section 3: exposure mapping f(z, theta_i) and Condition 1 (properly specified exposure mapping); section numbering is that of the arXiv v4 manuscript"
+     ],
+     "title": "Estimating average causal effects under general interference, with application to a social network experiment",
+     "year": 2017
+    },
+    {
+     "authors": [
+      "Jerzy Splawa-Neyman",
+      "D. M. Dabrowska",
+      "T. P. Speed"
+     ],
+     "doi": "10.1214/ss/1177012031",
+     "doi_verified": true,
+     "sections": [
+      "conservative variance that omits the unobservable treatment-effect variance, applied here to independent clusters"
+     ],
+     "title": "On the Application of Probability Theory to Agricultural Experiments. Essay on Principles. Section 9",
+     "year": 1990
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Assignment is not randomized by this estimator. Exposure probabilities are supplied per unit and treated as fixed; their estimation uncertainty is not in the variance.",
+    "The variance is a cluster-score sandwich of the Horvitz–Thompson contrast, not the paper's design-based joint-exposure-probability variance, and it inherits none of that paper's repeated-sampling guarantee.",
+    "Network exchangeability, partial interference, consistency, and exposure positivity are caller-declared and not checked from the network."
+   ],
+   "digest": "7416887a6d7e0b7223435698d151f52f5675e6b570f3a1f5573f353eec973dbe",
+   "id": "estimate.interference.observational_ipw",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: estimation of the probabilities, not design-based randomization"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Peter M. Aronow",
+      "Cyrus Samii"
+     ],
+     "doi": "10.1214/16-AOAS1005",
+     "doi_verified": true,
+     "sections": [
+      "Section 3: exposure mapping f(z, theta_i) and Condition 1; Section 4, estimator (1) and Lemma 4.1: Horvitz-Thompson exposure contrasts when exposure probabilities are known; section numbering is that of the arXiv v4 manuscript"
+     ],
+     "title": "Estimating average causal effects under general interference, with application to a social network experiment",
+     "year": 2017
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Exposure probabilities are the exact two-stage law: complete randomization of clusters to the declared low and high probabilities, then independent Bernoulli assignment inside the cluster. The design is not optimized.",
+    "One declared direct, spillover, or total contrast is estimated. The interval is pointwise for that contrast from between-cluster variation, not a simultaneous decomposition.",
+    "The conservative_variance field uses a covariance-free Cauchy bound over Horvitz-Thompson terms (descriptive); the pointwise interval instead uses cluster scores with a Welch t critical value, a 24-clusters-per-arm and 8-exposed-clusters policy gate that comes from neither cited paper.",
+    "The network is fixed and partial interference is declared. Cross-cluster edges are outside the estimator."
+   ],
+   "digest": "84e515ac5b5bd8130438195b18ebfccb5e9785afad7419eee6bb5f35255249cd",
+   "id": "estimate.interference.saturation_exact",
+   "review": "method_review",
+   "scope_limits": [],
+   "sources": [
+    {
+     "sections": [
+      "two-stage saturation: clusters allocated to low and high treatment fractions, then units randomized within clusters"
+     ],
+     "title": "Optimal Design of Experiments in the Presence of Interference"
+    },
+    {
+     "authors": [
+      "Peter M. Aronow",
+      "Cyrus Samii"
+     ],
+     "doi": "10.1214/16-AOAS1005",
+     "doi_verified": true,
+     "sections": [
+      "Section 3: exposure mapping f(z, theta_i) and Condition 1; Section 4, estimator (1) and Lemma 4.1: Horvitz-Thompson estimator with known exposure probabilities; section numbering is that of the arXiv v4 manuscript"
+     ],
+     "title": "Estimating average causal effects under general interference, with application to a social network experiment",
+     "year": 2017
     }
    ]
   },
@@ -7011,6 +7893,199 @@
   },
   {
    "deviations": [
+    "The bandwidth is fixed by the caller and used for both the estimation and the bias-correction fit (the pilot bandwidth equals the estimation bandwidth); no data-driven bandwidth selection and no separate bias bandwidth. The kernel is triangular.",
+    "Fuzzy jump: the estimation order is quadratic and the pilot cubic; the bias-corrected one-sided intercept is the quadratic intercept minus the projection of the omitted cubic term times the cubic coefficient, which equals the intercept of the cubic fit on that side. Regression kink: the one-sided slopes come from a local quartic fit, the slope change is divided by the bandwidth.",
+    "The variance is the HC0 sandwich of the pilot fit, which carries the covariance of the estimated bias term, combined across the two sides, the outcome and the treatment equation; the ratio variance is the delta method with the HC0 outcome-treatment covariance. The finite-sample HC1-HC3 and nearest-neighbour variance choices of the cited work are not implemented.",
+    "A weak first stage (the corrected treatment discontinuity or kink within 1.96 HC0 standard errors of zero) is refused; the normal interval is not a weak-instrument-robust set. The 0.975 normal interval and the retained support gate are repository support policy established by the coverage simulations, not a result of the cited papers.",
+    "Continuity of conditional means (fuzzy jump) or of the derivative of the running-variable trend (kink) and monotone compliance are declared assumptions, not tested."
+   ],
+   "digest": "6b1e67f91280a3faaab405ab063e8fcb3e313a1a3c4cea4fccffaf63cbbdba13",
+   "id": "estimate.local_polynomial_ratio",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Sebastian Calonico",
+      "Matias D. Cattaneo",
+      "Rocio Titiunik"
+     ],
+     "doi": "10.3982/ECTA11757",
+     "doi_verified": true,
+     "sections": [
+      "local polynomial estimation of the jump (and of derivative discontinuities) with bias correction by a higher-order local polynomial, and the variance of the bias-corrected estimator"
+     ],
+     "title": "Robust Nonparametric Confidence Intervals for Regression-Discontinuity Designs",
+     "year": 2014
+    },
+    {
+     "authors": [
+      "Jinyong Hahn",
+      "Petra Todd",
+      "Wilbert Klaauw"
+     ],
+     "doi": "10.1111/1468-0262.00183",
+     "doi_verified": true,
+     "sections": [
+      "fuzzy design: ratio of the outcome jump to the treatment-probability jump at the cutoff"
+     ],
+     "title": "Identification and Estimation of Treatment Effects with a Regression-Discontinuity Design",
+     "year": 2001
+    },
+    {
+     "authors": [
+      "David Card",
+      "David S. Lee",
+      "Zhuan Pei",
+      "Andrea Weber"
+     ],
+     "doi": "10.3982/ECTA11224",
+     "doi_verified": true,
+     "sections": [
+      "regression kink: ratio of the outcome slope change to the treatment slope change at the kink point"
+     ],
+     "title": "Inference on Causal Effects in a Generalized Regression Kink Design",
+     "year": 2015
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Bandwidth: a single plug-in step for the local quadratic jump (or slope change) of the linearized outcome Y - r T, r the ratio at the declared bandwidth; exact triangular-kernel boundary constants, residual variance from a local linear pilot, density from a pilot window, third derivative from a global quartic on each side. No iterated pilot bandwidths and no regularization term, so it is not the selector of the cited works; the selected bandwidth is capped at the declared one and at least eight rows are kept on each side.",
+    "The interval at the selected bandwidth is the robust bias-corrected HC0 delta-method interval of the fixed-bandwidth route (record estimate.local_polynomial_ratio) with the same bandwidth for estimation and bias correction; it does not account for the selection of the bandwidth on the same data. For the kink, the bandwidth minimizes the error of the local quadratic slope change while the reported estimate is the local quartic slope change.",
+    "Density test: a binned local linear log-density difference at the cutoff with its normal p-value, reported as a diagnostic; it does not gate the estimate. Covariate balance is the robust bias-corrected jump of each declared covariate at the reporting bandwidth.",
+    "Calendar time: the design is held fixed and the errors are redrawn, not the rows. The errors of the structural series Y - r T and of the treatment about a cubic trend on each side are modeled as AR(1); the coefficient and the marginal variance are the ones whose expected trend residuals match the observed lag-one ratio and sum of squares (exact for the trend design), not the raw residual autocorrelation. Innovations are redrawn in moving blocks of the rounded cube root of the smaller side's window rows within each side and recolored by one recursion through the cutoff; the ratio is refit in closed form through the estimator's linear row weights.",
+    "The calendar-time interval is the estimate plus or minus a Student-t quantile times the interquartile bootstrap standard error; the degrees of freedom are a Satterthwaite combination of the innovation variance, the prewhitening coefficient and the finite number of replicates. This reference is the repository's construction.",
+    "The calendar-time posterior puts flat-Dirichlet weights on consecutive non-overlapping blocks of the same innovations within each side, redraws each side's innovations in whole blocks from that weighted block distribution, draws each prewhitening coefficient from a normal approximation of its posterior, and refits the ratio; the reported point is the posterior median.",
+    "Dependence beyond a first-order autoregression is carried only within a block: a strongly persistent higher-order error is outside what the model reproduces. A first stage close to zero makes the ratio interval unreliable even when the 1.96 screen passes. Both are declared conditions of the supported rows, not properties the estimator verifies.",
+    "Continuity at the cutoff, no concurrent discontinuity at the cutoff date, exclusion and monotone compliance are declared assumptions, not tested."
+   ],
+   "digest": "4e42b8cbb686923ee0dbc45f283367093e03055882a43fe9507740b1a03ac65f",
+   "id": "estimate.local_ratio_design",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Sebastian Calonico",
+      "Matias D. Cattaneo",
+      "Rocio Titiunik"
+     ],
+     "doi": "10.3982/ECTA11757",
+     "doi_verified": true,
+     "sections": [
+      "robust bias-corrected interval, valid at an MSE-optimal bandwidth because the bias is estimated and its variance carried"
+     ],
+     "title": "Robust Nonparametric Confidence Intervals for Regression-Discontinuity Designs",
+     "year": 2014
+    },
+    {
+     "authors": [
+      "G. Imbens",
+      "K. Kalyanaraman"
+     ],
+     "doi": "10.1093/restud/rdr043",
+     "doi_verified": true,
+     "sections": [
+      "plug-in bandwidth minimizing the asymptotic mean squared error of the boundary estimate from pilot variance, density and curvature estimates"
+     ],
+     "title": "Optimal Bandwidth Choice for the Regression Discontinuity Estimator",
+     "year": 2011
+    },
+    {
+     "authors": [
+      "Justin McCrary"
+     ],
+     "doi": "10.1016/j.jeconom.2007.05.005",
+     "doi_verified": true,
+     "sections": [
+      "binned local linear test of a discontinuity in the density of the running variable at the cutoff"
+     ],
+     "title": "Manipulation of the Running Variable in the Regression Discontinuity Design: A Density Test",
+     "year": 2008
+    },
+    {
+     "authors": [
+      "David Card",
+      "David S. Lee",
+      "Zhuan Pei",
+      "Andrea Weber"
+     ],
+     "doi": "10.3982/ECTA11224",
+     "doi_verified": true,
+     "sections": [
+      "regression kink: ratio of the outcome slope change to the treatment slope change at the kink point"
+     ],
+     "title": "Inference on Causal Effects in a Generalized Regression Kink Design",
+     "year": 2015
+    },
+    {
+     "authors": [
+      "Donald W. K. Andrews",
+      "J. Christopher Monahan"
+     ],
+     "doi": "10.2307/2951574",
+     "doi_verified": true,
+     "sections": [
+      "prewhitening a dependent series by a low-order autoregression before estimating its long-run variance, and recoloring"
+     ],
+     "title": "An Improved Heteroskedasticity and Autocorrelation Consistent Covariance Matrix Estimator",
+     "year": 1992
+    },
+    {
+     "authors": [
+      "Hans R. Kunsch"
+     ],
+     "doi": "10.1214/aos/1176347265",
+     "doi_verified": true,
+     "sections": [
+      "moving-block bootstrap of consecutive observations"
+     ],
+     "title": "The Jackknife and the Bootstrap for General Stationary Observations",
+     "year": 1989
+    },
+    {
+     "authors": [
+      "Donald B. Rubin"
+     ],
+     "doi": "10.1214/aos/1176345338",
+     "doi_verified": true,
+     "sections": [
+      "Dirichlet posterior weights on the observed support, here on blocks of innovations"
+     ],
+     "title": "The Bayesian Bootstrap",
+     "year": 1981
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Conditional period rewards are caller-supplied. When the query says they are fixed and known, the interval excludes all fitted, selected, or cross-fitted Q uncertainty. The caller attests that claim.",
+    "The fixed-known-Q pointwise interval is limited to the admitted short-horizon design under known sequential randomization. The two-decision fitted-Q percentile interval has a separate construction.",
+    "The fitted two-decision construction integrates a binary pre-treatment baseline with no evolving covariates or censoring. It learns conditional cell means under the fixed schedule and resamples whole subjects within the declared fold partitions. Internal evaluation excludes the fitted subject fold; external training uses a declared independent partition and standardizes to the other partition.",
+    "This is not the marginal structural model and not the sequential doubly robust score."
+   ],
+   "digest": "a96c0331d9989db63b8f0847e203c7f0043240164d2bc4c46094e7b33986c1d9",
+   "id": "estimate.longitudinal.g_formula_regime",
+   "review": "method_review",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "James Robins"
+     ],
+     "doi": "10.1016/0270-0255(86)90088-6",
+     "doi_verified": true,
+     "sections": [
+      "Section 4D (G-computation algorithm)"
+     ],
+     "title": "A new approach to causal inference in mortality studies with a sustained exposure period — application to control of the healthy worker survivor effect",
+     "year": 1986
+    }
+   ]
+  },
+  {
+   "deviations": [
     "Sequential treatment and censoring probabilities are inputs. This kernel does not fit or verify them.",
     "The value is the Horvitz–Thompson mean of subject scores for one prespecified regime. The pointwise normal interval requires independent subjects and the calibrated floors on matched trajectories, action probability, and censoring survival.",
     "Sequential randomization, censoring exchangeability, and one row per subject history are declared, not tested.",
@@ -7034,6 +8109,61 @@
      ],
      "title": "A new approach to causal inference in mortality studies with a sustained exposure period — application to control of the healthy worker survivor effect",
      "year": 1986
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The model is an additive mean in an intercept and one coefficient per treatment period. Stabilized sequential weights are supplied, not estimated.",
+    "Standard errors are subject-clustered CR1 sandwiches. Intervals are separate pointwise normal intervals, not a simultaneous band.",
+    "The supported interval requires the calibrated floors on subjects, observed terminal outcomes, Kish effective sample size, and per-period action probability. Treatment interactions, unstabilized weights, the g-formula, and the sequential doubly robust route are outside this record."
+   ],
+   "digest": "0c390cdb3cb2a6b5c1137a6cb3f365867ffa9bb82b9d7230653e7da30e957a62",
+   "id": "estimate.longitudinal.marginal_structural_model",
+   "review": "none",
+   "scope_limits": [
+    "not covered by the method review: treatment interactions, unstabilised weights, the g-formula or the sequential doubly robust route"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "James M. Robins",
+      "Miguel Ángel Hernán",
+      "Babette Brumback"
+     ],
+     "doi": "10.1097/00001648-200009000-00011",
+     "doi_verified": true,
+     "sections": [
+      "inverse-probability-of-treatment weighted regression for the parameters of a marginal structural model"
+     ],
+     "title": "Marginal Structural Models and Causal Inference in Epidemiology",
+     "year": 2000
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Both the sequential probabilities and the Q predictions are caller-supplied. Subject-excluded fold ownership is a caller declaration; training of Q is not verified.",
+    "The pointwise normal interval is conditional on that declared Q law. Two-, three-, and four-period intervals have separate support rows. The four-period row requires a common action schedule and larger observed and matching cohorts.",
+    "The g-formula route and the marginal structural model do not share this variance."
+   ],
+   "digest": "86bdbe9ce0c206cf5c02cc13806b3205d4900047ae6b678889f32355cfd0c1db",
+   "id": "estimate.longitudinal.sequential_dr_regime",
+   "review": "method_review",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Heejung Bang",
+      "James M. Robins"
+     ],
+     "doi": "10.1111/j.1541-0420.2005.00377.x",
+     "doi_verified": true,
+     "sections": [
+      "Section 3 (longitudinal monotone missing data); Section 4 (longitudinal causal models)"
+     ],
+     "title": "Doubly Robust Estimation in Missing Data and Causal Inference Models",
+     "year": 2005
     }
    ]
   },
@@ -7311,6 +8441,74 @@
   },
   {
    "deviations": [
+    "Implements the unconditional mean-difference estimators only: no covariates, no outcome regression or propensity weighting. The augmented, covariate-adjusted and not-yet-treated rollout variants are other records.",
+    "Balanced two-period panel: the effect is the difference of the treated and comparison group means of each subject's post-minus-pre change. The standard error is the cluster score sandwich sqrt(G/(G-1) * sum_c s_c^2) with s_c the sum over the cluster's subjects of the signed, group-centered change divided by the group size, clusters required to nest within treatment arms. It is the cluster-robust variance of the difference of two means with a G/(G-1) correction, not the Liang-Zeger small-sample (N-1)/(N-K) factor.",
+    "Repeated cross-section: the effect is the difference of the two group-by-period mean differences over the four cells, with the same cluster score sandwich over the four centered cell scores; one row per subject is required.",
+    "Staggered event study: balanced panel, adoption cohorts compared with never-treated units only, event-time contrasts relative to the cohort's period g-1, each with the cluster score sandwich of the difference of two means. These are the group-time ATT of Callaway and Sant'Anna with a never-treated comparison group and no covariates, reported per cohort and calendar period; the Sun-Abraham interaction-weighted aggregation across cohorts and the aggregation weights of Callaway and Sant'Anna are not computed.",
+    "The pointwise 95% interval is estimate +/- the 0.975 normal quantile times the standard error, published only with at least 30 independent clusters per arm (per group-by-period cell for the repeated cross-section; 24 treated and 24 control clusters and 48 in all for each post-adoption event-time contrast). That cluster gate and the normal reference are repository support policy established by the coverage simulations, not a result of the cited papers.",
+    "Parallel untreated trends and no anticipation are declared assumptions; two periods cannot test them, and the staggered pre-adoption contrasts are descriptive only."
+   ],
+   "digest": "be3595bf20d5d3459bddf051120197b8addc7f255de05cda011f6cea27ad83ad",
+   "id": "estimate.panel_did_cluster_scores",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "sections": [
+      "the difference of before-after mean changes between a treated and a comparison group (two-by-two difference-in-differences)"
+     ],
+     "title": "Minimum Wages and Employment: A Case Study of the Fast-Food Industry in New Jersey and Pennsylvania (Card and Krueger, American Economic Review 84:772-793)"
+    },
+    {
+     "authors": [
+      "M. Bertrand",
+      "E. Duflo",
+      "S. Mullainathan"
+     ],
+     "doi": "10.1162/003355304772839588",
+     "doi_verified": true,
+     "sections": [
+      "inference with cluster-level dependence: standard errors that treat the cluster as the independent unit"
+     ],
+     "title": "How Much Should We Trust Differences-in-Differences Estimates?",
+     "year": 2004
+    },
+    {
+     "authors": [
+      "KUNG-YEE LIANG",
+      "SCOTT L. ZEGER"
+     ],
+     "doi": "10.1093/biomet/73.1.13",
+     "doi_verified": true,
+     "sections": [
+      "the robust (sandwich) variance estimator with independent clusters"
+     ],
+     "title": "Longitudinal data analysis using generalized linear models",
+     "year": 1986
+    },
+    {
+     "authors": [
+      "Brantly Callaway",
+      "Pedro H.C. Sant’Anna"
+     ],
+     "doi": "10.1016/j.jeconom.2020.12.001",
+     "doi_verified": true,
+     "sections": [
+      "group-time average treatment effects against never-treated controls, the staggered event-study contrast"
+     ],
+     "title": "Difference-in-differences with multiple time periods",
+     "year": 2021
+    },
+    {
+     "sections": [
+      "cohort-specific event-time effects against never-treated controls"
+     ],
+     "title": "Estimating dynamic treatment effects in event studies with heterogeneous treatment effects (Sun and Abraham, J. Econometrics 225:175-199)"
+    }
+   ]
+  },
+  {
+   "deviations": [
     "The implementing module is crates/antecedent-estimate/src/propensity/penalized.rs. It states: This is a *declared nuisance choice*, distinct from GlmOptions::ridge_on_separation (a rescue the estimation paths refuse to keep).",
     "A ridge-logistic or lasso-logistic propensity is fit on each cross-fit fold's training rows only; its penalty is chosen from a fixed grid by inner cross-validated log loss on those same training rows (seeded and replayable), so the evaluation fold never informs the penalty (nor, for the lasso, the selected support).",
     "The fits reuse antecedent-learn's RidgeLogisticLearner / LassoLogisticLearner and cross-fit driver; there is no second ML stack."
@@ -7424,6 +8622,27 @@
   },
   {
    "deviations": [
+    "Propensities and nuisance predictions are caller-supplied. This estimator does not fit them, cross-fit them, or learn the policy.",
+    "The policy and its reference are frozen before the evaluation outcomes. The interval is a pointwise Wald interval from paired independent-subject scores.",
+    "Publishing the interval requires the caller to have established fixed recommendations, known randomized propensities, independent subjects, and held-out nuisance predictions. The support floor is 120 evaluation rows and 10 matches for the policy and the reference."
+   ],
+   "digest": "e6035069c10ccfe7c0cd18048d55b5230c3ade0ef92e3723116b28e784214db4",
+   "id": "estimate.policy_value.doubly_robust",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the learning or cross-fitting of the predictions, nor the interval's coverage"
+   ],
+   "sources": [
+    {
+     "sections": [
+      "augmented inverse-probability score for the value of a fixed policy"
+     ],
+     "title": "Doubly Robust Policy Evaluation and Learning"
+    }
+   ]
+  },
+  {
+   "deviations": [
     "The score uses only the known randomized probabilities and the realized assignment. There is no outcome regression augmentation.",
     "The policy is fixed and evaluated on held-out subjects. Policy selection is outside this estimator.",
     "The paired row-score standard error assumes independent evaluation subjects. The interval uses the same support floor as the doubly robust policy-value interval."
@@ -7444,6 +8663,34 @@
      "doi_verified": true,
      "sections": [
       "inverse-probability estimator of a mean, applied to a fixed binary policy under known randomization probabilities"
+     ],
+     "title": "A Generalization of Sampling Without Replacement from a Finite Universe",
+     "year": 1952
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Each row score is the Horvitz–Thompson contribution of the recommended action. Recommendations are frozen and may depend on baseline features, not on these evaluation outcomes.",
+    "There is no outcome model. Action probabilities are known inputs.",
+    "The standard error assumes independent evaluation subjects. Coupled capacity or budget constraints are not part of this score."
+   ],
+   "digest": "74d7999a61056d9fd70a43a7e33d3c7fab7111c221ee4ee0fea163b9af1b7853",
+   "id": "estimate.policy_value.multi_action_ipw",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: capacity, budget and availability coupling, or the intervals' coverage"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "D. G. Horvitz",
+      "D. J. Thompson"
+     ],
+     "doi": "10.1080/01621459.1952.10483446",
+     "doi_verified": true,
+     "sections": [
+      "inverse-probability estimator, applied to a fixed multi-action recommendation under known action probabilities"
      ],
      "title": "A Generalization of Sampling Without Replacement from a Finite Universe",
      "year": 1952
@@ -7720,6 +8967,20 @@
    ]
   },
   {
+   "covered_by": [
+    "estimate.randomized.fixed_cuped_ht_itt",
+    "estimate.randomized.estimated_cuped_ht_itt",
+    "estimate.randomized.cluster_fixed_cuped_itt",
+    "estimate.randomized.cluster_estimated_cuped_itt"
+   ],
+   "deviations": [],
+   "digest": "811f7872d866aa9b257677675dced8b31d403b13520038ec5680478232413662",
+   "id": "estimate.randomized.cupac_declaration",
+   "review": "non_algorithm_review",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
    "deviations": [
     "The slope is the pooled outcome-on-covariate covariance over the covariate's second moment across both arms, estimated from the rows being analysed. The score standard error treats that slope as fixed, so the uncertainty of its estimation is not propagated; the adjustment is asymptotically harmless and the interval is not claimed to have measured coverage beyond the support row.",
     "The covariate is centred on its sample mean before the adjustment, so the adjusted contrast of a realized assignment differs from the fixed-coefficient route's uncentred adjustment by the realized Horvitz-Thompson contrast of a constant.",
@@ -7771,6 +9032,36 @@
      ],
      "title": "A Generalization of Sampling Without Replacement from a Finite Universe",
      "year": 1952
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The coefficient is supplied by the caller and is not estimated from this experiment. The same-sample theta estimator from the paper is not implemented.",
+    "The adjusted outcome is then passed through the independent-row Horvitz–Thompson score. The variance is that score sandwich, not a separate CUPED variance formula.",
+    "The covariate must be pre-assignment. The interval uses the same support floor as the unadjusted Bernoulli Horvitz–Thompson interval."
+   ],
+   "digest": "97290f05304ae914f2bdbf2c7a9f5b5c4d118fd4b20a8edcbc1d655c30265838",
+   "id": "estimate.randomized.fixed_cuped_ht_itt",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: cuped_ht_effect (the pooled same-sample slope entry used by the Python experiment function), the Bayesian form or any coverage"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Alex Deng",
+      "Ya Xu",
+      "Ron Kohavi",
+      "Toby Walker"
+     ],
+     "doi": "10.1145/2433396.2433413",
+     "doi_verified": true,
+     "sections": [
+      "CUPED: subtract a fixed multiple of a pre-experiment covariate from the outcome before estimating the average treatment effect"
+     ],
+     "title": "Improving the Sensitivity of Online Controlled Experiments by Utilizing Pre-Experiment Data",
+     "year": 2013
     }
    ]
   },
@@ -7830,6 +9121,83 @@
      "year": 1990
     }
    ]
+  },
+  {
+   "deviations": [
+    "The degrees of freedom are the Satterthwaite value for the HC2 quadratic form under homoskedastic errors, computed as (tr A)^2 / tr(A^2) with tr(A^2) expanded over the p-by-p moment matrix so no n-by-n matrix is formed. They are not recomputed from the fitted residuals, so the reference does not depend on the realized outcomes.",
+    "The estimator is the coefficient on realized assignment in a regression on an intercept, the assignment and up to two pre-assignment covariates, with no treatment-covariate interactions. With no covariate it is the difference in means and the variance is the per-arm sample-variance sum of Neyman. The interval is conditional on the realized arm sizes, so for a Bernoulli trial it is the interval of a complete randomization with those sizes.",
+    "The interval is published in place of the normal HC0 or Neyman interval only where that interval is unsupported: fewer than 30 observed or 40 expected rows in an arm for the ANCOVA, fewer than 30 observed rows in an arm for the complete randomization. It needs at least 2 rows in each arm, at least 100 rows in all, positive variance, and no row of leverage 1. Its coverage is the repository's calibration evidence at 20 treated rows of 150 to 600, not a theorem of the cited papers, which justify the Student reference by a Satterthwaite approximation under homoskedastic errors and by simulation.",
+    "The construction is an uncalibrated candidate until a coverage record covers it: its calibration key carries the HC2 standard-error kind, which no normal interval shares."
+   ],
+   "digest": "00c679ec2b98ebbae955917a1d9f4d2d3ff2eb1e3ba4845925e43c3f1d3aab37",
+   "id": "estimate.randomized.small_arm_interval",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the interval's coverage, the 100-row route floor, or the Student quantile function beyond the values it returns here"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Guido W. Imbens",
+      "Michal Kolesár"
+     ],
+     "doi": "10.1162/REST_a_00552",
+     "doi_verified": true,
+     "sections": [
+      "the HC2 variance with the Bell-McCaffrey degrees of freedom as the recommended small-sample reference",
+      "the two-group case, where the degrees of freedom reduce to the Welch-Satterthwaite form under equal variances"
+     ],
+     "title": "Robust Standard Errors in Small Samples: Some Practical Advice",
+     "year": 2016
+    },
+    {
+     "sections": [
+      "the leverage-adjusted (HC2) variance estimator",
+      "the Satterthwaite approximation to the distribution of the adjusted variance estimator"
+     ],
+     "title": "Bias Reduction in Standard Errors for Linear Regression with Multi-Stage Samples. Survey Methodology 28(2), 169-181"
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Both the outcome contrast and the receipt first stage are Horvitz–Thompson estimates at the known encouragement probabilities. The variance is the independent-unit influence function of the ratio.",
+    "Under a declared one-sided noncompliance assumption the same ratio is reported as treatment on the treated. Exclusion, monotonicity, and one-sidedness are declared, not tested.",
+    "The normal interval is withheld below the same row, arm, and probability floors as the Horvitz–Thompson intention-to-treat interval, and when the first stage is not finite and positive."
+   ],
+   "digest": "0622679b3531e112d0116cb4cfe2f8f6c54a7a502d08b203b2a7915c086c4dd4",
+   "id": "estimate.randomized.wald_cace_late",
+   "review": "method_review",
+   "scope_limits": [
+    "not covered by the method review: the interval support floors or the first-stage guard, instrument validity (exclusion and monotonicity are declared), finite-sample behavior of the ratio, or weak-instrument-robust inference"
+   ],
+   "sources": [
+    {
+     "authors": [
+      "Guido W. Imbens",
+      "Joshua D. Angrist"
+     ],
+     "doi": "10.2307/2951620",
+     "doi_verified": true,
+     "sections": [
+      "Wald ratio of the intention-to-treat outcome contrast to the receipt first stage, which is the complier average effect under monotonicity and exclusion"
+     ],
+     "title": "Identification and Estimation of Local Average Treatment Effects",
+     "year": 1994
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "This defines a modular Gaussian pseudo-posterior conditional on an armwise fitted logistic observation model, rather than a joint Bayesian missing-data model. It makes no repeated-sampling coverage claim.",
+    "The mean of the score-adjusted R Y / pi pseudo-outcomes need not be a Hajek ratio for a general logistic model. A proper Normal-Inverse-Gamma prior shrinks each arm pseudo-mean.",
+    "Only two-arm Bernoulli and complete randomization, the superpopulation estimand, constant known assignment probabilities and pointwise 95 percent posterior quantiles are supported. Multi-arm and factorial IPW refuse; their marginal quantile grids do not establish a joint posterior draw law."
+   ],
+   "digest": "238d3501c6292bdc3c1e149ecd5247d030872817320f2553646878eb8eec877d",
+   "id": "estimate.randomized_ipow_modular",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -8299,6 +9667,41 @@
   },
   {
    "deviations": [
+    "The estimator forms counting-process risk sets from each subject's entry and exit. In competing risks, the Aalen–Johansen recursion uses one declared target cause. The fixed censoring grid supplies subject-specific left-limit weights.",
+    "A whole-subject resample within each randomized arm keeps entry, exit, event cause and supplied censoring probabilities together. The 95th percentile of the supremum of centered curve differences determines the simultaneous band on the observed grid.",
+    "The four calibration measurements use distinct endpoint and censoring coordinates and score whole-grid coverage jointly under a fixed simulation. This method record documents the construction and its independent references. The measured records establish the calibrated scope."
+   ],
+   "digest": "a6c98c6dd13def6b32345554a2dc2551099856d986603d4c3c6d90391d44e041",
+   "id": "estimate.survival.delayed_entry_bands",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "E. L. Kaplan",
+      "Paul Meier"
+     ],
+     "doi": "10.1080/01621459.1958.10501452",
+     "doi_verified": true,
+     "sections": [
+      "Section 2.1, equation (2b) and the following delayed-entry paragraph"
+     ],
+     "title": "Nonparametric Estimation from Incomplete Observations",
+     "url": "https://jhanley.biostat.mcgill.ca/bios601/SurvivalAnalysis/KaplanMeier1958.pdf",
+     "year": 1958
+    },
+    {
+     "sections": [
+      "Section 1, equation (1.9)",
+      "Section 5, equation (5.1)"
+     ],
+     "title": "An Empirical Transition Matrix for Non-Homogeneous Markov Chains Based on Censored Observations",
+     "url": "https://gwern.net/doc/statistics/survival-analysis/1978-aalen.pdf"
+    }
+   ]
+  },
+  {
+   "deviations": [
     "Curves are arm-stratified product limits on an already identified randomized contrast, plus restricted mean survival time to a declared horizon. A competing-risk endpoint uses the Aalen–Johansen cumulative incidence for one declared cause instead.",
     "Independent censoring and delayed entry are query assumptions. The module cannot verify them from the observed follow-up. When an inverse-probability-of-censoring weight is used, the censoring survival is caller-supplied and treated as correct.",
     "Pointwise intervals use an arm-stratified subject bootstrap for the restricted mean and horizon survival, or for the target-cause incidence contrast at the horizon. The product-limit point itself carries no analytic variance from the 1958 paper."
@@ -8334,6 +9737,34 @@
   },
   {
    "deviations": [
+    "Two declared binary baseline histories govern entry and censoring. Independence of entry from event, cause, censoring and the censoring history conditional on arm and entry history allows the entry probability to cancel within each weighted risk ratio.",
+    "The cited product-limit identity supplies the risk ratio. Baseline standardization, refitting and the band are derived for this declared design in the repository.",
+    "The reverse product-limit censoring fit uses entry-aware risk sets in each arm and joint baseline history. Event exits precede censoring exits at a tied time. Weighted curve estimates within each entry history are standardized using a prespecified distribution for the randomized population before entry.",
+    "Each arm-stratified whole-subject bootstrap refits the censoring learner on the same resampled subjects used for estimation. The distinct calibration design scores the standardized survival contrast at every knot. The calibration record establishes the measured scope."
+   ],
+   "digest": "1c012835497a3a15f6db05cc428c9d2f692682cba7587fc7b993f40eefccd4be",
+   "id": "estimate.survival.standardized_conditional_band",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "E. L. Kaplan",
+      "Paul Meier"
+     ],
+     "doi": "10.1080/01621459.1958.10501452",
+     "doi_verified": true,
+     "sections": [
+      "Section 2.1, equation (2b) and the following delayed-entry paragraph"
+     ],
+     "title": "Nonparametric Estimation from Incomplete Observations",
+     "url": "https://jhanley.biostat.mcgill.ca/bios601/SurvivalAnalysis/KaplanMeier1958.pdf",
+     "year": 1958
+    }
+   ]
+  },
+  {
+   "deviations": [
     "The implementing module is crates/antecedent-estimate/src/switchback_posterior.rs. It states: It identifies that effect only under no carryover and no between-sequence interference, and its interval is a design-based statement, not a posterior.",
     "A posterior needs a likelihood for the within-sequence dependence, so this module states one and refuses to run without it: The outcome of sequence s is y_s = X_s b + e_s, e_s ~ N(0, sigma2 R_s) with independent sequences.",
     "The correlation is *declared*, never estimated; a posterior that also marginalized over it needs a prior on it and is the next attempt (run the declared values on a grid for a sensitivity reading)."
@@ -8357,6 +9788,65 @@
       "the Bayesian bootstrap: flat Dirichlet weights on the observed units"
      ],
      "title": "The Bayesian Bootstrap"
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "Conformal sets: the counterfactual model is the simplex-constrained least-squares donor fit with no covariates or intercept. Each per-period test uses the pre-periods and that one period with the absolute residual as the statistic; the constant-effect test sums the absolute residuals of the post block over all cyclic shifts. The set is the hull of the accepted effects found on a grid scaled by the pre-fit error and refined by bisection; a set reaching the widest searched range is reported as absent.",
+    "The p-value is a multiple of one over the permutation count n, so the size of the 5% test is floor(0.05 n) / n: exact at 5% only where n is a multiple of twenty and conservative elsewhere. Exactness needs residuals exchangeable over time; under serial dependence the test is approximate.",
+    "Placebo variance: each adopting unit is fitted against the never-treated donors only, at its own adoption period, and the reported effect is the post-period-weighted average of the per-unit effects. Each placebo refit assigns the observed adoption periods to randomly drawn never-treated units and fits them on the remaining donors, so a placebo fit has fewer donors than the reported one. The interval is the normal interval of the population standard deviation of the placebo estimates. Synthetic difference in differences is refused: the unit-weight intercept and ridge penalty of the cited estimator are not implemented.",
+    "Offline check of the placebo interval (numpy replica, 1,500 panels per size, three adoptions among exchangeable units): 0.946 at 15 and at 20 never-treated donors, with a placebo standard error about 5% above the estimator's spread and a normal quantile that ignores the error of that standard error.",
+    "The convex-donor counterfactual, donors unaffected by the intervention and exchangeability of the untreated errors (over time for the conformal sets, across units for the placebo variance) are declared assumptions."
+   ],
+   "digest": "1b12e7b4709768192f97ee4b84631f190b578c83db6a3089f2d9043902193d84",
+   "id": "estimate.synthetic_rollout",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "Victor Chernozhukov",
+      "Kaspar Wüthrich",
+      "Yinchu Zhu"
+     ],
+     "doi": "10.1080/01621459.2021.1920957",
+     "doi_verified": true,
+     "sections": [
+      "permutation test of a hypothesized effect with the counterfactual model refit under the null, moving-block permutations, and its inversion into a confidence set"
+     ],
+     "title": "An Exact and Robust Conformal Inference Method for Counterfactual and Synthetic Controls",
+     "year": 2021
+    },
+    {
+     "authors": [
+      "Dmitry Arkhangelsky",
+      "Susan Athey",
+      "David A. Hirshberg",
+      "Guido W. Imbens",
+      "Stefan Wager"
+     ],
+     "doi": "10.1257/aer.20190159",
+     "doi_verified": true,
+     "sections": [
+      "placebo variance estimator: reassign the treatment to control units and refit"
+     ],
+     "title": "Synthetic Difference-in-Differences",
+     "year": 2021
+    },
+    {
+     "authors": [
+      "Alberto Abadie",
+      "Alexis Diamond",
+      "Jens Hainmueller"
+     ],
+     "doi": "10.1198/jasa.2009.ap08746",
+     "doi_verified": true,
+     "sections": [
+      "simplex donor weights fitted on the pre-intervention periods"
+     ],
+     "title": "Synthetic Control Methods for Comparative Case Studies: Estimating the Effect of California's Tobacco Control Program",
+     "year": 2010
     }
    ]
   },

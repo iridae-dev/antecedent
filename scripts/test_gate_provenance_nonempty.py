@@ -49,6 +49,19 @@ class ProvenanceNonempty(unittest.TestCase):
             with patch.object(generator, "load", return_value=bad), self.assertRaisesRegex(ValueError, needle):
                 generator.declared_links({"owner", "extra"}, {"owner": ["owner"]}, {"owner": ""}, {"est"})
 
+    def test_a_graphless_row_must_name_its_method_records(self):
+        import generate_method_provenance as generator
+
+        row = {"family": "f", "design": "d", "method": "m", "inference_claim": "c"}
+        metadata = {"route": [], "support": [row], "method_provenance": []}
+        with patch.object(generator, "load", return_value=metadata), self.assertRaisesRegex(ValueError, "f:d:m:c"):
+            generator.declared_links({"rec"}, {}, {}, set())
+        metadata["method_provenance"] = [{"unit": "f:d:m:c", "records": ["rec"]}]
+        links = {}
+        with patch.object(generator, "load", return_value=metadata):
+            generator.declared_links({"rec"}, links, {}, set())
+        self.assertEqual(links, {"f:d:m:c": ["rec"]})
+
     def test_array_returning_generic_generator_binds_its_own_body(self):
         from review_items import items_digest
 
