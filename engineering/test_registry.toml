@@ -25155,6 +25155,13 @@ path = "scripts/test_gate_evidence_closure.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-check-records"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_check_records.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-gate-carry"
 crate = "scripts"
 cargo_target = "script"
