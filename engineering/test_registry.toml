@@ -28267,6 +28267,41 @@ path = "scripts/test_formal_receipts.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-proofs"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_proofs.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-site-inventory"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_site_inventory.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-operation-records"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_operation_records.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-adversarial"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_adversarial.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-check-retained-artifact-loaders"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_check_retained_artifact_loaders.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-path-rebind"
 crate = "scripts"
 cargo_target = "script"
