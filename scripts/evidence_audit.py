@@ -497,13 +497,10 @@ def build_report(root: Path) -> dict:
                 "method_review_findings": method_review_problems(root, data),
             }
         )
-    routes_path = root / "assurance/support/capabilities/route_manifest.toml"
-    route_data = (
-        load_toml(routes_path)
-        if routes_path.is_file()
-        else {}
-    )
-    routes = {r["id"]: r for r in route_data.get("route", [])}
+    routes_path = root / "assurance/support/supported_routes.toml"
+    route_data = load_toml(routes_path) if routes_path.is_file() else {}
+    route_rows = route_data.get("route", [])
+    routes = {"supported." + ".".join(str(r["coordinate"]).split(":")[:2]) for r in route_rows}
     for claim in claims:
         route = f"supported.{claim.get('query')}.{claim.get('graph_class')}"
         claim["route_registry_links"] = [route] if route in routes else []
@@ -612,7 +609,7 @@ def build_report(root: Path) -> dict:
         "claims": claims,
         "fixtures": fixtures,
         "provenance": provenance,
-        "route_registry": list(routes.values()),
+        "route_registry": route_rows,
         "doctest_sources": doctests,
         "scientific_test_registry_findings": scientific_test_problems(root),
         "route_evidence_ledger_findings": (
