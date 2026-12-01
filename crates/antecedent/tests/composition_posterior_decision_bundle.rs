@@ -95,6 +95,16 @@ fn parameter_posterior_decision_replays_without_becoming_predictive() {
     let source = source();
     let contract = contract();
     let result = evaluate_contract(&contract, &source).unwrap();
+    // Hand values of the three equally weighted draws 1, 2, 3: `use` is worth their mean 2 and
+    // `baseline` 0 in every draw, so `use` is uniquely optimal and every draw prefers it (EVPI 0).
+    assert_eq!(result.n_draws, 3);
+    assert!((result.actions[0].expected_utility - 2.0).abs() < 1e-12, "{:?}", result.actions);
+    assert!(result.actions[1].expected_utility.abs() < 1e-12, "{:?}", result.actions);
+    assert_eq!(
+        result.verdict,
+        antecedent_design::decision_eval::Verdict::UniquelyOptimal("use".into())
+    );
+    assert!(result.evpi.is_some_and(|evpi| evpi.abs() < 1e-12), "{:?}", result.evpi);
     let mut builder = BundleBuilder::new();
     builder
         .add_artifact(

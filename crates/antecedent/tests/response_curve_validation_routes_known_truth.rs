@@ -197,6 +197,14 @@ fn published(result: &StudyResult) -> Vec<f64> {
     .expect("a published curve")
 }
 
+/// The published curve paired with its grid: a curve on fewer points than the grid fails rather
+/// than letting a truncated zip pass vacuously.
+fn on_grid(result: &StudyResult, grid: &[f64]) -> Vec<(f64, f64)> {
+    let values = published(result);
+    assert_eq!(values.len(), grid.len(), "the curve is published on every grid point");
+    values.into_iter().zip(grid.iter().copied()).collect()
+}
+
 /// The reports every route must carry on a correctly specified design, by suite.
 fn assert_curve_reports(label: &str, result: &StudyResult, suite: RefuteSuite) {
     for name in ["curve.support", "curve.placebo_treatment"] {
@@ -293,7 +301,7 @@ fn response_curve_validation_temporal_dag_known_truth() {
                     ("TemporalDag", fixed_structure(accepted), bayes, suite),
                     None,
                 );
-                for (value, x) in published(&result).iter().zip(&grid) {
+                for (value, x) in on_grid(&result, &grid) {
                     assert!((value - (1.2 + 1.8 * x)).abs() <= band, "{label}: {value} at {x}");
                 }
                 assert_curve_reports(&label, &result, suite);
@@ -378,7 +386,7 @@ fn response_curve_validation_temporal_class_known_truth() {
                         ),
                         None,
                     );
-                    for (value, x) in published(&result).iter().zip(&grid) {
+                    for (value, x) in on_grid(&result, &grid) {
                         let truth = 1.4 * x + 0.6 * mean_z;
                         assert!((value - truth).abs() <= band, "{label}: {value} vs {truth}");
                     }
@@ -487,7 +495,7 @@ fn response_curve_validation_temporal_posterior_known_truth() {
                 ("TemporalDag", "graph_posterior", bayes, suite),
                 None,
             );
-            for (value, x) in published(&result).iter().zip(&lag_grid) {
+            for (value, x) in on_grid(&result, &lag_grid) {
                 assert!((value - (1.2 + 1.8 * x)).abs() <= band, "{label}: {value} at {x}");
             }
             assert_curve_reports(&label, &result, suite);
@@ -511,7 +519,7 @@ fn response_curve_validation_temporal_posterior_known_truth() {
                 );
                 let result = run_retained(builder, &label, &ExecutionContext::for_tests(935));
                 assert_curve_owner(&label, &result, (class, "graph_posterior", bayes, suite), None);
-                for (value, x) in published(&result).iter().zip(&class_grid) {
+                for (value, x) in on_grid(&result, &class_grid) {
                     assert!((value - (1.4 * x + 0.6 * mean_z)).abs() <= band, "{label}: {value}");
                 }
                 assert_curve_reports(&label, &result, suite);
@@ -588,7 +596,7 @@ fn response_curve_validation_dag_posterior_known_truth() {
                 let builder = if bayes { builder.inference(bayesian()) } else { builder };
                 let result = run_retained(builder, &label, &ExecutionContext::for_tests(936));
                 assert_curve_owner(&label, &result, ("Dag", "graph_posterior", bayes, suite), None);
-                for (value, x) in published(&result).iter().zip(&grid) {
+                for (value, x) in on_grid(&result, &grid) {
                     assert!((value - (1.0 + 2.0 * x)).abs() <= band, "{label}: {value} at {x}");
                 }
                 assert_curve_reports(&label, &result, suite);
@@ -648,7 +656,7 @@ fn response_curve_validation_panel_known_truth() {
                     ("TemporalDag", fixed_structure(accepted), bayes, suite),
                     Some("panel_temporal_response_dag"),
                 );
-                for (value, x) in published(&result).iter().zip(&grid) {
+                for (value, x) in on_grid(&result, &grid) {
                     assert!((value - (1.2 + 1.8 * x)).abs() <= band, "{label}: {value} at {x}");
                 }
                 assert_curve_reports(&label, &result, suite);
@@ -894,7 +902,7 @@ fn response_curve_validation_adjustable_temporal_admg_known_truth() {
             &ExecutionContext::for_tests(939),
         );
         assert_curve_owner(&label, &result, ("TemporalAdmg", "explicit", false, suite), None);
-        for (value, x) in published(&result).iter().zip(&grid) {
+        for (value, x) in on_grid(&result, &grid) {
             assert!((value - (1.0 + 2.0 * x)).abs() <= band, "{label}: {value} at {x}");
         }
         for name in ["curve.support", "curve.placebo_treatment", "curve.random_common_cause"] {
@@ -973,7 +981,7 @@ fn response_curve_validation_panel_class_known_truth() {
                         ),
                         Some("panel_temporal_response_class"),
                     );
-                    for (value, x) in published(&result).iter().zip(&grid) {
+                    for (value, x) in on_grid(&result, &grid) {
                         let truth = 1.4 * x + 0.6 * mean_z;
                         assert!((value - truth).abs() <= band, "{label}: {value} vs {truth}");
                     }

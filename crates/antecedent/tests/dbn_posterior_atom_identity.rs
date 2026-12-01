@@ -430,6 +430,10 @@ fn repeated_dbn_atoms_contribute_their_combined_mass_once() {
     let only_unadjusted =
         frequentist(dbn_posterior(&[unadjusted], &[1.0])).as_effect().unwrap().ate;
     let only_adjusted = frequentist(dbn_posterior(&[adjusted], &[1.0])).as_effect().unwrap().ate;
+    // Known truth of each atom on this law (paired residuals): unadjusted coefficient 3,
+    // adjusted 2, so the mixture is anchored to values that do not come from the product.
+    assert!((only_unadjusted - 3.0).abs() < 0.03, "unadjusted atom {only_unadjusted}");
+    assert!((only_adjusted - 2.0).abs() < 0.03, "adjusted atom {only_adjusted}");
     let expected = (2.0 * only_unadjusted + only_adjusted) / 3.0;
     let mixed = frequentist(repeated());
     assert!(
@@ -456,6 +460,8 @@ fn repeated_dbn_atoms_contribute_their_combined_mass_once() {
     let adjusted_mean = posterior_mean(
         &study(&series, &query, dbn_posterior(&[adjusted], &[1.0])).run(&ctx).unwrap(),
     );
+    assert!((unadjusted_mean - 3.0).abs() < 0.03, "unadjusted mean={unadjusted_mean}");
+    assert!((adjusted_mean - 2.0).abs() < 0.03, "adjusted mean={adjusted_mean}");
     let expected = (2.0 * unadjusted_mean + adjusted_mean) / 3.0;
     assert!((mean - expected).abs() < 1e-9, "mixture mean={mean}, expected={expected}");
     assert!(bayesian.posterior.as_ref().unwrap().unidentified_mass.abs() < f64::EPSILON);

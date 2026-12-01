@@ -439,6 +439,47 @@ fn wald_ratio_with_control_arm_receipt_matches_the_delta_method_over_every_assig
     let stage_truth = (0..n).map(|i| d1[i] - d0[i]).sum::<f64>() / nf;
     close(itt, itt_truth, 1e-11, "ITT unbiased under two-sided noncompliance");
     close(stage, stage_truth, 1e-11, "first stage is the complier share");
+
+    // Published interval: 400 rows at probability one half, 200 per arm, with always-takers
+    // (rows 3 mod 4) receiving in the control arm and a strong first stage of one half.
+    let m = 400_usize;
+    let mf = m as f64;
+    let prob = 0.5;
+    let assignment: Vec<bool> = (0..m).map(|i| i % 10 < 5).collect();
+    let received: Vec<bool> = (0..m)
+        .map(|i| match i % 4 {
+            0 | 1 => assignment[i],
+            2 => false,
+            _ => true,
+        })
+        .collect();
+    let outcomes: Vec<f64> = (0..m)
+        .map(|i| 1.0 + 0.6 * (spread(1_100 + i as u64) - 0.5) + 1.5 * f64::from(received[i]))
+        .collect();
+    let ys: Vec<f64> = (0..m)
+        .map(|i| if assignment[i] { outcomes[i] / prob } else { -outcomes[i] / (1.0 - prob) })
+        .collect();
+    let ds: Vec<f64> = (0..m)
+        .map(|i| {
+            let r = f64::from(received[i]);
+            if assignment[i] { r / prob } else { -r / (1.0 - prob) }
+        })
+        .collect();
+    let (itt_hat, stage_hat) = (ys.iter().sum::<f64>() / mf, ds.iter().sum::<f64>() / mf);
+    let effect = itt_hat / stage_hat;
+    let moment = |a: &[f64], b: &[f64]| {
+        let (ma, mb) = (a.iter().sum::<f64>() / mf, b.iter().sum::<f64>() / mf);
+        a.iter().zip(b).map(|(x, y)| (x - ma) * (y - mb)).sum::<f64>() / (mf - 1.0)
+    };
+    let variance = (moment(&ys, &ys) - 2.0 * effect * moment(&ys, &ds)
+        + effect * effect * moment(&ds, &ds))
+        / (mf * stage_hat * stage_hat);
+    let got = complier_wald_effect(&outcomes, &assignment, &received, &vec![prob; m]).unwrap();
+    close(got.effect, effect, 1e-11, "published wald");
+    close(got.variance, variance, 1e-10, "published delta-method variance");
+    let [lo, hi] = got.interval_95.expect("400 rows, 200 per arm and a strong first stage publish");
+    close(lo, effect - Z975 * variance.sqrt(), 1e-10, "wald interval lower");
+    close(hi, effect + Z975 * variance.sqrt(), 1e-10, "wald interval upper");
 }
 
 // ----------------------------------------------------------------------------- policy value

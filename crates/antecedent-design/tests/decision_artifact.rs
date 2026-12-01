@@ -455,6 +455,7 @@ fn result_lineage_carries_merkle_digests_that_change_with_the_source() {
 }
 
 /// A digest of artifact bytes, to pin them compactly.
+#[cfg(not(feature = "development"))]
 fn bytes_digest(bytes: &[u8]) -> String {
     antecedent_core::CanonicalWriter::new("antecedent.test.artifact_bytes")
         .bytes(bytes)
@@ -517,6 +518,7 @@ fn contract_and_result_bytes_are_pinned() {
 }
 
 /// Digests of the bytes these cases write; any change to a wire changes them.
+#[cfg(not(feature = "development"))]
 const PINNED_BYTES: &[&str] = &[
     "9caa07ed21d7c12f051da502d1a3179a08e293ab12f3478bb2ff835342206ac4",
     "afe81a73463d1c34afd3593dfe3223f8731398ec67d59bc752beb093d37a05b3",

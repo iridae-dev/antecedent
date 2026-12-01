@@ -197,6 +197,24 @@ fn functional_bayesian_path_distribution_and_admg() {
     assert_eq!(rider.logical_plan.estimator.as_deref(), Some("functional.effect"));
     assert_ne!(rider.logical_plan.estimator.as_deref(), Some("bayesian.gcomp"));
     assert!(rider.posterior.is_some());
+    // Independent truth for the chain: T has no parents, so the ID functional
+    // sum_m P(m | t) P(y | t, m) collapses to P(y = 1 | t) and the contrast is the observed
+    // conditional-mean difference on the table, computed here from the fixture counts.
+    let observed_contrast = {
+        let (mut ones, mut totals) = ([0.0_f64; 2], [0.0_f64; 2]);
+        for cell in admg_pin["contingency_table"].as_array().unwrap() {
+            let arm = usize::from(cell["t"].as_f64().unwrap() > 0.5);
+            let count = cell["count"].as_f64().unwrap();
+            totals[arm] += count;
+            ones[arm] += count * cell["y"].as_f64().unwrap();
+        }
+        ones[1] / totals[1] - ones[0] / totals[0]
+    };
+    assert!(
+        (freq.estimate().as_effect().unwrap().ate - observed_contrast).abs() < 1e-9,
+        "chain g-formula {} vs hand contrast {observed_contrast}",
+        freq.estimate().as_effect().unwrap().ate
+    );
     // Measured gap between the Dirichlet posterior mean and the frequentist functional is 0.0012.
     assert!(
         (rider.estimate().as_effect().unwrap().ate - freq.estimate().as_effect().unwrap().ate)
@@ -501,6 +519,13 @@ fn mediation_and_counterfactual_bayesian_pins() {
         .estimate(&data, &ctx)
         .unwrap();
     let point = freq.counterfactual().unwrap();
+    // The Frequentist unit's own known truth: closed-form mean ITE 0.6 * (3 + 4 * 2) = 6.6.
+    assert!(
+        (point.mean_ite - pin["counterfactual_mean"].as_f64().unwrap()).abs()
+            < pin["tolerance"].as_f64().unwrap(),
+        "frequentist mean ITE {}",
+        point.mean_ite
+    );
     let l1 = cf
         .unit_effects
         .iter()

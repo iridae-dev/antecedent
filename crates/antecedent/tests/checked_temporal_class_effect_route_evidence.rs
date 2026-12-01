@@ -152,6 +152,16 @@ fn all_frequentist_temporal_class_effect_coordinates_execute_from_retained_sourc
             envelope.lower[0],
             envelope.upper[0]
         );
+        // Containment alone admits an arbitrarily wide envelope: one end must be the generating
+        // completion's effect.
+        assert!(
+            (envelope.lower[0] - true_effect).abs() <= SLACK
+                || (envelope.upper[0] - true_effect).abs() <= SLACK,
+            "class={}, source={source}, multi_step={multi_step}, suite={suite:?}: no envelope end at the truth {true_effect}: [{}, {}]",
+            graph_class(graph),
+            envelope.lower[0],
+            envelope.upper[0]
+        );
         if matches!(graph, SourceGraph::Pag(_)) {
             assert!(
                 mixture.unidentified_mass + mixture.unevaluable_mass > 0.0,

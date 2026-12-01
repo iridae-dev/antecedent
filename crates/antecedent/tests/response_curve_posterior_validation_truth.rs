@@ -395,7 +395,9 @@ fn response_curve_graph_posterior_cheap_and_full_match_the_identified_curves() {
                 } else {
                     tolerance_b
                 };
-                for (actual, want) in means(&result).iter().zip(&expected) {
+                let published = means(&result);
+                assert_eq!(published.len(), expected.len(), "{label}: one value per grid point");
+                for (actual, want) in published.iter().zip(&expected) {
                     assert!((actual - want).abs() < tolerance, "{label}: curve {actual} vs {want}");
                 }
                 let key = match (&inference, class) {

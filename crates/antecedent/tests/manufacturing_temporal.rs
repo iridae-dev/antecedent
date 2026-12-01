@@ -1428,6 +1428,13 @@ fn dbn_posterior_response_curve_matches_identified_atom() {
         (bayes.structural_response.as_ref().unwrap().unidentified_mass - unidentified_truth).abs()
             < 1e-12
     );
+    // The Bayesian curve is held to the same independent truth: on the noise-free series under
+    // the 1e6 prior scale its posterior mean sits within Monte Carlo error of {0, 0.9} (the
+    // intervention response on the same series and draws is within 2e-4).
+    let bayes_curve = response_values(&bayes);
+    assert_eq!(bayes_curve.len(), 2);
+    assert_close("bayes curve at 0", bayes_curve[0], 0.0, 1e-3);
+    assert_close("bayes curve at 1", bayes_curve[1], 0.9, 1e-3);
 }
 
 #[test]

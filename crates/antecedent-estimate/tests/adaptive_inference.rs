@@ -158,6 +158,11 @@ fn a_subject_size_multiplier_reweights_the_scores() {
     let plain = adaptively_weighted_estimate(&base, estimand, &options, &ctx()).unwrap();
     let sized = adaptively_weighted_estimate(&weighted, estimand, &options, &ctx()).unwrap();
     assert!((plain.estimate - sized.estimate).abs() > 1e-6);
+    // Hand calculation (the same augmented scores as the hand-checked sibling above): arm-1
+    // scores 0.5, 1.5, 0.75, 1.25 under the prior-shrunk running mean, so the uniform estimate
+    // is 4 / 4 = 1 and the measurement-weighted one (0.5 + 3 * 1.5 + 0.75 + 1.25) / 6 = 7 / 6.
+    close(plain.estimate, 1.0, 1e-12, "uniform subject mean");
+    close(sized.estimate, 7.0 / 6.0, 1e-12, "measurement-weighted subject mean");
     assert!(sized.effective_units < plain.effective_units);
     let bad = [1.0, 0.0, 1.0, 1.0];
     let refused = adaptively_weighted_estimate(

@@ -312,8 +312,11 @@ fn two_completion_cpdag() -> TemporalCpdag {
     cpdag()
 }
 
-/// Shielded `z@-1 o-o t@-1` with `r@-1 → {z, t}@-1` and both → `y@0`: directed MAG
-/// completions identify, the latent `z ↔ t` completion does not.
+/// Shielded `z@-1 o-o t@-1` with `r@-1 → {z, t}@-1` and both → `y@0`: the `z → t` and
+/// `z ↔ t` completions identify by adjusting `z@-1` (a non-descendant of `t` blocking every
+/// back-door path); the `t → z` completion does not, because its causal path `t → z → y`
+/// starts with an invisible edge (`r`, the only node into `t`, is adjacent to `z`), so the
+/// MAG admits a latent `t ↔ z` alongside `t → z`. Hence `{z@-1}` is the only adjustment set.
 fn mixed_id_pag() -> TemporalPag {
     let mut g = TemporalPag::empty();
     let t1 = g.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();

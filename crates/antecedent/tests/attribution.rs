@@ -116,6 +116,12 @@ fn distribution_change_y_shift_conformance() {
         .find(|c| c.component.variable() == VariableId::from_raw(0))
         .map_or(0.0, |c| c.contribution.abs());
     assert!(y.contribution.abs() > x, "y={} x={}", y.contribution, x);
+    // Known generating law: y's intercept shifts 1 -> 6 with x's law unchanged, so the mean
+    // change is exactly 5 and belongs wholly to y's mechanism (the lower bound alone would pass
+    // a wrong split).
+    assert!((result.total_change - 5.0).abs() < 0.1, "total {}", result.total_change);
+    assert!((y.contribution - 5.0).abs() < 0.1, "y {}", y.contribution);
+    assert!(x < 0.1, "x {x}");
     let ranks = rank_root_causes(&result, &ctx).unwrap();
     assert_eq!(ranks[0].component.variable(), VariableId::from_raw(1));
 }

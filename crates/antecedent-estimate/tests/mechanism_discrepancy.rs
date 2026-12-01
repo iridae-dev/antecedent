@@ -160,6 +160,8 @@ fn discrepancy_slope_shift_matches_df1_closed_form() {
     close(r.test.statistic, w, "W");
     // df = 1: P(chi2_1 > w) = erfc(sqrt(w / 2)).
     close(r.test.p_value, erfc((w / 2.0).sqrt()), "p (df 1)");
+    // The same tail from Python's math.erfc, independent of the library's kernel.
+    close(r.test.p_value, 0.404_656_761_927_286_17, "p (df 1), external value");
     assert_eq!(r.coefficients.len(), 1);
     let c = &r.coefficients[0];
     assert_eq!(c.name, "x");

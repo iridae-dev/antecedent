@@ -180,7 +180,7 @@ fn admg_graph_posterior_intervention_response_matches_identified_atom() {
         let mixed = Study::tabular(data.clone())
             .graph_posterior(gp.clone())
             .query(CausalQuery::Response(response.clone()))
-            .inference(inference)
+            .inference(inference.clone())
             .refute(RefuteSuite::None)
             .bootstrap_replicates(0)
             .build()
@@ -195,6 +195,12 @@ fn admg_graph_posterior_intervention_response_matches_identified_atom() {
         let atom = response_values(&explicit);
         let got = response_values(&mixed);
         assert_eq!(got.len(), atom.len());
+        // Independent truth: the front-door formula on the fixture counts (shares no code with
+        // the product). Frequentist is exact to round-off; the 32-draw conjugate posterior mean
+        // carries Monte Carlo error, held to the same 0.05 band as the curve claim below.
+        let truth = frontdoor_interventional_mean(&pin, 1.0);
+        let atol = if matches!(inference, InferenceMode::Frequentist) { 1e-9 } else { 0.05 };
+        assert!((atom[0] - truth).abs() < atol, "explicit do(t=1) {} vs truth {truth}", atom[0]);
         for (value, want) in got.iter().zip(atom.iter()) {
             assert!((value - want).abs() < 1e-6, "IR mix {value} != atom {want}");
         }
@@ -222,7 +228,7 @@ fn admg_graph_posterior_response_curve_matches_identified_atom() {
         let mixed = Study::tabular(data.clone())
             .graph_posterior(gp.clone())
             .query(CausalQuery::Response(response.clone()))
-            .inference(inference)
+            .inference(inference.clone())
             .refute(RefuteSuite::None)
             .bootstrap_replicates(0)
             .build()
@@ -233,6 +239,14 @@ fn admg_graph_posterior_response_curve_matches_identified_atom() {
         let atom = response_values(&explicit);
         let got = response_values(&mixed);
         assert_eq!(got.len(), atom.len());
+        // Independent truth at both grid points: the front-door formula on the fixture counts.
+        let truth =
+            [frontdoor_interventional_mean(&pin, 0.0), frontdoor_interventional_mean(&pin, 1.0)];
+        let atol = if matches!(inference, InferenceMode::Frequentist) { 1e-9 } else { 0.05 };
+        assert_eq!(atom.len(), truth.len());
+        for (value, want) in atom.iter().zip(truth) {
+            assert!((value - want).abs() < atol, "explicit curve {value} vs truth {want}");
+        }
         for (value, want) in got.iter().zip(atom.iter()) {
             assert!((value - want).abs() < 1e-6, "curve mix {value} != atom {want}");
         }

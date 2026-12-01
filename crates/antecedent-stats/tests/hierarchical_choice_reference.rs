@@ -112,6 +112,10 @@ fn a_nearly_homogeneous_population_recovers_the_pooled_posterior() {
     for (g, w) in summary.mean.iter().zip(pooled.mean()) {
         close(*g, w, 5e-4, "pooled mean");
     }
+    // Hand pooled Dirichlet(1 + 9, 1 + 4, 1 + 3) mean, independent of DirichletPosterior.
+    for (g, w) in summary.mean.iter().zip([10.0 / 19.0, 5.0 / 19.0, 4.0 / 19.0]) {
+        close(*g, w, 5e-4, "hand pooled mean");
+    }
     for (g, w) in
         summary.probability_best.iter().zip(pooled.best_option_probabilities(&never).expect("best"))
     {

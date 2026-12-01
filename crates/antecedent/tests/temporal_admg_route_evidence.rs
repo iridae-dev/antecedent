@@ -500,6 +500,7 @@ fn temporal_admg_response_curve_explicit_and_accepted() {
             let result =
                 prepared.estimate(&data, &ctx).unwrap_or_else(|e| panic!("{coordinate}: {e}"));
             let tolerance = if bayesian { BAYESIAN_BOOTSTRAP_BAND } else { 1e-9 };
+            assert_eq!(curve_means(&result).len(), expected.len(), "{coordinate}");
             for (actual, truth) in curve_means(&result).iter().zip(expected) {
                 assert!((actual - truth).abs() < tolerance, "{coordinate}: {actual} vs {truth}");
             }
@@ -542,6 +543,7 @@ fn temporal_admg_response_curve_graph_posterior() {
         };
         assert_eq!(plan.validation, RefuteSuite::None);
         let result = prepared.estimate(&data, &ctx).unwrap_or_else(|e| panic!("{coordinate}: {e}"));
+        assert_eq!(curve_means(&result).len(), 2, "{coordinate}");
         for (actual, truth) in curve_means(&result).iter().zip([0.314, 0.596]) {
             assert!(
                 (actual - truth).abs() < if bayesian { BAYESIAN_BOOTSTRAP_BAND } else { 1e-9 },

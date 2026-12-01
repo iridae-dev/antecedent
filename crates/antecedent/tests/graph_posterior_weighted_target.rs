@@ -175,6 +175,19 @@ fn the_route_equals_the_hand_mixture_over_the_answered_mass() {
     );
 
     let (tau_a, se_a) = single(&structures()[0]);
+    // Independent truth of the estimated structure: the planted tau(z) averaged over the same
+    // rows under the declared Gaussian kernel exp(-((z - centre) / bandwidth)^2 / 2), with `z`
+    // redrawn from the stream `data` uses.
+    let mut normal = gaussian(91);
+    let z: Vec<f64> = (0..ROWS).map(|_| normal()).collect();
+    let kernel: Vec<f64> =
+        z.iter().map(|zi| (-0.5 * ((zi - CENTRE) / BANDWIDTH).powi(2)).exp()).collect();
+    let target_truth =
+        z.iter().zip(&kernel).map(|(zi, k)| k * tau(*zi)).sum::<f64>() / kernel.iter().sum::<f64>();
+    assert!(
+        (tau_a - target_truth).abs() < 4.0 * se_a,
+        "estimated-structure effect {tau_a} against the kernel-weighted truth {target_truth} (se {se_a})"
+    );
     let answered = MASSES[0] + MASSES[1];
     let mixed = MASSES[0] * tau_a / answered;
     let within = (MASSES[0] * se_a) / answered;

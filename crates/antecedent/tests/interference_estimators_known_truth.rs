@@ -697,7 +697,12 @@ fn cluster_bayesian_bootstrap_of_few_clusters_is_the_student_reference_law_on_ev
         let (horvitz_thompson, variance, df) = reference_cluster_truth();
         let design = reference_cluster_design();
         let scale = variance.sqrt();
-        let half = scale * antecedent_stats::student_t_ppf(0.975, df);
+        let critical = antecedent_stats::student_t_ppf(0.975, df);
+        // The library's quantile is the one the route uses; anchor it to an external value:
+        // t_{0.975} at 12.8 degrees of freedom by Simpson integration of the Student density
+        // (Python, math.lgamma) and bisection.
+        assert!((critical - 2.163_805_053_567_804).abs() < 1e-8, "t quantile {critical}");
+        let half = scale * critical;
         // The draws are the law's symmetric quantile grid, so their mean is its centre; draws
         // resampled across structures are held to six standard errors of the mean.
         let mean_tolerance = 6.0 * scale * (df / (df - 2.0)).sqrt() / (DRAWS as f64).sqrt();

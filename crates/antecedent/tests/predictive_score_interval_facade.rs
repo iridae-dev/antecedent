@@ -242,3 +242,106 @@ fn the_unscoped_request_stays_refused() {
         antecedent_core::reason_details::predictive_assessment::INTERVAL_NOT_SUPPORTED
     );
 }
+
+/// The frozen 60-digit evaluation of the Student-t score-interval definition
+/// (`antecedent-validate/tests/oracle_data/predictive_assessment_reference.py`), which never
+/// calls the code under test.
+fn reference() -> serde_json::Value {
+    serde_json::from_str(include_str!(
+        "../../antecedent-validate/tests/oracle_data/predictive_assessment_reference.json"
+    ))
+    .expect("frozen reference")
+}
+
+fn reference_vec(value: &serde_json::Value) -> Vec<f64> {
+    value.as_array().expect("array").iter().map(|v| v.as_f64().expect("number")).collect()
+}
+
+fn reference_close(got: f64, want: f64, relative: f64, what: &str) {
+    assert!((got - want).abs() <= 1e-12 + relative * want.abs(), "{what}: {got} vs {want}");
+}
+
+/// The published `PreparedPredictiveAssessment::expected_score_interval` under iid, serial (a
+/// shuffled time index) and cluster dependence equals the 60-digit reference: mean, standard
+/// error, degrees of freedom and both end points of the mean CRPS and of the CRPS difference,
+/// at two levels. The tolerances are those of the kernel reference test: the mean and standard
+/// error are sums of 60-digit values (relative 1e-10 and 1e-9), the end points carry a
+/// Student-t quantile evaluated to about 1e-8 (relative 1e-7).
+#[test]
+fn the_published_score_interval_equals_the_student_t_reference_of_the_declared_dependence() {
+    let r = reference();
+    let g = &r["gauss"];
+    let means = reference_vec(&g["means"]);
+    let mean_b = reference_vec(&g["mean_b"]);
+    let outcomes: Vec<Outcome> =
+        reference_vec(&g["outcomes"]).into_iter().map(Outcome::Real).collect();
+    let n = means.len();
+    let time_index: Vec<u64> =
+        reference_vec(&g["time_index"]).into_iter().map(|v| v as u64).collect();
+    let labels: Vec<u32> = reference_vec(&g["labels"]).into_iter().map(|v| v as u32).collect();
+    let target = PredictiveTarget::new("outcome", Horizon::Contemporaneous, "cohort", "units");
+    let predictor = |name: &str, centres: &[f64], sd: f64| PredictorLaws {
+        name: name.to_owned(),
+        source: LawSource::Native { model: name.to_owned() },
+        target: target.clone(),
+        laws: centres.iter().map(|m| ForecastLaw::gaussian(*m, sd)).collect(),
+        fit: FitDeclaration::NotFitted,
+    };
+    for (name, dependence) in [
+        ("iid", DependenceDeclaration::Iid),
+        (
+            "serial",
+            DependenceDeclaration::Serial { time_index: time_index.clone(), truncation_lag: 3 },
+        ),
+        ("cluster", DependenceDeclaration::Cluster { labels: labels.clone() }),
+    ] {
+        let mut spec = PredictiveAssessmentSpec::new(
+            RealizedObservations {
+                target: target.clone(),
+                ids: (0..n as u64)
+                    .map(|i| {
+                        let minted = ObservationKey::from_key(
+                            "predictive-assessment-reference",
+                            &i.to_le_bytes(),
+                        );
+                        ObservationKey::from_bytes(*minted.as_bytes())
+                    })
+                    .collect(),
+                outcomes: outcomes.clone(),
+            },
+            vec![
+                predictor("a", &means, g["sd_a"].as_f64().unwrap()),
+                predictor("b", &mean_b, g["sd_b"].as_f64().unwrap()),
+            ],
+            ValidationDesign::SimulationStream { stream: "reference".into() },
+            vec![ScoreKind::Crps],
+        );
+        spec.dependence = Some(dependence);
+        spec.pit_bins = 8;
+        spec.interval_levels = vec![0.5];
+        let prepared = assess(&spec);
+        for level in [0.9, 0.5] {
+            let want_set = &g["intervals"][level.to_string()];
+            for (suffix, reference) in [("mean", None), ("diff", Some("b".to_owned()))] {
+                // The difference is a minus b: the candidate is `a`, the reference `b`.
+                let query = ScoreIntervalQuery {
+                    predictor: "a".into(),
+                    reference,
+                    score: ScoreKind::Crps,
+                    level,
+                };
+                let got = prepared
+                    .expected_score_interval(&query)
+                    .unwrap_or_else(|err| panic!("{name} {suffix} {level}: {err:?}"));
+                let want = &want_set[format!("{name}_{suffix}")];
+                let tag = format!("{name} {suffix} level {level}");
+                assert_eq!(got.cases, n);
+                reference_close(got.mean, want["mean"].as_f64().unwrap(), 1e-10, &tag);
+                reference_close(got.standard_error, want["se"].as_f64().unwrap(), 1e-9, &tag);
+                reference_close(got.degrees_of_freedom, want["df"].as_f64().unwrap(), 1e-13, &tag);
+                reference_close(got.lower, want["lower"].as_f64().unwrap(), 1e-7, &tag);
+                reference_close(got.upper, want["upper"].as_f64().unwrap(), 1e-7, &tag);
+            }
+        }
+    }
+}

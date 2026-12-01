@@ -65,6 +65,8 @@ fn coefficients_variances_and_weights_match_the_exact_reference() {
             1e-8 * if name.contains("offset") { 1e2 } else { 1.0 },
             &format!("{name} intercept variance"),
         );
+        assert_eq!(got.period_effects.len() + 1, beta.len(), "{name} effect count");
+        assert_eq!(got.standard_errors.len() + 1, var.len(), "{name} variance count");
         for t in 0..got.period_effects.len() {
             close(got.period_effects[t], beta[t + 1], rel, &format!("{name} effect {t}"));
             close(

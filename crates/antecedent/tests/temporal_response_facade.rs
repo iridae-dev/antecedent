@@ -1512,11 +1512,15 @@ fn bayesian_temporal_response_and_sustained_window_known_truth() {
                 .unwrap()
                 .estimate_series(&series, &ctx)
                 .unwrap();
+            // The series is noiseless, so the Frequentist least-squares window effect is exact;
+            // only the posterior mean takes the fixture's declared band.
+            let window_tolerance =
+                if bayesian { pin["window_tolerance"].as_f64().unwrap() } else { 1e-8 };
             assert!(
                 (result.estimate().as_effect().unwrap().ate
                     - pin["window_effect"].as_f64().unwrap())
                 .abs()
-                    < pin["window_tolerance"].as_f64().unwrap()
+                    < window_tolerance
             );
             assert_eq!(result.posterior.is_some(), bayesian);
         }

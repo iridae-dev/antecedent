@@ -329,6 +329,27 @@ fn cpdag_ate_envelope_numeric_pin() {
             let bayes_ate = 0.461_605_123_227_517_9;
             let bayes_tol = 1e-9;
             assert_prepared_reuse(&fresh, &click, &refreshed, bayes_ate, bayes_tol);
+            // The pin above is a regression value of this library. The independent truth is
+            // the closed-form mixture of the two completion effects (0.40 adjusted, 0.52
+            // crude, read off the table by the sibling closed-form test); the posterior mean
+            // must sit within 4 Monte Carlo standard errors of it.
+            let effects: Vec<f64> = pin["identification"]["completion_effects"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|v| v.as_f64().unwrap())
+                .collect();
+            let mixture = 0.5 * (effects[0] + effects[1]);
+            let mc_se = freq_se.hypot(0.5 * (effects[1] - effects[0]))
+                / bayes["n_draws"].as_f64().unwrap().sqrt();
+            for result in [&fresh, &click, &refreshed] {
+                let ate = result.estimate().as_effect().unwrap().ate;
+                assert!(
+                    (ate - mixture).abs() <= 4.0 * mc_se,
+                    "Bayesian envelope mean {ate} vs closed-form mixture {mixture} (4 MC SE {})",
+                    4.0 * mc_se
+                );
+            }
             for result in [&fresh, &click, &refreshed] {
                 assert_validation_presence(result, suite, true);
                 assert_cpdag_envelope_diagnostic(result, &pin);

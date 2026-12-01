@@ -162,6 +162,11 @@ fn a_kernel_neighbourhood_effect_equals_the_closed_form_weighted_effect() {
     // The whole-population effect is another number: the target moved the answer.
     let everyone = run(&fx, None, 21).unwrap();
     assert!((ate_and_se(&everyone).0 - ate).abs() > 0.5);
+    // The unweighted run is the plain AverageEffect cell: its truth is the sample mean of
+    // tau(z) = 1 + z over every row.
+    let (all_ate, all_se) = ate_and_se(&everyone);
+    let all_truth = closed_form(&fx.z, &vec![1.0; fx.z.len()]);
+    assert!((all_ate - all_truth).abs() < 4.0 * all_se, "ate {all_ate} truth {all_truth}");
 }
 
 #[test]
@@ -179,6 +184,10 @@ fn the_effect_tracks_the_closed_form_across_bandwidths_and_families() {
         let (ate, se) = ate_and_se(&result);
         assert!((ate - truth).abs() < 4.0 * se, "{family:?} h={bandwidth}: {ate} vs {truth}");
     }
+    // The unweighted AverageEffect cell on the same rows: the sample mean of tau(z) = 1 + z.
+    let (all_ate, all_se) = ate_and_se(&run(&fx, None, 22).unwrap());
+    let all_truth = closed_form(&fx.z, &vec![1.0; fx.z.len()]);
+    assert!((all_ate - all_truth).abs() < 4.0 * all_se, "ate {all_ate} truth {all_truth}");
 }
 
 #[test]

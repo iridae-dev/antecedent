@@ -86,11 +86,30 @@ fn nested_fisher_delta_covariance_matches_independent_stratified_variance() {
 
 #[test]
 fn nested_fisher_information_scales_with_actual_sample_size() {
+    let oracle: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/transport/nested_fisher/expected.json"
+    ))
+    .unwrap();
     let ctx = ExecutionContext::for_tests(18);
     let a =
         nested_markov_fisher_internal(&input(16_000.), &FitOptions::default(), 0.9, &ctx).unwrap();
     let b =
         nested_markov_fisher_internal(&input(32_000.), &FitOptions::default(), 0.9, &ctx).unwrap();
+    // Every cell `N * .25 * P(m|x2) * P(y|m)` is a multiple of `N / 80`, an integer at both
+    // sizes, so `input` rounds nothing (the counts still total N), the tables are the generating
+    // law exactly and the asymptotic covariance is the independent oracle's
+    // `covariance_times_n / N` at each size, not only half of the code's own value at N.
+    for (estimate, n) in [(&a, 16_000.), (&b, 32_000.)] {
+        assert_eq!(input(n).regimes[0].cells.iter().sum::<f64>().to_bits(), f64::to_bits(n));
+        assert_eq!(estimate.sample_count.to_bits(), f64::to_bits(n));
+        for i in 0..3 {
+            for j in 0..3 {
+                let truth = oracle["covariance_times_n"][i][j].as_f64().unwrap() / n;
+                let value = estimate.effect_covariance[i][j];
+                assert!((value - truth).abs() < 1e-12, "N={n} [{i}][{j}]: {value} vs {truth}");
+            }
+        }
+    }
     for i in 0..3 {
         for j in 0..3 {
             assert!((a.effect_covariance[i][j] - 2. * b.effect_covariance[i][j]).abs() < 1e-14);

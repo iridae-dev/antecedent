@@ -1131,13 +1131,52 @@ fn temporal_class_graph_posterior_intervention_response_cheap_and_full_mix_atom_
                     &format!("{kind:?}/set/{draws:?}/{suite:?}"),
                     draws,
                 );
+                // A single identified atom mixes as one estimand, so the suite must run: the
+                // skip diagnostic of graph-dependent atoms alone is not a run. Each report is a
+                // run of a Pulse-native refuter on one completion of an evaluated atom, against
+                // that completion's own level (`TemporalClassCompletion` scope); the
+                // `refute.envelope.temporal_class_graph_posterior` note is emitted only when no
+                // completion-level report exists, so it must be absent. A refuter the target
+                // cannot host (placebo treatment needs two worlds) is noted as
+                // `refute.temporal_completion.refused` and does not count as a run.
+                let label = format!("{kind:?} {inference:?} {suite:?}");
+                let codes = result.diagnostics.iter().map(|d| d.code.as_ref()).collect::<Vec<_>>();
+                assert!(
+                    has_policy(&result, StructuralAggregationPolicy::SameEstimandWeightedMean)
+                        && !has_policy(&result, StructuralAggregationPolicy::GraphDependentAtoms),
+                    "{label}: one identified atom mixes as one estimand: {codes:?}"
+                );
                 assert!(
                     !result.refutations.is_empty()
-                        || result.diagnostics.iter().any(|d| {
-                            d.code.as_ref() == "refute.envelope.temporal_class_graph_posterior"
-                        }),
-                    "{kind:?} {inference:?} {suite:?} missing Pulse-native IR reports: {:?}",
-                    result.diagnostics.iter().map(|d| d.code.as_ref()).collect::<Vec<_>>()
+                        && !codes.contains(&"refute.envelope.temporal_class_graph_posterior"),
+                    "{label}: no completion-level refuter report: {codes:?}"
+                );
+                let evaluated: Vec<u64> = result
+                    .structural_response
+                    .as_ref()
+                    .expect("class response mixture")
+                    .atoms
+                    .iter()
+                    .filter(|atom| atom.value.is_some())
+                    .map(|atom| atom.graph_key)
+                    .collect();
+                for report in &result.refutations {
+                    let Some(antecedent_validate::RefutationScope::TemporalClassCompletion {
+                        outer_atom,
+                        ..
+                    }) = &report.scope
+                    else {
+                        panic!("{label}: report {} is not completion-scoped", report.refuter);
+                    };
+                    assert!(
+                        evaluated.contains(outer_atom),
+                        "{label}: report {} names atom {outer_atom}, evaluated {evaluated:?}",
+                        report.refuter
+                    );
+                }
+                assert!(
+                    result.refutations.iter().any(|report| report.informative),
+                    "{label}: no informative completion-level refuter report"
                 );
             }
         }

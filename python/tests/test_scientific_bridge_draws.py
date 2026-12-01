@@ -1038,12 +1038,17 @@ def test_measured_trial_bridge_keeps_interval_and_decision_calibration_separate(
     assert isinstance(interval, sb.TrialBridgeConfidenceInterval)
     expected = np.quantile(np.asarray(interval.bootstrap)[:, 0], [0.025, 0.975], method="linear")
     np.testing.assert_allclose([interval.lower, interval.upper], expected, rtol=1e-12)
-    assert interval.quantity == TARGET and interval.coverage_record and interval.calibration_sha
+    assert interval.quantity == TARGET
+    # Calibration annotates and never withholds the interval: a current record of this design
+    # names itself, otherwise the interval is still returned with no record.
+    measured = interval.calibration_status == "calibrated"
+    assert bool(interval.coverage_record) == measured
+    assert bool(interval.calibration_sha) == measured
     terminal = plan.compile_threshold(TARGET, interval.upper)
     decision = require_success(terminal.execute())
     assert (decision.verdict, decision.reading, decision.interval_identity) == (
         "unresolved",
-        "sampling_confidence",
+        "sampling_confidence" if measured else "sampling_nominal",
         interval.identity,
     )
     assert decision.interval_coverage_record == interval.coverage_record
@@ -1062,5 +1067,6 @@ def test_measured_trial_bridge_keeps_interval_and_decision_calibration_separate(
     off_design = sb.compile_trial_bridge_confidence_interval(
         declaration, study, replicates=399, level=0.8, seed=167
     )
-    with pytest.raises(ScientificBridgeRefusal):
-        require_success(off_design.execute())
+    unmeasured = require_success(off_design.execute())
+    assert unmeasured.calibration_status != "calibrated"
+    assert not unmeasured.coverage_record and not unmeasured.calibration_sha

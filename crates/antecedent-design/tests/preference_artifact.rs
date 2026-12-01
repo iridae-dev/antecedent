@@ -795,6 +795,7 @@ fn the_effective_tie_tolerance_is_stored_only_when_a_numerical_bound_widens_it()
 }
 
 /// A digest of artifact bytes, to pin them compactly.
+#[cfg(not(feature = "development"))]
 fn bytes_digest(bytes: &[u8]) -> String {
     antecedent_core::CanonicalWriter::new("antecedent.test.artifact_bytes")
         .bytes(bytes)
@@ -855,6 +856,7 @@ fn decision_artifact_bytes_are_pinned() {
 }
 
 /// Digests of the bytes these cases write; any change to a wire changes them.
+#[cfg(not(feature = "development"))]
 const PINNED_BYTES: &[&str] = &[
     "c4bc30331c1c43f9828cedfd71f75bcc7d4944e80f8d766eee89351a0719eab9",
     "347e0f74fa6a1ad588a28992ede52b242b684f76fb86bf6d02ea99cf2a1ec684",

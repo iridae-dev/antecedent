@@ -267,6 +267,10 @@ fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
     use antecedent_io::sampled_counterfactual_transport_artifact::sampled_counterfactual_transport_artifact;
 
     if !live_counterfactual_supported() {
+        // A traced evidence run that skipped here would record a pass with no assertion.
+        if cfg!(feature = "evidence-trace") {
+            panic!("the evidence build must admit the live route");
+        }
         return;
     }
     let case = case_named("joint_counterfactual_two_source_regimes");
@@ -628,6 +632,10 @@ fn shifted_mediation() -> Case {
 #[test]
 fn prepare_once_then_refresh_rebuilds_the_numbers_and_a_refused_refresh_keeps_state() {
     if !live_counterfactual_supported() {
+        // A traced evidence run that skipped here would record a pass with no assertion.
+        if cfg!(feature = "evidence-trace") {
+            panic!("the evidence build must admit the live route");
+        }
         return;
     }
     let case = case_named("nonlinear_mediation_covariate_shift");

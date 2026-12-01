@@ -163,8 +163,6 @@ fn states_body() {
                     planted_passes,
                     "planted table, accepted={accepted}, full={full}"
                 );
-                // The planted row is also the top anomaly of the full-sample fit's scores.
-                assert!(clean.refutations.iter().all(|r| r.refuter.as_ref() != "target.nope"));
                 if full {
                     assert!(report(&clean, "target.bootstrap_stability").passed);
                 } else {

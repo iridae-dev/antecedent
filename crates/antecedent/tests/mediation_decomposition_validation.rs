@@ -523,6 +523,9 @@ fn a_pag_decomposition_is_refuted_member_by_member_against_the_structural_effect
             .unwrap();
         assert_eq!(built.support_status(), Some(CellStatus::Supported));
         let result = built.run(&ctx).unwrap();
+        // The published direct effect under the suite is the structural one (cell rounding 6e-3),
+        // as on the none cell.
+        assert!((result.effect() - truth).abs() < 6e-3, "{} vs {truth}", result.effect());
         let found = ids(&result);
         // The members that identify different functionals are refuted one by one; a single
         // functional keeps the plain ids.

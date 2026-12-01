@@ -491,8 +491,9 @@ fn affine_model_agrees_with_hand_computed_margins() {
     let (low, high) = outcome(&result, "B").worst_case_bounds.unwrap();
     assert!(low <= 5.0 && low > 5.0 - 1e-9 && (high - 5.5).abs() < 1e-9);
     assert!(tight(outcome(&result, "A").worst_case_regret_bounds, 0.0, 0.0, 1e-9));
-    let (low, high) = outcome(&result, "B").worst_case_regret_bounds.unwrap();
-    assert!(encloses(Some((low, high)), 4.0) && high < 4.0 + 1e-9 && (low - 2.5).abs() < 1e-9);
+    // B's worst-case regret `4 - 3 w` is 4 at `w = 0`, a corner of the decided box: the margin
+    // there bounds it below, so both ends meet the hand value.
+    assert!(tight(outcome(&result, "B").worst_case_regret_bounds, 4.0, 4.0, 1e-9));
 
     let maximin = affine_contract(1.0, utility, PreferencePolicy::Maximin);
     let result = evaluate_preference_certified(&maximin, &source, None, budget(64)).unwrap();

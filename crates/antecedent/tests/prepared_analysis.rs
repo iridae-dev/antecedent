@@ -1711,6 +1711,15 @@ fn bayesian_conditional_staged_known_truth() {
                 .unwrap()
                 .run(&ctx)
                 .unwrap();
+            // The frequentist comparison run is the noise-free interaction regression: it
+            // recovers the structural average 2 + 0.5 * mean(W) exactly.
+            assert!(
+                (frequentist.estimate().as_effect().unwrap().ate - pin["effect"].as_f64().unwrap())
+                    .abs()
+                    < 1e-8,
+                "frequentist conditional effect {}",
+                frequentist.estimate().as_effect().unwrap().ate
+            );
             let builder = Study::tabular(data.clone());
             let builder =
                 if accepted { builder.graph(AcceptedGraph::dag(dag)) } else { builder.graph(dag) };

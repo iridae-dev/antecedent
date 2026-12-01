@@ -341,7 +341,15 @@ fn assert_cell(
     // Each completion's level is the adjusted level or the association of the unadjusted one.
     let unadjusted =
         if class.temporal() { truth.temporal_unadjusted } else { truth.static_unadjusted };
-    for level in levels(result) {
+    // Every class has a completion that adjusts for the confounder, so the published levels are
+    // never empty and always carry the adjusted level: the association alone does not pass.
+    let published = levels(result);
+    assert!(
+        published.iter().any(|level| (level - truth.adjusted_level).abs() < truth.level_tolerance),
+        "{label}: no published level {published:?} is the adjusted level {}",
+        truth.adjusted_level
+    );
+    for level in published {
         assert!(
             (level - truth.adjusted_level).abs() < truth.level_tolerance
                 || (matches!(class, Class::Cpdag | Class::TemporalCpdag | Class::TemporalPag)

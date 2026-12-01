@@ -247,4 +247,15 @@ fn inverse_gamma_residual_prior_gives_the_student_t_moments() {
         posterior.reference_draws.iter().map(|v| (v - m).powi(2)).sum::<f64>() / (n - 1.0)
     };
     close(ref_var, text(&want["variances"][1]), 0.05, "reference variance");
+    // The published product is the incremental value: policy minus reference, draw by draw.
+    let incremental: Vec<f64> =
+        posterior.policy_draws.iter().zip(&posterior.reference_draws).map(|(p, r)| p - r).collect();
+    let inc_mean = incremental.iter().sum::<f64>() / n;
+    let inc_sd = text(&want["variances"][2]).sqrt();
+    assert!(
+        (inc_mean - text(&want["means"][2])).abs() < 5.0 * inc_sd / n.sqrt(),
+        "incremental mean {inc_mean}"
+    );
+    let inc_var = incremental.iter().map(|v| (v - inc_mean).powi(2)).sum::<f64>() / (n - 1.0);
+    close(inc_var, text(&want["variances"][2]), 0.05, "incremental variance");
 }

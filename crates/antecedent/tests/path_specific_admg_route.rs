@@ -487,8 +487,26 @@ fn the_class_band_covers_the_identified_set_bayesian() {
         .unwrap();
     let result = study.run(&ExecutionContext::for_tests(22)).unwrap();
     let mixture = result.structural_response.as_ref().expect("a partially identified class");
+    let set = mixture.identified_set.as_ref().expect("identified set");
+    // The hand-derived set of `completions_that_disagree_publish_the_identified_set`: the
+    // structurally zero completion and the adjusted completion 0.165 (to within the Monte Carlo
+    // error of 200 posterior draws on 100000 rows, should the set be read from the draws).
+    assert!(set.lower[0].abs() < 1e-9, "lower {} against the structural zero", set.lower[0]);
+    assert!((set.upper[0] - 0.165).abs() < 0.01, "upper {} against 0.165", set.upper[0]);
     let interval = mixture.identified_set_interval.as_ref().expect("posterior band");
+    assert!(
+        interval.lower <= set.lower[0] + 1e-9 && interval.upper >= set.upper[0] - 1e-9,
+        "{interval:?} does not cover the identified set [{}, {}]",
+        set.lower[0],
+        set.upper[0]
+    );
     assert!(interval.lower <= truth && truth <= interval.upper, "{interval:?} vs {truth}");
+    // With 100000 rows the posterior of each endpoint is narrow: a band reaching far past the
+    // set is not a band of this set.
+    assert!(
+        interval.lower > -0.05 && interval.upper < 0.165 + 0.05,
+        "{interval:?} is far wider than the identified set [0, 0.165]"
+    );
 }
 
 /// One study per route cell: path-specific and natural direct effect on Admg, Cpdag and the

@@ -17,6 +17,8 @@
 
 use antecedent_estimate::randomized_scores::{complier_wald_effect, independent_action_contrast};
 
+const Z975: f64 = 1.959_963_984_540_054;
+
 const Y: [[f64; 3]; 7] = [
     [0.0, 2.0, 5.0],
     [1.0, 0.5, 4.0],
@@ -34,6 +36,7 @@ fn close(a: f64, b: f64, what: &str) {
 #[test]
 #[allow(
     clippy::precedence,
+    clippy::cast_precision_loss,
     reason = "the reference fixture preserves its exact values and bounded inputs"
 )]
 fn two_action_contrast_is_unbiased_and_its_sandwich_slack_is_the_effect_variation() {
@@ -77,11 +80,31 @@ fn two_action_contrast_is_unbiased_and_its_sandwich_slack_is_the_effect_variatio
     let tau_mean = tau.iter().sum::<f64>() / n as f64;
     let slack = tau.iter().map(|t| (t - tau_mean).powi(2)).sum::<f64>() / (n * (n - 1)) as f64;
     close(mean_v, exact_variance + slack, "E[variance] = variance + effect variation");
+
+    // Published interval: 80 rows at probability one half, 40 per arm (40 expected per arm).
+    let m = 80_usize;
+    let table: Vec<Vec<f64>> = vec![vec![0.5, 0.5]; m];
+    let assignments: Vec<usize> = (0..m).map(|i| usize::from(i % 4 < 2)).collect();
+    let outcomes: Vec<f64> =
+        (0..m).map(|i| 2.0 + 1.8 * assignments[i] as f64 + (0.53 * i as f64).cos()).collect();
+    let scores: Vec<f64> = (0..m)
+        .map(|i| if assignments[i] == 1 { outcomes[i] / 0.5 } else { -outcomes[i] / 0.5 })
+        .collect();
+    let mf = m as f64;
+    let effect = scores.iter().sum::<f64>() / mf;
+    let variance = scores.iter().map(|s| (s - effect).powi(2)).sum::<f64>() / (mf * (mf - 1.0));
+    let got = independent_action_contrast(&outcomes, &assignments, table.as_slice(), 0, 1).unwrap();
+    close(got.effect, effect, "published effect");
+    close(got.variance_upper_bound, variance, "published variance");
+    let [lo, hi] = got.interval_95.expect("40 rows per arm at probability one half publish");
+    close(lo, effect - Z975 * variance.sqrt(), "interval lower");
+    close(hi, effect + Z975 * variance.sqrt(), "interval upper");
 }
 
 #[test]
 #[allow(
     clippy::cast_sign_loss,
+    clippy::cast_precision_loss,
     reason = "the reference fixture preserves its exact values and bounded inputs"
 )]
 fn three_action_contrast_selects_the_right_columns_and_stays_unbiased() {
@@ -142,6 +165,44 @@ fn three_action_contrast_selects_the_right_columns_and_stays_unbiased() {
         close(mean, tau_mean, "unbiased");
         let slack = tau.iter().map(|t| (t - tau_mean).powi(2)).sum::<f64>() / 42.0;
         close(mean_v, mean_sq - mean * mean + slack, "E[variance] = variance + effect variation");
+    }
+
+    // Published intervals: 420 rows at probabilities (0.3, 0.3, 0.4), 140 rows per action,
+    // so every action-versus-reference contrast publishes effect -/+ z sqrt(variance).
+    let m = 420_usize;
+    let row = [0.3, 0.3, 0.4];
+    let table: Vec<Vec<f64>> = vec![row.to_vec(); m];
+    let assignments: Vec<usize> = (0..m).map(|i| (i + i / 7) % 3).collect();
+    let outcomes: Vec<f64> =
+        (0..m).map(|i| 1.0 + 0.5 * assignments[i] as f64 + (0.37 * i as f64).sin()).collect();
+    for (reference, action) in [(0_usize, 2_usize), (2, 1), (1, 0)] {
+        let scores: Vec<f64> = (0..m)
+            .map(|i| {
+                if assignments[i] == action {
+                    outcomes[i] / row[action]
+                } else if assignments[i] == reference {
+                    -outcomes[i] / row[reference]
+                } else {
+                    0.0
+                }
+            })
+            .collect();
+        let mf = m as f64;
+        let effect = scores.iter().sum::<f64>() / mf;
+        let variance = scores.iter().map(|s| (s - effect).powi(2)).sum::<f64>() / (mf * (mf - 1.0));
+        let got = independent_action_contrast(
+            &outcomes,
+            &assignments,
+            table.as_slice(),
+            reference,
+            action,
+        )
+        .unwrap();
+        close(got.effect, effect, "published effect");
+        close(got.variance_upper_bound, variance, "published variance");
+        let [lo, hi] = got.interval_95.expect("420 rows and 140 per action publish");
+        close(lo, effect - Z975 * variance.sqrt(), "interval lower");
+        close(hi, effect + Z975 * variance.sqrt(), "interval upper");
     }
 }
 
@@ -205,4 +266,50 @@ fn wald_ratio_components_are_unbiased_and_the_variance_is_the_delta_method() {
     let stage_truth = d1.iter().sum::<f64>() / nf;
     close(itt, itt_truth, "ITT unbiased");
     close(stage, stage_truth, "first stage unbiased");
+    check_published_wald_interval(false);
+}
+
+#[allow(clippy::cast_precision_loss, reason = "row indices are small")]
+/// A 400-row one-sided (or, with `always_takers`, two-sided) encouragement design at
+/// probability one half with 200 rows per arm: the published interval is the Wald ratio
+/// -/+ z times the root of the delta-method variance written from the two score columns.
+fn check_published_wald_interval(always_takers: bool) {
+    let m = 400_usize;
+    let p = 0.5;
+    let assignment: Vec<bool> = (0..m).map(|i| i % 10 < 5).collect();
+    let received: Vec<bool> = (0..m)
+        .map(|i| match i % 4 {
+            0 | 1 => assignment[i],
+            2 => false,
+            _ => always_takers || assignment[i],
+        })
+        .collect();
+    let outcomes: Vec<f64> = (0..m)
+        .map(|i| 1.0 + 0.3 * (0.41 * i as f64).sin() + 1.5 * f64::from(received[i]))
+        .collect();
+    let mf = m as f64;
+    let ys: Vec<f64> = (0..m)
+        .map(|i| if assignment[i] { outcomes[i] / p } else { -outcomes[i] / (1.0 - p) })
+        .collect();
+    let ds: Vec<f64> = (0..m)
+        .map(|i| {
+            let r = f64::from(received[i]);
+            if assignment[i] { r / p } else { -r / (1.0 - p) }
+        })
+        .collect();
+    let (itt_hat, stage_hat) = (ys.iter().sum::<f64>() / mf, ds.iter().sum::<f64>() / mf);
+    let effect = itt_hat / stage_hat;
+    let moment = |a: &[f64], b: &[f64]| {
+        let (ma, mb) = (a.iter().sum::<f64>() / mf, b.iter().sum::<f64>() / mf);
+        a.iter().zip(b).map(|(x, y)| (x - ma) * (y - mb)).sum::<f64>() / (mf - 1.0)
+    };
+    let variance = (moment(&ys, &ys) - 2.0 * effect * moment(&ys, &ds)
+        + effect * effect * moment(&ds, &ds))
+        / (mf * stage_hat * stage_hat);
+    let got = complier_wald_effect(&outcomes, &assignment, &received, &vec![p; m]).unwrap();
+    close(got.effect, effect, "published wald");
+    close(got.variance, variance, "published delta-method variance");
+    let [lo, hi] = got.interval_95.expect("400 rows, 200 per arm and a strong first stage publish");
+    close(lo, effect - Z975 * variance.sqrt(), "wald interval lower");
+    close(hi, effect + Z975 * variance.sqrt(), "wald interval upper");
 }

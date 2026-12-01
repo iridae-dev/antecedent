@@ -11,6 +11,13 @@
 //! posterior predictive check of the lag-aware reference model). The placebo and control checks
 //! have the exact null 0 and the stability checks the original value.
 //!
+//! Under that law `x` is independent of `w`, so a fit that drops the modifier (no interaction
+//! term) also converges to `b + d p`. The two cell tests therefore also run every cell on a
+//! second, test-stated series in which the modifier tracks the treatment's variance
+//! ([`series_moderated`]): there the marginal conditional effect is still `b + d p`, while a
+//! no-interaction fit converges to a different number ([`NO_INTERACTION_EFFECT`]), so a route
+//! that drops the modifier fails.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::{
@@ -100,6 +107,70 @@ fn series_seeded(truth: &Truth, seed: u64) -> TimeSeriesData {
         1,
     )
     .unwrap()
+}
+
+/// `Phi^{-1}(0.8)`: `P(|r| > C) = 0.4`, the law's modifier probability.
+const MODERATED_CUTOFF: f64 = 0.841_621_233_572_914_4;
+
+/// The no-interaction limit on [`series_moderated`]. With `w_t = 1{|r_{t-1}| > C}`, a least
+/// squares fit of `y_t` on `x_{t-1}` and `w_t` without their product converges to the
+/// variance-weighted slope `b + d P(w=1) V1 / (P(w=1) V1 + P(w=0) V0)`, where
+/// `Vw = Var(x | w) = a^2 E[r^2 | w] + 1`. For a standard normal truncated at `|r| > C`,
+/// `E[r^2 | |r| > C] = 1 + C phi(C) / (1 - Phi(C)) = 1 + 0.841621 * 0.279962 / 0.2 = 2.178109`,
+/// and `E[r^2 | |r| <= C] = (1 - 0.4 * 2.178109) / 0.6 = 0.214594`. With `a = 0.8`:
+/// `V1 = 2.393990`, `V0 = 1.137340`, weight `0.957596 / (0.957596 + 0.682404) = 0.583900`, so
+/// the limit is `1.5 + 0.8 * 0.583900 = 1.967120`, against the marginal conditional effect
+/// `1.5 + 0.8 * 0.4 = 1.82`.
+const NO_INTERACTION_EFFECT: f64 = 1.967_120;
+
+/// The fixture's law with the modifier tracking the treatment's variance: `r, e, u` as in
+/// [`series_seeded`], `x_t = a r_t + e_t`, `w_t = 1{|r_{t-1}| > C}` (so `P(w = 1) = p`) and the
+/// same outcome equation. `w_t` is not a descendant of `x_{t-1}`, and conditioning on it (the
+/// declared modifier) blocks `x_{t-1} <- r_{t-1} -> w_t -> y_t`, so the conditional effect at
+/// `w` is `b + d w` and the marginal one `b + d p`, as on the fixture's law. `Var(x_{t-1} | w_t)`
+/// differs between the levels, so a no-interaction fit converges to [`NO_INTERACTION_EFFECT`].
+fn series_moderated(truth: &Truth, seed: u64) -> TimeSeriesData {
+    let law = |key: &str| truth.law[key].as_f64().unwrap();
+    assert!((law("modifier_probability") - 0.4).abs() < 1e-12, "the cutoff is Phi^-1(0.8)");
+    let mut stream = Stream(seed);
+    let before = stream.normal();
+    let r: Vec<f64> = (0..N).map(|_| stream.normal()).collect();
+    let w: Vec<f64> = (0..N)
+        .map(|t| f64::from((if t == 0 { before } else { r[t - 1] }).abs() > MODERATED_CUTOFF))
+        .collect();
+    let mut x = vec![0.0; N];
+    let mut y = vec![0.0; N];
+    for t in 0..N {
+        x[t] = law("treatment_loading") * r[t] + stream.normal();
+    }
+    for t in 1..N {
+        y[t] = law("slope") * x[t - 1]
+            + law("modifier_main") * w[t]
+            + law("interaction") * x[t - 1] * w[t]
+            + law("noise_sd") * stream.normal();
+    }
+    TimeSeriesData::from_f64_columns(
+        [("x", x.as_slice()), ("y", y.as_slice()), ("w", w.as_slice()), ("r", r.as_slice())],
+        1,
+    )
+    .unwrap()
+}
+
+/// The effect on [`series_moderated`] is the marginal conditional effect, which a fit that
+/// drops the modifier does not reach.
+fn assert_moderated(result: &StudyResult, truth: &Truth, label: &str) {
+    assert!(
+        (NO_INTERACTION_EFFECT - truth.effect).abs() > 1.4 * truth.tolerance,
+        "the moderated series separates the conditional effect from a no-interaction fit"
+    );
+    let (low, high) = effect_ends(result);
+    assert!(
+        (low - truth.effect).abs() < truth.tolerance
+            && (high - truth.effect).abs() < truth.tolerance,
+        "{label}: effect [{low}, {high}] on the moderated series vs marginal conditional effect \
+         {} (a no-interaction fit gives {NO_INTERACTION_EFFECT})",
+        truth.effect
+    );
 }
 
 fn dag() -> TemporalDag {
@@ -263,6 +334,7 @@ fn assert_cell(
 fn temporal_conditional_cheap_and_full_pass_on_the_clean_law_at_the_marginal_effect() {
     let truth = truth();
     let data = series(&truth);
+    let moderated = series_moderated(&truth, 79);
     let context = ExecutionContext::for_tests(13);
     for class in [Class::TemporalDag, Class::TemporalCpdag, Class::TemporalPag] {
         for accepted in [false, true] {
@@ -274,23 +346,26 @@ fn temporal_conditional_cheap_and_full_pass_on_the_clean_law_at_the_marginal_eff
                             inference_name(&inference),
                             suite_name(suite)
                         );
-                        let result = builder(class, accepted, data.clone())
-                            .query(query(sustained))
-                            .inference(inference.clone())
-                            .refute(suite)
-                            .bootstrap_replicates(0)
-                            .build()
-                            .unwrap_or_else(|error| panic!("{label}: {error}"))
-                            .run(&context)
-                            .unwrap_or_else(|error| panic!("{label}: {error}"));
+                        let run = |series: &TimeSeriesData| {
+                            builder(class, accepted, series.clone())
+                                .query(query(sustained))
+                                .inference(inference.clone())
+                                .refute(suite)
+                                .bootstrap_replicates(0)
+                                .build()
+                                .unwrap_or_else(|error| panic!("{label}: {error}"))
+                                .run(&context)
+                                .unwrap_or_else(|error| panic!("{label}: {error}"))
+                        };
                         assert_cell(
-                            &result,
+                            &run(&data),
                             &inference,
                             suite,
                             &truth,
                             &label,
                             CellStatus::Supported,
                         );
+                        assert_moderated(&run(&moderated), &truth, &label);
                     }
                 }
             }
@@ -412,6 +487,7 @@ fn posterior(kind: GraphPosteriorAtomKind) -> GraphPosterior {
 fn temporal_conditional_graph_posterior_cells_match_the_marginal_effect() {
     let truth = truth();
     let data = series(&truth);
+    let moderated = series_moderated(&truth, 79);
     let context = ExecutionContext::for_tests(16);
     for (kind, suites) in [
         (
@@ -434,17 +510,21 @@ fn temporal_conditional_graph_posterior_cells_match_the_marginal_effect() {
                         inference_name(&inference),
                         suite_name(suite)
                     );
-                    let result = Study::series(data.clone())
-                        .graph_posterior(posterior(kind))
-                        .query(query(sustained))
-                        .inference(inference.clone())
-                        .refute(suite)
-                        .bootstrap_replicates(0)
-                        .build()
-                        .unwrap_or_else(|error| panic!("{label}: {error}"))
-                        .run(&context)
-                        .unwrap_or_else(|error| panic!("{label}: {error}"));
+                    let run = |series: &TimeSeriesData| {
+                        Study::series(series.clone())
+                            .graph_posterior(posterior(kind))
+                            .query(query(sustained))
+                            .inference(inference.clone())
+                            .refute(suite)
+                            .bootstrap_replicates(0)
+                            .build()
+                            .unwrap_or_else(|error| panic!("{label}: {error}"))
+                            .run(&context)
+                            .unwrap_or_else(|error| panic!("{label}: {error}"))
+                    };
+                    let result = run(&data);
                     assert_cell(&result, &inference, suite, &truth, &label, CellStatus::Supported);
+                    assert_moderated(&run(&moderated), &truth, &label);
                     let mixture = result.structural_response.as_ref().expect("atom mixture");
                     assert!(mixture.unidentified_mass.abs() < 1e-12, "{label}");
                 }

@@ -35,6 +35,46 @@ fn anomaly_series(outlier: f64) -> TimeSeriesData {
     series(&x, &y)
 }
 
+/// The information-theoretic anomaly score of every lag-aligned tick of
+/// `anomaly_series(200.0)`, from its definition: `-ln P(|Z| >= |y - median| / (1.4826 * MAD))`
+/// for a standard normal `Z`, over the target's aligned marginal. A lag-one graph scores ticks
+/// 1..20, whose `y` is 2, 4, ..., 36 and 200: median 20, MAD 10, scale 14.82602218505602
+/// (1.482602218505602 = 1 / Phi^-1(3/4)), so the outlier at tick 19 sits at z = 12.1409 and
+/// scores `-ln erfc(z / sqrt 2)` = 76.4287. Evaluated in double precision with Python's
+/// `math.erfc`, never the code under test. Index `tick - 1`.
+const LAG_ONE_IT_SCORES: [f64; 19] = [
+    1.492_915_295_173_389_7,
+    1.271_160_559_766_433_3,
+    1.064_142_177_867_212,
+    0.871_575_107_810_935_6,
+    0.693_147_180_559_945_3,
+    0.528_516_907_824_258_3,
+    0.377_311_326_521_408_14,
+    0.239_123_964_199_094_54,
+    0.113_513_034_685_681_15,
+    0.0,
+    0.113_513_034_685_681_15,
+    0.239_123_964_199_094_54,
+    0.377_311_326_521_408_14,
+    0.528_516_907_824_258_3,
+    0.693_147_180_559_945_3,
+    0.871_575_107_810_935_6,
+    1.064_142_177_867_212,
+    1.271_160_559_766_433_3,
+    76.428_737_753_109_52,
+];
+
+/// Every published tick score equals its definition value. A double-precision Gaussian tail
+/// at z near 12 is accurate to a relative 1e-10 or better, which enters `-ln` as an absolute
+/// error of the same size; 1e-8 leaves room for the two evaluations' rounding.
+fn assert_lag_one_it_scores(rows: &[usize], scores: &[f64]) {
+    assert_eq!(rows.len(), LAG_ONE_IT_SCORES.len(), "every aligned tick is scored");
+    for (tick, score) in rows.iter().zip(scores) {
+        let want = LAG_ONE_IT_SCORES[*tick - 1];
+        assert!((score - want).abs() <= 1e-8, "tick {tick}: IT score {score} vs {want}");
+    }
+}
+
 fn change_series(second_shift: f64) -> TimeSeriesData {
     let x: Vec<f64> = (0..80).map(|i| f64::from(i % 40) * 0.1).collect();
     let y: Vec<f64> = (0..80)
@@ -134,6 +174,7 @@ fn frequentist_body() {
     let top_row = usize::try_from(truth["anomaly"]["top_row"].as_u64().unwrap()).unwrap();
     assert!(score.scores[top.0] >= truth["anomaly"]["score_min"].as_f64().unwrap());
     assert_eq!(score.rows[top.0], top_row, "the injected outlier is the top anomaly");
+    assert_lag_one_it_scores(&score.rows, &score.scores);
     let refreshed = anomaly_prepared.refresh_series(anomaly_series(220.0), &ctx).unwrap();
     assert!(refreshed.anomaly().unwrap()[0].scores.iter().any(|score| score.is_finite()));
     let artifact = anomaly_prepared
@@ -313,6 +354,7 @@ fn accepted_body() {
         let top = score.scores.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap();
         assert_eq!(score.rows[top.0], top_row, "the injected outlier is the top anomaly");
         assert!(score.scores[top.0] >= truth["anomaly"]["score_min"].as_f64().unwrap());
+        assert_lag_one_it_scores(&score.rows, &score.scores);
 
         let change = change_series(0.0);
         let change_target = CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
@@ -404,6 +446,7 @@ fn bayesian_body() {
         score.rows[top.0],
         usize::try_from(truth["anomaly"]["top_row"].as_u64().unwrap()).unwrap()
     );
+    assert_lag_one_it_scores(&score.rows, &score.scores);
     let artifact = anomaly_prepared
         .encode_contracted_result(&anomaly_result, "checked-temporal-bayesian-anomaly", &ctx)
         .unwrap();

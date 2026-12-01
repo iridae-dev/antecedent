@@ -117,6 +117,7 @@ fn regime_values_match_the_exact_rational_references() {
             1e-14,
             name,
         );
+        assert_eq!(scores.len(), floats(&want["scores"]).len(), "{name} dr score count");
         for (i, (got, want)) in scores.iter().zip(floats(&want["scores"])).enumerate() {
             let scale = want.abs().max(1.0);
             assert!((got - want).abs() <= 1e-9 * scale, "{name} dr score {i}: {got} vs {want}");

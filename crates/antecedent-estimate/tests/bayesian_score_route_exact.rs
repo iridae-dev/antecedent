@@ -27,7 +27,8 @@ use antecedent_estimate::posterior_mean::{
     PosteriorRequest, ScoreNamespace, score_contrast_posterior,
 };
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, EffectEstimate, EstimationError, ScoreTable, retarget,
+    AipwAte, AipwWorkspace, EffectEstimate, EstimationError, PropensityNuisance, RidgeTuning,
+    ScoreTable, retarget,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::standard_normal;
@@ -113,6 +114,15 @@ fn plain() -> AipwAte {
     AipwAte::new().with_bootstrap_replicates(0)
 }
 
+/// The penalized-propensity route: AIPW with a cross-validated ridge-logistic propensity.
+fn penalized() -> AipwAte {
+    AipwAte {
+        propensity: PropensityNuisance::ridge_logistic(RidgeTuning::new(&[0.1, 1.0], 2).unwrap()),
+        ..AipwAte::new()
+    }
+    .with_bootstrap_replicates(0)
+}
+
 fn run(est: &AipwAte, raw: &Raw, seed: u64) -> Result<EffectEstimate, EstimationError> {
     let (data, estimand, query) = build(raw);
     let problem = est.prepare(&data, &estimand, &query)?;
@@ -143,7 +153,7 @@ fn hand_posterior(table: &ScoreTable, scale: f64) -> (f64, f64) {
 fn penalized_posterior_mean_equals_the_hand_update_of_the_route_score_table() {
     for (seed, scale) in [(7_u64, 0.8), (13, 2.5)] {
         let raw = draw(80, 2, seed);
-        let estimate = run(&plain(), &raw, seed).unwrap();
+        let estimate = run(&penalized(), &raw, seed).unwrap();
         let t = table(&estimate);
         let (m, want) = hand_posterior(t, scale);
         // The table is the route's: its contrast mean is the fitted effect.

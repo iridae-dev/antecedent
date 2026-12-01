@@ -7,9 +7,12 @@
 //! interior), and evaluates the plug-in level as the covariate average of the fitted function. Cases:
 //! one treatment at interior points, at the left edge, at the open right edge and outside the range;
 //! two treatments with two outcomes (Jacobian, every scale, and a directional derivative); a
-//! treatment offset of 1e3 with an outcome offset of 1e5. The route publishes no interval, which is
-//! asserted, as are the refusal of differential missingness across outcomes and of a log scale at a
-//! non-positive level.
+//! treatment offset of 1e3 with an outcome offset of 1e5. The identity-scale Jacobian and the
+//! directional derivative report a coefficient-sandwich band centred on the pinned point whose
+//! half-width is `z_0.975` times the square root of the oracle's exact HC2 sandwich variance
+//! (`band_variance`, `directional_variance`: hat weights, leverages and residuals of the oracle's
+//! own parametrization); other scales withhold the interval, which is asserted, as are the
+//! refusal of differential missingness across outcomes and of a log scale at a non-positive level.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -36,6 +39,23 @@ fn close(got: f64, want: f64, rel: f64, abs: f64, what: &str) {
         (got - want).abs() <= rel * want.abs() + abs,
         "{what}: got {got:.12e} want {want:.12e}"
     );
+}
+
+/// `Phi^-1(0.975)`: the bands are published at the estimator's default level 0.95.
+const Z975: f64 = 1.959_963_984_540_054;
+
+/// The band's centre is the published point and its half-width is `Z975 * sqrt(variance)`.
+/// The half-width is computed from the same fit as the point, so it is held to the point's
+/// tolerance.
+fn assert_band(
+    (lower, upper): (f64, f64),
+    value: f64,
+    variance: f64,
+    (rel, abs): (f64, f64),
+    what: &str,
+) {
+    close(0.5 * (lower + upper), value, 1e-9, 1e-12, &format!("{what} band centre"));
+    close(0.5 * (upper - lower), Z975 * variance.sqrt(), rel, abs, &format!("{what} half-width"));
 }
 
 fn run(
@@ -91,6 +111,9 @@ fn the_plug_in_gradient_level_and_scales_match_the_exact_fits() {
             let gradient: Vec<Vec<f64>> =
                 point["gradient"].as_array().unwrap().iter().map(floats).collect();
             let level = floats(&point["level"]);
+            let band_variance: Vec<Vec<f64>> =
+                point["band_variance"].as_array().unwrap().iter().map(floats).collect();
+            let directional_variance = floats(&point["directional_variance"]);
             for scale_name in ["identity", "log_treatment", "log_outcome", "log_log"] {
                 let scale = match scale_name {
                     "identity" => DerivativeScale::Identity,
@@ -141,14 +164,28 @@ fn the_plug_in_gradient_level_and_scales_match_the_exact_fits() {
                 if scale == DerivativeScale::Identity {
                     // The identity-scale Jacobian reports its coefficient-sandwich band around
                     // the pinned point.
-                    let ResponseUncertainty::PointwiseBand { lower, upper, .. } =
-                        &response.uncertainty
+                    let ResponseUncertainty::PointwiseBand {
+                        lower, upper, level: band_level, ..
+                    } = &response.uncertainty
                     else {
                         panic!("{label}: the identity-scale Jacobian reports a band");
                     };
+                    assert!((band_level - 0.95).abs() < 1e-12, "{label}: level {band_level}");
                     assert_eq!(lower.len(), values.len(), "{label}");
                     for ((lo, hi), value) in lower.iter().zip(upper.iter()).zip(values.iter()) {
                         assert!(lo <= value && value <= hi, "{label}: {lo} <= {value} <= {hi}");
+                    }
+                    for (o, row) in band_variance.iter().enumerate() {
+                        for (j, variance) in row.iter().enumerate() {
+                            let k = o * t + j;
+                            assert_band(
+                                (lower[k], upper[k]),
+                                values[k],
+                                *variance,
+                                (rel, abs),
+                                &format!("{label} [{o},{j}]"),
+                            );
+                        }
                     }
                     assert!(!withheld, "{label}: a reported band is not disclosed as withheld");
                 } else {
@@ -185,9 +222,20 @@ fn the_plug_in_gradient_level_and_scales_match_the_exact_fits() {
             else {
                 panic!("{name}: a directional derivative is a vector");
             };
+            let ResponseUncertainty::PointwiseBand { lower, upper, .. } = &response.uncertainty
+            else {
+                panic!("{name}: the directional derivative reports a band");
+            };
             for (o, row) in gradient.iter().enumerate() {
                 let want: f64 = row.iter().zip(&direction).map(|(g, d)| g * d).sum();
                 close(values[o], want, rel, abs, &format!("{name} at {at:?} directional {o}"));
+                assert_band(
+                    (lower[o], upper[o]),
+                    values[o],
+                    directional_variance[o],
+                    (rel, abs),
+                    &format!("{name} at {at:?} directional {o}"),
+                );
             }
         }
     }

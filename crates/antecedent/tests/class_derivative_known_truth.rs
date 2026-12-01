@@ -320,9 +320,15 @@ fn class_derivative_routes_and_refuter_states_known_truth() {
                         assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
                         let values = published(&result, &label);
                         assert_eq!(values.len(), truths.len(), "{label}");
+                        // The fixture's 10% relative band. The 0.1 absolute floor is kept only
+                        // for the vector functionals, whose second outcome `v` has a small slope
+                        // (0.29) with the same noise as `y`; on the ratio scales (elasticity 0.44,
+                        // semi-elasticities) a 0.1 floor would admit errors of 25-45%.
+                        let floor =
+                            if matches!(key, "jacobian" | "directional") { 0.1 } else { 0.0 };
                         for (value, truth) in values.iter().zip(&truths) {
                             assert!(
-                                (value - truth).abs() <= (band * truth.abs()).max(0.1),
+                                (value - truth).abs() <= (band * truth.abs()).max(floor),
                                 "{label}: published {value} vs fixture {truth}"
                             );
                         }

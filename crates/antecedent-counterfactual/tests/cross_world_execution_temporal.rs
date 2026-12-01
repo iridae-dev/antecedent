@@ -123,6 +123,22 @@ fn staged_execution_is_bit_identical_to_the_one_shot_evaluator() {
     assert_eq!(staged.work.world_predictions, 8);
     assert_eq!(staged.work.mechanism_fits, 0);
     assert_eq!(staged.stages[1].status, StageStatus::Computed);
+    // Hand truth from the structural equations with each unit's own noise, not the one-shot
+    // evaluator: both worlds replay the unit's exogenous draws, so the contrast is the total
+    // action effect 0.7 + 2.0 * 1.5 + 1.2 = 4.9 for every unit.
+    assert_eq!(staged.result.units.len(), 4);
+    for (i, row) in staged.result.units.iter().enumerate() {
+        let plus = simulate(NOISE[i], PLUS)[4];
+        let minus = simulate(NOISE[i], MINUS)[4];
+        assert!((row.plus_outcome - plus).abs() < 1e-9, "unit {i}: {} vs {plus}", row.plus_outcome);
+        assert!(
+            (row.minus_outcome - minus).abs() < 1e-9,
+            "unit {i}: {} vs {minus}",
+            row.minus_outcome
+        );
+        assert!((row.factual_outcome - simulate(NOISE[i], FACTUAL_ACTIONS[i])[4]).abs() < 1e-9);
+    }
+    assert!((staged.result.mean_contrast - 4.9).abs() < 1e-9, "{}", staged.result.mean_contrast);
 }
 
 // Action-only change: new named histories reuse the abduction and the

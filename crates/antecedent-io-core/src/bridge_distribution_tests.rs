@@ -1206,10 +1206,17 @@ fn whole_trial_bootstrap_interval_refits_both_sources_before_taking_quantiles() 
         // With 101 draws the .10 and .90 quantiles are exactly the 11th and 91st order statistics.
         near(result.endpoints[0], reference[10], 1e-12);
         near(result.endpoints[1], reference[90], 1e-12);
-        assert!(
-            experiment.interval(&ctx).is_err(),
-            "the off-design 80% construction has no coverage receipt"
+        // Calibration annotates and never gates: the off-design 80% construction is returned
+        // with exactly the endpoints checked above, and its slot carries no coverage receipt.
+        let published = experiment.interval(&ctx).unwrap();
+        assert_eq!(published.interval.endpoints, result.endpoints);
+        assert_eq!(published.interval.identity, result.identity);
+        assert!(!published.is_calibrated(), "{:?}", published.calibration);
+        assert_ne!(
+            published.calibration.status,
+            crate::contract_section::CalibrationStatus::Calibrated
         );
+        assert!(published.calibration.calibration_sha.is_none(), "{:?}", published.calibration);
     }
 }
 
@@ -1246,7 +1253,10 @@ fn trial_bootstrap_publication_is_keyed_to_the_declared_release_design() {
         release_design: None,
     };
     let generic = experiment.construct(&ctx).unwrap();
-    assert!(experiment.interval(&ctx).is_err());
+    // An undeclared design is still published; its calibration slot says no record measured it.
+    let undeclared = experiment.interval(&ctx).unwrap();
+    assert_eq!(undeclared.interval.endpoints, generic.endpoints);
+    assert!(!undeclared.is_calibrated());
 
     experiment.release_design = Some(TrialBridgeReleaseDesign::SharedUniformGaussianV1);
     let scoped = experiment.construct(&ctx).unwrap();

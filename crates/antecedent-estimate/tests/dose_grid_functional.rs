@@ -388,6 +388,7 @@ fn exact_quadratic_scope_derives_zero_bias_without_claiming_sampling_calibration
             DoseFunctional::Derivative,
             DoseFunctional::Contrast { from: 1.0, to: 3.0 },
         ] {
+            let is_contrast = matches!(functional, DoseFunctional::Contrast { .. });
             let mut req = request(&dose, &outcome, &GRID, functional, claims(true, true));
             req.bandwidth = bandwidth;
             let scoped = estimate_dose_grid_quadratic_mean(&req).unwrap();
@@ -401,6 +402,8 @@ fn exact_quadratic_scope_derives_zero_bias_without_claiming_sampling_calibration
                 assert!((p.derivative - (b[1] + 2.0 * b[2] * p.dose)).abs() < 1e-5);
                 assert!(p.interval.smoothing_bias_included);
             }
+            // A requested contrast must be published, not silently skipped.
+            assert_eq!(scoped.contrast.is_some(), is_contrast, "bandwidth {bandwidth}");
             if let Some(c) = &scoped.contrast {
                 assert!((c.estimate - oracle["contrast"].as_f64().unwrap()).abs() < 1e-6);
                 assert!(c.interval.smoothing_bias_included);

@@ -554,13 +554,13 @@ fn the_sequence_survives_optional_stopping_where_the_fixed_sample_interval_does_
         naive_miss += usize::from(naive_violated);
         // The final-time running intersection never excludes the truth when
         // no look did, and always lies in [0, 1].
-        let fit = bounded_mean_confidence_sequence(&values, 0.05, 100.0, &never);
-        if let Ok(fit) = fit {
-            assert!(fit.lower >= 0.0 && fit.upper <= 1.0 && fit.lower <= fit.upper);
-            assert_eq!(fit.count, horizon as u64);
-            if !sequence_violated {
-                assert!(fit.lower <= truth && truth <= fit.upper);
-            }
+        // Every trajectory is valid input, so a refusal is a failure, never a skipped check.
+        let fit = bounded_mean_confidence_sequence(&values, 0.05, 100.0, &never)
+            .expect("a bounded sequence of 1000 Bernoulli outcomes has a confidence sequence");
+        assert!(fit.lower >= 0.0 && fit.upper <= 1.0 && fit.lower <= fit.upper);
+        assert_eq!(fit.count, horizon as u64);
+        if !sequence_violated {
+            assert!(fit.lower <= truth && truth <= fit.upper);
         }
     }
     let sequence_rate = sequence_miss as f64 / replicates as f64;
@@ -703,6 +703,15 @@ fn simulated_random_walks_cross_at_the_spent_rates() {
         &never,
     )
     .unwrap();
+    // The spent increments are the Lan-DeMets Pocock-type function
+    // `alpha ln(1 + (e - 1) t)` written here, so the simulated rates are held to a closed form,
+    // not to the library's own spending.
+    let pocock = |t: f64| 0.05 * (1.0 + (std::f64::consts::E - 1.0) * t).ln();
+    let mut previous_spent = 0.0;
+    for (k, &t) in fractions.iter().enumerate() {
+        close(b.spend_increments[k], pocock(t) - previous_spent, 1e-12, "Pocock-type increment");
+        previous_spent = pocock(t);
+    }
     let replicates = 40_000_u64;
     let mut rng = CausalRng::from_seed(0x655E_0000);
     let mut stopped = [0_u64; 3];

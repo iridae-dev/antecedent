@@ -192,6 +192,18 @@ fn predictive_transport_bridge_and_nonlinear_utility_compile_together() {
     let result = plan.execute(&ctx).expect("transported bridge utility");
     assert!(result.bridge.inspect().transported);
     assert_eq!(result.decision.decision.n_draws, 64);
+    // Known truth from the declared map alone: the linear action scores the mean of
+    // 0.5 + 2 x over the source draws and the squared action their second moment.
+    let mapped: Vec<f64> = (0..64)
+        .map(|i| 0.5 + 2.0 * (1.0 + 0.3 * normal_ppf((f64::from(i) + 0.5) / 64.0)))
+        .collect();
+    let first = mapped.iter().sum::<f64>() / 64.0;
+    let second = mapped.iter().map(|m| m * m).sum::<f64>() / 64.0;
+    let actions = &result.decision.decision.actions;
+    let utility = |id: &str| actions.iter().find(|a| a.id == id).unwrap().expected_utility;
+    assert!((utility("linear") - first).abs() < 1e-9);
+    assert!((utility("risk-sensitive") - second).abs() < 1e-9);
+    assert!((result.bridge.inspect().mean - first).abs() < 1e-9);
     let bytes = plan
         .export(&result, "bridge-transport-utility", &ctx)
         .expect("complete composite artifact");
@@ -298,6 +310,12 @@ fn matched_trial_validation_and_bridge_decision_replay_together() {
     assert_eq!(plan.plan_view().route().as_str(), "AssessedBridgeTransportDecision");
     let result = plan.execute(&ctx).unwrap();
     assert!(result.assessment.equivalence_screen_passed);
+    // Known truth: the target trials are the source trials shifted by 0.05 with the same
+    // residuals, and the trial-level line (intercept 0.5, slope 2 up to 0.002) maps symmetric
+    // source draws of mean 0.4 to a bridged mean of 1.3.
+    assert!(result.assessment.grid.iter().all(|point| (point.difference - 0.05).abs() < 1e-9));
+    let bridged = result.bridge.bridge.inspect().mean;
+    assert!((bridged - 1.3).abs() < 0.05, "bridged mean {bridged}");
     assert_eq!(result.assessment.calibration, "not_measured");
     let bytes = plan.export(&result, "assessed-bridge-decision", &ctx).unwrap();
     let replay =
@@ -1007,9 +1025,9 @@ fn stored_trial_images_replay_numerically_without_current_coverage_and_preserve_
     for (id, request) in [("interval", interval), ("threshold", threshold)] {
         let plan = Study::compile_bridge_image(request.clone(), &ctx).unwrap();
         let program = plan.lowered().identity();
-        // This size is outside the registered release grid. Construct a historical seal
-        // with exactly the original numeric carrier shape to simulate loss of its receipt.
-        assert!(plan.execute(&ctx).is_err());
+        // This size is outside the registered release grid. The interval is still published;
+        // only its calibration slot says no record measured it (calibration annotates).
+        assert!(plan.execute(&ctx).is_ok());
         let numerical = request.replay_image(&ctx).unwrap();
         let expected = numerical.identity();
         let bytes = request.export(&numerical, program, id).unwrap();

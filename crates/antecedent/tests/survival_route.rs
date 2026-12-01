@@ -2171,16 +2171,23 @@ fn fitted_conditional_survival_refuses_a_missing_learner_and_inadequate_overlap(
     }
     let bad = fixture::table(&bad);
     let refusal = prepared.estimate(&bad, &ctx).unwrap_err();
-    let antecedent::CausalError::Estimate(antecedent::estimate::EstimationError::Refused {
-        message,
-        ..
-    }) = refusal.peeled()
+    // The refusal is structured: a registered detail, and the stage and reason as fields.
+    let antecedent::CausalError::Estimate(
+        antecedent::estimate::EstimationError::RefusedWithFields { message, fields, .. },
+    ) = refusal.peeled()
     else {
         panic!("expected a structured conditional-observation refusal: {refusal}");
     };
     assert_eq!(
         message.detail(),
         Some(antecedent_core::reason_details::survival::CONDITIONAL_OBSERVATION_SUPPORT)
+    );
+    assert_eq!(fields.stage.as_deref(), Some("estimate_point"));
+    assert!(
+        fields
+            .reason
+            .as_deref()
+            .is_some_and(|r| r.contains("inadequate entry or follow-up overlap"))
     );
     assert!(refusal.to_string().contains("inadequate entry or follow-up overlap"));
 }

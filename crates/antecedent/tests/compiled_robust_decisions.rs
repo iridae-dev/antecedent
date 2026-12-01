@@ -356,6 +356,7 @@ fn retained_cache_and_result_release_their_distinct_memory_leases() {
 /// Independent finite enumeration; deliberately owed and excluded from engineering.
 #[test]
 fn joint_dependence_and_maximin_match_independent_finite_enumeration() {
+    antecedent::evidence_unit!("capability", "decision.compiled_joint_scenarios");
     let ctx = ExecutionContext::for_tests(41);
     let p = prepared(&ctx);
     // Identical Bernoulli(1/2) marginals: E[AB] is 1/2 under equal states,

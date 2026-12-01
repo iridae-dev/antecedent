@@ -1303,6 +1303,18 @@ fn the_weighting_uses_the_recorded_probabilities_not_the_arm_counts() {
     };
     let estimate = transport_adaptive_trial(&request).unwrap();
     assert!((estimate.treatment_mean - 0.5).abs() < 1e-12);
+    assert!((estimate.control_mean - 1.0).abs() < 1e-12);
+    // The same units under their recorded adaptive probabilities (unit 4 at 0.8, unit 6 at
+    // 0.6) weight 1.25 and 5/3: the mean is (5/3) / (35/12) = 4/7, not the arm-count
+    // average 1/2 that equal weights give. Only the recorded probabilities move it.
+    let adaptive = AdaptiveDesignContract::new(declaration(epsilon_greedy())).unwrap();
+    let weighted = transport_adaptive_trial(&AdaptiveTransportRequest {
+        contract: Some(&adaptive),
+        ..request
+    })
+    .unwrap();
+    assert!((weighted.treatment_mean - 4.0 / 7.0).abs() < 1e-12, "{}", weighted.treatment_mean);
+    assert!((weighted.treatment_mean - estimate.treatment_mean).abs() > 0.05);
 }
 
 #[test]

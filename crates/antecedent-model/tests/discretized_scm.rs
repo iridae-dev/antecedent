@@ -179,6 +179,10 @@ fn closed_form_oracle_agrees_and_the_computed_bound_holds_and_shrinks() {
         // Independent closed form: E[Y | do(X = x)] = 0.5 + 6.5 x.
         near(result.closed_form, 6.5 * (x[hi] - x[lo]), 1e-9);
         near(result.arms[0].closed_form_mean, 0.5 + 6.5 * x[hi], 1e-9);
+        // The reported error is the distance of the discretized value from the hand truth,
+        // not a number read back from the model.
+        let hand_error = (result.value - 6.5 * (x[hi] - x[lo])).abs();
+        near(result.absolute_error, hand_error, 1e-9);
         // The bound is a guarantee, not a trend.
         assert!(
             result.absolute_error <= result.error_bound + 1e-9,

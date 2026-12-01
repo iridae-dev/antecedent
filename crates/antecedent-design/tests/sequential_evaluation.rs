@@ -588,6 +588,10 @@ fn history_and_decision_receipts_account_for_the_value() {
         evaluation.histories.iter().map(|h| h.reach_probability * h.realized_utility).sum();
     assert!((accounted - evaluation.value).abs() < 1e-12);
     assert!(evaluation.accounting_residual < 1e-12);
+    // The accounted value is the hand value (-0.5 + 0.3125 * (-3) + 0.3125 * 8 + 0.375 * 1)
+    // and the forward joint-probability enumeration, not only the sum of its own receipts.
+    assert!((evaluation.value - 1.4375).abs() < 1e-12, "{}", evaluation.value);
+    assert!((evaluation.value - oracle(&spec, &inspect_twice())).abs() < 1e-12);
 
     let find = |history: &[(usize, usize)]| {
         evaluation.histories.iter().find(|h| h.history == key(history)).unwrap()

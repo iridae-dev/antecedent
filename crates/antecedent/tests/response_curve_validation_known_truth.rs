@@ -390,6 +390,20 @@ fn class_case(
     for ((value, x), expected) in published(&result).iter().zip(grid).zip(truth) {
         assert!((value - expected).abs() <= 0.25, "{label}: {value} vs {expected} at {x}");
     }
+    // Both completions identify the same line here, so each bound of an envelope (not only its
+    // midpoint) must lie within the band of the closed form.
+    if let ResponseIdentification::PartiallyIdentified(ResponseValue::Envelope(envelope)) =
+        &result.response().expect("response payload").estimate
+    {
+        for ((lower, upper), expected) in
+            envelope.lower.iter().zip(envelope.upper.iter()).zip(truth)
+        {
+            assert!(
+                (lower - expected).abs() <= 0.25 && (upper - expected).abs() <= 0.25,
+                "{label}: envelope [{lower}, {upper}] vs {expected}"
+            );
+        }
+    }
     // Each completion is refuted against its own adjustment estimand: every report
     // of every name passes, and each name is present.
     for name in ["curve.support", "curve.placebo_treatment", "curve.random_common_cause"] {

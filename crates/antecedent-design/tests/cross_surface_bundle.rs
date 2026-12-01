@@ -26,9 +26,11 @@ use antecedent_contract::{
     ScientificQuantity, bind_external_result,
 };
 use antecedent_core::{IdentificationStatus, SupportStatus};
+#[cfg(not(feature = "development"))]
+use antecedent_design::composition_bundle::NodeStatus;
 use antecedent_design::composition_bundle::{
     BundleLimits, BundleNode, ClaimLabel, CompositionBundle, ConsumedBundle, FACT_LAW,
-    FACT_REQUIRES_LAW, FACT_TRUST, LAW_JOINT, LAW_MEAN_ONLY, NodeStatus, SuppliedSources,
+    FACT_REQUIRES_LAW, FACT_TRUST, LAW_JOINT, LAW_MEAN_ONLY, SuppliedSources,
 };
 use antecedent_design::composition_verifiers::{
     TRUST_ATTESTED, describe_artifact, detect_node_kind, mean_decision_bytes, standard_consumer,

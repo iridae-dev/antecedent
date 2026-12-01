@@ -104,6 +104,11 @@ fn the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form() {
         assert_eq!(cell.family, "beta_binomial");
         assert_eq!(cell.prior, (2.0, 3.0));
         assert_eq!(cell.posterior, (2.0 + successes as f64, 3.0 + (trials - successes) as f64));
+        // Hand moments of Beta(a, b), independent of the kernel the route calls.
+        let (a, b) = cell.posterior;
+        assert!((summary.mean - a / (a + b)).abs() <= 1e-12, "{summary:?}");
+        let variance = a * b / ((a + b).powi(2) * (a + b + 1.0));
+        assert!((summary.sd - variance.sqrt()).abs() <= 1e-12, "{summary:?}");
         assert_eq!((cell.count, cell.exposure), (successes, trials as f64));
         assert!((cell.log_marginal_likelihood - closed.log_marginal_likelihood()).abs() <= 1e-12);
         assert!((cell.predictive_mean - closed.predictive_mean(1)).abs() <= 1e-12);
@@ -137,6 +142,9 @@ fn a_binary_outcomes_conditional_probability_is_the_same_posterior() {
         )
         .unwrap();
         assert!((term.posterior.unwrap().mean - closed.mean()).abs() <= 1e-12);
+        // Hand posterior mean (1 + k) / (2 + n) of the uniform prior.
+        let hand = (1.0 + successes as f64) / 52.0;
+        assert!((term.posterior.unwrap().mean - hand).abs() <= 1e-12);
     }
 }
 
@@ -180,6 +188,10 @@ fn the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_cl
             cell.posterior,
             (2.0 + counts.iter().sum::<u64>() as f64, 0.5 + counts.len() as f64)
         );
+        // Hand moments of Gamma(shape, rate), independent of the kernel the route calls.
+        let (shape, rate) = cell.posterior;
+        assert!((summary.mean - shape / rate).abs() <= 1e-12, "{summary:?}");
+        assert!((summary.sd - shape.sqrt() / rate).abs() <= 1e-12, "{summary:?}");
         assert!((cell.predictive_mean - closed.predictive_mean(1.0)).abs() <= 1e-12);
         assert!((cell.predictive_variance - closed.predictive_variance(1.0)).abs() <= 1e-12);
     }

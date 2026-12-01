@@ -115,6 +115,7 @@ fn staged_derivatives_known_truth() {
             } else {
                 pin[key].as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
             };
+            assert_eq!(got.len(), expected.len(), "{key}: every pinned component is published");
             for (got, want) in got.iter().zip(expected) {
                 // Measured deviations on this noise-free law: Jacobian and directional values
                 // within 1e-10, point-type scales within 0.003, the observed-weight average

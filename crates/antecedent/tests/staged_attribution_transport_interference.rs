@@ -46,6 +46,63 @@ fn outlier_chain() -> (TabularData, Dag) {
     (data, dag)
 }
 
+/// The information-theoretic anomaly score of every row of [`outlier_chain`]'s `y`, from its
+/// definition: `-ln P(|Z| >= |y - median| / (1.4826 * MAD))` for a standard normal `Z`, with
+/// the median and MAD of the observed `y` (Janzing et al.'s IT score on a robust Gaussian
+/// reference; 1.482602218505602 = 1 / Phi^-1(3/4)). `y` is 0, 2, ..., 36 and 200: median 19,
+/// MAD 10, scale 14.82602218505602, so the outlier sits at z = 12.2083 and scores
+/// `-ln erfc(z / sqrt 2)` = 77.2554. Evaluated in double precision with Python's `math.erfc`,
+/// never the code under test.
+const OUTLIER_CHAIN_IT_SCORES: [f64; 20] = [
+    1.609_400_987_467_032_3,
+    1.380_179_068_235_069,
+    1.165_826_529_565_166_6,
+    0.966_071_077_937_436_9,
+    0.780_614_381_563_460_6,
+    0.609_129_885_207_573_8,
+    0.451_260_627_324_454_4,
+    0.306_617_132_947_303_64,
+    0.174_775_478_926_320_87,
+    0.055_275_653_992_695_54,
+    0.055_275_653_992_695_54,
+    0.174_775_478_926_320_87,
+    0.306_617_132_947_303_64,
+    0.451_260_627_324_454_4,
+    0.609_129_885_207_573_8,
+    0.780_614_381_563_460_6,
+    0.966_071_077_937_436_9,
+    1.165_826_529_565_166_6,
+    1.380_179_068_235_069,
+    77.255_365_823_311_12,
+];
+
+/// Every published row score equals its definition value. A double-precision Gaussian tail
+/// at z near 12 is accurate to a relative 1e-10 or better, which enters `-ln` as an absolute
+/// error of the same size; 1e-8 leaves room for the two evaluations' rounding.
+fn assert_it_scores(rows: &[usize], scores: &[f64]) {
+    assert_eq!(rows.len(), OUTLIER_CHAIN_IT_SCORES.len(), "every row is scored");
+    for (row, score) in rows.iter().zip(scores) {
+        let want = OUTLIER_CHAIN_IT_SCORES[*row];
+        assert!((score - want).abs() <= 1e-8, "row {row}: IT score {score} vs {want}");
+    }
+}
+
+/// The Bayesian anomaly posterior is the Bayesian bootstrap of the mean IT score: each draw is
+/// `sum_i w_i s_i` with `w ~ Dirichlet(1, ..., 1)`, whose mean is the plain mean 4.5322 of the
+/// scores above and whose variance is `sum_i (s_i - mean)^2 / (n (n + 1))` = 13.265. The mean
+/// of `draws` posterior draws is within four Monte Carlo standard errors of it.
+fn assert_bootstrap_mean_score(posterior_mean: f64, draws: usize) {
+    let n = OUTLIER_CHAIN_IT_SCORES.len() as f64;
+    let mean = OUTLIER_CHAIN_IT_SCORES.iter().sum::<f64>() / n;
+    let spread = OUTLIER_CHAIN_IT_SCORES.iter().map(|s| (s - mean).powi(2)).sum::<f64>();
+    let mcse = (spread / (n * (n + 1.0)) / draws as f64).sqrt();
+    assert!(
+        (posterior_mean - mean).abs() <= 4.0 * mcse,
+        "posterior mean score {posterior_mean} vs bootstrap mean {mean} (4 MCSE = {})",
+        4.0 * mcse
+    );
+}
+
 #[test]
 fn anomaly_attribution_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -74,6 +131,7 @@ fn anomaly_attribution_known_truth() {
         usize::try_from(pin["anomaly"]["top_row"].as_u64().unwrap()).unwrap()
     );
     assert!(*top >= pin["anomaly"]["score_min"].as_f64().unwrap(), "top score {top} below pin");
+    assert_it_scores(&y.rows, &y.scores);
 }
 
 #[test]
@@ -178,6 +236,8 @@ fn bayesian_attribution_shared_row_weight_known_truth() {
         usize::try_from(truth["anomaly"]["top_row"].as_u64().unwrap()).unwrap(),
     );
     assert!(y_scores.scores[top_index] >= truth["anomaly"]["score_min"].as_f64().unwrap());
+    assert_it_scores(&y_scores.rows, &y_scores.scores);
+    assert_bootstrap_mean_score(anomaly_posterior.summaries.mean[0], 24);
     assert!(anomaly.diagnostics.iter().any(|d| d.code.as_ref() == "gcm.attribution.bayesian"));
 
     let (change_data, change_dag) = two_period_chain();
@@ -258,7 +318,11 @@ fn accepted_dag_attribution_known_truth() {
         let (top_i, top) = y.scores.iter().enumerate().max_by(|a, b| a.1.total_cmp(b.1)).unwrap();
         assert_eq!(y.rows[top_i], top_row);
         assert!(*top >= truth["anomaly"]["score_min"].as_f64().unwrap());
+        assert_it_scores(&y.rows, &y.scores);
         assert_eq!(result.posterior.is_some(), matches!(inference, InferenceMode::Bayesian(_)));
+        if let Some(posterior) = result.posterior.as_ref() {
+            assert_bootstrap_mean_score(posterior.summaries.mean[0], 24);
+        }
 
         let (data, dag) = two_period_chain();
         let study = Study::tabular(data.clone())

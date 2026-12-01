@@ -26,7 +26,7 @@ use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
     TimeSeriesData, ValidityBitmap,
 };
-use antecedent_graph::{MarkedEdge, TemporalCpdag, TemporalPag};
+use antecedent_graph::{Endpoint, MarkedEdge, TemporalCpdag, TemporalPag};
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
@@ -1371,8 +1371,9 @@ fn bayesian_temporal_pulse_reports_one_estimator_id_on_dag_and_class() {
 
 fn mixed_id_pag() -> TemporalPag {
     // Shielded Z—T, the temporal lift of the static mixed-ID PAG: R@-1 → {Z,T}@-1,
-    // Z@-1 o-o T@-1, and both Z and T cause Y@0. Directed refinements identify;
-    // the latent Z↔T completion does not. Both masses stay on the envelope.
+    // Z@-1 o-o T@-1, and both Z and T cause Y@0. The Z→T and Z↔T completions identify
+    // by adjusting Z@-1; the T→Z completion does not (see
+    // `mixed_id_completion_adjustment`). Both masses stay on the envelope.
     let mut g = TemporalPag::empty();
     let t1 = g.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
     let y0 = g.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
@@ -1386,7 +1387,50 @@ fn mixed_id_pag() -> TemporalPag {
     g
 }
 
-fn mixed_id_series(n: usize) -> TimeSeriesData {
+/// Hand derivation of one MAG completion of `mixed_id_pag` (`z@-1 o-o t@-1` resolved), from
+/// the completion's marks alone: `Some(adjustment)` when the generalized adjustment criterion
+/// (Perković et al. 2018) identifies the pulse effect of `t@-1` on `y@0`, `None` when no
+/// adjustment set does.
+///
+/// - `z → t`: `t → y` is visible (`r → t` with `r` not adjacent to `y`); the back-door paths
+///   `t ← z → y` and `t ← r → z → y` are blocked by `{z@-1}`.
+/// - `z ↔ t`: `t → y` is visible through `r`; `z` is not a descendant of `t`, and it is a
+///   non-collider on both `t ↔ z → y` and `t ← r → z → y`, so `{z@-1}` blocks them.
+/// - `t → z`: `z` mediates `t → z → y`, and `t → z` is invisible (the only node into `t`, `r`,
+///   is adjacent to `z`), so the MAG also stands for `t → z` with a latent `t ↔ z` (a bow
+///   arc). The causal path starts with an invisible edge: no adjustment set identifies it,
+///   and `{r@-1}` would only be valid were `t → z` known to be unconfounded.
+///
+/// The time order puts no constraint on the contemporaneous `z@-1`–`t@-1` edge.
+fn mixed_id_completion_adjustment(graph: &TemporalPag) -> Option<Vec<(usize, i32)>> {
+    let find = |variable: u32| {
+        graph
+            .nodes()
+            .iter()
+            .position(|node| {
+                *node
+                    == antecedent_graph::NodeRef::Lagged {
+                        variable: VariableId::from_raw(variable),
+                        lag: Lag::from_raw(1),
+                    }
+            })
+            .map(|i| antecedent_graph::DenseNodeId::from_raw(u32::try_from(i).unwrap()))
+            .expect("completion keeps the fixture's nodes")
+    };
+    let (t, z) = (find(0), find(2));
+    let edge = graph.edge_between(t, z).expect("completion keeps the z–t adjacency");
+    let (at_t, at_z) = if edge.a == t { (edge.at_a, edge.at_b) } else { (edge.at_b, edge.at_a) };
+    match (at_t, at_z) {
+        // z → t and z ↔ t.
+        (Endpoint::Arrow, Endpoint::Tail | Endpoint::Arrow) => Some(vec![(2, -1)]),
+        // t → z.
+        (Endpoint::Tail, Endpoint::Arrow) => None,
+        other => panic!("not a MAG completion of z o-o t: {other:?}"),
+    }
+}
+
+/// Raw `[t, y, z, r]` columns of the noise-free mixed-identification law.
+fn mixed_id_columns(n: usize) -> [Vec<f64>; 4] {
     let mut t = vec![0.0; n];
     let mut y = vec![0.0; n];
     let mut z = vec![0.0; n];
@@ -1399,6 +1443,11 @@ fn mixed_id_series(n: usize) -> TimeSeriesData {
             y[i] = 1.0 + 2.0 * t[i - 1] + 0.6 * z[i - 1];
         }
     }
+    [t, y, z, r]
+}
+
+fn mixed_id_series(n: usize) -> TimeSeriesData {
+    let [t, y, z, r] = mixed_id_columns(n);
     TimeSeriesData::from_f64_columns(
         [("t", t.as_slice()), ("y", y.as_slice()), ("z", z.as_slice()), ("r", r.as_slice())],
         1,
@@ -1933,9 +1982,12 @@ fn mapped_transfer_onto_temporal_cpdag_cells() {
 /// coordinate (explicit and accepted structure × none / cheap / full) runs on the
 /// mixed-identification PAG under the fixture's `ClassPrior` and must reproduce the
 /// fixture's known truth (`temporal_class_envelope` →
-/// `temporal_pag_mixed_identification`): the effect of the law (2), the prior mass
-/// of the identified completions (0.7) and of the latent completion (0.3, never
-/// renormalized away). Cheap / full must execute refuters; none runs none.
+/// `temporal_pag_mixed_identification`). The truth is derived per completion: each
+/// completion's identification comes from `mixed_id_completion_adjustment` (its marks, not
+/// the identifier), each identified completion's effect from an independent lag-aligned
+/// OLS g-computation under its adjustment set, and the published effect is their
+/// prior-weighted mean over the identified mass (0.7); the `t → z` completion's 0.3 is never
+/// renormalized away. Cheap / full must execute refuters; none runs none.
 #[test]
 fn temporal_pag_bayesian_pulse_and_sustained_all_structures_and_suites() {
     let pin = pin();
@@ -1973,7 +2025,40 @@ fn temporal_pag_bayesian_pulse_and_sustained_all_structures_and_suites() {
         truth["completion_count"].as_u64().unwrap(),
         "completion count"
     );
-    for (label, query, effect) in queries {
+    assert_eq!(masses.len(), envelope.envelope.cases.len(), "one prior mass per completion");
+    // Per-completion truth: identification by hand from each completion's marks, the effect
+    // by OLS g-computation under that completion's adjustment set on the noise-free law.
+    let columns = mixed_id_columns(n);
+    let refs: Vec<&[f64]> = columns.iter().map(Vec::as_slice).collect();
+    let (mut derived_identified_mass, mut weighted_effect) = (0.0, 0.0);
+    for (case, &mass) in envelope.envelope.cases.iter().zip(&masses) {
+        let antecedent_identify::TemporalCompletionGraph::Mag(graph) = &case.graph else {
+            panic!("a TemporalPag enumerates MAG completions");
+        };
+        let adjustment = mixed_id_completion_adjustment(graph);
+        assert_eq!(
+            case.result.status == IdentificationStatus::NotIdentified,
+            adjustment.is_none(),
+            "completion identification disagrees with the hand derivation: {:?}",
+            case.result.status
+        );
+        if let Some(adjustment) = adjustment {
+            let level = |dose| lagged_ols_level(&refs, 1, 0, -1, 1, &adjustment, Eval::Dose(dose));
+            derived_identified_mass += mass;
+            weighted_effect += mass * (level(1.0) - level(0.0));
+        }
+    }
+    let derived_effect = weighted_effect / derived_identified_mass;
+    assert!((derived_identified_mass - identified_mass).abs() < 1e-12, "identified mass");
+    // Noise-free law: the per-completion OLS is exact up to floating-point round-off.
+    for (label, _, pinned) in &queries {
+        assert!(
+            (derived_effect - pinned).abs() < 1e-9,
+            "{label}: fixture truth {pinned} vs per-completion derivation {derived_effect}"
+        );
+    }
+    for (label, query, _) in queries {
+        let effect = derived_effect;
         for accepted in [false, true] {
             for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
                 let builder = Study::series(mixed_id_series(n));
