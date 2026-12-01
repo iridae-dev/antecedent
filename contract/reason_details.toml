@@ -19035,3 +19035,81 @@ id = "joint_cells.publication_not_supported"
 family = "joint_cells"
 codes = ["not_supported"]
 meaning = "The exact factorized joint-cell result is missing current scientific evidence."
+
+[[detail]]
+id = "support_recipe.change_attribution_refuters"
+family = "support_recipe"
+codes = ["not_supported"]
+meaning = "Cheap and full validation of a change attribution is refused: the total change is a difference of two population means and the allocation a Shapley function of mechanism swaps, so refits on within-population subsets and resamples leave the replicate at the original whatever heterogeneity is planted, and the refuter state could not flag it. Run the change attribution with the `none` suite."
+
+[[detail]]
+id = "support_recipe.codetermined_tier_query"
+family = "support_recipe"
+codes = ["cell_not_applicable"]
+meaning = "A CoDetermined tier background denotes the average effect and the joint intervention response only; state another query on the closure ADMG itself."
+
+[[detail]]
+id = "support_recipe.no_admissible_estimator"
+family = "support_recipe"
+codes = ["not_supported"]
+meaning = "No estimator's declared target covers this query, structure, inference mode and validation suite; an estimator that would silently ignore the inference mode or the requested suite is not admitted."
+
+[[detail]]
+id = "support_recipe.no_route"
+family = "support_recipe"
+codes = ["route_not_supported"]
+meaning = "The compiler has no route for this query on this graph class and structure."
+
+[[detail]]
+id = "support_recipe.pag_counterfactual_refuters"
+family = "support_recipe"
+codes = ["not_supported"]
+meaning = "Cheap and full validation of a counterfactual on a PAG, or over a graph posterior of PAG atoms, is refused: the effect is identified only through a visible treatment edge, so the placebo treatment leaves the parent's association on the outcome and would flag valid data. Run it with the `none` suite."
+
+[[detail]]
+id = "support_recipe.posterior_nested_full_suite"
+family = "support_recipe"
+codes = ["not_supported"]
+meaning = "The full suite of a natural direct effect over a graph posterior of DAG atoms is refused: the DAG-native refuters need linear-Gaussian mechanism families a discrete atom table does not have, so every atom would fail and read as non-identification. Use the `none` or `cheap` suite."
+
+[[detail]]
+id = "support_recipe.static_design_on_temporal_graph"
+family = "support_recipe"
+codes = ["cell_not_applicable"]
+meaning = "A transport or interference query is typed against a static graph and does not denote on a TemporalDag, TemporalCpdag or TemporalPag."
+
+[[detail]]
+id = "support_recipe.static_query_on_temporal_graph"
+family = "support_recipe"
+codes = ["cell_not_applicable"]
+meaning = "A conditional effect or a mediation effect does not denote on a TemporalDag, TemporalCpdag or TemporalPag; latent confounding over time denotes on a TemporalAdmg, and mediation over a series is the temporal mediation effect."
+
+[[detail]]
+id = "support_recipe.structure_without_graph"
+family = "support_recipe"
+codes = ["cell_not_applicable"]
+meaning = "A randomized trial or a structure search supplies no graph, so a graph-class coordinate does not denote; such a study is decided by its design or its own query."
+
+[[detail]]
+id = "support_recipe.temporal_contrast_on_static_graph"
+family = "support_recipe"
+codes = ["cell_not_applicable"]
+meaning = "A pulse, sustained, temporal-conditional or temporal-mediation contrast is indexed by a lag and a horizon, and a static graph class has no time index for either."
+
+[[detail]]
+id = "support_recipe.tier_refuter_suite"
+family = "support_recipe"
+codes = ["cell_not_applicable"]
+meaning = "The cheap and full suites name the scalar refuters of an average effect on one graph; a tier background's joint response and two-scenario envelope have no such refuter state. Use the `none` suite."
+
+[[detail]]
+id = "support_recipe.tier_structure_not_explicit"
+family = "support_recipe"
+codes = ["cell_not_applicable"]
+meaning = "A tier background is an explicit structure; it is never accepted from review nor drawn from a graph posterior."
+
+[[detail]]
+id = "support_recipe.unknown_tier_query"
+family = "support_recipe"
+codes = ["cell_not_applicable"]
+meaning = "An Unknown tier background denotes the two-scenario average-effect envelope only."

@@ -3642,6 +3642,22 @@ class supplied_estimate_evalue:  # noqa: N801
     REENTRY: Final = "supplied_estimate_evalue.reentry"
 
 
+class support_recipe:  # noqa: N801
+    CHANGE_ATTRIBUTION_REFUTERS: Final = "support_recipe.change_attribution_refuters"
+    CODETERMINED_TIER_QUERY: Final = "support_recipe.codetermined_tier_query"
+    NO_ADMISSIBLE_ESTIMATOR: Final = "support_recipe.no_admissible_estimator"
+    NO_ROUTE: Final = "support_recipe.no_route"
+    PAG_COUNTERFACTUAL_REFUTERS: Final = "support_recipe.pag_counterfactual_refuters"
+    POSTERIOR_NESTED_FULL_SUITE: Final = "support_recipe.posterior_nested_full_suite"
+    STATIC_DESIGN_ON_TEMPORAL_GRAPH: Final = "support_recipe.static_design_on_temporal_graph"
+    STATIC_QUERY_ON_TEMPORAL_GRAPH: Final = "support_recipe.static_query_on_temporal_graph"
+    STRUCTURE_WITHOUT_GRAPH: Final = "support_recipe.structure_without_graph"
+    TEMPORAL_CONTRAST_ON_STATIC_GRAPH: Final = "support_recipe.temporal_contrast_on_static_graph"
+    TIER_REFUTER_SUITE: Final = "support_recipe.tier_refuter_suite"
+    TIER_STRUCTURE_NOT_EXPLICIT: Final = "support_recipe.tier_structure_not_explicit"
+    UNKNOWN_TIER_QUERY: Final = "support_recipe.unknown_tier_query"
+
+
 class survival:  # noqa: N801
     CONDITIONAL_OBSERVATION_IDENTIFICATION_INPUTS: Final = (
         "survival.conditional_observation_identification_inputs"
@@ -6933,6 +6949,19 @@ ALL: Final[tuple[str, ...]] = (
     "study_plan.none_certified",
     "study_plan.theorem_limited",
     "supplied_estimate_evalue.reentry",
+    "support_recipe.change_attribution_refuters",
+    "support_recipe.codetermined_tier_query",
+    "support_recipe.no_admissible_estimator",
+    "support_recipe.no_route",
+    "support_recipe.pag_counterfactual_refuters",
+    "support_recipe.posterior_nested_full_suite",
+    "support_recipe.static_design_on_temporal_graph",
+    "support_recipe.static_query_on_temporal_graph",
+    "support_recipe.structure_without_graph",
+    "support_recipe.temporal_contrast_on_static_graph",
+    "support_recipe.tier_refuter_suite",
+    "support_recipe.tier_structure_not_explicit",
+    "support_recipe.unknown_tier_query",
     "survival.conditional_observation_identification_inputs",
     "survival.conditional_observation_inference",
     "survival.conditional_observation_support",
@@ -10215,6 +10244,19 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "study_plan.none_certified": ("transport_not_certified",),
     "study_plan.theorem_limited": ("transport_proven_non_transportable",),
     "supplied_estimate_evalue.reentry": ("public_builder_reentry",),
+    "support_recipe.change_attribution_refuters": ("not_supported",),
+    "support_recipe.codetermined_tier_query": ("cell_not_applicable",),
+    "support_recipe.no_admissible_estimator": ("not_supported",),
+    "support_recipe.no_route": ("route_not_supported",),
+    "support_recipe.pag_counterfactual_refuters": ("not_supported",),
+    "support_recipe.posterior_nested_full_suite": ("not_supported",),
+    "support_recipe.static_design_on_temporal_graph": ("cell_not_applicable",),
+    "support_recipe.static_query_on_temporal_graph": ("cell_not_applicable",),
+    "support_recipe.structure_without_graph": ("cell_not_applicable",),
+    "support_recipe.temporal_contrast_on_static_graph": ("cell_not_applicable",),
+    "support_recipe.tier_refuter_suite": ("cell_not_applicable",),
+    "support_recipe.tier_structure_not_explicit": ("cell_not_applicable",),
+    "support_recipe.unknown_tier_query": ("cell_not_applicable",),
     "survival.conditional_observation_identification_inputs": ("route_not_supported",),
     "survival.conditional_observation_inference": ("route_not_supported",),
     "survival.conditional_observation_support": ("route_not_supported",),

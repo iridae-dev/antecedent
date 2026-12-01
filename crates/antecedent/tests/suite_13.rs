@@ -45,3 +45,5 @@ mod white_innovation_posterior_construction;
 mod white_innovation_route;
 #[path = "two_step_posterior_reference.rs"]
 mod two_step_posterior_reference;
+#[path = "matrix_recipes.rs"]
+mod matrix_recipes;
