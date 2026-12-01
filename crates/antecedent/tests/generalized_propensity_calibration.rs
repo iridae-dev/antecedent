@@ -131,3 +131,106 @@ fn three_level_contrast_matches_the_fixture() {
     }
     tally.assert_exact_fixture("within_the_fixed_fold_tolerance");
 }
+
+#[doc = "antecedent-calibration-group 2241 once"]
+#[doc = "antecedent-calibration-assay capability:estimate.generalized_propensity_aipw estimate.generalized_propensity_aipw.se.2 cov.multi_level_contrast.not_applicable.frequentist.none.l95.three_level_contrast_se_matches_the_fixture.v2_validation_not_applicable.fixed_fold"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn three_level_contrast_se_matches_the_fixture() {
+    // The same fixed-fold case. The reference standard error of each contrast is
+    // sqrt(sum (d_i - mean d)^2 / (n - 1) / n) for d = phi_active - phi_control, computed
+    // in 80-digit arithmetic by the oracle script beside the fixture.
+    let doc: Value = serde_json::from_str(REFERENCE).unwrap();
+    let case = &doc["cases"][0];
+    let treatment = floats(&case["cat"]);
+    let outcome = floats(&case["y"]);
+    let covariates: Vec<Vec<f64>> = case["z"].as_array().unwrap().iter().map(floats).collect();
+    let width = covariates[0].len();
+    let adjustment: Vec<AdjustmentColumn> = (0..width)
+        .map(|column| AdjustmentColumn {
+            name: format!("z{column}"),
+            values: covariates.iter().map(|row| row[column]).collect(),
+        })
+        .collect();
+    let contrasts: Vec<(f64, f64, f64)> = case["contrasts"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|contrast| {
+            (
+                contrast["active"].as_f64().unwrap(),
+                contrast["control"].as_f64().unwrap(),
+                contrast["se"].as_f64().unwrap(),
+            )
+        })
+        .collect();
+    let folds = usize::try_from(case["k"].as_u64().unwrap()).unwrap();
+    let levels: Vec<f64> = (0..case["K"].as_u64().unwrap()).map(|level| level as f64).collect();
+    let test = "three_level_contrast_se_matches_the_fixture";
+    let unit = "estimate.generalized_propensity_aipw";
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "three_levels_two_covariates", interval: "none" },
+        LEVEL,
+    )
+    .labelled("fixed_fold")
+    .measures("capability", unit)
+    .for_product("estimate.generalized_propensity_aipw.se.2");
+    let construction = Construction {
+        query: "MultiLevelContrast".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    };
+    let scope = ScopeFacts {
+        row_count: u64::try_from(outcome.len()).unwrap(),
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    for returned in map_replicates(1, |_| -> Vec<f64> {
+        contrasts
+            .iter()
+            .map(|(active, control, _)| {
+                MultiLevelTreatment::evaluate(
+                    &MultiLevelTreatmentRequest {
+                        outcome: outcome.clone(),
+                        treatment: treatment.clone(),
+                        adjustment: adjustment.clone(),
+                        spec: MultiLevelSpecWire {
+                            target: MultiLevelTargetWire::FullPopulation,
+                            active: *active,
+                            control: *control,
+                            levels: Some(levels.clone()),
+                            folds: Some(folds),
+                            seed: 11,
+                        },
+                    },
+                    &ExecutionContext::for_tests(11),
+                )
+                .unwrap()
+                .se_analytic
+            })
+            .collect()
+    }) {
+        let expected: Vec<f64> = contrasts.iter().map(|(_, _, se)| *se).collect();
+        let matched = returned.len() == expected.len()
+            && returned
+                .iter()
+                .zip(&expected)
+                .all(|(got, want)| (got - want).abs() <= 1e-5 * want.abs().max(1e-9));
+        assert!(matched, "fixed fold standard errors: {returned:?} vs {expected:?}");
+        tally.bind_validation(&construction, scope, "not_applicable");
+        tally.record_exact_fixture(&returned, matched);
+    }
+    tally.assert_exact_fixture("within_1e-5_relative_of_the_fixed_fold_influence_se");
+}
