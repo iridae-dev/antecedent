@@ -946,8 +946,30 @@ def recorded_scientific_rows(root: Path) -> list[dict]:
     for record in (_repo.load_toml(path).get("record", []) if path.is_file() else []):
         crate, target, *rest = record["test"].split("::")
         if rest:
-            rows.append({"crate": crate, "cargo_target": target, "libtest_name": "::".join(rest)})
+            name = "::".join(rest)
+            if target == "lib":
+                name = _recorded_lib_libtest_name(root, crate, rest) or name
+            rows.append({"crate": crate, "cargo_target": target, "libtest_name": name})
     return rows
+
+
+def _recorded_lib_libtest_name(root: Path, crate: str, parts: list[str]) -> str | None:
+    """The libtest name of a recorded lib selector `module::…::name`.
+
+    A selector names the test by its source module; libtest adds any enclosing inline module
+    (`mod tests`), so the name the runner reports is resolved from the source."""
+    from test_evidence import libtest_name
+
+    src = root / "crates" / crate / "src"
+    lib = src / "lib.rs"
+    *modules, name = parts
+    for count in range(len(modules), -1, -1):
+        stem = src.joinpath(*modules[:count]) if count else None
+        for candidate in ([lib] if stem is None else [stem.with_suffix(".rs"), stem / "mod.rs"]):
+            if candidate.is_file() and f"fn {name}(" in candidate.read_text(encoding="utf-8"):
+                resolved = libtest_name(candidate, name, lib)
+                return resolved if resolved.endswith(name) else None
+    return None
 
 
 def engineering_filter_lines(root: Path) -> list[str]:

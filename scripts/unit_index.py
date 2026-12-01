@@ -321,6 +321,27 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
     return links
 
 
+def current_citations(passes: dict[str, dict], required: dict[tuple[str, str], set[str]]) -> dict[str, dict]:
+    """Retained pass links with their `cited` units read from today's claim sources.
+
+    A citation is the claim source's, not the trace's: a retained projection keeps the
+    units that cited a check when it was linked, and a moved citation must not keep the
+    pass on the unit that dropped it. Only a check below the facade is linked by citation."""
+    from scientific_records import FACADE
+
+    cited: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    for key, checks in required.items():
+        for check in checks:
+            cited[check].add(key)
+    out = {}
+    for name in sorted(passes.keys() | cited.keys()):
+        kept = {field: units for field, units in passes.get(name, {}).items() if field != "cited"}
+        if not name.startswith(FACADE + "::") and not any(kept.values()) and cited.get(name):
+            kept["cited"] = [list(unit) for unit in sorted(cited[name])]
+        out[name] = kept
+    return out
+
+
 def earned_calibration_links(records: dict[str, dict], definitions: dict[str, dict]) -> dict[str, dict]:
     """Credit a source-declared product from its exact, scored Nix publication."""
     from claim_passes import pass_ref
@@ -511,6 +532,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     import evidence_baseline as eb
     import evidence_links as el
     import evidence_residue as er
+    from scientific_records import FACADE
     sources = er.claim_sources()
     aliases = {key for key, row in sources.items() if er.is_alias(key, row)}
     constructions = construction_units(sources)
@@ -548,6 +570,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     recorded_passes = recorded_scientific_passes() if support else set()
     scientific_links = links["passes"]
     if support:
+        scientific_links = current_citations(scientific_links, required)
         earned = earned_publication_links(required)
         scientific_links = {**scientific_links, **earned}
         current_pass_links = {name for name, entry in earned.items() if entry}
@@ -571,6 +594,11 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                 continue
             returned = {tuple(u) for u in entry.get("returned", [])}
             decided = {tuple(u) for field in ("declared", "executed") for u in entry.get(field, [])}
+            if half == "scientific" and not ident.startswith(FACADE + "::"):
+                # A unit that publishes no result has none to carry its id: the kernel
+                # assertion its claim cites is the execution that backs it. A publisher
+                # still needs a facade test handed its result.
+                decided |= {tuple(u) for u in entry.get("cited", [])}
             for kind, unit in er.reached_units(entry):
                 key = (kind, unit)
                 if key in units and er.credits(entry, key):

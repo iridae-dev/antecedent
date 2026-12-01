@@ -55,6 +55,10 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
 - A test that executes several units without being handed their results names the ones it
   asserts about with `evidence_unit!`. That declaration is the only hand-written link, and
   it sits next to the assertion.
+- A unit that publishes no result has no result to carry its id: the exact current pass of a
+  check its claim cites, run below the facade, is the execution that backs it. A unit that
+  publishes a result is backed only by a test handed that result or declaring it with
+  `evidence_unit!`.
 - Product workers carry the name of the thread that spawned them, so work they do is
   traced to the calling test.
 - Every unit that publishes a scientific output owes synthetic performance evidence. A

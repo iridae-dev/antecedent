@@ -2,7 +2,7 @@
 # requires-python = ">=3.12,<3.13"
 # dependencies = []
 # ///
-"""Independent derivation of the Bayesian temporal class-envelope fixture: on the noise-free law y = 1 + 2 t_{i-1} + 0.5 z_{i-1} the z-adjusting completion recovers 2, the completion without z has slope 2 + 0.5 Cov(z,t)/Var(t) on the 800 rows, and the class-prior mixture 0.7*2 + 0.3*slope; the multi-step window effects follow from the lag coefficients.
+"""Independent derivation of the Bayesian temporal class-envelope fixture: on the noise-free law y = 1 + 2 t_{i-1} + 0.5 z_{i-1} the z-adjusting completion recovers 2, the completion without z has slope 2 + 0.5 Cov(z,t)/Var(t) on the 800 rows, and the class-prior mixture 0.7*2 + 0.3*slope; the mixed-identification PAG's pulse effect is the identified-mass mixture of its z -> t and z <-> t completions, each adjusting z; the multi-step window effects follow from the lag coefficients.
 
 Standard library only; imports no Antecedent code and no statistics package.
 
@@ -83,7 +83,27 @@ def check(document):
     close(1 - F(str(pag["identified_mass"])), pag["unidentified_mass"], 1e-12, "pag unidentified mass", problems)
     close(sum(F(str(p)) for p in pag["class_prior_ordered"]), 1, 1e-12, "pag prior sums to one", problems)
     close(pag["sustained_single_step_effect"], pag["pulse_effect"], 1e-12, "single-step sustained equals pulse", problems)
-    close(F(2), pag["pulse_effect"], 1e-12, "pag pulse coefficient", problems)
+    # Per-completion truth for the PAG r@-1 -> {z,t}@-1, z@-1 o-o t@-1, {z,t}@-1 -> y@0, in
+    # enumeration order [z -> t, t -> z, z <-> t]. z -> t and z <-> t identify by adjusting z
+    # (a non-descendant of t that blocks t <- z -> y, t <-> z -> y and t <- r -> z -> y; t -> y
+    # is visible through r). t -> z does not: its causal path t -> z -> y starts with an
+    # invisible edge (r, the only node into t, is adjacent to z), so a latent t <-> z bow is
+    # admitted and no adjustment set identifies the effect.
+    identified = [True, False, True]
+    same(sum(1 for i in identified if not i), pag["unidentified_completions"], "pag unidentified completions", problems)
+    same(len(identified), pag["completion_count"], "pag completion count", problems)
+    pn = pag["n"]
+    pr = [math.sin(i * 0.29) for i in range(pn)]
+    pz = [0.4 * pr[i] + math.cos(i * 0.13) for i in range(pn)]
+    pt = [0.3 + 0.5 * pr[i] + 0.2 * pz[i] for i in range(pn)]
+    py = [None] + [1 + 2.0 * pt[i - 1] + 0.6 * pz[i - 1] for i in range(1, pn)]
+    prows = range(1, pn)
+    adjusts_z = ols([[1] * (pn - 1), [pt[i - 1] for i in prows], [pz[i - 1] for i in prows]], [py[i] for i in prows])[1]
+    pprior = [F(str(p)) for p in pag["class_prior_ordered"]]
+    id_mass = sum(p for p, ok in zip(pprior, identified, strict=True) if ok)
+    close(id_mass, pag["identified_mass"], 1e-12, "pag identified mass", problems)
+    pag_effect = sum(p * adjusts_z for p, ok in zip(pprior, identified, strict=True) if ok) / id_mass
+    close(pag_effect, pag["pulse_effect"], 1e-9, "pag pulse effect (per-completion mixture)", problems)
     ms = document["multi_step"]
     close(F(2), ms["last_step_effect"], 1e-12, "last step coefficient", problems)
     close(F(2) + F(3), ms["full_window_effect"], 1e-12, "full window = sum of lag coefficients", problems)
@@ -95,6 +115,8 @@ MUTATIONS = [
     ("biased completion changed", lambda d: d["assertions"]["with_class_prior"]["pulse_effect_by_completion"].__setitem__("t_causes_z_no_adjustment", 3.0)),
     ("full window changed", lambda d: d["multi_step"].__setitem__("full_window_effect", 2.0)),
     ("prior order swapped", lambda d: d.__setitem__("class_prior_ordered", [0.7, 0.3])),
+    ("pag pulse changed", lambda d: d["temporal_pag_mixed_identification"].__setitem__("pulse_effect", 2.6)),
+    ("pag prior moved onto the unidentified completion", lambda d: d["temporal_pag_mixed_identification"].__setitem__("class_prior_ordered", [0.3, 0.4, 0.3])),
 ]
 
 

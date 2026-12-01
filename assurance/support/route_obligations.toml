@@ -7969,7 +7969,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "55fc9072e613cc71"
+matrix_digest = "2783e7dbf0cb3b27"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/checked_attribution_route_evidence.rs::all_frequentist_static_dag_attribution_plans_are_sealed_and_dependency_refused"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -7986,7 +7986,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "54a82b29433416ae"
+matrix_digest = "7b3fb70651a60113"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/checked_attribution_route_evidence.rs::all_frequentist_static_dag_attribution_plans_are_sealed_and_dependency_refused"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8003,7 +8003,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["gcm.fit.bayesian"]
 route_estimator = "gcm.fit.bayesian"
-matrix_digest = "97c2d7b0a48a0c35"
+matrix_digest = "c0a11b668670e097"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit.bayesian = crates/antecedent/tests/checked_attribution_route_evidence.rs::all_bayesian_static_dag_attribution_plans_are_sealed_and_dependency_refused"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8020,7 +8020,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["gcm.fit.bayesian"]
 route_estimator = "gcm.fit.bayesian"
-matrix_digest = "bd4a2c660f28c75f"
+matrix_digest = "bde663842dd8498e"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit.bayesian = crates/antecedent/tests/checked_attribution_route_evidence.rs::all_bayesian_static_dag_attribution_plans_are_sealed_and_dependency_refused"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8037,7 +8037,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "421e440e7dc4b6c7"
+matrix_digest = "67b52618b8d64a5d"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/checked_attribution_route_evidence.rs::accepted_dag_attribution_plans_are_sealed_for_both_inference_modes"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8054,7 +8054,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "a696dd81f9451fe7"
+matrix_digest = "39bf31341aaef3db"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/checked_attribution_route_evidence.rs::accepted_dag_attribution_plans_are_sealed_for_both_inference_modes"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8071,7 +8071,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["gcm.fit.bayesian"]
 route_estimator = "gcm.fit.bayesian"
-matrix_digest = "97db11544901ebce"
+matrix_digest = "3b9a1e0b7d24c7bc"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit.bayesian = crates/antecedent/tests/checked_attribution_route_evidence.rs::accepted_dag_attribution_plans_are_sealed_for_both_inference_modes"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8088,7 +8088,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["gcm.fit.bayesian"]
 route_estimator = "gcm.fit.bayesian"
-matrix_digest = "8d8ae2438b836823"
+matrix_digest = "4f8680344878925a"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit.bayesian = crates/antecedent/tests/checked_attribution_route_evidence.rs::accepted_dag_attribution_plans_are_sealed_for_both_inference_modes"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8105,7 +8105,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "6d5c2912eaa87816"
+matrix_digest = "070a1922cfc955fd"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/temporal_attribution_route_evidence.rs::temporal_attribution_frequentist_known_truth"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|temporal_anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8122,7 +8122,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "673dd21cb8c87d6a"
+matrix_digest = "4b3a56f086c1cc92"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/temporal_attribution_route_evidence.rs::temporal_attribution_frequentist_known_truth"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|temporal_anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8139,7 +8139,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["gcm.fit.bayesian"]
 route_estimator = "gcm.fit.bayesian"
-matrix_digest = "375e54c32cbad453"
+matrix_digest = "3e3039a4f9409dab"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit.bayesian = crates/antecedent/tests/temporal_attribution_route_evidence.rs::temporal_attribution_bayesian_known_truth"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|temporal_anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8156,7 +8156,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["gcm.fit.bayesian"]
 route_estimator = "gcm.fit.bayesian"
-matrix_digest = "cb0e22cf6997eea3"
+matrix_digest = "29736e4be40a02f4"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit.bayesian = crates/antecedent/tests/temporal_attribution_route_evidence.rs::temporal_attribution_bayesian_known_truth"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|temporal_anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8173,7 +8173,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "15e81aafe6b37331"
+matrix_digest = "2829d28d0cc91e38"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/temporal_attribution_route_evidence.rs::temporal_accepted_attribution_known_truth"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|temporal_anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8190,7 +8190,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "280da771f671fb75"
+matrix_digest = "c44b42a56aff36a8"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/temporal_attribution_route_evidence.rs::temporal_accepted_attribution_known_truth"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|temporal_anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8207,7 +8207,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["gcm.fit.bayesian"]
 route_estimator = "gcm.fit.bayesian"
-matrix_digest = "02f4be13ad0c533f"
+matrix_digest = "9e96b455a4d27734"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit.bayesian = crates/antecedent/tests/temporal_attribution_route_evidence.rs::temporal_accepted_attribution_known_truth"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|temporal_anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -8224,7 +8224,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["gcm.fit.bayesian"]
 route_estimator = "gcm.fit.bayesian"
-matrix_digest = "f4926babef4192a8"
+matrix_digest = "f6d1d2d98e3c3756"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit.bayesian = crates/antecedent/tests/temporal_attribution_route_evidence.rs::temporal_accepted_attribution_known_truth"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/attribution_refuter_known_truth.rs|temporal_anomaly_attribution_refuter_states_known_truth|assurance/verification/conformance/estimate/attribution_refuter_states"
@@ -20379,7 +20379,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "b6b0f344a3aca425"
+matrix_digest = "cacf7ff5e93d8505"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20396,7 +20396,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "3ee5f1f63fdbf7d4"
+matrix_digest = "3180273ccf392c22"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20413,7 +20413,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "d24b2c3b443c4943"
+matrix_digest = "c6a5d235046b18f6"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20430,7 +20430,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "77a90ebb3bb1f24f"
+matrix_digest = "cea2efe452ba8d17"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20447,7 +20447,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "15bfff813085dab5"
+matrix_digest = "def8d64562ddcef7"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20464,7 +20464,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "fa229ed9acf7247a"
+matrix_digest = "d278a757c324dfaf"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20481,7 +20481,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "ffb16d284e358ec6"
+matrix_digest = "03586ac702edfa4a"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20498,7 +20498,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "0291de0aecc04460"
+matrix_digest = "ad3925af16999ceb"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20515,7 +20515,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "e584149229534f2d"
+matrix_digest = "6a989cbac295de2d"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20532,7 +20532,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "29561bcce27b6e0c"
+matrix_digest = "5416c7793b05f966"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20549,7 +20549,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "4f3841f84bf9a57f"
+matrix_digest = "26872a5ada03996d"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20566,7 +20566,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "1008d1255c77913d"
+matrix_digest = "763939e519971f11"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20583,7 +20583,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "7e9d7f3f22ea44e5"
+matrix_digest = "fbcb10ec389ce974"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20600,7 +20600,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "70f416758d63a516"
+matrix_digest = "e8706926c0e1416c"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20617,7 +20617,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "cb1707ba31915af8"
+matrix_digest = "eb411413c1a1f0ed"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20634,7 +20634,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "ffab85a62e09f2d6"
+matrix_digest = "3d7f30a15cd094d0"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20651,7 +20651,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "bbe0e6af982d53fb"
+matrix_digest = "d0901380c3a1c92b"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20668,7 +20668,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "a976dff2f5ca71ac"
+matrix_digest = "32b713b5937415a3"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20685,7 +20685,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "e35efb66dbaf65a9"
+matrix_digest = "ff926ea5521b08d5"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20702,7 +20702,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "e95297016a67c751"
+matrix_digest = "96f76afcd7fd1673"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20719,7 +20719,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "862b093bbd799239"
+matrix_digest = "4521f5fa13c82cae"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20736,7 +20736,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "2e0af5b5f098b195"
+matrix_digest = "2941a8b2cc6c34a6"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20753,7 +20753,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "f8b9cf79b6122b6f"
+matrix_digest = "107e99a73728d381"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20770,7 +20770,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "ac77444991724760"
+matrix_digest = "7c072ee4d2ae0b00"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20787,7 +20787,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "a0b4bff93c3ed74c"
+matrix_digest = "f983381dd6446a7f"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -20804,7 +20804,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "b7dce11494c4f2db"
+matrix_digest = "93ef730c9f452fba"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs::counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs|counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"
@@ -36563,7 +36563,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "f02313a75aaeffd5"
+matrix_digest = "7a900316ac6b1ae6"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/point_only_routes.rs::a_frequentist_admg_counterfactual_publishes_the_point_and_no_interval"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36580,7 +36580,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "694f471e2c1fe668"
+matrix_digest = "6155e5fdfe873563"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36597,7 +36597,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "6b58e3ac40f0bd31"
+matrix_digest = "c2b43a7b3bce4351"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36614,7 +36614,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "bf4dbd0d5e3b15a8"
+matrix_digest = "13f267062ad00c05"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36631,7 +36631,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "8e67cb7391cbdf5c"
+matrix_digest = "ffae76de6036cc4c"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36648,7 +36648,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "44df8f4b2d8a102f"
+matrix_digest = "ef7b396f53e6199a"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36665,7 +36665,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "fee835d5939f1343"
+matrix_digest = "059aca3542dcd80a"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36682,7 +36682,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "ee1c7b1242e7fe2c"
+matrix_digest = "cb1498abf02fcc9e"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36699,7 +36699,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "003dde6f8146cce4"
+matrix_digest = "a57cf575429d06c4"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36716,7 +36716,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "a07e60e36e1ce8c1"
+matrix_digest = "4c276c248d309e25"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36733,7 +36733,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "100d8cbcf1622778"
+matrix_digest = "b2e3044bc5fc4103"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36750,7 +36750,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "de26255bb6110a98"
+matrix_digest = "7c36e7efeb34228a"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36767,7 +36767,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "80c6988af05b4ddf"
+matrix_digest = "305dae08519dd6c1"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/point_only_routes.rs::a_frequentist_temporal_admg_counterfactual_publishes_the_point_and_no_interval"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36784,7 +36784,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "ef1837fa84631ded"
+matrix_digest = "0740ca00186d3909"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36801,7 +36801,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "d0e0d0d40aca1f6e"
+matrix_digest = "3ad03ac9597de99b"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36818,7 +36818,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "bf908f477bdce4ba"
+matrix_digest = "702b5587fb7c1057"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36835,7 +36835,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "0e22a23014bd876c"
+matrix_digest = "88115c862cb49338"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36852,7 +36852,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "59f1fe7961def20a"
+matrix_digest = "6bad44e880cd4b8a"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36869,7 +36869,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "f915d3dede65c5da"
+matrix_digest = "17d4b2bbba769a40"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36886,7 +36886,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "b6345e8e8420acb6"
+matrix_digest = "af4b0e5f384008bf"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36903,7 +36903,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "ded18448d7d86e96"
+matrix_digest = "1d856dc642d74ebc"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36920,7 +36920,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "5051f428bca05b5f"
+matrix_digest = "6b01c28f420fd342"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36937,7 +36937,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "5b5b21a259ed32f9"
+matrix_digest = "620e3c23461ca254"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36954,7 +36954,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "7c239609b5203425"
+matrix_digest = "93c215cb3d5b95cb"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36971,7 +36971,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "1d0d24991f48c430"
+matrix_digest = "2e7f5f8711835eb6"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|a_pag_effect_is_the_single_exact_completion_value_and_publishes_no_interval|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -36988,7 +36988,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "4f2e19b9e237f840"
+matrix_digest = "d57ee7d1a93da818"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37005,7 +37005,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "9a9834d2a87137c1"
+matrix_digest = "a02fc0b81c11ed57"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|a_pag_effect_is_the_single_exact_completion_value_and_publishes_no_interval|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37022,7 +37022,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "37cdc31085715e4d"
+matrix_digest = "0c0b70c2d721b881"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37039,7 +37039,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "57af10ec8bc0c565"
+matrix_digest = "b0450c3d888edba5"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|a_cpdag_counterfactual_publishes_the_exact_set_of_completion_values_and_no_interval|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37056,7 +37056,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "4ef412ecb08726de"
+matrix_digest = "fe0ab3057f81c105"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37073,7 +37073,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "c741623e1d12d76e"
+matrix_digest = "8ac6c830f7906336"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37090,7 +37090,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "548843eabb7e72dd"
+matrix_digest = "4b052113fc7fc345"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37107,7 +37107,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "2837362bfa20a624"
+matrix_digest = "669758370d908918"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37124,7 +37124,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "79c08d7eaddfd4ee"
+matrix_digest = "ed1681ae8a676629"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37141,7 +37141,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "21a296688534d8fb"
+matrix_digest = "60383e9bb84d35eb"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|a_cpdag_counterfactual_publishes_the_exact_set_of_completion_values_and_no_interval|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37158,7 +37158,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "1e4ed36964ce25dd"
+matrix_digest = "933597073f31473a"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37175,7 +37175,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "491dbed096e155d8"
+matrix_digest = "648845996568a908"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37192,7 +37192,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "8c7e8a3255fba93f"
+matrix_digest = "33dadf62290136bb"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37209,7 +37209,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "fc910273ad3bfbf5"
+matrix_digest = "73a21b92f69b1123"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37226,7 +37226,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["gcm.fit"]
 route_estimator = "gcm.fit"
-matrix_digest = "e116d8a5fc12e79e"
+matrix_digest = "080fd50e0cc65dab"
 support_basis = "explicit_support"
 compiler_execution = ["gcm.fit = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37243,7 +37243,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "5dd34ad1367ab331"
+matrix_digest = "e7e6bd0a3c2b79ef"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/point_only_routes.rs::a_frequentist_admg_natural_direct_effect_publishes_the_point_and_no_interval"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37260,7 +37260,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "f9764c36eb614f7a"
+matrix_digest = "8697176238cdbe7b"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37277,7 +37277,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "37aa127513205841"
+matrix_digest = "d9671f97dbbefc27"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37294,7 +37294,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "07ba9392adc1b85f"
+matrix_digest = "07b01e38d7b188ff"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37311,7 +37311,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "1dd3c2d592d74011"
+matrix_digest = "4d6da82487cc0ae0"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37328,7 +37328,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "fe6d07882da7b779"
+matrix_digest = "44cdbe06e2814f7a"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37345,7 +37345,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "4bb70d11ac4976e7"
+matrix_digest = "ae856d2096a154e1"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37362,7 +37362,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "45784b5b0fec97e9"
+matrix_digest = "a64974f45818d0fe"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37379,7 +37379,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "9e5c870a1092f2c3"
+matrix_digest = "e8de9ac21f288937"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37396,7 +37396,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "ceabd7e230bcf103"
+matrix_digest = "fb9e1bcc65561f63"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37413,7 +37413,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "f8236af53679fdbc"
+matrix_digest = "135d33532d5b9195"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37430,7 +37430,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "dab788cc7906ae88"
+matrix_digest = "526f0c5417361278"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37447,7 +37447,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "30e9ef9a6b9ade0a"
+matrix_digest = "228fe6804768566e"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/point_only_routes.rs::a_frequentist_temporal_admg_natural_direct_effect_publishes_the_point_and_no_interval"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37464,7 +37464,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "72bf3c0af0c7707a"
+matrix_digest = "c7ffe67afd1f517a"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37481,7 +37481,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "dc18f3ff6496c927"
+matrix_digest = "792f1f2b2aaeca9d"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37498,7 +37498,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "caa1cfac6abe410f"
+matrix_digest = "770b743df8d12404"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37515,7 +37515,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "80efe3dfb0fe4509"
+matrix_digest = "04a00acb683e21fd"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37532,7 +37532,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "17f2377ee7d6d51e"
+matrix_digest = "8da29c44ad9a858e"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37549,7 +37549,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "a1f4f9ea809b10da"
+matrix_digest = "f2b387b2f6f271c9"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37566,7 +37566,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "6e6170c156ab18b8"
+matrix_digest = "00de57eceb891503"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37583,7 +37583,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "e53c91465a7bd08b"
+matrix_digest = "3fa9245e0f51a270"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37600,7 +37600,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "0ad956629db1db22"
+matrix_digest = "3c9a5befa49b2dae"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37617,7 +37617,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "97b61a4c2c8a5757"
+matrix_digest = "5bb4c2db8198b832"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37634,7 +37634,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "149186ff2e8a4ba8"
+matrix_digest = "b61c05551c597004"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37651,7 +37651,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "e537e4b5f755bc86"
+matrix_digest = "34cc4fb66c7344df"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|a_pag_effect_is_the_single_exact_completion_value_and_publishes_no_interval|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37668,7 +37668,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "d6153a3f7bf12147"
+matrix_digest = "cce8a60b9e7d33c4"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37685,7 +37685,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "a424ed678ff7cc33"
+matrix_digest = "13a1fb6c3b29dc6f"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37702,7 +37702,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "8d611729a8719eb7"
+matrix_digest = "1ef75d1d31b3c51e"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37719,7 +37719,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "265e6f567684bdb2"
+matrix_digest = "892b53e7063b1dab"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37736,7 +37736,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "77999340de6f9e83"
+matrix_digest = "f3a7d8ade361d9d0"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37753,7 +37753,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "e9047ab1fa8ee64f"
+matrix_digest = "deef6b7cd164b62d"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|a_pag_effect_is_the_single_exact_completion_value_and_publishes_no_interval|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37770,7 +37770,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "d4fc36179294db95"
+matrix_digest = "cbd80d8fa315c1f4"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37787,7 +37787,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "199828af2c1b6905"
+matrix_digest = "556524488717fd1d"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37804,7 +37804,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "cb0bd4132173972b"
+matrix_digest = "135fc93f5492422c"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37821,7 +37821,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "56447d2dd88eecfb"
+matrix_digest = "ab499bf31ec6004b"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37838,7 +37838,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "1c141e35717e4341"
+matrix_digest = "e80117f74132f535"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37855,7 +37855,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "664dd2f66078338a"
+matrix_digest = "8de6d3b58a5f45e6"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|a_cpdag_natural_direct_effect_publishes_the_exact_set_of_completion_values_and_no_interval|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37872,7 +37872,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "1b4ceed801817bc8"
+matrix_digest = "55fdb0a69537efd6"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37889,7 +37889,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "16aedf1bcd0eef41"
+matrix_digest = "93fd6cd57646c2aa"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37906,7 +37906,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "330d7f6758c1aecb"
+matrix_digest = "55b01a160fab6b8e"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37923,7 +37923,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "da19e2e245a45449"
+matrix_digest = "e6b919a584ce7262"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37940,7 +37940,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "3a6193a98cf3057d"
+matrix_digest = "df7dd4fb8f0358ee"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37957,7 +37957,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "176426215b1ef1a4"
+matrix_digest = "9e310193ef0ba155"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|a_cpdag_natural_direct_effect_publishes_the_exact_set_of_completion_values_and_no_interval|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37974,7 +37974,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "0feea3046d85d2db"
+matrix_digest = "93e1a2f03b600fb7"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -37991,7 +37991,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "c540c166e8277064"
+matrix_digest = "6be1dde2ee5b0fff"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38008,7 +38008,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "e985e36a1ad55836"
+matrix_digest = "cad50fa25992a18c"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_effects_execute_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_effects_match_the_exact_functionals_of_the_count_tables|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38025,7 +38025,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "fe050dc1b66f905b"
+matrix_digest = "38a7850a081a5907"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38042,7 +38042,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "5d5705feaff49e47"
+matrix_digest = "d64825bc3fc9a7f4"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_class_truth.rs::class_cross_world_validation_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_class_truth.rs|class_cross_world_cheap_and_full_validation_refutes_the_exact_functionals|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38059,7 +38059,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "ae265378efe56eb7"
+matrix_digest = "fe57a87b2eb0318d"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/point_only_routes.rs::a_frequentist_dag_posterior_natural_direct_effect_publishes_the_point_and_no_interval"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38076,7 +38076,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "816454a587c14be6"
+matrix_digest = "b7cf3d8845242498"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38093,7 +38093,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "8ca95b27fdce6d3f"
+matrix_digest = "b674440cd6cba048"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38110,7 +38110,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "e06da3917eb03317"
+matrix_digest = "14d98cc273a52d7d"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38127,7 +38127,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "f2200ea4101928bf"
+matrix_digest = "5fc7465723c49f1f"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38144,7 +38144,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "c8a6f8db20e4789d"
+matrix_digest = "3ae61f2228b9afe5"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38161,7 +38161,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "3fe08a123d38854f"
+matrix_digest = "22c1cf89cabc951c"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38178,7 +38178,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "185fc2441791357b"
+matrix_digest = "076df8b5e58c5970"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38195,7 +38195,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "e102ca3ef9c79bf4"
+matrix_digest = "b6e8a8f2da493440"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38212,7 +38212,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "8c44bf2531c9c639"
+matrix_digest = "4fced54b68fa397f"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38229,7 +38229,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "2d032908dbf85e0a"
+matrix_digest = "362f1d81c4cb66fb"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38246,7 +38246,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "d5a0b562249e8b31"
+matrix_digest = "8ce6b188985af56a"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38263,7 +38263,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "98c3aecb710d4cd3"
+matrix_digest = "63c36dfe8f2886e6"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38280,7 +38280,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "3d5483665234f959"
+matrix_digest = "921fd4c8f02ce7f2"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38297,7 +38297,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "64cbdca75397436a"
+matrix_digest = "ba452797fcd06d93"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38314,7 +38314,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "6cd82667d6e17be6"
+matrix_digest = "56c76c8b406e0f69"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38331,7 +38331,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "821dd59847c3322f"
+matrix_digest = "4c81709b24499bee"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38348,7 +38348,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "cd0f277e356f268b"
+matrix_digest = "53a6d30cb8564c55"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38365,7 +38365,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "8ac6544cb55bfa73"
+matrix_digest = "e15a5df32c661d73"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38382,7 +38382,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "eef25bf7a81deff0"
+matrix_digest = "69d4a56fb076abef"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38399,7 +38399,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "3a7ac8112a286da3"
+matrix_digest = "1df34b80c47ee213"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38416,7 +38416,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "dd141434b76561f6"
+matrix_digest = "06aac8986b633d2e"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38433,7 +38433,7 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "5358047cf421378a"
+matrix_digest = "e3357350a35114ce"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38450,7 +38450,7 @@ inference = "Frequentist"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "9a31dd55fc22c933"
+matrix_digest = "d2c78b35ab9d07b2"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38467,7 +38467,7 @@ inference = "Frequentist"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "041d3fb04b3e89e4"
+matrix_digest = "93c12ee2c8f30248"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38484,7 +38484,7 @@ inference = "Bayesian"
 validation = "none"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "ea5f3167e4ce39a9"
+matrix_digest = "a377265df0466cfc"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38501,7 +38501,7 @@ inference = "Bayesian"
 validation = "cheap"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "16e6dfdc4ecef9d2"
+matrix_digest = "e86d8debb7aea63f"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
@@ -38518,7 +38518,7 @@ inference = "Bayesian"
 validation = "full"
 estimators = ["functional.effect"]
 route_estimator = "functional.effect"
-matrix_digest = "2b0ab9932c74a3a6"
+matrix_digest = "5da2653744a282f9"
 support_basis = "explicit_support"
 compiler_execution = ["functional.effect = crates/antecedent/tests/cross_world_posterior_truth.rs::nested_graph_posterior_executes_from_the_retained_plan_without_the_builder"]
 identification_evidence = "internal_known_truth|crates/antecedent/tests/cross_world_posterior_truth.rs|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite|assurance/verification/conformance/estimate/cross_world_class_truth"
