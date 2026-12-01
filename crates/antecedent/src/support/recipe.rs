@@ -254,8 +254,7 @@ const fn is_tier(class: SupportGraphClass) -> bool {
 /// Whether the query is defined on the graph class and structure.
 fn denotes(cell: SupportCell) -> Result<(), RecipeRefusal> {
     let class = cell.graph_class;
-    if matches!(cell.structure, SupportStructure::RandomizedTrial | SupportStructure::Discovered)
-    {
+    if matches!(cell.structure, SupportStructure::RandomizedTrial | SupportStructure::Discovered) {
         return Err(RecipeRefusal::StructureWithoutGraph);
     }
     let temporal_class = is_plain_temporal(class) || class == SupportGraphClass::TemporalAdmg;
@@ -393,10 +392,9 @@ fn table_cell(cell: SupportCell) -> Option<RouteCell> {
             Q::PathSpecificEffect | Q::MediationEffect | Q::NestedCounterfactualEffect,
             G::Admg | G::TemporalAdmg,
         ) => RouteCell::PathSpecificMixed,
-        (
-            Q::PathSpecificEffect | Q::MediationEffect | Q::NestedCounterfactualEffect,
-            G::Cpdag,
-        ) => RouteCell::PathSpecificCpdag,
+        (Q::PathSpecificEffect | Q::MediationEffect | Q::NestedCounterfactualEffect, G::Cpdag) => {
+            RouteCell::PathSpecificCpdag
+        }
         (Q::PathSpecificEffect | Q::MediationEffect | Q::NestedCounterfactualEffect, G::Pag) => {
             RouteCell::PathSpecificPag
         }

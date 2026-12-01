@@ -3,7 +3,8 @@
 
 `assurance/support/generated/matrix_recipes.toml` is what `support::recipe` returns for every
 coordinate of the Rust support axes. Today's classification is hand-written:
-`support_cells.toml` (supported coordinates and their estimators), `support_n_a.toml` (typed
+`support_cells.toml` (supported coordinates; their estimators as the runtime reads them from
+`crates/antecedent/data/support_matrix.json`, the hand list joined with the recorded routes), `support_n_a.toml` (typed
 impossibilities) and `support_refusal_reasons.toml` (closed coordinates); every other coordinate
 of `support_axes.toml` is refused by default. `supported_routes.toml` records the route cell each
 supported coordinate's execution compiled for.
@@ -30,6 +31,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import json
+
 from _repo import load_toml
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,6 +43,8 @@ CELLS = SUPPORT / "support_cells.toml"
 N_A = SUPPORT / "support_n_a.toml"
 CLOSED = SUPPORT / "support_refusal_reasons.toml"
 ROUTES = SUPPORT / "supported_routes.toml"
+# The estimator lists the runtime reads: each cell's hand list joined with its recorded routes.
+RUNTIME = Path("crates/antecedent/data/support_matrix.json")
 
 AXIS_KEYS = ("queries", "graph_classes", "structures", "inferences", "validations")
 
@@ -114,6 +119,12 @@ def load_listed(root: Path) -> Listed:
             listed.states[unit] = CLOSED_STATE
         else:
             listed.states[unit] = DEFAULT_REFUSED
+    runtime = root / RUNTIME
+    if runtime.is_file():
+        for row in json.loads(runtime.read_text(encoding="utf-8")).get("supported", []):
+            unit = unit_id(row[key] for key in ("query", "graph_class", "structure", "inference", "validation"))
+            if unit in listed.estimators:
+                listed.estimators[unit] = sorted(set(row.get("estimators", [])))
     routes_path = root / ROUTES
     if routes_path.is_file():
         for route in load_toml(routes_path).get("route", []):
