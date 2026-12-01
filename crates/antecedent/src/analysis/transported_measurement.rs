@@ -52,7 +52,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::measurement::LatentPosteriorTrust;
 use antecedent_contract::{ExternalScientificObject, ExternalTrustState};
 use antecedent_core::ExecutionContext;
@@ -427,10 +426,14 @@ pub fn transport_measurement_estimate(
     provider: Option<(&ExternalScientificObject, &ExternalTrustState)>,
     ctx: &ExecutionContext,
 ) -> Result<TransportedMeasurementEstimate, MeasurementModelRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("transport.measurement_model")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::MeasurementModelTransportEstimate,
         "transport_measurement_estimate",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.transported_measurement.estimate.v1",
+            &[&models, &structure, &binding, &input],
+        ),
     )
     .map_err(MeasurementModelRefusal::from_support)?;
     publication
