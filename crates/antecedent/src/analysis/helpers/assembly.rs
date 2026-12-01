@@ -115,6 +115,7 @@ pub(crate) fn assemble_result(mut args: AssembleArgs<'_>) -> StudyResult {
             custom_validator_names: Vec::new(),
             would_refuse: Vec::new(),
             unit: None,
+            statement_units: Vec::new(),
         },
         executed_contract: None,
         compiled_method_provenance: None,

@@ -418,6 +418,80 @@ pub(crate) fn excursion_row_met(
     arm_mean: bool,
     fit: &crate::result::TemporalDesignEstimate,
 ) -> Option<crate::support::UnitRef> {
+    let (design, inference_claim, observed) = excursion_row_support(query, arm_mean, fit)?;
+    crate::support::graphless_supported_unit(
+        crate::support::GraphlessSupportKey {
+            family: "temporal_design",
+            design,
+            method: fit.uncertainty.as_ref(),
+            inference_claim,
+        },
+        observed,
+    )
+}
+
+/// Inference claim of the row of a published sup-t band over a frequentist fit's band
+/// coordinates.
+pub(crate) const EXCURSION_BAND_CLAIM: &str = "simultaneous_95_sup_t_band";
+
+/// Inference claim of the row of published Holm-adjusted p-values over a frequentist fit's
+/// contrast family.
+pub(crate) const EXCURSION_HOLM_CLAIM: &str = "holm_family_wise_error_control";
+
+/// The rows of the statements a frequentist temporal-design fit publishes beside its pointwise
+/// intervals, each decided under its own row with the observed support of the pointwise row:
+/// the simultaneous sup-t band over the band coordinates and the Holm-adjusted p-values of the
+/// contrast family. A statement the fit did not publish, or one no supported row admits, has
+/// no unit.
+pub(crate) fn excursion_statement_units(
+    query: &TemporalDesignQuery,
+    arm_mean: bool,
+    fit: &crate::result::TemporalDesignEstimate,
+) -> Vec<crate::support::UnitRef> {
+    let Some((design, claim, observed)) = excursion_row_support(query, arm_mean, fit) else {
+        return Vec::new();
+    };
+    if claim != "pointwise_95_normal_interval" {
+        return Vec::new();
+    }
+    let width = fit.band_coordinates.len();
+    let envelope = |side: &Option<std::sync::Arc<[f64]>>| {
+        side.as_deref().is_some_and(|values| {
+            values.len() == width && values.iter().all(|value| value.is_finite())
+        })
+    };
+    let band = width > 1
+        && fit.band_critical_value.is_some_and(|critical| critical.is_finite() && critical > 0.0)
+        && envelope(&fit.band_lower)
+        && envelope(&fit.band_upper);
+    let holm = fit.holm_adjusted_p.as_deref().is_some_and(|values| {
+        values.len() > 1 && values.iter().all(|value| (0.0..=1.0).contains(value))
+    });
+    [(band, EXCURSION_BAND_CLAIM), (holm, EXCURSION_HOLM_CLAIM)]
+        .into_iter()
+        .filter(|(published, _)| *published)
+        .filter_map(|(_, inference_claim)| {
+            crate::support::graphless_supported_unit(
+                crate::support::GraphlessSupportKey {
+                    family: "temporal_design",
+                    design,
+                    method: fit.uncertainty.as_ref(),
+                    inference_claim,
+                },
+                observed,
+            )
+        })
+        .collect()
+}
+
+/// The design, the pointwise inference claim and the observed support of a temporal-design
+/// fit's row key, read from the query and the published section; `None` when the fit has no
+/// key.
+fn excursion_row_support(
+    query: &TemporalDesignQuery,
+    arm_mean: bool,
+    fit: &crate::result::TemporalDesignEstimate,
+) -> Option<(&'static str, &'static str, crate::support::GraphlessAssignmentSupport)> {
     let design = excursion_row_design(query)?;
     let inference_claim = excursion_row_claim(design, fit)?;
     // A weighted or misclassification-corrected arm functional is no longer the plain mean,
@@ -437,13 +511,9 @@ pub(crate) fn excursion_row_met(
         .count();
     let all_published = published > 0 && published == fit.coordinates.len();
     let (declared_probability, local_rows) = excursion_row_positivity(query, fit.pairs);
-    crate::support::graphless_supported_unit(
-        crate::support::GraphlessSupportKey {
-            family: "temporal_design",
-            design,
-            method: fit.uncertainty.as_ref(),
-            inference_claim,
-        },
+    Some((
+        design,
+        inference_claim,
         crate::support::GraphlessAssignmentSupport {
             assignment_unit: "sequence",
             rows: usize::try_from(fit.pairs).unwrap_or(usize::MAX),
@@ -459,5 +529,5 @@ pub(crate) fn excursion_row_met(
             all_reported_intervals: all_published,
             ..Default::default()
         },
-    )
+    ))
 }

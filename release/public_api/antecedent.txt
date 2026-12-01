@@ -21676,6 +21676,7 @@ pub fn <antecedent::StudyResult>::fn sequential_contrast(&self) -> core::option:
 pub fn <antecedent::StudyResult>::fn set_borrowed_input_bytes(&mut self, bytes: core::option::Option<u64>)
 pub fn <antecedent::StudyResult>::fn simulation(&self) -> core::option::Option<&antecedent::SimulationPayload>
 pub fn <antecedent::StudyResult>::fn simultaneous_band_binding(&self, bayesian: bool) -> core::option::Option<antecedent::result::IntervalBinding>
+pub fn <antecedent::StudyResult>::fn statement_units(&self) -> &[antecedent::support::UnitRef]
 pub fn <antecedent::StudyResult>::fn states_section_row(&self) -> bool
 pub fn <antecedent::StudyResult>::fn static_result_wire(&self, query: &antecedent_core::query::variants::CausalQuery, registry: core::option::Option<&antecedent_core::query::population::PopulationRegistry>) -> core::result::Result<antecedent_io_core::causal_artifact::StaticResultWire, antecedent::CausalError>
 pub fn <antecedent::StudyResult>::fn support_diagnostics(&self) -> impl core::iter::traits::iterator::Iterator<Item = &antecedent_core::diagnostic::Diagnostic>

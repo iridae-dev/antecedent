@@ -563,6 +563,9 @@ struct Published {
     upper: Vec<f64>,
     band: Option<Band>,
     holm: Option<Vec<f64>>,
+    /// The statement units the result names for its band and its Holm-adjusted p-values.
+    band_unit: Option<String>,
+    holm_unit: Option<String>,
     construction: Construction,
     scope: ScopeFacts,
 }
@@ -570,10 +573,17 @@ struct Published {
 impl Published {
     /// The runtime's construction with the declared statement beside it, as [`execute`] keys a
     /// frequentist record.
+    /// The band and the Holm-adjusted p-values are owned by the statement units the result
+    /// names for them, not by the pointwise row.
     fn declared(&self, method: &str, se_kind: &str) -> Construction {
         let mut construction = self.construction.clone();
         construction.interval_method = method.into();
         construction.se_kind = se_kind.into();
+        match method {
+            "simultaneous_band" => construction.unit.clone_from(&self.band_unit),
+            "holm_adjusted_p" => construction.unit.clone_from(&self.holm_unit),
+            _ => {}
+        }
         construction
     }
 
@@ -606,6 +616,16 @@ impl Published {
         }
         closest.map(|(_, envelope, truth)| (envelope, truth))
     }
+}
+
+/// The statement unit `result` names for the statement of inference claim `claim`, as the
+/// harness keys an owner.
+fn statement_unit(result: &antecedent::StudyResult, claim: &str) -> Option<String> {
+    result
+        .statement_units()
+        .iter()
+        .find(|unit| unit.record_id().ends_with(&format!(":{claim}")))
+        .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()))
 }
 
 /// Run a frequentist study of one panel; `None` when it is refused.
@@ -645,6 +665,8 @@ fn publish(
         upper: fit.upper.to_vec(),
         band,
         holm: fit.holm_adjusted_p.as_ref().map(|values| values.to_vec()),
+        band_unit: statement_unit(&result, "simultaneous_95_sup_t_band"),
+        holm_unit: statement_unit(&result, "holm_family_wise_error_control"),
         construction,
         scope,
     })
@@ -1064,7 +1086,7 @@ fn temporal_design_quantile_arm_median_bootstrap_intervals() {
 // Simultaneous bands: joint coverage of every band coordinate.
 
 #[doc = "antecedent-calibration-group 1604 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_multi_arm_contrast_band.v2_validation_not_applicable.band"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:simultaneous_95_sup_t_band temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_multi_arm_contrast_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_multi_arm_contrast_band() {
@@ -1080,7 +1102,7 @@ fn temporal_design_multi_arm_contrast_band() {
 }
 
 #[doc = "antecedent-calibration-group 1605 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_categorical_contrast_band.v2_validation_not_applicable.band"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:simultaneous_95_sup_t_band temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_categorical_contrast_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_categorical_contrast_band() {
@@ -1096,7 +1118,7 @@ fn temporal_design_categorical_contrast_band() {
 }
 
 #[doc = "antecedent-calibration-group 1606 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_factorial_effect_band.v2_validation_not_applicable.band"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:simultaneous_95_sup_t_band temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_factorial_effect_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_factorial_effect_band() {
@@ -1112,7 +1134,7 @@ fn temporal_design_factorial_effect_band() {
 }
 
 #[doc = "antecedent-calibration-group 1607 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_interference_effect_band.v2_validation_not_applicable.band"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:simultaneous_95_sup_t_band temporal_design.interference cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_interference_effect_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_interference_effect_band() {
@@ -1128,7 +1150,7 @@ fn temporal_design_interference_effect_band() {
 }
 
 #[doc = "antecedent-calibration-group 1608 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_smoothed_dose_curve_band.v2_validation_not_applicable.band"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:simultaneous_95_sup_t_band temporal_design.dose cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_smoothed_dose_curve_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_smoothed_dose_curve_band() {
@@ -1145,7 +1167,7 @@ fn temporal_design_smoothed_dose_curve_band() {
 }
 
 #[doc = "antecedent-calibration-group 1609 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_dose_grid_level_band.v2_validation_not_applicable.band"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:simultaneous_95_sup_t_band temporal_design.dose cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_dose_grid_level_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_dose_grid_level_band() {
@@ -1169,7 +1191,7 @@ fn temporal_design_dose_grid_level_band() {
 const HOLM_TARGET: &str = "no family contrast rejected at 0.05 when every family contrast is zero";
 
 #[doc = "antecedent-calibration-group 1610 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_multi_arm_holm_family_error.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:holm_family_wise_error_control temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_multi_arm_holm_family_error.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_multi_arm_holm_family_error() {
@@ -1185,7 +1207,7 @@ fn temporal_design_multi_arm_holm_family_error() {
 }
 
 #[doc = "antecedent-calibration-group 1611 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_categorical_holm_family_error.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:holm_family_wise_error_control temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_categorical_holm_family_error.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_categorical_holm_family_error() {
@@ -1201,7 +1223,7 @@ fn temporal_design_categorical_holm_family_error() {
 }
 
 #[doc = "antecedent-calibration-group 1612 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_factorial_holm_family_error.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:holm_family_wise_error_control temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_factorial_holm_family_error.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_factorial_holm_family_error() {
@@ -1217,7 +1239,7 @@ fn temporal_design_factorial_holm_family_error() {
 }
 
 #[doc = "antecedent-calibration-group 1613 grid"]
-#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_interference_holm_family_error.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:holm_family_wise_error_control temporal_design.interference cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_interference_holm_family_error.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_design_interference_holm_family_error() {
