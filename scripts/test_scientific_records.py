@@ -663,15 +663,14 @@ class OnlyAndCurrencyGates(unittest.TestCase):
         self.assertLess(loop.index("record_passes"), loop.index("return failed"))
 
     def test_ci_checks_records_and_executes_neither_lane(self):
-        gate = self.read("scripts/gate_release.sh")
-        self.assertIn("step python3 scripts/gate_support.py --check-scientific", gate)
-        self.assertIn("step bash assurance/measurement.sh --check", gate)
-        self.assertNotIn("test.sh scientific", gate)
+        gate = self.read("engineering/gates.toml")
+        self.assertIn('"scripts/check_records.py"', gate)
+        self.assertNotIn("test.sh", gate)
         self.assertNotIn("test.sh scientific", self.read("scripts/gate_release_candidate.sh"))
         workflow = self.read(".github/workflows/ci.yml")
         job = workflow[workflow.index("\n  records:"):workflow.index("\n  python-lint:")]
         self.assertNotIn("nextest", job)
-        self.assertIn("--section records", job)
+        self.assertIn("gates.py run --section records", job)
 
 
 if __name__ == "__main__":

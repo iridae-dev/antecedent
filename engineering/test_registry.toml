@@ -5,8 +5,8 @@
 # path that exists (evidence_test, a cited fixture, or a story file). Record
 # that path in evidence_path when a test that the gate consumes is registered.
 #
-# This sentinel is the executable check: scripts/gate_release.sh runs
-# scripts/check_test_registry.py in the inventory section. The checker
+# This sentinel is the executable check: the static section of engineering/gates.toml runs
+# scripts/check_test_registry.py. The checker
 # script is the test; it is not a cargo target and it does not stand in for
 # route evidence.
 
@@ -11193,13 +11193,6 @@ path = "scripts/test_publish_crates.py"
 gates = ["inventory"]
 
 [[test]]
-id = "recipe-obligations-script"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_recipe_obligations.py"
-gates = ["inventory"]
-
-[[test]]
 id = "recover-published-crate-script"
 crate = "scripts"
 cargo_target = "script"
@@ -21448,20 +21441,6 @@ path = "scripts/test_gate_cyclic_systems.py"
 gates = ["inventory"]
 
 [[test]]
-id = "audit-inventory-scripts-test-gate-provenance-nonempty-py"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_gate_provenance_nonempty.py"
-gates = ["inventory"]
-
-[[test]]
-id = "audit-inventory-scripts-test-unit-method-evidence-py"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_unit_method_evidence.py"
-gates = ["inventory"]
-
-[[test]]
 id = "installed-wheel-import-script"
 crate = "scripts"
 cargo_target = "script"
@@ -24856,13 +24835,6 @@ id = "check-doc-links-script"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_check_doc_links.py"
-gates = ["inventory"]
-
-[[test]]
-id = "check-limits-agreement-script"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_check_limits_agreement.py"
 gates = ["inventory"]
 
 [[test]]

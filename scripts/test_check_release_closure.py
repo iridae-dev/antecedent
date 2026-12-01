@@ -129,7 +129,7 @@ class ReleaseClosureTest(unittest.TestCase):
         self,
     ) -> None:
         candidate = "bash scripts/gate_release.sh"
-        release = "step python3 scripts/check_acceptance_manifest.py --require-bound\n"
+        release = 'command = ["python3", "scripts/check_acceptance_manifest.py", "--require-bound"]\n'
         self.assertEqual(closure.attestation_problems(candidate, release), [])
         self.assertTrue(
             any(

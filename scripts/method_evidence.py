@@ -317,8 +317,8 @@ def fixture_problem(repo: Repo, token: str) -> str | None:
         if "/golden/" in path and f'"{stem}"' in body:
             return None
     if path.startswith("scripts/") and path.endswith(".py"):
-        gates = (repo.text("scripts/gate_selftests.sh") or "") + (
-            repo.text("scripts/gate_release.sh") or ""
+        gates = (repo.text("engineering/gates.toml") or "") + (
+            repo.text("scripts/gate_release_candidate.sh") or ""
         )
         if base in gates:
             return None
