@@ -159,6 +159,20 @@ def structural_states(result: dict) -> dict[tuple[str, str], str]:
     }
 
 
+def recipe_states(result: dict) -> dict[tuple[str, str], str]:
+    """Units an admitted compile recipe covers, whatever their evidence.
+
+    A development build admits exactly these. Provenance, independent checks, review
+    digests, records and coverage decide only the release standing (`structural_states`
+    and the ledger), never this one."""
+    from gate_support import UNIT_GROUPS
+
+    return {
+        (unit.kind, unit.ident): "not_supported" if unit.recipe else "supported"
+        for group in UNIT_GROUPS for unit in result.get(group, [])
+    }
+
+
 @cache
 def candidate_result() -> dict:
     """The structurally admissible claims, before any evidence currency checks."""

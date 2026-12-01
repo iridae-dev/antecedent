@@ -459,6 +459,41 @@ class EvidenceOnlyMode(unittest.TestCase):
         self.assertEqual(summary["constructions"], sum(u.supported for u in result["constructions"]))
 
 
+class DevelopmentStandingReadsTheRecipeOnly(unittest.TestCase):
+    def test_evidence_problems_never_remove_a_recipe(self):
+        evidence = [
+            "no provenance: estimator 'x': no provenance record for x",
+            "no independent check: reference_review stale fixture inputs",
+            "flagged: exact assertion",
+        ]
+        result = {
+            "matrix": [
+                gate_support.Unit("matrix", "covered", list(evidence)),
+                gate_support.Unit("matrix", "bare", ["no provenance: the cell names no estimator"],
+                                  recipe=["the cell names no estimator"]),
+            ],
+            "graphless": [gate_support.Unit("graphless", "row", list(evidence))],
+            "capabilities": [gate_support.Unit("capability", "cap", list(evidence))],
+            "constructions": [],
+        }
+        self.assertEqual(unit_index.recipe_states(result), {
+            ("matrix", "covered"): "supported",
+            ("matrix", "bare"): "not_supported",
+            ("graphless", "row"): "supported",
+            ("capability", "cap"): "supported",
+        })
+        self.assertTrue(all(state == "not_supported"
+                            for state in unit_index.structural_states(result).values()))
+
+    def test_route_gaps_are_recipe_gaps(self):
+        prov = gate_support.Provenance()
+        cell = gate_support.check_cell({"estimators": ["no_such_estimator"]}, prov)
+        self.assertTrue(cell.recipe)
+        row = {"family": "none", "design": "none", "method": "none", "inference_claim": "none"}
+        unit = gate_support.check_graphless(row, prov, {"route": []})
+        self.assertEqual(unit.recipe, ["the route manifest has no route for this row"])
+
+
 class ExecutableLinkCurrency(unittest.TestCase):
     def test_construction_migration_binds_the_actual_reference_definition(self):
         import evidence_residue as residue
