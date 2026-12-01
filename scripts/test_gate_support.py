@@ -9,7 +9,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
 
-import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -46,6 +45,9 @@ class FakeProvenance:
 
     def module(self, module):
         return ["synthetic"]
+
+    def method(self, unit):
+        return {"unit": unit, "records": ["cap.synthetic"]} if unit.startswith("fam:") else None
 
 
 SYNTHETIC_CHECKS = {
@@ -84,8 +86,6 @@ class SyntheticEvidence(unittest.TestCase):
         self.cited = ("tests/truth.py", "cell_truth")
         self.row = {"family": "fam", "design": "des", "method": "meth", "inference_claim": "point",
                     "independent_check": "tests/truth.py::row_truth"}
-        self.manifest = {"route": [{"id": "graphless.fam.des.meth",
-                                    "owning_module": "crates/synthetic/src/lib.rs", "notes": ""}]}
         self.record = {"id": "cap.synthetic", "fixtures": [
             {"id": f"fx.{name}", "role": "truth", "evidence_kind": "internal_known_truth",
              "evidence_test": "tests/truth.py", "evidence_assertion": name}
@@ -322,9 +322,9 @@ class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
         self.assertFalse(unit.owed_only)
 
     def test_a_graphless_row_follows_its_record(self):
-        owed = gate_support.check_graphless(self.row, self.prov, self.manifest, FakeLedger())
+        owed = gate_support.check_graphless(self.row, self.prov, FakeLedger())
         current = gate_support.check_graphless(
-            self.row, self.prov, self.manifest, FakeLedger([("tests/truth.py", "row_truth")]),
+            self.row, self.prov, FakeLedger([("tests/truth.py", "row_truth")]),
         )
         self.assertTrue(owed.owed_only, owed.problems)
         self.assertTrue(current.supported, current.problems)
@@ -358,21 +358,22 @@ class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
         self.assertEqual(set(owed), set(gate_support.DERIVED_STATUS_FIELDS))
 
 
-class GraphlessRoutesResolve(unittest.TestCase):
-    """The route manifest and the closed estimator set are code, not evidence."""
+class GraphlessMethodProvenance(unittest.TestCase):
+    """A graphless unit's provenance is the method records compiled_units.toml declares for it."""
 
-    def test_every_graphless_row_resolves_to_its_routes(self):
-        rows = tomllib.loads((gate_support.ROOT / gate_support.GRAPHLESS).read_text(encoding="utf-8"))["support"]
-        manifest = gate_support._load(gate_support.MANIFEST)
-        self.assertNotIn("method", manifest)
-        for row in rows:
-            self.assertTrue(gate_support.graphless_routes(row, manifest), gate_support.graphless_ident(row))
-        estimators = gate_support.parse_estimators(
-            (gate_support.ROOT / gate_support.IDS).read_text(encoding="utf-8"),
-        )
-        route = {"id": "x.route", "notes": "Runs estimator bayesian.gcomp on the model."}
-        self.assertEqual(gate_support.route_estimator(route, estimators), estimators["bayesian.gcomp"])
-        self.assertIsNone(gate_support.route_estimator({"id": "y", "notes": ""}, estimators))
+    def test_declared_records_unavailable_and_missing_declarations(self):
+        row = {"family": "fam", "design": "des", "method": "meth", "inference_claim": "point"}
+        prov = FakeProvenance()
+        self.assertFalse([p for p in gate_support.check_graphless(row, prov).problems
+                          if p.startswith("no provenance")])
+        for declared, expected in (
+            (None, "declares no method provenance"),
+            ({"unit": "u", "unavailable": "no retained record"}, "no retained record"),
+            ({"unit": "u", "records": ["absent.record"]}, "no provenance record absent.record"),
+        ):
+            with self.subTest(expected=expected), patch.object(prov, "method", return_value=declared):
+                problems = gate_support.check_graphless(row, prov).problems
+                self.assertTrue(any(p.startswith("no provenance") and expected in p for p in problems), problems)
 
 
 class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
@@ -562,8 +563,8 @@ class DevelopmentStandingReadsTheRecipeOnly(unittest.TestCase):
         cell = gate_support.check_cell({"estimators": ["no_such_estimator"]}, prov)
         self.assertTrue(cell.recipe)
         row = {"family": "none", "design": "none", "method": "none", "inference_claim": "none"}
-        unit = gate_support.check_graphless(row, prov, {"route": []})
-        self.assertEqual(unit.recipe, ["the route manifest has no route for this row"])
+        unit = gate_support.check_graphless(row, prov)
+        self.assertEqual(unit.recipe, ["compiled_units.toml declares no method provenance for this unit"])
 
 
 def earned(links):
@@ -784,9 +785,9 @@ class CitedChecksAreRows(unittest.TestCase):
 
 
 class CitationsResolveToTheirDefiningFile(unittest.TestCase):
-    """The generator's calibration-simulation exclusion and the cited-test gate key a citation
-    on the file that defines the test, so a citation by module file and one by child module
-    file name the same test."""
+    """The generator's calibration-simulation exclusion keys a citation on the file that
+    defines the test, so a citation by module file and one by child module file name the same
+    test."""
 
     def test_a_module_file_citation_resolves_to_the_child_module_file(self):
         import tempfile
@@ -827,22 +828,6 @@ class CitationsResolveToTheirDefiningFile(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "is a calibration simulation"),
         ):
             graphless.load_rows()
-
-    def test_the_gate_resolves_and_excludes_by_the_defining_file(self):
-        import generate_graphless_support as graphless
-
-        cited = gate_support.graphless_cited()
-        self.assertEqual(len(cited), len(set(cited)))
-        for path, function in cited:
-            relative = path.relative_to(gate_support.ROOT).as_posix()
-            self.assertNotIn((relative, function), graphless.calibration_simulations(), relative)
-            self.assertEqual(gate_support.test_evidence.rust_defining_file(path, function), path)
-        simulation = sorted(graphless.calibration_simulations())[0]
-        found = gate_support.graphless_cited_problems(
-            [(gate_support.ROOT / simulation[0], simulation[1])], graphless.calibration_simulations()
-        )
-        self.assertEqual(len(found), 1)
-        self.assertIn("calibration simulation is excluded", found[0])
 
 
 if __name__ == "__main__":

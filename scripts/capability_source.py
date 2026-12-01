@@ -1,4 +1,4 @@
-"""Source analysis for scripts/check_capability_records.py.
+"""Source analysis of capability refusal details and cited test bodies.
 
 Pure functions over Rust and Python files: non-test source, string literals
 (raw, byte and `\\`-continued Rust strings; Python f-strings, concatenations and

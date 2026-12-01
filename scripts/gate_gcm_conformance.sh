@@ -22,7 +22,6 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-REGISTRY=assurance/verification/gcm_conformance.toml
 
 if [[ "${1:-}" == "--self-test" ]]; then
   python3 scripts/check_gcm_conformance.py --self-test

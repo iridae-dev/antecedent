@@ -12,7 +12,7 @@ by non-test source, and any code the source proves must be one the registry list
 When behaviour changes (a refusal detail is added or removed, a route is added, closed or
 reopened) edit the record's `refusals` / `routes` (a refusal row is `{ detail }`; a closed route
 carries its `reason_code`), register a new detail in `contract/reason_details.toml`, rerun
-this script and commit the regenerated file. `scripts/check_capability_records.py` fails when
+this script and commit the regenerated file. `--check` fails when
 the committed file differs from a fresh derivation.
 """
 

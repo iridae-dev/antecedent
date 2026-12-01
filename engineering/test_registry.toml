@@ -866,13 +866,6 @@ path = "crates/antecedent/src/analysis/missing_data.rs"
 gates = ["inventory", "named"]
 
 [[test]]
-id = "missing-policy-support-check"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/check_missing_policy_support.py"
-gates = ["inventory"]
-
-[[test]]
 id = "unbalanced-panel-preparation"
 crate = "antecedent-data"
 cargo_target = "lib"
@@ -11214,13 +11207,6 @@ path = "scripts/test_recover_published_crate.py"
 gates = ["inventory"]
 
 [[test]]
-id = "route-obligations-script"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_route_obligations.py"
-gates = ["inventory"]
-
-[[test]]
 id = "rust-equivalence-script"
 crate = "scripts"
 cargo_target = "script"
@@ -21158,13 +21144,6 @@ cargo_target = "script"
 path = "python/tests/test_numpy_scalar_ingress.py"
 gates = ["inventory"]
 
-[[test]]
-id = "capability-checker-trust"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_capability_checker_trust.py"
-gates = ["inventory"]
-
 # Source inventory only; feature-gated modules require their declared features to run.
 
 [[test]]
@@ -21466,13 +21445,6 @@ id = "audit-inventory-scripts-test-gate-cyclic-systems-py"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_gate_cyclic_systems.py"
-gates = ["inventory"]
-
-[[test]]
-id = "audit-inventory-scripts-test-gate-capability-override-guard-py"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_gate_capability_records_override_guard.py"
 gates = ["inventory"]
 
 [[test]]
@@ -24884,6 +24856,13 @@ id = "check-doc-links-script"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_check_doc_links.py"
+gates = ["inventory"]
+
+[[test]]
+id = "check-limits-agreement-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_check_limits_agreement.py"
 gates = ["inventory"]
 
 [[test]]
