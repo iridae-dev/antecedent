@@ -5671,6 +5671,12 @@ disposition = "computed"
 witness = "sources.finish("
 
 [[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::propagate"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "program.execute(ctx)"
+
+[[rust_result]]
 path = "antecedent::analysis::joint_law_propagation::published_aligned_draw_moments"
 source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
 disposition = "computed"

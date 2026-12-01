@@ -40,6 +40,11 @@ use antecedent_core::{
     CancellationToken, CanonicalWriter, IntervalInterpretation, SupportStatus, reason_code,
 };
 
+use crate::analysis::supplied_terminal::{
+    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, lower,
+};
+use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
+
 /// What a result is and is not, carried on every report.
 pub const INVERSE_SCOPE_NOTE: &str = "Classification is relative to the enumerated action set and the forward response's declared assumptions; an action that was not enumerated is unresolved, not excluded. Feasibility is point-based; a robustly-feasible flag uses the forward route's own interval as published and adds no coverage claim.";
 
@@ -839,7 +844,7 @@ fn question_identity(
     canon.finish()
 }
 
-crate::analysis::supplied_terminal::compiled_terminal! {
+compiled_terminal! {
     /// A compiled finite-action inverse-outcome query over a supported forward response.
     #[derive(Clone, Debug)]
     CompiledInverseOutcome {
@@ -864,8 +869,6 @@ pub fn compile_inverse_outcome(
     tolerance: f64,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledInverseOutcome, crate::error::CausalError> {
-    use crate::analysis::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
-    use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
     admit_compile(ctx)?;
     let question = question_identity(&query, &forward, &actions, budget, tolerance);
     let lowered = lower(TerminalSpec {
@@ -893,10 +896,7 @@ impl CompiledInverseOutcome {
     pub fn execute(
         &self,
         ctx: &antecedent_core::ExecutionContext,
-    ) -> Result<
-        InverseOutcomeReport,
-        crate::analysis::supplied_terminal::TerminalError<InverseOutcomeError>,
-    > {
+    ) -> Result<InverseOutcomeReport, TerminalError<InverseOutcomeError>> {
         let (scoped, publication) = self.enter(ctx)?;
         publication.finish(
             classify(
@@ -907,7 +907,7 @@ impl CompiledInverseOutcome {
                 self.tolerance,
                 &scoped.cancellation,
             )
-            .map_err(crate::analysis::supplied_terminal::TerminalError::Kernel),
+            .map_err(TerminalError::Kernel),
         )
     }
 }

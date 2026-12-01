@@ -37,8 +37,12 @@ use antecedent_io::cross_world_artifact::cross_world_data_digest;
 use antecedent_model::CompiledCausalModel;
 
 use crate::GraphRef;
+use crate::analysis::supplied_terminal::{
+    Reading, TerminalSpec, admit_compile, compiled_terminal, lower,
+};
 use crate::error::CausalError;
 use crate::gcm::{NestedOutcomeMechanism, fit_nested_mechanisms_polled};
+use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
 use crate::support::{IntoGraphInput, StructureSource};
 
 mod artifact;
@@ -336,7 +340,7 @@ fn question_identity(
     writer.finish()
 }
 
-crate::analysis::supplied_terminal::compiled_terminal! {
+compiled_terminal! {
     /// A compiled cross-world edge contrast on a supplied explicit DAG and its factual table.
     #[derive(Clone, Debug)]
     CompiledCrossWorldEffect {
@@ -359,8 +363,6 @@ pub fn compile_cross_world_effect(
     options: CrossWorldOptions,
     ctx: &ExecutionContext,
 ) -> Result<CompiledCrossWorldEffect, CausalError> {
-    use crate::analysis::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
-    use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
     admit_compile(ctx)?;
     let (structure, source) = graph.into_graph_input();
     let question = question_identity(&structure, source, &data, &query, options);

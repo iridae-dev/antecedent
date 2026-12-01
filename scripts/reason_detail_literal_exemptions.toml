@@ -1,0 +1,17 @@
+# Literals the reason-detail scan reads as detail ids that name something else. Each row is a
+# file and the literal, with why it is not a refusal detail.
+
+[[exempt]]
+path = "crates/antecedent/src/analysis/lowering/program_families.rs"
+detail = "inverse.observational_scenarios"
+reason = "the unit of the ObservationalScenarioInverse program family; a unit id, not a refusal detail"
+
+[[exempt]]
+path = "crates/antecedent/src/support/units_generated.rs"
+detail = "inverse.observational_scenarios"
+reason = "the generated constant of the same unit id; a unit id, not a refusal detail"
+
+[[exempt]]
+path = "crates/antecedent/tests/compiled_twins_lowered_publishers.rs"
+detail = "inverse.observational_scenarios"
+reason = "the unit the twin test reads from the plan view; a unit id, not a refusal detail"

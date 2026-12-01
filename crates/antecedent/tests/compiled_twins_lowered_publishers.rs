@@ -257,9 +257,10 @@ fn compiled_inverse_on_a_transported_source_equals_the_direct_entries() {
 
 #[test]
 fn compiled_inverse_outcome_equals_the_direct_classification() {
+    use antecedent::analysis::compile_inverse_outcome;
     use antecedent::{
         ActionSpec, ForwardEvaluation, InverseQuery as OutcomeQuery, SupportBasis, TargetDirection,
-        classify_inverse_outcome, compile_inverse_outcome,
+        classify_inverse_outcome,
     };
     let forward = ForwardEvaluation {
         outcome: "y".into(),

@@ -592,10 +592,11 @@ mod standing_tests {
 // --- compiled routes ------------------------------------------------------------------------
 
 use crate::analysis::supplied_terminal::{
-    Reading, TerminalError, admit_compile, compiled_terminal, lower_entry, rendered_question,
+    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, lower,
+    rendered_question,
 };
 use crate::error::CausalError;
-use crate::planner::lowered::{FunctionalKind, ProgramCell};
+use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
 
 compiled_terminal! {
     /// A compiled fit of one typed mechanism from one population's retained data.
@@ -627,15 +628,19 @@ pub fn compile_typed_mechanism_fit(
         "antecedent.typed_mechanism.fit.v1",
         &[&spec, &columns, &context, &provenance, &design_from],
     );
-    let lowered = lower_entry(
-        ProgramCell::TypedMechanismFit,
-        "transport.typed_mechanism_fit.v1",
-        FunctionalKind::InterventionalDistribution,
-        "declared_mechanism",
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::TypedMechanismFit,
+        plan_id: "transport.typed_mechanism_fit.v1",
+        functional: FunctionalKind::InterventionalDistribution,
+        graph_class: "declared_mechanism",
         question,
-        "typed_mechanism_transport::fit_mechanism_polled",
-        Reading::Sampling,
-    )?;
+        evaluator: "typed_mechanism_transport::fit_mechanism_polled",
+        reading: Reading::Sampling,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: None,
+    })?;
     Ok(CompiledTypedMechanismFit { lowered, spec, columns, context, provenance, design_from })
 }
 
@@ -691,15 +696,19 @@ pub fn compile_typed_mechanism_refit(
         "antecedent.typed_mechanism.refit.v1",
         &[&source, &columns, &context, &provenance],
     );
-    let lowered = lower_entry(
-        ProgramCell::TypedMechanismRefit,
-        "transport.typed_mechanism_refit.v1",
-        FunctionalKind::InterventionalDistribution,
-        "declared_mechanism",
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::TypedMechanismRefit,
+        plan_id: "transport.typed_mechanism_refit.v1",
+        functional: FunctionalKind::InterventionalDistribution,
+        graph_class: "declared_mechanism",
         question,
-        "typed_mechanism_transport::refit_in_target_polled",
-        Reading::Sampling,
-    )?;
+        evaluator: "typed_mechanism_transport::refit_in_target_polled",
+        reading: Reading::Sampling,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: None,
+    })?;
     Ok(CompiledTypedMechanismRefit { lowered, source, columns, context, provenance })
 }
 
@@ -745,15 +754,19 @@ pub fn compile_typed_mechanism_transport(
 ) -> Result<CompiledTypedMechanismTransport, CausalError> {
     admit_compile(ctx)?;
     let question = rendered_question("antecedent.typed_mechanism.transport.v1", &[&request]);
-    let lowered = lower_entry(
-        ProgramCell::TypedMechanismTransport,
-        "transport.typed_mechanism_composition.v1",
-        FunctionalKind::InterventionalDistribution,
-        "selection_diagram",
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::TypedMechanismTransport,
+        plan_id: "transport.typed_mechanism_composition.v1",
+        functional: FunctionalKind::InterventionalDistribution,
+        graph_class: "selection_diagram",
         question,
-        "typed_mechanism_transport::transport_typed",
-        Reading::Exact,
-    )?;
+        evaluator: "typed_mechanism_transport::transport_typed",
+        reading: Reading::Exact,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: None,
+    })?;
     Ok(CompiledTypedMechanismTransport { lowered, request })
 }
 
@@ -785,40 +798,6 @@ compiled_terminal! {
     }
 }
 
-fn compile_typed_contrast(
-    composition: &TypedTransportedComposition,
-    contrast: MeanContrast,
-    draws: usize,
-    level: Option<f64>,
-    cell: ProgramCell,
-    ctx: &ExecutionContext,
-) -> Result<CompiledTypedContrast, CausalError> {
-    admit_compile(ctx)?;
-    let question = rendered_question(
-        "antecedent.typed_mechanism.contrast.v1",
-        &[&composition.identity_hex(), &contrast, &draws, &level.map(f64::to_bits), &cell],
-    );
-    let (plan_id, reading) = match cell {
-        ProgramCell::TypedTransportContrast => {
-            ("transport.typed_mechanism_point.v1", Reading::MonteCarlo)
-        }
-        ProgramCell::TypedTransportUncertainty => {
-            ("transport.typed_mechanism_uncertainty.v1", Reading::Sampling)
-        }
-        _ => ("transport.typed_mechanism_interval.v1", Reading::Sampling),
-    };
-    let lowered = lower_entry(
-        cell,
-        plan_id,
-        FunctionalKind::InterventionalDistribution,
-        "selection_diagram",
-        question,
-        "TransportedTypedModel::mean_contrast",
-        reading,
-    )?;
-    Ok(CompiledTypedContrast { lowered, composition: composition.clone(), contrast, draws, level })
-}
-
 impl TypedTransportedComposition {
     /// Compile `sum_k weight_k * E[outcome | do(arm_k)]` by Monte Carlo over `draws` paired
     /// units.
@@ -831,14 +810,37 @@ impl TypedTransportedComposition {
         draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<CompiledTypedContrast, CausalError> {
-        compile_typed_contrast(
-            self,
+        admit_compile(ctx)?;
+        let question = rendered_question(
+            "antecedent.typed_mechanism.contrast.v1",
+            &[
+                &self.identity_hex(),
+                &contrast,
+                &draws,
+                &None::<f64>.map(f64::to_bits),
+                &"TypedTransportContrast",
+            ],
+        );
+        let lowered = lower(TerminalSpec {
+            cell: ProgramCell::TypedTransportContrast,
+            plan_id: "transport.typed_mechanism_point.v1",
+            functional: FunctionalKind::InterventionalDistribution,
+            graph_class: "selection_diagram",
+            question,
+            evaluator: "TransportedTypedModel::mean_contrast",
+            reading: Reading::MonteCarlo,
+            role: EvidenceRole::ChainSource,
+            composition: Composition::Single,
+            decision: None,
+            claim: None,
+        })?;
+        Ok(CompiledTypedContrast {
+            lowered,
+            composition: self.clone(),
             contrast,
             draws,
-            None,
-            ProgramCell::TypedTransportContrast,
-            ctx,
-        )
+            level: None,
+        })
     }
 
     /// Compile the first-order parameter uncertainty of a contrast.
@@ -851,14 +853,37 @@ impl TypedTransportedComposition {
         draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<CompiledTypedContrast, CausalError> {
-        compile_typed_contrast(
-            self,
+        admit_compile(ctx)?;
+        let question = rendered_question(
+            "antecedent.typed_mechanism.contrast.v1",
+            &[
+                &self.identity_hex(),
+                &contrast,
+                &draws,
+                &None::<f64>.map(f64::to_bits),
+                &"TypedTransportUncertainty",
+            ],
+        );
+        let lowered = lower(TerminalSpec {
+            cell: ProgramCell::TypedTransportUncertainty,
+            plan_id: "transport.typed_mechanism_uncertainty.v1",
+            functional: FunctionalKind::InterventionalDistribution,
+            graph_class: "selection_diagram",
+            question,
+            evaluator: "TransportedTypedModel::mean_contrast_uncertainty",
+            reading: Reading::Sampling,
+            role: EvidenceRole::ChainSource,
+            composition: Composition::Single,
+            decision: None,
+            claim: None,
+        })?;
+        Ok(CompiledTypedContrast {
+            lowered,
+            composition: self.clone(),
             contrast,
             draws,
-            None,
-            ProgramCell::TypedTransportUncertainty,
-            ctx,
-        )
+            level: None,
+        })
     }
 
     /// Compile the first-order interval of a contrast at `level`.
@@ -872,14 +897,37 @@ impl TypedTransportedComposition {
         level: f64,
         ctx: &ExecutionContext,
     ) -> Result<CompiledTypedContrast, CausalError> {
-        compile_typed_contrast(
-            self,
+        admit_compile(ctx)?;
+        let question = rendered_question(
+            "antecedent.typed_mechanism.contrast.v1",
+            &[
+                &self.identity_hex(),
+                &contrast,
+                &draws,
+                &Some(level).map(f64::to_bits),
+                &"TypedTransportInterval",
+            ],
+        );
+        let lowered = lower(TerminalSpec {
+            cell: ProgramCell::TypedTransportInterval,
+            plan_id: "transport.typed_mechanism_interval.v1",
+            functional: FunctionalKind::InterventionalDistribution,
+            graph_class: "selection_diagram",
+            question,
+            evaluator: "FirstOrderInterval::wald",
+            reading: Reading::Sampling,
+            role: EvidenceRole::ChainSource,
+            composition: Composition::Single,
+            decision: None,
+            claim: None,
+        })?;
+        Ok(CompiledTypedContrast {
+            lowered,
+            composition: self.clone(),
             contrast,
             draws,
-            Some(level),
-            ProgramCell::TypedTransportInterval,
-            ctx,
-        )
+            level: Some(level),
+        })
     }
 }
 

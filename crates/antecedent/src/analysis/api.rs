@@ -25,10 +25,9 @@ pub use super::weighted_target::{
     WeightedTrialTransport,
 };
 pub use super::{
-    ActionConstraint, ActionOutcome, ActionReason, ActionSpec, ActionStatus,
-    CompiledInverseOutcome, EnumeratedStatus, ForwardEvaluation, ForwardInterval,
-    INVERSE_SCOPE_NOTE, IntervalMeta, IntervalScope, InverseOutcomeError, InverseOutcomeReport,
-    InverseQuery, SupportBasis, TargetDirection, compile_inverse_outcome,
+    ActionConstraint, ActionOutcome, ActionReason, ActionSpec, ActionStatus, EnumeratedStatus,
+    ForwardEvaluation, ForwardInterval, INVERSE_SCOPE_NOTE, IntervalMeta, IntervalScope,
+    InverseOutcomeError, InverseOutcomeReport, InverseQuery, SupportBasis, TargetDirection,
 };
 pub use super::{
     ActionRobustness, AdaptedClaims, AdaptedDecision, AdapterError, AdmissibilityError,

@@ -4,13 +4,13 @@
 //! this boundary only hands its numbers (as published) and the caller's action
 //! grid to the Rust classifier and returns the report as a dictionary.
 
+use antecedent::analysis::compile_inverse_outcome;
 use antecedent::analysis::input_decision_programs::TerminalError;
 use antecedent::query::{IntervalInterpretation, SupportStatus};
 use antecedent::reason::reason_code;
 use antecedent::{
     ActionConstraint, ActionSpec, ForwardEvaluation, ForwardInterval, IntervalScope,
     InverseOutcomeError, InverseOutcomeReport, InverseQuery, SupportBasis, TargetDirection,
-    compile_inverse_outcome,
 };
 use pyo3::prelude::*;
 

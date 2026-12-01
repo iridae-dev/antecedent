@@ -1443,32 +1443,6 @@ impl Canonical for In<'_, TransportedDemand> {
     }
 }
 
-/// The layers of a transported-source decision: a predictive reading of one transported value.
-fn transported_spec(
-    plan_id: &'static str,
-    question: [u8; 32],
-    contract: &DecisionContract,
-    source: &TransportedResponse,
-) -> TerminalSpec {
-    TerminalSpec {
-        cell: ProgramCell::TransportedSourceDecision,
-        plan_id,
-        functional: FunctionalKind::PolicyValue,
-        graph_class: "supplied_transported_response",
-        question,
-        evaluator: "decision_transported_source::evaluate_transported_decision",
-        reading: Reading::Predictive,
-        role: EvidenceRole::ChainSource,
-        composition: Composition::Single,
-        decision: Some(contract_program(
-            contract,
-            CarrierDemand::PredictiveLaw,
-            Some(source.receipt().source_identity.as_str()),
-        )),
-        claim: Some(ClaimKind::PolicyValue),
-    }
-}
-
 compiled_terminal! {
     /// A compiled decision of a contract on a value transported to its target population.
     #[derive(Clone, Debug)]
@@ -1498,12 +1472,23 @@ pub fn compile_transported_decision(
         .field("demand", &In(&demand))
         .field("policy", &In(&policy))
         .finish();
-    let lowered = lower(transported_spec(
-        "supplied.transported_decision.v1",
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::TransportedSourceDecision,
+        plan_id: "supplied.transported_decision.v1",
+        functional: FunctionalKind::PolicyValue,
+        graph_class: "supplied_transported_response",
         question,
-        &contract,
-        &response,
-    ))?;
+        evaluator: "decision_transported_source::evaluate_transported_decision",
+        reading: Reading::Predictive,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: Some(contract_program(
+            &contract,
+            CarrierDemand::PredictiveLaw,
+            Some(response.receipt().source_identity.as_str()),
+        )),
+        claim: Some(ClaimKind::PolicyValue),
+    })?;
     Ok(CompiledTransportedDecision { lowered, contract, response, demand, policy })
 }
 
@@ -1561,12 +1546,23 @@ pub fn compile_bound_transported_decision(
         .field("demand", &In(&demand))
         .field("policy", &In(&policy))
         .finish();
-    let lowered = lower(transported_spec(
-        "supplied.bound_transported_decision.v1",
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::TransportedSourceDecision,
+        plan_id: "supplied.bound_transported_decision.v1",
+        functional: FunctionalKind::PolicyValue,
+        graph_class: "supplied_transported_response",
         question,
-        &bound.decision().contract,
-        &response,
-    ))?;
+        evaluator: "decision_transported_source::evaluate_transported_decision",
+        reading: Reading::Predictive,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: Some(contract_program(
+            &bound.decision().contract,
+            CarrierDemand::PredictiveLaw,
+            Some(response.receipt().source_identity.as_str()),
+        )),
+        claim: Some(ClaimKind::PolicyValue),
+    })?;
     Ok(CompiledBoundTransportedDecision { lowered, bound, response, demand, policy })
 }
 

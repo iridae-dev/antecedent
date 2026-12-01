@@ -327,7 +327,7 @@ _REVIEWS = (
             'crates/antecedent/src/counterfactual_id/artifact.rs':
                 '3ce58aaf8f05b3fb56d5db49d4c57dd8c6b0c8593dcd6f7b7068fefc6bd8fdc4',
             'crates/antecedent/src/counterfactual_id/mod.rs':
-                '7999fccacd8a0e1bd601c692d21798234d64adf2b3165986bfe5dbe6499e01f7',
+                '1bc7bda06f3f4e2e55c64fcb273eacd86f0be202e5dc80e001441dc9fbbffabd',
         },
     ),
     _review(
@@ -344,7 +344,7 @@ _REVIEWS = (
             'crates/antecedent/src/cross_world/artifact.rs':
                 'ad12deb5e513e4bbe99591f63c4dfeb16402922ce7a8da8a3c07dfa60c9077a3',
             'crates/antecedent/src/cross_world/mod.rs':
-                '0b445fedb196a21a3edd50811160be0d30c2228e89ca2c15285e09ba8fe6a054',
+                '22ddfa1cdc2a4b072b5aed5f06459355994afaa3ae52f932eff5b123c7e91957',
         },
     ),
     _review(
@@ -691,7 +691,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/joint_law_propagation.rs',
         'Reconstructs the claim only after independent numerical and identity verification of the retained artifact.',
-        'c5abee7caaf0adf21dc5590d4f4f589bcc61bff5b8cbd64eef1ed964dbf6c8ab',
+        '2f9b85af7062d614ed8ad4d90ac065de66dd7207a7a32ce8d21a450a5264f3a4',
         {
             'antecedent::analysis::claim_from_artifact':
                 '583311deb8c7f4e0e3f1b4b3b1001850f1ad2474eb464a1085edc9ec4b44922a',

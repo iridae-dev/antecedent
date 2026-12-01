@@ -39,7 +39,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use crate::GraphRef;
+use crate::analysis::supplied_terminal::{
+    Reading, TerminalSpec, admit_compile, compiled_terminal, lower,
+};
 use crate::error::{CausalError, REASON_PREFIX};
+use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
 use crate::support::{IntoGraphInput, StructureSource};
 use antecedent_core::{CounterfactualEventQuery, ExecutionContext, SearchLimits};
 use antecedent_expr::ExactDiscreteLaw;
@@ -223,8 +227,6 @@ impl PreparedCounterfactualId {
         law: ExactDiscreteLaw,
         ctx: &ExecutionContext,
     ) -> Result<CompiledCounterfactualIdEvaluation, CausalError> {
-        use crate::analysis::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
-        use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
         admit_compile(ctx)?;
         let mut writer =
             antecedent_core::CanonicalWriter::new("antecedent.counterfactual_id.evaluation.v1");
@@ -300,7 +302,7 @@ impl PreparedCounterfactualId {
     }
 }
 
-crate::analysis::supplied_terminal::compiled_terminal! {
+compiled_terminal! {
     /// A compiled exact evaluation of a prepared counterfactual identification on a law.
     #[derive(Clone, Debug)]
     CompiledCounterfactualIdEvaluation {

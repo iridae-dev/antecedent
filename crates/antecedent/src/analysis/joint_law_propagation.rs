@@ -57,7 +57,12 @@ use antecedent_stats::{
     DecisionVerdict, NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate,
 };
 
-use crate::planner::lowered::ProgramCell;
+use crate::analysis::supplied_terminal::{
+    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, lower,
+    rendered_question,
+};
+use crate::error::CausalError;
+use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
 use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The refusals of a propagation request: each with a registered reason code,
@@ -1012,10 +1017,15 @@ pub fn propagate(
         let artifact = JointLawPropagationArtifactWire::seal(declared, numbers, ctx)?;
         return publication.finish(Ok(PropagationClaim { declared: declared.clone(), artifact }));
     }
-    compile_joint_law_propagation(declared.clone(), numbers, ctx)?.execute(ctx)
+    let program = compile_joint_law_propagation(declared.clone(), numbers, ctx)
+        .map_err(|error| compiler_refusal(&error))?;
+    program.execute(ctx).map_err(|error| match error {
+        TerminalError::Kernel(refusal) => refusal,
+        TerminalError::Refused(error) => compiler_refusal(&error),
+    })
 }
 
-crate::analysis::supplied_terminal::compiled_terminal! {
+compiled_terminal! {
     /// A compiled joint-law propagation: a declared composition checked against the
     /// propagation rule and its numbers sealed into a claim.
     #[derive(Clone, Debug)]
@@ -1034,36 +1044,25 @@ pub fn compile_joint_law_propagation(
     declared: PropagationRequest,
     numbers: PropagationRequestWire,
     ctx: &ExecutionContext,
-) -> Result<CompiledJointLawPropagation, Refusal> {
-    use crate::analysis::supplied_terminal::{
-        Reading, admit_compile, lower_entry, rendered_question,
-    };
-    use crate::planner::lowered::FunctionalKind;
-    let compile_refusal = |error: crate::error::CausalError| {
-        Refusal::one(
-            ExternalRefusal::new(
-                antecedent_core::reason_code!("invalid_argument"),
-                JOINT_LAW_STAGE,
-                antecedent_core::reason_details::joint_law_propagation::PUBLICATION_NOT_SUPPORTED,
-            )
-            .with_offending(error.to_string()),
-        )
-    };
-    admit_compile(ctx).map_err(compile_refusal)?;
+) -> Result<CompiledJointLawPropagation, CausalError> {
+    admit_compile(ctx)?;
     let (cell, _) = propagation_cell(&declared, &numbers);
     // The numbers are bit patterns and the declaration names its inputs and rule; both
     // renderings are exact.
     let question = rendered_question("antecedent.joint_law.propagation.v1", &[&declared, &numbers]);
-    let lowered = lower_entry(
+    let lowered = lower(TerminalSpec {
         cell,
-        "joint_law.propagation.v1",
-        FunctionalKind::PropagatedChain,
-        "supplied_joint_law",
+        plan_id: "joint_law.propagation.v1",
+        functional: FunctionalKind::PropagatedChain,
+        graph_class: "supplied_joint_law",
         question,
-        "joint_law_propagation_artifact::JointLawPropagationArtifactWire::seal",
-        Reading::Exact,
-    )
-    .map_err(compile_refusal)?;
+        evaluator: "joint_law_propagation_artifact::JointLawPropagationArtifactWire::seal",
+        reading: Reading::Exact,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: None,
+    })?;
     Ok(CompiledJointLawPropagation { lowered, declared, numbers })
 }
 
@@ -1071,16 +1070,35 @@ impl CompiledJointLawPropagation {
     /// Check the composition, execute the numbers and seal the claim.
     ///
     /// # Errors
-    /// As [`propagate`].
-    pub fn execute(&self, ctx: &ExecutionContext) -> Result<PropagationClaim, Refusal> {
-        use crate::analysis::program_handle::gate_program;
-        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let publication = gate_program(&scoped, self)
-            .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
-        let artifact =
-            JointLawPropagationArtifactWire::seal(&self.declared, self.numbers.clone(), &scoped)?;
-        publication.finish(Ok(PropagationClaim { declared: self.declared.clone(), artifact }))
+    /// As [`propagate`], the compiler's refusal kept as the joint-law stage's refusal.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<PropagationClaim, TerminalError<Refusal>> {
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            JointLawPropagationArtifactWire::seal(&self.declared, self.numbers.clone(), &scoped)
+                .map(|artifact| PropagationClaim { declared: self.declared.clone(), artifact })
+                .map_err(|error| TerminalError::Kernel(Refusal::from(error))),
+        )
     }
+}
+
+/// A compiler refusal of a joint-law program as the joint-law stage's refusal: a release
+/// build's support refusal keeps the code of the support gate's refusal.
+fn compiler_refusal(error: &CausalError) -> Refusal {
+    let code = match error {
+        CausalError::Support { id, .. } => id.as_str(),
+        _ => antecedent_core::reason_code!("invalid_argument"),
+    };
+    Refusal::one(
+        ExternalRefusal::new(
+            code,
+            JOINT_LAW_STAGE,
+            antecedent_core::reason_details::joint_law_propagation::PUBLICATION_NOT_SUPPORTED,
+        )
+        .with_offending(error.to_string()),
+    )
 }
 
 pub(super) fn publication_refusal(refusal: antecedent_core::NotSupported) -> ExternalRefusal {
