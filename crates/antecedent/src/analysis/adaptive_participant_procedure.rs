@@ -29,10 +29,14 @@ use antecedent_stats::adaptive_inference::{
 use super::adaptive_inference::{AdaptiveInferenceRefusal, result_support_refusal};
 use super::adaptive_procedure_declaration::gap_refusal;
 use super::adaptive_procedure_report::refusal_of;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 
 const POLICY_STATE_DOMAIN: &str = "antecedent.adaptive_procedure.participant_policy_state";
-const PARTICIPANT_FAMILY: UnitId = UnitId::new("adaptive_inference.participant_family");
+/// The bit patterns of `values`, for a question identity.
+fn bits(values: &[f64]) -> Vec<u64> {
+    values.iter().map(|value| value.to_bits()).collect()
+}
 
 /// A declared participant-level adaptive procedure.
 #[derive(Clone, Debug)]
@@ -160,12 +164,17 @@ impl ParticipantProcedure {
         request: &ParticipantSimulationRequest,
         ctx: &ExecutionContext,
     ) -> Result<ParticipantSimulationReport, AdaptiveInferenceRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(PARTICIPANT_FAMILY),
-            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        let (scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::AdaptiveParticipantProcedure,
+            "adaptive_design::simulate_participant_procedure_within",
+            rendered_question(
+                "antecedent.adaptive_participant_simulate.v1",
+                &[&self.identity, &bits(truth), request],
+            ),
         )
         .map_err(result_support_refusal)?;
+        let ctx = &scoped;
         let cancelled = || ctx.cancellation.is_cancelled();
         let budget = ResourceBudget::from_context(ctx);
         let simulation =
@@ -197,12 +206,17 @@ impl ParticipantProcedure {
         seed: u64,
         ctx: &ExecutionContext,
     ) -> Result<ParticipantRunReport, AdaptiveInferenceRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(PARTICIPANT_FAMILY),
-            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        let (scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::AdaptiveParticipantProcedure,
+            "adaptive_design::run_participant_procedure_within",
+            rendered_question(
+                "antecedent.adaptive_participant_run.v1",
+                &[&self.identity, &bits(truth), &true_correlation.map(f64::to_bits), &seed],
+            ),
         )
         .map_err(result_support_refusal)?;
+        let ctx = &scoped;
         let cancelled = || ctx.cancellation.is_cancelled();
         let budget = ResourceBudget::from_context(ctx);
         let run = run_participant_procedure_within(
@@ -241,12 +255,17 @@ impl ParticipantProcedure {
         seed: u64,
         ctx: &ExecutionContext,
     ) -> Result<ParticipantHistory, AdaptiveInferenceRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(PARTICIPANT_FAMILY),
-            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        let (scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::AdaptiveParticipantProcedure,
+            "adaptive_design::simulate_participant_history",
+            rendered_question(
+                "antecedent.adaptive_participant_history.v1",
+                &[&self.identity, &bits(truth), &true_correlation.map(f64::to_bits), &seed],
+            ),
         )
         .map_err(result_support_refusal)?;
+        let ctx = &scoped;
         let cancelled = || ctx.cancellation.is_cancelled();
         publication.finish(
             simulate_participant_history(&self.spec, truth, true_correlation, seed, &cancelled)

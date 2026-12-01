@@ -85,7 +85,8 @@ pub use antecedent_discovery::selective::reuse::{
 };
 
 use super::selective_discovery::discovery_rows_source;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 
 const BINDING_TAG: &str = "antecedent.sample_split_analysis.binding.v1";
 
@@ -202,14 +203,19 @@ pub fn discover_on_split(
     rule: SplitRule,
     ctx: &ExecutionContext,
 ) -> Result<SplitDiscovery, SelectiveDiscoveryError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("discovery.sample_split_analysis")),
-        "discover_on_split",
+    let (scoped, publication) = enter_family(
+        ctx,
+        ProgramCell::SampleSplitDiscovery,
+        "StaticSelectiveDiscovery::run",
+        rendered_question(
+            "antecedent.sample_split_analysis.discovery.v1",
+            &[contract, &data.storage().content_digest(), &rule],
+        ),
     )
     .map_err(|error| {
         SelectiveDiscoveryError::refused(error.code(), error.detail, error.message())
     })?;
+    let ctx = &scoped;
     let split = split_rows(data, &contract.variables, rule)?;
     let contract = contract_on_part(contract, &split.discovery)?;
     let mut adapter = StaticSelectiveDiscovery::new();
@@ -537,26 +543,24 @@ impl SplitDiscovery {
         requested: SplitSandwich,
     ) -> Result<SplitAnalysisEffect, EstimationError> {
         let sandwich = if request.clusters.is_some() { SplitSandwich::Cluster } else { requested };
-        let publication = match sandwich {
-            SplitSandwich::Hc3 => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("discovery.sample_split_analysis_effect_hc3")),
-                "estimate_analysis_effect",
+        let cell = match sandwich {
+            SplitSandwich::Hc3 => ProgramCell::SampleSplitEffectHc3,
+            SplitSandwich::Hc1 => ProgramCell::SampleSplitEffectHc1,
+            SplitSandwich::Cluster => ProgramCell::SampleSplitEffectCluster,
+        };
+        let (scoped, publication) = enter_family(
+            ctx,
+            cell,
+            "SplitDiscovery::estimate_analysis_effect",
+            rendered_question(
+                "antecedent.sample_split_analysis.effect.v1",
+                &[self.receipt(), request],
             ),
-            SplitSandwich::Hc1 => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("discovery.sample_split_analysis_effect_hc1")),
-                "estimate_analysis_effect_hc1",
-            ),
-            SplitSandwich::Cluster => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("discovery.sample_split_analysis_effect_cluster")),
-                "estimate_analysis_effect_cluster",
-            ),
-        }
+        )
         .map_err(|error| {
             EstimationError::refused_detail(error.code(), error.detail, error.message())
         })?;
+        let ctx = &scoped;
         let se_kind = sandwich.se_kind();
         let binding =
             self.check_analysis_table(self.analysis_rows()).map_err(|error| match error {

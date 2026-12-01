@@ -24,6 +24,14 @@ raw_products = [
   "raw_native.randomized_survival_ipcw",
 ]
 units = [
+  "adaptive_inference.participant_family",
+  "adaptive_inference.procedure_anytime_exclusion",
+  "adaptive_inference.procedure_bayesian_martingale_gap",
+  "adaptive_inference.procedure_decision_report",
+  "adaptive_inference.procedure_law",
+  "adaptive_inference.procedure_ordered_p_value",
+  "adaptive_inference.procedure_repeated_measures",
+  "adaptive_inference.procedure_weighting_simulation",
   "adaptive_inference.unsupported_guarantees",
   "association.conjugate_count_posterior",
   "categorical_treatment.compiled_candidate",
@@ -70,7 +78,12 @@ units = [
   "design.prior_signal_planning",
   "design.structure_identification",
   "design.study_planning",
+  "discovery.learned_rpcmci_replay",
   "discovery.per_population",
+  "discovery.sample_split_analysis",
+  "discovery.sample_split_analysis_effect_cluster",
+  "discovery.sample_split_analysis_effect_hc1",
+  "discovery.sample_split_analysis_effect_hc3",
   "discovery.sample_split_effect",
   "discovery.sample_split_parent_set_effect",
   "discovery.structure_posterior",
@@ -199,9 +212,17 @@ units = [
 ]
 
 [routes]
+AdaptiveAnytimeExclusion = "adaptive_inference.procedure_anytime_exclusion"
+AdaptiveBayesianMartingaleGap = "adaptive_inference.procedure_bayesian_martingale_gap"
+AdaptiveDecisionReport = "adaptive_inference.procedure_decision_report"
+AdaptiveOrderedPValue = "adaptive_inference.procedure_ordered_p_value"
+AdaptiveParticipantProcedure = "adaptive_inference.participant_family"
 AdaptivePolicySearch = "design.adaptive_policy_search"
+AdaptiveProcedureLaw = "adaptive_inference.procedure_law"
+AdaptiveRepeatedMeasures = "adaptive_inference.procedure_repeated_measures"
 AdaptiveResultInterval = "adaptive_inference.unsupported_guarantees"
 AdaptiveTrialTransport = "transport.adaptive_trial_source"
+AdaptiveWeightingSimulation = "adaptive_inference.procedure_weighting_simulation"
 AdmgConditionalTransportIdentification = "transport.admg_conditional"
 AssessedBridgePosteriorDecision = "transport.bridge_decision.posterior"
 AssessedBridgePosteriorNodeDecisionBundleRecomputation = "composition.bundle"
@@ -331,6 +352,7 @@ JointZTransportMechanismSensitivity = "sensitivity.joint_mechanism"
 JointZTransportSensitivityInterval = "sensitivity.joint_uncertainty"
 LatentSoftIntervention = "estimate.latent_soft_intervention"
 LearnedJointTransport = "transport.learned_joint"
+LearnedRpcmciDiscovery = "discovery.learned_rpcmci_replay"
 LedgerPooledDecisionBundleRecomputation = "composition.bundle"
 LocalCyclicCallback = "cyclic.general_systems"
 LongitudinalJointSensitivity = "sensitivity.longitudinal_joint"
@@ -369,7 +391,11 @@ PreferenceCompatibleSet = "preference_learning.compatible_set"
 PriorSignalAdaptation = "design.prior_signal_planning"
 PropagationChain = "composition.propagation_chain"
 RepeatCodingsLatentClass = "measurement.repeat_codings_latent_class"
+SampleSplitDiscovery = "discovery.sample_split_analysis"
 SampleSplitEffect = "discovery.sample_split_effect"
+SampleSplitEffectCluster = "discovery.sample_split_analysis_effect_cluster"
+SampleSplitEffectHc1 = "discovery.sample_split_analysis_effect_hc1"
+SampleSplitEffectHc3 = "discovery.sample_split_analysis_effect_hc3"
 SampleSplitParentSetEffect = "discovery.sample_split_parent_set_effect"
 SampledCounterfactualTransport = "counterfactual.transport_sampled"
 SampledCounterfactualTransportInterval = "counterfactual.transport_sampled_interval"

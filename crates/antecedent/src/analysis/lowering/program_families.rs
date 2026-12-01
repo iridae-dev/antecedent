@@ -487,6 +487,32 @@ macro_rules! program_families {
             JointLawMixture => PropagationChain, unit "joint_law.known_weight_mixture";
             /// The envelope of a composition over the dependence its inputs admit.
             JointLawDependenceEnvelope => PropagationChain, unit "joint_law.dependence_envelope";
+            /// The exact law of a declared adaptive procedure's terminal state under a truth.
+            AdaptiveProcedureLaw => PropagationChain, unit "adaptive_inference.procedure_law";
+            /// Replications of a declared adaptive procedure and its adaptive-weighting statement.
+            AdaptiveWeightingSimulation => PropagationChain, unit "adaptive_inference.procedure_weighting_simulation";
+            /// The Bayesian posterior statement of a declared adaptive procedure.
+            AdaptiveBayesianMartingaleGap => PropagationChain, unit "adaptive_inference.procedure_bayesian_martingale_gap";
+            /// The decision-theoretic statement of a declared adaptive procedure.
+            AdaptiveDecisionReport => PropagationChain, unit "adaptive_inference.procedure_decision_report";
+            /// The ordered p-value of a fixed-sample, group-sequential or whole-procedure reading.
+            AdaptiveOrderedPValue => PropagationChain, unit "adaptive_inference.procedure_ordered_p_value";
+            /// The anytime-valid exclusion statement of a declared adaptive procedure.
+            AdaptiveAnytimeExclusion => PropagationChain, unit "adaptive_inference.procedure_anytime_exclusion";
+            /// The statement of a declared repeated-measures adaptive procedure.
+            AdaptiveRepeatedMeasures => PropagationChain, unit "adaptive_inference.procedure_repeated_measures";
+            /// A simulation, run or history of a declared participant-level adaptive procedure.
+            AdaptiveParticipantProcedure => PropagationChain, unit "adaptive_inference.participant_family";
+            /// A structure search on the discovery part of a declared sample split.
+            SampleSplitDiscovery => Discovery, unit "discovery.sample_split_analysis";
+            /// The analysis-part effect of a sample split with its HC3 standard error.
+            SampleSplitEffectHc3 => DesignBased, unit "discovery.sample_split_analysis_effect_hc3";
+            /// The analysis-part effect of a sample split with its HC1 standard error.
+            SampleSplitEffectHc1 => DesignBased, unit "discovery.sample_split_analysis_effect_hc1";
+            /// The analysis-part effect of a sample split with its cluster-robust standard error.
+            SampleSplitEffectCluster => DesignBased, unit "discovery.sample_split_analysis_effect_cluster";
+            /// A portable regime-learning RPCMCI search, retained for replay.
+            LearnedRpcmciDiscovery => Discovery, unit "discovery.learned_rpcmci_replay";
         }
     };
 }

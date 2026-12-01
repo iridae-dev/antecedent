@@ -371,3 +371,74 @@ pub(crate) fn lower_entry(
         claim: Some(claim),
     })
 }
+
+/// The publication of an entry that runs as the program of its family: the program's own, or,
+/// inside a lowered dispatch, the family unit's publication within the enclosing program.
+pub(crate) enum FamilyPublication {
+    /// The entry ran as its own compiled program.
+    Program(ProgramPublication),
+    /// The entry ran as one step of an enclosing program.
+    Nested(crate::support::unit::UnitPublication),
+}
+
+impl FamilyPublication {
+    /// Record the result's publication and return it.
+    pub(crate) fn finish<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        match self {
+            Self::Program(publication) => publication.finish(result),
+            Self::Nested(publication) => publication.finish(result),
+        }
+    }
+
+    /// Record that the entry returned its result.
+    pub(crate) fn returned(self) {
+        let _ = self.finish(Ok::<(), ()>(()));
+    }
+}
+
+/// Run an entry as the compiled program of its family `cell`: outside a lowered dispatch the
+/// entry's declared inputs (`question`) are lowered into a program of the family, the context
+/// is scoped to it and the family's support gate is passed; inside a lowered dispatch the
+/// entry is one step of the enclosing program and passes its family unit's gate. Returns the
+/// context the entry computes under and its publication.
+///
+/// # Errors
+/// A release build's refusal of a family whose unit has no current verification pass.
+pub(crate) fn enter_family(
+    ctx: &ExecutionContext,
+    cell: ProgramCell,
+    evaluator: &'static str,
+    question: [u8; 32],
+) -> Result<(ExecutionContext, FamilyPublication), antecedent_core::NotSupported> {
+    let route = cell.plan_route();
+    let nested = |ctx: &ExecutionContext| {
+        let key = crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+            route.unit().unwrap_or(route.as_str()),
+        ));
+        crate::support::unit::begin_publication(Some(ctx), &key, route.as_str())
+            .map(|publication| (ctx.clone(), FamilyPublication::Nested(publication)))
+    };
+    if ctx.lowered_dispatch().is_some() {
+        return nested(ctx);
+    }
+    let lowered = lower_entry(
+        cell,
+        route.as_str(),
+        FunctionalKind::PropagatedChain,
+        "declared_entry",
+        question,
+        evaluator,
+        Reading::Exact,
+        ClaimKind::Point,
+    );
+    match lowered {
+        Ok(lowered) => {
+            let scoped = ctx.enter_lowered_dispatch(lowered.identity());
+            crate::analysis::program_handle::gate_named_program(&scoped, lowered.route())
+                .map(|publication| (scoped, FamilyPublication::Program(publication)))
+        }
+        // The program's operators are constants that always declare; were one to fail, the
+        // entry still passes its family unit's gate.
+        Err(_) => nested(ctx),
+    }
+}

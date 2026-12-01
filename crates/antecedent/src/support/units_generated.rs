@@ -8,6 +8,22 @@
 
 use super::unit::UnitId;
 
+pub(crate) const ADAPTIVE_INFERENCE_PARTICIPANT_FAMILY: UnitId =
+    UnitId::new("adaptive_inference.participant_family");
+pub(crate) const ADAPTIVE_INFERENCE_PROCEDURE_ANYTIME_EXCLUSION: UnitId =
+    UnitId::new("adaptive_inference.procedure_anytime_exclusion");
+pub(crate) const ADAPTIVE_INFERENCE_PROCEDURE_BAYESIAN_MARTINGALE_GAP: UnitId =
+    UnitId::new("adaptive_inference.procedure_bayesian_martingale_gap");
+pub(crate) const ADAPTIVE_INFERENCE_PROCEDURE_DECISION_REPORT: UnitId =
+    UnitId::new("adaptive_inference.procedure_decision_report");
+pub(crate) const ADAPTIVE_INFERENCE_PROCEDURE_LAW: UnitId =
+    UnitId::new("adaptive_inference.procedure_law");
+pub(crate) const ADAPTIVE_INFERENCE_PROCEDURE_ORDERED_P_VALUE: UnitId =
+    UnitId::new("adaptive_inference.procedure_ordered_p_value");
+pub(crate) const ADAPTIVE_INFERENCE_PROCEDURE_REPEATED_MEASURES: UnitId =
+    UnitId::new("adaptive_inference.procedure_repeated_measures");
+pub(crate) const ADAPTIVE_INFERENCE_PROCEDURE_WEIGHTING_SIMULATION: UnitId =
+    UnitId::new("adaptive_inference.procedure_weighting_simulation");
 pub(crate) const ADAPTIVE_INFERENCE_UNSUPPORTED_GUARANTEES: UnitId =
     UnitId::new("adaptive_inference.unsupported_guarantees");
 pub(crate) const ASSOCIATION_CONJUGATE_COUNT_POSTERIOR: UnitId =
@@ -84,7 +100,17 @@ pub(crate) const DESIGN_PRIOR_SIGNAL_PLANNING: UnitId = UnitId::new("design.prio
 pub(crate) const DESIGN_STRUCTURE_IDENTIFICATION: UnitId =
     UnitId::new("design.structure_identification");
 pub(crate) const DESIGN_STUDY_PLANNING: UnitId = UnitId::new("design.study_planning");
+pub(crate) const DISCOVERY_LEARNED_RPCMCI_REPLAY: UnitId =
+    UnitId::new("discovery.learned_rpcmci_replay");
 pub(crate) const DISCOVERY_PER_POPULATION: UnitId = UnitId::new("discovery.per_population");
+pub(crate) const DISCOVERY_SAMPLE_SPLIT_ANALYSIS: UnitId =
+    UnitId::new("discovery.sample_split_analysis");
+pub(crate) const DISCOVERY_SAMPLE_SPLIT_ANALYSIS_EFFECT_CLUSTER: UnitId =
+    UnitId::new("discovery.sample_split_analysis_effect_cluster");
+pub(crate) const DISCOVERY_SAMPLE_SPLIT_ANALYSIS_EFFECT_HC1: UnitId =
+    UnitId::new("discovery.sample_split_analysis_effect_hc1");
+pub(crate) const DISCOVERY_SAMPLE_SPLIT_ANALYSIS_EFFECT_HC3: UnitId =
+    UnitId::new("discovery.sample_split_analysis_effect_hc3");
 pub(crate) const DISCOVERY_SAMPLE_SPLIT_EFFECT: UnitId =
     UnitId::new("discovery.sample_split_effect");
 pub(crate) const DISCOVERY_SAMPLE_SPLIT_PARENT_SET_EFFECT: UnitId =

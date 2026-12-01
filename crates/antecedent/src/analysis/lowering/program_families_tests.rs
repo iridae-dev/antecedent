@@ -988,6 +988,59 @@ const PINNED: &[(C, R, &str, F)] = &[
         "JointLawDependenceEnvelope",
         F::PropagationChain,
     ),
+    (C::AdaptiveProcedureLaw, R::AdaptiveProcedureLaw, "AdaptiveProcedureLaw", F::PropagationChain),
+    (
+        C::AdaptiveWeightingSimulation,
+        R::AdaptiveWeightingSimulation,
+        "AdaptiveWeightingSimulation",
+        F::PropagationChain,
+    ),
+    (
+        C::AdaptiveBayesianMartingaleGap,
+        R::AdaptiveBayesianMartingaleGap,
+        "AdaptiveBayesianMartingaleGap",
+        F::PropagationChain,
+    ),
+    (
+        C::AdaptiveDecisionReport,
+        R::AdaptiveDecisionReport,
+        "AdaptiveDecisionReport",
+        F::PropagationChain,
+    ),
+    (
+        C::AdaptiveOrderedPValue,
+        R::AdaptiveOrderedPValue,
+        "AdaptiveOrderedPValue",
+        F::PropagationChain,
+    ),
+    (
+        C::AdaptiveAnytimeExclusion,
+        R::AdaptiveAnytimeExclusion,
+        "AdaptiveAnytimeExclusion",
+        F::PropagationChain,
+    ),
+    (
+        C::AdaptiveRepeatedMeasures,
+        R::AdaptiveRepeatedMeasures,
+        "AdaptiveRepeatedMeasures",
+        F::PropagationChain,
+    ),
+    (
+        C::AdaptiveParticipantProcedure,
+        R::AdaptiveParticipantProcedure,
+        "AdaptiveParticipantProcedure",
+        F::PropagationChain,
+    ),
+    (C::SampleSplitDiscovery, R::SampleSplitDiscovery, "SampleSplitDiscovery", F::Discovery),
+    (C::SampleSplitEffectHc3, R::SampleSplitEffectHc3, "SampleSplitEffectHc3", F::DesignBased),
+    (C::SampleSplitEffectHc1, R::SampleSplitEffectHc1, "SampleSplitEffectHc1", F::DesignBased),
+    (
+        C::SampleSplitEffectCluster,
+        R::SampleSplitEffectCluster,
+        "SampleSplitEffectCluster",
+        F::DesignBased,
+    ),
+    (C::LearnedRpcmciDiscovery, R::LearnedRpcmciDiscovery, "LearnedRpcmciDiscovery", F::Discovery),
 ];
 
 #[test]

@@ -40,7 +40,13 @@ use antecedent_stats::adaptive_inference::{
 
 use super::adaptive_inference::{AdaptiveInferenceRefusal, result_support_refusal};
 use super::adaptive_procedure_declaration::{AdaptiveProcedure, gap_refusal};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
+
+/// The bit patterns of `values`, for a question identity.
+fn bits(values: &[f64]) -> Vec<u64> {
+    values.iter().map(|value| value.to_bits()).collect()
+}
 
 /// A paradigm's request: what to compute and the hypothesized truth or
 /// observed terminal state it needs.
@@ -376,12 +382,17 @@ impl AdaptiveProcedure {
         truth: &[f64],
         ctx: &ExecutionContext,
     ) -> Result<ProcedureLawReport, AdaptiveInferenceRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_law")),
-            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        let (scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::AdaptiveProcedureLaw,
+            "adaptive_design::enumerate_law_in",
+            rendered_question(
+                "antecedent.adaptive_procedure.law.v1",
+                &[&self.identity(), &bits(truth)],
+            ),
         )
         .map_err(result_support_refusal)?;
+        let ctx = &scoped;
         let cancelled = || ctx.cancellation.is_cancelled();
         let law = enumerate_law_in(
             &self.spec,
@@ -413,12 +424,17 @@ impl AdaptiveProcedure {
     ) -> Result<ProcedureSimulationReport, AdaptiveInferenceRefusal> {
         admit(&self.spec, UncertaintyParadigm::FrequentistAdaptiveWeighting)
             .map_err(|e| refusal_of(&e))?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_weighting_simulation")),
-            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        let (scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::AdaptiveWeightingSimulation,
+            "adaptive_design::simulate_procedure_within",
+            rendered_question(
+                "antecedent.adaptive_procedure.simulation.v1",
+                &[&self.identity(), &bits(truth), request],
+            ),
         )
         .map_err(result_support_refusal)?;
+        let ctx = &scoped;
         let cancelled = || ctx.cancellation.is_cancelled();
         let budget = ResourceBudget::from_context(ctx);
         let law = simulate_procedure_within(&self.spec, truth, request, &budget, &cancelled)
@@ -441,39 +457,32 @@ impl AdaptiveProcedure {
         request: &ProcedureReportRequest,
         ctx: &ExecutionContext,
     ) -> Result<ProcedureReport, AdaptiveInferenceRefusal> {
-        let publication = match request {
-            ProcedureReportRequest::BayesianPosterior { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new(
-                    "adaptive_inference.procedure_bayesian_martingale_gap",
-                )),
-                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
-            ),
-            ProcedureReportRequest::DecisionTheoretic { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_decision_report")),
-                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
-            ),
+        let cell = match request {
+            ProcedureReportRequest::BayesianPosterior { .. } => {
+                ProgramCell::AdaptiveBayesianMartingaleGap
+            }
+            ProcedureReportRequest::DecisionTheoretic { .. } => ProgramCell::AdaptiveDecisionReport,
             ProcedureReportRequest::FixedSample { .. }
             | ProcedureReportRequest::GroupSequential { .. }
-            | ProcedureReportRequest::WholeProcedureInversion { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_ordered_p_value")),
-                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+            | ProcedureReportRequest::WholeProcedureInversion { .. } => {
+                ProgramCell::AdaptiveOrderedPValue
+            }
+            ProcedureReportRequest::AdaptiveWeighting { .. } => {
+                ProgramCell::AdaptiveWeightingSimulation
+            }
+            ProcedureReportRequest::AnytimeValid { .. } => ProgramCell::AdaptiveAnytimeExclusion,
+        };
+        let (scoped, publication) = enter_family(
+            ctx,
+            cell,
+            "AdaptiveProcedure::derive_report",
+            rendered_question(
+                "antecedent.adaptive_procedure.report.v1",
+                &[&self.identity(), request],
             ),
-            ProcedureReportRequest::AdaptiveWeighting { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_weighting_simulation")),
-                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
-            ),
-            ProcedureReportRequest::AnytimeValid { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_anytime_exclusion")),
-                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
-            ),
-        }
+        )
         .map_err(result_support_refusal)?;
-        publication.finish(self.derive_report(request, ctx))
+        publication.finish(self.derive_report(request, &scoped))
     }
 
     #[allow(
@@ -921,12 +930,17 @@ impl RepeatedMeasuresProcedure {
         request: &RepeatedMeasuresReportRequest,
         ctx: &ExecutionContext,
     ) -> Result<RepeatedMeasuresReport, AdaptiveInferenceRefusal> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_repeated_measures")),
-            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        let (scoped, publication) = enter_family(
+            ctx,
+            ProgramCell::AdaptiveRepeatedMeasures,
+            "adaptive_design::derive_repeated_measures_within",
+            rendered_question(
+                "antecedent.adaptive_procedure.repeated_measures.v1",
+                &[&self.identity(), request],
+            ),
         )
         .map_err(result_support_refusal)?;
+        let ctx = &scoped;
         let cancelled = || ctx.cancellation.is_cancelled();
         let spec = &self.spec;
         let fail = |e: AdaptiveInferenceError| refusal_of(&e);

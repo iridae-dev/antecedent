@@ -243,13 +243,17 @@ impl LearnedRpcmciRequest {
     /// # Errors
     /// Invalid declaration, unsupported route, failed discovery or resource stop.
     pub fn run(self, ctx: &ExecutionContext) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
-        let publication = crate::support::unit::begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(REPLAY_UNIT),
+        let (scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::LearnedRpcmciDiscovery,
             RUN_ENTRY,
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.discovery.rpcmci_portable.v1",
+                &[&self],
+            ),
         )
         .map_err(|refusal| RpcmciReplayError::from(CausalError::from(refusal)))?;
-        publication.finish(self.run_with_schema(Some(SourceSchema::ContinuousContextV1), ctx))
+        publication.finish(self.run_with_schema(Some(SourceSchema::ContinuousContextV1), &scoped))
     }
 
     fn discovery_spec(&self) -> Result<DiscoverySpec, RpcmciReplayError> {
