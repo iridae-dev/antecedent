@@ -7,6 +7,8 @@
 mod compiled_twins_counterfactual_seal;
 #[path = "compiled_twins_tradeoff_decisions.rs"]
 mod compiled_twins_tradeoff_decisions;
+#[path = "matrix_recipes.rs"]
+mod matrix_recipes;
 #[path = "target_native_validation.rs"]
 mod target_native_validation;
 #[path = "target_refuter_extensions.rs"]
@@ -31,6 +33,8 @@ mod temporal_treatment_score_product;
 mod tiered_bayesian;
 #[path = "transport_weighted_target.rs"]
 mod transport_weighted_target;
+#[path = "two_step_posterior_reference.rs"]
+mod two_step_posterior_reference;
 #[path = "unavailable_b_measurement_route_declarations.rs"]
 mod unavailable_b_measurement_route_declarations;
 #[path = "unavailable_b_static_temporal_refusals.rs"]
@@ -43,7 +47,3 @@ mod weighted_route_boundary;
 mod white_innovation_posterior_construction;
 #[path = "white_innovation_route.rs"]
 mod white_innovation_route;
-#[path = "two_step_posterior_reference.rs"]
-mod two_step_posterior_reference;
-#[path = "matrix_recipes.rs"]
-mod matrix_recipes;
