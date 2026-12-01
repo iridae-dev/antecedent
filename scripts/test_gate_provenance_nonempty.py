@@ -20,10 +20,34 @@ class ProvenanceNonempty(unittest.TestCase):
         links = {}
         references = {"owner": "assurance/verification/provenance/method.toml", "gap": "assurance/verification/provenance/method.toml"}
         with patch.object(generator, "load", return_value=metadata):
-            self.assertEqual(generator.compiled_unit_links({"method"}, links, references), ["gap"])
+            self.assertEqual(generator.declared_links({"method"}, links, references, set()), (["gap"], {}))
             self.assertEqual(links, {"owner": ["method"]})
             with self.assertRaisesRegex(ValueError, "owner"):
-                generator.compiled_unit_links({"method"}, {}, {"owner": "docs/method.toml"})
+                generator.declared_links({"method"}, {}, {"owner": "docs/method.toml"}, set())
+
+    def test_declared_records_follow_a_units_own_record_and_name_estimators(self):
+        import generate_method_provenance as generator
+
+        metadata = {
+            "route": [{"unit": "owner"}],
+            "method_provenance": [
+                {"unit": "owner", "records": ["extra"]},
+                {"estimator": "est", "records": ["extra"]},
+            ],
+        }
+        links = {"owner": ["owner"]}
+        with patch.object(generator, "load", return_value=metadata):
+            gaps, estimators = generator.declared_links({"owner", "extra"}, links, {"owner": ""}, {"est"})
+        self.assertEqual((gaps, estimators, links), ([], {"est": ["extra"]}, {"owner": ["owner", "extra"]}))
+        for entry, needle in (
+            ({"unit": "nobody", "records": ["extra"]}, "stale"),
+            ({"estimator": "unknown", "records": ["extra"]}, "stale"),
+            ({"unit": "owner", "unavailable": "none retained"}, "has a record"),
+            ({"unit": "owner", "records": ["missing"]}, "unknown provenance"),
+        ):
+            bad = {"route": [{"unit": "owner"}], "method_provenance": [entry]}
+            with patch.object(generator, "load", return_value=bad), self.assertRaisesRegex(ValueError, needle):
+                generator.declared_links({"owner", "extra"}, {"owner": ["owner"]}, {"owner": ""}, {"est"})
 
     def test_array_returning_generic_generator_binds_its_own_body(self):
         from review_items import items_digest

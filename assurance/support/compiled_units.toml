@@ -13,8 +13,11 @@
 
 schema = 1
 
-# Where the unit name has no direct method record, reuse a relevant retained record
-# or disclose a gap. The method provenance generator checks all compiled units.
+# Method provenance of a unit beyond its own record: `unit` with `records` adds those records
+# after the unit's own; `unit` with `unavailable` discloses that a compiled unit has none.
+# `estimator` with `records` names the records of an estimator whose strategy-table pointer
+# resolves to none. scripts/generate_method_provenance.py reads this table and requires a
+# disposition for every compiled unit.
 [[method_provenance]]
 unit = "choice_inference.interval_candidates"
 records = ["choice_inference.contract"]
@@ -46,6 +49,50 @@ unavailable = "The envelope dispatches conditional or unconditional transport by
 [[method_provenance]]
 unit = "transport.multi_source_limited_experiment"
 unavailable = "The mz identification capability documents the paper and implementation deviations, but those are not retained as a method record."
+
+[[method_provenance]]
+unit = "discovery.structure_posterior"
+records = ["discovery.meek_rules", "discovery.pc", "discovery.class_posterior", "discovery.dbn_posterior", "discovery.graph_mcmc", "discovery.pcmci"]
+
+[[method_provenance]]
+unit = "estimate.dose_grid_posterior"
+records = ["estimate.dose_grid_functional.bayesian"]
+
+[[method_provenance]]
+unit = "estimate.quadratic_dose"
+records = ["estimate.dose_grid_functional"]
+
+[[method_provenance]]
+estimator = "bayesian.binary_policy_value"
+records = ["estimate.policy_value.bayesian_bootstrap"]
+
+[[method_provenance]]
+estimator = "bayesian.continuous_dose_policy"
+records = ["estimate.policy.continuous_dose.bayesian"]
+
+[[method_provenance]]
+estimator = "bayesian.piecewise_survival"
+records = ["estimate.survival.bayesian"]
+
+[[method_provenance]]
+estimator = "bayesian.sequential_crossfit_contrast"
+records = ["estimate.sequential_aipw_inference"]
+
+[[method_provenance]]
+estimator = "bayesian.sequential_regime_value"
+records = ["estimate.policy_value.bayesian_bootstrap"]
+
+[[method_provenance]]
+estimator = "bayesian.switchback_effect"
+records = ["estimate.switchback.bayesian"]
+
+[[method_provenance]]
+estimator = "matching.period_history_contrast"
+records = ["estimate.history_match"]
+
+[[method_provenance]]
+estimator = "sequential.crossfit_contrast.wald"
+records = ["estimate.sequential_aipw_inference"]
 
 # direct_status: the support verdict a direct (uncompiled) Python result reports. A direct result
 # runs no support decision, so its verdict is a fixed label; this table owns every such label and

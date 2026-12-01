@@ -7,9 +7,10 @@ estimator and any capability. The links already exist and this script only joins
 - ``crates/antecedent/src/strategy_table/ids.rs``: each identifier and estimator row carries a
   ``provenance`` pair (family, step), resolved through ``scripts/provenance_links.py``
   (``ALIAS``, ``FAMILY``);
-- ``assurance/verification/method_specs/specs.toml``: a method's ``provenance`` list, keyed by the
-  estimator id its ``estimator`` field names, or by the capability id its ``route`` names;
 - ``assurance/support/capability_records.toml``: a capability id whose provenance record has the same stem;
+- ``assurance/support/compiled_units.toml`` ``[[method_provenance]]``: the declared records of a unit
+  (added to its own record) or of an estimator whose strategy-table pointer names no record, and
+  the reason a compiled unit has none;
 - ``assurance/verification/provenance/*.toml``: per record, the published sources, the implementation deviations,
   what the bounded method review leaves out, and the record digest;
 - ``assurance/verification/provenance/citation_metadata.json``: authors and year retained from the DOI registry by
@@ -41,7 +42,6 @@ from verify_provenance_citations import verdict  # noqa: E402
 
 SNAPSHOT = ROOT / "crates/antecedent-io-core/data/method_provenance.json"
 IDS = ROOT / "crates/antecedent/src/strategy_table/ids.rs"
-SPECS = ROOT / "assurance/verification/method_specs/specs.toml"
 CAPABILITIES = ROOT / "assurance/support/capability_records.toml"
 CITATIONS = ROOT / "assurance/verification/provenance/citation_metadata.json"
 COMPILED_UNITS = ROOT / "assurance/support/compiled_units.toml"
@@ -141,21 +141,6 @@ def record_entry(stem: str, record: dict, cache: dict, known: set[str]) -> dict:
     return entry
 
 
-def spec_links(stems: set[str], estimators: set[str]) -> tuple[dict, dict]:
-    """Records the method specifications link, by estimator id and by capability route."""
-    by_estimator: dict[str, list[str]] = {}
-    by_route: dict[str, list[str]] = {}
-    for spec in load(SPECS).get("spec") or []:
-        links = [link for link in spec.get("provenance") or [] if link in stems]
-        estimator = str(spec.get("estimator", "")).split(":", 1)[0].strip()
-        if estimator in estimators:
-            by_estimator.setdefault(estimator, []).extend(links)
-        route = str(spec.get("route", ""))
-        if route and not route.startswith(("supported.", "parity/")) and route != "none":
-            by_route.setdefault(route, []).extend(links)
-    return by_estimator, by_route
-
-
 def dedupe(items: list[str]) -> list[str]:
     seen: list[str] = []
     for item in items:
@@ -164,25 +149,43 @@ def dedupe(items: list[str]) -> list[str]:
     return seen
 
 
-def compiled_unit_links(
+def declared_links(
     stems: set[str], capability: dict[str, list[str]], references: dict[str, str],
-) -> list[str]:
-    """Check that every standalone compiled unit has an explicit provenance disposition."""
+    estimators: set[str],
+) -> tuple[list[str], dict[str, list[str]]]:
+    """Apply the declared `[[method_provenance]]` entries; return the gaps and the estimator links.
+
+    A unit entry adds its records after the unit's own record, or states why a compiled unit
+    has none. An estimator entry names the records of an estimator whose strategy-table pointer
+    resolves to none. Every compiled unit ends with records or a stated reason.
+    """
     units = load(COMPILED_UNITS)
     compiled = {route["unit"] for route in units["route"]}
+    known_units = compiled | references.keys()
     gaps: set[str] = set()
+    declared: set[str] = set()
+    by_estimator: dict[str, list[str]] = {}
     for entry in units.get("method_provenance", []):
-        unit = entry["unit"]
-        if unit not in compiled or unit in capability or unit in gaps:
-            raise ValueError(f"stale or duplicate compiled method provenance entry for {unit}")
         records = entry.get("records", [])
+        if missing := set(records) - stems:
+            raise ValueError(f"{entry}: unknown provenance records {sorted(missing)}")
+        if "estimator" in entry:
+            name = entry["estimator"]
+            if name not in estimators or name in by_estimator or not records or "unit" in entry:
+                raise ValueError(f"stale or duplicate estimator method provenance entry for {name}")
+            by_estimator[name] = dedupe(records)
+            continue
+        unit = entry["unit"]
+        if unit not in known_units or unit in declared:
+            raise ValueError(f"stale or duplicate method provenance entry for {unit}")
+        declared.add(unit)
         reason = entry.get("unavailable", "").strip()
         if bool(records) == bool(reason):
             raise ValueError(f"{unit}: declare records or state why provenance is unavailable")
-        if missing := set(records) - stems:
-            raise ValueError(f"{unit}: unknown provenance records {sorted(missing)}")
         if records:
-            capability[unit] = dedupe(records)
+            capability[unit] = dedupe(capability.get(unit, []) + records)
+        elif unit in capability or unit not in compiled:
+            raise ValueError(f"{unit}: provenance is declared unavailable for a unit that has a record")
         else:
             gaps.add(unit)
     # A capability record can name its retained method directly. Use that
@@ -194,7 +197,7 @@ def compiled_unit_links(
             capability[unit] = [match[1]]
     if missing := compiled - capability.keys() - gaps:
         raise ValueError(f"compiled units without a method provenance disposition: {sorted(missing)}")
-    return sorted(gaps)
+    return sorted(gaps), by_estimator
 
 
 def build() -> dict:
@@ -207,30 +210,27 @@ def build() -> dict:
     cache = json.loads(CITATIONS.read_text(encoding="utf-8")) if CITATIONS.is_file() else {}
 
     rows = strategy_rows()
-    by_estimator, by_route = spec_links(stems, set(rows["estimator"]))
+    references = {r["id"]: str(r.get("reference", "")) for r in load(CAPABILITIES).get("record") or []}
     table: dict[str, dict[str, list[str]]] = {"identifier": {}, "estimator": {}, "capability": {}}
-    unlinked: dict[str, list[str]] = {"identifier": [], "estimator": []}
+    for capability in sorted(references):
+        own = ALIAS.get(capability, capability)
+        if own in stems:
+            table["capability"][capability] = [own]
+    gaps, by_estimator = declared_links(stems, table["capability"], references, set(rows["estimator"]))
+    unlinked: dict[str, list[str]] = {"identifier": [], "estimator": [], "capability": gaps}
     for role in ("identifier", "estimator"):
         for name, (family, step) in sorted(rows[role].items()):
-            # The strategy-table pointer names the record of the executed estimator; the
-            # specifications list every record covering the module, so they are read only when
-            # the pointer names no record.
-            linked = resolve_pair(family, step, stems) or (
-                by_estimator.get(name, []) if role == "estimator" else []
-            )
+            # The strategy-table pointer names the record of the executed estimator; a declared
+            # estimator entry is read only when the pointer names no record.
+            pointed = resolve_pair(family, step, stems)
+            declared = by_estimator.get(name, []) if role == "estimator" else []
+            if pointed and declared:
+                raise ValueError(f"estimator {name}: the strategy-table pointer already names a record")
+            linked = pointed or declared
             if linked:
                 table[role][name] = dedupe(linked)
             else:
                 unlinked[role].append(name)
-    references = {r["id"]: str(r.get("reference", "")) for r in load(CAPABILITIES).get("record") or []}
-    capability_ids = references.keys()
-    for capability in sorted(capability_ids | set(by_route)):
-        own = ALIAS.get(capability, capability)
-        linked = ([own] if own in stems else []) + by_route.get(capability, [])
-        if linked:
-            table["capability"][capability] = dedupe(linked)
-
-    unlinked["capability"] = compiled_unit_links(stems, table["capability"], references)
     cited = {stem for keyed in table.values() for linked in keyed.values() for stem in linked}
     # A wrapper's numerics live in its covered_by records; cite those too.
     pending = sorted(cited)
