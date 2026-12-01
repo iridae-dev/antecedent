@@ -149,9 +149,6 @@ if [[ "$suite" == dev ]]; then default_test_opt=0; fi
 export CARGO_PROFILE_TEST_OPT_LEVEL="${CARGO_PROFILE_TEST_OPT_LEVEL:-$default_test_opt}"
 export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
-# The library crates hold large generated tables and orchestration code; without
-# incremental compilation, many codegen units let their code generation use every core.
-export CARGO_PROFILE_TEST_CODEGEN_UNITS="${CARGO_PROFILE_TEST_CODEGEN_UNITS:-256}"
 if [[ "${ANTECEDENT_TEST_RECEIPT_ACTIVE:-0}" != 1 ]]; then
   exec python3 "$ROOT/scripts/test_run_receipt.py" -- bash "$ROOT/scripts/test.sh" ${original_args[@]+"${original_args[@]}"}
 fi
@@ -188,11 +185,18 @@ rust_tests() {
 # Nextest builds every selected target before its default-filter applies. The engineering
 # lane selects lib, bins, examples and only the integration targets holding a test that filter
 # keeps, read from source for these packages and features (evidence_audit.py).
+# The orchestration crates (the facade, its artifact I/O, design, contract and the Python
+# binding) are large and do little arithmetic: the engineering lane compiles them unoptimized.
+# The numerical crates keep the optimization Cargo.toml gives them.
+engineering_config=()
+for package in antecedent antecedent-io antecedent-io-core antecedent-design antecedent-contract antecedent-py; do
+  engineering_config+=(--config "profile.test.package.$package.opt-level=0")
+done
 engineering_tests_of() {
   local selection engineering_targets=()
   selection="$(python3 "$ROOT/scripts/evidence_audit.py" rust-engineering-targets "$@")" || return
   read -r -a engineering_targets <<< "$selection"
-  rust_tests "$@" "${engineering_targets[@]}"
+  rust_tests "${engineering_config[@]}" "$@" "${engineering_targets[@]}"
 }
 doctests() {
   cargo test --locked --doc "$@"
@@ -206,6 +210,8 @@ prepare_python_extension() {
     # Engineering tests run a non-LTO build; python-build keeps release parity.
     native_features=(--features development)
     native_profile=(--profile engineering)
+    # The Python tests exercise the binding, not numerical throughput.
+    export CARGO_PROFILE_ENGINEERING_OPT_LEVEL="${CARGO_PROFILE_ENGINEERING_OPT_LEVEL:-1}"
   fi
   if [[ "${ANTECEDENT_SKIP_NATIVE_BUILD:-0}" != 1 ]]; then
     uv sync --project "$ROOT/python" --locked --group dev --no-install-project
@@ -251,13 +257,13 @@ engineering_tests() {
   # The script suite does not consume Rust artifacts: it runs beside the workspace build.
   # The script tests check the compile environment the verification lane earns under,
   # so they run without this lane's Cargo profile overrides.
-  env -u CARGO_PROFILE_TEST_OPT_LEVEL -u CARGO_PROFILE_TEST_DEBUG -u CARGO_PROFILE_TEST_CODEGEN_UNITS -u CARGO_INCREMENTAL \
+  env -u CARGO_PROFILE_TEST_OPT_LEVEL -u CARGO_PROFILE_TEST_DEBUG -u CARGO_INCREMENTAL \
     ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" &
   local script_pid=$! status=0
   engineering_tests_of "${workspace[@]}" || status=$?
   wait "$script_pid" || status=$?
   if [[ "$status" -ne 0 ]]; then return "$status"; fi
-  doctests "${workspace[@]}"
+  doctests "${engineering_config[@]}" "${workspace[@]}"
   python_engineering_tests --durations=30 -n auto --maxprocesses=8 --dist worksteal
 }
 
