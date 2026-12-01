@@ -15,7 +15,7 @@
 //! dependence reason (undeclared or unsupported sampling dependence).
 use super::StudyBuilder;
 use super::transport_common::{compile_plans, err, estimate_err, eval_err, evaluate_plans};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::support::unit::UnitId;
 use antecedent_core::{ExecutionContext, SearchLimits, TheoremScope};
 use antecedent_expr::{
     Assignment, ExactDistribution, ExactEvaluationLimits, ExactEvaluationPlan, ExactTransportData,
@@ -377,20 +377,28 @@ impl PreparedMzTransport {
         if self.data.laws().iter().all(|law| law.empirical_counts().is_some()) {
             return self.estimate_empirical(ctx);
         }
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(MZ_POINT_UNIT),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::MzTransportPoint,
             "PreparedMzTransport::estimate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.mz_transport.estimate.v1",
+                &[&self.requests, &self.limits],
+            ),
         )
         .map_err(publication_refusal)?;
         publication.finish(self.evaluate(MZ_POINT_UNIT, ctx))
     }
 
     fn estimate_empirical(&self, ctx: &ExecutionContext) -> Result<MzTransportResult, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(MZ_EMPIRICAL_UNIT),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::MzTransportEmpirical,
             "PreparedMzTransport::estimate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.mz_transport.estimate_empirical.v1",
+                &[&self.requests, &self.limits],
+            ),
         )
         .map_err(publication_refusal)?;
         let result = self.evaluate(MZ_EMPIRICAL_UNIT, ctx)?;
