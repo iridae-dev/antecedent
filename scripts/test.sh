@@ -218,13 +218,15 @@ engineering_extension() {
   done
   suffix="$("$python" -c 'import importlib.machinery as m; print(m.EXTENSION_SUFFIXES[0])')" || return
   cp "$built" "$ROOT/python/antecedent/_native$suffix"
+  # An editable install, as maturin's: a fresh interpreter without PYTHONPATH imports the
+  # package from python/ too.
+  "$python" -c 'import pathlib, sys, sysconfig; pathlib.Path(sysconfig.get_paths()["purelib"], "antecedent.pth").write_text(sys.argv[1] + "\n")' "$ROOT/python"
 }
 prepare_python_extension() {
   # Engineering tests run on the development build, so routes whose records are owed run
   # instead of refusing; python-build prepares the release extension consumers get.
   if [[ "${ANTECEDENT_SKIP_NATIVE_BUILD:-0}" != 1 ]]; then
-    # --inexact keeps an installed project; the engineering tests import the package
-    # from python/ with the extension beside it.
+    # --inexact keeps the project installed.
     uv sync --project "$ROOT/python" --locked --group dev --no-install-project --inexact
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" begin)
     if [[ "$suite" == python-build ]]; then
@@ -240,7 +242,9 @@ prepare_python_extension() {
 }
 python_tests() {
   prepare_python_extension || return
-  (cd "$ROOT/python" && PYTHONPATH="$ROOT/python${PYTHONPATH:+:$PYTHONPATH}" uv run --no-sync pytest "$@")
+  local debug_native=()
+  if [[ "$suite" != python-build ]]; then debug_native=(ANTECEDENT_ALLOW_DEBUG_NATIVE=1); fi
+  (cd "$ROOT/python" && env ${debug_native[@]+"${debug_native[@]}"} uv run --no-sync pytest "$@")
 }
 
 python_engineering_selection() {
@@ -283,7 +287,8 @@ engineering_tests() {
   if [[ "$status" -ne 0 ]]; then wait "$script_pid"; return "$status"; fi
   local python_engineering_args=()
   python_engineering_selection --durations=30 -n auto --maxprocesses=8 --dist worksteal
-  (cd "$ROOT/python" && PYTHONPATH="$ROOT/python${PYTHONPATH:+:$PYTHONPATH}" uv run --no-sync pytest "${python_engineering_args[@]}") &
+  # The extension is the test-profile build, not the optimized one consumers get.
+  (cd "$ROOT/python" && ANTECEDENT_ALLOW_DEBUG_NATIVE=1 uv run --no-sync pytest "${python_engineering_args[@]}") &
   python_pid=$!
   engineering_tests_of "${workspace[@]}" || status=$?
   wait "$python_pid" || status=$?

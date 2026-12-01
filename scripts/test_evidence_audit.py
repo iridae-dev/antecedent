@@ -851,7 +851,7 @@ class Classification(unittest.TestCase):
         runner = (Path(__file__).parents[1] / "scripts/test.sh").read_text(
             encoding="utf-8"
         )
-        self.assertIn("python_engineering_tests --durations=30", runner)
+        self.assertIn("python_engineering_selection --durations=30", runner)
         self.assertNotIn("pytest.skip", runner)
 
     def test_default_nextest_filter_is_the_generated_engineering_filter(self):
