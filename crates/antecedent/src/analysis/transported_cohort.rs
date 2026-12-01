@@ -57,7 +57,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
+use crate::support::unit::{SupportKey, UnitId, require_program};
 use antecedent_core::ExecutionContext;
 pub use antecedent_learn::transported_effect::{
     FeatureOverlap, OverlapAssessment, SELECTION_SHIFT_ASSUMPTION, SelectionShiftDeclaration,
@@ -398,10 +398,14 @@ pub fn transport_cohort_effect_from_result(
     shift: Option<&SelectionShiftDeclaration>,
     ctx: &ExecutionContext,
 ) -> Result<TransportedCohort, TransportRefusal> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(COHORT_TRANSPORT_UNIT),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::CohortTransportFromResult,
         "transport_cohort_effect_from_result",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.cohort_transport_from_result.v1",
+            &[&artifact, &expected_claim, &source_population, cohort, &shift],
+        ),
     )
     .map_err(cohort_support_refusal)?;
     publication.finish(evaluate_cohort_transport(
