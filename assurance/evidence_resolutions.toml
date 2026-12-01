@@ -48,7 +48,7 @@ units = ["capability:composition.release_boundary_fixture"]
 reason = "The pooled-mean coverage records measure the pooled interval, which links to evidence_ledger.pooled_interval; this capability never produced that interval."
 author = "charles"
 baseline_digest = "76cff06a1fc4efc2"
-unit_digests = { "capability:composition.release_boundary_fixture" = "e19945b84e31bcb7" }
+unit_digests = { "capability:composition.release_boundary_fixture" = "8bf0407ee1735b98" }
 
 [[resolution]]
 item = "capability:composition.source_evidence"

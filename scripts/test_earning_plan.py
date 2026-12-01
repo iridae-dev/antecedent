@@ -203,6 +203,8 @@ macro_rules! generate {
             {"units": [transport, interval], "records": ["cov.typed"]},
             {},
             {"cov.typed": sibling},
+            # The live record declares this id unmeasured. This case is the index obligation.
+            capability_records={},
         )
         by_unit = {row["unit"]: row for row in document["work"] if row["lane"] == "calibration"}
         self.assertEqual(by_unit["capability:transport.typed_mechanism_transport"]["reason"],
@@ -211,6 +213,34 @@ macro_rules! generate {
         owned = by_unit["capability:transport.typed_mechanism_interval"]
         self.assertEqual(owned["status"], "runnable")
         self.assertEqual(owned["product"], "mean_contrast_do_x_0_5")
+
+    def test_measured_claim_false_is_not_a_missing_product(self):
+        owed = {
+            "kind": "capability",
+            "id": "example.point",
+            "claim": "typed",
+            "publishes_product": True,
+            "scientific_owed": ["assertion"],
+            "state": {"scientific": "owed", "calibration_evidence": "owed"},
+        }
+        missing = plan({"units": [owed]}, {}, {}, capability_records={})
+        self.assertEqual(
+            [row["reason"] for row in missing["work"] if row["lane"] == "calibration"],
+            ["missing_product_declaration"],
+        )
+        declared = {**owed, "id": "example.unmeasured"}
+        closed = plan(
+            {"units": [declared]}, {}, {},
+            capability_records={"example.unmeasured": {"measured_claim": False}},
+        )
+        self.assertEqual([row["lane"] for row in closed["work"]], ["scientific"])
+        live = {
+            **owed,
+            "id": "transport.typed_mechanism_transport",
+            "scientific_owed": [],
+            "state": {"scientific": "current", "calibration_evidence": "owed"},
+        }
+        self.assertEqual(plan({"units": [live]}, {}, {})["work"], [])
 
 
 if __name__ == "__main__":

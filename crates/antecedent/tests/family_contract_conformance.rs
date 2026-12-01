@@ -2392,8 +2392,10 @@ fn quoted(value: &str) -> Vec<String> {
 
 /// Route ids of the public route table, in file order.
 fn manifest_route_ids() -> Vec<String> {
-    let text = fs::read_to_string(workspace_root().join("assurance/support/capabilities/route_manifest.toml"))
-        .expect("route manifest");
+    let text = fs::read_to_string(
+        workspace_root().join("assurance/support/capabilities/route_manifest.toml"),
+    )
+    .expect("route manifest");
     let mut ids = Vec::new();
     let mut in_route = false;
     for line in text.lines() {
@@ -2409,9 +2411,10 @@ fn manifest_route_ids() -> Vec<String> {
 type Row = BTreeMap<String, Vec<String>>;
 
 fn conformance_rows() -> Vec<Row> {
-    let text =
-        fs::read_to_string(workspace_root().join("assurance/support/capabilities/family_conformance.toml"))
-            .expect("family conformance table");
+    let text = fs::read_to_string(
+        workspace_root().join("assurance/support/capabilities/family_conformance.toml"),
+    )
+    .expect("family conformance table");
     let mut rows: Vec<Row> = Vec::new();
     for line in text.lines() {
         if line == "[[family]]" {

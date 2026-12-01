@@ -247,8 +247,9 @@ impl MissingRouteSupport {
 pub fn missing_support_table() -> &'static [MissingRouteSupport] {
     static TABLE: OnceLock<Vec<MissingRouteSupport>> = OnceLock::new();
     TABLE.get_or_init(|| {
-        parse_registry(REGISTRY)
-            .unwrap_or_else(|error| panic!("assurance/support/missing_policy_support.toml: {error}"))
+        parse_registry(REGISTRY).unwrap_or_else(|error| {
+            panic!("assurance/support/missing_policy_support.toml: {error}")
+        })
     })
 }
 

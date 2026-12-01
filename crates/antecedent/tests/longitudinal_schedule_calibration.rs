@@ -236,11 +236,7 @@ fn score_fixed_contrasts(test: &'static str, label: &'static str, means: [f64; 4
         Some((family.critical_value, statistic, reported))
     });
     let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test,
-            dgp: "fixed_h2_schedule_means_1_2_3_10",
-            interval: "simultaneous_band",
-        },
+        RecordKey { test, dgp: "fixed_h2_schedule_means_1_2_3_10", interval: "simultaneous_band" },
         REPORTED_LEVEL,
     )
     .labelled(label);

@@ -41,9 +41,7 @@ use antecedent_estimate::joint_bayesian_transport::{
 use antecedent_graph::{Admg, Dag, DenseNodeId, SelectionDiagram};
 use antecedent_model::{CompiledCausalModel, CompiledMechanismStore, MechanismSlot};
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 
@@ -534,24 +532,25 @@ fn inverse_odds_mean_matches_the_dirichlet_moment() {
             let mut values = Vec::new();
             let passed =
                 [(1.0, "treat"), (exact_mean + 1.0, "hold")].into_iter().all(|(cost, optimal)| {
-                let result =
-                    compile_trial_ipw_transport_decision(ipw_request(outcomes.clone(), cost))
-                        .unwrap()
-                        .execute(&ExecutionContext::for_tests(31))
-                        .unwrap();
-                let draws = &result.effect_draws;
-                let mean = draws.iter().sum::<f64>() / draws.len() as f64;
-                let centre = mean;
-                let variance = draws.iter().map(|v| (v - centre).powi(2)).sum::<f64>()
-                    / (draws.len() - 1) as f64;
-                let tolerance = 5.0 * (exact_variance / IPW_DRAWS as f64).sqrt();
-                values.push(mean);
-                values.push(variance);
-                draws.len() == IPW_DRAWS
-                    && (mean - exact_mean).abs() < tolerance
-                    && (variance / exact_variance - 1.0).abs() < 0.1
-                    && result.decision.decision.verdict == Verdict::UniquelyOptimal(optimal.into())
-            });
+                    let result =
+                        compile_trial_ipw_transport_decision(ipw_request(outcomes.clone(), cost))
+                            .unwrap()
+                            .execute(&ExecutionContext::for_tests(31))
+                            .unwrap();
+                    let draws = &result.effect_draws;
+                    let mean = draws.iter().sum::<f64>() / draws.len() as f64;
+                    let centre = mean;
+                    let variance = draws.iter().map(|v| (v - centre).powi(2)).sum::<f64>()
+                        / (draws.len() - 1) as f64;
+                    let tolerance = 5.0 * (exact_variance / IPW_DRAWS as f64).sqrt();
+                    values.push(mean);
+                    values.push(variance);
+                    draws.len() == IPW_DRAWS
+                        && (mean - exact_mean).abs() < tolerance
+                        && (variance / exact_variance - 1.0).abs() < 0.1
+                        && result.decision.decision.verdict
+                            == Verdict::UniquelyOptimal(optimal.into())
+                });
             (values, passed)
         },
     );

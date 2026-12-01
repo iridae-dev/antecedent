@@ -3,6 +3,10 @@
 
 Verify the committed index with unit_index.py --check before using this plan
 for a release. Planning does not grant evidence or write either ledger.
+
+A capability record with `measured_claim = false` owes no product even when the
+committed index still says it publishes. Planning reads that declaration from
+the live capability records.
 """
 from __future__ import annotations
 
@@ -29,7 +33,7 @@ from calibration_status import load_records
 from collect_coverage_records import measurement_product
 from scientific_records import all_scientific_rows, locate, rust_execution_info
 from test_evidence import rust_items, rust_test_declaration_problems, rust_test_features
-from unit_index import OUT
+from unit_index import OUT, not_a_measured_claim
 
 
 def science_selectors(root: Path) -> dict:
@@ -113,7 +117,18 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
     return result
 
 
-def plan(index: dict, assertions: dict, assays: dict) -> dict:
+def load_capability_records(root: Path = ROOT) -> dict[str, dict]:
+    """Live capability records, keyed by id. The committed index is not rewritten."""
+    import tomllib
+
+    text = (root / "assurance/support/capability_records.toml").read_text(encoding="utf-8")
+    return {row["id"]: row for row in tomllib.loads(text).get("record", [])}
+
+
+def plan(index: dict, assertions: dict, assays: dict, *,
+         capability_records: dict[str, dict] | None = None) -> dict:
+    if capability_records is None:
+        capability_records = load_capability_records()
     work = []
     by_build = defaultdict(set)
     declared = defaultdict(dict)
@@ -167,7 +182,8 @@ def plan(index: dict, assertions: dict, assays: dict) -> dict:
         if science in {"owed", "flagged"}:
             for assertion in unit["scientific_owed"] or [None]:
                 add(unit, "scientific", science, assertion)
-        if not unit["publishes_product"]:
+        record = capability_records.get(unit["id"]) if unit["kind"] == "capability" else None
+        if not unit["publishes_product"] or not_a_measured_claim(unit) or not_a_measured_claim(record):
             continue
         unbound = declared.pop(f"{unit['kind']}:{unit['id']}", {})
         products = {

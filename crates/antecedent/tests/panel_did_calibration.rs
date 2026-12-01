@@ -599,9 +599,10 @@ fn panel_change_score_interval(seed: u64) -> Option<Scored> {
         let cluster_shock = standard_normal(&mut rng);
         for subject in 0..2 {
             let row = (cluster * 2 + subject) * 2;
-            outcome[row + 1] +=
-                0.5 + if treated[row] { CLUSTER_TRUTH } else { 0.0 } + cluster_shock
-                    + 0.5 * standard_normal(&mut rng);
+            outcome[row + 1] += 0.5
+                + if treated[row] { CLUSTER_TRUTH } else { 0.0 }
+                + cluster_shock
+                + 0.5 * standard_normal(&mut rng);
         }
     }
     let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
@@ -633,7 +634,8 @@ fn repeated_cross_section_interval(seed: u64) -> Option<Scored> {
         .iter()
         .zip(&post)
         .map(|(&active, &after)| {
-            f64::from(active) + 0.5 * f64::from(after)
+            f64::from(active)
+                + 0.5 * f64::from(after)
                 + CLUSTER_TRUTH * f64::from(active && after)
                 + standard_normal(&mut rng)
         })
@@ -674,8 +676,7 @@ fn staggered_event_study_interval(seed: u64) -> Option<Scored> {
         })
         .collect();
     let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
-    let query =
-        PanelDidQuery::staggered_event_study(OUTCOME, subjects, clusters, periods, cohorts);
+    let query = PanelDidQuery::staggered_event_study(OUTCOME, subjects, clusters, periods, cohorts);
     let study = Study::tabular(data).query(query).build().ok()?;
     let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
     let interval = result.panel_did()?.interval_95?;

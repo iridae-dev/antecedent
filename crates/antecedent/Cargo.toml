@@ -2116,6 +2116,38 @@ path = "tests/closed_form_calibration.rs"
 name = "diagnostic_fixture_calibration"
 path = "tests/diagnostic_fixture_calibration.rs"
 
+[[test]]
+name = "estimate_capability_calibration"
+path = "tests/estimate_capability_calibration.rs"
+
+[[test]]
+name = "transport_capability_calibration"
+path = "tests/transport_capability_calibration.rs"
+
+[[test]]
+name = "sensitivity_capability_calibration"
+path = "tests/sensitivity_capability_calibration.rs"
+
+[[test]]
+name = "recalculation_capability_calibration"
+path = "tests/recalculation_capability_calibration.rs"
+
+[[test]]
+name = "composition_capability_calibration"
+path = "tests/composition_capability_calibration.rs"
+
+[[test]]
+name = "design_capability_calibration"
+path = "tests/design_capability_calibration.rs"
+
+[[test]]
+name = "gcm_capability_calibration"
+path = "tests/gcm_capability_calibration.rs"
+
+[[test]]
+name = "remaining_capability_calibration"
+path = "tests/remaining_capability_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"

@@ -318,11 +318,7 @@ fn score_sequential(
         Some((bounds, common::calibration_bind::constructions(&contract, &result)))
     });
     let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test,
-            dgp: "always_treat_additive_gaussian_regime",
-            interval: "analytic_se",
-        },
+        RecordKey { test, dgp: "always_treat_additive_gaussian_regime", interval: "analytic_se" },
         REPORTED_LEVEL,
     )
     .labelled(label);
@@ -403,11 +399,7 @@ fn g_formula_five(test: &'static str) {
         Some((bounds, reported))
     });
     let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test,
-            dgp: "mirrored_fixed_known_q_regime_value_5",
-            interval: "analytic_se",
-        },
+        RecordKey { test, dgp: "mirrored_fixed_known_q_regime_value_5", interval: "analytic_se" },
         REPORTED_LEVEL,
     )
     .labelled("g_formula");
@@ -481,17 +473,11 @@ fn msm_coefficients(test: &'static str) {
         }
         Some((intercept, [periods[0], periods[1]], reported))
     });
-    for (label, truth, pick) in [
-        ("intercept", 1.0, 0_u8),
-        ("period_1", 2.0, 1_u8),
-        ("period_2", 3.0, 2_u8),
-    ] {
+    for (label, truth, pick) in
+        [("intercept", 1.0, 0_u8), ("period_1", 2.0, 1_u8), ("period_2", 3.0, 2_u8)]
+    {
         let mut tally = CoverageTally::for_record(
-            RecordKey {
-                test,
-                dgp: "balanced_factorial_additive_msm",
-                interval: "analytic_se",
-            },
+            RecordKey { test, dgp: "balanced_factorial_additive_msm", interval: "analytic_se" },
             REPORTED_LEVEL,
         )
         .labelled(label);
@@ -526,14 +512,7 @@ fn msm_coefficients(test: &'static str) {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graphless_regime_known_values() {
-    score_sequential(
-        "graphless_regime_known_values",
-        "four_period",
-        4,
-        TRUTH,
-        grid_n(4_800),
-        true,
-    );
+    score_sequential("graphless_regime_known_values", "four_period", 4, TRUTH, grid_n(4_800), true);
     score_sequential("graphless_regime_known_values", "three_period", 3, 5.0, grid_n(800), false);
     g_formula_five("graphless_regime_known_values");
     msm_coefficients("graphless_regime_known_values");

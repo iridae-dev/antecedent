@@ -312,41 +312,67 @@ impl super::Study {
             let identifications: Vec<_> =
                 aligned.iter().map(|entry| (&entry.estimand, &entry.indexer)).collect();
             let mut estimator = TemporalResponseEstimator::new();
-            estimator.inner.inference.bootstrap_replicates = self.settings.bootstrap_replicates;
-            let (response, conflict) =
+            // A retained joint surface is the block-weight posterior, the same estimator the
+            // explicit temporal response uses once joint horizons replace the conjugate fits.
+            let joint_horizons = self.settings.retain_joint_horizons;
+            if joint_horizons {
+                estimator = estimator.with_joint_replicates(true);
                 if let InferenceMode::Bayesian(cfg) = &self.settings.inference {
-                    let mut bayes = bayesian_gcomp(cfg, inner);
-                    let (resolved, conflict) = resolve_temporal_response_prior(
-                        cfg, data, temporal, &aligned, treatment, outcome, inner,
-                    )?;
-                    bayes.prior = resolved;
-                    (
-                        estimator.estimate_bayesian(
-                            data,
-                            antecedent_estimate::TemporalIdentification {
-                                horizons: &identifications,
-                                status: aggregate_status,
-                                assumptions: aggregate_assumptions,
-                            },
-                            query,
-                            &bayes,
-                            inner,
-                        ),
-                        conflict,
-                    )
+                    estimator = estimator
+                        .with_block_weight_posterior(true)
+                        .with_bootstrap_replicates(u32::try_from(cfg.n_draws).unwrap_or(u32::MAX));
                 } else {
-                    (
-                        estimator.estimate(
-                            data,
-                            &identifications,
-                            query,
-                            aggregate_status,
-                            aggregate_assumptions,
-                            inner,
-                        ),
-                        None,
-                    )
-                };
+                    estimator.inner.inference.bootstrap_replicates =
+                        self.settings.bootstrap_replicates;
+                }
+            } else {
+                estimator.inner.inference.bootstrap_replicates = self.settings.bootstrap_replicates;
+            }
+            let (response, conflict) = if joint_horizons {
+                (
+                    estimator.estimate(
+                        data,
+                        &identifications,
+                        query,
+                        aggregate_status,
+                        aggregate_assumptions,
+                        inner,
+                    ),
+                    None,
+                )
+            } else if let InferenceMode::Bayesian(cfg) = &self.settings.inference {
+                let mut bayes = bayesian_gcomp(cfg, inner);
+                let (resolved, conflict) = resolve_temporal_response_prior(
+                    cfg, data, temporal, &aligned, treatment, outcome, inner,
+                )?;
+                bayes.prior = resolved;
+                (
+                    estimator.estimate_bayesian(
+                        data,
+                        antecedent_estimate::TemporalIdentification {
+                            horizons: &identifications,
+                            status: aggregate_status,
+                            assumptions: aggregate_assumptions,
+                        },
+                        query,
+                        &bayes,
+                        inner,
+                    ),
+                    conflict,
+                )
+            } else {
+                (
+                    estimator.estimate(
+                        data,
+                        &identifications,
+                        query,
+                        aggregate_status,
+                        aggregate_assumptions,
+                        inner,
+                    ),
+                    None,
+                )
+            };
             if let Err(err @ antecedent_estimate::EstimationError::Refused { .. }) = response {
                 return Err(err.into());
             }

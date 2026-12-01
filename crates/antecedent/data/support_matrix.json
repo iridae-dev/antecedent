@@ -9260,8 +9260,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9278,8 +9278,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9296,8 +9296,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9314,8 +9314,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9332,8 +9332,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9350,8 +9350,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9368,8 +9368,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9386,8 +9386,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9404,8 +9404,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9422,8 +9422,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9440,8 +9440,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9458,8 +9458,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9476,8 +9476,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9494,8 +9494,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9512,8 +9512,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -9530,8 +9530,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/attribution_refuter_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/attribution_refuter_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22497,8 +22497,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22515,8 +22515,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22533,8 +22533,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22551,8 +22551,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22569,8 +22569,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22587,8 +22587,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22605,8 +22605,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22623,8 +22623,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22641,8 +22641,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22659,8 +22659,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22677,8 +22677,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22695,8 +22695,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22713,8 +22713,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22731,8 +22731,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22749,8 +22749,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22767,8 +22767,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22785,8 +22785,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22803,8 +22803,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22821,8 +22821,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22839,8 +22839,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22857,8 +22857,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22875,8 +22875,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22893,8 +22893,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22911,8 +22911,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22929,8 +22929,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -22947,8 +22947,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs: item not found: fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -39705,8 +39705,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39724,8 +39724,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39743,8 +39743,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39762,8 +39762,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39781,8 +39781,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39800,8 +39800,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39819,8 +39819,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39838,8 +39838,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39857,8 +39857,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39876,8 +39876,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39895,8 +39895,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39914,8 +39914,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39933,8 +39933,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39952,8 +39952,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39971,8 +39971,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -39990,8 +39990,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40009,8 +40009,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40028,8 +40028,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40047,8 +40047,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40066,8 +40066,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40085,8 +40085,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40104,8 +40104,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40123,8 +40123,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40142,8 +40142,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40161,8 +40161,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40180,8 +40180,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40199,8 +40199,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40218,8 +40218,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40237,8 +40237,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40256,8 +40256,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40275,8 +40275,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40294,8 +40294,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40313,8 +40313,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40332,8 +40332,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40351,8 +40351,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40370,8 +40370,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40389,8 +40389,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40408,8 +40408,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40427,8 +40427,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40446,8 +40446,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40465,8 +40465,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40484,8 +40484,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40503,8 +40503,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40522,8 +40522,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40541,8 +40541,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40560,8 +40560,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40579,8 +40579,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40598,8 +40598,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40617,8 +40617,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40636,8 +40636,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40655,8 +40655,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40674,8 +40674,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40693,8 +40693,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40712,8 +40712,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40731,8 +40731,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40750,8 +40750,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40769,8 +40769,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40788,8 +40788,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40807,8 +40807,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40826,8 +40826,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40845,8 +40845,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40864,8 +40864,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40883,8 +40883,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40902,8 +40902,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40921,8 +40921,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40940,8 +40940,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40959,8 +40959,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40978,8 +40978,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -40997,8 +40997,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41016,8 +41016,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41035,8 +41035,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41054,8 +41054,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41073,8 +41073,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41092,8 +41092,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41111,8 +41111,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41130,8 +41130,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41149,8 +41149,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41168,8 +41168,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41187,8 +41187,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41206,8 +41206,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41225,8 +41225,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41244,8 +41244,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41263,8 +41263,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41282,8 +41282,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41301,8 +41301,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41320,8 +41320,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41339,8 +41339,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41358,8 +41358,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41377,8 +41377,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41396,8 +41396,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41415,8 +41415,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41434,8 +41434,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41453,8 +41453,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41472,8 +41472,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41491,8 +41491,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41510,8 +41510,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41529,8 +41529,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41548,8 +41548,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41567,8 +41567,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41586,8 +41586,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41605,8 +41605,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41624,8 +41624,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41643,8 +41643,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41662,8 +41662,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41681,8 +41681,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41700,8 +41700,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41719,8 +41719,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41738,8 +41738,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41757,8 +41757,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41776,8 +41776,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41795,8 +41795,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41814,8 +41814,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41833,8 +41833,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41852,8 +41852,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41871,8 +41871,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -41890,8 +41890,8 @@
       ],
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_class_truth.rs: item not found: fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_class_truth.rs",
         "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_posterior_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],

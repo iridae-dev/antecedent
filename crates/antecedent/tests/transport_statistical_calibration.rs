@@ -547,12 +547,19 @@ fn recursive_frontdoor_nominal_coverage() {
 fn fixed_count_sample(counts: [usize; 4]) -> RegimeSample {
     let mut x = Vec::new();
     let mut y = Vec::new();
-    for (xv, yv, n) in [(0.0, 0.0, counts[0]), (0.0, 1.0, counts[1]), (1.0, 0.0, counts[2]), (1.0, 1.0, counts[3])]
+    for (xv, yv, n) in
+        [(0.0, 0.0, counts[0]), (0.0, 1.0, counts[1]), (1.0, 0.0, counts[2]), (1.0, 1.0, counts[3])]
     {
         x.extend(std::iter::repeat_n(Some(xv), n));
         y.extend(std::iter::repeat_n(Some(yv), n));
     }
-    sample("target", RegimeId::from_raw(0), "obs", Vec::new(), BTreeMap::from([(v(0), x), (v(1), y)]))
+    sample(
+        "target",
+        RegimeId::from_raw(0),
+        "obs",
+        Vec::new(),
+        BTreeMap::from([(v(0), x), (v(1), y)]),
+    )
 }
 
 fn posterior_mean_interval(estimator: EmpiricalTableEstimator) -> (f64, f64) {
@@ -561,7 +568,10 @@ fn posterior_mean_interval(estimator: EmpiricalTableEstimator) -> (f64, f64) {
     let result = StudyBuilder::statistical_transport(
         diagram,
         functional,
-        StatisticalTransportInput { supplied: Vec::new(), samples: vec![fixed_count_sample([20, 0, 10, 1])] },
+        StatisticalTransportInput {
+            supplied: Vec::new(),
+            samples: vec![fixed_count_sample([20, 0, 10, 1])],
+        },
         request,
         ExactEvaluationLimits::default(),
         EmpiricalTableOptions {
@@ -587,7 +597,11 @@ fn posterior_mean_interval(estimator: EmpiricalTableEstimator) -> (f64, f64) {
 
 fn score_posterior(label: &'static str, truth: f64, run: fn() -> (f64, f64)) {
     let mut tally = CoverageTally::for_record(
-        RecordKey { test: "statistical_posterior_table", dgp: label, interval: "posterior_quantile" },
+        RecordKey {
+            test: "statistical_posterior_table",
+            dgp: label,
+            interval: "posterior_quantile",
+        },
         REPORTED_LEVEL,
     )
     .labelled(label);
@@ -619,7 +633,10 @@ fn score_posterior(label: &'static str, truth: f64, run: fn() -> (f64, f64)) {
         );
         tally.record(Some((lower, upper)), truth);
     }
-    tally.assert_one_sided(CoverageSide::Lower, "dirichlet posterior mean inside the equal-tail interval");
+    tally.assert_one_sided(
+        CoverageSide::Lower,
+        "dirichlet posterior mean inside the equal-tail interval",
+    );
 }
 
 #[cfg(feature = "development")]
@@ -629,14 +646,10 @@ fn score_posterior(label: &'static str, truth: f64, run: fn() -> (f64, f64)) {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn statistical_posterior_table() {
-    score_posterior(
-        "empirical_support",
-        1.0 / 11.0,
-        || posterior_mean_interval(EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap),
-    );
-    score_posterior(
-        "state_space",
-        2.0 / 13.0,
-        || posterior_mean_interval(EmpiricalTableEstimator::StateSpaceDirichlet),
-    );
+    score_posterior("empirical_support", 1.0 / 11.0, || {
+        posterior_mean_interval(EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap)
+    });
+    score_posterior("state_space", 2.0 / 13.0, || {
+        posterior_mean_interval(EmpiricalTableEstimator::StateSpaceDirichlet)
+    });
 }

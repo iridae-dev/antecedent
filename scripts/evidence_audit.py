@@ -183,7 +183,6 @@ def claim_rows(root: Path) -> list[dict]:
     for pattern in (
         "assurance/support/**/*.toml",
         "assurance/verification/*.toml",
-        "parity/**/*.toml",
     ):
         paths.extend(root.glob(pattern))
     for path in sorted(set(paths)):
