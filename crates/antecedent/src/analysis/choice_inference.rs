@@ -355,12 +355,22 @@ impl ChoiceInferenceSession {
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
             }
-            _ => Err(ChoiceInferenceRefusal {
-                code: antecedent_core::reason_code!("not_supported"),
-                detail: antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED
-                    .to_owned(),
-                message: "the live result has no registered publication owner".to_owned(),
-            }),
+            // A result with no registered publication owner is refused by the support gate. A
+            // development build records the refusal and passes it, leaving no result to return.
+            _ => Err(antecedent_core::support_gate::require_supported(
+                ctx,
+                antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+                &["publication_owner"],
+            )
+            .err()
+            .map_or_else(
+                || ChoiceInferenceRefusal {
+                    code: antecedent_core::reason_code!("invalid_argument"),
+                    detail: antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED.to_owned(),
+                    message: "the live result has no registered publication owner".to_owned(),
+                },
+                result_support_refusal,
+            )),
         }
     }
 
