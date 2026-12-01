@@ -359,6 +359,7 @@ mod tests {
         .unwrap();
         for block_size in [1, 2, 3, 8] {
             let actual = posterior_contribution_ranks(&draws, &components, block_size).unwrap();
+            assert_eq!(actual.len(), fixture.expected_ranking.len());
             for (got, expected) in actual.iter().zip(fixture.expected_ranking.iter()) {
                 assert_eq!(got.component, ComponentId::from_raw(expected.component_raw));
                 assert!((got.score - expected.score).abs() < 1e-12);

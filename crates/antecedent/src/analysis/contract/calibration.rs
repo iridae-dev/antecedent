@@ -172,6 +172,17 @@ impl StudyResult {
                     && contract.graph_class == GraphClass::RandomizedTrial
                     && contract.structure_source == StructureSource::RandomizedTrial
                     && longitudinal_schedule_design(self, contract).is_some() => "not_applicable",
+            // The local-ratio designs (fuzzy discontinuity, regression kink and their temporal
+            // forms) run on a graphless fixed-cutoff design with no validation suite. Their
+            // support is carried per fit, off the matrix axis, so there is no coordinate.
+            (Some(executed), None)
+                if executed_from(&executed)
+                    && executed.refute == crate::RefuteSuite::None
+                    && contract.graph_class == GraphClass::RandomizedTrial
+                    && matches!(
+                        &contract.body.query,
+                        antecedent_io::CausalQueryWire::LocalPolynomialRatio(_)
+                    ) => "not_applicable",
             // These checked graphless routes refuse a validation suite at
             // preparation. Only an exact execution stamp and the supported,
             // result-bound route coordinate establish that fact; a detached or
@@ -273,6 +284,13 @@ impl StudyResult {
         let (query, structure) = if validation == "not_applicable" {
             let query = match &self.payload {
                 _ if synthetic_average.is_some() => "SyntheticControl",
+                _ if matches!(
+                    &contract.body.query,
+                    antecedent_io::CausalQueryWire::LocalPolynomialRatio(_)
+                ) =>
+                {
+                    "LocalPolynomialRatio"
+                }
                 ResultPayload::LongitudinalRegime(_) => "LongitudinalRegime",
                 ResultPayload::SequentialContrast(_) => "SequentialContrast",
                 ResultPayload::PanelDid(_) => "PanelDid",
@@ -331,6 +349,38 @@ impl StudyResult {
                     basis(optima, IntervalMethod::SimultaneousBand, "", Some(draws)),
                 ],
             };
+        }
+        if let Some(rollout) = self.quasi_rollout().filter(|_| {
+            !bayesian
+                && validation == "not_applicable"
+                && matches!(
+                    &contract.body.query,
+                    antecedent_io::CausalQueryWire::LocalPolynomialRatio(_)
+                )
+        }) {
+            // The frequentist local-ratio interval rides on the rollout's overall effect: a
+            // delta-method normal interval for an iid design, a moving-block bootstrap
+            // Student interval for a temporal one.
+            let (method, dependence) = if rollout.design.starts_with("temporal_") {
+                (IntervalMethod::BootstrapSe, "moving_block")
+            } else {
+                (IntervalMethod::AnalyticSe, "iid")
+            };
+            return vec![CalibrationBasisWire {
+                key: CalibrationKeyWire {
+                    interval_method: method.as_str().to_owned(),
+                    dependence: dependence.to_owned(),
+                    level: crate::result::REPORTED_SE_INTERVAL_LEVEL,
+                    ..shared
+                },
+                scope: CalibrationScopeWire {
+                    row_count,
+                    replicates_ok: (rollout.replicates_requested > 0)
+                        .then_some(rollout.replicates_ok),
+                    posterior_draws: None,
+                    unidentified_mass,
+                },
+            }];
         }
         if let Some(design) =
             fitted_q_design(self, contract).filter(|_| validation == "not_applicable")

@@ -306,6 +306,16 @@ impl EstimatorSpec {
         weighted.then_some(SAMPLING_WEIGHTS_LABEL)
     }
 
+    /// The prior on the outcome-regression nuisance that a cross-fitted AIPW or DML estimator
+    /// declares, when it declares one.
+    pub(crate) fn outcome_prior_source(&self) -> Option<&antecedent_estimate::OutcomePriorSource> {
+        match self {
+            Self::Aipw(cfg) => cfg.outcome_prior.as_ref(),
+            Self::Dml(cfg) => cfg.outcome_prior.as_ref(),
+            _ => None,
+        }
+    }
+
     /// The suffix a declared non-default AIPW propensity nuisance (a ridge or lasso penalty,
     /// or a GLM-to-penalized fallback) adds to the calibration key's functional label, so an
     /// interval measured under one nuisance never binds to another; `None` otherwise. A

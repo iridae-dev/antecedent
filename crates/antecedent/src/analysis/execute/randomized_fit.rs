@@ -497,7 +497,7 @@ pub(super) fn fit_missing_outcomes(
             for &id in declaration.covariates.iter() {
                 covariates.extend_from_slice(&data.float64_cow(id).map_err(CausalError::from)?);
             }
-            let fit = antecedent_estimate::randomized_missing::responder_weighted_itt(
+            let fit = crate::analysis::randomized_missing::responder_weighted_itt(
                 outcomes,
                 observed,
                 &query.realized_assignment,

@@ -1865,6 +1865,23 @@ pub(in crate::contract_section) fn calibration_basis_matches_contract(
                 if (query.delayed_entry.is_some() || query.stratified_censoring.is_some())
                     && (key.interval_method == "simultaneous_band"
                         || (key.interval_method == "percentile_bootstrap" && query.target_cause.is_some()))))
+        || (graphless_validation_ok
+            // The local-ratio designs (fuzzy discontinuity, regression kink and their temporal
+            // forms) key their measured interval construction on the graphless design: a
+            // delta-method normal interval (iid) or a moving-block bootstrap Student interval
+            // (temporal) for the frequentist fit, the posterior quantiles for the Bayesian one.
+            && key.validation == "not_applicable"
+            && key.query == "LocalPolynomialRatio"
+            && key.structure == "design"
+            && key.graph_class == "RandomizedTrial"
+            && contract.graph_class == key.graph_class
+            && matches!(contract.target.query, CausalQueryWire::LocalPolynomialRatio(_))
+            && ((key.inference == "Frequentist"
+                && ((key.interval_method == "analytic_se" && key.dependence == "iid")
+                    || (key.interval_method == "bootstrap_se" && key.dependence == "moving_block")))
+                || (key.inference.eq_ignore_ascii_case("bayesian")
+                    && key.interval_method == "posterior_quantile"
+                    && key.dependence == "iid")))
         || contract.reasoning.support.value.as_ref().is_some_and(|_| {
             matches!(&contract.target.query, crate::CausalQueryWire::SequentialContrast(q) if q.matches_wide_overlap_study())
                 && graphless_validation_ok && key.validation == "not_applicable"
@@ -2006,6 +2023,12 @@ pub(in crate::contract_section) fn calibration_basis_matches_contract(
                         // equal-weighted cosine SE keys the record `serial_hac`.
                         || (matches!(contract.target.query, crate::CausalQueryWire::Transport(_))
                             && key.dependence == "serial_hac")
+                        // A temporal local-ratio design resamples its running-variable rows in
+                        // moving blocks; its bootstrap interval keys the record `moving_block`.
+                        || (matches!(
+                            contract.target.query,
+                            crate::CausalQueryWire::LocalPolynomialRatio(_)
+                        ) && key.dependence == "moving_block")
                 }
                 _ => key.dependence != "panel_cluster",
             }

@@ -201,6 +201,23 @@ impl CheckedDerivativeResponseOperation {
             });
         }
         let _admitted = self.admit_cells(ctx)?;
+        // The frequentist additive-GAM derivative carries its pointwise coefficient-sandwich
+        // band: that band is the GAM-derivative unit's output.
+        let gam_band = self.estimator == EstimatorId::ResponseGamDerivative
+            && matches!(self.inference, InferenceMode::Frequentist);
+        #[allow(clippy::match_bool, reason = "the publication scanner reads a literal match")]
+        let publication = match gam_band {
+            true => crate::support::unit::begin_publication(
+                Some(ctx),
+                &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+                    "estimate.response_gam_derivative",
+                )),
+                "Study::execute_checked_derivative_response",
+            )
+            .map(Some),
+            false => Ok(None),
+        }
+        .map_err(CausalError::from)?;
         let identification_status = self.cache.identification.status;
         let assumptions = self.cache.identification.required_assumptions.clone();
         let response = match &self.inference {
@@ -236,6 +253,9 @@ impl CheckedDerivativeResponseOperation {
         }
         let mut response = response;
         super::structural_zero::apply(&mut response, &self.graph, &self.query);
+        if let Some(publication) = publication {
+            publication.returned();
+        }
         Ok(response)
     }
 }

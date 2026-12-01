@@ -106,6 +106,72 @@ pub(super) fn differences(
         .collect()
 }
 
+/// Polynomial forms of a value that has no linear form, per action and draw, and the weighted
+/// mean of every pairwise difference, so margins are enclosed with shared terms cancelled.
+pub(super) struct PolynomialData {
+    /// `draws[a][i]`: the value of action `a` on draw `i`.
+    pub(super) draws: Vec<Vec<Polynomial>>,
+    /// `mean_differences[a][b]`: `sum_i w_i (p_a,i - p_b,i)`; `None` on the diagonal or when the
+    /// difference has no polynomial form within the monomial limit.
+    pub(super) mean_differences: Vec<Vec<Option<Polynomial>>>,
+}
+
+impl PolynomialData {
+    /// Enclosure of `U_b(i) - U_a(i)` from the symbolic difference, when it has one.
+    pub(super) fn draw_difference(
+        &self,
+        b: usize,
+        a: usize,
+        i: usize,
+        params: &[Interval],
+    ) -> Option<Interval> {
+        self.draws[b][i].minus(&self.draws[a][i])?.evaluate(params).ok()
+    }
+
+    /// Enclosure of `E[U_a] - E[U_b]` from the symbolic difference, when it has one.
+    pub(super) fn mean_difference(
+        &self,
+        a: usize,
+        b: usize,
+        params: &[Interval],
+    ) -> Option<Interval> {
+        self.mean_differences[a][b].as_ref()?.evaluate(params).ok()
+    }
+}
+
+/// The polynomial forms of every action's value on every draw, or `None` when the value is not
+/// a polynomial in the parameters.
+pub(super) fn polynomial_data(
+    contract: &PreferenceContract,
+    attributes: &[Vec<Vec<f64>>],
+    weights: &[f64],
+) -> Option<PolynomialData> {
+    let dimension = contract.model.preferences.dimension();
+    let value = &contract.model.value;
+    let draws = attributes
+        .iter()
+        .map(|rows| {
+            rows.iter().map(|row| Polynomial::of(value, row, dimension)).collect::<Option<Vec<_>>>()
+        })
+        .collect::<Option<Vec<_>>>()?;
+    let n = draws.len();
+    let mut mean_differences = vec![vec![None; n]; n];
+    for (a, row) in mean_differences.iter_mut().enumerate() {
+        for (b, slot) in row.iter_mut().enumerate() {
+            if a == b {
+                continue;
+            }
+            let parts = draws[a]
+                .iter()
+                .zip(&draws[b])
+                .map(|(left, right)| left.minus(right))
+                .collect::<Option<Vec<_>>>();
+            *slot = parts.and_then(|parts| Polynomial::weighted(weights, &parts));
+        }
+    }
+    Some(PolynomialData { draws, mean_differences })
+}
+
 /// One source's draws, read once.
 pub(super) struct SourceData<'s> {
     pub(super) artifact: &'s DistributionArtifact,
@@ -116,6 +182,9 @@ pub(super) struct SourceData<'s> {
     /// Hard-constraint exclusions per action.
     pub(super) exclusions: Vec<Vec<ConstraintExclusion>>,
     pub(super) linear: Option<LinearData>,
+    /// Present only when there is no linear form and the value is a polynomial in the
+    /// parameters.
+    pub(super) polynomials: Option<PolynomialData>,
     pub(super) receipt: SourceReceipt,
 }
 
@@ -161,7 +230,20 @@ pub(super) fn prepare_source<'s>(
         Some(form) => Some(linear_data(contract, &form, &attributes, &draws.weights)?),
         None => None,
     };
-    Ok(SourceData { artifact, attributes, weights: draws.weights, exclusions, linear, receipt })
+    let polynomials = if linear.is_some() {
+        None
+    } else {
+        polynomial_data(contract, &attributes, &draws.weights)
+    };
+    Ok(SourceData {
+        artifact,
+        attributes,
+        weights: draws.weights,
+        exclusions,
+        linear,
+        polynomials,
+        receipt,
+    })
 }
 
 /// Enclose the parts of the linear form on every draw and in expectation.
@@ -546,7 +628,8 @@ impl Engine<'_> {
             .collect()
     }
 
-    /// Enclosure of `U_b(i) - U_a(i)`.
+    /// Enclosure of `U_b(i) - U_a(i)`: the linear form's difference, or the difference of the
+    /// two enclosures narrowed by the symbolic difference of their polynomial forms.
     pub(super) fn draw_difference(
         source: &SourceData<'_>,
         utilities: &[Option<Vec<Interval>>],
@@ -555,10 +638,15 @@ impl Engine<'_> {
         i: usize,
         params: &[Interval],
     ) -> Result<Interval, EncloseFailure> {
-        match &source.linear {
-            Some(linear) => linear.draw_difference(b, a, i, params),
-            None => draws_of(utilities, b)?[i].minus(draws_of(utilities, a)?[i]),
+        if let Some(linear) = &source.linear {
+            return linear.draw_difference(b, a, i, params);
         }
+        let enclosed = draws_of(utilities, b)?[i].minus(draws_of(utilities, a)?[i])?;
+        Ok(source.polynomials.as_ref().map_or(enclosed, |polynomials| {
+            polynomials
+                .draw_difference(b, a, i, params)
+                .map_or(enclosed, |symbolic| intersect(enclosed, symbolic))
+        }))
     }
 
     /// Per-draw regret `max(0, max_b U_b - U_a)` of action `a` over admissible rivals.
@@ -662,7 +750,15 @@ impl Engine<'_> {
                     .zip(right)
                     .map(|(l, r)| l.minus(*r))
                     .collect::<Result<Vec<_>, _>>()?;
-                weighted_sum(source.weights.iter().copied().zip(per_draw))?
+                let enclosed = weighted_sum(source.weights.iter().copied().zip(per_draw))?;
+                // Terms both values share (`w^2` in `x0 - w^2 x1`) do not cancel between two
+                // separate enclosures; the symbolic difference cancels them.
+                match source.polynomials.as_ref() {
+                    Some(polynomials) => polynomials
+                        .mean_difference(a, b, params)
+                        .map_or(enclosed, |symbolic| intersect(enclosed, symbolic)),
+                    None => enclosed,
+                }
             };
             let loss = self.criterion() == DecisionCriterion::PosteriorExpectedLoss;
             Ok(if loss { difference.negated() } else { difference })

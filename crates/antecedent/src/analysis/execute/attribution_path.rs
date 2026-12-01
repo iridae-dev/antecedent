@@ -1037,7 +1037,7 @@ impl super::Study {
             ctx,
         )?;
         let outcome = *query.targets.first().unwrap_or(&VariableId::from_raw(0));
-        Ok(self.finish_gcm(
+        let mut result = self.finish_gcm(
             physical,
             started,
             GcmFinish {
@@ -1049,7 +1049,15 @@ impl super::Study {
                 diagnostics: Vec::new(),
                 identify_cached: false,
             },
-        ))
+        );
+        // The detection flag and its p-values are the mechanism-change unit's frequentist
+        // output.
+        result.decide_capability(
+            ctx,
+            "attribution.mechanism_change_detection",
+            "antecedent.attribution.mechanism_change.detection",
+        )?;
+        Ok(result)
     }
 
     pub(super) fn execute_unit_change(
@@ -1064,7 +1072,7 @@ impl super::Study {
         query.validate()?;
         let fitted = fit_gcm_internal(graph.clone(), data)?;
         let result = attribute_unit_change(&fitted.model, data, query, ctx)?;
-        Ok(self.finish_gcm(
+        let mut result = self.finish_gcm(
             physical,
             started,
             GcmFinish {
@@ -1076,7 +1084,14 @@ impl super::Study {
                 diagnostics: Vec::new(),
                 identify_cached: false,
             },
-        ))
+        );
+        // The per-unit parent contributions are the unit-change unit's output.
+        result.decide_capability(
+            ctx,
+            "attribution.unit_change",
+            "antecedent.attribution.unit_change.contributions",
+        )?;
+        Ok(result)
     }
 
     fn finish_gcm(

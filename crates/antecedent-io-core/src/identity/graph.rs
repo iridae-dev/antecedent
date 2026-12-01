@@ -103,7 +103,7 @@ impl GraphIdentityWire {
     /// identity while any graph or weight change moves it.
     ///
     /// # Panics
-    /// If an atom cannot be serialized. Fallible callers can use [Self::try_premises].
+    /// If an atom cannot be serialized. Fallible callers can use [`Self::try_premises`].
     #[must_use]
     pub fn premises(&self) -> Self {
         self.try_premises().expect("graph posterior atom serialization failed")

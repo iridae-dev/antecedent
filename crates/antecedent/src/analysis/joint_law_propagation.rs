@@ -210,6 +210,147 @@ pub fn published_joint_moments(
     ]))
 }
 
+fn distribution_publication_refusal(
+    error: antecedent_core::NotSupported,
+) -> antecedent_io::IoError {
+    antecedent_io::IoError::Refused { code: error.code(), message: error.to_string() }
+}
+
+/// Means, covariance, `E[XY]` and `P(column > threshold)` of a weighted aligned joint
+/// artifact, published as `distribution.aligned_joint_draws`.
+///
+/// `exceedance` names the column and the threshold of the last value. The artifact's
+/// weights, when it has them, enter every moment.
+///
+/// # Errors
+/// The support refusal of that unit, or a moment the artifact cannot supply (a wrong
+/// distribution meaning, a masked coordinate or independent marginals).
+pub fn published_aligned_draw_moments(
+    artifact: &DistributionArtifact,
+    exceedance: (usize, f64),
+    ctx: &ExecutionContext,
+) -> Result<[f64; 5], antecedent_io::IoError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("distribution.aligned_joint_draws")),
+        "aligned_draw_moments",
+    )
+    .map_err(distribution_publication_refusal)?;
+    publication.finish(Ok([
+        artifact.mean(0)?,
+        artifact.mean(1)?,
+        artifact.covariance(0, 1)?,
+        artifact.joint_expectation(0, 1, |x, y| x * y)?,
+        artifact.interventional_probability_above(exceedance.0, exceedance.1)?,
+    ]))
+}
+
+/// Means, covariance and `E[XY]` of an aligned joint artifact loaded from bytes under the
+/// identity the consumer built itself, published as `composition.language_parity`.
+///
+/// The bytes may have been written by either language surface; the identity is the
+/// consumer's own, so a changed semantic ID or distribution meaning refuses.
+///
+/// # Errors
+/// The support refusal of that unit, an artifact that differs from `expected`, or a moment
+/// the artifact cannot supply.
+pub fn published_loaded_joint_moments(
+    bytes: &[u8],
+    expected: &antecedent_io::distribution_artifact::DistributionIdentity,
+    ctx: &ExecutionContext,
+) -> Result<[f64; 4], antecedent_io::IoError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("composition.language_parity")),
+        "loaded_joint_moments",
+    )
+    .map_err(distribution_publication_refusal)?;
+    let artifact = DistributionArtifact::from_bytes(bytes, expected)?;
+    publication.finish(Ok([
+        artifact.mean(0)?,
+        artifact.mean(1)?,
+        artifact.covariance(0, 1)?,
+        artifact.joint_expectation(0, 1, |x, y| x * y)?,
+    ]))
+}
+
+/// Consume an aligned joint distribution artifact under the identity the consumer built
+/// itself, published as `distribution.joint_alignment`: the typed joint law over named causal
+/// quantities, whose axes say which quantity each column means and whether the draws are one
+/// aligned joint realization.
+///
+/// # Errors
+/// The support refusal of that unit in a release build, or an artifact that is damaged, over
+/// its bounds, or differs from `expected`.
+pub fn consume_joint_distribution(
+    bytes: &[u8],
+    expected: &antecedent_io::distribution_artifact::DistributionIdentity,
+) -> Result<DistributionArtifact, antecedent_io::IoError> {
+    let publication = begin_publication(
+        None,
+        &SupportKey::Unit(UnitId::new("distribution.joint_alignment")),
+        "antecedent_io.JointDistributionArtifact.consume",
+    )
+    .map_err(distribution_publication_refusal)?;
+    publication.finish(DistributionArtifact::from_bytes(bytes, expected))
+}
+
+/// The probability that `column` of an interventional predictive law exceeds `threshold`,
+/// published as `distribution.meanings`.
+///
+/// # Errors
+/// The support refusal of that unit, or an artifact whose meaning is not an interventional
+/// outcome law (a posterior or an observational law is refused before it is evaluated).
+pub fn published_interventional_probability_above(
+    artifact: &DistributionArtifact,
+    column: usize,
+    threshold: f64,
+    ctx: &ExecutionContext,
+) -> Result<f64, antecedent_io::IoError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("distribution.meanings")),
+        "interventional_probability_above",
+    )
+    .map_err(distribution_publication_refusal)?;
+    publication.finish(artifact.interventional_probability_above(column, threshold))
+}
+
+/// The equal-tailed interval of mass `mass` of one posterior-draw coordinate.
+///
+/// A causal-functional posterior publishes `distribution.aligned_joint_draws`; every other
+/// meaning publishes `distribution.meanings`. The interval is a diagnostic of the draws, not
+/// an interval claim of the unit.
+///
+/// # Errors
+/// The support refusal of the unit, or an artifact that does not hold posterior draws.
+pub fn published_posterior_interval(
+    artifact: &DistributionArtifact,
+    column: usize,
+    mass: f64,
+    ctx: &ExecutionContext,
+) -> Result<(f64, f64), antecedent_io::IoError> {
+    if artifact.metadata().identity.semantic
+        == antecedent_io::quantity_wire::DistributionMeaningWire::CausalFunctionalPosterior
+    {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("distribution.aligned_joint_draws")),
+            "posterior_equal_tailed_interval",
+        )
+        .map_err(distribution_publication_refusal)?;
+        publication.finish(artifact.posterior_equal_tailed_interval(column, mass))
+    } else {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("distribution.meanings")),
+            "posterior_equal_tailed_interval",
+        )
+        .map_err(distribution_publication_refusal)?;
+        publication.finish(artifact.posterior_equal_tailed_interval(column, mass))
+    }
+}
+
 /// The alignment of an artifact's draws as the propagation rule reads it: the
 /// artifact's pairing identity ([`alignment_identity`]) for draws of one joint
 /// law, and independent marginals otherwise.
@@ -544,6 +685,33 @@ impl PropagationClaim {
     /// The refusals of `antecedent_contract::check_composed_interval`: an
     /// unsupported dependence route or a nominal level outside `(0, 1)`.
     pub fn check_composed_interval(
+        &self,
+        construction: &str,
+        evidence_rows: u64,
+    ) -> Result<ComposedInterval, Refusal> {
+        // The route is the composed interval's (`joint_law.composed_interval`) and its
+        // not-measured-coordinate check (`joint_law.composed_interval_check`); both own the
+        // returned interval. Calibration annotates the slot below and never gates the return.
+        let interval = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("joint_law.composed_interval")),
+            "antecedent.joint_law_propagation.PropagationClaim.check_composed_interval",
+        )
+        .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
+        let check = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("joint_law.composed_interval_check")),
+            "antecedent.joint_law_propagation.PropagationClaim.check_composed_interval",
+        )
+        .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
+        let reported = self.composed_interval_unpublished(construction, evidence_rows)?;
+        let method = reported.construction.clone();
+        interval.returned_interval(&method);
+        check.returned_interval(&method);
+        Ok(reported)
+    }
+
+    fn composed_interval_unpublished(
         &self,
         construction: &str,
         evidence_rows: u64,

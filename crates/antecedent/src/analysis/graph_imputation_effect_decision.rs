@@ -1985,6 +1985,19 @@ mod paired_world_tests {
         assert!(result.producer.worlds.iter().flatten().all(|&value| value == 0.0 || value == 1.0));
         assert_eq!(result.producer.probabilities.len(), result.producer.worlds.len());
         assert!(result.producer.probabilities.iter().flatten().all(|&p| 0.0 < p && p < 1.0));
+        // Known truth: the treatment is randomised against the covariate, so each world's success
+        // probability is the observed success rate of its arm (about 4/11 and 5/11 by the
+        // generating rule); the posterior mean probability lies within 0.1 of it.
+        for arm in 0..2 {
+            let rows: Vec<f64> = (0..96)
+                .filter(|&i| !y[i].is_nan() && usize::from(t[i] > 0.5) == arm)
+                .map(|i| y[i])
+                .collect();
+            let observed = rows.iter().sum::<f64>() / rows.len() as f64;
+            let fitted = result.producer.probabilities.iter().map(|p| p[arm]).sum::<f64>()
+                / result.producer.probabilities.len() as f64;
+            assert!((fitted - observed).abs() < 0.1, "arm {arm}: {fitted} vs {observed}");
+        }
         assert_eq!(result.calibration, "not_measured");
         let artifact = plan.export(&result, "bernoulli-predictive", &ctx).unwrap();
         let replay =
@@ -2423,6 +2436,13 @@ mod paired_world_tests {
         assert_eq!(result.producer.worlds, replay.producer.worlds);
         assert_eq!(result.decision.decision, replay.decision.decision);
         assert!(result.producer.worlds.iter().any(|pair| pair[0] != pair[1]));
+        // Known truth: the outcome plants 0.5 on a treatment balanced against the covariate and
+        // the deterministic residual, so every admitted graph's paired contrast centres on 0.5
+        // (residual standard deviation about 0.14 over 74 observed rows: standard error ~0.03).
+        let paired_effect =
+            result.producer.worlds.iter().map(|pair| pair[1] - pair[0]).sum::<f64>()
+                / result.producer.worlds.len() as f64;
+        assert!((paired_effect - 0.5).abs() < 0.15, "paired effect {paired_effect}");
         let mut wire: GraphImputationWorldDecisionWire =
             antecedent_io::from_cbor(&artifact).unwrap();
         wire.receipt[0] ^= 1;

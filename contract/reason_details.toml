@@ -15150,6 +15150,12 @@ codes = ["proxy_offered_as_construct"]
 meaning = "A measured quantity is offered as the latent construct with no measurement model, or with a mapping that leaves it unchanged."
 
 [[detail]]
+id = "scientific_bridge.publication_not_supported"
+family = "scientific_bridge"
+codes = ["not_supported"]
+meaning = "The owning unit lacks the evidence required to return this bridged product."
+
+[[detail]]
 id = "scientific_bridge.quantity_mismatch"
 family = "scientific_bridge"
 codes = ["bridge_binding_mismatch"]

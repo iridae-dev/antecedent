@@ -1302,7 +1302,13 @@ mod compiled_tests {
         };
         let plan = compile_graph_imputation_effect_decision(producer, quantity, contract).unwrap();
         let result = plan.execute(&ctx).unwrap();
-        assert!(result.producer.mean > 0.1);
+        // The table plants a 0.5 effect of the alternating treatment; with 40 rows and outcome
+        // noise of standard deviation about 0.1 the standard error is near 0.05.
+        assert!((result.producer.mean - 0.5).abs() < 0.2, "{}", result.producer.mean);
+        assert!(matches!(
+            &result.decision.decision.verdict,
+            antecedent_design::decision_eval::Verdict::UniquelyOptimal(action) if action == "treat"
+        ));
         assert_eq!(result.calibration, "not_measured");
         let bytes = plan.export(&result, "graph-effect-decision-known-truth", &ctx).unwrap();
         let replay =
@@ -1339,10 +1345,10 @@ mod compiled_tests {
         };
         let gated = require_route_support(&ctx, "GraphImputationEffectDecision");
         if release_supported("GraphImputationEffectDecision") {
-            gated.unwrap();
+            let _admitted = gated.unwrap();
             assert!(ctx.would_refuse().is_empty());
         } else if cfg!(feature = "development") {
-            gated.unwrap();
+            let _admitted = gated.unwrap();
             assert_eq!(ctx.would_refuse().len(), 1);
         } else {
             assert!(gated.is_err());

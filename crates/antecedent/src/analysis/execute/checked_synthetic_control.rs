@@ -183,6 +183,16 @@ impl CheckedSyntheticControlOperation {
         if self.query.method == SyntheticPanelMethod::DifferenceInDifferences {
             return self.execute_did(data, ctx, y, &units);
         }
+        // The point-only simplex (or ridge-augmented) synthetic control: its average
+        // post-intervention treated-minus-synthetic gap is the synthetic-control unit's output.
+        let publication = crate::support::unit::begin_publication(
+            Some(ctx),
+            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+                "quasi.synthetic_control",
+            )),
+            "antecedent.Study.synthetic_control",
+        )
+        .map_err(CausalError::from)?;
         // An unbalanced panel is read over the treated unit's observed window: the donor pool
         // is the units observed in every window period, and no observation is invented.
         let window = if self.query.observed_window_support {
@@ -273,6 +283,7 @@ impl CheckedSyntheticControlOperation {
             window.as_ref().map(|(_, _, _, support)| support),
         ));
         result.treatment = None;
+        publication.returned();
         Ok(result)
     }
 

@@ -31,6 +31,7 @@ pub use antecedent_io::effect_constancy_artifact::{
 };
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed effect-constancy answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -39,17 +40,26 @@ pub struct EffectConstancy {
 }
 
 impl EffectConstancy {
-    /// Run the global constancy test on a declared request and seal it with its identity.
+    /// Run the global constancy test on a declared request and seal it with its identity,
+    /// published as `temporal.effect_constancy`.
     ///
     /// # Errors
-    /// `route_not_supported` (`effect_constancy.incompatible_partitions`,
+    /// The support refusal of the unit in a release build; `route_not_supported` (`effect_constancy.incompatible_partitions`,
     /// `effect_constancy.unsupported_partition`), `invalid_argument`
     /// (`effect_constancy.too_few_partitions`, `.invalid_covariance`, `.unknown_reference`, ...)
     /// or a bound exceeded; see [`EffectConstancyArtifactError::refusal`].
     pub fn evaluate(
         request: &EffectConstancyRequestWire,
     ) -> Result<Self, EffectConstancyArtifactError> {
-        Ok(Self { artifact: EffectConstancyArtifact::seal(request)? })
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("temporal.effect_constancy")),
+            "EffectConstancy::evaluate",
+        )
+        .map_err(|error| {
+            EffectConstancyArtifactError::refused(error.code(), error.detail, error.message())
+        })?;
+        publication.finish(EffectConstancyArtifact::seal(request).map(|artifact| Self { artifact }))
     }
 
     /// Consume an exported artifact by recomputing the statistic, p-value and Holm values from

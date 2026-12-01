@@ -20,7 +20,10 @@
 //!
 //! Criterion bounds on a box follow the decision layer's definitions exactly:
 //! - expectation: the weighted mean of the per-draw enclosures; margins between two actions
-//!   are bounded from the per-draw enclosure of the difference;
+//!   are bounded from the per-draw enclosure of the difference and, for a value that is a
+//!   polynomial in the parameters but not affine in them, also from the enclosure of the
+//!   symbolic difference of the two actions' polynomials (terms the two share cancel before
+//!   any interval is formed), the narrower intersection kept;
 //! - threshold probability `P(U >= t)`: `[P(lo >= t), P(hi >= t)]`;
 //! - quantile: `[Q_p(lo), Q_p(hi)]` with the left inverse of the weighted empirical CDF and the
 //!   same mass tolerance as [`crate::decision_eval::evaluate_functional`];
@@ -115,8 +118,10 @@ use crate::structure_aggregator::{
     probability_sum, structure_masses,
 };
 
+mod polynomial;
 mod scoring;
 mod subdivision;
+use polynomial::{Polynomial, intersect};
 #[allow(clippy::wildcard_imports, reason = "the parts of this module")]
 use scoring::*;
 #[allow(clippy::wildcard_imports, reason = "the parts of this module")]
@@ -201,7 +206,8 @@ pub struct CertifiedActionOutcome {
     /// Enclosure of its worst-case regret over the set (the largest amount by which a rival's
     /// expected criterion exceeds its own, floored at zero), for expectation criteria only.
     /// The upper end is taken over every kept box, the lower end over boxes wholly inside the
-    /// relations and the points at their centers.
+    /// relations, the points at their centers and the corners of the one among them whose
+    /// margin enclosure reaches highest.
     pub worst_case_regret_bounds: Option<(f64, f64)>,
     /// Measure-weighted criterion value, in the criterion's own orientation; only under the
     /// `Weighted` policy.

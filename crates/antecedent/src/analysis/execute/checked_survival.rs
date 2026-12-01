@@ -724,11 +724,18 @@ fn survival_scratch(
     })
 }
 
+/// A structured refusal: the fields carry the stage and the reason, so a caller (and Python's
+/// `StructuredRefusal`) reads the registered detail rather than only a message.
 fn conditional_refusal(detail: &str, message: &str) -> CausalError {
-    CausalError::Estimate(antecedent_estimate::EstimationError::refused_detail(
+    CausalError::Estimate(antecedent_estimate::EstimationError::refused_detail_with_fields(
         antecedent_core::reason_code!("route_not_supported"),
         detail,
         message,
+        antecedent_estimate::RefusalFields {
+            stage: Some(crate::analysis::stage::STAGE_ESTIMATE_POINT.to_string()),
+            reason: Some(message.to_owned()),
+            ..antecedent_estimate::RefusalFields::default()
+        },
     ))
 }
 

@@ -74,6 +74,15 @@ pub(crate) fn is_mechanism_change_query(query: &CausalQuery) -> bool {
         )
 }
 
+/// Whether `query` is an attribution whose target is a unit change.
+fn is_unit_change_attribute(query: &CausalQuery) -> bool {
+    matches!(
+        query,
+        CausalQuery::Attribute(attribute)
+            if matches!(attribute.target, antecedent_core::AttributeTarget::UnitChange(_))
+    )
+}
+
 /// Whether `query` is a mechanism-change detection of an attribution that declares the prior
 /// over the change indicator, so its Bayesian reading (the posterior probability of a change)
 /// has what it needs.
@@ -830,6 +839,24 @@ impl CheckedAttributionOperation {
                 ctx,
                 "attribution.mechanism_change_detection",
                 "antecedent.attribution.mechanism_change.posterior_probability",
+            )?;
+        } else if is_mechanism_change_query(query) {
+            result.decide_capability(
+                ctx,
+                "attribution.mechanism_change_detection",
+                "antecedent.attribution.mechanism_change.detection",
+            )?;
+        } else if matches!(query, CausalQuery::UnitChange(_))
+            || (!self.inference.is_bayesian()
+                && self.procedure == AttributionProcedure::Point
+                && is_unit_change_attribute(query))
+        {
+            // A unit change is the same point answer whether it is asked as a query of its own
+            // or as an attribution target (which runs on the declared mechanism program).
+            result.decide_capability(
+                ctx,
+                "attribution.unit_change",
+                "antecedent.attribution.unit_change.contributions",
             )?;
         } else if self.lag_aligned.is_some()
             && self.procedure != AttributionProcedure::Point

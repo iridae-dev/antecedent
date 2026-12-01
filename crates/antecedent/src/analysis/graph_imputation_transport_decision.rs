@@ -1906,6 +1906,9 @@ mod tests {
             result.producer.mean > source_effect + 0.05,
             "target standardization must respond to the x shift"
         );
+        // Known truth: the effect is 0.5 + 0.5 x and the target x averages 0.8, so the target
+        // effect is 0.9 (source 0.75); the standard error over 74 observed rows is about 0.04.
+        assert!((result.producer.mean - 0.9).abs() < 0.1, "{}", result.producer.mean);
         assert_eq!(result.calibration, "not_measured");
         let bytes = plan.export(&result, "source-target-graph-decision", &ctx).unwrap();
         let replay = consume_graph_imputation_transport_decision(

@@ -797,6 +797,11 @@ mod tests {
         assert_eq!(candidate.interval_basis.validation.as_ref(), "none");
         let result = candidate.result;
         assert_eq!(result.effect_draws.len(), 100);
+        // Known truth: in the trial every treated row has outcome 1 and every control 0, and the
+        // constant selection and assignment probabilities make the inverse-odds weights equal,
+        // so the transported effect is 1; the 100 weight draws average within 0.2 of it.
+        let mean = result.effect_draws.iter().sum::<f64>() / result.effect_draws.len() as f64;
+        assert!((mean - 1.0).abs() < 0.2, "mean effect draw {mean}");
         assert_eq!(result.calibration, "not_measured");
         let bytes = plan.export(&result, "trial-ipw-decision", &ctx).unwrap();
         let replay =
@@ -840,7 +845,10 @@ mod tests {
                 antecedent_design::decision_eval::Verdict::UniquelyOptimal(ref id) if id == "treat"));
             assert_eq!(candidate.result.calibration, "not_measured");
         }
-        assert!(covered <= 4 && correct <= 4);
+        assert!(covered <= 4);
+        // Y(1) = 1 > Y(0) = 0 on every row, so every replicate's posterior expected effect is
+        // positive and "treat" is the unique optimum in each of the four.
+        assert_eq!(correct, 4);
     }
 
     /// The raw-row declaration above, for the site test's comparisons.

@@ -346,6 +346,70 @@ impl super::Study {
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
         self.refuse_unread_sampling_weights_for_route(table)?;
+        // A declared estimator option returns the product its capability unit owns: sampling
+        // weights the weighted-population effect, an outcome-nuisance prior the regularized
+        // doubly robust effect, and a composed prior with named coordinates the coordinate map.
+        let spec = self.declared.estimator_spec.as_deref();
+        let prior = spec.and_then(crate::estimator_spec::EstimatorSpec::outcome_prior_source);
+        let weighted = spec.and_then(|spec| spec.sampling_weights_calibration_label());
+        let named_prior = prior
+            .and_then(|prior| prior.composed.as_ref())
+            .and_then(|composed| composed.names.as_ref());
+        let weights = match weighted {
+            Some(_) => crate::support::unit::begin_publication(
+                Some(ctx),
+                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
+                    "estimate.sampling_weights",
+                )),
+                "antecedent.estimators.with_sampling_weights",
+            )
+            .map(Some),
+            None => Ok(None),
+        }?;
+        let nuisance = match prior {
+            Some(_) => crate::support::unit::begin_publication(
+                Some(ctx),
+                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
+                    "estimate.outcome_nuisance_prior",
+                )),
+                "antecedent.estimators.with_outcome_prior",
+            )
+            .map(Some),
+            None => Ok(None),
+        }?;
+        let named = match named_prior {
+            Some(_) => crate::support::unit::begin_publication(
+                Some(ctx),
+                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
+                    "prior.composed_named_coordinates",
+                )),
+                "antecedent.estimators.with_outcome_prior",
+            )
+            .map(Some),
+            None => Ok(None),
+        }?;
+        let result = self.execute_on_table_routes(table, physical, execution, ctx);
+        if result.is_ok() {
+            if let Some(publication) = weights {
+                publication.returned();
+            }
+            if let Some(publication) = nuisance {
+                publication.returned();
+            }
+            if let Some(publication) = named {
+                publication.returned();
+            }
+        }
+        result
+    }
+
+    fn execute_on_table_routes(
+        &self,
+        table: &TabularData,
+        physical: &std::sync::Arc<PhysicalExecutionPlan>,
+        execution: Option<&super::super::prepared::PreparedExecution>,
+        ctx: &ExecutionContext,
+    ) -> Result<StudyResult, CausalError> {
         if let Some(gp) = &self.graph_posterior {
             return self.execute_graph_posterior_tabular(table, gp, physical, ctx);
         }

@@ -365,29 +365,16 @@ impl TrialBridgeExperiment {
         Ok(())
     }
 
-    /// Publish only inside the design measured by a current coverage record.
+    /// The trial-refit percentile interval, annotated with the coverage record of its design.
+    ///
+    /// The interval is always returned. Its calibration slot is `calibrated` only where a
+    /// current coverage record measured this declared release design; an undeclared design or
+    /// one no record measured is reported `not_measured` or `outside_measured_scope`.
+    /// Calibration annotates the interval and never decides whether it is returned. A declared
+    /// release design is still checked against the trials it describes.
     /// # Errors
-    /// A construction refusal or a missing measured coverage record.
+    /// A construction refusal, including trials outside a declared release design.
     pub fn interval(
-        &self,
-        ctx: &ExecutionContext,
-    ) -> Result<TrialBridgeConfidenceInterval, JointOutcomeBridgeError> {
-        let interval = self.reconstruct_interval(ctx)?;
-        if self.release_design.is_none() || !interval.is_calibrated() {
-            return Err(antecedent_contract::ExternalRefusal::new(
-                antecedent_core::reason_code!("route_not_supported"),
-                "bind",
-                antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED,
-            )
-            .with_remedy(
-                "request the validated trial refit design or consume its transformed bootstrap law",
-            )
-            .into());
-        }
-        Ok(interval)
-    }
-
-    pub(crate) fn reconstruct_interval(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<TrialBridgeConfidenceInterval, JointOutcomeBridgeError> {

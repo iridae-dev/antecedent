@@ -421,6 +421,17 @@ fn publish_derived_components(
         "decision_reliability.optimality_confidence_set",
         "CompiledDecisionReliabilityDerivation::execute",
     )?;
+    if !derived.numerical.probabilities.is_empty() {
+        // The Wilson ranking-probability intervals at the effective sample size are their
+        // own published output.
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("decision_reliability.ranking_probability_interval")),
+            "CompiledDecisionReliabilityDerivation::execute",
+        )
+        .map_err(CausalError::from)?;
+        publication.returned();
+    }
     if derived.selection.corrected.is_some() {
         publish_component(
             ctx,

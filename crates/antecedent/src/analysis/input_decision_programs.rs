@@ -89,6 +89,7 @@ use crate::planner::lowered::{
     CarrierDemand, Composition, DecisionProgram, EvidenceRole, FunctionalKind, LoweredProgram,
     ProgramCell,
 };
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The decision layer of a contract's program: its actions, constraints, strictest chance
 /// threshold, utility unit and identity (absent when the contract does not validate; the
@@ -529,10 +530,18 @@ impl CompiledSupportedInputDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SupportedDecision, TerminalError<BoundaryError>> {
-        let (_scoped, publication) = self.enter(ctx)?;
-        publication.finish(
-            evaluate_with_support(&self.contract, &self.inputs, &self.policy)
-                .map_err(TerminalError::Kernel),
+        let (scoped, publication) = self.enter(ctx)?;
+        let sources = begin_publication(
+            Some(&scoped),
+            &SupportKey::Unit(UnitId::new("composition.multi_source")),
+            "evaluate_with_support",
+        )
+        .map_err(|unsupported| TerminalError::Refused(unsupported.into()))?;
+        sources.finish(
+            publication.finish(
+                evaluate_with_support(&self.contract, &self.inputs, &self.policy)
+                    .map_err(TerminalError::Kernel),
+            ),
         )
     }
 }

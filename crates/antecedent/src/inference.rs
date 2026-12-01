@@ -1258,11 +1258,18 @@ pub fn mapped_posterior_transfer_with(
     bytes: &[u8],
     spec: &MappedTransferSpec<'_>,
 ) -> Result<PriorSet, CausalError> {
+    let publication = crate::support::unit::begin_publication(
+        None,
+        &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+            "distribution.mapped_posterior_transfer",
+        )),
+        "mapped_posterior_transfer_with",
+    )?;
     let source = DistributionArtifact::from_bytes(bytes, spec.expected_source)?;
     let sigma2 = check_source_meaning(&source, spec)?;
     let coefficients = build_coefficient_map(&source, spec)?;
     check_residual_variance(&source, spec, coefficients.len(), sigma2)?;
-    hydrate_mapped_prior(&source, spec, coefficients, sigma2)
+    publication.finish(hydrate_mapped_prior(&source, spec, coefficients, sigma2))
 }
 
 // --- Further items the language bindings use, re-exported from their defining crates ---

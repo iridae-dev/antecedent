@@ -159,7 +159,16 @@ pub fn mean_decision_bytes(
     source: &[u8],
     artifact_id: &str,
 ) -> Result<Vec<u8>, NodeFailure> {
-    if counterfactual_bundle::detects(source) {
+    let publication = crate::support::unit::begin_publication(
+        None,
+        &SupportKey::Unit(UnitId::new("composition.verifiers")),
+        "composition::mean_decision_bytes",
+    )
+    .map_err(|unsupported| NodeFailure {
+        stage: BundleStage::UnsupportedLaw,
+        reason: unsupported.to_string(),
+    })?;
+    publication.finish(if counterfactual_bundle::detects(source) {
         counterfactual_bundle::decision_bytes(
             contract,
             source,
@@ -168,7 +177,7 @@ pub fn mean_decision_bytes(
         )
     } else {
         antecedent_design::composition_verifiers::mean_decision_bytes(contract, source, artifact_id)
-    }
+    })
 }
 
 /// Portable bundle consumer with the host's counterfactual transport readers.

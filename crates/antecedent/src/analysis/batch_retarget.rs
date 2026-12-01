@@ -1896,7 +1896,8 @@ mod tests {
         let normal = max_t_critical_value(&corr, level, 29, draws, &ctx()).unwrap();
         let clustered =
             max_t_critical_value_with_df(&corr, level, 29, draws, Some(df), &ctx()).unwrap();
-        let oracle = antecedent_stats::student_t_ppf(0.5 + level / 2.0, df);
+        // Published t_{0.975, 19} (independent of the library's quantile function).
+        let oracle = 2.093_024_054_408_263;
         assert!((clustered - oracle).abs() < 0.05, "clustered={clustered} oracle={oracle}");
         assert!(clustered > normal);
 

@@ -813,32 +813,6 @@ pub fn consume_discretized_scm(
     Ok(derived)
 }
 
-    #[test]
-    fn malformed_record_counts_do_not_preallocate_record_arrays() {
-        let mut w = Writer::default();
-        w.text("");
-        w.text("");
-        w.word(1_000_000);
-        w.bytes.resize(w.bytes.len() + 1_000_000, 0);
-        let mut reader = Reader { bytes: &w.bytes, at: 0 };
-        assert!(matches!(
-            read_spec(&mut reader),
-            Err(ArtifactRefusal { detail: DETAIL_MALFORMED, .. })
-        ));
-        // The first record's invalid form is reached immediately.
-        assert!(reader.at < 64);
-    }
-
-    #[test]
-    fn real_count_must_fit_remaining_fixed_width_payload() {
-        let mut w = Writer::default();
-        w.word(16);
-        w.bytes.resize(24, 0);
-        let mut reader = Reader { bytes: &w.bytes, at: 0 };
-        assert!(reader.reals("covariance").is_err());
-        assert_eq!(reader.at, 8);
-    }
-
 #[cfg(test)]
 mod bounded_reader_tests {
     use super::*;

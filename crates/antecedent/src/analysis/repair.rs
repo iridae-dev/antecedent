@@ -148,7 +148,17 @@ pub fn consume_repair_artifact(
     limits: RepairConsumeLimits,
     ctx: &ExecutionContext,
 ) -> Result<(RepairReportArtifact, RepairReport), RepairArtifactError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("design.repair_search_receipt")),
+        "antecedent.analysis.repair.consume_repair_artifact",
+    )
+    .map_err(|refusal| RepairArtifactError {
+        code: refusal.code(),
+        detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+        message: refusal.to_string(),
+    })?;
     let artifact = RepairReportArtifact::from_bytes(bytes)?;
     let report = artifact.consume(limits, ctx)?;
-    Ok((artifact, report))
+    publication.finish(Ok((artifact, report)))
 }

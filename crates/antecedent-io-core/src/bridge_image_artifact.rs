@@ -387,39 +387,33 @@ impl BridgeImageRequest {
     }
     /// Execute the mapping under the caller's admission and cancellation controls.
     pub fn evaluate(&self, ctx: &ExecutionContext) -> Result<BridgeImageResult, BridgeImageError> {
-        self.evaluate_image(ctx, false)
+        self.evaluate_image(ctx)
     }
 
-    /// Recompute a stored image. Trial bounds without a current coverage receipt have a
-    /// nominal reading after comparison to the retained numerical seal.
+    /// Recompute a stored image: the same evaluation as [`Self::evaluate`]. Trial bounds
+    /// without a current coverage receipt carry that in their calibration slot.
     #[doc(hidden)]
     pub fn replay_image(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<BridgeImageResult, BridgeImageError> {
-        self.evaluate_image(ctx, true)
+        self.evaluate_image(ctx)
     }
 
     fn evaluate_image(
         &self,
         ctx: &ExecutionContext,
-        historical_replay: bool,
     ) -> Result<BridgeImageResult, BridgeImageError> {
         match self {
             Self::IntervalThreshold { interval, quantity, threshold } => {
                 interval.require_interval()?;
-                let value = interval.evaluate_image(ctx, historical_replay)?;
+                let value = interval.evaluate_image(ctx)?;
                 Ok(BridgeImageResult::IntervalThreshold(BridgeIntervalDecision::evaluate(
                     &value, quantity, *threshold,
                 )?))
             }
             Self::TrialConfidence(experiment) => {
-                let interval = if historical_replay && experiment.release_design.is_some() {
-                    experiment.reconstruct_interval(ctx)?
-                } else {
-                    experiment.interval(ctx)?
-                };
-                Ok(BridgeImageResult::TrialConfidence(Box::new(interval)))
+                Ok(BridgeImageResult::TrialConfidence(Box::new(experiment.interval(ctx)?)))
             }
             Self::JointPosterior { map, source, level } => {
                 Ok(BridgeImageResult::JointPosterior(Box::new(map.interval(source, *level, ctx)?)))

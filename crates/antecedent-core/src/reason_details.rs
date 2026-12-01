@@ -2606,6 +2606,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "scientific_bridge.propagation_work_limit",
     "scientific_bridge.provenance",
     "scientific_bridge.proxy_as_construct",
+    "scientific_bridge.publication_not_supported",
     "scientific_bridge.quantity_mismatch",
     "scientific_bridge.regime_mismatch",
     "scientific_bridge.replay_mismatch",
@@ -5781,6 +5782,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("scientific_bridge.propagation_work_limit", &["execution_resource_limit"]),
     ("scientific_bridge.provenance", &["scientific_bridge_invalid"]),
     ("scientific_bridge.proxy_as_construct", &["proxy_offered_as_construct"]),
+    ("scientific_bridge.publication_not_supported", &["not_supported"]),
     ("scientific_bridge.quantity_mismatch", &["bridge_binding_mismatch"]),
     ("scientific_bridge.regime_mismatch", &["bridge_binding_mismatch"]),
     ("scientific_bridge.replay_mismatch", &["invalid_argument"]),
@@ -12297,6 +12299,8 @@ pub mod scientific_bridge {
     pub const PROVENANCE: &str = "scientific_bridge.provenance";
     /// Detail `scientific_bridge.proxy_as_construct`.
     pub const PROXY_AS_CONSTRUCT: &str = "scientific_bridge.proxy_as_construct";
+    /// Detail `scientific_bridge.publication_not_supported`.
+    pub const PUBLICATION_NOT_SUPPORTED: &str = "scientific_bridge.publication_not_supported";
     /// Detail `scientific_bridge.quantity_mismatch`.
     pub const QUANTITY_MISMATCH: &str = "scientific_bridge.quantity_mismatch";
     /// Detail `scientific_bridge.regime_mismatch`.

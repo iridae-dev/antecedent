@@ -107,11 +107,22 @@ impl DoseGridFunctional {
             return crate::Study::seal_dose_grid_bias_aware(request, ctx)
                 .map(|result| result.sealed);
         }
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("estimate.dose_grid_functional")),
-            "DoseGridFunctional::evaluate_with_context",
-        )
+        // A `quadratic_mean` request attests an exact quadratic conditional mean: its answer is
+        // the quadratic-dose unit's estimand, not the smoother's.
+        let quadratic_mean = request.quadratic_mean;
+        #[allow(clippy::match_bool, reason = "the publication scanner reads a literal match")]
+        let publication = match quadratic_mean {
+            true => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("estimate.quadratic_dose")),
+                "DoseGridFunctional::evaluate_with_context",
+            ),
+            false => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("estimate.dose_grid_functional")),
+                "DoseGridFunctional::evaluate_with_context",
+            ),
+        }
         .map_err(|error| DoseGridArtifactError::Refused {
             code: error.code(),
             detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED.to_owned(),

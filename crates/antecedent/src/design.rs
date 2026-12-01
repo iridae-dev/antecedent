@@ -78,6 +78,34 @@ pub use antecedent_design::{
     VerifiedUnlocks, generate_candidates, mutilate, verified_unlocks,
 };
 use antecedent_design::{ObjectiveChannel, ObjectiveScorer};
+
+/// Declare a durable study candidate Antecedent need not conduct: check its declaration and
+/// return its semantic id (`sc1:<digest>`) with the evidence it offers, as screens an
+/// obligation tests with [`antecedent_contract::EvidenceObligation::addressed_by`]. A proposed
+/// regime stays proposed and never becomes available evidence. Published as
+/// `design.study_candidate`.
+///
+/// # Errors
+/// The support refusal of the unit in a release build; `study_candidate.wrong_contract`
+/// naming the first failed declaration rule.
+pub fn declare_study_candidate(
+    candidate: &DurableStudyCandidate,
+) -> Result<
+    (std::sync::Arc<str>, Vec<antecedent_contract::EvidenceOffer>),
+    antecedent_design::StudyCandidateError,
+> {
+    let publication = begin_publication(
+        None,
+        &SupportKey::Unit(UnitId::new("design.study_candidate")),
+        "antecedent.design.study_candidate",
+    )
+    .map_err(|error| antecedent_design::StudyCandidateError {
+        code: error.code(),
+        detail: error.detail,
+        message: error.to_string(),
+    })?;
+    publication.finish(candidate.validate().map(|()| (candidate.semantic_id(), candidate.offers())))
+}
 /// Study planning over the mz-transport and mixed-source catalogs: declared
 /// candidate studies, the bounded cost-ordered plan, arrival and the portable
 /// `study_plan_v1` artifact.
@@ -1373,17 +1401,141 @@ pub mod program_search {
 }
 /// Per-proposal receipt linking identification repair and design ranking.
 pub mod proposal_receipt {
+    use antecedent_core::ExecutionContext;
+    use antecedent_design::DurableStudyCandidate;
+    use antecedent_design::design_ranking_artifact::DesignRankingArtifactWire;
     pub use antecedent_design::proposal_receipt::{
         Arrival, ArrivalVerdict, ArrivedEvidence, BaseFailureBinding, ChangedPremise, CostBinding,
         DecisionReceipt, HypotheticalBinding, LineageBinding, ObservedLaw, ProposalBundle,
-        ProposalReceipt, ProposalReceiptError, ValuationBinding, on_arrival, verify,
+        ProposalReceipt, ProposalReceiptError, ValuationBinding,
     };
+    use antecedent_design::repair_artifact::{RepairFamilyRef, RepairReportArtifact};
+
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    fn refused(error: antecedent_core::NotSupported) -> ProposalReceiptError {
+        ProposalReceiptError {
+            code: error.code(),
+            detail: error.detail,
+            message: error.to_string(),
+        }
+    }
+
+    /// Bind each ranked candidate to the repair artifact's derivation of it: one receipt per
+    /// proposal, sorted and sealed. Published as `design.proposal_receipt`.
+    ///
+    /// # Errors
+    /// The support refusal of the unit in a release build, and the refusals of
+    /// [`ProposalBundle::build`].
+    pub fn build_bundle(
+        repair: &RepairReportArtifact,
+        ranking: &DesignRankingArtifactWire,
+    ) -> Result<ProposalBundle, ProposalReceiptError> {
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("design.proposal_receipt")),
+            "antecedent.proposals.proposal_receipt",
+        )
+        .map_err(refused)?;
+        publication.finish(ProposalBundle::build(repair, ranking))
+    }
+
+    /// Verify a bundle against the repair and ranking artifacts it binds. Published as
+    /// `design.proposal_receipt`.
+    ///
+    /// # Errors
+    /// The support refusal of the unit in a release build, and the `proposal_receipt.*`
+    /// refusal naming the first disagreement.
+    pub fn verify(
+        bundle: &ProposalBundle,
+        repair: &RepairReportArtifact,
+        ranking: &DesignRankingArtifactWire,
+    ) -> Result<(), ProposalReceiptError> {
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("design.proposal_receipt")),
+            "antecedent.proposals.verify_bundle",
+        )
+        .map_err(refused)?;
+        publication.finish(antecedent_design::proposal_receipt::verify(bundle, repair, ranking))
+    }
+
+    /// Re-identify a proposal's failed contract on evidence that actually arrived; a
+    /// hypothetical derivation is never consulted as evidence. Published as
+    /// `design.proposal_receipt`.
+    ///
+    /// # Errors
+    /// The support refusal of the unit in a release build, and the refusals of the arrival
+    /// check.
+    pub fn on_arrival(
+        receipt: &ProposalReceipt,
+        family: RepairFamilyRef<'_>,
+        candidate: &DurableStudyCandidate,
+        arrival: &Arrival,
+        ctx: &ExecutionContext,
+    ) -> Result<ArrivalVerdict, ProposalReceiptError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("design.proposal_receipt")),
+            "antecedent.proposals.on_arrival",
+        )
+        .map_err(refused)?;
+        publication.finish(antecedent_design::proposal_receipt::on_arrival(
+            receipt, family, candidate, arrival, ctx,
+        ))
+    }
 }
 /// Finite source-law to terminal-decision and study-ranking binding.
 pub mod rollout_artifact {
     pub use antecedent_design::rollout_artifact::{
-        MAX_ROLLOUT_BYTES, RolloutArtifact, RolloutExpectation, consume, consume_expecting,
+        MAX_ROLLOUT_BYTES, RolloutArtifact, RolloutExpectation,
     };
+    use antecedent_io_core::error::IoError;
+
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    fn refused(error: antecedent_core::NotSupported) -> IoError {
+        IoError::Refused { code: error.code(), message: error.to_string() }
+    }
+
+    /// Read a rollout artifact and verify it against the expectation the consumer retained.
+    ///
+    /// # Errors
+    /// The support refusal of the rollout unit, changed expectations, an unsupported source
+    /// law or an inconsistent decision and ranking.
+    pub fn consume(
+        bytes: &[u8],
+        expected: &RolloutExpectation,
+    ) -> Result<RolloutArtifact, IoError> {
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("composition.rollout_state")),
+            "rollout_artifact::consume",
+        )
+        .map_err(refused)?;
+        publication.finish(antecedent_design::rollout_artifact::consume(bytes, expected))
+    }
+
+    /// [`consume`], admitting only the artifact the consumer retained.
+    ///
+    /// # Errors
+    /// As [`consume`], and `external_binding_mismatch` when the bytes are not the retained
+    /// artifact.
+    pub fn consume_expecting(
+        bytes: &[u8],
+        expected: &RolloutExpectation,
+        retained: &antecedent_io_core::RetainedArtifactIdentity,
+    ) -> Result<RolloutArtifact, IoError> {
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("composition.rollout_state")),
+            "rollout_artifact::consume_expecting",
+        )
+        .map_err(refused)?;
+        publication.finish(antecedent_design::rollout_artifact::consume_expecting(
+            bytes, expected, retained,
+        ))
+    }
 }
 /// Checked scientific standing carried from a compiled response into a decision.
 pub mod scientific_source {

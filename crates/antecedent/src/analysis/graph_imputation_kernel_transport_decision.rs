@@ -1312,7 +1312,10 @@ mod tests {
         .unwrap();
         assert_eq!(plan.plan_view().route().as_str(), "GraphImputationKernelTransportDecision");
         let result = plan.execute(&ctx).unwrap();
-        assert!(result.producer.mean.is_finite());
+        // Known truth: the effect is 0.5 + 0.5 x and the target covariate averages 0.6, so the
+        // target effect is 0.8 (the source effect is 0.75); the treatment is balanced against
+        // x and the deterministic residual over the 80 rows.
+        assert!((result.producer.mean - 0.8).abs() < 0.15, "{}", result.producer.mean);
         assert_eq!(result.calibration, "not_measured");
         let bytes = plan.export(&result, "mixed-source-target-decision", &ctx).unwrap();
         let replay = consume_graph_imputation_kernel_transport_decision(
@@ -1518,6 +1521,10 @@ mod tests {
             let candidate = plan.calibration_candidate(&ctx).unwrap();
             assert_eq!(candidate.result.calibration, "not_measured");
             assert_eq!(candidate.basis.validation.as_ref(), "none");
+            // Known truth: the effect is 0.5 + 0.3 x and the target x averages 0.5, so the
+            // target effect is 0.65; graphs that omit the binary confounder add at most 0.12.
+            let mean = candidate.result.producer.mean;
+            assert!((mean - 0.65).abs() < 0.2, "{mean}");
             let bytes = plan.export(&candidate.result, "confounded-mixed", &ctx).unwrap();
             let replay = consume_graph_imputation_kernel_transport_decision(
                 &bytes,

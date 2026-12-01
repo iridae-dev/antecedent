@@ -227,7 +227,28 @@ impl CompiledSuppliedClaimDecision {
         let (_scoped, publication) = self.enter(ctx)?;
         let policy = self.contract.contract.structural_policy;
         let adapted = self.claims.clone().adapt(policy).map_err(TerminalError::Kernel)?;
+        // The decision carries two outputs of their own beside the adapted claims: the
+        // structural result the declared policy combines over the structures, and the
+        // robustness verdict over structures, support and claims.
+        let structural_policy = crate::support::unit::begin_publication(
+            Some(ctx),
+            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+                "decision.structural_policy",
+            )),
+            "CompiledSuppliedClaimDecision::execute",
+        )
+        .map_err(|refusal| TerminalError::Refused(CausalError::from(refusal)))?;
+        let robust_verdict = crate::support::unit::begin_publication(
+            Some(ctx),
+            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+                "decision.robust_verdicts",
+            )),
+            "CompiledSuppliedClaimDecision::execute",
+        )
+        .map_err(|refusal| TerminalError::Refused(CausalError::from(refusal)))?;
         let decision = evaluate_adapted(&self.contract, &adapted).map_err(TerminalError::Kernel)?;
+        structural_policy.returned();
+        robust_verdict.returned();
         let mut method_provenance = self.result_method_provenance([]);
         for atom in &decision.structural.atoms {
             if let AtomStatus::Evaluated(evaluated) = &atom.status {

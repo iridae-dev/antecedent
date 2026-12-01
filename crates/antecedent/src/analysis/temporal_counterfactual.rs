@@ -34,7 +34,6 @@ pub use temporal_counterfactual_wire::{
     TemporalCounterfactualArtifact, TemporalCounterfactualArtifactError,
     TemporalCounterfactualIdentity, TemporalCounterfactualReportWire,
     TemporalCounterfactualRequestWire, TemporalGraphWire, UnitOutcomeWire, WitnessWire,
-    execute_selective,
 };
 
 pub use antecedent_counterfactual::temporal_cross_world::general::{
@@ -49,6 +48,38 @@ pub use antecedent_io::temporal_counterfactual_general_artifact::{
 
 use crate::error::CausalError;
 use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+/// Execute a request through a selective temporal executor, reusing a retained abduction whose
+/// key matches, and report it as the one-shot evaluator would.
+///
+/// Published as `cross_world_execution.temporal_selective`: the per-unit final outcomes under
+/// both named action histories and their mean contrast, bit-identical to the one-shot evaluator.
+///
+/// # Errors
+/// The support refusal of the unit in a release build; the limits of the request; the one-shot
+/// evaluator's refusals or cancellation.
+pub fn execute_selective(
+    executor: &mut antecedent_counterfactual::selective::TemporalExecutor,
+    request: &TemporalCounterfactualRequestWire,
+    ctx: &ExecutionContext,
+) -> Result<SelectiveTemporalReport, TemporalCounterfactualArtifactError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("cross_world_execution.temporal_selective")),
+        "temporal_counterfactual::execute_selective",
+    )
+    .map_err(|error| {
+        TemporalCounterfactualArtifactError::Refused(Box::new(RefusalWire {
+            code: error.code().to_owned(),
+            stage: "execute".to_owned(),
+            detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED.to_owned(),
+            offending: None,
+            remedy: Some(error.to_string()),
+            witness: None,
+        }))
+    })?;
+    publication.finish(temporal_counterfactual_wire::execute_selective(executor, request, ctx))
+}
 
 /// Stage id reported on a cancellation raised by this cell.
 pub const STAGE_TEMPORAL_COUNTERFACTUAL: &str = "temporal_counterfactual";

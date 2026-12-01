@@ -39,6 +39,7 @@ use antecedent_io::temporal_refresh_artifact::{
 use std::collections::BTreeSet;
 
 use crate::error::io_refused as refused;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A declared observation window of a prepared result.
 #[derive(Clone, Debug)]
@@ -126,8 +127,33 @@ impl TemporalInitialState {
     /// `transport_missing_evidence` / `initial_state.target_law_missing` for a point
     /// state or a source law; `transport_support_failure` /
     /// `initial_state.support_gap` for a state without history support;
-    /// `invalid_argument` for malformed premises or a window that is not the panel's.
+    /// `invalid_argument` for malformed premises or a window that is not the panel's; the
+    /// support refusal of `temporal.uncertain_initial_state` in a release build.
     pub fn prepare(
+        premises: TemporalPremisesWire,
+        sequence: [u32; 2],
+        spec: InitialStateSpec,
+        fixed_state: Option<u32>,
+        panel: TemporalUnitPanel,
+        window: Option<&TemporalWindow>,
+    ) -> Result<Self, IoError> {
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("temporal.uncertain_initial_state")),
+            "TemporalInitialState::prepare",
+        )
+        .map_err(|error| refused(error.code(), error.detail, error.message()))?;
+        publication.finish(Self::evaluate_marginal(
+            premises,
+            sequence,
+            spec,
+            fixed_state,
+            panel,
+            window,
+        ))
+    }
+
+    fn evaluate_marginal(
         premises: TemporalPremisesWire,
         sequence: [u32; 2],
         spec: InitialStateSpec,

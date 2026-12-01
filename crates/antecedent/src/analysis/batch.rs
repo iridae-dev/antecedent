@@ -1516,6 +1516,29 @@ impl PreparedBatch {
             message: refusal.message().to_owned(),
             subject: None,
         })?;
+        // A claim over a cross-fitted DML score table also owns the score-covariance unit.
+        let dml_table = request
+            .claims
+            .iter()
+            .filter_map(|claim| scores.table(claim.query_index))
+            .find(|table| table.nuisance_provenance.starts_with("dml.crossfit.v1"));
+        let dml_scores = match dml_table {
+            Some(_) => crate::support::unit::begin_publication(
+                Some(ctx),
+                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
+                    "estimate.dml_score_covariance",
+                )),
+                "antecedent.PreparedBatch.retarget",
+            )
+            .map(Some),
+            None => Ok(None),
+        }
+        .map_err(|refusal| BatchRetargetError {
+            code: refusal.code(),
+            detail: refusal.detail,
+            message: refusal.message().to_owned(),
+            subject: None,
+        })?;
         let report = retarget_family(
             &self.plans,
             &self.queries,
@@ -1529,6 +1552,9 @@ impl PreparedBatch {
             || report.contrasts.iter().any(|contrast| contrast.outcome.is_ok())
         {
             publication.returned();
+            if let Some(dml) = dml_scores {
+                dml.returned();
+            }
         }
         Ok(report)
     }

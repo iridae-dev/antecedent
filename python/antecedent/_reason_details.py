@@ -3302,6 +3302,7 @@ class scientific_bridge:  # noqa: N801
     PROPAGATION_WORK_LIMIT: Final = "scientific_bridge.propagation_work_limit"
     PROVENANCE: Final = "scientific_bridge.provenance"
     PROXY_AS_CONSTRUCT: Final = "scientific_bridge.proxy_as_construct"
+    PUBLICATION_NOT_SUPPORTED: Final = "scientific_bridge.publication_not_supported"
     QUANTITY_MISMATCH: Final = "scientific_bridge.quantity_mismatch"
     REGIME_MISMATCH: Final = "scientific_bridge.regime_mismatch"
     REPLAY_MISMATCH: Final = "scientific_bridge.replay_mismatch"
@@ -6660,6 +6661,7 @@ ALL: Final[tuple[str, ...]] = (
     "scientific_bridge.propagation_work_limit",
     "scientific_bridge.provenance",
     "scientific_bridge.proxy_as_construct",
+    "scientific_bridge.publication_not_supported",
     "scientific_bridge.quantity_mismatch",
     "scientific_bridge.regime_mismatch",
     "scientific_bridge.replay_mismatch",
@@ -9937,6 +9939,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "scientific_bridge.propagation_work_limit": ("execution_resource_limit",),
     "scientific_bridge.provenance": ("scientific_bridge_invalid",),
     "scientific_bridge.proxy_as_construct": ("proxy_offered_as_construct",),
+    "scientific_bridge.publication_not_supported": ("not_supported",),
     "scientific_bridge.quantity_mismatch": ("bridge_binding_mismatch",),
     "scientific_bridge.regime_mismatch": ("bridge_binding_mismatch",),
     "scientific_bridge.replay_mismatch": ("invalid_argument",),

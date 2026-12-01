@@ -41,6 +41,8 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
 /// Everything about a native response that its result type does not carry.
 #[derive(Clone, Debug, PartialEq)]
 pub struct NativeResponseContext {
@@ -474,6 +476,32 @@ impl NativeResponseClaim {
         reason = "ExternalRefusal is the structured refusal of the external contract, returned by value on a cold once-per-claim refusal path; boxing it would change every claim-source signature"
     )]
     pub fn decision_source(
+        &self,
+        requirement: &SourceRequirement,
+    ) -> Result<NativeDecisionInput, ExternalRefusal> {
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("composition.native_response_claims")),
+            "NativeResponseClaim::decision_source",
+        )
+        .map_err(|unsupported| {
+            refusal(
+                unsupported.code(),
+                "evaluate",
+                unsupported.detail,
+                Some("a supported native response claim".to_owned()),
+                Some(unsupported.missing.join(",")),
+                "the native response claim route is not supported in this build",
+            )
+        })?;
+        publication.finish(self.decision_source_unpublished(requirement))
+    }
+
+    #[allow(
+        clippy::result_large_err,
+        reason = "ExternalRefusal is the structured refusal of the external contract, returned by value on a cold once-per-claim refusal path; boxing it would change every claim-source signature"
+    )]
+    fn decision_source_unpublished(
         &self,
         requirement: &SourceRequirement,
     ) -> Result<NativeDecisionInput, ExternalRefusal> {

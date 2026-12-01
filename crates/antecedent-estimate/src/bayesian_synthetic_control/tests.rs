@@ -161,6 +161,11 @@ fn predictive_path_draws_are_centred_on_the_posterior_mean_gap() {
         let mean = draws.iter().sum::<f64>() / n;
         let sd = (draws.iter().map(|draw| (draw - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
         assert!((mean - gap).abs() < 5.0 * sd / n.sqrt(), "period {period}: {mean} against {gap}");
+        // Known truth from the generating law: the treated unit's untreated path is
+        // 0.6 d1 + 0.4 d2 plus its own noise, so every post period's effect is exactly 2.
+        // The predictive draws carry that noise and the weight uncertainty; the truth must sit
+        // inside four predictive standard deviations of each period's mean.
+        assert!((mean - 2.0).abs() < 4.0 * sd, "period {period}: {mean} +- {sd} misses 2");
         total += mean / 3.0;
         spread += sd / 3.0;
     }

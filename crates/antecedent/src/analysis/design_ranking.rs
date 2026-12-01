@@ -485,6 +485,15 @@ fn external_provider(
         attested_prior_id,
         attested_sample_size,
     } = declared;
+    // The checked external signal and update is its own published output, consumed by the
+    // ranking that values the candidate.
+    let publication = crate::support::unit::begin_publication(
+        None,
+        &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+            "design.external_signal",
+        )),
+        "antecedent.design.signal_provider",
+    )?;
     let capabilities = law.capabilities();
     // The attested payload is bound to the exact request it is evaluated for: the request
     // fingerprint is computed here, never supplied by the provider.
@@ -509,7 +518,9 @@ fn external_provider(
         observation_quantity: request.observation_quantity.clone(),
         law: ExternalLaw::from(law),
     };
-    Ok(Arc::new(ExternalSignal::new(object, trust, body)?))
+    let signal = ExternalSignal::new(object, trust, body)?;
+    publication.returned();
+    Ok(Arc::new(signal))
 }
 
 fn provider_for(

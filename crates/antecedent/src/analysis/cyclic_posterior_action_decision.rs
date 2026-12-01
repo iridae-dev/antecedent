@@ -1015,6 +1015,10 @@ mod tests {
         }
         // Failures and ties remain observations, never silently dropped.
         assert_eq!(selected_true_best + tied_or_wrong + refused, 4);
+        // The paired promotion effect 0.2 / (1 - 0.2 b) is positive for every feedback weight
+        // b < 5, so any fitted replicate that is not refused must select "promoted".
+        assert_eq!(tied_or_wrong, 0, "a fitted replicate missed the planted best action");
+        assert!(selected_true_best >= 1, "every replicate refused: {refused}");
     }
 
     #[test]

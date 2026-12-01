@@ -979,6 +979,22 @@ mod mar_schedule_tests {
                 assert_eq!(result.producer.receipt, replay.producer.receipt);
                 assert_eq!(result.decision.decision, replay.decision.decision);
                 assert_eq!(result.calibration, "not_measured");
+                // Known truth: the effect is 0.5 + x, the treatment is balanced against x, and
+                // the target frame observes x completely at random, so the target effect is the
+                // design-weighted mean of 0.5 + x over the observed frame rows (about 0.83 for
+                // binary x and 0.92 for the kernel grid; the source mean is 1.0 and 0.94).
+                let (mut total, mut mass) = (0.0, 0.0);
+                for i in (0..80).filter(|i| i % 7 != 0) {
+                    let weight = if i % 2 == 0 { 2.0 } else { 1.0 };
+                    total += weight * (0.5 + x[i]);
+                    mass += weight;
+                }
+                let truth = total / mass;
+                let mean = result.producer.mean;
+                assert!(
+                    (mean - truth).abs() < 0.2,
+                    "kernel={kernel} confounded={confounded}: {mean} vs {truth}"
+                );
                 if !kernel && !confounded {
                     let original =
                         GraphImputationSource::decode(plan.producer.source_bytes()).unwrap();

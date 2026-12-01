@@ -3469,6 +3469,10 @@ mod tests {
         let plan = compile_iid_sampling_assumption_union(request, &ctx).unwrap();
         assert_eq!(plan.plan_view().route().as_str(), "IidSamplingAssumptionUnion");
         let result = plan.execute(&ctx).unwrap();
+        // Hand value: the rows 1 + r/40 (r = 0..39) average 1 + 19.5/40 = 1.4875 and the fixed
+        // bias range [0, 1] shifts the upper endpoint by one.
+        assert!((result.original_lower - 1.4875).abs() < 1e-12);
+        assert!((result.original_upper - 2.4875).abs() < 1e-12);
         assert!(result.union_lower <= result.original_lower);
         assert!(result.union_upper >= result.original_upper);
         assert_eq!(result.chain_identities.len(), 101);
@@ -3495,7 +3499,15 @@ mod tests {
         };
         let plan = compile_cluster_sampling_assumption_union(request, &ctx).unwrap();
         assert_eq!(plan.plan_view().route().as_str(), "ClusterSamplingAssumptionUnion");
+        // Every declared cluster is one pair of consecutive rows.
+        assert_eq!(plan.groups.len(), 20);
+        assert!(plan.groups.iter().all(|g| g.len() == 2 && g[1] == g[0] + 1 && g[0] % 2 == 0));
         let candidate = plan.calibration_candidate(&ctx).unwrap();
+        // Hand value: the rows 1 + floor(r/2)/20 average 1 + 9.5/20 = 1.475.
+        assert!((candidate.result.original_lower - 1.475).abs() < 1e-12);
+        assert!((candidate.result.original_upper - 2.475).abs() < 1e-12);
+        assert!(candidate.result.union_lower <= candidate.result.original_lower);
+        assert!(candidate.result.union_upper >= candidate.result.original_upper);
         assert_eq!(candidate.result.calibration, "not_measured");
         assert_eq!(candidate.result.chain_identities.len(), 101);
         assert_eq!(candidate.basis.interval_method.as_ref(), "bonferroni_basic_cluster_bootstrap");
@@ -3713,6 +3725,11 @@ mod tests {
         let plan = compile_moving_block_sampling_assumption_union(request.clone(), &ctx).unwrap();
         assert_eq!(plan.plan_view().route().as_str(), "MovingBlockSamplingAssumptionUnion");
         let candidate = plan.calibration_candidate(&ctx).unwrap();
+        // Hand value: the rows 1 + r/40 average 1.4875; the bias range shifts the upper by one.
+        assert!((candidate.result.original_lower - 1.4875).abs() < 1e-12);
+        assert!((candidate.result.original_upper - 2.4875).abs() < 1e-12);
+        assert!(candidate.result.union_lower <= candidate.result.original_lower);
+        assert!(candidate.result.union_upper >= candidate.result.original_upper);
         assert_eq!(candidate.result.calibration, "not_measured");
         assert_eq!(candidate.result.chain_identities.len(), 101);
         assert_eq!(
@@ -3784,6 +3801,14 @@ mod tests {
         assert_eq!(result.calibration, "not_measured");
         assert!(result.union_lower < result.original_lower);
         assert!(result.union_upper > result.original_upper);
+        // Hand value. The original envelope is [2, 3]; replicate i shifts both endpoint means by
+        // s_i = (i - 49.5) / 500. The type-7 quantile at 0.975 of 100 sorted shifts sits at
+        // position 96.525, i.e. s = 47.025 / 500 = 0.09405, and the 0.025 quantile at -0.09405,
+        // so the basic bounds are 2·2 − 2.09405 = 1.90595 and 2·3 − 2.90595 = 3.09405.
+        assert!((result.original_lower - 2.0).abs() < 1e-12);
+        assert!((result.original_upper - 3.0).abs() < 1e-12);
+        assert!((result.union_lower - 1.905_95).abs() < 1e-9, "{}", result.union_lower);
+        assert!((result.union_upper - 3.094_05).abs() < 1e-9, "{}", result.union_upper);
         let artifact = plan.export(&result, &ctx).expect("portable union artifact");
         let replay = consume_sampling_assumption_union(&artifact, plan.lowered().identity(), &ctx)
             .expect("independent whole-chain replay");

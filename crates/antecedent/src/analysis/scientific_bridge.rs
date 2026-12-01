@@ -571,25 +571,44 @@ impl ScientificBridgeResult {
     /// standard error carried through the mapping together with the mapping's own
     /// estimation uncertainty.
     ///
-    /// Published only where a current attesting coverage record measured this
-    /// construction at this bridge kind, mapping and direction (and validated trial
-    /// count); the record is resolved from the shipped coverage table.
+    /// Published as `scientific_bridge.interval`. Its calibration slot says whether a
+    /// current attesting coverage record measured this construction at this bridge kind,
+    /// mapping and direction (and validated trial count); a design no record measured is
+    /// reported `not_measured` or `outside_measured_scope`, never refused for that.
     ///
     /// # Errors
-    /// `required_option_missing` with `scientific_bridge.interval_source_uncertainty_required`
-    /// when the source claim declared no standard error, and `route_not_supported` with
+    /// `not_supported` with `scientific_bridge.publication_not_supported` when the unit is
+    /// not supported in this build; `required_option_missing` with
+    /// `scientific_bridge.interval_source_uncertainty_required` when the source claim declared
+    /// no standard error, and `route_not_supported` with
     /// `scientific_bridge.interval_scope_outside_measured` for a map the construction does not
     /// cover.
     pub fn bridged_interval(
         &self,
         level: f64,
     ) -> Result<BridgedClaimInterval, ScientificBridgeRefusal> {
-        antecedent_io::bridge_interval::bridged_claim_interval(
+        let publication = crate::support::unit::begin_publication(
+            None,
+            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+                "scientific_bridge.interval",
+            )),
+            "antecedent.scientific_bridge.bridged_interval",
+        )
+        .map_err(|refusal| ScientificBridgeRefusal {
+            code: refusal.code(),
+            detail: antecedent_core::reason_details::scientific_bridge::PUBLICATION_NOT_SUPPORTED
+                .to_owned(),
+            message: refusal.to_string(),
+            remedy: None,
+        })?;
+        let interval = antecedent_io::bridge_interval::bridged_claim_interval(
             &self.bridged,
             self.source_standard_error,
             level,
         )
-        .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))
+        .map_err(|refusal| ScientificBridgeRefusal::from_contract(&refusal))?;
+        publication.returned_interval(interval.construction);
+        Ok(interval)
     }
 
     /// An unscoped request for an interval, posterior or joint law of the bridged claim.
@@ -736,9 +755,12 @@ impl PreparedScientificBridgeDistribution {
     /// `seed` selects the random stream of the mapping's coefficients, so the
     /// result is a function of the contract, the table and the seed.
     ///
+    /// Published as `scientific_bridge.distribution_bridges`.
+    ///
     /// # Errors
-    /// Draws of another quantity, of a meaning that is neither a posterior nor a
-    /// predictive law or that is not the contract's value kind, independent
+    /// `not_supported` with `scientific_bridge.publication_not_supported` when the unit is
+    /// not supported in this build; draws of another quantity, of a meaning that is neither a
+    /// posterior nor a predictive law or that is not the contract's value kind, independent
     /// marginals, a source claim that is not about draws, draws outside the
     /// range the mapping is supported for, a dependence no joint law has, or a
     /// mapped draw that is not finite.
@@ -748,12 +770,26 @@ impl PreparedScientificBridgeDistribution {
         claim_kind: Option<ClaimKind>,
         seed: u64,
     ) -> Result<ScientificBridgeDistributionResult, ScientificBridgeRefusal> {
-        self.derive_cancellable(
+        let publication = crate::support::unit::begin_publication(
+            None,
+            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+                "scientific_bridge.distribution_bridges",
+            )),
+            "antecedent.scientific_bridge.derive_distribution",
+        )
+        .map_err(|refusal| ScientificBridgeRefusal {
+            code: refusal.code(),
+            detail: antecedent_core::reason_details::scientific_bridge::PUBLICATION_NOT_SUPPORTED
+                .to_owned(),
+            message: refusal.to_string(),
+            remedy: None,
+        })?;
+        publication.finish(self.derive_cancellable(
             source,
             claim_kind,
             seed,
             &antecedent_core::CancellationToken::new(),
-        )
+        ))
     }
 
     pub(crate) fn derive_cancellable(

@@ -860,6 +860,8 @@ mod tests {
         )
         .unwrap();
         let expected_pseudo = numbers(&selected["expected_aipw_pseudo_values"]);
+        // `zip` truncates to the shorter side: pin the lengths so a short output cannot pass.
+        assert_eq!(pseudo.len(), expected_pseudo.len());
         assert!(
             pseudo
                 .iter()
@@ -874,6 +876,8 @@ mod tests {
         let floor = km["survival_floor"].as_f64().unwrap();
         let without = kaplan_meier_ipcw(&time, &event, None, floor).unwrap().weights;
         let with = kaplan_meier_ipcw(&time, &event, Some(&entry), floor).unwrap().weights;
+        assert_eq!(without.len(), numbers(&km["expected_without_entry"]).len());
+        assert_eq!(with.len(), numbers(&km["expected_with_entry"]).len());
         assert!(
             without
                 .iter()

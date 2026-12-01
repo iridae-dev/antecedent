@@ -1176,6 +1176,21 @@ impl EvidenceLedgerSession {
         &self,
         result: ResultId,
     ) -> Result<PooledInterval, EvidenceLedgerRefusal> {
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("evidence_ledger.pooled_interval")),
+            "EvidenceLedgerSession::pooled_interval",
+        )
+        .map_err(publication_refusal)?;
+        let interval = self.pooled_interval_unpublished(result)?;
+        publication.returned_interval(interval.method);
+        Ok(interval)
+    }
+
+    fn pooled_interval_unpublished(
+        &self,
+        result: ResultId,
+    ) -> Result<PooledInterval, EvidenceLedgerRefusal> {
         let candidate = self.pooled_interval_candidate(result)?;
         // Legacy HKSJ records share a broad `studies=5-30` key. Only the
         // baseline designs at 20, 25 and 30 studies passed; at other counts the interval is

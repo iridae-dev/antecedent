@@ -773,6 +773,13 @@ mod tests {
         let plan = compile_bridge_transport_premise_assessment(request).unwrap();
         assert_eq!(plan.plan_view().route().as_str(), "BridgeTransportPremiseAssessment");
         let result = plan.execute(&ctx).unwrap();
+        // Both lines share the same alternating residuals, so the target-minus-source line is
+        // exactly the planted 0.05 shift at every grid point.
+        assert_eq!(result.grid.len(), 3);
+        for point in &result.grid {
+            assert!((point.difference - 0.05).abs() < 1e-9, "{}", point.difference);
+            assert!(point.lower < 0.05 && 0.05 < point.upper);
+        }
         assert!(result.equivalence_screen_passed);
         assert_eq!(result.calibration, "not_measured");
         let bytes = plan.export(&result, &ctx).unwrap();

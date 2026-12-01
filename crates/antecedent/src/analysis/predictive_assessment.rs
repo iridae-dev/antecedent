@@ -433,19 +433,54 @@ impl PreparedPredictiveAssessment {
     /// this design, score, law family, level and number of cases, and otherwise the status
     /// that names why not; the record is resolved from the shipped coverage table.
     ///
+    /// Published as `predictive_assessment.score_interval`; with no context, a development
+    /// build records what a release build would refuse in the calling thread's log.
+    ///
     /// # Errors
-    /// An invalid request, an undeclared dependence, an in-sample or unverified predictor,
-    /// or a degenerate sample variance.
+    /// The support refusal of the unit in a release build; an invalid request, an undeclared
+    /// dependence, an in-sample or unverified predictor, or a degenerate sample variance.
     pub fn expected_score_interval(
         &self,
         query: &ScoreIntervalQuery,
     ) -> Result<ScoreInterval, PredictiveAssessmentRefusal> {
-        antecedent_validate::predictive_assessment::expected_score_interval(
+        self.published_score_interval(query, None)
+    }
+
+    /// [`Self::expected_score_interval`], recording the support decision in `ctx`.
+    ///
+    /// # Errors
+    /// As [`Self::expected_score_interval`].
+    pub fn expected_score_interval_with_context(
+        &self,
+        query: &ScoreIntervalQuery,
+        ctx: &ExecutionContext,
+    ) -> Result<ScoreInterval, PredictiveAssessmentRefusal> {
+        self.published_score_interval(query, Some(ctx))
+    }
+
+    fn published_score_interval(
+        &self,
+        query: &ScoreIntervalQuery,
+        ctx: Option<&ExecutionContext>,
+    ) -> Result<ScoreInterval, PredictiveAssessmentRefusal> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            ctx,
+            &SupportKey::Unit(UnitId::new("predictive_assessment.score_interval")),
+            "PreparedPredictiveAssessment::expected_score_interval",
+        )
+        .map_err(|error| {
+            PredictiveAssessmentRefusal::new(error.code(), error.detail, error.message())
+        })?;
+        let interval = antecedent_validate::predictive_assessment::expected_score_interval(
             self.spec(),
             self.report(),
             query,
         )
-        .map_err(|error| PredictiveAssessmentRefusal::from_contract(&error))
+        .map_err(|error| PredictiveAssessmentRefusal::from_contract(&error))?;
+        publication.returned_interval(interval.construction);
+        Ok(interval)
     }
 
     /// Refuse an unscoped score or score-difference interval request (no predictor,

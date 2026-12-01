@@ -20,11 +20,38 @@ pub(super) struct Tally {
     pub(super) regret: Vec<Option<(f64, f64)>>,
 }
 
+/// Boxes of at most this many sides of positive width have their corners evaluated as regret
+/// witnesses (at most `2^8` points per action).
+const MAX_CORNER_DIMENSION: usize = 8;
+
+/// The corners of a box over its sides of positive width, or none when there are more than
+/// [`MAX_CORNER_DIMENSION`] such sides.
+pub(super) fn corners(lower: &[f64], upper: &[f64]) -> Vec<Vec<f64>> {
+    let sides: Vec<usize> = (0..lower.len()).filter(|j| lower[*j] < upper[*j]).collect();
+    if sides.len() > MAX_CORNER_DIMENSION {
+        return Vec::new();
+    }
+    (0..1_usize << sides.len())
+        .map(|mask| {
+            let mut corner = lower.to_vec();
+            for (bit, j) in sides.iter().enumerate() {
+                if mask & (1 << bit) != 0 {
+                    corner[*j] = upper[*j];
+                }
+            }
+            corner
+        })
+        .collect()
+}
+
 /// Fractions and enclosures over the kept boxes.
 ///
 /// A worst value over the set is at most the value at any point of the set, so the upper end
 /// of a worst-value enclosure also uses the enclosure at the center of each box wholly inside
-/// the relations; likewise a worst-case regret is at least the margin at such a center.
+/// the relations; likewise a worst-case regret is at least the margin at such a center, and at
+/// each corner of the box wholly inside the relations whose margin enclosure reaches highest
+/// (every point of such a box is a point of the set, and a margin affine or monotone in the
+/// parameters is largest at a corner).
 pub(super) fn tally(
     engine: &Engine<'_>,
     kept: &[Examined],
@@ -74,13 +101,29 @@ pub(super) fn tally(
                 .iter()
                 .flat_map(|item| rivals().filter_map(move |b| item.eval.margins[b][a]))
                 .fold(0.0_f64, |top, m| top.max(m.hi));
-            let lower = kept
+            let mut lower = kept
                 .iter()
                 .filter(|item| !item.boundary)
                 .map(|item| &item.eval)
                 .chain(&centers)
                 .flat_map(|eval| rivals().filter_map(move |b| eval.margins[b][a]))
                 .fold(0.0_f64, |top, m| top.max(m.lo));
+            let reach = |item: &Examined| {
+                rivals()
+                    .filter_map(|b| item.eval.margins[b][a])
+                    .fold(f64::NEG_INFINITY, |top, m| top.max(m.hi))
+            };
+            let highest = kept
+                .iter()
+                .filter(|item| !item.boundary)
+                .reduce(|best, item| if reach(best) >= reach(item) { best } else { item });
+            for corner in highest.map_or_else(Vec::new, |item| corners(&item.lower, &item.upper)) {
+                // A corner whose enclosure fails is no witness; the bound stays as it is.
+                let Ok(params) = engine.params(&corner, &corner) else { continue };
+                let Ok(eval) = engine.evaluate_box(&params, &corner, &corner) else { continue };
+                lower =
+                    rivals().filter_map(|b| eval.margins[b][a]).fold(lower, |top, m| top.max(m.lo));
+            }
             regret[a] = Some((lower, upper));
         }
     }
