@@ -1,0 +1,105 @@
+//! Facade truth for the general cyclic systems family: a specified nonlinear-equilibrium model
+//! run through `Study::prepare_cyclic_family` as named structural-action worlds, on the linear
+//! two-equation fixture of `antecedent-model`'s
+//! `nonlinear_equilibrium_linear_truth_clamps_and_shared_noise`.
+//!
+//! Model `a = 0.4 b + u_a`, `b = 0.5 a + u_b` (identity activations). With `u = (1, 0)` the
+//! equilibrium solves `a = 0.4 (0.5 a) + 1`, so `a = 1.25` and `b = 0.625`; the system is a
+//! contraction (`0.4 * 0.5 < 1`), so the equilibrium is globally unique. Clamping `a` to 2
+//! removes its mechanism, leaving `b = 0.5 * 2 + 0 = 1`. From the factual state `(1.25, 0.625)`
+//! abduction recovers `u = (1.25 - 0.4 * 0.625, 0.625 - 0.5 * 1.25) = (1, 0)`, so the shared-noise
+//! counterfactual under the clamp is again `b = 1`, and the no-action world returns the factual
+//! state.
+//!
+//! The family report returns no unit, so the test declares the capability the family route
+//! gates and publishes.
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+use antecedent::analysis::Study;
+use antecedent_core::ExecutionContext;
+use antecedent_io::cyclic_family_artifact::{
+    CyclicFamilyAnswer, CyclicFamilyRequest, consume_cyclic_family,
+};
+use antecedent_model::cyclic_actions::{EquilibriumAction, EquilibriumActionWorld};
+use antecedent_model::nonlinear_equilibrium::{
+    Activation, Equation, EquilibriumModel, EquilibriumOutcome, SolvePolicy,
+};
+
+fn equation(id: &str, weights: [f64; 2]) -> Equation {
+    Equation {
+        id: id.into(),
+        intercept: 0.0,
+        weights: weights.to_vec(),
+        activation: Activation::Identity,
+        expression: None,
+        parameters: vec![],
+    }
+}
+
+fn model() -> EquilibriumModel {
+    EquilibriumModel {
+        equations: vec![equation("a", [0.0, 0.4]), equation("b", [0.5, 0.0])],
+        noise_covariance: vec![1.0, 0.0, 0.0, 1.0],
+    }
+}
+
+fn solved(outcome: &EquilibriumOutcome) -> &[f64] {
+    match outcome {
+        EquilibriumOutcome::Solved(result) => {
+            assert!(result.globally_unique);
+            &result.values
+        }
+        EquilibriumOutcome::Failed(failure) => panic!("unsolved equilibrium: {failure:?}"),
+    }
+}
+
+fn close(values: &[f64], expected: [f64; 2], what: &str) {
+    assert!(
+        values.iter().zip(expected).all(|(got, want)| (got - want).abs() < 1e-9),
+        "{what}: {values:?} vs {expected:?}"
+    );
+}
+
+#[test]
+fn family_action_worlds_reproduce_the_linear_equilibrium_clamp_and_shared_noise_truth() {
+    antecedent::evidence_unit!("capability", "cyclic.general_systems");
+    let ctx = ExecutionContext::for_tests(1);
+    let request = CyclicFamilyRequest::EquilibriumActions {
+        model: model(),
+        worlds: vec![
+            EquilibriumActionWorld { id: "factual".into(), actions: vec![] },
+            EquilibriumActionWorld {
+                id: "clamp_a".into(),
+                actions: vec![EquilibriumAction::Clamp { mechanism: "a".into(), value: 2.0 }],
+            },
+        ],
+        noise: vec![vec![1.0, 0.0]],
+        initial: vec![0.0; 2],
+        factual: Some(vec![1.25, 0.625]),
+        policy: SolvePolicy::default(),
+    };
+    let prepared = Study::prepare_cyclic_family(&request, &ctx).unwrap();
+    let (report, bytes) = prepared.export(&ctx).unwrap();
+    let CyclicFamilyAnswer::EquilibriumActions(worlds) = &report.answer else {
+        panic!("an action-world answer: {:?}", report.answer)
+    };
+    assert_eq!(worlds.len(), 2);
+    let (factual, clamp) = (&worlds[0], &worlds[1]);
+    assert_eq!((factual.id.as_str(), clamp.id.as_str()), ("factual", "clamp_a"));
+    close(solved(&factual.rows[0]), [1.25, 0.625], "equilibrium at u = (1, 0)");
+    close(solved(&clamp.rows[0]), [2.0, 1.0], "clamp a = 2");
+    close(
+        solved(factual.counterfactual.as_ref().expect("a factual state was supplied")),
+        [1.25, 0.625],
+        "no-action counterfactual",
+    );
+    close(
+        solved(clamp.counterfactual.as_ref().expect("a factual state was supplied")),
+        [2.0, 1.0],
+        "shared-noise counterfactual under the clamp",
+    );
+    // After the clamp only `b` is free.
+    assert_eq!(clamp.blocks, vec![vec![1]]);
+    // An independent consumer replays the exported family to the same report.
+    assert_eq!(consume_cyclic_family(&bytes, &report.identity, &ctx).unwrap(), report);
+}

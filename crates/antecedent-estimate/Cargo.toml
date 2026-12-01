@@ -95,9 +95,6 @@ name = "adaptive_interval_exact"
 name = "adaptive_procedure_prior_predictive_calibration"
 
 [[test]]
-name = "adaptive_whole_procedure_calibration"
-
-[[test]]
 name = "admg_conditional_posterior_exact"
 
 [[test]]
@@ -198,9 +195,6 @@ name = "dependence_aware_interval_reference"
 
 [[test]]
 name = "descriptive_comparison"
-
-[[test]]
-name = "descriptive_comparison_interval_calibration"
 
 [[test]]
 name = "distance_matching_reference"

@@ -43,3 +43,5 @@ mod weighted_route_boundary;
 mod white_innovation_posterior_construction;
 #[path = "white_innovation_route.rs"]
 mod white_innovation_route;
+#[path = "two_step_posterior_reference.rs"]
+mod two_step_posterior_reference;

@@ -807,7 +807,7 @@ gates = ["inventory", "named"]
 id = "unsupported-refuter-states-and-mechanism-bootstrap"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/unsupported_refuter_states_and_mechanism_bootstrap.rs"
 gates = ["inventory", "named"]
 
@@ -950,7 +950,7 @@ gates = ["inventory"]
 id = "target-refuter-extensions"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/target_refuter_extensions.rs"
 gates = ["inventory", "named"]
 
@@ -1053,7 +1053,7 @@ gates = ["inventory", "named"]
 id = "target-native-validation-facade"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/target_native_validation.rs"
 gates = ["inventory", "named"]
 
@@ -1153,7 +1153,7 @@ gates = ["inventory", "named"]
 id = "temporal-point-route-uncertainty"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/temporal_point_uncertainty.rs"
 gates = ["inventory", "named"]
 
@@ -1224,7 +1224,7 @@ gates = ["inventory"]
 id = "temporal-attribution-block-bootstrap"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/temporal_attribution_block_bootstrap.rs"
 gates = ["inventory", "named"]
 
@@ -1758,7 +1758,7 @@ gates = ["inventory", "named"]
 id = "temporal-admg-derivative-window-adjustment"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/temporal_admg_derivative.rs"
 gates = ["inventory", "named"]
 
@@ -1842,7 +1842,7 @@ gates = ["inventory", "named"]
 id = "temporal-admg-graph-posterior-facade"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/temporal_admg_posterior.rs"
 gates = ["inventory", "named"]
 
@@ -7515,7 +7515,7 @@ gates = ["inventory", "named"]
 id = "temporal-counterfactual-posterior"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/temporal_counterfactual_posterior.rs"
 gates = ["inventory", "named"]
 
@@ -7561,7 +7561,7 @@ gates = ["inventory", "named"]
 id = "temporal-lagged-instrument-route"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/temporal_lagged_instrument_route.rs"
 gates = ["inventory", "named"]
 
@@ -7685,7 +7685,7 @@ gates = ["inventory", "named"]
 id = "temporal-treatment-score-product"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/temporal_treatment_score_product.rs"
 gates = ["inventory", "named"]
 
@@ -7701,7 +7701,7 @@ gates = ["inventory", "named"]
 id = "tiered-bayesian"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/tiered_bayesian.rs"
 gates = ["inventory", "named"]
 
@@ -7839,7 +7839,7 @@ gates = ["inventory", "named"]
 id = "white-innovation-route"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/white_innovation_route.rs"
 gates = ["inventory", "named"]
 
@@ -18458,7 +18458,7 @@ gates = ["inventory", "named"]
 id = "weighted-route-boundary"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/weighted_route_boundary.rs"
 gates = ["inventory", "named"]
 
@@ -18901,7 +18901,7 @@ gates = ["inventory", "named"]
 id = "temporal-scenario-boundaries"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/temporal_scenario_boundaries.rs"
 gates = ["inventory", "named"]
 
@@ -20963,7 +20963,7 @@ gates = ["inventory", "named"]
 id = "audit-crates-antecedent-tests-unavailable-b-measurement-route-declarations-rs"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/unavailable_b_measurement_route_declarations.rs"
 gates = ["inventory", "named"]
 
@@ -20978,7 +20978,7 @@ gates = ["inventory", "named"]
 id = "audit-crates-antecedent-tests-unavailable-b-static-temporal-refusals-rs"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/unavailable_b_static_temporal_refusals.rs"
 gates = ["inventory", "named"]
 
@@ -23057,7 +23057,7 @@ gates = ["inventory", "named"]
 id = "white-innovation-posterior-construction"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/white_innovation_posterior_construction.rs"
 gates = ["inventory", "named"]
 
@@ -23760,7 +23760,7 @@ gates = ["inventory", "named"]
 id = "compiled-twins-tradeoff-decisions"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/compiled_twins_tradeoff_decisions.rs"
 gates = ["inventory", "named"]
 
@@ -25066,7 +25066,7 @@ gates = ["inventory"]
 id = "transport-weighted-target"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/transport_weighted_target.rs"
 gates = ["inventory", "named"]
 
@@ -27098,7 +27098,7 @@ gates = ["inventory", "named"]
 id = "compiled-twins-counterfactual-seal"
 crate = "antecedent"
 cargo_target = "suite_13"
-suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
 path = "crates/antecedent/tests/compiled_twins_counterfactual_seal.rs"
 gates = ["inventory", "named"]
 
@@ -28272,3 +28272,11 @@ crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_path_rebind.py"
 gates = ["inventory"]
+
+[[test]]
+id = "two-step-temporal-bayesian-facade-truth"
+crate = "antecedent"
+cargo_target = "suite_13"
+suite_map_line = "suite_13: compiled_twins_counterfactual_seal, compiled_twins_tradeoff_decisions, target_native_validation, target_refuter_extensions, temporal_admg_derivative, temporal_admg_posterior, temporal_attribution_block_bootstrap, temporal_counterfactual_posterior, temporal_lagged_instrument_route, temporal_point_uncertainty, temporal_scenario_boundaries, temporal_treatment_score_product, tiered_bayesian, transport_weighted_target, unavailable_b_measurement_route_declarations, unavailable_b_static_temporal_refusals, unsupported_refuter_states_and_mechanism_bootstrap, weighted_route_boundary, white_innovation_posterior_construction, white_innovation_route, two_step_posterior_reference"
+path = "crates/antecedent/tests/two_step_posterior_reference.rs"
+gates = ["inventory", "named"]

@@ -1,0 +1,459 @@
+//! The compiled counterfactual routes publish the kernel checks' independent truths.
+//!
+//! * `Study::compile_sampled_counterfactual_transport` on the unconfounded chain
+//!   `X -> M -> Y` (the `chain_unread_coordinate` case of
+//!   `crates/antecedent-estimate/tests/counterfactual_transport_sampled.rs`), sampled with the
+//!   same generator and seed: the factor of `Y` reads `M` only, so its conditional is pooled
+//!   over `X`, and the plug-in equals the hand computation
+//!   `sum_m N(x=1,m)/N(x=1) * N(m,y=1)/N(m)` from the same counts and the enumerated truth of
+//!   the finite SCM within the kernel's large-sample tolerance.
+//! * `Study::compile_sampled_counterfactual_transport_interval` on frozen count tables of that
+//!   chain: the plug-in, the delta-method standard error and the clamped 95% Wald interval equal
+//!   the 50-digit reference `sampled_transport_delta_reference.json` the kernel check reads,
+//!   including both clamping cases.
+//! * `TransportedCounterfactual::compile` on the affine additive model of
+//!   `crates/antecedent-counterfactual/tests/transported_path_specific.rs`: the natural direct
+//!   and indirect target contrasts equal an enumeration over the noise space of the structural
+//!   model written here, so the noise cancels.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#![allow(
+    clippy::float_cmp,
+    clippy::cast_precision_loss,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    dead_code,
+    reason = "test fixtures shared with the identifier's tests; counts are small integers"
+)]
+
+#[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]
+mod counterfactual_transport_adapter;
+#[path = "../../antecedent-identify/tests/support/counterfactual_transport_cases.rs"]
+mod counterfactual_transport_cases;
+#[path = "../../antecedent-identify/tests/support/finite_scm_oracle.rs"]
+mod finite_scm_oracle;
+
+use std::sync::Arc;
+
+use antecedent::Study;
+use antecedent::analysis::transported_counterfactual::{
+    AffineWire, AssignmentWire, EvidenceWire, LawWire, ModelWire, PremisesWire, SelectionWire,
+    SupportPointWire, TransportedCounterfactual, TransportedCounterfactualRequestWire,
+};
+use antecedent_core::ExecutionContext;
+use antecedent_estimate::counterfactual_transport_sampled::{
+    OverlapDeclaration, SampledAxis, SampledCounterfactualTransportEstimate, SampledRegimeCounts,
+    SampledRegimeCountsParts, SampledTransportLimits, SampledTransportRequest, SamplingDesign,
+    UnseenCellRule,
+};
+use antecedent_expr::{ExactDiscreteLaw, ExactTransportData};
+use antecedent_identify::{
+    COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS, CounterfactualTransportDecision,
+    CounterfactualTransportDerivation, identify_counterfactual_transport,
+};
+use antecedent_io::sampled_counterfactual_transport_artifact::SampledCounterfactualTransportConsumeLimits;
+use antecedent_io::transported_counterfactual_artifact::TransportedCounterfactualMechanismWire;
+use counterfactual_transport_adapter as adapter;
+use counterfactual_transport_cases::{Case, CaseGraph, ExpectedClass, Target};
+use finite_scm_oracle::{
+    Atom, CfVar, EvidenceSpec, FiniteScm, Mechanism, Population, TargetQuery, bern,
+};
+
+/// The kernel's absolute tolerance of a plug-in at a large sample.
+const PLUG_IN_TOLERANCE: f64 = 0.01;
+
+fn assert_bound(view: &antecedent::planner::PlanView, route: &str, unit: &str) {
+    assert_eq!(view.route().as_str(), route);
+    let decision = view.unit_support().expect("the route is bound to a unit");
+    assert_eq!(decision.unit(), unit);
+}
+
+// ---------------------------------------------------------------------------
+// Sampled counterfactual transport
+// ---------------------------------------------------------------------------
+
+struct Rng(u64);
+
+impl Rng {
+    fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    fn unit(&mut self) -> f64 {
+        (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
+    }
+}
+
+fn multinomial(probabilities: &[f64], n: u64, rng: &mut Rng) -> Vec<u64> {
+    let mut cumulative = Vec::with_capacity(probabilities.len());
+    let mut running = 0.0;
+    for p in probabilities {
+        running += p;
+        cumulative.push(running);
+    }
+    let last_positive = probabilities.iter().rposition(|p| *p > 0.0).expect("a law has mass");
+    let mut counts = vec![0u64; probabilities.len()];
+    for _ in 0..n {
+        let u = rng.unit();
+        counts[cumulative.partition_point(|c| *c <= u).min(last_positive)] += 1;
+    }
+    counts
+}
+
+fn table_of(law: &ExactDiscreteLaw, counts: Vec<u64>, structural: bool) -> SampledRegimeCounts {
+    let zeros: Vec<usize> = if structural {
+        law.probabilities().iter().enumerate().filter(|(_, p)| **p == 0.0).map(|(i, _)| i).collect()
+    } else {
+        Vec::new()
+    };
+    SampledRegimeCounts::try_new(SampledRegimeCountsParts {
+        population: Arc::from(law.population()),
+        regime: law.regime(),
+        interventions: law
+            .interventions()
+            .iter()
+            .map(|a| (a.variable, a.value.as_f64().expect("a finite level")))
+            .collect(),
+        axes: law
+            .axes()
+            .iter()
+            .map(|a| SampledAxis {
+                variable: a.variable,
+                levels: a.values.iter().map(|v| v.as_f64().expect("a finite level")).collect(),
+            })
+            .collect(),
+        counts,
+        snapshot_identity: Arc::from(law.snapshot_identity()),
+        design: SamplingDesign::IndependentUnits,
+        structural_zeros: zeros,
+    })
+    .expect("a sampled table of an enumerated law is valid")
+}
+
+/// `X -> M -> Y` without confounding: `P(y | do(x)) = sum_m P(m | x) P(y | m)`.
+fn chain_case() -> Case {
+    let scm = FiniteScm::new()
+        .exo("Ux", bern(0.5))
+        .exo("Um", bern(0.25))
+        .exo("Uy", bern(0.125))
+        .endo("X", 2, Mechanism::new(|_, u| u[0]))
+        .endo("M", 2, Mechanism::new(|v, u| v[0] ^ u[1]))
+        .endo("Y", 2, Mechanism::new(|v, u| v[1] ^ u[2]));
+    let populations = vec![Population::new("pop", scm)];
+    let query = TargetQuery::new("pop", vec![Atom::new(CfVar::under("Y", &[("X", 1)]), 1)], vec![]);
+    let expected_value = query.value(&populations);
+    Case {
+        name: "chain_unread_coordinate",
+        derivation: "X -> M -> Y without confounding: P(y | do(x)) = sum_m P(m | x) P(y | m)",
+        graph: CaseGraph {
+            observed: vec!["X", "M", "Y"],
+            directed: vec![("X", "M"), ("M", "Y")],
+            bidirected: vec![],
+            selection: vec![],
+        },
+        populations,
+        target_population: "pop",
+        evidence: vec![EvidenceSpec::new("pop", &[], &["X", "M", "Y"])],
+        targets: vec![Target {
+            label: "Y_{x1}=1",
+            query,
+            expected_value,
+            class: ExpectedClass::Identified,
+        }],
+        alternative: None,
+    }
+}
+
+fn derive(case: &Case) -> CounterfactualTransportDerivation {
+    let problem = adapter::problem(case);
+    let catalog = adapter::catalog(case);
+    let sources = adapter::sources(case, &adapter::evidence_controllable(case));
+    let query = adapter::query(case, &case.targets[0].query, sources);
+    match identify_counterfactual_transport(
+        &problem,
+        &query,
+        &catalog.catalog,
+        COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS,
+        &ExecutionContext::for_tests(1),
+    )
+    .expect("a fixture is a valid request")
+    {
+        CounterfactualTransportDecision::Identified(derivation) => *derivation,
+        other => panic!("expected a derivation, got {other:?}"),
+    }
+}
+
+fn laws_of(case: &Case) -> ExactTransportData {
+    let adapted = adapter::catalog(case);
+    adapter::laws(case, &adapted)
+}
+
+/// The tables a derivation cites; the route refuses evidence it does not read.
+fn cited_only(
+    derivation: &CounterfactualTransportDerivation,
+    tables: &[SampledRegimeCounts],
+) -> Vec<SampledRegimeCounts> {
+    tables
+        .iter()
+        .filter(|t| {
+            derivation
+                .cited
+                .iter()
+                .any(|c| c.regime == t.regime() && c.population.as_ref() == t.population())
+        })
+        .cloned()
+        .collect()
+}
+
+fn request(tables: Vec<SampledRegimeCounts>) -> SampledTransportRequest {
+    SampledTransportRequest {
+        tables,
+        overlap: OverlapDeclaration::all_independent(),
+        unseen_rule: UnseenCellRule::Refuse,
+        limits: SampledTransportLimits::default(),
+    }
+}
+
+fn point(estimate: &SampledCounterfactualTransportEstimate) -> f64 {
+    estimate.point.as_ref().expect("a plug-in point").probability
+}
+
+#[test]
+fn compiled_sampled_transport_pools_an_unread_coordinate_to_the_hand_computed_plug_in() {
+    let case = chain_case();
+    let data = laws_of(&case);
+    let derivation = derive(&case);
+    let truth = case.targets[0].expected_value.unwrap();
+    let mut rng = Rng(404);
+    let sampled: Vec<SampledRegimeCounts> = data
+        .laws()
+        .iter()
+        .map(|law| table_of(law, multinomial(law.probabilities(), 20_000, &mut rng), true))
+        .collect();
+    let tables = cited_only(&derivation, &sampled);
+    let counts = tables[0].counts().to_vec();
+    let ctx = ExecutionContext::for_tests(7);
+    let compiled = Study::compile_sampled_counterfactual_transport(
+        derivation,
+        request(tables),
+        Vec::new(),
+        &ctx,
+    )
+    .unwrap();
+    assert_bound(
+        &compiled.plan_view(),
+        "SampledCounterfactualTransport",
+        "counterfactual.transport_sampled",
+    );
+    let (_, result) = compiled.estimate(&ctx).unwrap();
+    // Cells are ordered X (slowest), M, Y. The independent hand computation of
+    // sum_m N(x=1,m)/N(x=1) * N(m,y=1)/N(m) from the same counts.
+    let n = |x: usize, m: usize, y: usize| counts[x * 4 + m * 2 + y] as f64;
+    let n_x1: f64 = (0..2).flat_map(|m| (0..2).map(move |y| (m, y))).map(|(m, y)| n(1, m, y)).sum();
+    let mut by_hand = 0.0;
+    for m in 0..2 {
+        let n_x1m: f64 = (0..2).map(|y| n(1, m, y)).sum();
+        let n_m: f64 =
+            (0..2).flat_map(|x| (0..2).map(move |y| (x, y))).map(|(x, y)| n(x, m, y)).sum();
+        let n_my1: f64 = (0..2).map(|x| n(x, m, 1)).sum();
+        by_hand += (n_x1m / n_x1) * (n_my1 / n_m);
+    }
+    assert!(
+        (point(&result) - by_hand).abs() <= 1e-9,
+        "pooled factor {} against the hand computation {by_hand}",
+        point(&result)
+    );
+    assert!(result.repairs.averaged_factors > 0, "the unread coordinate was averaged and reported");
+    assert!((point(&result) - truth).abs() <= PLUG_IN_TOLERANCE, "{} vs {truth}", point(&result));
+}
+
+#[test]
+fn compiled_sampled_transport_interval_equals_the_multiprecision_delta_wald_reference() {
+    antecedent::evidence_unit!("capability", "counterfactual.transport_sampled_interval");
+    let cases: Vec<serde_json::Value> = serde_json::from_str(include_str!(
+        "../../antecedent-estimate/tests/oracle_data/sampled_transport_delta_reference.json"
+    ))
+    .unwrap();
+    let case = chain_case();
+    let data = laws_of(&case);
+    let derivation = derive(&case);
+    let ctx = ExecutionContext::for_tests(7);
+    let mut clamped = (false, false);
+    for reference in &cases {
+        let name = reference["name"].as_str().unwrap();
+        let counts: Vec<u64> =
+            reference["counts"].as_array().unwrap().iter().map(|c| c.as_u64().unwrap()).collect();
+        let tables = cited_only(
+            &derivation,
+            &data.laws().iter().map(|law| table_of(law, counts.clone(), false)).collect::<Vec<_>>(),
+        );
+        let want_point = reference["point"].as_f64().unwrap();
+        let want_se = reference["se"].as_f64().unwrap();
+        let (lower, upper) =
+            (reference["lower"].as_f64().unwrap(), reference["upper"].as_f64().unwrap());
+        let tolerance = 1e-6 * want_se.max(1e-3);
+
+        let compiled = Study::compile_sampled_counterfactual_transport(
+            derivation.clone(),
+            request(tables),
+            Vec::new(),
+            &ctx,
+        )
+        .unwrap();
+        let (artifact, estimate) = compiled.estimate(&ctx).unwrap();
+        assert!((point(&estimate) - want_point).abs() <= 1e-12, "{name} point");
+        let se = estimate.inference.standard_error.as_ref().unwrap().value;
+        assert!((se - want_se).abs() <= 1e-6 * want_se, "{name} se {se} vs {want_se}");
+
+        let bytes = artifact.export().unwrap();
+        let interval = Study::compile_sampled_counterfactual_transport_interval(
+            &bytes,
+            artifact.identity(),
+            SampledCounterfactualTransportConsumeLimits::default(),
+            &ctx,
+        )
+        .unwrap();
+        assert_bound(
+            &interval.plan_view(),
+            "SampledCounterfactualTransportInterval",
+            "counterfactual.transport_sampled_interval",
+        );
+        let measured = interval.measure(&ctx).unwrap();
+        let scalar = &measured.report().scalars[0];
+        assert_eq!(scalar.name, "target_probability");
+        assert!((scalar.level - 0.95).abs() < 1e-15);
+        assert!((scalar.point - want_point).abs() <= 1e-12, "{name} point {}", scalar.point);
+        assert!(
+            (scalar.lower - lower).abs() <= tolerance,
+            "{name} lower {} vs {lower}",
+            scalar.lower
+        );
+        assert!(
+            (scalar.upper - upper).abs() <= tolerance,
+            "{name} upper {} vs {upper}",
+            scalar.upper
+        );
+        assert!(scalar.lower >= 0.0 && scalar.upper <= 1.0);
+        clamped.0 |= reference["lower_clamped"].as_bool().unwrap() && scalar.lower == 0.0;
+        clamped.1 |= reference["upper_clamped"].as_bool().unwrap() && scalar.upper == 1.0;
+    }
+    assert_eq!(clamped, (true, true), "both clamps are exercised");
+}
+
+// ---------------------------------------------------------------------------
+// Transported additive path-specific contrast
+// ---------------------------------------------------------------------------
+
+fn aff(constant: f64, slopes: &[(&str, f64)]) -> AffineWire {
+    AffineWire {
+        constant,
+        covariate_slopes: slopes.iter().map(|(n, s)| ((*n).to_owned(), *s)).collect(),
+    }
+}
+
+fn law(points: &[(f64, f64)]) -> LawWire {
+    LawWire {
+        points: points
+            .iter()
+            .map(|(z, w)| SupportPointWire { values: vec![("z".into(), *z)], weight: *w })
+            .collect(),
+    }
+}
+
+/// `m = 0.5 z + (2 - 0.5 z) a + u_m`, `y = (3 + 0.75 z) a + 4 m + 1.5 z + u_y`, `a1 = 2`,
+/// `a0 = 0.5`, source law `{0: 0.4, 1: 0.4, 2: 0.2}` and target law `{0: 0.25, 1: 0.75}`.
+fn transported(plus: &[&str], minus: &[&str]) -> TransportedCounterfactualRequestWire {
+    TransportedCounterfactualRequestWire {
+        model: ModelWire {
+            treatment: "a".into(),
+            covariates: vec!["z".into()],
+            mechanisms: vec![
+                TransportedCounterfactualMechanismWire {
+                    node: "m".into(),
+                    intercept: aff(0.0, &[]),
+                    parents: vec![
+                        ("z".into(), aff(0.5, &[])),
+                        ("a".into(), aff(2.0, &[("z", -0.5)])),
+                    ],
+                },
+                TransportedCounterfactualMechanismWire {
+                    node: "y".into(),
+                    intercept: aff(0.0, &[]),
+                    parents: vec![
+                        ("a".into(), aff(3.0, &[("z", 0.75)])),
+                        ("m".into(), aff(4.0, &[])),
+                        ("z".into(), aff(1.5, &[])),
+                    ],
+                },
+            ],
+        },
+        source_law: law(&[(0.0, 0.4), (1.0, 0.4), (2.0, 0.2)]),
+        target_law: law(&[(0.0, 0.25), (1.0, 0.75)]),
+        selections: vec![SelectionWire { label: "S".into(), target: "z".into() }],
+        assignment: AssignmentWire {
+            outcome: "y".into(),
+            treated_value: 2.0,
+            control_value: 0.5,
+            plus: plus.iter().map(|s| (*s).into()).collect(),
+            minus: minus.iter().map(|s| (*s).into()).collect(),
+        },
+        premises: PremisesWire {
+            additive_noise: true,
+            noise_laws_shared: true,
+            cross_world_independence: true,
+        },
+        evidence: ["source", "target"]
+            .iter()
+            .map(|role| EvidenceWire {
+                role: (*role).into(),
+                regime: "observational".into(),
+                label: "evidence".into(),
+            })
+            .collect(),
+    }
+}
+
+#[test]
+fn compiled_transported_contrasts_equal_the_noise_space_enumeration_of_the_target_model() {
+    // An enumeration over the target covariate law and a two-point noise law per mechanism of
+    // the structural model itself, with its own nested counterfactuals.
+    let m_fn = |z: f64, a: f64, u: f64| 0.5 * z + (2.0 - 0.5 * z) * a + u;
+    let y_fn = |z: f64, a: f64, m: f64, u: f64| (3.0 + 0.75 * z) * a + 4.0 * m + 1.5 * z + u;
+    let (a1, a0) = (2.0, 0.5);
+    let (mut nde_sum, mut nie_sum) = (0.0, 0.0);
+    for (z, pz) in [(0.0, 0.25), (1.0, 0.75)] {
+        for (um, pm) in [(-1.0, 0.5), (1.0, 0.5)] {
+            for (uy, py) in [(0.0, 0.5), (2.0, 0.5)] {
+                let p = pz * pm * py;
+                let (m1, m0) = (m_fn(z, a1, um), m_fn(z, a0, um));
+                nde_sum += p * (y_fn(z, a1, m0, uy) - y_fn(z, a0, m0, uy));
+                nie_sum += p * (y_fn(z, a1, m1, uy) - y_fn(z, a1, m0, uy));
+            }
+        }
+    }
+    let ctx = ExecutionContext::for_tests(3);
+    let direct = TransportedCounterfactual::compile(&transported(&["y"], &[]), &ctx).unwrap();
+    assert_bound(
+        &direct.plan_view(),
+        "TransportedPathSpecific",
+        "counterfactual.transported_additive",
+    );
+    assert!(
+        (direct.target_contrast() - nde_sum).abs() < 1e-12,
+        "{} vs {nde_sum}",
+        direct.target_contrast()
+    );
+    let indirect =
+        TransportedCounterfactual::compile(&transported(&["m", "y"], &["y"]), &ctx).unwrap();
+    assert!(
+        (indirect.target_contrast() - nie_sum).abs() < 1e-12,
+        "{} vs {nie_sum}",
+        indirect.target_contrast()
+    );
+    assert_eq!(direct.counterfactual().result().derivation.claim, "point_only");
+}

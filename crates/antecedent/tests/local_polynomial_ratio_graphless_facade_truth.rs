@@ -1,0 +1,529 @@
+//! Facade truth for the local-polynomial ratio graphless rows: the fuzzy jump and the
+//! regression kink, at a declared or a selected bandwidth and as a joint Gaussian posterior,
+//! each reached through the public study facade and checked against the independent truth its
+//! kernel check uses.
+//!
+//! * Frequentist rows: the kernel check's fixtures and its minimal reimplementation. The
+//!   robust-bias-corrected coefficient of a local order-`p` polynomial with the order-`p + 1`
+//!   pilot is the corresponding coefficient of the order-`p + 1` triangular-kernel weighted
+//!   least squares fit on each side; this file fits that polynomial with its own Gauss-Jordan
+//!   solver, forms the HC0 sandwich explicitly and combines the sides and equations by the
+//!   delta method.
+//! * Posterior rows: the frozen reference data
+//!   (`antecedent-estimate/tests/oracle_data/bayesian_local_ratio_reference.json`) and the
+//!   closed form of the coefficient pair's bivariate Normal law. The reference fixes the prior
+//!   standard deviation at 20; the row is measured at prior scale 100, so the law is formed
+//!   here in closed form, first checked against the frozen reference at 20 and then evaluated
+//!   at 100. Its first stage is positive with probability one to within 1e-23, so the ratio's
+//!   distribution function is `P(N - r D <= 0)`, a Normal probability.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+#![allow(
+    clippy::needless_range_loop,
+    clippy::cast_precision_loss,
+    reason = "small dense linear algebra written by index; row counts are small"
+)]
+
+use antecedent::prelude::ExecutionContext;
+use antecedent::support::UnitRef;
+use antecedent::{BayesianConfig, InferenceMode, Study, StudyResult};
+use antecedent_core::{
+    LocalBandwidthRule, LocalPolynomialRatioQuery, LocalRatioOptions, VariableId,
+};
+use antecedent_data::TabularData;
+use serde_json::Value;
+
+const Z975: f64 = 1.959_963_984_540_054;
+
+fn spread(key: u64) -> f64 {
+    let mut z = key.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    (z >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+}
+
+fn rel_close(got: f64, want: f64, rel: f64, what: &str) {
+    assert!((got - want).abs() <= rel * (1.0 + want.abs()), "{what}: got {got:e}, want {want:e}");
+}
+
+/// Inverse by Gauss-Jordan elimination with partial pivoting.
+fn invert(a: &[Vec<f64>]) -> Vec<Vec<f64>> {
+    let n = a.len();
+    let mut m: Vec<Vec<f64>> = (0..n)
+        .map(|i| {
+            let mut row = a[i].clone();
+            row.extend((0..n).map(|j| if i == j { 1.0 } else { 0.0 }));
+            row
+        })
+        .collect();
+    for col in 0..n {
+        let pivot = (col..n).max_by(|&x, &y| m[x][col].abs().total_cmp(&m[y][col].abs())).unwrap();
+        m.swap(col, pivot);
+        let d = m[col][col];
+        assert!(d.abs() > 1e-300, "singular design");
+        for j in 0..2 * n {
+            m[col][j] /= d;
+        }
+        for i in 0..n {
+            if i != col {
+                let f = m[i][col];
+                for j in 0..2 * n {
+                    m[i][j] -= f * m[col][j];
+                }
+            }
+        }
+    }
+    m.into_iter().map(|row| row[n..].to_vec()).collect()
+}
+
+struct Side {
+    coef_y: Vec<f64>,
+    coef_t: Vec<f64>,
+    var_y: f64,
+    var_t: f64,
+    cov: f64,
+}
+
+/// Triangular-kernel weighted polynomial fit of `degree` on one side and the HC0 sandwich of
+/// coefficient `j`. Scaled distance `d = (x - cutoff) / h`; the window is `|d| < 1` with the
+/// cutoff on the right side.
+fn side_fit(
+    x: &[f64],
+    y: &[f64],
+    t: &[f64],
+    (cutoff, h, right): (f64, f64, bool),
+    (degree, j): (usize, usize),
+) -> Side {
+    let k = degree + 1;
+    let rows: Vec<(Vec<f64>, f64, f64, f64)> = (0..x.len())
+        .filter_map(|i| {
+            let d = (x[i] - cutoff) / h;
+            let inside = d.abs() < 1.0 && if right { d >= 0.0 } else { d < 0.0 };
+            inside.then(|| {
+                let basis: Vec<f64> = (0..k)
+                    .map(|p| d.powi(i32::try_from(p).expect("polynomial degree fits i32")))
+                    .collect();
+                (basis, 1.0 - d.abs(), y[i], t[i])
+            })
+        })
+        .collect();
+    let mut gram = vec![vec![0.0; k]; k];
+    let (mut ry, mut rt) = (vec![0.0; k], vec![0.0; k]);
+    for (b, w, yy, tt) in &rows {
+        for r in 0..k {
+            ry[r] += w * b[r] * yy;
+            rt[r] += w * b[r] * tt;
+            for c in 0..k {
+                gram[r][c] += w * b[r] * b[c];
+            }
+        }
+    }
+    let inv = invert(&gram);
+    let solve = |rhs: &[f64]| -> Vec<f64> {
+        (0..k).map(|r| (0..k).map(|c| inv[r][c] * rhs[c]).sum()).collect()
+    };
+    let (coef_y, coef_t) = (solve(&ry), solve(&rt));
+    let mut meat = [vec![vec![0.0; k]; k], vec![vec![0.0; k]; k], vec![vec![0.0; k]; k]];
+    for (b, w, yy, tt) in &rows {
+        let e_y = yy - (0..k).map(|p| coef_y[p] * b[p]).sum::<f64>();
+        let e_t = tt - (0..k).map(|p| coef_t[p] * b[p]).sum::<f64>();
+        for r in 0..k {
+            for c in 0..k {
+                let s = w * w * b[r] * b[c];
+                meat[0][r][c] += s * e_y * e_y;
+                meat[1][r][c] += s * e_t * e_t;
+                meat[2][r][c] += s * e_y * e_t;
+            }
+        }
+    }
+    let entry = |m: &Vec<Vec<f64>>| -> f64 {
+        let mut total = 0.0;
+        for a in 0..k {
+            for b in 0..k {
+                total += inv[j][a] * m[a][b] * inv[b][j];
+            }
+        }
+        total
+    };
+    Side { coef_y, coef_t, var_y: entry(&meat[0]), var_t: entry(&meat[1]), cov: entry(&meat[2]) }
+}
+
+struct Reference {
+    estimate: f64,
+    reduced: f64,
+    first: f64,
+    se: f64,
+}
+
+fn reference(x: &[f64], y: &[f64], t: &[f64], cutoff: f64, h: f64, kink: bool) -> Reference {
+    // Jump: the intercept of the cubic fit. Kink: the slope of the quartic fit, per unit of x.
+    let (degree, j, scale) = if kink { (4, 1, 1.0 / h) } else { (3, 0, 1.0) };
+    let left = side_fit(x, y, t, (cutoff, h, false), (degree, j));
+    let right = side_fit(x, y, t, (cutoff, h, true), (degree, j));
+    let reduced = (right.coef_y[j] - left.coef_y[j]) * scale;
+    let first = (right.coef_t[j] - left.coef_t[j]) * scale;
+    let (vy, vt, vyt) = (
+        (left.var_y + right.var_y) * scale * scale,
+        (left.var_t + right.var_t) * scale * scale,
+        (left.cov + right.cov) * scale * scale,
+    );
+    let estimate = reduced / first;
+    let variance = (vy + estimate * estimate * vt - 2.0 * estimate * vyt) / (first * first);
+    Reference { estimate, reduced, first, se: variance.max(0.0).sqrt() }
+}
+
+/// Dyadic grid on (-1, 1) with the cutoff itself on the treated side.
+fn grid() -> Vec<f64> {
+    (-63..64).map(|k| f64::from(k) / 64.0).collect()
+}
+
+/// The kernel check's fuzzy-jump fixture: `(running, treatment, outcome)`.
+fn fuzzy_fixture() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let x = grid();
+    let t: Vec<f64> = x
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| 0.3 + 0.4 * v + if v >= 0.0 { 0.5 } else { 0.0 } + 0.08 * spread(i as u64))
+        .collect();
+    let y: Vec<f64> = x
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| {
+            1.0 + 2.0 * v
+                + 0.5 * v * v
+                + 2.0 * (if v >= 0.0 { 0.5 } else { 0.0 })
+                + 0.1 * spread(1_000 + i as u64)
+        })
+        .collect();
+    (x, t, y)
+}
+
+/// The kernel check's regression-kink fixture: `(running, treatment, outcome)`.
+fn kink_fixture() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let x = grid();
+    let t: Vec<f64> = x
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| 0.2 + 0.3 * v + 0.4 * v.max(0.0) + 0.004 * spread(7_000 + i as u64))
+        .collect();
+    let y: Vec<f64> = x
+        .iter()
+        .enumerate()
+        .map(|(i, &v)| {
+            0.5 - v + 0.8 * v * v + 3.0 * 0.4 * v.max(0.0) + 0.008 * spread(9_000 + i as u64)
+        })
+        .collect();
+    (x, t, y)
+}
+
+fn data(running: &[f64], treatment: &[f64], outcome: &[f64]) -> TabularData {
+    TabularData::from_f64_columns([("x", running), ("t", treatment), ("y", outcome)]).unwrap()
+}
+
+fn query(
+    cutoff: f64,
+    bandwidth: f64,
+    kink: bool,
+    options: Option<LocalRatioOptions>,
+) -> LocalPolynomialRatioQuery {
+    LocalPolynomialRatioQuery {
+        outcome: VariableId::from_raw(2),
+        treatment: VariableId::from_raw(1),
+        running: VariableId::from_raw(0),
+        cutoff,
+        bandwidth,
+        kink,
+        options,
+    }
+}
+
+fn run(
+    table: &TabularData,
+    query: LocalPolynomialRatioQuery,
+    inference: Option<InferenceMode>,
+) -> StudyResult {
+    let ctx = ExecutionContext::for_tests(31);
+    let study = match inference {
+        Some(mode) => Study::tabular(table.clone()).query(query).inference(mode).build(),
+        None => Study::tabular(table.clone()).query(query).build(),
+    }
+    .unwrap();
+    study.prepare(&ctx).unwrap().estimate(table, &ctx).unwrap()
+}
+
+fn unit_of(result: &StudyResult) -> Option<String> {
+    result.unit().map(UnitRef::record_id)
+}
+
+/// Assert the fixed-bandwidth route's published ratio, its components, standard error and
+/// normal interval against the independent fit at `(cutoff, h)`, at tolerances `(point, se)`.
+fn assert_fixed_route(
+    (x, t, y): &(Vec<f64>, Vec<f64>, Vec<f64>),
+    h: f64,
+    kink: bool,
+    (point, spread_tolerance): (f64, f64),
+    key: &str,
+) {
+    let result = run(&data(x, t, y), query(0.0, h, kink, None), None);
+    let fit = result.local_polynomial_ratio().expect("a local ratio payload");
+    let want = reference(x, y, t, 0.0, h, kink);
+    assert!(want.se > 0.0);
+    rel_close(fit.first_stage, want.first, point, "first stage");
+    rel_close(fit.reduced_form, want.reduced, point, "reduced form");
+    rel_close(fit.effect, want.estimate, point, "ratio");
+    rel_close(fit.standard_error, want.se, spread_tolerance, "delta-method HC0 standard error");
+    let (lower, upper) = (fit.ci_lower.unwrap(), fit.ci_upper.unwrap());
+    rel_close(lower, want.estimate - Z975 * want.se, spread_tolerance, "interval lower");
+    rel_close(upper, want.estimate + Z975 * want.se, spread_tolerance, "interval upper");
+    assert_eq!(unit_of(&result).as_deref(), Some(key), "h = {h}");
+}
+
+/// Assert a design-layer section's published ratio, standard error, normal interval and first
+/// stage against the independent fit at the bandwidth the section reports.
+fn assert_design_route(
+    (x, t, y): &(Vec<f64>, Vec<f64>, Vec<f64>),
+    query: LocalPolynomialRatioQuery,
+    (point, spread_tolerance): (f64, f64),
+    key: &str,
+) {
+    let kink = query.kink;
+    let result = run(&data(x, t, y), query, None);
+    let rollout = result.quasi_rollout().expect("a rollout payload");
+    let bandwidth = rollout.diagnostic("bandwidth").expect("the section reports its bandwidth");
+    let want = reference(x, y, t, 0.0, bandwidth, kink);
+    assert!(want.se > 0.0);
+    let overall = rollout.overall().unwrap();
+    rel_close(overall.estimate, want.estimate, point, "ratio");
+    rel_close(rollout.diagnostic("first_stage").unwrap(), want.first, point, "first stage");
+    let se = overall.standard_error.unwrap();
+    rel_close(se, want.se, spread_tolerance, "delta-method HC0 standard error");
+    let [lower, upper] = overall.interval.unwrap();
+    rel_close(lower, want.estimate - Z975 * want.se, spread_tolerance, "interval lower");
+    rel_close(upper, want.estimate + Z975 * want.se, spread_tolerance, "interval upper");
+    // The kernel fixture's 127 rows are below these rows' window counts: the section names
+    // its unit only where a row admits it, and then names exactly this one.
+    if let Some(unit) = unit_of(&result) {
+        assert_eq!(unit, key);
+    }
+}
+
+const FUZZY: &str = "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta:pointwise_95_normal_interval";
+const KINK: &str = "local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta:\
+                    pointwise_95_normal_interval";
+
+#[test]
+fn the_fixed_bandwidth_fuzzy_jump_publishes_the_independent_delta_method_fit() {
+    let fixture = fuzzy_fixture();
+    for h in [1.0, 0.8] {
+        assert_fixed_route(&fixture, h, false, (1e-8, 1e-7), FUZZY);
+    }
+}
+
+#[test]
+fn the_fixed_bandwidth_regression_kink_publishes_the_independent_delta_method_fit() {
+    let fixture = kink_fixture();
+    for h in [1.0, 0.75] {
+        assert_fixed_route(&fixture, h, true, (1e-7, 1e-6), KINK);
+    }
+}
+
+#[test]
+fn the_declared_bandwidth_design_layer_fuzzy_jump_publishes_the_independent_fit() {
+    let fixture = fuzzy_fixture();
+    for h in [1.0, 0.8] {
+        assert_design_route(
+            &fixture,
+            query(0.0, h, false, Some(LocalRatioOptions::default())),
+            (1e-8, 1e-7),
+            "local_polynomial_ratio:fuzzy_jump:\
+             local_quadratic_cubic_rbc_hc0_delta_declared_bandwidth_with_diagnostics:\
+             pointwise_95_normal_interval",
+        );
+    }
+}
+
+#[test]
+fn the_selected_bandwidth_regression_kink_publishes_the_independent_fit_at_that_bandwidth() {
+    let selected = LocalRatioOptions {
+        bandwidth_rule: LocalBandwidthRule::MseOptimal,
+        ..LocalRatioOptions::default()
+    };
+    assert_design_route(
+        &kink_fixture(),
+        query(0.0, 1.0, true, Some(selected)),
+        (1e-7, 1e-6),
+        "local_polynomial_ratio:regression_kink:\
+         local_quartic_slope_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval",
+    );
+}
+
+// ------------------------------------------------------------------ posterior rows
+
+/// The posterior law of the jump (or slope change) pair at `prior_sd`: the reduced-form and
+/// first-stage means, their variances and covariance. The window holds the rows with
+/// `|running - cutoff| <= bandwidth`, design `1, A, R - c, A (R - c)`; the ridge-form
+/// posterior mean uses the prior precision `prior_sd^-2` on every coefficient, and the
+/// coefficient pair's covariance is the plug-in residual covariance (degrees of freedom
+/// `rows - 4`) times the inverse precision's diagonal entry.
+struct PairLaw {
+    numerator: f64,
+    denominator: f64,
+    var_numerator: f64,
+    var_denominator: f64,
+    covariance: f64,
+}
+
+fn pair_law(case: &Value, prior_sd: f64) -> PairLaw {
+    let floats = |v: &Value| -> Vec<f64> {
+        v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
+    };
+    let (running, treatment, outcome) =
+        (floats(&case["running"]), floats(&case["treatment"]), floats(&case["outcome"]));
+    let (cutoff, bandwidth) =
+        (case["cutoff"].as_f64().unwrap(), case["bandwidth"].as_f64().unwrap());
+    let coefficient = if case["kind"] == "jump" { 1 } else { 3 };
+    let (mut rows, mut y, mut t) = (Vec::new(), Vec::new(), Vec::new());
+    for i in 0..running.len() {
+        let x = running[i] - cutoff;
+        if x.abs() <= bandwidth {
+            let a = if running[i] >= cutoff { 1.0 } else { 0.0 };
+            rows.push(vec![1.0, a, x, a * x]);
+            y.push(outcome[i]);
+            t.push(treatment[i]);
+        }
+    }
+    assert_eq!(rows.len() as u64, case["n_window"].as_u64().unwrap());
+    let mut gram = vec![vec![0.0; 4]; 4];
+    let (mut ry, mut rt) = (vec![0.0; 4], vec![0.0; 4]);
+    for (row, (yi, ti)) in rows.iter().zip(y.iter().zip(&t)) {
+        for a in 0..4 {
+            ry[a] += row[a] * yi;
+            rt[a] += row[a] * ti;
+            for b in 0..4 {
+                gram[a][b] += row[a] * row[b];
+            }
+        }
+    }
+    for a in 0..4 {
+        gram[a][a] += 1.0 / (prior_sd * prior_sd);
+    }
+    let inv = invert(&gram);
+    let solve = |rhs: &[f64]| -> Vec<f64> {
+        (0..4).map(|a| (0..4).map(|b| inv[a][b] * rhs[b]).sum()).collect()
+    };
+    let (beta_y, beta_t) = (solve(&ry), solve(&rt));
+    let mut cross = [[0.0; 2]; 2];
+    for (row, (yi, ti)) in rows.iter().zip(y.iter().zip(&t)) {
+        let fitted = |beta: &[f64]| (0..4).map(|b| row[b] * beta[b]).sum::<f64>();
+        let residual = [yi - fitted(&beta_y), ti - fitted(&beta_t)];
+        for a in 0..2 {
+            for b in 0..2 {
+                cross[a][b] += residual[a] * residual[b];
+            }
+        }
+    }
+    let dof = (rows.len() - 4) as f64;
+    let scale = inv[coefficient][coefficient];
+    PairLaw {
+        numerator: beta_y[coefficient],
+        denominator: beta_t[coefficient],
+        var_numerator: scale * cross[0][0] / dof,
+        var_denominator: scale * cross[1][1] / dof,
+        covariance: scale * cross[0][1] / dof,
+    }
+}
+
+impl PairLaw {
+    /// `P(N / D <= r)` for a first stage positive with probability one: `P(N - r D <= 0)`.
+    fn ratio_cdf(&self, r: f64) -> f64 {
+        let mean = self.numerator - r * self.denominator;
+        let variance =
+            self.var_numerator - 2.0 * r * self.covariance + r * r * self.var_denominator;
+        antecedent_stats::power::student_t_cdf(-mean / variance.sqrt(), None)
+    }
+}
+
+/// The facade's joint local-linear posterior at the row's prior scale 100 against the closed
+/// form of the coefficient pair's bivariate Normal law, on the frozen reference data of the
+/// strong fuzzy jump and the regression kink (the weak case withholds its interval and has no
+/// published value). The closed form at the reference's prior 20 reproduces the frozen
+/// 30-digit law first; at 100 it is the truth for the facade's draws, compared at the kernel
+/// check's Monte Carlo tolerances. Each result names its row.
+#[test]
+fn the_local_ratio_posterior_draws_follow_the_exact_pair_and_ratio_laws() {
+    const DRAWS: usize = 200_000;
+    let cases: Vec<Value> = serde_json::from_str(include_str!(
+        "../../antecedent-estimate/tests/oracle_data/bayesian_local_ratio_reference.json"
+    ))
+    .unwrap();
+    let within = |got: f64, want: f64, what: &str| {
+        let se = (want * (1.0 - want) / DRAWS as f64).sqrt();
+        assert!((got - want).abs() < 5.0 * se + 1e-6, "{what}: {got} vs {want}");
+    };
+    let floats = |v: &Value| -> Vec<f64> {
+        v.as_array().unwrap().iter().map(|x| x.as_f64().unwrap()).collect()
+    };
+    for case in cases.iter().filter(|case| case["law"] != "weak") {
+        let name = case["law"].as_str().unwrap();
+        assert!(case["denominator_positive"].as_f64().unwrap() > 1.0 - 1e-12, "{name}");
+        // The closed form reproduces the frozen law at the reference's own prior.
+        let frozen = pair_law(case, case["prior_sd"].as_f64().unwrap());
+        rel_close(frozen.denominator, case["denominator_mean"].as_f64().unwrap(), 1e-9, name);
+        rel_close(
+            frozen.var_denominator.sqrt(),
+            case["denominator_sd"].as_f64().unwrap(),
+            1e-9,
+            name,
+        );
+        for (r, f) in floats(&case["ratio_grid"]).into_iter().zip(floats(&case["ratio_cdf"])) {
+            assert!((frozen.ratio_cdf(r) - f).abs() < 1e-7, "{name} closed form at {r}");
+        }
+
+        let law = pair_law(case, 100.0);
+        let (running, treatment, outcome) =
+            (floats(&case["running"]), floats(&case["treatment"]), floats(&case["outcome"]));
+        let kink = case["kind"] != "jump";
+        let config = BayesianConfig::conjugate().prior_scale(100.0).n_draws(DRAWS);
+        let result = run(
+            &data(&running, &treatment, &outcome),
+            query(
+                case["cutoff"].as_f64().unwrap(),
+                case["bandwidth"].as_f64().unwrap(),
+                kink,
+                None,
+            ),
+            Some(InferenceMode::Bayesian(config)),
+        );
+        let posterior = result.posterior.as_ref().expect("a posterior");
+        // Columns: the ratio (the effect), the reduced form, the first stage.
+        let ratio = posterior.draws.column(posterior.effect_column().unwrap()).unwrap();
+        let reduced = posterior.draws.column(1).unwrap();
+        let first = posterior.draws.column(2).unwrap();
+        let n = first.len() as f64;
+        let mean = first.iter().sum::<f64>() / n;
+        let sd = (first.iter().map(|d| (d - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+        let want_sd = law.var_denominator.sqrt();
+        assert!((mean - law.denominator).abs() < 5.0 * want_sd / n.sqrt(), "{name} first stage");
+        assert!((sd / want_sd - 1.0).abs() < 0.01, "{name} first-stage sd");
+        for r in floats(&case["ratio_grid"]) {
+            let got = ratio.iter().filter(|d| **d <= r).count() as f64 / n;
+            within(got, law.ratio_cdf(r), &format!("{name} ratio cdf at {r}"));
+        }
+        // The draws are paired: the ratio is the draw-wise quotient.
+        for k in 0..100 {
+            let want = reduced[k] / first[k];
+            assert!((ratio[k] - want).abs() <= 1e-12 * want.abs().max(1.0), "{name} pairing");
+        }
+        let design = if kink { "regression_kink" } else { "fuzzy_jump" };
+        assert_eq!(
+            unit_of(&result),
+            Some(format!(
+                "local_polynomial_ratio:{design}:\
+                 joint_local_linear_gaussian_posterior_prior_scale_100:\
+                 pointwise_95_posterior_quantiles"
+            )),
+            "{name}"
+        );
+    }
+}
