@@ -922,6 +922,7 @@ impl LoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -964,6 +965,7 @@ impl CyclicLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1006,6 +1008,7 @@ impl PlanningLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1049,6 +1052,7 @@ impl ChainLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1108,6 +1112,7 @@ impl StandaloneCompositionLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1147,6 +1152,7 @@ impl GraphImputationLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1186,6 +1192,7 @@ impl CategoricalPosteriorLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1225,6 +1232,7 @@ impl GraphFalsificationLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1264,6 +1272,7 @@ impl TransportedPathSpecificLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1309,6 +1318,7 @@ impl ModelOperationLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1348,6 +1358,7 @@ impl LocalCyclicCallbackLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1387,6 +1398,7 @@ impl MnarFixedShiftLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1426,6 +1438,7 @@ impl DiscoveryValidationLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1466,6 +1479,7 @@ impl LatentSoftInterventionLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1537,6 +1551,7 @@ impl EventProcessLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1627,6 +1642,7 @@ impl JointPanelLoweredParts {
             identity,
             binding: None,
             publication_capabilities: Vec::new(),
+            graphless_routes: Arc::from([]),
         }
     }
 }
@@ -1747,6 +1763,11 @@ pub struct LoweredProgram {
     binding: Option<[u8; 32]>,
     /// Capabilities selected by the checked declarations of the attached study.
     publication_capabilities: Vec<(crate::support::unit::UnitId, &'static str)>,
+    /// The graphless routes the selector of a design-based or associational cell picked for
+    /// the study: the routes its published outputs run under, each with its run-time
+    /// thresholds. Empty for every other program. A function of the query and declarations
+    /// the identity already binds, so not part of the identity.
+    graphless_routes: Arc<[crate::analysis::lowering::GraphlessRoute]>,
 }
 
 const _: () = {
@@ -1912,6 +1933,24 @@ impl LoweredProgram {
         &self,
     ) -> &[(crate::support::unit::UnitId, &'static str)] {
         &self.publication_capabilities
+    }
+
+    /// The program with the graphless routes its cell's selector picked.
+    pub(crate) fn with_graphless_routes(
+        mut self,
+        routes: Vec<crate::analysis::lowering::GraphlessRoute>,
+    ) -> Self {
+        self.graphless_routes = Arc::from(routes);
+        self
+    }
+
+    /// The one graphless route the study runs under whose key `output` accepts: the route of
+    /// one published output (a pointwise interval, a band, a posterior).
+    pub(crate) fn graphless_route(
+        &self,
+        output: impl Fn(antecedent_io::graphless_support::GraphlessSupportKey<'static>) -> bool,
+    ) -> Option<crate::analysis::lowering::GraphlessRoute> {
+        self.graphless_routes.iter().copied().find(|route| output(route.key()))
     }
 
     /// The program with `decision` attached to layer four after lowering, for a compiled

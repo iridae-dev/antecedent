@@ -130,17 +130,21 @@ impl super::CheckedPanelDidOperation {
             replicates_ok: None,
             augmented: None,
         });
-        if let Some(unit) = crate::support::graphless_supported_unit(
-            super::panel_did_graphless_key(antecedent_core::DidSamplingDesign::BalancedPanel),
-            crate::support::GraphlessAssignmentSupport {
-                assignment_unit: "cluster",
-                treated: fit.cluster_counts[1],
-                control: fit.cluster_counts[0],
-                interval_95_published: false,
-                reported_intervals: 0,
-                ..Default::default()
-            },
-        ) {
+        if let Some(unit) = super::panel_route(&self.physical, "cluster_change_scores_cr1")
+            .and_then(|route| {
+                crate::support::graphless_supported_unit(
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "cluster",
+                        treated: fit.cluster_counts[1],
+                        control: fit.cluster_counts[0],
+                        interval_95_published: false,
+                        reported_intervals: 0,
+                        ..Default::default()
+                    },
+                )
+            })
+        {
             result.stamp_supported(unit);
         }
         result.treatment = None;

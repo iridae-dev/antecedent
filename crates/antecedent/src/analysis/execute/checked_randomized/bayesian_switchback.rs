@@ -269,27 +269,27 @@ impl super::CheckedRandomizedOperation {
                 .iter()
                 .map(|p| p.min(1.0 - p))
                 .fold(f64::INFINITY, f64::min);
-            super::super::bayesian_quasi_common::state_design_posterior_row(
-                &mut result,
-                crate::support::GraphlessSupportKey {
-                    family: "randomized_effect",
-                    design: "switchback",
-                    method: "compound_symmetric_gaussian_sequence_posterior",
-                    inference_claim: "pointwise_95_posterior_quantiles",
-                },
-                crate::support::GraphlessAssignmentSupport {
-                    assignment_unit: "sequence",
-                    rows: outcomes.len(),
-                    blocks: sequences.len(),
-                    min_action_rows: treated.min(outcomes.len() - treated),
-                    min_probability: if floor.is_finite() { floor } else { 0.0 },
-                    balanced_sequences: balanced,
-                    interval_95_published: true,
-                    reported_intervals: 1,
-                    all_reported_intervals: true,
-                    ..Default::default()
-                },
-            );
+            if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+                key.method == "compound_symmetric_gaussian_sequence_posterior"
+                    && key.inference_claim == "pointwise_95_posterior_quantiles"
+            }) {
+                super::super::bayesian_quasi_common::state_design_posterior_row(
+                    &mut result,
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "sequence",
+                        rows: outcomes.len(),
+                        blocks: sequences.len(),
+                        min_action_rows: treated.min(outcomes.len() - treated),
+                        min_probability: if floor.is_finite() { floor } else { 0.0 },
+                        balanced_sequences: balanced,
+                        interval_95_published: true,
+                        reported_intervals: 1,
+                        all_reported_intervals: true,
+                        ..Default::default()
+                    },
+                );
+            }
         }
         Ok(result)
     }

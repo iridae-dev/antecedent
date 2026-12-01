@@ -1,16 +1,18 @@
 //! Support rows of the design sections: an association, sharp instrument bounds, a history
 //! match, a sequential contrast and a temporal design.
 //!
-//! Each predicate reads the row key and the observed support from the query and the published
-//! estimate alone, so the artifact check recomputes the same answer from the stored section.
+//! Each predicate reads the observed support from the query and the published estimate, and
+//! the route it decides under from the routes the study's lowered program selected; the
+//! artifact check recomputes the same answer from the stored section.
 //! A fit that meets its row states it in a coded diagnostic (the codes of
 //! [`antecedent_io::graphless_support`]); the section's own `supported` field stays `false`.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::planner::PhysicalExecutionPlan;
 use crate::result::StudyResult;
 use antecedent_core::{
     AssociationQuery, Diagnostic, DiagnosticKind, DiagnosticSeverity, TemporalAssignment,
-    TemporalDesignFunctional, TemporalDesignQuery, TemporalDoseTarget,
+    TemporalDesignFunctional, TemporalDesignQuery,
 };
 use antecedent_estimate::AssociationEstimate;
 
@@ -40,6 +42,7 @@ pub(crate) fn section_row_note(code: &'static str, message: String) -> Diagnosti
 /// hundredth of its posterior standard deviation. The claim is the one interval the slope term
 /// publishes: its posterior interval, else its resampling spread, else its standard error.
 pub(crate) fn association_slope_row(
+    physical: &PhysicalExecutionPlan,
     query: &AssociationQuery,
     fit: &AssociationEstimate,
 ) -> Option<crate::support::UnitRef> {
@@ -58,9 +61,9 @@ pub(crate) fn association_slope_row(
     }
     let slope = &fit.terms[1];
     // One series is one dependent sequence; table rows are independent units.
-    let (design, assignment_unit, blocks) = match fit.selection.modality.as_str() {
-        "cross_section" => ("cross_section_linear_slope", "unit", 0),
-        "series" => ("series_linear_slope", "sequence", 1),
+    let (assignment_unit, blocks) = match fit.selection.modality.as_str() {
+        "cross_section" => ("unit", 0),
+        "series" => ("sequence", 1),
         _ => return None,
     };
     let (method, inference_claim, band, resamples) = if let Some(record) = fit.posterior {
@@ -107,13 +110,11 @@ pub(crate) fn association_slope_row(
             0,
         )
     };
+    let route = crate::support::selected_route(physical, |key| {
+        key.method == method && key.inference_claim == inference_claim
+    })?;
     crate::support::admitted_resampled_unit(
-        crate::support::GraphlessSupportKey {
-            family: "association",
-            design,
-            method,
-            inference_claim,
-        },
+        route,
         crate::support::GraphlessAssignmentSupport {
             assignment_unit,
             rows: fit.rows,
@@ -137,6 +138,7 @@ pub(crate) fn association_slope_row(
 /// the 95% level, no resample or draw left out for an infeasible law, and a set whose width
 /// passed the moment-selection threshold (wider than its sampling noise).
 pub(crate) fn bounds_endpoint_row(
+    physical: &PhysicalExecutionPlan,
     query: &antecedent_core::IvBoundsQuery,
     fit: &antecedent_estimate::IvBoundsEstimate,
 ) -> Option<crate::support::UnitRef> {
@@ -155,13 +157,11 @@ pub(crate) fn bounds_endpoint_row(
         "posterior_endpoint_quantiles" => "identified_set_endpoints_95_posterior_quantiles",
         _ => return None,
     };
+    let route = crate::support::selected_route(physical, |key| {
+        key.method == interval.method.as_str() && key.inference_claim == inference_claim
+    })?;
     crate::support::admitted_resampled_unit(
-        crate::support::GraphlessSupportKey {
-            family: "iv_bounds",
-            design: "binary_instrument",
-            method: interval.method.as_str(),
-            inference_claim,
-        },
+        route,
         crate::support::GraphlessAssignmentSupport {
             assignment_unit: "unit",
             rows: fit.rows,
@@ -194,23 +194,21 @@ pub(crate) fn period_history_row_design(query: &antecedent_core::HistoryMatchQue
 /// The support row the matched contrast meets: the measured design, every treated
 /// unit matched, a published period interval, and the row's matched periods and pairs.
 pub(crate) fn period_history_row_support(
-    query: &antecedent_core::HistoryMatchQuery,
+    physical: &PhysicalExecutionPlan,
     estimate: &antecedent_estimate::history_match::PeriodHistoryEstimate,
 ) -> Option<crate::support::UnitRef> {
     let mut pairs_in_period = std::collections::BTreeMap::<i64, usize>::new();
     for period in &estimate.matched_periods {
         *pairs_in_period.entry(*period).or_default() += 1;
     }
-    if !period_history_row_design(query) || !estimate.unmatched_treated.is_empty() {
+    if !estimate.unmatched_treated.is_empty() {
         return None;
     }
+    // Selected only for the measured design (`period_history_row_design`).
+    let route =
+        crate::support::selected_route(physical, |key| key.method == "period_newey_west_fixed_b")?;
     crate::support::graphless_supported_unit(
-        crate::support::GraphlessSupportKey {
-            family: "history_match",
-            design: "within_period_nearest_history",
-            method: "period_newey_west_fixed_b",
-            inference_claim: "pointwise_95_fixed_b_interval",
-        },
+        route,
         crate::support::GraphlessAssignmentSupport {
             assignment_unit: "cluster",
             rows: estimate.matched_queries.len(),
@@ -259,26 +257,6 @@ pub(crate) fn crossfit_contrast_row_design(
         && largest.saturating_mul(5) <= rows.saturating_add(4)
 }
 
-/// Support row key of the contrast under the inference that ran.
-pub(crate) fn crossfit_contrast_row_key(
-    posterior: bool,
-) -> crate::support::GraphlessSupportKey<'static> {
-    crate::support::GraphlessSupportKey {
-        family: "sequential_contrast",
-        design: "two_decision_always_versus_never",
-        method: if posterior {
-            "crossfit_augmented_scores_bayesian_bootstrap"
-        } else {
-            "crossfit_augmented_scores_wald"
-        },
-        inference_claim: if posterior {
-            "pointwise_95_posterior_quantiles"
-        } else {
-            "pointwise_95_normal_interval"
-        },
-    }
-}
-
 /// Fewest posterior draws a posterior row is stated for: the count its measured intervals
 /// were formed from.
 const EXCURSION_ROW_DRAWS: u64 = 1000;
@@ -286,8 +264,6 @@ const EXCURSION_ROW_DRAWS: u64 = 1000;
 const EXCURSION_ROW_REFIT_DRAWS: u64 = 500;
 /// Completed bootstrap replicates behind the measured percentile intervals.
 const EXCURSION_ROW_REPLICATES: u64 = 99;
-/// Longest regime-survival horizon the measured rows are stated for.
-const EXCURSION_ROW_HORIZON: u32 = 3;
 /// Fewest validation units per true-outcome margin a misclassification-corrected row is stated
 /// for: the smallest validation sample its measured intervals were formed from.
 const EXCURSION_ROW_VALIDATION: u64 = 100;
@@ -321,41 +297,6 @@ fn validated_correction_row(query: &TemporalDesignQuery, functional: &str) -> bo
         && functional.strip_prefix(corrected).is_some_and(|rest| {
             rest.is_empty() || (rest.starts_with(" (Youden index ") && rest.ends_with(')'))
         })
-}
-
-/// Design name of the graphless support key: the design of the route manifest, which splits
-/// the quantile functional and the dose targets that [`TemporalDesignQuery::design_name`]
-/// groups. An observational design has no key, and neither has a setting outside the measured
-/// ones: a quantile level other than the median, a local-quadratic derivative or a positive
-/// curvature bound, or a survival horizon past [`EXCURSION_ROW_HORIZON`].
-#[allow(
-    clippy::float_cmp,
-    reason = "the measured settings are the exact declared values 0.5 and 0.0"
-)]
-fn excursion_row_design(query: &TemporalDesignQuery) -> Option<&'static str> {
-    if let TemporalDesignFunctional::Quantile { level } = query.functional {
-        let two_arm = matches!(query.assignment, TemporalAssignment::TwoArm { .. });
-        return (two_arm && level == 0.5).then_some("quantile");
-    }
-    match &query.assignment {
-        TemporalAssignment::TwoArm { .. } => Some("two_arm"),
-        TemporalAssignment::MultiArm { categorical: true, .. } => Some("categorical"),
-        TemporalAssignment::MultiArm { .. } => Some("multi_arm"),
-        TemporalAssignment::Factorial { .. } => Some("factorial"),
-        TemporalAssignment::Interference { .. } => Some("interference"),
-        TemporalAssignment::Dose { target, .. } => match target {
-            TemporalDoseTarget::SmoothedContrast { .. } => Some("continuous_dose"),
-            TemporalDoseTarget::SmoothedCurve { .. } => Some("smoothed_dose"),
-            TemporalDoseTarget::LocalQuadratic { derivative, curvature_bound, .. } => {
-                (!*derivative && *curvature_bound == Some(0.0)).then_some("dose_grid")
-            }
-        },
-        TemporalAssignment::RegimeSurvival { horizon, .. } => {
-            (*horizon <= EXCURSION_ROW_HORIZON).then_some("regime_survival")
-        }
-        TemporalAssignment::ObservationalExcursion { .. }
-        | TemporalAssignment::ObservationalRegime { .. } => None,
-    }
 }
 
 /// Inference claim of the graphless support key, from the kind of pointwise 95% interval the
@@ -414,20 +355,16 @@ fn excursion_row_positivity(query: &TemporalDesignQuery, pairs: u64) -> (f64, us
 /// section and the query alone, so the artifact check recomputes the same answer. `arm_mean`
 /// says the design is an arm design with the mean functional.
 pub(crate) fn excursion_row_met(
+    physical: &PhysicalExecutionPlan,
     query: &TemporalDesignQuery,
     arm_mean: bool,
     fit: &crate::result::TemporalDesignEstimate,
 ) -> Option<crate::support::UnitRef> {
-    let (design, inference_claim, observed) = excursion_row_support(query, arm_mean, fit)?;
-    crate::support::graphless_supported_unit(
-        crate::support::GraphlessSupportKey {
-            family: "temporal_design",
-            design,
-            method: fit.uncertainty.as_ref(),
-            inference_claim,
-        },
-        observed,
-    )
+    let (inference_claim, observed) = excursion_row_support(physical, query, arm_mean, fit)?;
+    let route = crate::support::selected_route(physical, |key| {
+        key.method == fit.uncertainty.as_ref() && key.inference_claim == inference_claim
+    })?;
+    crate::support::graphless_supported_unit(route, observed)
 }
 
 /// Inference claim of the row of a published sup-t band over a frequentist fit's band
@@ -444,11 +381,12 @@ pub(crate) const EXCURSION_HOLM_CLAIM: &str = "holm_family_wise_error_control";
 /// contrast family. A statement the fit did not publish, or one no supported row admits, has
 /// no unit.
 pub(crate) fn excursion_statement_units(
+    physical: &PhysicalExecutionPlan,
     query: &TemporalDesignQuery,
     arm_mean: bool,
     fit: &crate::result::TemporalDesignEstimate,
 ) -> Vec<crate::support::UnitRef> {
-    let Some((design, claim, observed)) = excursion_row_support(query, arm_mean, fit) else {
+    let Some((claim, observed)) = excursion_row_support(physical, query, arm_mean, fit) else {
         return Vec::new();
     };
     if claim != "pointwise_95_normal_interval" {
@@ -471,28 +409,25 @@ pub(crate) fn excursion_statement_units(
         .into_iter()
         .filter(|(published, _)| *published)
         .filter_map(|(_, inference_claim)| {
-            crate::support::graphless_supported_unit(
-                crate::support::GraphlessSupportKey {
-                    family: "temporal_design",
-                    design,
-                    method: fit.uncertainty.as_ref(),
-                    inference_claim,
-                },
-                observed,
-            )
+            let route = crate::support::selected_route(physical, |key| {
+                key.method == fit.uncertainty.as_ref() && key.inference_claim == inference_claim
+            })?;
+            crate::support::graphless_supported_unit(route, observed)
         })
         .collect()
 }
 
-/// The design, the pointwise inference claim and the observed support of a temporal-design
-/// fit's row key, read from the query and the published section; `None` when the fit has no
-/// key.
+/// The pointwise inference claim and the observed support of a temporal-design fit, read from
+/// the query and the published section; `None` when the study selected no route (a design no
+/// route measures) or the fit publishes no measured claim. The design is the one the study's
+/// routes were selected for.
 fn excursion_row_support(
+    physical: &PhysicalExecutionPlan,
     query: &TemporalDesignQuery,
     arm_mean: bool,
     fit: &crate::result::TemporalDesignEstimate,
-) -> Option<(&'static str, &'static str, crate::support::GraphlessAssignmentSupport)> {
-    let design = excursion_row_design(query)?;
+) -> Option<(&'static str, crate::support::GraphlessAssignmentSupport)> {
+    let design = crate::support::selected_route(physical, |_| true)?.key().design;
     let inference_claim = excursion_row_claim(design, fit)?;
     // A weighted or misclassification-corrected arm functional is no longer the plain mean,
     // and a missing-outcome policy that dropped a pair leaves the counts short of the rows.
@@ -512,7 +447,6 @@ fn excursion_row_support(
     let all_published = published > 0 && published == fit.coordinates.len();
     let (declared_probability, local_rows) = excursion_row_positivity(query, fit.pairs);
     Some((
-        design,
         inference_claim,
         crate::support::GraphlessAssignmentSupport {
             assignment_unit: "sequence",

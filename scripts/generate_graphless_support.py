@@ -1,4 +1,10 @@
-"""Generate exact graphless support supports for Rust and documentation."""
+"""Generate the graphless claim table for Rust and the graphless support documentation.
+
+The claim rows of `assurance/support/support_graphless.toml` (limitations and the tests each claim
+cites) become `crates/antecedent-io-core/src/support_graphless_data.rs`. The routes, their route
+cells and their run-time thresholds are the compiler's: `assurance/support/generated/graphless_units.toml`,
+written by `crates/antecedent/tests/matrix_recipes.rs`, is read for the documentation.
+"""
 
 from __future__ import annotations
 
@@ -22,6 +28,7 @@ from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, source_url
 
 SOURCE = ROOT / "assurance/support/support_graphless.toml"
+ROUTES = ROOT / "assurance/support/generated/graphless_units.toml"
 RUST = ROOT / "crates/antecedent-io-core/src/support_graphless_data.rs"
 DOC = ROOT / "docs/graphless-support-matrix.md"
 KEYS = ("family", "design", "method", "inference_claim")
@@ -61,15 +68,6 @@ BOOLEAN_REQUIREMENTS = (
 
 
 
-def rust_f64(value: object) -> str:
-    """A Rust f64 literal; integral values of five or more digits get `_` separators."""
-    text = repr(float(value))
-    whole, dot, frac = text.partition(".")
-    if dot and frac == "0" and whole.lstrip("-").isdigit() and len(whole.lstrip("-")) >= 5:
-        sign = "-" if whole.startswith("-") else ""
-        return f"{sign}{int(whole.lstrip('-')):_}.0"
-    return text
-
 def citation_source(citation: str) -> tuple[str, str] | None:
     """(defining file relative to the repository, function) of a `path::function` citation.
 
@@ -102,38 +100,9 @@ def load_rows() -> list[dict]:
         if key in seen:
             raise ValueError(f"duplicate graphless support key: {key}")
         seen.add(key)
-        for field in (
-            *KEYS,
-            "assignment_unit",
-            "known_truth_test",
-            "retained_route_test",
-            "limitations",
-        ):
+        for field in (*KEYS, "known_truth_test", "retained_route_test", "limitations"):
             if not isinstance(row.get(field), str) or not row[field].strip():
                 raise ValueError(f"{key}: missing {field}")
-        if row["assignment_unit"] not in ("unit", "cluster", "sequence"):
-            raise ValueError(f"{key}: unsupported assignment unit")
-        if not any(field in row for field in INTEGER_LIMITS):
-            raise ValueError(f"{key}: missing support threshold")
-        for field in INTEGER_LIMITS:
-            threshold = row.get(field, 0)
-            if type(threshold) is not int or threshold < 0:
-                raise ValueError(f"{key}: invalid {field}")
-        for field in (*FLOAT_LOWER_LIMITS, *FLOAT_UPPER_LIMITS):
-            threshold = row.get(field, 0.0)
-            if type(threshold) not in (float, int) or not 0 <= threshold <= 1_000_000:
-                raise ValueError(f"{key}: invalid {field}")
-        maximum_covariates = row.get("max_covariates", 0)
-        if type(maximum_covariates) is not int or maximum_covariates < 0:
-            raise ValueError(f"{key}: invalid max_covariates")
-        probability = row.get("min_probability", 0.0)
-        if type(probability) not in (float, int) or not 0 <= probability <= 1:
-            raise ValueError(f"{key}: invalid min_probability")
-        if type(row.get("all_reported_intervals", False)) is not bool:
-            raise ValueError(f"{key}: all_reported_intervals must be boolean")
-        for field in BOOLEAN_REQUIREMENTS:
-            if type(row.get(field, False)) is not bool:
-                raise ValueError(f"{key}: {field} must be boolean")
         for evidence in ("known_truth_test", "retained_route_test"):
             _, sep, function = row[evidence].partition("::")
             if not sep or not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", function):
@@ -153,40 +122,27 @@ def load_rows() -> list[dict]:
     return sorted(rows, key=lambda row: tuple(row[field] for field in KEYS))
 
 
+def load_routes() -> dict[tuple[str, ...], dict]:
+    """The compiler's graphless routes by key, with their thresholds."""
+    return {
+        tuple(unit[field] for field in KEYS): unit
+        for unit in load_toml(ROUTES).get("unit", [])
+    }
+
+
 def rust(rows: list[dict]) -> str:
-    fields = (*KEYS, "assignment_unit", "known_truth_test", "retained_route_test", "limitations")
+    fields = (*KEYS, "known_truth_test", "retained_route_test", "limitations")
     lines = [
         "//! Generated from `assurance/support/support_graphless.toml`; do not edit by hand.",
-        "#[allow(clippy::struct_excessive_bools)] // One flat support row; the requires_* flags are independent gates.",
-        "pub(crate) struct GraphlessSupportRow {",
+        "pub(crate) struct GraphlessClaimRow {",
         *(f"    pub(crate) {field}: &'static str," for field in fields),
-        *(f"    pub(crate) {field}: usize," for field in INTEGER_LIMITS),
-        *(f"    pub(crate) {field}: f64," for field in (*FLOAT_LOWER_LIMITS, *FLOAT_UPPER_LIMITS)),
-        "    pub(crate) max_covariates: usize,",
-        "    pub(crate) min_probability: f64,",
-        "    pub(crate) all_reported_intervals: bool,",
-        *(f"    pub(crate) {field}: bool," for field in BOOLEAN_REQUIREMENTS),
         "}",
-        "pub(crate) const SUPPORTS: &[GraphlessSupportRow] = &[",
+        "pub(crate) const CLAIMS: &[GraphlessClaimRow] = &[",
     ]
     for row in rows:
-        lines.append("    GraphlessSupportRow {")
+        lines.append("    GraphlessClaimRow {")
         lines.extend(
             f"        {field}: {json.dumps(row[field], ensure_ascii=False)}," for field in fields
-        )
-        lines.extend(f"        {field}: {row.get(field, 0)}," for field in INTEGER_LIMITS)
-        lines.extend(
-            f"        {field}: {rust_f64(row.get(field, 0.0))},"
-            for field in (*FLOAT_LOWER_LIMITS, *FLOAT_UPPER_LIMITS)
-        )
-        lines.append(f"        max_covariates: {row.get('max_covariates', 0)},")
-        lines.append(f"        min_probability: {rust_f64(row.get('min_probability', 0.0))},")
-        lines.append(
-            f"        all_reported_intervals: {str(row.get('all_reported_intervals', False)).lower()},"
-        )
-        lines.extend(
-            f"        {field}: {str(row.get(field, False)).lower()},"
-            for field in BOOLEAN_REQUIREMENTS
         )
         lines.append("    },")
     return "\n".join([*lines, "];", ""])
@@ -210,7 +166,9 @@ def docs(rows: list[dict]) -> str:
         "| Family | Design | Method | Inference claim | Observed support | Evidence |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
-    for row in rows:
+    routes = load_routes()
+    for claim in rows:
+        row = {**claim, **routes.get(tuple(claim[field] for field in KEYS), {})}
         evidence = ", ".join(
             f"[`{row[field].split('::')[-1]}`]({source_url(row[field].split('::')[0])})"
             for field in ("known_truth_test", "retained_route_test")

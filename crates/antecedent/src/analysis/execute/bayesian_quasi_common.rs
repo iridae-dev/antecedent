@@ -234,42 +234,46 @@ pub(super) fn finish_design_posterior_as(
 /// Posterior draws every design-posterior support row was measured with.
 pub(super) const DESIGN_ROW_MEASURED_DRAWS: usize = 2_000;
 
-/// State the graphless support row a Bayesian design posterior ran under. When `key` and
-/// `observed` match a supported row and the posterior holds at least the measured number of
-/// draws, the "no coverage record" diagnostic is replaced by one naming the row, with the
-/// observed support in its fields so the artifact check recomputes the admission. A fit that
-/// matches no row is left as it was.
+/// State the graphless route a Bayesian design posterior ran under. When the selected `route`
+/// admits `observed` and the posterior holds at least the measured number of draws, the "no
+/// coverage record" diagnostic is replaced by one naming the route, with the route id and the
+/// observed support in its fields so the artifact check recomputes the admission. A fit the
+/// route does not admit is left as it was.
 pub(super) fn state_design_posterior_row(
     result: &mut StudyResult,
-    key: crate::support::GraphlessSupportKey<'_>,
+    route: crate::support::GraphlessRoute,
     observed: crate::support::GraphlessAssignmentSupport,
 ) {
     state_row_with_resamples(
         result,
-        key,
+        route,
         observed,
         antecedent_io::graphless_support::GraphlessResampleSupport::default(),
     );
 }
 
-/// [`state_design_posterior_row`] for a row that carries a resampling threshold: `resampled`
+/// [`state_design_posterior_row`] for a route that carries a resampling threshold: `resampled`
 /// is the observed first-stage strength and the draws behind the interval.
 pub(super) fn state_row_with_resamples(
     result: &mut StudyResult,
-    key: crate::support::GraphlessSupportKey<'_>,
+    route: crate::support::GraphlessRoute,
     observed: crate::support::GraphlessAssignmentSupport,
     resampled: antecedent_io::graphless_support::GraphlessResampleSupport,
 ) {
     let draws = result.posterior.as_ref().map_or(0, |posterior| posterior.draws.n_draws);
     if draws < DESIGN_ROW_MEASURED_DRAWS
-        || !crate::support::admits_resampled(key, observed, resampled)
+        || !crate::support::admits_resampled(route, observed, resampled)
     {
         return;
     }
-    result.extras.unit = Some(crate::support::graphless_unit(key));
+    let key = route.key();
+    result.extras.unit = Some(crate::support::graphless_unit(route));
     result
         .diagnostics
         .retain(|diagnostic| diagnostic.code.as_ref() != "estimate.quasi.bayesian.unsupported");
+    let mut fields =
+        antecedent_io::graphless_support::design_posterior_row_statement(key, observed, resampled);
+    fields.push((antecedent_io::graphless_support::ROUTE_FIELD.to_owned(), route.id()));
     result.diagnostics.push(
         Diagnostic::new(
             antecedent_io::graphless_support::DESIGN_POSTERIOR_ROW_CODE,
@@ -282,9 +286,7 @@ pub(super) fn state_row_with_resamples(
                 key.family, key.design, key.method, key.inference_claim
             ),
         )
-        .with_fields(antecedent_io::graphless_support::design_posterior_row_statement(
-            key, observed, resampled,
-        )),
+        .with_fields(fields),
     );
 }
 

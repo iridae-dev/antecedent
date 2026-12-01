@@ -129,14 +129,11 @@ use result_wire::{SupportedWire, distribution_wire};
 ///
 /// # Errors
 ///
-/// [`CausalError::Conflict`] when a supported result's payload does not match
-/// the handle's query, which the contract identity comparison upstream rules
-/// out for any result this handle executed.
+/// [`CausalError::Conflict`] when a supported result names no graphless route, which
+/// execution rules out for any result it stamps supported.
 fn bind_graphless_reasoning(
     contract: &mut CausalContract,
     result: &StudyResult,
-    query: &CausalQuery,
-    adjustment: Option<&crate::analysis::randomized_adjustment::RandomizedAdjustment>,
 ) -> Result<(), CausalError> {
     let graphless = result.continuous_dose_response().is_some()
         || result.policy_value().is_some()
@@ -152,7 +149,7 @@ fn bind_graphless_reasoning(
     }
     let support_status = result.support_status();
     let coordinate = if support_status == Some(CellStatus::Supported) {
-        Some(graphless_coordinate(result, query, adjustment)?)
+        Some(graphless_coordinate(result)?)
     } else {
         None
     };
@@ -164,144 +161,24 @@ fn bind_graphless_reasoning(
     Ok(())
 }
 
-/// Matrix coordinate of a supported graphless result.
-///
-/// The coordinate is a function of the query's facets, shared with the
-/// execute-side support so the published coordinate is the key the design was
-/// supported under. A payload whose query facet is absent, or a calibrated
-/// route that cannot be supported, is a typed conflict rather than a panic.
+/// Matrix coordinate of a supported graphless result: the unit of the graphless route the
+/// result ran under, which the study's lowered program selected and execution admitted.
 ///
 /// Interference and `local_polynomial_ratio` are deliberately absent. They
 /// carry their support on the per-fit `graphless_support_status`, rechecked
 /// by `validate_result` against the published interval, and stay off the
 /// matrix axis so calibration verification is not broken by a coordinate no
 /// route expects.
-#[allow(
-    clippy::too_many_lines,
-    reason = "the coordinate mapping covers each graphless result family"
-)]
-fn graphless_coordinate(
-    result: &StudyResult,
-    query: &CausalQuery,
-    adjustment: Option<&crate::analysis::randomized_adjustment::RandomizedAdjustment>,
-) -> Result<Arc<str>, CausalError> {
-    const MISMATCH: CausalError = CausalError::Conflict {
-        what: "result",
-        detail: "supported graphless result does not match this handle's query",
-    };
-    let mut coordinate = None;
-    if let crate::result::ResultPayload::PosteriorRow(row) = &result.payload
-        && let Some(source) = &row.randomized_ipow
-    {
-        let CausalQuery::RandomizedEffect(_) = query else { return Err(MISMATCH) };
-        let key = source.key();
-        coordinate = Some(format!(
-            "graphless:{}/{}/{}/{}",
-            key.family, key.design, key.method, key.inference_claim
-        ));
-    }
-    if result.continuous_dose_response().is_some() {
-        coordinate = Some(
-            "graphless:continuous_dose_policy/fixed_group_kernel/inverse_density_kernel_paired_scores/policy_reference_incremental_pointwise_95_normal_intervals"
-                .to_string(),
-        );
-    }
-    if result.policy_value().is_some() {
-        let CausalQuery::PolicyValue(query) = query else { return Err(MISMATCH) };
-        let multi = query.multi_action.is_some();
-        let uplift = query.uplift_bin_count > 0;
-        let cate = query.multi_action.as_ref().is_some_and(|policy| !policy.cate_groups.is_empty());
-        let ipw = query.mu0.is_empty();
-        let (design, method, claim) = antecedent_core::policy_graphless_coordinate(
-            multi,
-            ipw,
-            uplift,
-            cate,
-            query.regret.is_some(),
-            !ipw && query.crossfit_fold_ownership_valid && !query.disjoint_training_subjects,
-        );
-        coordinate = Some(format!("graphless:policy_value/{design}/{method}/{claim}"));
-    }
-    if result.panel_did().is_some() {
-        let CausalQuery::PanelDid(query) = query else { return Err(MISMATCH) };
-        let key = super::execute::panel_did_graphless_key(query.design);
-        coordinate = Some(format!(
-            "graphless:{}/{}/{}/{}",
-            key.family, key.design, key.method, key.inference_claim
-        ));
-    }
-    if result.survival().is_some() {
-        let CausalQuery::Survival(query) = query else { return Err(MISMATCH) };
-        let key = antecedent_io::graphless_support::survival_pointwise_key(
-            query.delayed_entry.is_some(),
-            query.known_censoring.is_some(),
-            matches!(
-                query.functional,
-                antecedent_core::SurvivalFunctional::CumulativeIncidence { .. }
-            ),
-        )
-        .ok_or(MISMATCH)?;
-        coordinate = Some(format!(
-            "graphless:{}/{}/{}/{}",
-            key.family, key.design, key.method, key.inference_claim
-        ));
-    }
-    if result.randomized_effect().is_some() {
-        // Preparation cannot know the realized outcome variance, so the
-        // executed graphless support binds in the result-specific reasoning
-        // and claim only after estimation. The Wald complier effect is its
-        // own graphless family; a Bernoulli assignment design does not fold
-        // it into ITT. A declared same-sample CUPED adjustment is read under its own row.
-        let CausalQuery::RandomizedEffect(query) = query else { return Err(MISMATCH) };
-        let (family, design, method, _assignment_unit, claim) =
-            crate::analysis::randomized_adjustment::graphless_coordinate(query, adjustment);
-        coordinate = Some(format!("graphless:{family}/{design}/{method}/{claim}"));
-        // The independent-factor 2x2 reading of a four-cell multi-arm design is selected by its
-        // estimator, not by the query, and is supported under its own row.
-        if result.randomized_effect().is_some_and(|fit| {
-            *fit.assignment_design == *antecedent_io::graphless_support::FACTORIAL_BERNOULLI_DESIGN
-        }) {
-            let key = antecedent_io::graphless_support::FACTORIAL_BERNOULLI_KEY;
-            coordinate = Some(format!(
-                "graphless:{}/{}/{}/{}",
-                key.family, key.design, key.method, key.inference_claim
-            ));
+fn graphless_coordinate(result: &StudyResult) -> Result<Arc<str>, CausalError> {
+    match result.unit() {
+        Some(crate::support::UnitRef::Graphless { family, design, method, inference_claim }) => {
+            Ok(Arc::from(format!("graphless:{family}/{design}/{method}/{inference_claim}")))
         }
+        _ => Err(CausalError::Conflict {
+            what: "result",
+            detail: "supported graphless result names no graphless route",
+        }),
     }
-    if result.longitudinal_regime().is_some() {
-        use antecedent_core::LongitudinalRegimeMethod as Method;
-        let CausalQuery::LongitudinalRegime(query) = query else { return Err(MISMATCH) };
-        let (design, method, claim) = match query.method {
-            Method::SequentialDoublyRobust => {
-                let key = antecedent_io::graphless_support::sequential_dr_key(query.periods)
-                    .ok_or(MISMATCH)?;
-                (key.design, key.method, key.inference_claim)
-            }
-            Method::GFormula => (
-                "known_sequential_randomized_two_period",
-                "fixed_known_q_g_formula_scores",
-                "conditional_q_pointwise_95_normal_interval",
-            ),
-            Method::FittedGFormula(_) => {
-                let key =
-                    crate::analysis::execute::fitted_q_graphless_key(query).ok_or(MISMATCH)?;
-                (key.design, key.method, key.inference_claim)
-            }
-            Method::MarginalStructuralModel => (
-                "known_sequential_randomized_additive_msm",
-                "stabilized_ipw_cr1_scores",
-                "intercept_and_period_effects_pointwise_95_normal_intervals",
-            ),
-            Method::ScheduleFamily(_) => {
-                let key =
-                    crate::analysis::execute::schedule_graphless_key(query).ok_or(MISMATCH)?;
-                (key.design, key.method, key.inference_claim)
-            }
-            Method::Ipw => return Err(MISMATCH),
-        };
-        coordinate = Some(format!("graphless:longitudinal_regime/{design}/{method}/{claim}"));
-    }
-    coordinate.map(Arc::from).ok_or(MISMATCH)
 }
 
 /// Immutable causal-contract companion. Not a second builder.
@@ -978,12 +855,7 @@ impl PreparedStudy {
             });
         }
         let mut contract = compiled.contract.clone();
-        bind_graphless_reasoning(
-            &mut contract,
-            result,
-            self.query(),
-            self.study().declared.randomized_adjustment.as_ref(),
-        )?;
+        bind_graphless_reasoning(&mut contract, result)?;
         // Interference is on the geometric support axis: its contract keeps the
         // geometric `InterferenceQuery` coordinate and calibration basis. The
         // off-axis exposure-contrast interval support is carried instead in

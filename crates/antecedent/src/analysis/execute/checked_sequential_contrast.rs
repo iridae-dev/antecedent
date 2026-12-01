@@ -286,24 +286,24 @@ impl CheckedSequentialContrastOperation {
             all_reported_intervals: true,
             ..Default::default()
         };
-        let row_design =
-            crate::analysis::design_section_rows::crossfit_contrast_row_design(&self.query);
-        let row = (row_design && interval_published)
-            .then(|| {
-                crate::support::graphless_supported_unit(
-                    crate::analysis::design_section_rows::crossfit_contrast_row_key(false),
-                    row_observed,
-                )
-            })
-            .flatten();
+        // The study's selected routes: none when the query is outside the measured design.
+        let route = |method: &str| {
+            crate::support::selected_route(&self.physical, |key| key.method == method)
+        };
+        let row = interval_published
+            .then(|| route("crossfit_augmented_scores_wald"))
+            .flatten()
+            .and_then(|route| crate::support::graphless_supported_unit(route, row_observed));
         let supported = row.is_some();
         if result.extras.unit.is_none() {
             result.extras.unit = row;
         }
-        if row_design && result.posterior.is_some() {
+        if result.posterior.is_some()
+            && let Some(route) = route("crossfit_augmented_scores_bayesian_bootstrap")
+        {
             super::bayesian_quasi_common::state_row_with_resamples(
                 result,
-                crate::analysis::design_section_rows::crossfit_contrast_row_key(true),
+                route,
                 row_observed,
                 antecedent_io::graphless_support::GraphlessResampleSupport {
                     interval_resamples: draws,

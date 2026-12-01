@@ -225,12 +225,9 @@ impl CheckedContinuousDoseOperation {
                 value.incremental_interval_95,
             ];
             crate::support::graphless_supported_unit(
-                crate::support::GraphlessSupportKey {
-                    family: "continuous_dose_policy",
-                    design: "fixed_group_kernel",
-                    method: "inverse_density_kernel_paired_scores",
-                    inference_claim: "policy_reference_incremental_pointwise_95_normal_intervals",
-                },
+                crate::support::selected_route(&self.physical, |key| {
+                    key.method == "inverse_density_kernel_paired_scores"
+                })?,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "unit",
                     rows: self.rows,

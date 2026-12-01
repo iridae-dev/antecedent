@@ -172,7 +172,8 @@ impl Study {
         }
         let refused_after = retained_refusal(program);
         let estimate = estimator.estimate(&prepared, ctx)?;
-        let row = crate::analysis::design_section_rows::association_slope_row(query, &estimate);
+        let row =
+            crate::analysis::design_section_rows::association_slope_row(physical, query, &estimate);
         let supported = row.is_some();
         let calibration = self
             .support_unit

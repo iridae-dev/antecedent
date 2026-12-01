@@ -91,12 +91,16 @@ fn estimation(error: antecedent_estimate::EstimationError) -> CausalError {
 /// State support on a frequentist synthetic rollout whose section a `synthetic_control` support
 /// row admits, and replace the unsupported note with the scope of that row. The section is
 /// read in its artifact form, so the loader recomputes the same answer.
-fn synthetic_rollout_state_support(result: &mut StudyResult) {
+fn synthetic_rollout_state_support(
+    physical: &crate::planner::PhysicalExecutionPlan,
+    result: &mut StudyResult,
+) {
     let crate::result::ResultPayload::QuasiRollout(rollout) = &mut result.payload else {
         return;
     };
     let section = antecedent_io::analysis_result_artifact::QuasiRolloutWire::from(&**rollout);
     let Some(unit) = crate::support::rollout_row_unit(
+        physical,
         antecedent_io::analysis_result_artifact::rollout_support::synthetic_rollout_row(&section),
     ) else {
         return;
@@ -255,7 +259,7 @@ impl super::CheckedSyntheticControlOperation {
             ),
             report,
         );
-        synthetic_rollout_state_support(&mut result);
+        synthetic_rollout_state_support(&self.physical, &mut result);
         Ok(result)
     }
 
@@ -562,10 +566,12 @@ impl super::CheckedSyntheticControlOperation {
         result.treatment = None;
         result.support_status = None;
         // The average and every post period published an interval: the path states its row.
-        if every_interval {
+        if every_interval
+            && let Some(route) = super::bayesian::synthetic_posterior_route(&self.physical, true)
+        {
             super::super::bayesian_quasi_common::state_design_posterior_row(
                 &mut result,
-                super::bayesian::synthetic_posterior_row_key(true),
+                route,
                 super::bayesian::synthetic_posterior_row_support(pre_periods, donors, published),
             );
         }

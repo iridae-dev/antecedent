@@ -250,6 +250,7 @@ impl CheckedTemporalDesignOperation {
         let (mut payload, posterior) = self.assemble(output)?;
         // A fit that meets its support row names it; every other is flagged unsupported.
         let row = crate::analysis::design_section_rows::excursion_row_met(
+            &self.physical,
             &self.query,
             arm_mean_design(&self.query),
             &payload,
@@ -257,6 +258,7 @@ impl CheckedTemporalDesignOperation {
         // The band and the Holm-adjusted p-values published beside the pointwise intervals are
         // each decided under their own row.
         let statement_units = crate::analysis::design_section_rows::excursion_statement_units(
+            &self.physical,
             &self.query,
             arm_mean_design(&self.query),
             &payload,

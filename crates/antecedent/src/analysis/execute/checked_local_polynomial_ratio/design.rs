@@ -52,12 +52,17 @@ pub(in crate::analysis::execute) fn local_ratio_query_plan_ids(
 ///
 /// `selected_bandwidth` is the query's MSE-optimal rule. The section is read in its artifact
 /// form, so the loader's recomputation sees exactly what is decided here.
-fn local_design_state_support(result: &mut StudyResult, selected_bandwidth: bool) {
+fn local_design_state_support(
+    physical: &crate::planner::PhysicalExecutionPlan,
+    result: &mut StudyResult,
+    selected_bandwidth: bool,
+) {
     let crate::result::ResultPayload::QuasiRollout(rollout) = &mut result.payload else {
         return;
     };
     let section = antecedent_io::analysis_result_artifact::QuasiRolloutWire::from(&**rollout);
     let Some(unit) = crate::support::rollout_row_unit(
+        physical,
         antecedent_io::analysis_result_artifact::rollout_support::local_design_row(
             selected_bandwidth,
             &section,
@@ -188,6 +193,7 @@ impl super::CheckedLocalPolynomialRatioOperation {
             report,
         );
         local_design_state_support(
+            &self.physical,
             &mut result,
             options.bandwidth_rule == LocalBandwidthRule::MseOptimal,
         );
@@ -333,7 +339,7 @@ impl super::CheckedLocalPolynomialRatioOperation {
                 diagnostics
             },
         });
-        local_design_state_support(&mut result, selected);
+        local_design_state_support(&self.physical, &mut result, selected);
         Ok(result)
     }
 

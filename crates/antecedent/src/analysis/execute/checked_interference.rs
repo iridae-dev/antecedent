@@ -319,7 +319,7 @@ impl CheckedInterferenceOperation {
             .filter(|inference| {
                 inference.graphless_support_status == Some(crate::support::CellStatus::Supported)
             })
-            .and_then(|inference| interference_row_key(inference.method))
+            .and_then(|_| interval_route(&self.physical))
             .map(crate::support::graphless_unit);
         result.payload =
             crate::result::ResultPayload::from_interference(estimated, interference_inference);
@@ -341,15 +341,12 @@ impl CheckedInterferenceOperation {
                 .collect::<std::collections::BTreeSet<(u32, bool)>>();
             let treated = arms.iter().filter(|(_, assigned)| *assigned).count();
             let control = arms.len() - treated;
-            if treated.min(control) < antecedent_estimate::CLUSTER_DIRICHLET_MIN_ARM_CLUSTERS {
+            if treated.min(control) < antecedent_estimate::CLUSTER_DIRICHLET_MIN_ARM_CLUSTERS
+                && let Some(route) = posterior_route(&self.physical)
+            {
                 super::bayesian_quasi_common::state_design_posterior_row(
                     &mut result,
-                    crate::support::GraphlessSupportKey {
-                        family: "interference",
-                        design: "cluster_randomization_total",
-                        method: "cluster_student_reference_posterior",
-                        inference_claim: "exposure_contrast_pointwise_95_posterior_quantiles",
-                    },
+                    route,
                     crate::support::GraphlessAssignmentSupport {
                         assignment_unit: "cluster",
                         treated,
@@ -458,7 +455,7 @@ impl CheckedInterferenceOperation {
             });
         let graphless_support_status = interval.as_ref().and_then(|interval| {
             interference_graphless_support(
-                "saturation_cluster_neyman_welch",
+                &self.physical,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "cluster",
                     // first_stage_arm_clusters is [low, high] saturation arms.
@@ -520,7 +517,7 @@ impl CheckedInterferenceOperation {
         let to_exposed_units = self.assignment.iter().filter(|&&assigned| assigned).count();
         let graphless_support_status = interval.as_ref().and_then(|_| {
             interference_graphless_support(
-                "cluster_total_neyman_welch",
+                &self.physical,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "cluster",
                     treated: treated_clusters,
@@ -580,7 +577,7 @@ impl CheckedInterferenceOperation {
         });
         let graphless_support_status = interval.as_ref().and_then(|_| {
             interference_graphless_support(
-                "observational_known_exposure_cluster_t",
+                &self.physical,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "cluster",
                     treated: summary.to_exposed_clusters,
@@ -1238,27 +1235,24 @@ fn estimate_observed_exposure(
 /// interval or too little independent-cluster support classifies as refused and
 /// yields no support.
 fn interference_graphless_support(
-    method: &'static str,
+    physical: &PhysicalExecutionPlan,
     support: crate::support::GraphlessAssignmentSupport,
 ) -> Option<crate::support::CellStatus> {
-    crate::support::support_if_graphless(interference_row_key(method)?, support)
+    crate::support::support_if_graphless(interval_route(physical)?, support)
 }
 
-/// The graphless row an exposure-contrast interval of `method` is decided under.
-fn interference_row_key(
-    method: &'static str,
-) -> Option<crate::support::GraphlessSupportKey<'static>> {
-    let design = match method {
-        "saturation_cluster_neyman_welch" => "two_stage_saturation",
-        "cluster_total_neyman_welch" => "cluster_randomization_total",
-        "observational_known_exposure_cluster_t" => "observational_known_exposure",
-        _ => return None,
-    };
-    Some(crate::support::GraphlessSupportKey {
-        family: "interference",
-        design,
-        method,
-        inference_claim: "exposure_contrast_pointwise_95_student_interval",
+/// The route the study's exposure-contrast interval runs under: the one route of its design
+/// whose claim is the pointwise Student interval.
+fn interval_route(physical: &PhysicalExecutionPlan) -> Option<crate::support::GraphlessRoute> {
+    crate::support::selected_route(physical, |key| {
+        key.inference_claim == "exposure_contrast_pointwise_95_student_interval"
+    })
+}
+
+/// The route the cluster-total posterior runs under.
+fn posterior_route(physical: &PhysicalExecutionPlan) -> Option<crate::support::GraphlessRoute> {
+    crate::support::selected_route(physical, |key| {
+        key.inference_claim == "exposure_contrast_pointwise_95_posterior_quantiles"
     })
 }
 

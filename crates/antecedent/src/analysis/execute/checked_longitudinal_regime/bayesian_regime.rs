@@ -186,28 +186,28 @@ impl CheckedLongitudinalRegimeOperation {
             .map(|probability| probability.min(1.0 - probability))
             .fold(f64::INFINITY, f64::min);
         let draws = result.posterior.as_ref().map_or(0, |posterior| posterior.draws.n_draws);
-        super::super::bayesian_quasi_common::state_row_with_resamples(
-            result,
-            crate::support::GraphlessSupportKey {
-                family: "longitudinal_regime",
-                design: "known_sequential_randomized_two_period",
-                method: "subject_excluded_q_sequential_dr_bayesian_bootstrap",
-                inference_claim: "conditional_q_pointwise_95_posterior_quantiles",
-            },
-            crate::support::GraphlessAssignmentSupport {
-                assignment_unit: "unit",
-                rows: query.outcome_observed.len(),
-                min_probability: if floor.is_finite() { floor } else { 0.0 },
-                interval_95_published: true,
-                reported_intervals: 1,
-                all_reported_intervals: true,
-                ..Default::default()
-            },
-            antecedent_io::graphless_support::GraphlessResampleSupport {
-                interval_resamples: draws,
-                ..Default::default()
-            },
-        );
+        if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+            key.method == "subject_excluded_q_sequential_dr_bayesian_bootstrap"
+                && key.inference_claim == "conditional_q_pointwise_95_posterior_quantiles"
+        }) {
+            super::super::bayesian_quasi_common::state_row_with_resamples(
+                result,
+                route,
+                crate::support::GraphlessAssignmentSupport {
+                    assignment_unit: "unit",
+                    rows: query.outcome_observed.len(),
+                    min_probability: if floor.is_finite() { floor } else { 0.0 },
+                    interval_95_published: true,
+                    reported_intervals: 1,
+                    all_reported_intervals: true,
+                    ..Default::default()
+                },
+                antecedent_io::graphless_support::GraphlessResampleSupport {
+                    interval_resamples: draws,
+                    ..Default::default()
+                },
+            );
+        }
         if result.diagnostics.iter().any(|diagnostic| {
             diagnostic.code.as_ref() == antecedent_io::graphless_support::DESIGN_POSTERIOR_ROW_CODE
         }) {

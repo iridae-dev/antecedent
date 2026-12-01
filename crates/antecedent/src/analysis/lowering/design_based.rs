@@ -56,8 +56,8 @@ use crate::analysis::execute::{
     CheckedContinuousDoseOperation, CheckedHistoryMatchOperation, CheckedInterferenceOperation,
     CheckedIvBoundsOperation, CheckedLongitudinalRegimeOperation, CheckedPolicyValueOperation,
     CheckedSequentialContrastOperation, CheckedTemporalDesignOperation, RouteInput,
-    local_polynomial_ratio_identification, panel_did_graphless_key, panel_did_identification,
-    randomized_identification, survival_identification, synthetic_control_identification,
+    local_polynomial_ratio_identification, panel_did_identification, randomized_identification,
+    survival_identification, synthetic_control_identification,
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{
@@ -590,14 +590,30 @@ impl DesignLowering for PolicyValueQuery {
     }
 }
 
+/// The outcome model a panel design without a declared rollout fits: the frequentist method
+/// of the design's route, and `unsupported` for a design without one.
+fn panel_fit(design: antecedent_core::DidSamplingDesign) -> &'static str {
+    use antecedent_core::DidSamplingDesign;
+    match design {
+        DidSamplingDesign::BalancedPanel => "cluster_change_scores_cr1",
+        DidSamplingDesign::RepeatedCrossSection => "four_cell_cluster_scores_cr1",
+        DidSamplingDesign::StaggeredEventStudy => "never_treated_event_study_cluster_cr1",
+        DidSamplingDesign::StaggeredGroupTime
+        | DidSamplingDesign::AugmentedPanel
+        | DidSamplingDesign::StaggeredHeterogeneityRobust
+        | DidSamplingDesign::CovariateAdjustedTwoPeriod => "unsupported",
+    }
+}
+
 impl DesignLowering for PanelDidQuery {
     fn design_cell(&self, env: &DesignEnv<'_>) -> Result<DesignCell, CausalError> {
         let query = self;
         let (identification, _) = panel_did_identification(query);
-        let key = panel_did_graphless_key(query.design);
         let mut models = match &query.robust {
             Some(robust) => rollout_did_models(robust, query.outcome),
-            None => vec![slot(ModelRole::Outcome, key.method, &[], Some(query.outcome))],
+            None => {
+                vec![slot(ModelRole::Outcome, panel_fit(query.design), &[], Some(query.outcome))]
+            }
         };
         if let Some(augmented) = &query.augmented {
             models.push(slot(

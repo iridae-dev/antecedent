@@ -219,37 +219,29 @@ impl super::CheckedSyntheticControlOperation {
             ),
         )?;
         // One treated unit against its donors: the average-effect interval states its row.
-        super::super::bayesian_quasi_common::state_design_posterior_row(
-            &mut result,
-            synthetic_posterior_row_key(false),
-            synthetic_posterior_row_support(pre_periods, donors, 1),
-        );
+        if let Some(route) = synthetic_posterior_route(&self.physical, false) {
+            super::super::bayesian_quasi_common::state_design_posterior_row(
+                &mut result,
+                route,
+                synthetic_posterior_row_support(pre_periods, donors, 1),
+            );
+        }
         Ok(result)
     }
 }
 
-/// Support key of the one-treated-unit simplex posterior: the average-effect interval, or
-/// with `predictive_path` the per-period and average predictive intervals.
-pub(super) const fn synthetic_posterior_row_key(
+/// The route of the one-treated-unit simplex posterior the study selected: the average-effect
+/// interval, or with `predictive_path` the per-period and average predictive intervals.
+pub(super) fn synthetic_posterior_route(
+    physical: &crate::planner::PhysicalExecutionPlan,
     predictive_path: bool,
-) -> crate::support::GraphlessSupportKey<'static> {
-    let (method, inference_claim) = if predictive_path {
-        (
-            "simplex_dirichlet_posterior_predictive_path",
-            "per_period_and_average_95_posterior_predictive_intervals",
-        )
+) -> Option<crate::support::GraphlessRoute> {
+    let method = if predictive_path {
+        "simplex_dirichlet_posterior_predictive_path"
     } else {
-        (
-            "simplex_dirichlet_donor_weight_posterior",
-            "average_effect_pointwise_95_posterior_quantiles",
-        )
+        "simplex_dirichlet_donor_weight_posterior"
     };
-    crate::support::GraphlessSupportKey {
-        family: "synthetic_control",
-        design: "single_treated_unit",
-        method,
-        inference_claim,
-    }
+    crate::support::selected_route(physical, |key| key.method == method)
 }
 
 /// Observed support of the one-treated-unit simplex posterior: the pre-intervention periods,

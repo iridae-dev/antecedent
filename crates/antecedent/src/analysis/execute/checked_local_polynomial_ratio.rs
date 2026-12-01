@@ -287,26 +287,23 @@ impl CheckedLocalPolynomialRatioOperation {
         // bandwidth-support screens already gate `interval_available`; the support
         // only confirms the exact family/design/method and the retained local
         // observation floor before publishing the pointwise ratio interval.
-        if let Some(unit) = crate::support::graphless_supported_unit(
-            crate::support::GraphlessSupportKey {
-                family: "local_polynomial_ratio",
-                design: if self.query.kink { "regression_kink" } else { "fuzzy_jump" },
-                method: if self.query.kink {
-                    "local_quartic_slope_rbc_hc0_delta"
-                } else {
-                    "local_quadratic_cubic_rbc_hc0_delta"
+        // The fixed-bandwidth delta-method route of the study's jump or kink.
+        let route = crate::support::selected_route(&self.physical, |key| {
+            key.method.ends_with("_rbc_hc0_delta")
+        });
+        if let Some(unit) = route.and_then(|route| {
+            crate::support::graphless_supported_unit(
+                route,
+                crate::support::GraphlessAssignmentSupport {
+                    assignment_unit: "unit",
+                    treated: fit.n_right,
+                    control: fit.n_left,
+                    interval_95_published: interval_available,
+                    reported_intervals: usize::from(interval_available),
+                    ..Default::default()
                 },
-                inference_claim: "pointwise_95_normal_interval",
-            },
-            crate::support::GraphlessAssignmentSupport {
-                assignment_unit: "unit",
-                treated: fit.n_right,
-                control: fit.n_left,
-                interval_95_published: interval_available,
-                reported_intervals: usize::from(interval_available),
-                ..Default::default()
-            },
-        ) {
+            )
+        }) {
             result.stamp_supported(unit);
         }
         Ok(result)

@@ -178,25 +178,25 @@ impl super::CheckedPanelDidOperation {
             Strategy::new(IdentifierId::ParallelTrends, EstimatorId::BayesianPanelDid),
         )?;
         if let Some([comparison, treated]) = two_period_groups {
-            super::super::bayesian_quasi_common::state_design_posterior_row(
-                &mut result,
-                crate::support::GraphlessSupportKey {
-                    family: "difference_in_differences",
-                    design: "panel_2x2",
-                    method: "normal_inverse_gamma_change_score_posterior_prior_scale_100",
-                    inference_claim: "pointwise_95_posterior_quantiles",
-                },
-                crate::support::GraphlessAssignmentSupport {
-                    assignment_unit: "unit",
-                    treated,
-                    control: comparison,
-                    rows: treated + comparison,
-                    interval_95_published: true,
-                    reported_intervals: 1,
-                    all_reported_intervals: true,
-                    ..Default::default()
-                },
-            );
+            if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+                key.method == "normal_inverse_gamma_change_score_posterior_prior_scale_100"
+                    && key.inference_claim == "pointwise_95_posterior_quantiles"
+            }) {
+                super::super::bayesian_quasi_common::state_design_posterior_row(
+                    &mut result,
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "unit",
+                        treated,
+                        control: comparison,
+                        rows: treated + comparison,
+                        interval_95_published: true,
+                        reported_intervals: 1,
+                        all_reported_intervals: true,
+                        ..Default::default()
+                    },
+                );
+            }
         }
         Ok(result)
     }

@@ -252,17 +252,14 @@ impl CheckedSurvivalOperation {
                 message,
             )
         })?;
-        let key = antecedent_io::graphless_support::conditional_survival_band_key(
-            rows.delayed_entry.is_some(),
-            endpoint != SurvivalEndpoint::Survival,
-            self.query.tau,
-            learner.population_weights,
-            learner.minimum_probability,
-        );
-        let band_unit = fitted
-            .band
-            .as_ref()
-            .and_then(|band| self.band_support(key, assignment_counts, false, band.replicates_ok));
+        // The standardized band route, selected only at its measured horizon, population and
+        // censoring floor.
+        let route = crate::support::selected_route(&self.physical, |key| {
+            key.design == "binary_entry_and_censoring_strata_two_arm_individual_randomized"
+        });
+        let band_unit = fitted.band.as_ref().and_then(|band| {
+            self.band_support(route, assignment_counts, false, band.replicates_ok)
+        });
         Ok(SurvivalEstimateParts {
             summary: fitted.summary,
             minimum_censoring_survival: Some(fitted.minimum_censoring_survival),
@@ -467,13 +464,14 @@ impl CheckedSurvivalOperation {
                 || ctx.cancellation.is_cancelled(),
             ) {
                 Ok(band) => {
-                    let key = antecedent_io::graphless_support::survival_band_key(
-                        rows.delayed_entry.is_some(),
+                    let route = survival_route(
+                        &self.physical,
+                        true,
                         known.is_some(),
                         matches!(endpoint, SurvivalEndpoint::CumulativeIncidence { .. }),
                     );
                     let band_unit = self.band_support(
-                        key,
+                        route,
                         assignment_counts,
                         known.is_some(),
                         band.replicates_ok,
@@ -487,15 +485,15 @@ impl CheckedSurvivalOperation {
 
     fn band_support(
         &self,
-        key: Option<antecedent_io::graphless_support::GraphlessSupportKey<'_>>,
+        route: Option<crate::support::GraphlessRoute>,
         [control, treated]: [usize; 2],
         fixed_known: bool,
         replicates: u32,
     ) -> Option<crate::support::UnitRef> {
         use antecedent_io::graphless_support::GraphlessResampleSupport;
-        key.and_then(|key| {
+        route.and_then(|route| {
             crate::support::admitted_resampled_unit(
-                key,
+                route,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "unit",
                     treated,
@@ -582,13 +580,11 @@ impl CheckedSurvivalOperation {
     ) {
         use antecedent_io::graphless_support::{
             GraphlessResampleSupport, delayed_entry_incidence_support_profile,
-            survival_pointwise_key,
         };
         let (Some(intervals), Some(curve)) = (intervals, result.survival()) else { return };
         let incidence = curve.target_cause.is_some();
         let ipcw = self.query.known_censoring.is_some();
-        let Some(key) = survival_pointwise_key(self.query.delayed_entry.is_some(), ipcw, incidence)
-        else {
+        let Some(route) = survival_route(&self.physical, false, ipcw, incidence) else {
             return;
         };
         if intervals.replicates_ok < 299
@@ -604,7 +600,7 @@ impl CheckedSurvivalOperation {
             return;
         }
         if crate::support::admits_resampled(
-            key,
+            route,
             crate::support::GraphlessAssignmentSupport {
                 assignment_unit: "unit",
                 treated: curve.assignment_counts[1],
@@ -621,9 +617,37 @@ impl CheckedSurvivalOperation {
                 ..Default::default()
             },
         ) {
-            result.stamp_supported(crate::support::graphless_unit(key));
+            result.stamp_supported(crate::support::graphless_unit(route));
         }
     }
+}
+
+/// The survival route of one published output among the routes the study selected: the full
+/// grid band (`band`) or the scalar pointwise intervals, with or without fixed known
+/// censoring weights, for the survival curve or the target-cause incidence.
+fn survival_route(
+    physical: &PhysicalExecutionPlan,
+    band: bool,
+    fixed_known_censoring: bool,
+    incidence: bool,
+) -> Option<crate::support::GraphlessRoute> {
+    let method = match (band, fixed_known_censoring) {
+        (false, false) => "arm_stratified_subject_bootstrap_product_limit",
+        (false, true) => "arm_stratified_subject_bootstrap_ipcw_product_limit",
+        (true, false) => "arm_stratified_subject_bootstrap_supremum_band",
+        (true, true) => "arm_stratified_subject_bootstrap_ipcw_supremum_band",
+    };
+    let claim = match (band, incidence) {
+        (false, false) => "rmst_and_horizon_survival_pointwise_95_percentile_intervals",
+        (false, true) => {
+            "cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval"
+        }
+        (true, false) => "simultaneous_95_survival_difference_band",
+        (true, true) => "simultaneous_95_cumulative_incidence_difference_band",
+    };
+    crate::support::selected_route(physical, |key| {
+        key.method == method && key.inference_claim == claim
+    })
 }
 
 /// The estimator, censoring-support and route diagnostics of one survival execution.
