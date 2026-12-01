@@ -6,8 +6,9 @@ pub use antecedent_design::source_evidence::{
 };
 use std::sync::Arc;
 
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A read-only receipt issued only after actual original checked estimation and full comparison.
 /// It restores no executable state, provider authority or calibration support.
@@ -25,10 +26,11 @@ impl SourceResolution {
         prepared: &crate::PreparedStudy,
         ctx: &ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("composition.source_evidence")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::SourceEvidenceResolution,
             "antecedent.source_evidence.SourceEvidence.resolve_with",
+            rendered_question("antecedent.source_evidence_resolution.v1", &[evidence]),
         )
         .map_err(|refusal| SourceEvidenceError { code: refusal.code(), detail: refusal.detail })?;
         let refuse =

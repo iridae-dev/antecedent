@@ -95,8 +95,9 @@ use super::mechanism_composition::{
     CompositionQueryWire, MechanismCompositionRefusal, PreparedMechanismComposition,
     consume_mechanism_composition_artifact,
 };
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 const SUPPORT_NOT_EARNED: &str =
     antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED;
@@ -383,10 +384,29 @@ impl PreparedMechanismComposition {
                  transport receipt of that carrying",
             )));
         }
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("inverse.composed_forward_source")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::ComposedForwardSource,
             "antecedent.inverse_sources.PreparedMechanismComposition.inverse_forward_source_typed",
+            rendered_question(
+                "antecedent.composed_forward_source.v1",
+                &[
+                    &self.declared_mechanisms(),
+                    &actions
+                        .iter()
+                        .map(|action| {
+                            (
+                                &action.action_id,
+                                &action.coordinate,
+                                &action.query,
+                                &action.level_values,
+                            )
+                        })
+                        .collect::<Vec<_>>(),
+                    &transport,
+                    &accept,
+                ],
+            ),
         )
         .map_err(ComposedSourceRefusal::NotSupported)?;
         let family = if self.family() == MechanismFamily::LinearGaussian {
