@@ -36,6 +36,7 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 import argparse
 import bisect
+import functools
 import hashlib
 import json
 import re
@@ -949,8 +950,54 @@ def recorded_scientific_rows(root: Path) -> list[dict]:
             name = "::".join(rest)
             if target == "lib":
                 name = _recorded_lib_libtest_name(root, crate, rest) or name
+            else:
+                name = _recorded_target_libtest_name(root, crate, target, rest) or name
             rows.append({"crate": crate, "cargo_target": target, "libtest_name": name})
     return rows
+
+
+def _recorded_target_libtest_name(root: Path, crate: str, target: str, parts: list[str]) -> str | None:
+    """The libtest name of a recorded integration-test selector `module::…::name`.
+
+    As for a lib selector, the runner's name adds any inline module around the function, so it
+    is resolved from the file whose module path inside the target is the selector's."""
+    from test_evidence import libtest_name, module_path
+
+    tests = root / "crates" / crate / "tests"
+    root_file = tests / f"{target}.rs"
+    if not root_file.is_file():
+        return None
+    *modules, name = parts
+    prefix = "".join(f"{module}::" for module in modules)
+    for candidate in _test_files_defining(tests.resolve()).get(name, ()):
+        if not _has_inline_module(candidate):
+            # Without an inline module the selector already is the runner's name.
+            continue
+        try:
+            if module_path(candidate, root_file) != prefix:
+                continue
+        except ValueError:
+            continue
+        resolved = libtest_name(candidate, name, root_file)
+        return resolved if resolved.endswith(name) else None
+    return None
+
+
+@functools.cache
+def _test_files_defining(tests: Path) -> dict[str, list[Path]]:
+    """Each function name defined under a crate's `tests/` directory, with the files defining it."""
+    found: dict[str, list[Path]] = {}
+    for path in sorted(tests.rglob("*.rs")):
+        for name in re.findall(r"\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*[<(]", path.read_text(encoding="utf-8")):
+            files = found.setdefault(name, [])
+            if path not in files:
+                files.append(path)
+    return found
+
+
+@functools.cache
+def _has_inline_module(path: Path) -> bool:
+    return re.search(r"\bmod\s+[A-Za-z_][A-Za-z0-9_]*\s*\{", path.read_text(encoding="utf-8")) is not None
 
 
 def _recorded_lib_libtest_name(root: Path, crate: str, parts: list[str]) -> str | None:
