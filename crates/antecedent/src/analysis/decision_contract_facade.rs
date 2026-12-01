@@ -15,7 +15,8 @@
 //! # Transported responses
 //!
 //! A value carried to a target population reaches the decision as a
-//! [`TransportedResponse`]: [`BoundDecisionContract::evaluate_transported`]
+//! [`TransportedResponse`]: the compiled `TransportedSourceDecision` route
+//! ([`crate::analysis::input_decision_programs::compile_bound_transported_decision`])
 //! applies the contract's admissibility rules (support rules, declared
 //! exclusions, the uncertainty requirement) and then the one transported
 //! decision evaluation, so the result carries the transport receipt and the
@@ -63,8 +64,32 @@ pub use antecedent_design::decision_robustness::{
 pub use antecedent_design::decision_transported_source::{
     TRANSPORTED_RESPONSE_INFERENCE, TransportDeclaration, TransportReceipt, TransportedDecision,
     TransportedDemand, TransportedRefusal, TransportedRepresentation, TransportedResponse,
-    TransportedRoute, TransportedValue, contract_needs_law, evaluate_transported_decision,
+    TransportedRoute, TransportedValue, contract_needs_law,
 };
+
+/// Evaluate `contract` on a transported response.
+///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+/// This forwards to
+/// [`antecedent_design::decision_transported_source::evaluate_transported_decision`].
+///
+/// # Errors
+/// Every refusal of the kernel: an interval demand, a law a mean cannot supply, a support label
+/// below the policy, and any refusal of the decision boundary.
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled TransportedSourceDecision route (input_decision_programs::compile_transported_decision), which calls this kernel function with the same inputs"
+)]
+pub fn evaluate_transported_decision(
+    contract: &antecedent_design::DecisionContract,
+    response: &TransportedResponse,
+    demand: TransportedDemand,
+    policy: &SupportPolicy,
+) -> Result<TransportedDecision, TransportedRefusal> {
+    antecedent_design::decision_transported_source::evaluate_transported_decision(
+        contract, response, demand, policy,
+    )
+}
 
 /// Structured refusal of the decision facade. It carries the registered code and
 /// namespaced detail of the underlying error unchanged.
@@ -175,19 +200,41 @@ impl BoundDecisionContract {
     /// removes its action, a support rule (or the default weakest support) the
     /// response's receipt does not meet refuses, and an uncertainty requirement
     /// a point cannot meet refuses. The transported evaluation then runs exactly
-    /// as [`evaluate_transported_decision`]; the result is bound to this
+    /// as the kernel's `evaluate_transported_decision`; the result is bound to this
     /// contract's identity.
+    ///
+    /// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note
+    /// names; the compiled route runs this same evaluation.
     ///
     /// # Errors
     /// A requirement of the rules the transported point cannot satisfy, every
-    /// refusal of [`evaluate_transported_decision`] (a law or interval the value
+    /// refusal of the kernel's `evaluate_transported_decision` (a law or interval the value
     /// cannot supply, a support label below the policy, a coordinate outside the
     /// target population) with its registered code and detail.
     #[allow(
         clippy::result_large_err,
         reason = "DecisionFacadeRefusal carries the decision layer's structured refusal by value on a cold once-per-declaration path; boxing it would change the public error contract"
     )]
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TransportedSourceDecision route (input_decision_programs::compile_bound_transported_decision), which runs this same evaluation"
+    )]
     pub fn evaluate_transported(
+        &self,
+        response: &TransportedResponse,
+        demand: TransportedDemand,
+        policy: &SupportPolicy,
+    ) -> Result<BoundTransportedDecision, DecisionFacadeRefusal> {
+        self.decide_transported(response, demand, policy)
+    }
+
+    /// The admissibility rules of the contract, then the transported decision evaluation: the
+    /// kernel of the compiled `TransportedSourceDecision` route over a bound contract.
+    #[allow(
+        clippy::result_large_err,
+        reason = "DecisionFacadeRefusal carries the decision layer's structured refusal by value on a cold once-per-declaration path; boxing it would change the public error contract"
+    )]
+    pub(crate) fn decide_transported(
         &self,
         response: &TransportedResponse,
         demand: TransportedDemand,
@@ -236,7 +283,10 @@ impl BoundDecisionContract {
                 }
             }
         }
-        let decision = evaluate_transported_decision(&contract, response, demand, policy)
+        let decision =
+            antecedent_design::decision_transported_source::evaluate_transported_decision(
+                &contract, response, demand, policy,
+            )
             .map_err(|e| e.to_refusal())?;
         let mut writer = CanonicalWriter::new(TAG_BOUND_TRANSPORTED);
         writer.text(&self.identity).text(&decision.identity);

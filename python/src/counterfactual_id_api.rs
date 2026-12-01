@@ -107,8 +107,11 @@ impl NativePreparedCounterfactualId {
         let law = law_of(&self.levels, probabilities, counts)?;
         let prepared = self.prepared.clone();
         detach_catch(py, move || {
-            let effect =
-                prepared.evaluate(&law, &py_execution_context(seed, 1)).map_err(refused)?;
+            let ctx = py_execution_context(seed, 1);
+            let effect = prepared
+                .compile_evaluation(law, &ctx)
+                .and_then(|program| program.execute(&ctx))
+                .map_err(refused)?;
             payload(&effect)
         })
     }

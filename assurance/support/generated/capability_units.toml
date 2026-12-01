@@ -37,6 +37,8 @@ units = [
   "composition.sampling_assumption_union.panel_block",
   "composition.sampling_assumption_union.stratified_cluster",
   "composition.sampling_assumption_union.stratified_moving_block",
+  "counterfactual.admg_exact_evaluation",
+  "counterfactual.dag_edge_effect",
   "counterfactual.temporal_fixed_population",
   "counterfactual.transport_general",
   "counterfactual.transport_sampled",
@@ -49,10 +51,12 @@ units = [
   "cyclic.general_systems",
   "decision.compiled_joint_scenarios",
   "decision.contract",
+  "decision.finite_action_inverse",
   "decision.functional_inverse",
   "decision.functionals",
   "decision.sensitivity_composition",
   "decision.structural_robustness",
+  "decision.transported_source",
   "decision_reliability.derived_numerical_interval",
   "decision_reliability.ranking_statement",
   "decision_reliability.sampled_decision",
@@ -92,6 +96,10 @@ units = [
   "identify.mixed_source_proof_search",
   "identify.pag_direct",
   "identify.patient_surrogate",
+  "inverse.cohort_forward_source",
+  "inverse.composed_forward_source",
+  "inverse.observational_scenarios",
+  "inverse.transported_forward_source",
   "joint_response.interval_readings",
   "measurement.detection_dependent_prevalence",
   "measurement.exposure_misclassification",
@@ -171,6 +179,12 @@ units = [
   "transport.temporal_path_specific",
   "transport.trial_aipw_caller_learners",
   "transport.trial_ipw_decision",
+  "transport.typed_mechanism_composition",
+  "transport.typed_mechanism_fit",
+  "transport.typed_mechanism_interval",
+  "transport.typed_mechanism_point",
+  "transport.typed_mechanism_refit",
+  "transport.typed_mechanism_uncertainty",
   "transport.z_identification",
   "validate.discovery_stability",
 ]
@@ -200,13 +214,17 @@ ClassicalTransportIdentification = "transport.classical_identification"
 ClusterSamplingAssumptionUnion = "composition.sampling_assumption_union"
 CohortDecisionBundleRecomputation = "composition.bundle"
 CohortMeanInterval = "cohort_decision.interval"
+CohortSourceInverse = "inverse.cohort_forward_source"
 CompactModelRefit = "composition.bundle"
+ComposedSourceInverse = "inverse.composed_forward_source"
 ContinuousChainTransport = "transport.temporal_path_continuous"
 ContractAttachedDecision = "decision.contract"
 ContractLawDecision = "decision.contract"
 CountFittedInterval = "observation_query.calibrated_probability"
+CounterfactualIdEvaluation = "counterfactual.admg_exact_evaluation"
 CounterfactualTransportDecisionBundleRecomputation = "composition.bundle"
 CounterfactualTransportIdentification = "counterfactual.transport_general"
+CrossWorldEdgeContrast = "counterfactual.dag_edge_effect"
 CrossWorldFiniteExecution = "cross_world_execution.finite_markovian_scm"
 CyclicActionWorldDecision = "cyclic.action_world_decisions"
 CyclicFamily = "cyclic.general_systems"
@@ -241,6 +259,7 @@ ExternalFeedbackFit = "cyclic.external_mechanisms"
 ExternalPriorComposition = "prior.external_composition"
 ExternalPriorTransport = "prior.external_composition"
 FiniteActionDecision = "design.evsi"
+FiniteActionInverse = "decision.finite_action_inverse"
 FittedDependentMeasuredObservation = "observation_query.finite_law_conditioning"
 FittedMechanismTransport = "transport.fitted_linear_gaussian_mechanism"
 FittedModelAttribution = "gcm.attribute.mechanism_refit"
@@ -315,6 +334,7 @@ ObservationEvidenceRequirement = "observation_query.evidence_requirement"
 ObservationPosteriorUpdate = "observation_query.posterior_update"
 ObservationRecoveryIdentification = "recovery.binary_observation"
 ObservationalPolicy = "estimate.observational_policy_value"
+ObservationalScenarioInverse = "inverse.observational_scenarios"
 PanelBlockSamplingAssumptionUnion = "composition.sampling_assumption_union.panel_block"
 PatientSurrogateIdentification = "identify.patient_surrogate"
 PerPopulationStructureSearch = "discovery.per_population"
@@ -371,12 +391,20 @@ TransportScenarioSet = "transport.finite_scenario_envelope"
 TransportedCohortEffect = "transport.covariate_shift_cohort_effect"
 TransportedPathSpecific = "counterfactual.transported_additive"
 TransportedPolicyEvaluation = "transport.policy_evaluation"
+TransportedSourceDecision = "decision.transported_source"
+TransportedSourceInverse = "inverse.transported_forward_source"
 TrialAipwLearnerTransport = "transport.trial_aipw_caller_learners"
 TrialBridgePercentileInterval = "scientific_bridge.distribution_bridges"
 TrialIpwNodeBundleRecomputation = "composition.bundle"
 TrialIpwPredictiveDecision = "transport.trial_ipw_decision"
 TrialIpwPredictiveNodeDecisionBundleRecomputation = "composition.bundle"
 TrialIpwTransportDecision = "transport.trial_ipw_decision"
+TypedMechanismFit = "transport.typed_mechanism_fit"
+TypedMechanismRefit = "transport.typed_mechanism_refit"
+TypedMechanismTransport = "transport.typed_mechanism_composition"
+TypedTransportContrast = "transport.typed_mechanism_point"
+TypedTransportInterval = "transport.typed_mechanism_interval"
+TypedTransportUncertainty = "transport.typed_mechanism_uncertainty"
 ZTransportEstimate = "transport.single_source_z_transport"
 ZTransportEvidencePlanning = "design.identification_repair"
 ZTransportIdentification = "transport.z_identification"

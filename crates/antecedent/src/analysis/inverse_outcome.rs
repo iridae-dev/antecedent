@@ -717,10 +717,29 @@ fn supported_target(
 /// observational-scenario queries are refused before any input is read.
 /// Cancellation is observed once per action and is never a verdict.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 /// A typed refusal for an unsupported query kind, an invalid target, action or
 /// forward summary, an exceeded bound, or cancellation.
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled FiniteActionInverse route (compile_inverse_outcome), which calls the same classification with the same inputs"
+)]
 pub fn classify_inverse_outcome(
+    query: &InverseQuery,
+    forward: &ForwardEvaluation,
+    actions: &[ActionSpec],
+    budget: Option<f64>,
+    tolerance: f64,
+    cancel: &CancellationToken,
+) -> Result<InverseOutcomeReport, InverseOutcomeError> {
+    classify(query, forward, actions, budget, tolerance, cancel)
+}
+
+/// The classification the compiled `FiniteActionInverse` route and the deprecated direct entry
+/// both run.
+fn classify(
     query: &InverseQuery,
     forward: &ForwardEvaluation,
     actions: &[ActionSpec],
@@ -794,6 +813,103 @@ pub fn classify_inverse_outcome(
         enumerated,
         identity: identity(threshold, direction, forward, actions, budget, tolerance),
     })
+}
+
+/// The identity of the declared inputs of an inverse-outcome query: the report identity of a
+/// target-mean query, and the query itself for a kind the classification refuses.
+fn question_identity(
+    query: &InverseQuery,
+    forward: &ForwardEvaluation,
+    actions: &[ActionSpec],
+    budget: Option<f64>,
+    tolerance: f64,
+) -> [u8; 32] {
+    let mut canon = CanonicalWriter::new("antecedent.inverse_outcome.question.v1");
+    match *query {
+        InverseQuery::TargetMean { threshold, direction } => {
+            canon
+                .text("target_mean")
+                .text(&identity(threshold, direction, forward, actions, budget, tolerance));
+        }
+        // Refused before any input is read; the query's rendering distinguishes every value.
+        other => {
+            canon.text("refused").text(&format!("{other:?}"));
+        }
+    }
+    canon.finish()
+}
+
+crate::analysis::supplied_terminal::compiled_terminal! {
+    /// A compiled finite-action inverse-outcome query over a supported forward response.
+    #[derive(Clone, Debug)]
+    CompiledInverseOutcome {
+        query: InverseQuery,
+        forward: ForwardEvaluation,
+        actions: Vec<ActionSpec>,
+        budget: Option<f64>,
+        tolerance: f64,
+    }
+}
+
+/// Compile the classification of every enumerated action in `actions` against the forward
+/// response `forward` for `query`.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_inverse_outcome(
+    query: InverseQuery,
+    forward: ForwardEvaluation,
+    actions: Vec<ActionSpec>,
+    budget: Option<f64>,
+    tolerance: f64,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<CompiledInverseOutcome, crate::error::CausalError> {
+    use crate::analysis::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
+    use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
+    admit_compile(ctx)?;
+    let question = question_identity(&query, &forward, &actions, budget, tolerance);
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::FiniteActionInverse,
+        plan_id: "supplied.inverse_outcome.v1",
+        functional: FunctionalKind::PolicyValue,
+        graph_class: "supplied_forward_response",
+        question,
+        evaluator: "inverse_outcome::classify_inverse_outcome",
+        reading: Reading::Exact,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: Some(antecedent_contract::ClaimKind::Point),
+    })?;
+    Ok(CompiledInverseOutcome { lowered, query, forward, actions, budget, tolerance })
+}
+
+impl CompiledInverseOutcome {
+    /// Classify every enumerated action. Cancellation of `ctx` is observed once per action and
+    /// is never a verdict.
+    ///
+    /// # Errors
+    /// The classification's own refusals, or the compiler's.
+    pub fn execute(
+        &self,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<
+        InverseOutcomeReport,
+        crate::analysis::supplied_terminal::TerminalError<InverseOutcomeError>,
+    > {
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            classify(
+                &self.query,
+                &self.forward,
+                &self.actions,
+                self.budget,
+                self.tolerance,
+                &scoped.cancellation,
+            )
+            .map_err(crate::analysis::supplied_terminal::TerminalError::Kernel),
+        )
+    }
 }
 
 #[cfg(test)]

@@ -7,8 +7,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::cross_world::{
-    CrossWorldEffect, CrossWorldOptions, consume_cross_world_artifact,
-    consume_cross_world_artifact_for_data, evaluate_cross_world_effect,
+    CrossWorldEffect, CrossWorldOptions, compile_cross_world_effect, consume_cross_world_artifact,
+    consume_cross_world_artifact_for_data,
 };
 use antecedent::data::TableView;
 use antecedent::gcm::NestedOutcomeMechanism;
@@ -128,13 +128,15 @@ fn evaluate_cross_world_edge_contrast(
             &chosen,
         )
         .map_err(invalid_query)?;
-        let effect = evaluate_cross_world_effect(
+        let ctx = py_execution_context(seed, 1);
+        let effect = compile_cross_world_effect(
             graph,
-            &data,
-            &query,
+            data.clone(),
+            query,
             CrossWorldOptions { mechanism, interval_requested },
-            &py_execution_context(seed, 1),
+            &ctx,
         )
+        .and_then(|program| program.execute(&ctx))
         .map_err(|e| refused(e, &names))?;
         payload(&effect)
     })

@@ -8,7 +8,9 @@
 //! an interval or a calibration claim for it.
 
 use antecedent::analysis::cohort_decision::{CohortExpectation, consume_cohort_decision_source};
-use antecedent::analysis::input_decision_programs::TerminalError;
+use antecedent::analysis::input_decision_programs::{
+    TerminalError, compile_bound_transported_decision,
+};
 use antecedent::analysis::inverse_sources::{
     TransportDeclaration, TransportedResponse, TransportedRoute, TransportedValue,
 };
@@ -268,7 +270,11 @@ fn transported_decision_evaluate(
             Ok(bound) => bound,
             Err(refusal) => return Ok((None, Some(external_refusal_json(&refusal)))),
         };
-        Ok(match bound.evaluate_transported(&response.inner, demand, &policy) {
+        let ctx = antecedent::prelude::ExecutionContext::production_default(0);
+        let program =
+            compile_bound_transported_decision(bound, response.inner.clone(), demand, policy, &ctx)
+                .map_err(crate::py_err)?;
+        Ok(match program.execute(&ctx) {
             Ok(decided) => {
                 let receipt = serde_json::to_value(decided.receipt())
                     .map_err(|error| crate::serialization_err(error.to_string()))?;
@@ -293,7 +299,8 @@ fn transported_decision_evaluate(
                     None,
                 )
             }
-            Err(refusal) => (None, Some(external_refusal_json(&refusal))),
+            Err(TerminalError::Kernel(refusal)) => (None, Some(external_refusal_json(&refusal))),
+            Err(TerminalError::Refused(error)) => return Err(crate::py_err(error)),
         })
     })
 }

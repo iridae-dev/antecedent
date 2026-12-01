@@ -147,6 +147,8 @@ fn float_columns(data: &TabularData) -> Result<(Vec<String>, Vec<Vec<f64>>), Cau
 /// Evaluate `query` on `graph` and `data`: check, then one coupled
 /// abduction-action-prediction operation, then the result.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 ///
 /// A reason-coded refusal (see [`check`]), `estimator_inference_mismatch` when
@@ -155,6 +157,10 @@ fn float_columns(data: &TabularData) -> Result<(Vec<String>, Vec<Vec<f64>>), Cau
 /// when abduction is ill posed (a mechanism that cannot be inverted on the data,
 /// or exogenous terms that are not exact inversions), [`CausalError::Cancelled`]
 /// when the context is cancelled, or a fitting failure.
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled CrossWorldEdgeContrast route (compile_cross_world_effect), which runs the same evaluation with the same inputs"
+)]
 pub fn evaluate_cross_world_effect(
     graph: impl IntoGraphInput,
     data: &TabularData,
@@ -183,13 +189,26 @@ fn evaluate_effect_probed(
     ctx: &ExecutionContext,
     on_fit_poll: &dyn Fn(usize),
 ) -> Result<CrossWorldEffect, CausalError> {
+    let (structure, source) = graph.into_graph_input();
+    evaluate_effect_on(&structure, source, data, query, options, ctx, on_fit_poll)
+}
+
+/// [`evaluate_effect_probed`] on a structure and its source.
+fn evaluate_effect_on(
+    structure: &crate::accepted::AcceptedGraph,
+    source: StructureSource,
+    data: &TabularData,
+    query: &CrossWorldQuery,
+    options: CrossWorldOptions,
+    ctx: &ExecutionContext,
+    on_fit_poll: &dyn Fn(usize),
+) -> Result<CrossWorldEffect, CausalError> {
     if options.interval_requested {
         return Err(crate::unsupported_reason!(
             "estimator_inference_mismatch",
             "cross_world.interval_requested: the cross-world edge contrast is a point claim"
         ));
     }
-    let (structure, source) = graph.into_graph_input();
     let dag = match structure.graph_ref() {
         GraphRef::Dag(dag) if source == StructureSource::Explicit => dag,
         _ => {
@@ -267,5 +286,117 @@ fn evaluation_error(error: CounterfactualError) -> CausalError {
         ),
         CounterfactualError::Cancelled => CausalError::Cancelled { stage: STAGE_CROSS_WORLD },
         other => CausalError::rejected(other),
+    }
+}
+
+/// Domain tag of the question of a compiled cross-world edge contrast.
+const QUESTION_TAG: &str = "antecedent.cross_world.edge_contrast.v1";
+
+/// The identity of a cross-world question: the structure and its source, the factual table,
+/// the query and the options. A graph outside the contract, or a table that is not all finite
+/// float columns, is identified by a marker; the program refuses it when it runs, as the
+/// direct path did.
+fn question_identity(
+    structure: &crate::accepted::AcceptedGraph,
+    source: StructureSource,
+    data: &TabularData,
+    query: &CrossWorldQuery,
+    options: CrossWorldOptions,
+) -> [u8; 32] {
+    use crate::analysis::supplied_identity::Canonical;
+    let mut writer = antecedent_core::CanonicalWriter::new(QUESTION_TAG);
+    match structure.graph_ref() {
+        GraphRef::Dag(dag) if source == StructureSource::Explicit => {
+            writer.text("explicit_dag").word(dag.node_count() as u64);
+            let edges = dag.directed_edge_pairs_sorted();
+            writer.word(edges.len() as u64);
+            for (from, to) in edges {
+                writer.word(u64::from(from)).word(u64::from(to));
+            }
+            Canonical::encode(dag.nodes(), &mut writer);
+        }
+        _ => {
+            writer.text("outside_contract");
+        }
+    }
+    match float_columns(data).and_then(|(names, columns)| {
+        cross_world_data_digest(&names, &columns).map_err(CausalError::from)
+    }) {
+        Ok(digest) => {
+            writer.text("table").text(&digest);
+        }
+        Err(_) => {
+            writer.text("table_outside_contract");
+        }
+    }
+    // The query holds variable ids, two arms and edge sets; its rendering distinguishes every
+    // value and every float bit pattern but NaN payloads.
+    writer.text(&format!("{query:?}"));
+    writer.text(&format!("{:?}", options.mechanism)).word(u64::from(options.interval_requested));
+    writer.finish()
+}
+
+crate::analysis::supplied_terminal::compiled_terminal! {
+    /// A compiled cross-world edge contrast on a supplied explicit DAG and its factual table.
+    #[derive(Clone, Debug)]
+    CompiledCrossWorldEffect {
+        structure: crate::accepted::AcceptedGraph,
+        source: StructureSource,
+        data: TabularData,
+        query: CrossWorldQuery,
+        options: CrossWorldOptions,
+    }
+}
+
+/// Compile the cross-world edge contrast `query` on `graph` and `data`.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_cross_world_effect(
+    graph: impl IntoGraphInput,
+    data: TabularData,
+    query: CrossWorldQuery,
+    options: CrossWorldOptions,
+    ctx: &ExecutionContext,
+) -> Result<CompiledCrossWorldEffect, CausalError> {
+    use crate::analysis::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
+    use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
+    admit_compile(ctx)?;
+    let (structure, source) = graph.into_graph_input();
+    let question = question_identity(&structure, source, &data, &query, options);
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::CrossWorldEdgeContrast,
+        plan_id: "counterfactual.cross_world_edge_contrast.v1",
+        functional: FunctionalKind::PathSpecific,
+        graph_class: "explicit_dag",
+        question,
+        evaluator: "counterfactual::cross_world::evaluate_cross_world",
+        reading: Reading::Exact,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: Some(antecedent_contract::ClaimKind::Point),
+    })?;
+    Ok(CompiledCrossWorldEffect { lowered, structure, source, data, query, options })
+}
+
+impl CompiledCrossWorldEffect {
+    /// Check, fit and evaluate the contrast.
+    ///
+    /// # Errors
+    /// Every refusal of the evaluation, unchanged: an interval request, a structure outside
+    /// the contract, a recanting witness, an ill-posed abduction, cancellation, a fitting
+    /// failure; or the compiler's refusal.
+    pub fn execute(&self, ctx: &ExecutionContext) -> Result<CrossWorldEffect, CausalError> {
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(evaluate_effect_on(
+            &self.structure,
+            self.source,
+            &self.data,
+            &self.query,
+            self.options,
+            &scoped,
+            &|_| {},
+        ))
     }
 }

@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "distribution_validation_route_evidence_engineering.rs"]
+mod distribution_validation_route_evidence_engineering;
 #[path = "dml_outcome_prior_calibration_engineering.rs"]
 mod dml_outcome_prior_calibration_engineering;
 #[path = "dml_scores_retarget.rs"]
@@ -120,5 +122,3 @@ mod integrated_schedule_decision_engineering;
 mod interface_contract_facade;
 #[path = "interference_estimators_known_truth_engineering.rs"]
 mod interference_estimators_known_truth_engineering;
-#[path = "interference_graphless_facade_truth.rs"]
-mod interference_graphless_facade_truth;

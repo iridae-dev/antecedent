@@ -4,12 +4,13 @@
 //! this boundary only hands its numbers (as published) and the caller's action
 //! grid to the Rust classifier and returns the report as a dictionary.
 
+use antecedent::analysis::input_decision_programs::TerminalError;
 use antecedent::query::{IntervalInterpretation, SupportStatus};
 use antecedent::reason::reason_code;
 use antecedent::{
     ActionConstraint, ActionSpec, ForwardEvaluation, ForwardInterval, IntervalScope,
     InverseOutcomeError, InverseOutcomeReport, InverseQuery, SupportBasis, TargetDirection,
-    classify_inverse_outcome,
+    compile_inverse_outcome,
 };
 use pyo3::prelude::*;
 
@@ -233,9 +234,12 @@ fn classify_inverse_outcome_stage(
         })
         .collect::<Vec<_>>();
     let ctx = crate::py_execution_context_cancel(0, 1, cancel);
-    let report =
-        classify_inverse_outcome(&query, &forward, &actions, budget, tolerance, &ctx.cancellation)
-            .map_err(inverse_error)?;
+    let program = compile_inverse_outcome(query, forward, actions, budget, tolerance, &ctx)
+        .map_err(crate::py_err)?;
+    let report = program.execute(&ctx).map_err(|error| match error {
+        TerminalError::Kernel(error) => inverse_error(error),
+        TerminalError::Refused(error) => crate::py_err(error),
+    })?;
     to_py_json(py, &report_json(&report))
 }
 

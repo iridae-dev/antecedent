@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "interference_graphless_facade_truth.rs"]
+mod interference_graphless_facade_truth;
 #[path = "interference_interval_route.rs"]
 mod interference_interval_route;
 #[path = "intervention_response_class_validation_truth_engineering.rs"]

@@ -16,8 +16,8 @@ use antecedent::analysis::typed_transported_mechanism::{
     ContrastEstimate, CrossBlock, FittedMechanism, InvarianceCheck, MeanSpec, MechanismRole,
     MechanismSpec, ParameterDependence, ResponseFamily, TypedDisposition,
     TypedFunctionalUncertainty, TypedTransportReceipt, TypedTransportRequest,
-    TypedTransportedComposition, check_typed_invariance, fit_typed_mechanism,
-    refit_typed_mechanism_in_target, transport_typed_mechanisms, verify_typed_transport,
+    TypedTransportedComposition, check_typed_invariance, compile_typed_mechanism_fit,
+    compile_typed_mechanism_refit, compile_typed_mechanism_transport, verify_typed_transport,
 };
 use antecedent::gcm::compose::{
     ContextCoordinate, ContrastArm, InvarianceDeclaration, MeanContrast, MechanismContext,
@@ -404,7 +404,7 @@ impl TypedTransportedHandle {
         let inner = self.inner.clone();
         let outcome = crate::detach_catch(py, move || {
             let ctx: ExecutionContext = execution_context(seed, None, cancel);
-            Ok(inner.mean_contrast(&contrast, draws, &ctx))
+            routed(inner.compile_contrast(contrast, draws, &ctx), |program| program.point(&ctx))
         })?;
         Ok(match outcome {
             Ok(done) => (Some(estimate_json(&done).to_string()), None),
@@ -427,7 +427,9 @@ impl TypedTransportedHandle {
         let inner = self.inner.clone();
         let outcome = crate::detach_catch(py, move || {
             let ctx: ExecutionContext = execution_context(seed, None, cancel);
-            Ok(inner.mean_contrast_uncertainty(&contrast, draws, &ctx))
+            routed(inner.compile_contrast_uncertainty(contrast, draws, &ctx), |program| {
+                program.uncertainty(&ctx)
+            })
         })?;
         Ok(match outcome {
             Ok(done) => (Some(uncertainty_json(&done).to_string()), None),
@@ -453,7 +455,9 @@ impl TypedTransportedHandle {
         let inner = self.inner.clone();
         let outcome = crate::detach_catch(py, move || {
             let ctx: ExecutionContext = execution_context(seed, None, cancel);
-            Ok(inner.interval(&contrast, draws, &ctx, level))
+            routed(inner.compile_interval(contrast, draws, level, &ctx), |program| {
+                program.interval(&ctx)
+            })
         })?;
         Ok(match outcome {
             Ok(done) => (Some(crate::mechanism_composition_api::interval_json(&done)), None),
@@ -467,6 +471,26 @@ impl TypedTransportedHandle {
 // ---------------------------------------------------------------------------
 
 /// Fit one typed mechanism from one population's data.
+/// Run a compiled typed-transport program: the outer error is the compiler's refusal, the
+/// inner one the computation's own.
+fn routed<P, T>(
+    compiled: Result<P, antecedent::CausalError>,
+    run: impl FnOnce(
+        &P,
+    ) -> Result<
+        T,
+        antecedent::analysis::input_decision_programs::TerminalError<MechanismCompositionRefusal>,
+    >,
+) -> PyResult<Result<T, MechanismCompositionRefusal>> {
+    use antecedent::analysis::input_decision_programs::TerminalError;
+    let program = compiled.map_err(crate::py_err)?;
+    match run(&program) {
+        Ok(value) => Ok(Ok(value)),
+        Err(TerminalError::Kernel(refusal)) => Ok(Err(refusal)),
+        Err(TerminalError::Refused(error)) => Err(crate::py_err(error)),
+    }
+}
+
 #[pyfunction]
 #[pyo3(signature = (spec_json, columns, context_json, design_from=None, *, cancel=None))]
 fn typed_mechanism_fit(
@@ -482,14 +506,17 @@ fn typed_mechanism_fit(
     let design = design_from.map(|d| d.inner.clone());
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
-        Ok(fit_typed_mechanism(
-            &spec,
-            &columns,
-            fit_context.context,
-            fit_context.provenance,
-            design.as_ref(),
-            &ctx,
-        ))
+        routed(
+            compile_typed_mechanism_fit(
+                spec,
+                columns,
+                fit_context.context,
+                fit_context.provenance,
+                design,
+                &ctx,
+            ),
+            |program| program.execute(&ctx),
+        )
     })?;
     Ok(match outcome {
         Ok(inner) => (Some(TypedMechanismFitHandle { inner }), None),
@@ -511,13 +538,16 @@ fn typed_mechanism_refit(
     let source = source.inner.clone();
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
-        Ok(refit_typed_mechanism_in_target(
-            &source,
-            &columns,
-            fit_context.context,
-            fit_context.provenance,
-            &ctx,
-        ))
+        routed(
+            compile_typed_mechanism_refit(
+                source,
+                columns,
+                fit_context.context,
+                fit_context.provenance,
+                &ctx,
+            ),
+            |program| program.execute(&ctx),
+        )
     })?;
     Ok(match outcome {
         Ok(inner) => (Some(TypedMechanismFitHandle { inner }), None),
@@ -554,7 +584,7 @@ fn typed_mechanism_transport(
     let request = parse_request(&parse(transport_json, "typed transport")?, sources, targets)?;
     let outcome = crate::detach_catch(py, move || {
         let ctx = execution_context(0, None, cancel);
-        Ok(transport_typed_mechanisms(&request, &ctx))
+        routed(compile_typed_mechanism_transport(request, &ctx), |program| program.execute(&ctx))
     })?;
     Ok(match outcome {
         Ok(done) => {

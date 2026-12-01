@@ -182,7 +182,24 @@ impl PreparedCounterfactualId {
     /// origin or a zero-probability conditioning event;
     /// `counterfactual_id.positivity_violation` when a conditional the
     /// functional evaluates is on a zero-mass event; the typed cancellation.
+    ///
+    /// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note
+    /// names.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled CounterfactualIdEvaluation route (PreparedCounterfactualId::compile_evaluation), which runs the same evaluation with the same inputs"
+    )]
     pub fn evaluate(
+        &self,
+        law: &ExactDiscreteLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<CounterfactualIdEffect, CausalError> {
+        self.evaluate_published(law, ctx)
+    }
+
+    /// The evaluation under its own unit's publication, for a route that evaluates a prepared
+    /// derivation as one step of its own program.
+    pub(crate) fn evaluate_published(
         &self,
         law: &ExactDiscreteLaw,
         ctx: &ExecutionContext,
@@ -195,6 +212,53 @@ impl PreparedCounterfactualId {
             "PreparedCounterfactualId::evaluate",
         )?;
         publication.finish(self.evaluate_retained(law, ctx))
+    }
+
+    /// Compile the evaluation of the prepared derivation on `law` (no re-identification).
+    ///
+    /// # Errors
+    /// `public_builder_reentry` inside a lowered dispatch.
+    pub fn compile_evaluation(
+        &self,
+        law: ExactDiscreteLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledCounterfactualIdEvaluation, CausalError> {
+        use crate::analysis::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
+        use crate::planner::lowered::{Composition, EvidenceRole, FunctionalKind, ProgramCell};
+        admit_compile(ctx)?;
+        let mut writer =
+            antecedent_core::CanonicalWriter::new("antecedent.counterfactual_id.evaluation.v1");
+        // The derivation's canonical text names the query, its identified functional and the
+        // search accounting; the names are ordered by variable id.
+        writer.text(&self.derivation.canonical_text());
+        writer.word(self.names.len() as u64);
+        for name in &self.names {
+            writer.text(name);
+        }
+        // A law outside the contract is identified by a marker; the program refuses it when
+        // it runs, as the direct path did.
+        match law_wire(&law).ok().and_then(|wire| counterfactual_id_data_digest(&wire).ok()) {
+            Some(digest) => {
+                writer.text("law").text(&digest);
+            }
+            None => {
+                writer.text("law_outside_contract");
+            }
+        }
+        let lowered = lower(TerminalSpec {
+            cell: ProgramCell::CounterfactualIdEvaluation,
+            plan_id: "counterfactual.admg_exact_evaluation.v1",
+            functional: FunctionalKind::Counterfactual,
+            graph_class: "explicit_admg",
+            question: writer.finish(),
+            evaluator: "identify::counterfactual_id::evaluate_counterfactual_functional",
+            reading: Reading::Exact,
+            role: EvidenceRole::ChainSource,
+            composition: Composition::Single,
+            decision: None,
+            claim: Some(antecedent_contract::ClaimKind::Point),
+        })?;
+        Ok(CompiledCounterfactualIdEvaluation { lowered, prepared: self.clone(), law })
     }
 
     fn evaluate_retained(
@@ -233,6 +297,26 @@ impl PreparedCounterfactualId {
             prepared: self.clone(),
             law: law_wire,
         })
+    }
+}
+
+crate::analysis::supplied_terminal::compiled_terminal! {
+    /// A compiled exact evaluation of a prepared counterfactual identification on a law.
+    #[derive(Clone, Debug)]
+    CompiledCounterfactualIdEvaluation {
+        prepared: PreparedCounterfactualId,
+        law: ExactDiscreteLaw,
+    }
+}
+
+impl CompiledCounterfactualIdEvaluation {
+    /// Evaluate the prepared derivation on the law.
+    ///
+    /// # Errors
+    /// Every refusal of the evaluation, unchanged, or the compiler's refusal.
+    pub fn execute(&self, ctx: &ExecutionContext) -> Result<CounterfactualIdEffect, CausalError> {
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(self.prepared.evaluate_retained(&self.law, &scoped))
     }
 }
 

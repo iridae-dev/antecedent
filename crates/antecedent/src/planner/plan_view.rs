@@ -1179,7 +1179,8 @@ impl UnitSupportView {
 
     /// The support decision of the unit `route` is bound to, `None` while it is bound to none.
     fn of_route(route: PlanRoute) -> Option<Self> {
-        let decision = crate::support::unit::route_decision(route.as_str())?;
+        let unit = crate::support::unit::UnitId::new(route.unit()?);
+        let decision = crate::support::unit::decide(&crate::support::unit::SupportKey::Unit(unit));
         // A development build supports a unit on its admitted compile recipe; what a release
         // build would still lack goes to the would-refuse entry, not to a supported view.
         let missing_evidence = if decision.status == CellStatus::Supported {

@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "continuous_dose_route.rs"]
+mod continuous_dose_route;
 #[path = "continuous_measurement_facade_engineering.rs"]
 mod continuous_measurement_facade_engineering;
 #[path = "continuous_program_search_reliability.rs"]
@@ -117,5 +119,3 @@ mod discovery_admission;
 mod discretized_composition_facade;
 #[path = "distribution_route_evidence.rs"]
 mod distribution_route_evidence;
-#[path = "distribution_validation_route_evidence_engineering.rs"]
-mod distribution_validation_route_evidence_engineering;

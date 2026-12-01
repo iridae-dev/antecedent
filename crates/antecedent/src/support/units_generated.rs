@@ -31,6 +31,10 @@ pub(crate) const COMPOSITION_SAMPLING_ASSUMPTION_UNION_STRATIFIED_CLUSTER: UnitI
     UnitId::new("composition.sampling_assumption_union.stratified_cluster");
 pub(crate) const COMPOSITION_SAMPLING_ASSUMPTION_UNION_STRATIFIED_MOVING_BLOCK: UnitId =
     UnitId::new("composition.sampling_assumption_union.stratified_moving_block");
+pub(crate) const COUNTERFACTUAL_ADMG_EXACT_EVALUATION: UnitId =
+    UnitId::new("counterfactual.admg_exact_evaluation");
+pub(crate) const COUNTERFACTUAL_DAG_EDGE_EFFECT: UnitId =
+    UnitId::new("counterfactual.dag_edge_effect");
 pub(crate) const COUNTERFACTUAL_TEMPORAL_FIXED_POPULATION: UnitId =
     UnitId::new("counterfactual.temporal_fixed_population");
 pub(crate) const COUNTERFACTUAL_TRANSPORT_GENERAL: UnitId =
@@ -52,12 +56,15 @@ pub(crate) const CYCLIC_GENERAL_SYSTEMS: UnitId = UnitId::new("cyclic.general_sy
 pub(crate) const DECISION_COMPILED_JOINT_SCENARIOS: UnitId =
     UnitId::new("decision.compiled_joint_scenarios");
 pub(crate) const DECISION_CONTRACT: UnitId = UnitId::new("decision.contract");
+pub(crate) const DECISION_FINITE_ACTION_INVERSE: UnitId =
+    UnitId::new("decision.finite_action_inverse");
 pub(crate) const DECISION_FUNCTIONAL_INVERSE: UnitId = UnitId::new("decision.functional_inverse");
 pub(crate) const DECISION_FUNCTIONALS: UnitId = UnitId::new("decision.functionals");
 pub(crate) const DECISION_SENSITIVITY_COMPOSITION: UnitId =
     UnitId::new("decision.sensitivity_composition");
 pub(crate) const DECISION_STRUCTURAL_ROBUSTNESS: UnitId =
     UnitId::new("decision.structural_robustness");
+pub(crate) const DECISION_TRANSPORTED_SOURCE: UnitId = UnitId::new("decision.transported_source");
 pub(crate) const DECISION_RELIABILITY_DERIVED_NUMERICAL_INTERVAL: UnitId =
     UnitId::new("decision_reliability.derived_numerical_interval");
 pub(crate) const DECISION_RELIABILITY_RANKING_STATEMENT: UnitId =
@@ -123,6 +130,14 @@ pub(crate) const IDENTIFY_MIXED_SOURCE_PROOF_SEARCH: UnitId =
     UnitId::new("identify.mixed_source_proof_search");
 pub(crate) const IDENTIFY_PAG_DIRECT: UnitId = UnitId::new("identify.pag_direct");
 pub(crate) const IDENTIFY_PATIENT_SURROGATE: UnitId = UnitId::new("identify.patient_surrogate");
+pub(crate) const INVERSE_COHORT_FORWARD_SOURCE: UnitId =
+    UnitId::new("inverse.cohort_forward_source");
+pub(crate) const INVERSE_COMPOSED_FORWARD_SOURCE: UnitId =
+    UnitId::new("inverse.composed_forward_source");
+pub(crate) const INVERSE_OBSERVATIONAL_SCENARIOS: UnitId =
+    UnitId::new("inverse.observational_scenarios");
+pub(crate) const INVERSE_TRANSPORTED_FORWARD_SOURCE: UnitId =
+    UnitId::new("inverse.transported_forward_source");
 pub(crate) const JOINT_RESPONSE_INTERVAL_READINGS: UnitId =
     UnitId::new("joint_response.interval_readings");
 pub(crate) const MEASUREMENT_DETECTION_DEPENDENT_PREVALENCE: UnitId =
@@ -233,6 +248,18 @@ pub(crate) const TRANSPORT_TEMPORAL_PATH_SPECIFIC: UnitId =
 pub(crate) const TRANSPORT_TRIAL_AIPW_CALLER_LEARNERS: UnitId =
     UnitId::new("transport.trial_aipw_caller_learners");
 pub(crate) const TRANSPORT_TRIAL_IPW_DECISION: UnitId = UnitId::new("transport.trial_ipw_decision");
+pub(crate) const TRANSPORT_TYPED_MECHANISM_COMPOSITION: UnitId =
+    UnitId::new("transport.typed_mechanism_composition");
+pub(crate) const TRANSPORT_TYPED_MECHANISM_FIT: UnitId =
+    UnitId::new("transport.typed_mechanism_fit");
+pub(crate) const TRANSPORT_TYPED_MECHANISM_INTERVAL: UnitId =
+    UnitId::new("transport.typed_mechanism_interval");
+pub(crate) const TRANSPORT_TYPED_MECHANISM_POINT: UnitId =
+    UnitId::new("transport.typed_mechanism_point");
+pub(crate) const TRANSPORT_TYPED_MECHANISM_REFIT: UnitId =
+    UnitId::new("transport.typed_mechanism_refit");
+pub(crate) const TRANSPORT_TYPED_MECHANISM_UNCERTAINTY: UnitId =
+    UnitId::new("transport.typed_mechanism_uncertainty");
 pub(crate) const TRANSPORT_Z_IDENTIFICATION: UnitId = UnitId::new("transport.z_identification");
 pub(crate) const VALIDATE_DISCOVERY_STABILITY: UnitId = UnitId::new("validate.discovery_stability");
 

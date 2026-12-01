@@ -347,7 +347,7 @@ mod tests {
         )
         .unwrap();
         let decided = bound
-            .evaluate_transported(
+            .decide_transported(
                 &projected,
                 TransportedDemand::ExpectedUtility,
                 &SupportPolicy {

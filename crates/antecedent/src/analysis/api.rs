@@ -9,6 +9,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 pub use super::alpha_selection::{OutcomePriorSelection, ResolvedOutcomePrior};
+#[allow(deprecated, reason = "the deprecated direct path stays reachable until its removal")]
+pub use super::classify_inverse_outcome;
 pub use super::structure_route::{
     AcceptedPosterior, AttributionOutcome, AttributionPayload, CompiledExecution,
     DiscoveredStructure, DiscoveryPayload, DiscoverySpec, MechanismProgram, SimulationOutcome,
@@ -23,10 +25,10 @@ pub use super::weighted_target::{
     WeightedTrialTransport,
 };
 pub use super::{
-    ActionConstraint, ActionOutcome, ActionReason, ActionSpec, ActionStatus, EnumeratedStatus,
-    ForwardEvaluation, ForwardInterval, INVERSE_SCOPE_NOTE, IntervalMeta, IntervalScope,
-    InverseOutcomeError, InverseOutcomeReport, InverseQuery, SupportBasis, TargetDirection,
-    classify_inverse_outcome,
+    ActionConstraint, ActionOutcome, ActionReason, ActionSpec, ActionStatus,
+    CompiledInverseOutcome, EnumeratedStatus, ForwardEvaluation, ForwardInterval,
+    INVERSE_SCOPE_NOTE, IntervalMeta, IntervalScope, InverseOutcomeError, InverseOutcomeReport,
+    InverseQuery, SupportBasis, TargetDirection, compile_inverse_outcome,
 };
 pub use super::{
     ActionRobustness, AdaptedClaims, AdaptedDecision, AdapterError, AdmissibilityError,

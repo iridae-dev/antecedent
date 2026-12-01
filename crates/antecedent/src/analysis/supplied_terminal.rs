@@ -324,3 +324,46 @@ macro_rules! compiled_terminal {
 }
 
 pub(crate) use compiled_terminal;
+
+/// The identity of declared inputs that have no canonical encoding of their own: each part's
+/// `Debug` rendering under `tag`. A rendering distinguishes every value and every float bit
+/// pattern but NaN payloads; a part whose rendering is not deterministic must not be passed.
+pub(crate) fn rendered_question(tag: &str, parts: &[&dyn fmt::Debug]) -> [u8; 32] {
+    let mut writer = antecedent_core::CanonicalWriter::new(tag);
+    writer.word(parts.len() as u64);
+    for part in parts {
+        writer.text(&format!("{part:?}"));
+    }
+    writer.finish()
+}
+
+/// Seal the program of one entry over declared inputs that reads no data table of the study:
+/// one source, one result, no decision layer.
+///
+/// # Errors
+/// A physical operator that cannot be declared.
+#[allow(clippy::too_many_arguments, reason = "each argument is one field of the program")]
+pub(crate) fn lower_entry(
+    cell: ProgramCell,
+    plan_id: &'static str,
+    functional: FunctionalKind,
+    graph_class: &'static str,
+    question: [u8; 32],
+    evaluator: &'static str,
+    reading: Reading,
+    claim: ClaimKind,
+) -> Result<Arc<LoweredProgram>, CausalError> {
+    lower(TerminalSpec {
+        cell,
+        plan_id,
+        functional,
+        graph_class,
+        question,
+        evaluator,
+        reading,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: Some(claim),
+    })
+}

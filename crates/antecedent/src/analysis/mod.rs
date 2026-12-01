@@ -205,9 +205,9 @@ mod finite_discrete;
 pub mod input_decision_programs;
 pub mod portable_learner_fit;
 pub mod scope_refusals;
-mod supplied_identity;
+pub(crate) mod supplied_identity;
 pub mod supplied_sensitivity_programs;
-mod supplied_terminal;
+pub(crate) mod supplied_terminal;
 mod targeted_refit;
 pub mod transport_response_grid;
 pub mod transport_supplied_nuisance;
@@ -464,11 +464,13 @@ pub use interface_contract::{
     consume_interface_contract_artifact, export_interface_contract,
     inspect_interface_contract_artifact,
 };
+#[allow(deprecated, reason = "the deprecated direct path stays reachable until its removal")]
+pub use inverse_outcome::classify_inverse_outcome;
 pub use inverse_outcome::{
-    ActionConstraint, ActionOutcome, ActionReason, ActionSpec, ActionStatus, EnumeratedStatus,
-    ForwardEvaluation, ForwardInterval, INVERSE_SCOPE_NOTE, IntervalMeta, IntervalScope,
-    InverseOutcomeError, InverseOutcomeReport, InverseQuery, SupportBasis, TargetDirection,
-    classify_inverse_outcome,
+    ActionConstraint, ActionOutcome, ActionReason, ActionSpec, ActionStatus,
+    CompiledInverseOutcome, EnumeratedStatus, ForwardEvaluation, ForwardInterval,
+    INVERSE_SCOPE_NOTE, IntervalMeta, IntervalScope, InverseOutcomeError, InverseOutcomeReport,
+    InverseQuery, SupportBasis, TargetDirection, compile_inverse_outcome,
 };
 pub use joint_law_propagation::{
     ComposedInterval, CorrelationRangeSummary, ExceedanceQuery, JointLawPropagationRefusal,
@@ -625,6 +627,8 @@ pub use builder::{InterferenceSpec, RdConfig, RefuteSuite, StudyBuilder, Transpo
 pub use candidate_screen_units::{ScreenSplitReceipt, ScreenUnits};
 pub(crate) use contract::assumption_label;
 pub use contract::{CausalContract, PreparedInspection};
+#[allow(deprecated, reason = "the deprecated direct path stays reachable until its removal")]
+pub use decision_contract_facade::evaluate_transported_decision;
 pub use decision_contract_facade::{
     ActionRobustness, AdaptedClaims, AdaptedDecision, AdapterError, AdmissibilityError,
     AdmissibilityRules, AdmissibleContractArtifact, AdmissibleDecisionContract, AtomSupport,
@@ -638,8 +642,7 @@ pub use decision_contract_facade::{
     TransportedRepresentation, TransportedResponse, TransportedRoute, TransportedValue,
     UncertaintyRequirement, adapt_finite_scenarios, adapt_graph_dependent_claims,
     adapt_point_claim, adapt_weighted_graph_atoms, assess_robustness, contract_needs_law,
-    evaluate_adapted, evaluate_identified_sets, evaluate_robust, evaluate_transported_decision,
-    utility_interval,
+    evaluate_adapted, evaluate_identified_sets, evaluate_robust, utility_interval,
 };
 pub use execute::DagResponseOrigin;
 pub use execute::Study;

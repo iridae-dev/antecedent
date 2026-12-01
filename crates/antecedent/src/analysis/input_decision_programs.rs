@@ -16,6 +16,10 @@
 //! | [`compile_evidence_obligations`] | `EvidenceObligations` | `obligation_adapters::identification_failure_obligations` |
 //! | [`compile_finite_action_decision`] | `FiniteActionDecision` | `decision::evaluate_decision` |
 //! | [`compile_adaptive_policy_search`] | `AdaptivePolicySearch` | `PreparedAdaptivePolicySearch::execute` |
+//! | [`compile_transported_decision`] | `TransportedSourceDecision` | `decision_transported_source::evaluate_transported_decision` |
+//! | [`compile_inverse_on_source`] | `ComposedSourceInverse`, `CohortSourceInverse`, `TransportedSourceInverse` | `inverse_forward_source::evaluate_inverse_on_source` |
+//! | [`compile_observational_scenarios`] | `ObservationalScenarioInverse` | `inverse_observational_scenarios::evaluate_observational_scenarios` |
+//! | [`compile_bound_transported_decision`] | `TransportedSourceDecision` | the bound contract's rules, then `evaluate_transported_decision` |
 //!
 //! A refusal of the kernel is returned unchanged as [`TerminalError::Kernel`]; the compiler's
 //! own refusals (re-entry, a release build's support gate) are
@@ -52,13 +56,27 @@ use antecedent_design::decision_reliability::{
     ReliabilityError, rank,
 };
 use antecedent_design::decision_structural::StructuralAtom;
+use antecedent_design::decision_transported_source::{
+    TransportedDecision, TransportedDemand, TransportedRefusal, TransportedResponse,
+    TransportedValue, evaluate_transported_decision,
+};
 use antecedent_design::gaussian_forward_law::GaussianForwardLaw;
+use antecedent_design::inverse_forward_source::{
+    ForwardRepresentation, ForwardSourceKind, ForwardSourceRefusal, InverseDemand,
+    SourcedInverseResult, SupportedForwardSource, evaluate_inverse_on_source, seal_on_source,
+    seal_per_action_on_source,
+};
+use antecedent_design::inverse_observational_scenarios::{
+    ObservationalScenarioError, ObservationalScenarioQuery, ObservationalScenarioResult,
+    evaluate_observational_scenarios,
+};
 use antecedent_design::inverse_query::{
     Comparison, EnumeratedForwardValue, FeasibilityStatus, ForwardClaim, ForwardEvidence,
     GridScope, IdentifiedSet as MemberSet, IntervalRegion, InverseConstraint, InverseQuery,
     InverseQueryError, InverseResult, SelectionRule, evaluate_inverse_query,
     finite_enumeration_baseline,
 };
+use antecedent_design::inverse_query_artifact::InverseQueryArtifact;
 use antecedent_design::obligation_adapters::identification_failure_obligations;
 use antecedent_design::prior_signal::{
     CandidateSignalPrior, CandidateSignalSource, NativeSignalFamily, PriorSignalError,
@@ -79,6 +97,9 @@ use antecedent_io_core::{PriorCatalog, TargetDesign};
 
 pub use crate::analysis::supplied_terminal::TerminalError;
 
+use crate::analysis::decision_contract_facade::{
+    BoundDecisionContract, BoundTransportedDecision, DecisionFacadeRefusal,
+};
 use crate::analysis::program_handle::CompiledProgramHandle;
 use crate::analysis::supplied_identity::{Canonical, Declaration, SetOf, Wire, encoded, variant};
 use crate::analysis::supplied_terminal::{
@@ -1389,3 +1410,347 @@ impl CompiledAdaptivePolicySearch {
 #[cfg(test)]
 #[path = "input_decision_programs_site_tests.rs"]
 mod site_tests;
+
+// --- decisions on a transported response ---------------------------------------------------
+
+impl Canonical for In<'_, TransportedResponse> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        match self.0.value() {
+            TransportedValue::Means(means) => {
+                variant(out, "means");
+                In(means).encode(out);
+            }
+            TransportedValue::Law(law) => {
+                variant(out, "law");
+                law.encode(out);
+            }
+        }
+        // A serde wire of strings, sorted lists and an optional float; no maps.
+        Wire(self.0.receipt()).encode(out);
+    }
+}
+
+impl Canonical for In<'_, TransportedDemand> {
+    fn encode(&self, out: &mut CanonicalWriter) {
+        variant(
+            out,
+            match self.0 {
+                TransportedDemand::ExpectedUtility => "expected_utility",
+                TransportedDemand::Law => "law",
+                TransportedDemand::Interval => "interval",
+            },
+        );
+    }
+}
+
+/// The layers of a transported-source decision: a predictive reading of one transported value.
+fn transported_spec(
+    plan_id: &'static str,
+    question: [u8; 32],
+    contract: &DecisionContract,
+    source: &TransportedResponse,
+) -> TerminalSpec {
+    TerminalSpec {
+        cell: ProgramCell::TransportedSourceDecision,
+        plan_id,
+        functional: FunctionalKind::PolicyValue,
+        graph_class: "supplied_transported_response",
+        question,
+        evaluator: "decision_transported_source::evaluate_transported_decision",
+        reading: Reading::Predictive,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: Some(contract_program(
+            contract,
+            CarrierDemand::PredictiveLaw,
+            Some(source.receipt().source_identity.as_str()),
+        )),
+        claim: Some(ClaimKind::PolicyValue),
+    }
+}
+
+compiled_terminal! {
+    /// A compiled decision of a contract on a value transported to its target population.
+    #[derive(Clone, Debug)]
+    CompiledTransportedDecision {
+        contract: DecisionContract,
+        response: TransportedResponse,
+        demand: TransportedDemand,
+        policy: SupportPolicy,
+    }
+}
+
+/// Compile the decision of `contract` on the transported `response` under the support `policy`.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_transported_decision(
+    contract: DecisionContract,
+    response: TransportedResponse,
+    demand: TransportedDemand,
+    policy: SupportPolicy,
+    ctx: &ExecutionContext,
+) -> Result<CompiledTransportedDecision, CausalError> {
+    admit_compile(ctx)?;
+    let question = Declaration::new("antecedent.transported_decision.v1")
+        .field("contract", &contract)
+        .field("response", &In(&response))
+        .field("demand", &In(&demand))
+        .field("policy", &In(&policy))
+        .finish();
+    let lowered = lower(transported_spec(
+        "supplied.transported_decision.v1",
+        question,
+        &contract,
+        &response,
+    ))?;
+    Ok(CompiledTransportedDecision { lowered, contract, response, demand, policy })
+}
+
+impl CompiledTransportedDecision {
+    /// Decide on the transported value.
+    ///
+    /// # Errors
+    /// The transported decision's own refusals, or the compiler's.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<TransportedDecision, TerminalError<TransportedRefusal>> {
+        let (_scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            evaluate_transported_decision(
+                &self.contract,
+                &self.response,
+                self.demand,
+                &self.policy,
+            )
+            .map_err(TerminalError::Kernel),
+        )
+    }
+}
+
+compiled_terminal! {
+    /// A compiled decision of an admissible contract, bound to a causal contract, on a value
+    /// transported to its target population.
+    #[derive(Clone, Debug)]
+    CompiledBoundTransportedDecision {
+        bound: BoundDecisionContract,
+        response: TransportedResponse,
+        demand: TransportedDemand,
+        policy: SupportPolicy,
+    }
+}
+
+/// Compile the decision of the bound contract `bound` on the transported `response` under the
+/// support `policy`: the contract's admissibility rules, then the transported decision.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_bound_transported_decision(
+    bound: BoundDecisionContract,
+    response: TransportedResponse,
+    demand: TransportedDemand,
+    policy: SupportPolicy,
+    ctx: &ExecutionContext,
+) -> Result<CompiledBoundTransportedDecision, CausalError> {
+    admit_compile(ctx)?;
+    let question = Declaration::new("antecedent.bound_transported_decision.v1")
+        .field("bound_identity", bound.identity())
+        .field("contract", bound.decision())
+        .field("response", &In(&response))
+        .field("demand", &In(&demand))
+        .field("policy", &In(&policy))
+        .finish();
+    let lowered = lower(transported_spec(
+        "supplied.bound_transported_decision.v1",
+        question,
+        &bound.decision().contract,
+        &response,
+    ))?;
+    Ok(CompiledBoundTransportedDecision { lowered, bound, response, demand, policy })
+}
+
+impl CompiledBoundTransportedDecision {
+    /// Apply the contract's admissibility rules and decide on the transported value.
+    ///
+    /// # Errors
+    /// A rule the transported value cannot satisfy and the transported decision's own refusals,
+    /// with their registered codes, or the compiler's refusal.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<BoundTransportedDecision, TerminalError<DecisionFacadeRefusal>> {
+        let (_scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            self.bound
+                .decide_transported(&self.response, self.demand, &self.policy)
+                .map_err(TerminalError::Kernel),
+        )
+    }
+}
+
+// --- inverse queries on a supported forward source -----------------------------------------
+
+compiled_terminal! {
+    /// A compiled inverse query on a supported forward source: a composition of mechanisms, a
+    /// cohort-mean contrast or a transported response, each its own family.
+    #[derive(Clone, Debug)]
+    CompiledSourcedInverse {
+        query: InverseQuery,
+        source: SupportedForwardSource,
+        demand: InverseDemand,
+    }
+}
+
+/// Compile the inverse `query` on the forward `source` under `demand`. The family is the
+/// source's kind, so the program runs under that source's unit.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_inverse_on_source(
+    query: InverseQuery,
+    source: SupportedForwardSource,
+    demand: InverseDemand,
+    ctx: &ExecutionContext,
+) -> Result<CompiledSourcedInverse, CausalError> {
+    admit_compile(ctx)?;
+    let origin = source.origin();
+    let question = Declaration::new("antecedent.sourced_inverse_query.v1")
+        .field("query", &In(&query))
+        // The origin's canonical identity covers the producing object, the representation,
+        // the support label, the transport receipt and the digest of the claim.
+        .field("source", origin.canonical_identity().as_str())
+        .field("interval_region", &demand.interval_region)
+        .finish();
+    let cell = match origin.kind {
+        ForwardSourceKind::ComposedMechanism => ProgramCell::ComposedSourceInverse,
+        ForwardSourceKind::CohortContrast => ProgramCell::CohortSourceInverse,
+        ForwardSourceKind::TransportedResponse => ProgramCell::TransportedSourceInverse,
+    };
+    let lowered = lower(TerminalSpec {
+        cell,
+        plan_id: "supplied.sourced_inverse_query.v1",
+        functional: FunctionalKind::PolicyValue,
+        graph_class: "supplied_forward_source",
+        question,
+        evaluator: "inverse_forward_source::evaluate_inverse_on_source",
+        reading: match source.representation() {
+            ForwardRepresentation::PointOnly => Reading::Exact,
+            ForwardRepresentation::Law => Reading::Predictive,
+        },
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: Some(ClaimKind::Point),
+    })?;
+    Ok(CompiledSourcedInverse { lowered, query, source, demand })
+}
+
+impl CompiledSourcedInverse {
+    /// Answer the query; the result carries the source's origin.
+    ///
+    /// # Errors
+    /// The forward source's own refusals, or the compiler's.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<SourcedInverseResult, TerminalError<ForwardSourceRefusal>> {
+        let (_scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            evaluate_inverse_on_source(&self.query, &self.source, self.demand)
+                .map_err(TerminalError::Kernel),
+        )
+    }
+
+    /// Answer the query and seal the result, with the source's origin, into an inverse-query
+    /// artifact; for a source with one claim for every action.
+    ///
+    /// # Errors
+    /// A source that answers each action separately, the forward source's own refusals, or
+    /// the compiler's.
+    pub fn seal(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<InverseQueryArtifact, TerminalError<ForwardSourceRefusal>> {
+        let (_scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            seal_on_source(self.query.clone(), &self.source, self.demand)
+                .map_err(TerminalError::Kernel),
+        )
+    }
+
+    /// Answer the query and seal one single-action artifact per answered action.
+    ///
+    /// # Errors
+    /// As [`Self::seal`], for a source that answers each action separately.
+    pub fn seal_per_action(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<(String, InverseQueryArtifact)>, TerminalError<ForwardSourceRefusal>> {
+        let (_scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            seal_per_action_on_source(&self.query, &self.source, self.demand)
+                .map_err(TerminalError::Kernel),
+        )
+    }
+}
+
+// --- observational scenarios ---------------------------------------------------------------
+
+compiled_terminal! {
+    /// A compiled observational-scenario question: Bayes inversion of an aligned observational
+    /// law. The answer is associational; it ranks no action.
+    #[derive(Clone, Debug)]
+    CompiledObservationalScenarios {
+        query: ObservationalScenarioQuery,
+        law: antecedent_io::distribution_artifact::DistributionArtifact,
+    }
+}
+
+/// Compile the observational-scenario `query` on the aligned observational `law`.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_observational_scenarios(
+    query: ObservationalScenarioQuery,
+    law: antecedent_io::distribution_artifact::DistributionArtifact,
+    ctx: &ExecutionContext,
+) -> Result<CompiledObservationalScenarios, CausalError> {
+    admit_compile(ctx)?;
+    let question = Declaration::new("antecedent.observational_scenarios.v1")
+        // The query holds coordinates, a threshold event and finite scenario cells; its
+        // rendering distinguishes every value and every float bit pattern but NaN payloads.
+        .field("query", format!("{query:?}").as_str())
+        .field("law", &law)
+        .finish();
+    let lowered = lower(TerminalSpec {
+        cell: ProgramCell::ObservationalScenarioInverse,
+        plan_id: "supplied.observational_scenarios.v1",
+        functional: FunctionalKind::PolicyValue,
+        graph_class: "supplied_observational_law",
+        question,
+        evaluator: "inverse_observational_scenarios::evaluate_observational_scenarios",
+        reading: Reading::Predictive,
+        role: EvidenceRole::ChainSource,
+        composition: Composition::Single,
+        decision: None,
+        claim: Some(ClaimKind::Point),
+    })?;
+    Ok(CompiledObservationalScenarios { lowered, query, law })
+}
+
+impl CompiledObservationalScenarios {
+    /// Answer the question.
+    ///
+    /// # Errors
+    /// The inversion's own refusals, or the compiler's.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ObservationalScenarioResult, TerminalError<ObservationalScenarioError>> {
+        let (_scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            evaluate_observational_scenarios(&self.query, &self.law).map_err(TerminalError::Kernel),
+        )
+    }
+}

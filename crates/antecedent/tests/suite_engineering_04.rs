@@ -24,6 +24,8 @@ mod compiled_twins_learner_factories;
 mod compiled_twins_local_cyclic;
 #[path = "compiled_twins_longitudinal_regime.rs"]
 mod compiled_twins_longitudinal_regime;
+#[path = "compiled_twins_lowered_publishers.rs"]
+mod compiled_twins_lowered_publishers;
 #[path = "compiled_twins_measurement_recovery.rs"]
 mod compiled_twins_measurement_recovery;
 #[path = "compiled_twins_mediation_summary.rs"]
@@ -116,5 +118,3 @@ mod context_effects;
 mod continuous_dose_policy_graphless_facade_truth;
 #[path = "continuous_dose_policy_route.rs"]
 mod continuous_dose_policy_route;
-#[path = "continuous_dose_route.rs"]
-mod continuous_dose_route;

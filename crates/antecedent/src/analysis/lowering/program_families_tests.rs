@@ -905,6 +905,55 @@ const PINNED: &[(C, R, &str, F)] = &[
     (C::SurrogateBridge, R::SurrogateBridge, "SurrogateBridge", F::Structural),
     (C::NativeCohortFit, R::NativeCohortFit, "NativeCohortFit", F::Structural),
     (C::CompactModelRefit, R::CompactModelRefit, "CompactModelRefit", F::Structural),
+    (
+        C::TransportedSourceDecision,
+        R::TransportedSourceDecision,
+        "TransportedSourceDecision",
+        F::PropagationChain,
+    ),
+    (
+        C::ComposedSourceInverse,
+        R::ComposedSourceInverse,
+        "ComposedSourceInverse",
+        F::PropagationChain,
+    ),
+    (C::CohortSourceInverse, R::CohortSourceInverse, "CohortSourceInverse", F::PropagationChain),
+    (
+        C::TransportedSourceInverse,
+        R::TransportedSourceInverse,
+        "TransportedSourceInverse",
+        F::PropagationChain,
+    ),
+    (C::FiniteActionInverse, R::FiniteActionInverse, "FiniteActionInverse", F::PropagationChain),
+    (
+        C::ObservationalScenarioInverse,
+        R::ObservationalScenarioInverse,
+        "ObservationalScenarioInverse",
+        F::PropagationChain,
+    ),
+    (C::CrossWorldEdgeContrast, R::CrossWorldEdgeContrast, "CrossWorldEdgeContrast", F::Structural),
+    (
+        C::CounterfactualIdEvaluation,
+        R::CounterfactualIdEvaluation,
+        "CounterfactualIdEvaluation",
+        F::Structural,
+    ),
+    (C::TypedMechanismFit, R::TypedMechanismFit, "TypedMechanismFit", F::Structural),
+    (C::TypedMechanismRefit, R::TypedMechanismRefit, "TypedMechanismRefit", F::Structural),
+    (
+        C::TypedMechanismTransport,
+        R::TypedMechanismTransport,
+        "TypedMechanismTransport",
+        F::Structural,
+    ),
+    (C::TypedTransportContrast, R::TypedTransportContrast, "TypedTransportContrast", F::Structural),
+    (
+        C::TypedTransportUncertainty,
+        R::TypedTransportUncertainty,
+        "TypedTransportUncertainty",
+        F::Structural,
+    ),
+    (C::TypedTransportInterval, R::TypedTransportInterval, "TypedTransportInterval", F::Structural),
 ];
 
 #[test]

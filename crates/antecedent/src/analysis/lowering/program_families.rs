@@ -440,6 +440,35 @@ macro_rules! program_families {
             NativeCohortFit => Structural, unit "cohort_decision.mean_contrast";
             /// Refit a retained compact effect under its original training and learner.
             CompactModelRefit => Structural, unit "composition.bundle";
+            /// A decision contract evaluated on a value transported to its target population.
+            TransportedSourceDecision => PropagationChain, unit "decision.transported_source";
+            /// An inverse query on the forward claim of a composition of mechanisms.
+            ComposedSourceInverse => PropagationChain, unit "inverse.composed_forward_source";
+            /// An inverse query on the cohort-mean contrast of a retained effect model.
+            CohortSourceInverse => PropagationChain, unit "inverse.cohort_forward_source";
+            /// An inverse query on a value transported to its target population.
+            TransportedSourceInverse => PropagationChain, unit "inverse.transported_forward_source";
+            /// Classification of enumerated actions against a supported forward mean response.
+            FiniteActionInverse => PropagationChain, unit "decision.finite_action_inverse";
+            /// Bayes inversion of an aligned observational law over declared scenarios.
+            ObservationalScenarioInverse => PropagationChain, unit "inverse.observational_scenarios";
+            /// A path-specific edge-intervention contrast on a supplied explicit DAG under shared
+            /// abduced exogenous terms.
+            CrossWorldEdgeContrast => Structural, unit "counterfactual.dag_edge_effect";
+            /// Exact evaluation of a decided counterfactual identification on a discrete law.
+            CounterfactualIdEvaluation => Structural, unit "counterfactual.admg_exact_evaluation";
+            /// A typed mechanism fitted from one population's retained data.
+            TypedMechanismFit => Structural, unit "transport.typed_mechanism_fit";
+            /// A source mechanism's specification refitted on target data.
+            TypedMechanismRefit => Structural, unit "transport.typed_mechanism_refit";
+            /// Typed mechanisms carried under a selection diagram, shifted ones from target refits.
+            TypedMechanismTransport => Structural, unit "transport.typed_mechanism_composition";
+            /// The Monte Carlo point of a transported mean contrast of typed mechanisms.
+            TypedTransportContrast => Structural, unit "transport.typed_mechanism_point";
+            /// The first-order parameter uncertainty of a transported typed-mechanism contrast.
+            TypedTransportUncertainty => Structural, unit "transport.typed_mechanism_uncertainty";
+            /// The first-order interval of a transported typed-mechanism contrast.
+            TypedTransportInterval => Structural, unit "transport.typed_mechanism_interval";
         }
     };
 }

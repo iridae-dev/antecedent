@@ -29,7 +29,8 @@
 //!
 //! # Lifecycle
 //!
-//! * **Evaluate / seal.** [`evaluate`] returns the engine's result beside the
+//! * **Evaluate / seal.** The compiled inverse route of the source's kind
+//!   ([`super::input_decision_programs::compile_inverse_on_source`]) runs the query; [`evaluate`] returns the engine's result beside the
 //!   source's [`ForwardOrigin`]; [`seal`] binds the origin into an inverse-query
 //!   artifact that [`super::inverse_query::export`] writes and
 //!   [`super::inverse_query::consume`] re-derives (the consumer recomputes the
@@ -47,7 +48,9 @@
 //!
 //! # Observational scenarios
 //!
-//! [`evaluate_observational`] answers "which declared covariate scenarios do
+//! The compiled `ObservationalScenarioInverse` route
+//! ([`super::input_decision_programs::compile_observational_scenarios`]) answers, as the
+//! deprecated [`evaluate_observational`] did, "which declared covariate scenarios do
 //! the units that reach this outcome fall in" by Bayes inversion of a supplied
 //! aligned observational law. The result is associational: it ranks no action
 //! (`ranks_actions` is `false`), is not an intervention effect and carries no
@@ -464,9 +467,15 @@ pub fn composed_source(
 /// Evaluate an inverse query on a supported source; the result carries the
 /// source's origin.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 /// An interval region (refused for every source), a quantile, probability,
 /// nonlinear utility or outcome-law input on a point, and any engine refusal.
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled inverse route of the source's kind (input_decision_programs::compile_inverse_on_source), which calls this kernel function with the same inputs"
+)]
 pub fn evaluate(
     query: &InverseQuery,
     source: &SupportedForwardSource,
@@ -478,9 +487,15 @@ pub fn evaluate(
 /// Evaluate and seal a query on a source with one claim for every action,
 /// binding the origin into the artifact.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 /// [`ForwardSourceRefusal::PerActionNotSealable`] for a source that answers each
 /// action separately (use [`seal_per_action`]), and every refusal of [`evaluate`].
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled inverse route of the source's kind (input_decision_programs::compile_inverse_on_source), which calls this kernel function with the same inputs"
+)]
 pub fn seal(
     query: InverseQuery,
     source: &SupportedForwardSource,
@@ -491,8 +506,14 @@ pub fn seal(
 
 /// Evaluate and seal one single-action artifact per answered action.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 /// As [`seal`], for a source that answers each action separately.
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled inverse route of the source's kind (input_decision_programs::compile_inverse_on_source), which calls this kernel function with the same inputs"
+)]
 pub fn seal_per_action(
     query: &InverseQuery,
     source: &SupportedForwardSource,
@@ -549,11 +570,17 @@ pub fn inspect_origin(origin: &ForwardOrigin) -> ForwardSourceInspection {
 /// The result is associational: it ranks no action and is not an intervention
 /// effect.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 /// An empty, repeated or oversized scenario list, a non-finite threshold, a
 /// scenario that conditions on the outcome, a missing or masked coordinate,
 /// non-joint alignment, a law that is not observational, a non-finite draw and
 /// an event with no mass.
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled ObservationalScenarioInverse route (input_decision_programs::compile_observational_scenarios), which calls this kernel function with the same inputs"
+)]
 pub fn evaluate_observational(
     query: &ObservationalScenarioQuery,
     law: &DistributionArtifact,

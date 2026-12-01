@@ -475,7 +475,7 @@ fn case_values(
     let mut values = Vec::with_capacity(cases.iter().map(|case| case.prepared.len()).sum());
     for case in cases {
         for prepared in &case.prepared {
-            values.push(prepared.evaluate(law, ctx)?.effect.ok_or_else(|| {
+            values.push(prepared.evaluate_published(law, ctx)?.effect.ok_or_else(|| {
                 invalid_query("the outcome levels are not numeric; the contrast has no value")
             })?);
         }

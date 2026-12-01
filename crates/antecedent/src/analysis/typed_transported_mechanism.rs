@@ -209,9 +209,15 @@ fn fit_error(error: &TypedFitError) -> MechanismCompositionRefusal {
 
 /// Fit one typed mechanism from one population's retained data.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 /// A refusal naming the malformed specification or data, the support violation, the
 /// singular design or the non-convergence (including complete separation).
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled TypedMechanismFit route (compile_typed_mechanism_fit), which runs the same computation with the same inputs"
+)]
 pub fn fit_typed_mechanism(
     spec: &MechanismSpec,
     columns: &BTreeMap<String, Vec<f64>>,
@@ -236,8 +242,14 @@ pub fn fit_typed_mechanism(
 
 /// Refit a source mechanism's specification on target data, on the source's design.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 /// As [`fit_typed_mechanism`].
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled TypedMechanismRefit route (compile_typed_mechanism_refit), which runs the same computation with the same inputs"
+)]
 pub fn refit_typed_mechanism_in_target(
     source: &FittedMechanism,
     columns: &BTreeMap<String, Vec<f64>>,
@@ -312,8 +324,14 @@ fn assumptions_of(request: &TypedTransportRequest, inner: &TransportedTypedModel
 
 /// Carry invariant typed mechanisms from the source and use target refits for shifted ones.
 ///
+/// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note names.
+///
 /// # Errors
 /// A [`MechanismCompositionRefusal`] naming every unmet premise; no model is issued.
+#[deprecated(
+    since = "3.1.0",
+    note = "use the compiled TypedMechanismTransport route (compile_typed_mechanism_transport), which runs the same computation with the same inputs"
+)]
 pub fn transport_typed_mechanisms(
     request: &TypedTransportRequest,
     ctx: &ExecutionContext,
@@ -416,6 +434,13 @@ impl TypedTransportedComposition {
     /// # Errors
     /// An unknown variable, a malformed contrast, a draw count outside the bound, a
     /// non-finite draw, or cancellation.
+    ///
+    /// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note
+    /// names.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TypedTransportContrast route (TypedTransportedComposition::compile_contrast), which runs the same computation with the same inputs"
+    )]
     pub fn mean_contrast(
         &self,
         contrast: &MeanContrast,
@@ -436,6 +461,13 @@ impl TypedTransportedComposition {
     /// # Errors
     /// As [`Self::mean_contrast`]; unknown or incomplete parameter dependence between the
     /// involved mechanisms is a refusal, never an independence default.
+    ///
+    /// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note
+    /// names.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TypedTransportUncertainty route (TypedTransportedComposition::compile_contrast_uncertainty), which runs the same computation with the same inputs"
+    )]
     pub fn mean_contrast_uncertainty(
         &self,
         contrast: &MeanContrast,
@@ -458,6 +490,13 @@ impl TypedTransportedComposition {
     ///
     /// # Errors
     /// As [`Self::mean_contrast_uncertainty`], and a level outside `(0, 1)`.
+    ///
+    /// Deprecated since 3.1.0 in favour of its compiled route, which the deprecation note
+    /// names.
+    #[deprecated(
+        since = "3.1.0",
+        note = "use the compiled TypedTransportInterval route (TypedTransportedComposition::compile_interval), which runs the same computation with the same inputs"
+    )]
     pub fn interval(
         &self,
         contrast: &MeanContrast,
@@ -547,5 +586,392 @@ mod standing_tests {
             library_transported_standing("outside_empirical_support", &[]).support,
             SupportStanding::Unsupported { .. }
         ));
+    }
+}
+
+// --- compiled routes ------------------------------------------------------------------------
+
+use crate::analysis::supplied_terminal::{
+    Reading, TerminalError, admit_compile, compiled_terminal, lower_entry, rendered_question,
+};
+use crate::error::CausalError;
+use crate::planner::lowered::{FunctionalKind, ProgramCell};
+use antecedent_contract::ClaimKind;
+
+compiled_terminal! {
+    /// A compiled fit of one typed mechanism from one population's retained data.
+    #[derive(Clone, Debug)]
+    CompiledTypedMechanismFit {
+        spec: MechanismSpec,
+        columns: BTreeMap<String, Vec<f64>>,
+        context: MechanismContext,
+        provenance: MechanismProvenance,
+        design_from: Option<FittedMechanism>,
+    }
+}
+
+/// Compile the fit of the typed mechanism `spec` on `columns`, on the design of `design_from`
+/// when one is given.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_typed_mechanism_fit(
+    spec: MechanismSpec,
+    columns: BTreeMap<String, Vec<f64>>,
+    context: MechanismContext,
+    provenance: MechanismProvenance,
+    design_from: Option<FittedMechanism>,
+    ctx: &ExecutionContext,
+) -> Result<CompiledTypedMechanismFit, CausalError> {
+    admit_compile(ctx)?;
+    let question = rendered_question(
+        "antecedent.typed_mechanism.fit.v1",
+        &[&spec, &columns, &context, &provenance, &design_from],
+    );
+    let lowered = lower_entry(
+        ProgramCell::TypedMechanismFit,
+        "transport.typed_mechanism_fit.v1",
+        FunctionalKind::InterventionalDistribution,
+        "declared_mechanism",
+        question,
+        "typed_mechanism_transport::fit_mechanism_polled",
+        Reading::Sampling,
+        ClaimKind::Point,
+    )?;
+    Ok(CompiledTypedMechanismFit { lowered, spec, columns, context, provenance, design_from })
+}
+
+impl CompiledTypedMechanismFit {
+    /// Fit the mechanism.
+    ///
+    /// # Errors
+    /// The fit's own refusals, or the compiler's.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<FittedMechanism, TerminalError<MechanismCompositionRefusal>> {
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            fit_mechanism_polled(
+                &self.spec,
+                &self.columns,
+                self.context.clone(),
+                self.provenance.clone(),
+                self.design_from.as_ref(),
+                &|| scoped.cancellation.is_cancelled(),
+            )
+            .map_err(|e| TerminalError::Kernel(fit_error(&e))),
+        )
+    }
+}
+
+compiled_terminal! {
+    /// A compiled refit of a source mechanism's specification on target data, on the source's
+    /// design.
+    #[derive(Clone, Debug)]
+    CompiledTypedMechanismRefit {
+        source: FittedMechanism,
+        columns: BTreeMap<String, Vec<f64>>,
+        context: MechanismContext,
+        provenance: MechanismProvenance,
+    }
+}
+
+/// Compile the refit of `source`'s specification on the target `columns`.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_typed_mechanism_refit(
+    source: FittedMechanism,
+    columns: BTreeMap<String, Vec<f64>>,
+    context: MechanismContext,
+    provenance: MechanismProvenance,
+    ctx: &ExecutionContext,
+) -> Result<CompiledTypedMechanismRefit, CausalError> {
+    admit_compile(ctx)?;
+    let question = rendered_question(
+        "antecedent.typed_mechanism.refit.v1",
+        &[&source, &columns, &context, &provenance],
+    );
+    let lowered = lower_entry(
+        ProgramCell::TypedMechanismRefit,
+        "transport.typed_mechanism_refit.v1",
+        FunctionalKind::InterventionalDistribution,
+        "declared_mechanism",
+        question,
+        "typed_mechanism_transport::refit_in_target_polled",
+        Reading::Sampling,
+        ClaimKind::Point,
+    )?;
+    Ok(CompiledTypedMechanismRefit { lowered, source, columns, context, provenance })
+}
+
+impl CompiledTypedMechanismRefit {
+    /// Refit the mechanism in the target.
+    ///
+    /// # Errors
+    /// The fit's own refusals, or the compiler's.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<FittedMechanism, TerminalError<MechanismCompositionRefusal>> {
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            refit_in_target_polled(
+                &self.source,
+                &self.columns,
+                self.context.clone(),
+                self.provenance.clone(),
+                &|| scoped.cancellation.is_cancelled(),
+            )
+            .map_err(|e| TerminalError::Kernel(fit_error(&e))),
+        )
+    }
+}
+
+compiled_terminal! {
+    /// A compiled transport of typed mechanisms under a selection diagram.
+    #[derive(Clone, Debug)]
+    CompiledTypedMechanismTransport {
+        request: TypedTransportRequest,
+    }
+}
+
+/// Compile the transport `request`: invariant mechanisms carried from the source, target refits
+/// for shifted ones.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch.
+pub fn compile_typed_mechanism_transport(
+    request: TypedTransportRequest,
+    ctx: &ExecutionContext,
+) -> Result<CompiledTypedMechanismTransport, CausalError> {
+    admit_compile(ctx)?;
+    let question = rendered_question("antecedent.typed_mechanism.transport.v1", &[&request]);
+    let lowered = lower_entry(
+        ProgramCell::TypedMechanismTransport,
+        "transport.typed_mechanism_composition.v1",
+        FunctionalKind::InterventionalDistribution,
+        "selection_diagram",
+        question,
+        "typed_mechanism_transport::transport_typed",
+        Reading::Exact,
+        ClaimKind::Point,
+    )?;
+    Ok(CompiledTypedMechanismTransport { lowered, request })
+}
+
+impl CompiledTypedMechanismTransport {
+    /// Transport the mechanisms.
+    ///
+    /// # Errors
+    /// Every unmet premise of the transport, or the compiler's refusal.
+    pub fn execute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<TypedTransportedComposition, TerminalError<MechanismCompositionRefusal>> {
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            rebuild_typed_transport(&self.request, &scoped, true).map_err(TerminalError::Kernel),
+        )
+    }
+}
+
+compiled_terminal! {
+    /// A compiled transported mean contrast of a typed-mechanism composition: its point, its
+    /// first-order parameter uncertainty or its first-order interval, each its own family.
+    #[derive(Clone, Debug)]
+    CompiledTypedContrast {
+        composition: TypedTransportedComposition,
+        contrast: MeanContrast,
+        draws: usize,
+        level: Option<f64>,
+    }
+}
+
+fn compile_typed_contrast(
+    composition: &TypedTransportedComposition,
+    contrast: MeanContrast,
+    draws: usize,
+    level: Option<f64>,
+    cell: ProgramCell,
+    ctx: &ExecutionContext,
+) -> Result<CompiledTypedContrast, CausalError> {
+    admit_compile(ctx)?;
+    let question = rendered_question(
+        "antecedent.typed_mechanism.contrast.v1",
+        &[&composition.identity_hex(), &contrast, &draws, &level.map(f64::to_bits), &cell],
+    );
+    let (plan_id, reading) = match cell {
+        ProgramCell::TypedTransportContrast => {
+            ("transport.typed_mechanism_point.v1", Reading::MonteCarlo)
+        }
+        ProgramCell::TypedTransportUncertainty => {
+            ("transport.typed_mechanism_uncertainty.v1", Reading::Sampling)
+        }
+        _ => ("transport.typed_mechanism_interval.v1", Reading::Sampling),
+    };
+    let lowered = lower_entry(
+        cell,
+        plan_id,
+        FunctionalKind::InterventionalDistribution,
+        "selection_diagram",
+        question,
+        "TransportedTypedModel::mean_contrast",
+        reading,
+        ClaimKind::Point,
+    )?;
+    Ok(CompiledTypedContrast { lowered, composition: composition.clone(), contrast, draws, level })
+}
+
+impl TypedTransportedComposition {
+    /// Compile `sum_k weight_k * E[outcome | do(arm_k)]` by Monte Carlo over `draws` paired
+    /// units.
+    ///
+    /// # Errors
+    /// `public_builder_reentry` inside a lowered dispatch.
+    pub fn compile_contrast(
+        &self,
+        contrast: MeanContrast,
+        draws: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledTypedContrast, CausalError> {
+        compile_typed_contrast(
+            self,
+            contrast,
+            draws,
+            None,
+            ProgramCell::TypedTransportContrast,
+            ctx,
+        )
+    }
+
+    /// Compile the first-order parameter uncertainty of a contrast.
+    ///
+    /// # Errors
+    /// `public_builder_reentry` inside a lowered dispatch.
+    pub fn compile_contrast_uncertainty(
+        &self,
+        contrast: MeanContrast,
+        draws: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledTypedContrast, CausalError> {
+        compile_typed_contrast(
+            self,
+            contrast,
+            draws,
+            None,
+            ProgramCell::TypedTransportUncertainty,
+            ctx,
+        )
+    }
+
+    /// Compile the first-order interval of a contrast at `level`.
+    ///
+    /// # Errors
+    /// `public_builder_reentry` inside a lowered dispatch.
+    pub fn compile_interval(
+        &self,
+        contrast: MeanContrast,
+        draws: usize,
+        level: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<CompiledTypedContrast, CausalError> {
+        compile_typed_contrast(
+            self,
+            contrast,
+            draws,
+            Some(level),
+            ProgramCell::TypedTransportInterval,
+            ctx,
+        )
+    }
+}
+
+/// Refuse a reading the program was not compiled for.
+fn wrong_reading(asked: &'static str) -> CausalError {
+    CausalError::Compile {
+        message: format!(
+            "{}invalid_argument: typed_mechanism_transport: the program was compiled for another \
+             reading than {asked}",
+            crate::error::REASON_PREFIX
+        ),
+    }
+}
+
+impl CompiledTypedContrast {
+    /// The point of the contrast, for a program compiled by
+    /// [`TypedTransportedComposition::compile_contrast`].
+    ///
+    /// # Errors
+    /// The contrast's own refusals, a program compiled for another reading, or the compiler's
+    /// refusal.
+    pub fn point(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ContrastEstimate, TerminalError<MechanismCompositionRefusal>> {
+        if self.lowered.route() != ProgramCell::TypedTransportContrast.as_str() {
+            return Err(TerminalError::Refused(wrong_reading("a point")));
+        }
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            self.composition
+                .inner
+                .mean_contrast(&self.contrast, self.draws, &scoped)
+                .map_err(|e| TerminalError::Kernel(model_error(e))),
+        )
+    }
+
+    /// The first-order parameter uncertainty of the contrast, for a program compiled by
+    /// [`TypedTransportedComposition::compile_contrast_uncertainty`].
+    ///
+    /// # Errors
+    /// As [`Self::point`].
+    pub fn uncertainty(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<TypedFunctionalUncertainty, TerminalError<MechanismCompositionRefusal>> {
+        if self.lowered.route() != ProgramCell::TypedTransportUncertainty.as_str() {
+            return Err(TerminalError::Refused(wrong_reading("an uncertainty")));
+        }
+        let (scoped, publication) = self.enter(ctx)?;
+        publication.finish(
+            self.composition
+                .inner
+                .mean_contrast_uncertainty(&self.contrast, self.draws, &scoped)
+                .map_err(|e| TerminalError::Kernel(model_error(e))),
+        )
+    }
+
+    /// The first-order interval of the contrast, for a program compiled by
+    /// [`TypedTransportedComposition::compile_interval`].
+    ///
+    /// # Errors
+    /// As [`Self::point`], and a level outside `(0, 1)`.
+    pub fn interval(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<
+        super::mechanism_composition::FirstOrderInterval,
+        TerminalError<MechanismCompositionRefusal>,
+    > {
+        let (true, Some(level)) =
+            (self.lowered.route() == ProgramCell::TypedTransportInterval.as_str(), self.level)
+        else {
+            return Err(TerminalError::Refused(wrong_reading("an interval")));
+        };
+        let (scoped, publication) = self.enter(ctx)?;
+        let uncertainty = self
+            .composition
+            .inner
+            .mean_contrast_uncertainty(&self.contrast, self.draws, &scoped)
+            .map_err(|e| TerminalError::Kernel(model_error(e)))?;
+        let interval = super::mechanism_composition::FirstOrderInterval::wald(
+            uncertainty.estimate.value,
+            uncertainty.variance,
+            level,
+        )
+        .map_err(TerminalError::Kernel)?;
+        publication.finish(Ok(interval))
     }
 }
