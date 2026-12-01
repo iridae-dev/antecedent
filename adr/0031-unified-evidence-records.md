@@ -128,3 +128,5 @@ current measurement record, missing or flagged. A development build runs it and 
 a release build would refuse it, and why. What a current record says never refuses: a use
 outside the measured range, or a result measured below nominal, is reported on the result as
 an annotation. Support is still decided by verification alone.
+Measurement standing is generated into the build with the rest of a unit's standing, so the
+run-time check reads a constant and never looks a record up.

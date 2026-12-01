@@ -56,6 +56,8 @@ A change to a unit can invalidate both kinds of evidence, and today nothing says
   flagged: an entry point does not run and an artifact format is not decoded. A development
   build runs it and reports that a release build would refuse it, and why. This is the same
   rule verification follows, applied on the way in rather than to the unit.
+- Surface standing is generated into the build like unit standing: a constant per surface
+  element. The run-time check reads that constant; it never looks a record up.
 - Adversarial mutations remain the check that a case still detects the defect it was
   written for. A surface's adversarial record covers its cases and their mutations.
 - Unit-level scientific mutation testing (mutating an estimator and showing its verification
