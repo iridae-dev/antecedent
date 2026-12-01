@@ -20,7 +20,6 @@ use serde::{Deserialize, Serialize};
 use antecedent_core::ExecutionContext;
 
 use super::effect_constancy::{EffectConstancy, EffectConstancyIdentity};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Original evidence identity and unchanged inferential standing on every consumer result.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -393,12 +392,17 @@ impl ConstancyConsumers {
 fn publish_consumer<T>(
     ctx: &ExecutionContext,
     entry: &'static str,
+    inputs: &[&dyn std::fmt::Debug],
     value: Result<T, ConstancyConsumerError>,
 ) -> Result<T, ConstancyConsumerError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("temporal.effect_constancy_consumers")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::EffectConstancyConsumers,
         entry,
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.effect_constancy_consumers.v1",
+            &[&entry, &inputs],
+        ),
     )
     .map_err(|error| ConstancyConsumerError {
         code: error.code(),
@@ -424,6 +428,7 @@ pub fn published_prior_ranking(
     publish_consumer(
         ctx,
         "rank_prior_sources",
+        &[catalog, target, &target_partition, &bindings],
         consumers.rank_prior_sources(catalog, target, target_partition, bindings),
     )
 }
@@ -439,5 +444,10 @@ pub fn published_policy_review(
     effect: &ScientificQuantity,
     ctx: &ExecutionContext,
 ) -> Result<ConstancyPolicyReview, ConstancyConsumerError> {
-    publish_consumer(ctx, "policy_review", consumers.policy_review(contract, effect))
+    publish_consumer(
+        ctx,
+        "policy_review",
+        &[contract, effect],
+        consumers.policy_review(contract, effect),
+    )
 }
