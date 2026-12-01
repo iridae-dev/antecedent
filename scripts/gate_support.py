@@ -969,7 +969,7 @@ def plan_route_variants(registry_text: str, families_text: str) -> set[str]:
     registry, the program families of `program_families.rs`, and the string-carrying variants."""
     start = registry_text.find("route_lowerings! {")
     cells = re.findall(
-        r"^\s+([A-Z][A-Za-z0-9]*) => [a-z_0-9]+ as [A-Za-z0-9]+,",
+        r'^\s+([A-Z][A-Za-z0-9]*) => [a-z_0-9]+ as [A-Za-z0-9]+(?:\s+in\s+"[^"]+")?,',
         registry_text[start:] if start >= 0 else "",
         re.M,
     )

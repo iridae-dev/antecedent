@@ -53,9 +53,9 @@ class LatentSoftInterventionExecutionTests(unittest.TestCase):
 
         def changed(root, source, owner, method):
             contents = original(root, source, owner, method)
-            if method == "propagate":
-                self.assertIn("joint_law.known_weight_mixture", contents)
-                return contents.replace("joint_law.known_weight_mixture", "joint_law.other")
+            if method == "propagation_cell":
+                self.assertIn("ProgramCell::JointLawMixture", contents)
+                return contents.replace("ProgramCell::JointLawMixture", "ProgramCell::JointLawExceedance")
             return contents
 
         with patch.object(latent, "_item_contents", side_effect=changed):

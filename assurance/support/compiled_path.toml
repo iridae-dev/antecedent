@@ -25,6 +25,81 @@ seed = ["NativeCohortFit", "EffectEstimate", "InterferenceEstimate", "TransportE
 path = "antecedent::AcceptedPosterior::posterior"
 disposition = "consumer"
 [[row]]
+path = "antecedent::BoundDecisionContract::evaluate_transported"
+disposition = "forwarder"
+unit = "TransportedSourceDecision"
+direct = true
+[[row]]
+path = "antecedent::analysis::api::classify_inverse_outcome"
+disposition = "forwarder"
+unit = "FiniteActionInverse"
+direct = true
+[[row]]
+path = "antecedent::analysis::evaluate_transported_decision"
+disposition = "forwarder"
+unit = "TransportedSourceDecision"
+direct = true
+[[row]]
+path = "antecedent::analysis::inverse_sources::evaluate"
+disposition = "forwarder"
+unit = "TransportedSourceInverse"
+direct = true
+[[row]]
+path = "antecedent::analysis::inverse_sources::evaluate_observational"
+disposition = "forwarder"
+unit = "ObservationalScenarioInverse"
+direct = true
+[[row]]
+path = "antecedent::analysis::inverse_sources::seal"
+disposition = "forwarder"
+unit = "TransportedSourceInverse"
+direct = true
+[[row]]
+path = "antecedent::analysis::inverse_sources::seal_per_action"
+disposition = "forwarder"
+unit = "TransportedSourceInverse"
+direct = true
+[[row]]
+path = "antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition::interval"
+disposition = "forwarder"
+unit = "TypedTransportInterval"
+direct = true
+[[row]]
+path = "antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition::mean_contrast"
+disposition = "forwarder"
+unit = "TypedTransportContrast"
+direct = true
+[[row]]
+path = "antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition::mean_contrast_uncertainty"
+disposition = "forwarder"
+unit = "TypedTransportUncertainty"
+direct = true
+[[row]]
+path = "antecedent::analysis::typed_transported_mechanism::fit_typed_mechanism"
+disposition = "forwarder"
+unit = "TypedMechanismFit"
+direct = true
+[[row]]
+path = "antecedent::analysis::typed_transported_mechanism::refit_typed_mechanism_in_target"
+disposition = "forwarder"
+unit = "TypedMechanismRefit"
+direct = true
+[[row]]
+path = "antecedent::analysis::typed_transported_mechanism::transport_typed_mechanisms"
+disposition = "forwarder"
+unit = "TypedMechanismTransport"
+direct = true
+[[row]]
+path = "antecedent::counterfactual_id::PreparedCounterfactualId::evaluate"
+disposition = "forwarder"
+unit = "CounterfactualIdEvaluation"
+direct = true
+[[row]]
+path = "antecedent::cross_world::evaluate_cross_world_effect"
+disposition = "forwarder"
+unit = "CrossWorldEdgeContrast"
+direct = true
+[[row]]
 path = "antecedent::AdaptiveInferenceSession::measured_interval"
 disposition = "forwarder"
 unit = "AdaptiveResultInterval"

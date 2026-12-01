@@ -2,6 +2,7 @@
 #   python3 scripts/gate_public_api.py --write
 # One line per public item; do not edit by hand.
 #[deprecated(since = "3.1.0")] pub fn <antecedent::AdaptiveInferenceSession>::fn measured_interval(&self, request: &antecedent_io::adaptive_inference_result_artifact::AdaptiveResultSpec, artifact_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent::AdaptiveInferenceRefusal>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::BoundDecisionContract>::fn evaluate_transported(&self, response: &antecedent_design::decision_transported_source::TransportedResponse, demand: antecedent_design::decision_transported_source::TransportedDemand, policy: &antecedent_design::composition_boundary::SupportPolicy) -> core::result::Result<antecedent::analysis::BoundTransportedDecision, antecedent::DecisionFacadeRefusal>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::ChoiceInferenceSession>::fn measured_interval(&self, request: &antecedent_io::choice_inference_result_artifact::ChoiceResultSpec, artifact_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent::ChoiceInferenceRefusal>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::PreparedMechanismComposition>::fn discretize(&self, plan: &antecedent_model::discretized_scm::DiscretizationPlan, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::discretized_composition::PreparedDiscretizedComposition, antecedent::analysis::discretized_composition::DiscretizationRefusal>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::PreparedMechanismComposition>::fn transport_to(&self, declaration: &antecedent::analysis::transported_mechanism::MechanismTransportDeclaration, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::transported_mechanism::TransportedMechanismComposition, antecedent::MechanismCompositionRefusal>
@@ -22,6 +23,11 @@
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::sample_split_effect::SplitEffect>::fn measure(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::sample_split_parent_set_effect::ParentSetEffect>::fn measure(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
 #[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual>::fn evaluate(request: &antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent_io_core::temporal_counterfactual_general_artifact::GeneralTemporalCounterfactualArtifactError>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn interval(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext, level: f64) -> core::result::Result<antecedent::analysis::FirstOrderInterval, antecedent::MechanismCompositionRefusal>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn mean_contrast(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::ContrastEstimate, antecedent::MechanismCompositionRefusal>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn mean_contrast_uncertainty(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::TypedFunctionalUncertainty, antecedent::MechanismCompositionRefusal>
+#[deprecated(since = "3.1.0")] pub fn <antecedent::counterfactual_id::PreparedCounterfactualId>::fn evaluate(&self, law: &antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::counterfactual_id::CounterfactualIdEffect, antecedent::CausalError>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::api::classify_inverse_outcome(query: &antecedent::InverseQuery, forward: &antecedent::ForwardEvaluation, actions: &[antecedent::ActionSpec], budget: core::option::Option<f64>, tolerance: f64, cancel: &antecedent_core::execution::cancel::CancellationToken) -> core::result::Result<antecedent::InverseOutcomeReport, antecedent::InverseOutcomeError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::api::temporal_dependent_interval(snapshot_id: &str, units: core::option::Option<alloc::vec::Vec<antecedent_estimate::temporal_dependent_interval::UnitHistories>>, sequence: [u32; 2], estimand: antecedent::IntervalEstimand, config: &antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig) -> core::result::Result<antecedent_io::measured_inference::MeasuredInference, antecedent_io_core::error::IoError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::api::transport_trial_to_weighted_target<T: antecedent_data::table::TableView + ?core::marker::Sized>(declaration: &antecedent::WeightedTargetDeclaration, table: &T, identification: &antecedent_identify::transport::TransportIdentification, outcome: &[f64], treatment: &[bool], trial: &[bool], selection_probability: &[f64], treatment_probability: &[f64], outcome_regressions: core::option::Option<(&[f64], &[f64])>) -> core::result::Result<antecedent::WeightedTrialTransport, antecedent::CausalError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::choice_ranking::rank_hierarchical_studies(prior: &antecedent_stats::adaptive_inference::hierarchical_choice::HierarchicalChoicePrior, respondents: &[alloc::vec::Vec<u32>], values: &[f64], candidates: &[antecedent_design::choice_evsi::StudyCandidate], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<antecedent_design::choice_evsi::StudyRank>, antecedent_design::choice_evsi::ChoiceEvsiError>
@@ -33,9 +39,14 @@
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::design_ranking::consume(bytes: &[u8], expectation: &antecedent_design::design_ranking_artifact::ConsumeExpectation) -> core::result::Result<antecedent_design::design_ranking_artifact::ConsumedDesignRanking, antecedent_design::design_ranking_artifact::DesignRankingArtifactError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::discovered_transport::discover_and_transport(contract: &antecedent_discovery::selective::contract::StaticDiscoveryContract, data: &antecedent_data::dataset::TabularData, selection_targets: &[antecedent_core::ids::VariableId], query: &antecedent_core::query::transport::TransportQuery, member_bound: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::discovered_transport::DiscoveredTransportRun, antecedent_discovery::selective::refusal::SelectiveDiscoveryError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::dose_grid_functional::estimate_dose_grid_bias_aware(request: &antecedent_estimate::dose_grid_functional::DoseGridRequest<'_>, curvature_bound: f64, band_replicates: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::dose_grid_functional::BiasAwareDoseGrid, antecedent_estimate::error::EstimationError>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::evaluate_transported_decision(contract: &antecedent_design::decision_contract::DecisionContract, response: &antecedent_design::decision_transported_source::TransportedResponse, demand: antecedent_design::decision_transported_source::TransportedDemand, policy: &antecedent_design::composition_boundary::SupportPolicy) -> core::result::Result<antecedent_design::decision_transported_source::TransportedDecision, antecedent_design::decision_transported_source::TransportedRefusal>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::inverse_query::evaluate_functional(contract: &antecedent_design::decision_contract::DecisionContract, action_id: &str, functional: antecedent_design::decision_contract::DecisionFunctional, source: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<antecedent_design::decision_eval::FunctionalValue, antecedent_design::decision_eval::DecisionEvalError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::inverse_query::evaluate_inverse_query(query: &antecedent_design::inverse_query::InverseQuery, evidence: &antecedent_design::inverse_query::ForwardEvidence) -> core::result::Result<antecedent_design::inverse_query::InverseResult, antecedent_design::inverse_query::InverseQueryError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::inverse_query::finite_enumeration_baseline(points: &[antecedent_design::inverse_query::EnumeratedForwardValue], target: f64, comparison: antecedent_design::inverse_query::Comparison, tolerance: f64) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, antecedent_design::inverse_query::FeasibilityStatus)>, antecedent_design::inverse_query::InverseQueryError>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::inverse_sources::evaluate(query: &antecedent_design::inverse_query::InverseQuery, source: &antecedent_design::inverse_forward_source::SupportedForwardSource, demand: antecedent_design::inverse_forward_source::InverseDemand) -> core::result::Result<antecedent_design::inverse_forward_source::SourcedInverseResult, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::inverse_sources::evaluate_observational(query: &antecedent_design::inverse_observational_scenarios::ObservationalScenarioQuery, law: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<antecedent_design::inverse_observational_scenarios::ObservationalScenarioResult, antecedent_design::inverse_observational_scenarios::ObservationalScenarioError>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::inverse_sources::seal(query: antecedent_design::inverse_query::InverseQuery, source: &antecedent_design::inverse_forward_source::SupportedForwardSource, demand: antecedent_design::inverse_forward_source::InverseDemand) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::inverse_sources::seal_per_action(query: &antecedent_design::inverse_query::InverseQuery, source: &antecedent_design::inverse_forward_source::SupportedForwardSource, demand: antecedent_design::inverse_forward_source::InverseDemand) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, antecedent_design::inverse_query_artifact::InverseQueryArtifact)>, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::msm_sensitivity::msm_ate_bounds_at(strata: &[antecedent_validate::msm_sensitivity::MsmStratum], lambda: f64) -> core::result::Result<antecedent_validate::msm_sensitivity::MsmPoint, antecedent_validate::msm_sensitivity::MsmSensitivityError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::msm_sensitivity::msm_ate_sensitivity(strata: &[antecedent_validate::msm_sensitivity::MsmStratum], spec: &antecedent_validate::msm_sensitivity::MsmSensitivitySpec) -> core::result::Result<antecedent_validate::msm_sensitivity::MsmSensitivityResult, antecedent_validate::msm_sensitivity::MsmSensitivityError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::per_population_discovery::discover_per_population(contract: &antecedent_discovery::selective::contract::StaticDiscoveryContract, populations: &[antecedent_discovery::selective::populations::PopulationRows<'_>], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_discovery::selective::populations::PerPopulationDiscovery, antecedent_discovery::selective::refusal::SelectiveDiscoveryError>
@@ -65,6 +76,10 @@
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::transported_measurement::transport_measurement_model(models: &[antecedent_core::measurement_model::MeasurementModel], structure: core::option::Option<&antecedent_estimate::measurement_transport::PopulationErrorStructure>, data: &antecedent_estimate::measurement::DataBinding) -> core::result::Result<antecedent_estimate::measurement_transport::TransportedMeasurementModel, antecedent_estimate::measurement::MeasurementError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::transported_measurement::transport_pooled_differential_prevalence(request: antecedent_estimate::measurement_transport_pooled::PooledDifferentialRequest<'_>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::measurement_transport_pooled::PooledDifferentialCorrection, antecedent_estimate::error::EstimationError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::analysis::transported_mechanism::transport_linear_gaussian(request: &antecedent_model::mechanism_transport::MechanismTransportRequest) -> core::result::Result<antecedent_model::mechanism_transport::TransportedLinearGaussian, antecedent_model::compose::CompositionError>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::typed_transported_mechanism::fit_typed_mechanism(spec: &antecedent_model::typed_mechanism_transport::MechanismSpec, columns: &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<f64>>, context: antecedent_model::compose::descriptor::MechanismContext, provenance: antecedent_model::compose::descriptor::MechanismProvenance, design_from: core::option::Option<&antecedent_model::typed_mechanism_transport::FittedMechanism>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::FittedMechanism, antecedent::MechanismCompositionRefusal>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::typed_transported_mechanism::refit_typed_mechanism_in_target(source: &antecedent_model::typed_mechanism_transport::FittedMechanism, columns: &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<f64>>, context: antecedent_model::compose::descriptor::MechanismContext, provenance: antecedent_model::compose::descriptor::MechanismProvenance, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::FittedMechanism, antecedent::MechanismCompositionRefusal>
+#[deprecated(since = "3.1.0")] pub fn antecedent::analysis::typed_transported_mechanism::transport_typed_mechanisms(request: &antecedent_model::typed_mechanism_transport::TypedTransportRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition, antecedent::MechanismCompositionRefusal>
+#[deprecated(since = "3.1.0")] pub fn antecedent::cross_world::evaluate_cross_world_effect(graph: impl antecedent::IntoGraphInput, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::cross_world::CrossWorldQuery, options: antecedent::cross_world::CrossWorldOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::cross_world::CrossWorldEffect, antecedent::CausalError>
 #[deprecated(since = "3.1.0")] pub fn antecedent::decision_evidence::centered_fixed_cuped_totals(outcome_totals: &[f64], pretreatment_totals: &[f64], cluster_sizes: &[usize], coefficient: f64) -> core::option::Option<alloc::vec::Vec<f64>>
 #[deprecated(since = "3.1.0")] pub fn antecedent::decision_evidence::complete_cluster_joint_contrast(totals: &[&[f64]], assigned: &[bool], outcome_rows: usize) -> core::option::Option<antecedent_estimate::randomized_joint::JointClusterContrast>
 #[deprecated(since = "3.1.0")] pub fn antecedent::design::composition_boundary::evaluate_functional_on_input(contract: &antecedent_design::decision_contract::DecisionContract, action_id: &str, functional: antecedent_design::decision_contract::DecisionFunctional, input: &antecedent_design::composition_boundary::DecisionInput, weakest: antecedent_core::response::SupportStatus) -> core::result::Result<antecedent_design::decision_eval::FunctionalValue, antecedent_design::composition_boundary::BoundaryError>
@@ -302,6 +317,7 @@
 #[doc(hidden)] pub fn antecedent::support::axis_product() -> impl core::iter::traits::iterator::Iterator<Item = antecedent::SupportCell>
 #[doc(hidden)] pub fn antecedent::support::binary_name() -> alloc::string::String
 #[doc(hidden)] pub fn antecedent::support::caller_thread() -> std::thread::builder::Builder
+#[doc(hidden)] pub fn antecedent::support::capability_route_units() -> impl core::iter::traits::iterator::Iterator<Item = (&'static str, &'static str)>
 #[doc(hidden)] pub fn antecedent::support::declare_unit(kind: &str, id: &str)
 #[doc(hidden)] pub fn antecedent::support::recipe(cell: antecedent::SupportCell) -> core::result::Result<antecedent::support::Recipe, antecedent::support::RecipeRefusal>
 #[doc(hidden)] pub mod antecedent::support::raw_native
@@ -492,6 +508,7 @@ impl !core::marker::Freeze for antecedent::analysis::preference_decision::Compil
 impl !core::marker::Freeze for antecedent::analysis::sample_split_analysis::SplitDiscovery [auto]
 impl !core::marker::Freeze for antecedent::analysis::selective_discovery::SelectiveSearchResult [auto]
 impl !core::marker::Freeze for antecedent::analysis::structure_members::DeclaredStructure [auto]
+impl !core::marker::Freeze for antecedent::cross_world::CompiledCrossWorldEffect [auto]
 impl !core::marker::Freeze for antecedent::planner::PhysicalExecutionPlan [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::AnalysisWithFallback [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::AssociationalFallback [auto]
@@ -573,6 +590,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::sample_s
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::temporal_linear_prediction::TemporalPredictionRequest [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::transport_response_grid::TransportResponseGridRequest [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::cross_world::CompiledCrossWorldEffect [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::decision_evidence::ExcursionPanelUpdate [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::decision_evidence::RetainedJointPanelUpdate [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::discovery::DiscoverParams [auto]
@@ -661,6 +679,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::sample_spli
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_linear_prediction::CompiledTemporalPrediction [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::temporal_linear_prediction::TemporalPredictionRequest [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::transport_response_grid::TransportResponseGridRequest [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::cross_world::CompiledCrossWorldEffect [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::decision_evidence::ExcursionPanelUpdate [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::decision_evidence::RetainedJointPanelUpdate [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::discovery::DiscoverParams [auto]
@@ -751,6 +770,7 @@ impl core::clone::Clone for antecedent::ColumnWeight
 impl core::clone::Clone for antecedent::CompileCause
 impl core::clone::Clone for antecedent::CompileFailure
 impl core::clone::Clone for antecedent::CompiledExecution
+impl core::clone::Clone for antecedent::CompiledInverseOutcome
 impl core::clone::Clone for antecedent::CompiledRobustDecision
 impl core::clone::Clone for antecedent::CompletedBatch
 impl core::clone::Clone for antecedent::ComputeBudget
@@ -1418,20 +1438,25 @@ impl core::clone::Clone for antecedent::analysis::horizon_composition::ComposedH
 impl core::clone::Clone for antecedent::analysis::horizon_composition::HorizonCompositionInterval
 impl core::clone::Clone for antecedent::analysis::horizon_composition::HorizonDraws
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch
+impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledEvidenceObligations
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledInputFunctional
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledInverseQuery
+impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledObservationalScenarios
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledSensitivityDecision
+impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledSourcedInverse
 impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision
+impl core::clone::Clone for antecedent::analysis::input_decision_programs::CompiledTransportedDecision
 impl core::clone::Clone for antecedent::analysis::inverse_sources::ComposedActionQuery
 impl core::clone::Clone for antecedent::analysis::inverse_sources::ComposedSourceRefusal
 impl core::clone::Clone for antecedent::analysis::inverse_sources::ForwardSourceInspection
 impl core::clone::Clone for antecedent::analysis::inverse_sources::ObservationalScenarioInspection
 impl core::clone::Clone for antecedent::analysis::joint_law_composed_basis::Resolution
+impl core::clone::Clone for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation
 impl core::clone::Clone for antecedent::analysis::joint_panel::CheckedReferenceDecomposition
 impl core::clone::Clone for antecedent::analysis::joint_panel::DesignAdaptiveReference
 impl core::clone::Clone for antecedent::analysis::joint_panel::DesignArtifactLimits
@@ -1889,6 +1914,10 @@ impl core::clone::Clone for antecedent::analysis::trial_ipw_predictive_decision:
 impl core::clone::Clone for antecedent::analysis::trial_ipw_predictive_decision::TrialIpwRows
 impl core::clone::Clone for antecedent::analysis::trial_ipw_transport_decision::TrialIpwRows
 impl core::clone::Clone for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest
+impl core::clone::Clone for antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast
+impl core::clone::Clone for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit
+impl core::clone::Clone for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit
+impl core::clone::Clone for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport
 impl core::clone::Clone for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt
 impl core::clone::Clone for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition
 impl core::clone::Clone for antecedent::analysis::vector_treatment::VectorTreatment
@@ -1896,10 +1925,12 @@ impl core::clone::Clone for antecedent::analysis::z_transport_sensitivity_progra
 impl core::clone::Clone for antecedent::bootstrap_retention::RetainedBootstrap
 impl core::clone::Clone for antecedent::bootstrap_retention::SpilledBootstrap
 impl core::clone::Clone for antecedent::class_prior::ClassSamplingRequest
+impl core::clone::Clone for antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation
 impl core::clone::Clone for antecedent::counterfactual_id::CounterfactualIdConsumeLimits
 impl core::clone::Clone for antecedent::counterfactual_id::CounterfactualIdEffect
 impl core::clone::Clone for antecedent::counterfactual_id::CounterfactualIdOptions
 impl core::clone::Clone for antecedent::counterfactual_id::PreparedCounterfactualId
+impl core::clone::Clone for antecedent::cross_world::CompiledCrossWorldEffect
 impl core::clone::Clone for antecedent::cross_world::CrossWorldEffect
 impl core::clone::Clone for antecedent::cross_world::CrossWorldOptions
 impl core::clone::Clone for antecedent::decision_evidence::CompiledAdaptiveRegimeEvidence
@@ -3546,6 +3577,7 @@ impl core::fmt::Debug for antecedent::ColumnWeight
 impl core::fmt::Debug for antecedent::CompileCause
 impl core::fmt::Debug for antecedent::CompileFailure
 impl core::fmt::Debug for antecedent::CompiledExecution
+impl core::fmt::Debug for antecedent::CompiledInverseOutcome
 impl core::fmt::Debug for antecedent::CompiledRobustDecision
 impl core::fmt::Debug for antecedent::CompletedBatch
 impl core::fmt::Debug for antecedent::ComputeBudget
@@ -4260,20 +4292,25 @@ impl core::fmt::Debug for antecedent::analysis::horizon_composition::ComposedHor
 impl core::fmt::Debug for antecedent::analysis::horizon_composition::HorizonCompositionInterval
 impl core::fmt::Debug for antecedent::analysis::horizon_composition::HorizonDraws
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch
+impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledEvidenceObligations
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledInputFunctional
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledInverseQuery
+impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledObservationalScenarios
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledSensitivityDecision
+impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledSourcedInverse
 impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision
+impl core::fmt::Debug for antecedent::analysis::input_decision_programs::CompiledTransportedDecision
 impl core::fmt::Debug for antecedent::analysis::inverse_sources::ComposedActionQuery
 impl core::fmt::Debug for antecedent::analysis::inverse_sources::ComposedSourceRefusal
 impl core::fmt::Debug for antecedent::analysis::inverse_sources::ForwardSourceInspection
 impl core::fmt::Debug for antecedent::analysis::inverse_sources::ObservationalScenarioInspection
 impl core::fmt::Debug for antecedent::analysis::joint_law_composed_basis::Resolution
+impl core::fmt::Debug for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation
 impl core::fmt::Debug for antecedent::analysis::joint_panel::CheckedReferenceDecomposition
 impl core::fmt::Debug for antecedent::analysis::joint_panel::DesignAdaptiveReference
 impl core::fmt::Debug for antecedent::analysis::joint_panel::DesignArtifactLimits
@@ -4756,6 +4793,10 @@ impl core::fmt::Debug for antecedent::analysis::trial_ipw_predictive_decision::T
 impl core::fmt::Debug for antecedent::analysis::trial_ipw_transport_decision::TrialIpwRows
 impl core::fmt::Debug for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError
 impl core::fmt::Debug for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest
+impl core::fmt::Debug for antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast
+impl core::fmt::Debug for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit
+impl core::fmt::Debug for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit
+impl core::fmt::Debug for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport
 impl core::fmt::Debug for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt
 impl core::fmt::Debug for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition
 impl core::fmt::Debug for antecedent::analysis::vector_treatment::VectorTreatment
@@ -4763,10 +4804,12 @@ impl core::fmt::Debug for antecedent::analysis::z_transport_sensitivity_program:
 impl core::fmt::Debug for antecedent::bootstrap_retention::RetainedBootstrap
 impl core::fmt::Debug for antecedent::bootstrap_retention::SpilledBootstrap
 impl core::fmt::Debug for antecedent::class_prior::ClassSamplingRequest
+impl core::fmt::Debug for antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation
 impl core::fmt::Debug for antecedent::counterfactual_id::CounterfactualIdConsumeLimits
 impl core::fmt::Debug for antecedent::counterfactual_id::CounterfactualIdEffect
 impl core::fmt::Debug for antecedent::counterfactual_id::CounterfactualIdOptions
 impl core::fmt::Debug for antecedent::counterfactual_id::PreparedCounterfactualId
+impl core::fmt::Debug for antecedent::cross_world::CompiledCrossWorldEffect
 impl core::fmt::Debug for antecedent::cross_world::CrossWorldEffect
 impl core::fmt::Debug for antecedent::cross_world::CrossWorldOptions
 impl core::fmt::Debug for antecedent::decision_evidence::CompiledAdaptiveRegimeEvidence
@@ -5388,6 +5431,7 @@ impl core::marker::Freeze for antecedent::ColumnWeight [auto]
 impl core::marker::Freeze for antecedent::CompileCause [auto]
 impl core::marker::Freeze for antecedent::CompileFailure [auto]
 impl core::marker::Freeze for antecedent::CompiledExecution [auto]
+impl core::marker::Freeze for antecedent::CompiledInverseOutcome [auto]
 impl core::marker::Freeze for antecedent::CompiledRobustDecision [auto]
 impl core::marker::Freeze for antecedent::CompletedBatch [auto]
 impl core::marker::Freeze for antecedent::ComputeBudget [auto]
@@ -6108,20 +6152,25 @@ impl core::marker::Freeze for antecedent::analysis::horizon_composition::Compose
 impl core::marker::Freeze for antecedent::analysis::horizon_composition::HorizonCompositionInterval [auto]
 impl core::marker::Freeze for antecedent::analysis::horizon_composition::HorizonDraws [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch [auto]
+impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledEvidenceObligations [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledInputFunctional [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledInverseQuery [auto]
+impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledObservationalScenarios [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledSensitivityDecision [auto]
+impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledSourcedInverse [auto]
 impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision [auto]
+impl core::marker::Freeze for antecedent::analysis::input_decision_programs::CompiledTransportedDecision [auto]
 impl core::marker::Freeze for antecedent::analysis::inverse_sources::ComposedActionQuery [auto]
 impl core::marker::Freeze for antecedent::analysis::inverse_sources::ComposedSourceRefusal [auto]
 impl core::marker::Freeze for antecedent::analysis::inverse_sources::ForwardSourceInspection [auto]
 impl core::marker::Freeze for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
+impl core::marker::Freeze for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_panel::DesignAdaptiveReference [auto]
 impl core::marker::Freeze for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
@@ -6635,6 +6684,10 @@ impl core::marker::Freeze for antecedent::analysis::trial_ipw_transport_decision
 impl core::marker::Freeze for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError [auto]
 impl core::marker::Freeze for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest [auto]
 impl core::marker::Freeze for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult [auto]
+impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast [auto]
+impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit [auto]
+impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit [auto]
+impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::marker::Freeze for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
 impl core::marker::Freeze for antecedent::analysis::vector_treatment::VectorTreatment [auto]
@@ -6642,6 +6695,7 @@ impl core::marker::Freeze for antecedent::analysis::z_transport_sensitivity_prog
 impl core::marker::Freeze for antecedent::bootstrap_retention::RetainedBootstrap [auto]
 impl core::marker::Freeze for antecedent::bootstrap_retention::SpilledBootstrap [auto]
 impl core::marker::Freeze for antecedent::class_prior::ClassSamplingRequest [auto]
+impl core::marker::Freeze for antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation [auto]
 impl core::marker::Freeze for antecedent::counterfactual_id::CounterfactualIdConsumeLimits [auto]
 impl core::marker::Freeze for antecedent::counterfactual_id::CounterfactualIdEffect [auto]
 impl core::marker::Freeze for antecedent::counterfactual_id::CounterfactualIdOptions [auto]
@@ -6878,6 +6932,7 @@ impl core::marker::Send for antecedent::ColumnWeight [auto]
 impl core::marker::Send for antecedent::CompileCause [auto]
 impl core::marker::Send for antecedent::CompileFailure [auto]
 impl core::marker::Send for antecedent::CompiledExecution [auto]
+impl core::marker::Send for antecedent::CompiledInverseOutcome [auto]
 impl core::marker::Send for antecedent::CompiledRobustDecision [auto]
 impl core::marker::Send for antecedent::CompletedBatch [auto]
 impl core::marker::Send for antecedent::ComputeBudget [auto]
@@ -7646,20 +7701,25 @@ impl core::marker::Send for antecedent::analysis::horizon_composition::ComposedH
 impl core::marker::Send for antecedent::analysis::horizon_composition::HorizonCompositionInterval [auto]
 impl core::marker::Send for antecedent::analysis::horizon_composition::HorizonDraws [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch [auto]
+impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledEvidenceObligations [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledInputFunctional [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledInverseQuery [auto]
+impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledObservationalScenarios [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledSensitivityDecision [auto]
+impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledSourcedInverse [auto]
 impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision [auto]
+impl core::marker::Send for antecedent::analysis::input_decision_programs::CompiledTransportedDecision [auto]
 impl core::marker::Send for antecedent::analysis::inverse_sources::ComposedActionQuery [auto]
 impl core::marker::Send for antecedent::analysis::inverse_sources::ComposedSourceRefusal [auto]
 impl core::marker::Send for antecedent::analysis::inverse_sources::ForwardSourceInspection [auto]
 impl core::marker::Send for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::marker::Send for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
+impl core::marker::Send for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
 impl core::marker::Send for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::marker::Send for antecedent::analysis::joint_panel::DesignAdaptiveReference [auto]
 impl core::marker::Send for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
@@ -8178,6 +8238,10 @@ impl core::marker::Send for antecedent::analysis::trial_ipw_transport_decision::
 impl core::marker::Send for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError [auto]
 impl core::marker::Send for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest [auto]
 impl core::marker::Send for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult [auto]
+impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast [auto]
+impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit [auto]
+impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit [auto]
+impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::marker::Send for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
 impl core::marker::Send for antecedent::analysis::vector_treatment::VectorTreatment [auto]
@@ -8185,10 +8249,12 @@ impl core::marker::Send for antecedent::analysis::z_transport_sensitivity_progra
 impl core::marker::Send for antecedent::bootstrap_retention::RetainedBootstrap [auto]
 impl core::marker::Send for antecedent::bootstrap_retention::SpilledBootstrap [auto]
 impl core::marker::Send for antecedent::class_prior::ClassSamplingRequest [auto]
+impl core::marker::Send for antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation [auto]
 impl core::marker::Send for antecedent::counterfactual_id::CounterfactualIdConsumeLimits [auto]
 impl core::marker::Send for antecedent::counterfactual_id::CounterfactualIdEffect [auto]
 impl core::marker::Send for antecedent::counterfactual_id::CounterfactualIdOptions [auto]
 impl core::marker::Send for antecedent::counterfactual_id::PreparedCounterfactualId [auto]
+impl core::marker::Send for antecedent::cross_world::CompiledCrossWorldEffect [auto]
 impl core::marker::Send for antecedent::cross_world::CrossWorldEffect [auto]
 impl core::marker::Send for antecedent::cross_world::CrossWorldOptions [auto]
 impl core::marker::Send for antecedent::decision_evidence::CompiledAdaptiveRegimeEvidence [auto]
@@ -9140,6 +9206,7 @@ impl core::marker::Sync for antecedent::ColumnWeight [auto]
 impl core::marker::Sync for antecedent::CompileCause [auto]
 impl core::marker::Sync for antecedent::CompileFailure [auto]
 impl core::marker::Sync for antecedent::CompiledExecution [auto]
+impl core::marker::Sync for antecedent::CompiledInverseOutcome [auto]
 impl core::marker::Sync for antecedent::CompiledRobustDecision [auto]
 impl core::marker::Sync for antecedent::CompletedBatch [auto]
 impl core::marker::Sync for antecedent::ComputeBudget [auto]
@@ -9908,20 +9975,25 @@ impl core::marker::Sync for antecedent::analysis::horizon_composition::ComposedH
 impl core::marker::Sync for antecedent::analysis::horizon_composition::HorizonCompositionInterval [auto]
 impl core::marker::Sync for antecedent::analysis::horizon_composition::HorizonDraws [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch [auto]
+impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledEvidenceObligations [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledInputFunctional [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledInverseQuery [auto]
+impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledObservationalScenarios [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledSensitivityDecision [auto]
+impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledSourcedInverse [auto]
 impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision [auto]
+impl core::marker::Sync for antecedent::analysis::input_decision_programs::CompiledTransportedDecision [auto]
 impl core::marker::Sync for antecedent::analysis::inverse_sources::ComposedActionQuery [auto]
 impl core::marker::Sync for antecedent::analysis::inverse_sources::ComposedSourceRefusal [auto]
 impl core::marker::Sync for antecedent::analysis::inverse_sources::ForwardSourceInspection [auto]
 impl core::marker::Sync for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::marker::Sync for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
+impl core::marker::Sync for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
 impl core::marker::Sync for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::marker::Sync for antecedent::analysis::joint_panel::DesignAdaptiveReference [auto]
 impl core::marker::Sync for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
@@ -10440,6 +10512,10 @@ impl core::marker::Sync for antecedent::analysis::trial_ipw_transport_decision::
 impl core::marker::Sync for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError [auto]
 impl core::marker::Sync for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest [auto]
 impl core::marker::Sync for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult [auto]
+impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast [auto]
+impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit [auto]
+impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit [auto]
+impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::marker::Sync for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
 impl core::marker::Sync for antecedent::analysis::vector_treatment::VectorTreatment [auto]
@@ -10447,10 +10523,12 @@ impl core::marker::Sync for antecedent::analysis::z_transport_sensitivity_progra
 impl core::marker::Sync for antecedent::bootstrap_retention::RetainedBootstrap [auto]
 impl core::marker::Sync for antecedent::bootstrap_retention::SpilledBootstrap [auto]
 impl core::marker::Sync for antecedent::class_prior::ClassSamplingRequest [auto]
+impl core::marker::Sync for antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation [auto]
 impl core::marker::Sync for antecedent::counterfactual_id::CounterfactualIdConsumeLimits [auto]
 impl core::marker::Sync for antecedent::counterfactual_id::CounterfactualIdEffect [auto]
 impl core::marker::Sync for antecedent::counterfactual_id::CounterfactualIdOptions [auto]
 impl core::marker::Sync for antecedent::counterfactual_id::PreparedCounterfactualId [auto]
+impl core::marker::Sync for antecedent::cross_world::CompiledCrossWorldEffect [auto]
 impl core::marker::Sync for antecedent::cross_world::CrossWorldEffect [auto]
 impl core::marker::Sync for antecedent::cross_world::CrossWorldOptions [auto]
 impl core::marker::Sync for antecedent::decision_evidence::CompiledAdaptiveRegimeEvidence [auto]
@@ -10684,6 +10762,7 @@ impl core::marker::Unpin for antecedent::ColumnWeight [auto]
 impl core::marker::Unpin for antecedent::CompileCause [auto]
 impl core::marker::Unpin for antecedent::CompileFailure [auto]
 impl core::marker::Unpin for antecedent::CompiledExecution [auto]
+impl core::marker::Unpin for antecedent::CompiledInverseOutcome [auto]
 impl core::marker::Unpin for antecedent::CompiledRobustDecision [auto]
 impl core::marker::Unpin for antecedent::CompletedBatch [auto]
 impl core::marker::Unpin for antecedent::ComputeBudget [auto]
@@ -11452,20 +11531,25 @@ impl core::marker::Unpin for antecedent::analysis::horizon_composition::Composed
 impl core::marker::Unpin for antecedent::analysis::horizon_composition::HorizonCompositionInterval [auto]
 impl core::marker::Unpin for antecedent::analysis::horizon_composition::HorizonDraws [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch [auto]
+impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledEvidenceObligations [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledInputFunctional [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledInverseQuery [auto]
+impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledObservationalScenarios [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledSensitivityDecision [auto]
+impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledSourcedInverse [auto]
 impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision [auto]
+impl core::marker::Unpin for antecedent::analysis::input_decision_programs::CompiledTransportedDecision [auto]
 impl core::marker::Unpin for antecedent::analysis::inverse_sources::ComposedActionQuery [auto]
 impl core::marker::Unpin for antecedent::analysis::inverse_sources::ComposedSourceRefusal [auto]
 impl core::marker::Unpin for antecedent::analysis::inverse_sources::ForwardSourceInspection [auto]
 impl core::marker::Unpin for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
+impl core::marker::Unpin for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_panel::DesignAdaptiveReference [auto]
 impl core::marker::Unpin for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
@@ -11984,6 +12068,10 @@ impl core::marker::Unpin for antecedent::analysis::trial_ipw_transport_decision:
 impl core::marker::Unpin for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError [auto]
 impl core::marker::Unpin for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest [auto]
 impl core::marker::Unpin for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult [auto]
+impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast [auto]
+impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit [auto]
+impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit [auto]
+impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::marker::Unpin for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
 impl core::marker::Unpin for antecedent::analysis::vector_treatment::VectorTreatment [auto]
@@ -11991,10 +12079,12 @@ impl core::marker::Unpin for antecedent::analysis::z_transport_sensitivity_progr
 impl core::marker::Unpin for antecedent::bootstrap_retention::RetainedBootstrap [auto]
 impl core::marker::Unpin for antecedent::bootstrap_retention::SpilledBootstrap [auto]
 impl core::marker::Unpin for antecedent::class_prior::ClassSamplingRequest [auto]
+impl core::marker::Unpin for antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation [auto]
 impl core::marker::Unpin for antecedent::counterfactual_id::CounterfactualIdConsumeLimits [auto]
 impl core::marker::Unpin for antecedent::counterfactual_id::CounterfactualIdEffect [auto]
 impl core::marker::Unpin for antecedent::counterfactual_id::CounterfactualIdOptions [auto]
 impl core::marker::Unpin for antecedent::counterfactual_id::PreparedCounterfactualId [auto]
+impl core::marker::Unpin for antecedent::cross_world::CompiledCrossWorldEffect [auto]
 impl core::marker::Unpin for antecedent::cross_world::CrossWorldEffect [auto]
 impl core::marker::Unpin for antecedent::cross_world::CrossWorldOptions [auto]
 impl core::marker::Unpin for antecedent::decision_evidence::CompiledAdaptiveRegimeEvidence [auto]
@@ -12233,6 +12323,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::ColumnPriority [aut
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::ColumnWeight [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::CompileCause [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::CompileFailure [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::CompiledInverseOutcome [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::CompiledRobustDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::ComputeBudget [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::ConstituentRole [auto]
@@ -12958,19 +13049,24 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::horizon_c
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::horizon_composition::HorizonCompositionInterval [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::horizon_composition::HorizonDraws [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledEvidenceObligations [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledInputFunctional [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledInverseQuery [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledObservationalScenarios [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledSensitivityDecision [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledSourcedInverse [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::input_decision_programs::CompiledTransportedDecision [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::inverse_sources::ComposedActionQuery [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::inverse_sources::ComposedSourceRefusal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::inverse_sources::ForwardSourceInspection [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::HistoricalJointExperiment [auto]
@@ -13457,6 +13553,10 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::trial_ipw
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::vector_treatment::VectorTreatment [auto]
@@ -13464,6 +13564,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::z_transpo
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::bootstrap_retention::RetainedBootstrap [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::bootstrap_retention::SpilledBootstrap [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::class_prior::ClassSamplingRequest [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::counterfactual_id::CounterfactualIdConsumeLimits [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::counterfactual_id::CounterfactualIdEffect [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::counterfactual_id::CounterfactualIdOptions [auto]
@@ -13690,6 +13791,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::ColumnPriority [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::ColumnWeight [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::CompileCause [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::CompileFailure [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::CompiledInverseOutcome [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::CompiledRobustDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::ComputeBudget [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::ConstituentRole [auto]
@@ -14414,19 +14516,24 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::horizon_comp
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::horizon_composition::HorizonCompositionInterval [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::horizon_composition::HorizonDraws [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledEvidenceObligations [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledInputFunctional [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledInverseQuery [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledObservationalScenarios [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledSensitivityDecision [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledSourcedInverse [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::input_decision_programs::CompiledTransportedDecision [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::inverse_sources::ComposedActionQuery [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::inverse_sources::ComposedSourceRefusal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::inverse_sources::ForwardSourceInspection [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::inverse_sources::ObservationalScenarioInspection [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_law_composed_basis::Resolution [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::CheckedReferenceDecomposition [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::DesignArtifactLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::HistoricalJointExperiment [auto]
@@ -14913,6 +15020,10 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::trial_ipw_tr
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::vector_treatment::VectorTreatment [auto]
@@ -14920,6 +15031,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::z_transport_
 impl core::panic::unwind_safe::UnwindSafe for antecedent::bootstrap_retention::RetainedBootstrap [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::bootstrap_retention::SpilledBootstrap [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::class_prior::ClassSamplingRequest [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::counterfactual_id::CounterfactualIdConsumeLimits [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::counterfactual_id::CounterfactualIdEffect [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::counterfactual_id::CounterfactualIdOptions [auto]
@@ -15904,6 +16016,7 @@ pub const antecedent::planner::lowered::SIMULATION_RECORD_BYTES: u64
 pub const antecedent::result::REPORTED_SE_INTERVAL_LEVEL: f64
 pub const antecedent::strategy_table::DEFAULT_RESPONSE_ESTIMATOR_ID: antecedent::EstimatorId
 pub const antecedent::strategy_table::DEFAULT_RESPONSE_IDENTIFIER_ID: antecedent::IdentifierId
+pub const antecedent::support::RAW_PRODUCT_UNITS: &[&str]
 pub const antecedent::support::TRACE_ENV: &str
 pub const fn antecedent::analysis::discovered_transport::formula_kind(formula: &antecedent_identify::transport::TransportFormula) -> &'static str
 pub const fn antecedent::analysis::events::max_dense_types(max_events: usize, budget: usize) -> usize
@@ -20481,7 +20594,6 @@ pub fn <antecedent::BoundDecisionContract>::fn contract_artifact(&self) -> core:
 pub fn <antecedent::BoundDecisionContract>::fn decision(&self) -> &antecedent_design::decision_contract::admissibility::AdmissibleDecisionContract
 pub fn <antecedent::BoundDecisionContract>::fn evaluate_claims(&self, adapted: &antecedent_design::decision_adapters::AdaptedClaims) -> core::result::Result<antecedent_design::decision_adapters::AdaptedDecision, antecedent::DecisionFacadeRefusal>
 pub fn <antecedent::BoundDecisionContract>::fn evaluate_identified_sets(&self, utilities: &[antecedent_design::decision_adapters::IdentifiedUtility]) -> core::result::Result<antecedent_design::decision_adapters::IdentifiedSetDecision, antecedent::DecisionFacadeRefusal>
-pub fn <antecedent::BoundDecisionContract>::fn evaluate_transported(&self, response: &antecedent_design::decision_transported_source::TransportedResponse, demand: antecedent_design::decision_transported_source::TransportedDemand, policy: &antecedent_design::composition_boundary::SupportPolicy) -> core::result::Result<antecedent::analysis::BoundTransportedDecision, antecedent::DecisionFacadeRefusal>
 pub fn <antecedent::BoundDecisionContract>::fn identity(&self) -> &str
 pub fn <antecedent::CandidateProcedure>::const fn as_str(self) -> &'static str
 pub fn <antecedent::CandidateScreen>::fn from_units(screen_id: &str, procedure: antecedent::CandidateProcedure, units: antecedent::ScreenUnits<'_>, screen_fraction: f64, seed: u64) -> core::result::Result<(Self, antecedent::ScreenSplitReceipt), antecedent::CausalError>
@@ -20550,6 +20662,10 @@ pub fn <antecedent::CompiledExecution>::fn lowered_identity(&self) -> core::opti
 pub fn <antecedent::CompiledExecution>::fn prepared(&self) -> &antecedent::PreparedStudy
 pub fn <antecedent::CompiledExecution>::fn result(&self) -> &antecedent::StudyResult
 pub fn <antecedent::CompiledExecution>::fn run(study: &antecedent::Study, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<Self, antecedent::CausalError>
+pub fn <antecedent::CompiledInverseOutcome>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::InverseOutcomeReport, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::InverseOutcomeError>>
+pub fn <antecedent::CompiledInverseOutcome>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::CompiledInverseOutcome>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::CompiledInverseOutcome>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::CompiledRobustDecision>::const fn standing(&self) -> &'static str
 pub fn <antecedent::CompiledRobustDecision>::fn consume(&self, bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_robust_artifact::scenario_carrier::ScenarioDecision, antecedent::CausalError>
 pub fn <antecedent::CompiledRobustDecision>::fn decision_contract(&self) -> &antecedent::BoundDecisionContract
@@ -22784,6 +22900,10 @@ pub fn <antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySea
 pub fn <antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::BoundTransportedDecision, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::DecisionFacadeRefusal>>
+pub fn <antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_reliability::ranking::RankingReport, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::decision_reliability::ReliabilityError>>
 pub fn <antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
@@ -22808,6 +22928,10 @@ pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn
 pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::input_decision_programs::CompiledInverseQuery>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::input_decision_programs::CompiledObservationalScenarios>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::inverse_observational_scenarios::ObservationalScenarioResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::inverse_observational_scenarios::ObservationalScenarioError>>
+pub fn <antecedent::analysis::input_decision_programs::CompiledObservationalScenarios>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::input_decision_programs::CompiledObservationalScenarios>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::input_decision_programs::CompiledObservationalScenarios>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::prior_signal::CandidateSignalPrior, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::prior_signal::PriorSignalError>>
 pub fn <antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
@@ -22820,16 +22944,30 @@ pub fn <antecedent::analysis::input_decision_programs::CompiledSensitivityDecisi
 pub fn <antecedent::analysis::input_decision_programs::CompiledSensitivityDecision>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::input_decision_programs::CompiledSensitivityDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::input_decision_programs::CompiledSensitivityDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::input_decision_programs::CompiledSourcedInverse>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::inverse_forward_source::SourcedInverseResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::inverse_forward_source::ForwardSourceRefusal>>
+pub fn <antecedent::analysis::input_decision_programs::CompiledSourcedInverse>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::input_decision_programs::CompiledSourcedInverse>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::input_decision_programs::CompiledSourcedInverse>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::input_decision_programs::CompiledSourcedInverse>::fn seal(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::inverse_forward_source::ForwardSourceRefusal>>
+pub fn <antecedent::analysis::input_decision_programs::CompiledSourcedInverse>::fn seal_per_action(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, antecedent_design::inverse_query_artifact::InverseQueryArtifact)>, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::inverse_forward_source::ForwardSourceRefusal>>
 pub fn <antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::composition_boundary::SupportedDecision, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::composition_boundary::BoundaryError>>
 pub fn <antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
 pub fn <antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::input_decision_programs::CompiledTransportedDecision>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::decision_transported_source::TransportedDecision, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::decision_transported_source::TransportedRefusal>>
+pub fn <antecedent::analysis::input_decision_programs::CompiledTransportedDecision>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::input_decision_programs::CompiledTransportedDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::input_decision_programs::CompiledTransportedDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::inverse_sources::ComposedSourceRefusal>::fn action_id(&self) -> core::option::Option<&str>
 pub fn <antecedent::analysis::inverse_sources::ComposedSourceRefusal>::fn code(&self) -> &'static str
 pub fn <antecedent::analysis::inverse_sources::ComposedSourceRefusal>::fn detail(&self) -> alloc::string::String
 pub fn <antecedent::analysis::inverse_sources::ComposedSourceRefusal>::fn into_forward_source_refusal(self) -> antecedent_design::inverse_forward_source::ForwardSourceRefusal
 pub fn <antecedent::analysis::inverse_sources::ComposedSourceRefusal>::fn refusals(&self) -> alloc::vec::Vec<antecedent_contract::external_refusal::ExternalRefusal>
 pub fn <antecedent::analysis::inverse_sources::ComposedSourceRefusal>::fn to_refusal(&self) -> antecedent_contract::external_refusal::ExternalRefusal
+pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PropagationClaim, antecedent::analysis::JointLawPropagationRefusal>
+pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::joint_panel::CheckedReferenceDecomposition>::fn is_identified_reference(&self) -> bool
 pub fn <antecedent::analysis::joint_panel::CheckedReferenceDecomposition>::fn require_identified_reference(&self) -> core::result::Result<(), antecedent::analysis::joint_panel::JointPanelError>
 pub fn <antecedent::analysis::joint_panel::DesignAdaptiveReference>::fn is_complete(&self) -> bool
@@ -24046,15 +24184,33 @@ pub fn <antecedent::analysis::trial_ipw_transport_decision::CompiledTrialIpwTran
 pub fn <antecedent::analysis::trial_ipw_transport_decision::CompiledTrialIpwTransportDecision>::fn export(&self, result: &antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult, artifact_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError>
 pub fn <antecedent::analysis::trial_ipw_transport_decision::CompiledTrialIpwTransportDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::trial_ipw_transport_decision::CompiledTrialIpwTransportDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast>::fn interval(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::FirstOrderInterval, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::MechanismCompositionRefusal>>
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast>::fn point(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::ContrastEstimate, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::MechanismCompositionRefusal>>
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast>::fn uncertainty(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::TypedFunctionalUncertainty, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::MechanismCompositionRefusal>>
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::FittedMechanism, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::MechanismCompositionRefusal>>
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::FittedMechanism, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::MechanismCompositionRefusal>>
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition, antecedent::analysis::claim_decision_programs::TerminalError<antecedent::MechanismCompositionRefusal>>
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::const fn model(&self) -> &antecedent_model::typed_mechanism_transport::TransportedTypedModel
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::const fn receipt(&self) -> &antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn claim_standing(&self) -> antecedent_contract::composition_verification::graph::ClaimStanding
+pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn compile_contrast(&self, contrast: antecedent_model::compose::gaussian::MeanContrast, draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast, antecedent::CausalError>
+pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn compile_contrast_uncertainty(&self, contrast: antecedent_model::compose::gaussian::MeanContrast, draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast, antecedent::CausalError>
+pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn compile_interval(&self, contrast: antecedent_model::compose::gaussian::MeanContrast, draws: usize, level: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast, antecedent::CausalError>
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn composition_node(&self, key: &str) -> antecedent_contract::composition_verification::graph::CompositionNode
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn dispositions(&self) -> &[antecedent_model::typed_mechanism_transport::TypedDisposition]
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn identity_hex(&self) -> alloc::string::String
-pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn interval(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext, level: f64) -> core::result::Result<antecedent::analysis::FirstOrderInterval, antecedent::MechanismCompositionRefusal>
-pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn mean_contrast(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::ContrastEstimate, antecedent::MechanismCompositionRefusal>
-pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn mean_contrast_uncertainty(&self, contrast: &antecedent_model::compose::gaussian::MeanContrast, draws: usize, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::TypedFunctionalUncertainty, antecedent::MechanismCompositionRefusal>
 pub fn <antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition>::fn transported_variables(&self) -> alloc::vec::Vec<&str>
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn artifact(&self) -> &antecedent_io::vector_treatment_artifact::VectorTreatmentArtifact
 pub fn <antecedent::analysis::vector_treatment::VectorTreatment>::fn consume(bytes: &[u8], expected: core::option::Option<&antecedent_io::vector_treatment_artifact::VectorTreatmentIdentity>) -> core::result::Result<Self, antecedent_io::vector_treatment_artifact::VectorTreatmentArtifactError>
@@ -24090,12 +24246,20 @@ pub fn <antecedent::bootstrap_retention::SpilledBootstrap>::fn evicted(&self) ->
 pub fn <antecedent::bootstrap_retention::SpilledBootstrap>::fn on_disk(&self) -> bool
 pub fn <antecedent::bootstrap_retention::SpilledBootstrap>::fn reload(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::bootstrap_retention::RetainedBootstrap, antecedent::CausalError>
 pub fn <antecedent::bootstrap_retention::SpilledBootstrap>::fn require(&self, operation: antecedent_state::retention::RetainedOperation) -> core::result::Result<(), antecedent::CausalError>
+pub fn <antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::counterfactual_id::CounterfactualIdEffect, antecedent::CausalError>
+pub fn <antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::counterfactual_id::CounterfactualIdEffect>::const fn derivation(&self) -> &antecedent_identify::counterfactual_id::CounterfactualIdDerivation
 pub fn <antecedent::counterfactual_id::CounterfactualIdEffect>::fn export_artifact(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::CausalError>
 pub fn <antecedent::counterfactual_id::CounterfactualIdEffect>::fn names(&self) -> &[alloc::string::String]
 pub fn <antecedent::counterfactual_id::PreparedCounterfactualId>::const fn derivation(&self) -> &antecedent_identify::counterfactual_id::CounterfactualIdDerivation
 pub fn <antecedent::counterfactual_id::PreparedCounterfactualId>::const fn query(&self) -> &antecedent_core::query::counterfactual_event::CounterfactualEventQuery
-pub fn <antecedent::counterfactual_id::PreparedCounterfactualId>::fn evaluate(&self, law: &antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::counterfactual_id::CounterfactualIdEffect, antecedent::CausalError>
+pub fn <antecedent::counterfactual_id::PreparedCounterfactualId>::fn compile_evaluation(&self, law: antecedent_expr::exact::ExactDiscreteLaw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation, antecedent::CausalError>
+pub fn <antecedent::cross_world::CompiledCrossWorldEffect>::fn execute(&self, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::cross_world::CrossWorldEffect, antecedent::CausalError>
+pub fn <antecedent::cross_world::CompiledCrossWorldEffect>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
+pub fn <antecedent::cross_world::CompiledCrossWorldEffect>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
+pub fn <antecedent::cross_world::CompiledCrossWorldEffect>::fn plan_view(&self) -> antecedent::planner::PlanView
 pub fn <antecedent::cross_world::CrossWorldEffect>::fn export_artifact(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::CausalError>
 pub fn <antecedent::decision_evidence::CompiledAdaptiveRegimeEvidence>::fn numerical_evidence(&self) -> &antecedent_design::decision_evidence::JointExperimentEvidence
 pub fn <antecedent::decision_evidence::CompiledAdaptiveRegimeEvidence>::fn source(&self) -> &antecedent::analysis::joint_panel::designs::NativeJointDesignResult
@@ -24558,7 +24722,7 @@ pub fn antecedent::analysis::adaptive_inference::consume_adaptive_inference_resu
 pub fn antecedent::analysis::adaptive_inference::consume_adaptive_monitoring_contract_artifact(bytes: &[u8], retained_identity: core::option::Option<&str>) -> core::result::Result<antecedent::ConsumedMonitoringContract, antecedent::AdaptiveInferenceRefusal>
 pub fn antecedent::analysis::alignment_identity(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<alloc::string::String, antecedent::analysis::JointLawPropagationRefusal>
 pub fn antecedent::analysis::api::check_derived_treatment(data: &antecedent_data::dataset::TabularData, declaration: &antecedent::DerivedTreatmentDeclaration, outcome: &str, adjustment: &[alloc::string::String], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::DerivedTreatmentPlan, antecedent::CausalError>
-pub fn antecedent::analysis::api::classify_inverse_outcome(query: &antecedent::InverseQuery, forward: &antecedent::ForwardEvaluation, actions: &[antecedent::ActionSpec], budget: core::option::Option<f64>, tolerance: f64, cancel: &antecedent_core::execution::cancel::CancellationToken) -> core::result::Result<antecedent::InverseOutcomeReport, antecedent::InverseOutcomeError>
+pub fn antecedent::analysis::api::compile_inverse_outcome(query: antecedent::InverseQuery, forward: antecedent::ForwardEvaluation, actions: alloc::vec::Vec<antecedent::ActionSpec>, budget: core::option::Option<f64>, tolerance: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::CompiledInverseOutcome, antecedent::CausalError>
 pub fn antecedent::analysis::api::compose_checked_study_claims(target: &antecedent_core::scientific_target::identity::ScientificTarget, parents: &[antecedent::PreparedClaimParent<'_>], operation: antecedent_contract::claim::ClaimOperation, limits: &antecedent_contract::claim::world_point::CheckedWorldPointLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::CheckedStudyClaim, antecedent_contract::claim::world_point::CheckedWorldPointError>
 pub fn antecedent::analysis::api::consume_admg_conditional_obstruction_artifact(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_identify::sid::conditional::ConditionalNonTransportabilityProof, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::api::consume_admg_conditional_transport_artifact(bytes: &[u8], limits: antecedent_io::admg_conditional_transport_artifact::AdmgConditionalConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::AdmgConditionalResult, antecedent_io_core::error::IoError>
@@ -24836,16 +25000,20 @@ pub fn antecedent::analysis::horizon_composition::horizon_draws(response: &antec
 pub fn antecedent::analysis::independent_product_table(columns: &[alloc::vec::Vec<f64>], max_rows: usize) -> core::result::Result<alloc::vec::Vec<alloc::vec::Vec<f64>>, antecedent_contract::propagation_chain::ChainRefusal>
 pub fn antecedent::analysis::input_alignment(artifact: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<antecedent_contract::joint_law_rule::InputAlignment, antecedent::analysis::JointLawPropagationRefusal>
 pub fn antecedent::analysis::input_decision_programs::compile_adaptive_policy_search(search: antecedent_design::adaptive_policy_search::PreparedAdaptivePolicySearch, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch, antecedent::CausalError>
+pub fn antecedent::analysis::input_decision_programs::compile_bound_transported_decision(bound: antecedent::BoundDecisionContract, response: antecedent_design::decision_transported_source::TransportedResponse, demand: antecedent_design::decision_transported_source::TransportedDemand, policy: antecedent_design::composition_boundary::SupportPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_decision_draws_ranking(draws: antecedent_design::decision_reliability::draws::DecisionDraws, request: antecedent_design::decision_reliability::ranking::RankingRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_evidence_obligations(result: antecedent_identify::result::IdentificationResult, graph: antecedent_graph::admg::Admg, observed: alloc::vec::Vec<antecedent_core::ids::VariableId>, population: &str, sensitivity: core::option::Option<antecedent_design::identification_repair::sensitivity::SensitivityFinding>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledEvidenceObligations, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_finite_action_decision<A, O>(problem: antecedent_design::decision::DecisionProblem<A, O>, outcomes: alloc::vec::Vec<O>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledFiniteActionDecision<A, O>, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_finite_enumeration_baseline(points: alloc::vec::Vec<antecedent_design::inverse_query::EnumeratedForwardValue>, target: f64, comparison: antecedent_design::inverse_query::Comparison, tolerance: f64, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledFiniteEnumerationBaseline, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_input_functional(contract: antecedent_design::decision_contract::DecisionContract, action_id: &str, functional: antecedent_design::decision_contract::DecisionFunctional, input: antecedent_design::composition_boundary::DecisionInput, weakest: antecedent_core::response::SupportStatus, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledInputFunctional, antecedent::CausalError>
+pub fn antecedent::analysis::input_decision_programs::compile_inverse_on_source(query: antecedent_design::inverse_query::InverseQuery, source: antecedent_design::inverse_forward_source::SupportedForwardSource, demand: antecedent_design::inverse_forward_source::InverseDemand, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledSourcedInverse, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_inverse_query(query: antecedent_design::inverse_query::InverseQuery, evidence: antecedent_design::inverse_query::ForwardEvidence, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledInverseQuery, antecedent::CausalError>
+pub fn antecedent::analysis::input_decision_programs::compile_observational_scenarios(query: antecedent_design::inverse_observational_scenarios::ObservationalScenarioQuery, law: antecedent_io_core::distribution_artifact::DistributionArtifact, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledObservationalScenarios, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_prior_signal_adaptation(catalog: antecedent_io_core::prior_bank::PriorCatalog, target: antecedent_io_core::prior_bank::TargetDesign, request: antecedent_design::prior_signal::PriorSignalRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_producer_carrier_ranking(carrier: antecedent_design::decision_reliability::producer::ProducerCarrier, request: antecedent_design::decision_reliability::ranking::RankingRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_sensitivity_decision(contract: antecedent_design::decision_contract::DecisionContract, artifact: antecedent_io_core::sensitivity_artifact::SensitivityArtifact, spec: antecedent_design::sensitivity_decision::SensitivityDecisionSpec, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledSensitivityDecision, antecedent::CausalError>
 pub fn antecedent::analysis::input_decision_programs::compile_supported_input_decision(contract: antecedent_design::decision_contract::DecisionContract, inputs: alloc::vec::Vec<antecedent_design::composition_boundary::DecisionInput>, policy: antecedent_design::composition_boundary::SupportPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision, antecedent::CausalError>
+pub fn antecedent::analysis::input_decision_programs::compile_transported_decision(contract: antecedent_design::decision_contract::DecisionContract, response: antecedent_design::decision_transported_source::TransportedResponse, demand: antecedent_design::decision_transported_source::TransportedDemand, policy: antecedent_design::composition_boundary::SupportPolicy, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::input_decision_programs::CompiledTransportedDecision, antecedent::CausalError>
 pub fn antecedent::analysis::inspect_callback_result(bytes: &[u8]) -> core::result::Result<antecedent_io_core::callback_result_artifact::CallbackResultMeta, antecedent_io_core::callback_result_artifact::CallbackResultArtifactError>
 pub fn antecedent::analysis::inspect_interface_contract_artifact(bytes: &[u8]) -> core::result::Result<antecedent_io_core::interface_contract_artifact::InterfaceContractMeta, antecedent::analysis::InterfaceContractRefusal>
 pub fn antecedent::analysis::inverse_query::consume(bytes: &[u8], expected: core::option::Option<&antecedent_design::inverse_query_artifact::InverseQueryIdentity>) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent_io_core::error::IoError>
@@ -24853,18 +25021,15 @@ pub fn antecedent::analysis::inverse_query::export(artifact: &antecedent_design:
 pub fn antecedent::analysis::inverse_query::seal(query: antecedent_design::inverse_query::InverseQuery, evidence: antecedent_design::inverse_query::ForwardEvidence) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent_design::inverse_query::InverseQueryError>
 pub fn antecedent::analysis::inverse_sources::cohort_source(source: &antecedent_io_core::cohort_decision::CohortDecisionSource, accept: antecedent_contract::provider_transport::TransportedInputPolicy) -> core::result::Result<antecedent_design::inverse_forward_source::SupportedForwardSource, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
 pub fn antecedent::analysis::inverse_sources::composed_source(response: &antecedent_design::inverse_forward_source::ComposedResponse) -> core::result::Result<antecedent_design::inverse_forward_source::SupportedForwardSource, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
-pub fn antecedent::analysis::inverse_sources::evaluate(query: &antecedent_design::inverse_query::InverseQuery, source: &antecedent_design::inverse_forward_source::SupportedForwardSource, demand: antecedent_design::inverse_forward_source::InverseDemand) -> core::result::Result<antecedent_design::inverse_forward_source::SourcedInverseResult, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
-pub fn antecedent::analysis::inverse_sources::evaluate_observational(query: &antecedent_design::inverse_observational_scenarios::ObservationalScenarioQuery, law: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<antecedent_design::inverse_observational_scenarios::ObservationalScenarioResult, antecedent_design::inverse_observational_scenarios::ObservationalScenarioError>
 pub fn antecedent::analysis::inverse_sources::inspect_observational(result: &antecedent_design::inverse_observational_scenarios::ObservationalScenarioResult) -> antecedent::analysis::inverse_sources::ObservationalScenarioInspection
 pub fn antecedent::analysis::inverse_sources::inspect_origin(origin: &antecedent_design::inverse_forward_source::ForwardOrigin) -> antecedent::analysis::inverse_sources::ForwardSourceInspection
-pub fn antecedent::analysis::inverse_sources::seal(query: antecedent_design::inverse_query::InverseQuery, source: &antecedent_design::inverse_forward_source::SupportedForwardSource, demand: antecedent_design::inverse_forward_source::InverseDemand) -> core::result::Result<antecedent_design::inverse_query_artifact::InverseQueryArtifact, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
-pub fn antecedent::analysis::inverse_sources::seal_per_action(query: &antecedent_design::inverse_query::InverseQuery, source: &antecedent_design::inverse_forward_source::SupportedForwardSource, demand: antecedent_design::inverse_forward_source::InverseDemand) -> core::result::Result<alloc::vec::Vec<(alloc::string::String, antecedent_design::inverse_query_artifact::InverseQueryArtifact)>, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
 pub fn antecedent::analysis::inverse_sources::transported_source(response: &antecedent_design::decision_transported_source::TransportedResponse, accept: antecedent_contract::provider_transport::TransportedInputPolicy) -> core::result::Result<antecedent_design::inverse_forward_source::SupportedForwardSource, antecedent_design::inverse_forward_source::ForwardSourceRefusal>
 pub fn antecedent::analysis::inverse_sources::verify_observational(result: &antecedent_design::inverse_observational_scenarios::ObservationalScenarioResult, query: &antecedent_design::inverse_observational_scenarios::ObservationalScenarioQuery, law: &antecedent_io_core::distribution_artifact::DistributionArtifact) -> core::result::Result<(), antecedent_design::inverse_observational_scenarios::ObservationalScenarioError>
 pub fn antecedent::analysis::joint_law_composed_basis::composed_basis(coordinate_id: &str, route: &str, dependence: &antecedent_contract::joint_law_rule::PropagationDependence, construction: &str, evidence_rows: u64) -> antecedent_core::calibration_basis::CalibrationBasis
 pub fn antecedent::analysis::joint_law_composed_basis::dependence_label(dependence: &antecedent_contract::joint_law_rule::PropagationDependence) -> &'static str
 pub fn antecedent::analysis::joint_law_composed_basis::resolve(basis: &antecedent_core::calibration_basis::CalibrationBasis) -> antecedent::analysis::joint_law_composed_basis::Resolution
 pub fn antecedent::analysis::joint_law_composed_basis::slot(basis: &antecedent_core::calibration_basis::CalibrationBasis) -> antecedent_io_core::contract_section::CalibrationSlotWire
+pub fn antecedent::analysis::joint_law_propagation::compile_joint_law_propagation(declared: antecedent_contract::joint_law_rule::PropagationRequest, numbers: antecedent_io_core::joint_law_propagation_artifact::wire::PropagationRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation, antecedent::analysis::JointLawPropagationRefusal>
 pub fn antecedent::analysis::joint_law_propagation::consume_joint_distribution(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::joint_law_propagation::consume_joint_distribution_expecting(bytes: &[u8], expected: &antecedent_io_core::distribution_artifact::DistributionIdentity, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_io_core::distribution_artifact::DistributionArtifact, antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::joint_law_propagation::propagate(declared: &antecedent_contract::joint_law_rule::PropagationRequest, numbers: antecedent_io_core::joint_law_propagation_artifact::wire::PropagationRequestWire, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::PropagationClaim, antecedent::analysis::JointLawPropagationRefusal>
@@ -25143,9 +25308,9 @@ pub fn antecedent::analysis::trial_ipw_predictive_decision::consume_trial_ipw_pr
 pub fn antecedent::analysis::trial_ipw_transport_decision::compile_trial_ipw_transport_decision(request: antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest) -> core::result::Result<antecedent::analysis::trial_ipw_transport_decision::CompiledTrialIpwTransportDecision, antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError>
 pub fn antecedent::analysis::trial_ipw_transport_decision::consume_trial_ipw_transport_decision(bytes: &[u8], expected: antecedent_core::identity::SemanticDigest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult, antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionError>
 pub fn antecedent::analysis::typed_transported_mechanism::check_typed_invariance(source: &antecedent_model::typed_mechanism_transport::FittedMechanism, target: &antecedent_model::typed_mechanism_transport::FittedMechanism, level: f64) -> core::result::Result<antecedent_model::typed_mechanism_transport::InvarianceCheck, antecedent::MechanismCompositionRefusal>
-pub fn antecedent::analysis::typed_transported_mechanism::fit_typed_mechanism(spec: &antecedent_model::typed_mechanism_transport::MechanismSpec, columns: &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<f64>>, context: antecedent_model::compose::descriptor::MechanismContext, provenance: antecedent_model::compose::descriptor::MechanismProvenance, design_from: core::option::Option<&antecedent_model::typed_mechanism_transport::FittedMechanism>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::FittedMechanism, antecedent::MechanismCompositionRefusal>
-pub fn antecedent::analysis::typed_transported_mechanism::refit_typed_mechanism_in_target(source: &antecedent_model::typed_mechanism_transport::FittedMechanism, columns: &alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<f64>>, context: antecedent_model::compose::descriptor::MechanismContext, provenance: antecedent_model::compose::descriptor::MechanismProvenance, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_model::typed_mechanism_transport::FittedMechanism, antecedent::MechanismCompositionRefusal>
-pub fn antecedent::analysis::typed_transported_mechanism::transport_typed_mechanisms(request: &antecedent_model::typed_mechanism_transport::TypedTransportRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition, antecedent::MechanismCompositionRefusal>
+pub fn antecedent::analysis::typed_transported_mechanism::compile_typed_mechanism_fit(spec: antecedent_model::typed_mechanism_transport::MechanismSpec, columns: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<f64>>, context: antecedent_model::compose::descriptor::MechanismContext, provenance: antecedent_model::compose::descriptor::MechanismProvenance, design_from: core::option::Option<antecedent_model::typed_mechanism_transport::FittedMechanism>, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit, antecedent::CausalError>
+pub fn antecedent::analysis::typed_transported_mechanism::compile_typed_mechanism_refit(source: antecedent_model::typed_mechanism_transport::FittedMechanism, columns: alloc::collections::btree::map::BTreeMap<alloc::string::String, alloc::vec::Vec<f64>>, context: antecedent_model::compose::descriptor::MechanismContext, provenance: antecedent_model::compose::descriptor::MechanismProvenance, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit, antecedent::CausalError>
+pub fn antecedent::analysis::typed_transported_mechanism::compile_typed_mechanism_transport(request: antecedent_model::typed_mechanism_transport::TypedTransportRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport, antecedent::CausalError>
 pub fn antecedent::analysis::typed_transported_mechanism::verify_typed_transport(request: &antecedent_model::typed_mechanism_transport::TypedTransportRequest, expected_identity_hex: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition, antecedent::MechanismCompositionRefusal>
 pub fn antecedent::analysis::validate_temporal_dependent_interval(snapshot_id: &str, units: core::option::Option<alloc::vec::Vec<antecedent_estimate::temporal_dependent_interval::UnitHistories>>, sequence: [u32; 2], estimand: antecedent::IntervalEstimand, config: &antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig) -> core::result::Result<(), antecedent_io_core::error::IoError>
 pub fn antecedent::analysis::winning_design::project_stored_winner<'a>(rows: impl core::iter::traits::collect::IntoIterator<Item = antecedent_design::winning_design::StoredDesignRow<'a>>) -> core::result::Result<antecedent_design::winning_design::WinningDesignDeclaration, antecedent_design::winning_design::WinningDesignError>
@@ -25158,9 +25323,9 @@ pub fn antecedent::counterfactual_id::consume_counterfactual_id_artifact(bytes: 
 pub fn antecedent::counterfactual_id::consume_counterfactual_id_artifact_for_data(bytes: &[u8], expected_data_digest: &str, limits: antecedent::counterfactual_id::CounterfactualIdConsumeLimits, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::counterfactual_id::CounterfactualIdEffect, antecedent_io_core::counterfactual_id_artifact::CounterfactualIdArtifactError>
 pub fn antecedent::counterfactual_id::prepare_counterfactual_id(graph: impl antecedent::IntoGraphInput, names: alloc::vec::Vec<alloc::string::String>, levels: alloc::vec::Vec<alloc::vec::Vec<f64>>, query: &antecedent_core::query::counterfactual_event::CounterfactualEventQuery, options: antecedent::counterfactual_id::CounterfactualIdOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::counterfactual_id::PreparedCounterfactualId, antecedent::CausalError>
 pub fn antecedent::cross_world::check(graph: &antecedent_graph::dag::Dag, query: &antecedent_core::query::cross_world::CrossWorldQuery) -> core::result::Result<antecedent_identify::cross_world::CrossWorldWitness, antecedent::CausalError>
+pub fn antecedent::cross_world::compile_cross_world_effect(graph: impl antecedent::IntoGraphInput, data: antecedent_data::dataset::TabularData, query: antecedent_core::query::cross_world::CrossWorldQuery, options: antecedent::cross_world::CrossWorldOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::cross_world::CompiledCrossWorldEffect, antecedent::CausalError>
 pub fn antecedent::cross_world::consume_cross_world_artifact(bytes: &[u8], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::cross_world::CrossWorldEffect, antecedent_io_core::cross_world_artifact::CrossWorldArtifactError>
 pub fn antecedent::cross_world::consume_cross_world_artifact_for_data(bytes: &[u8], expected_data_digest: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::cross_world::CrossWorldEffect, antecedent_io_core::cross_world_artifact::CrossWorldArtifactError>
-pub fn antecedent::cross_world::evaluate_cross_world_effect(graph: impl antecedent::IntoGraphInput, data: &antecedent_data::dataset::TabularData, query: &antecedent_core::query::cross_world::CrossWorldQuery, options: antecedent::cross_world::CrossWorldOptions, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::cross_world::CrossWorldEffect, antecedent::CausalError>
 pub fn antecedent::data::arrow_c::load_columns(columns: alloc::vec::Vec<antecedent_data::arrow_ffi::ArrowCColumn>) -> core::result::Result<antecedent_data::arrow_adapter::ArrowLoadResult, antecedent_data::error::DataError>
 pub fn antecedent::data::buffer_with_retention(buffer: antecedent_data::buffer::F64Buffer, retention: &antecedent::execution::Retention) -> antecedent_data::buffer::F64Buffer
 pub fn antecedent::data::with_retention(data: antecedent_data::dataset::TabularData, retention: &antecedent::execution::Retention) -> antecedent_data::dataset::TabularData
@@ -25868,6 +26033,8 @@ pub struct antecedent::CompileFailure
 pub struct antecedent::CompileFailure has private fields
 pub struct antecedent::CompiledExecution
 pub struct antecedent::CompiledExecution has private fields
+pub struct antecedent::CompiledInverseOutcome
+pub struct antecedent::CompiledInverseOutcome has private fields
 pub struct antecedent::CompiledRobustDecision
 pub struct antecedent::CompiledRobustDecision has private fields
 pub struct antecedent::CompletedBatch
@@ -26705,6 +26872,8 @@ pub struct antecedent::analysis::horizon_composition::HorizonCompositionInterval
 pub struct antecedent::analysis::horizon_composition::HorizonDraws
 pub struct antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch
 pub struct antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch has private fields
+pub struct antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision
+pub struct antecedent::analysis::input_decision_programs::CompiledBoundTransportedDecision has private fields
 pub struct antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking
 pub struct antecedent::analysis::input_decision_programs::CompiledDecisionDrawsRanking has private fields
 pub struct antecedent::analysis::input_decision_programs::CompiledEvidenceObligations
@@ -26717,17 +26886,25 @@ pub struct antecedent::analysis::input_decision_programs::CompiledInputFunctiona
 pub struct antecedent::analysis::input_decision_programs::CompiledInputFunctional has private fields
 pub struct antecedent::analysis::input_decision_programs::CompiledInverseQuery
 pub struct antecedent::analysis::input_decision_programs::CompiledInverseQuery has private fields
+pub struct antecedent::analysis::input_decision_programs::CompiledObservationalScenarios
+pub struct antecedent::analysis::input_decision_programs::CompiledObservationalScenarios has private fields
 pub struct antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation
 pub struct antecedent::analysis::input_decision_programs::CompiledPriorSignalAdaptation has private fields
 pub struct antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking
 pub struct antecedent::analysis::input_decision_programs::CompiledProducerCarrierRanking has private fields
 pub struct antecedent::analysis::input_decision_programs::CompiledSensitivityDecision
 pub struct antecedent::analysis::input_decision_programs::CompiledSensitivityDecision has private fields
+pub struct antecedent::analysis::input_decision_programs::CompiledSourcedInverse
+pub struct antecedent::analysis::input_decision_programs::CompiledSourcedInverse has private fields
 pub struct antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision
 pub struct antecedent::analysis::input_decision_programs::CompiledSupportedInputDecision has private fields
+pub struct antecedent::analysis::input_decision_programs::CompiledTransportedDecision
+pub struct antecedent::analysis::input_decision_programs::CompiledTransportedDecision has private fields
 pub struct antecedent::analysis::inverse_sources::ComposedActionQuery
 pub struct antecedent::analysis::inverse_sources::ForwardSourceInspection
 pub struct antecedent::analysis::inverse_sources::ObservationalScenarioInspection
+pub struct antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation
+pub struct antecedent::analysis::joint_law_propagation::CompiledJointLawPropagation has private fields
 pub struct antecedent::analysis::joint_panel::CheckedReferenceDecomposition
 pub struct antecedent::analysis::joint_panel::DesignAdaptiveReference
 pub struct antecedent::analysis::joint_panel::DesignArtifactLimits
@@ -27326,6 +27503,14 @@ pub struct antecedent::analysis::trial_ipw_transport_decision::TrialIpwCalibrati
 pub struct antecedent::analysis::trial_ipw_transport_decision::TrialIpwRows
 pub struct antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionRequest
 pub struct antecedent::analysis::trial_ipw_transport_decision::TrialIpwTransportDecisionResult
+pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast
+pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedContrast has private fields
+pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit
+pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismFit has private fields
+pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit
+pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismRefit has private fields
+pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport
+pub struct antecedent::analysis::typed_transported_mechanism::CompiledTypedMechanismTransport has private fields
 pub struct antecedent::analysis::typed_transported_mechanism::TypedTransportReceipt
 pub struct antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition
 pub struct antecedent::analysis::typed_transported_mechanism::TypedTransportedComposition has private fields
@@ -27338,12 +27523,16 @@ pub struct antecedent::bootstrap_retention::RetainedBootstrap has private fields
 pub struct antecedent::bootstrap_retention::SpilledBootstrap
 pub struct antecedent::bootstrap_retention::SpilledBootstrap has private fields
 pub struct antecedent::class_prior::ClassSamplingRequest
+pub struct antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation
+pub struct antecedent::counterfactual_id::CompiledCounterfactualIdEvaluation has private fields
 pub struct antecedent::counterfactual_id::CounterfactualIdConsumeLimits
 pub struct antecedent::counterfactual_id::CounterfactualIdEffect
 pub struct antecedent::counterfactual_id::CounterfactualIdEffect has private fields
 pub struct antecedent::counterfactual_id::CounterfactualIdOptions
 pub struct antecedent::counterfactual_id::PreparedCounterfactualId
 pub struct antecedent::counterfactual_id::PreparedCounterfactualId has private fields
+pub struct antecedent::cross_world::CompiledCrossWorldEffect
+pub struct antecedent::cross_world::CompiledCrossWorldEffect has private fields
 pub struct antecedent::cross_world::CrossWorldEffect
 pub struct antecedent::cross_world::CrossWorldEffect has private fields
 pub struct antecedent::cross_world::CrossWorldOptions
@@ -27737,6 +27926,7 @@ pub use antecedent::analysis::ClaimReport = antecedent::ClaimReport
 pub use antecedent::analysis::ColumnMissingness = antecedent::ColumnMissingness
 pub use antecedent::analysis::ColumnPriority = antecedent::ColumnPriority
 pub use antecedent::analysis::ColumnWeight = antecedent::ColumnWeight
+pub use antecedent::analysis::CompiledInverseOutcome = antecedent::CompiledInverseOutcome
 pub use antecedent::analysis::CompletedBatch = antecedent::CompletedBatch
 pub use antecedent::analysis::ComputeBudget = antecedent::ComputeBudget
 pub use antecedent::analysis::ConstituentRole = antecedent::ConstituentRole
@@ -28101,6 +28291,7 @@ pub use antecedent::analysis::api::ColumnMissingness = antecedent::ColumnMissing
 pub use antecedent::analysis::api::ColumnPriority = antecedent::ColumnPriority
 pub use antecedent::analysis::api::ColumnWeight = antecedent::ColumnWeight
 pub use antecedent::analysis::api::CompiledExecution = antecedent::CompiledExecution
+pub use antecedent::analysis::api::CompiledInverseOutcome = antecedent::CompiledInverseOutcome
 pub use antecedent::analysis::api::CompiledRobustDecision = antecedent::CompiledRobustDecision
 pub use antecedent::analysis::api::CompiledRobustResult = super::robust_decision::CompiledRobustResult
 pub use antecedent::analysis::api::CompletedBatch = antecedent::CompletedBatch
@@ -28517,6 +28708,7 @@ pub use antecedent::analysis::compact_export::QueryValue = antecedent_io::compac
 pub use antecedent::analysis::compact_export::SE_BASIS = antecedent_io::compact_export::SE_BASIS
 pub use antecedent::analysis::compact_export::TermSpec = antecedent_io::compact_export::TermSpec
 pub use antecedent::analysis::compact_export::UNCERTAINTY_SCOPE = antecedent_io::compact_export::UNCERTAINTY_SCOPE
+pub use antecedent::analysis::compile_inverse_outcome = antecedent::analysis::api::compile_inverse_outcome
 pub use antecedent::analysis::compiled_measured_interval::MeasuredInference = antecedent_io::measured_inference::MeasuredInference
 pub use antecedent::analysis::composition::ArtifactDescription = antecedent_design::composition_verifiers::ArtifactDescription
 pub use antecedent::analysis::composition::BundleConsumer = antecedent_design::composition_bundle::BundleConsumer
@@ -28920,7 +29112,6 @@ pub use antecedent::analysis::estimate_with_rank_drop = antecedent::analysis::ap
 pub use antecedent::analysis::evaluate_adapted = decision_contract_facade::evaluate_adapted
 pub use antecedent::analysis::evaluate_identified_sets = decision_contract_facade::evaluate_identified_sets
 pub use antecedent::analysis::evaluate_robust = decision_contract_facade::evaluate_robust
-pub use antecedent::analysis::evaluate_transported_decision = decision_contract_facade::evaluate_transported_decision
 pub use antecedent::analysis::events::BridgeContract = antecedent_contract::bridge::BridgeContract
 pub use antecedent::analysis::evidence_ledger::AppliedOperation = antecedent_contract::evidence_ledger::AppliedOperation
 pub use antecedent::analysis::evidence_ledger::BetweenStudy = antecedent::BetweenStudy
@@ -30244,6 +30435,7 @@ pub use antecedent::assess_robustness = super::assess_robustness
 pub use antecedent::check_derived_treatment = antecedent::analysis::api::check_derived_treatment
 pub use antecedent::class_prior::ClassPrior = antecedent::ClassPrior
 pub use antecedent::classify_inverse_outcome = antecedent::analysis::api::classify_inverse_outcome
+pub use antecedent::compile_inverse_outcome = antecedent::analysis::api::compile_inverse_outcome
 pub use antecedent::compose_checked_study_claims = antecedent::analysis::api::compose_checked_study_claims
 pub use antecedent::consume_adaptive_inference_result_artifact = antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact
 pub use antecedent::consume_adaptive_monitoring_contract_artifact = antecedent::analysis::adaptive_inference::consume_adaptive_monitoring_contract_artifact
@@ -32526,6 +32718,7 @@ pub use antecedent::support::cell_coordinate = antecedent::cell_coordinate
 pub use antecedent::support::classify = antecedent::classify
 pub use antecedent::support::classify_graphless = antecedent_io::graphless_support::classify_graphless
 pub use antecedent::support::graphless_missing_evidence = antecedent_io::graphless_support::graphless_missing_evidence
+pub use antecedent::support::raw_native::RAW_PRODUCT_UNITS = antecedent::support::RAW_PRODUCT_UNITS
 pub use antecedent::support::raw_native::RawNativeEvidence = antecedent::support::RawNativeEvidence
 pub use antecedent::support::refused_message = antecedent::refused_message
 pub use antecedent::support_cell_from_coordinate = antecedent::support::support_cell_from_coordinate
@@ -33962,9 +34155,17 @@ pub variant antecedent::io::RetainedLoadError::Decode(E)
 pub variant antecedent::io::RetainedLoadError::Identity(antecedent_io_core::error::IoError)
 pub variant antecedent::period_refresh::PeriodRefreshOutcome::Extended { contiguous: bool }
 pub variant antecedent::period_refresh::PeriodRefreshOutcome::Restarted { invalidated: alloc::vec::Vec<antecedent_estimate::temporal_refresh::WindowProduct> }
+pub variant antecedent::planner::PlanRoute::AdaptiveAnytimeExclusion
+pub variant antecedent::planner::PlanRoute::AdaptiveBayesianMartingaleGap
+pub variant antecedent::planner::PlanRoute::AdaptiveDecisionReport
+pub variant antecedent::planner::PlanRoute::AdaptiveOrderedPValue
+pub variant antecedent::planner::PlanRoute::AdaptiveParticipantProcedure
 pub variant antecedent::planner::PlanRoute::AdaptivePolicySearch
+pub variant antecedent::planner::PlanRoute::AdaptiveProcedureLaw
+pub variant antecedent::planner::PlanRoute::AdaptiveRepeatedMeasures
 pub variant antecedent::planner::PlanRoute::AdaptiveResultInterval
 pub variant antecedent::planner::PlanRoute::AdaptiveTrialTransport
+pub variant antecedent::planner::PlanRoute::AdaptiveWeightingSimulation
 pub variant antecedent::planner::PlanRoute::AdmgConditionalTransportIdentification
 pub variant antecedent::planner::PlanRoute::AssessedBridgePosteriorDecision
 pub variant antecedent::planner::PlanRoute::AssessedBridgePosteriorNodeDecisionBundleRecomputation
@@ -33989,7 +34190,9 @@ pub variant antecedent::planner::PlanRoute::ClusterSamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::CodeterminedJoint
 pub variant antecedent::planner::PlanRoute::CohortDecisionBundleRecomputation
 pub variant antecedent::planner::PlanRoute::CohortMeanInterval
+pub variant antecedent::planner::PlanRoute::CohortSourceInverse
 pub variant antecedent::planner::PlanRoute::CompactModelRefit
+pub variant antecedent::planner::PlanRoute::ComposedSourceInverse
 pub variant antecedent::planner::PlanRoute::ConditionalCpdag
 pub variant antecedent::planner::PlanRoute::ConditionalDag
 pub variant antecedent::planner::PlanRoute::ConditionalMixed
@@ -34000,8 +34203,10 @@ pub variant antecedent::planner::PlanRoute::ContractAttachedDecision
 pub variant antecedent::planner::PlanRoute::ContractLawDecision
 pub variant antecedent::planner::PlanRoute::CountFittedInterval
 pub variant antecedent::planner::PlanRoute::CounterfactualClass
+pub variant antecedent::planner::PlanRoute::CounterfactualIdEvaluation
 pub variant antecedent::planner::PlanRoute::CounterfactualTransportDecisionBundleRecomputation
 pub variant antecedent::planner::PlanRoute::CounterfactualTransportIdentification
+pub variant antecedent::planner::PlanRoute::CrossWorldEdgeContrast
 pub variant antecedent::planner::PlanRoute::CrossWorldFiniteExecution
 pub variant antecedent::planner::PlanRoute::CyclicActionWorldDecision
 pub variant antecedent::planner::PlanRoute::CyclicFamily(&'static str)
@@ -34037,6 +34242,7 @@ pub variant antecedent::planner::PlanRoute::ExternalFeedbackFit
 pub variant antecedent::planner::PlanRoute::ExternalPriorComposition
 pub variant antecedent::planner::PlanRoute::ExternalPriorTransport
 pub variant antecedent::planner::PlanRoute::FiniteActionDecision
+pub variant antecedent::planner::PlanRoute::FiniteActionInverse
 pub variant antecedent::planner::PlanRoute::FittedDependentMeasuredObservation
 pub variant antecedent::planner::PlanRoute::FittedMechanismTransport
 pub variant antecedent::planner::PlanRoute::FittedModelAttribution
@@ -34081,6 +34287,15 @@ pub variant antecedent::planner::PlanRoute::JointBayesianTransport
 pub variant antecedent::planner::PlanRoute::JointCellsLearnerFit
 pub variant antecedent::planner::PlanRoute::JointComponentPosteriorDecision
 pub variant antecedent::planner::PlanRoute::JointDesign
+pub variant antecedent::planner::PlanRoute::JointLawAlignedFunctional
+pub variant antecedent::planner::PlanRoute::JointLawDependenceEnvelope
+pub variant antecedent::planner::PlanRoute::JointLawExceedance
+pub variant antecedent::planner::PlanRoute::JointLawFunctionalSpread
+pub variant antecedent::planner::PlanRoute::JointLawLinearMoments
+pub variant antecedent::planner::PlanRoute::JointLawLinearSpread
+pub variant antecedent::planner::PlanRoute::JointLawMixture
+pub variant antecedent::planner::PlanRoute::JointLawTransported
+pub variant antecedent::planner::PlanRoute::JointLawTransportedSpread
 pub variant antecedent::planner::PlanRoute::JointMeasuredObservation
 pub variant antecedent::planner::PlanRoute::JointOutcomeBridge
 pub variant antecedent::planner::PlanRoute::JointPanelExperiment
@@ -34098,6 +34313,7 @@ pub variant antecedent::planner::PlanRoute::JointZTransportMechanismSensitivity
 pub variant antecedent::planner::PlanRoute::JointZTransportSensitivityInterval
 pub variant antecedent::planner::PlanRoute::LatentSoftIntervention
 pub variant antecedent::planner::PlanRoute::LearnedJointTransport
+pub variant antecedent::planner::PlanRoute::LearnedRpcmciDiscovery
 pub variant antecedent::planner::PlanRoute::LedgerPooledDecisionBundleRecomputation
 pub variant antecedent::planner::PlanRoute::LocalCyclicCallback
 pub variant antecedent::planner::PlanRoute::LocalPolynomialRatio
@@ -34123,6 +34339,7 @@ pub variant antecedent::planner::PlanRoute::ObservationEvidenceRequirement
 pub variant antecedent::planner::PlanRoute::ObservationPosteriorUpdate
 pub variant antecedent::planner::PlanRoute::ObservationRecoveryIdentification
 pub variant antecedent::planner::PlanRoute::ObservationalPolicy
+pub variant antecedent::planner::PlanRoute::ObservationalScenarioInverse
 pub variant antecedent::planner::PlanRoute::PanelBlockSamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::PanelDid
 pub variant antecedent::planner::PlanRoute::PanelTemporalEffectClass
@@ -34151,7 +34368,11 @@ pub variant antecedent::planner::PlanRoute::PriorSignalAdaptation
 pub variant antecedent::planner::PlanRoute::PropagationChain(&'static str)
 pub variant antecedent::planner::PlanRoute::RandomizedEffect
 pub variant antecedent::planner::PlanRoute::RepeatCodingsLatentClass
+pub variant antecedent::planner::PlanRoute::SampleSplitDiscovery
 pub variant antecedent::planner::PlanRoute::SampleSplitEffect
+pub variant antecedent::planner::PlanRoute::SampleSplitEffectCluster
+pub variant antecedent::planner::PlanRoute::SampleSplitEffectHc1
+pub variant antecedent::planner::PlanRoute::SampleSplitEffectHc3
 pub variant antecedent::planner::PlanRoute::SampleSplitParentSetEffect
 pub variant antecedent::planner::PlanRoute::SampledCounterfactualTransport
 pub variant antecedent::planner::PlanRoute::SampledCounterfactualTransportInterval
@@ -34216,12 +34437,20 @@ pub variant antecedent::planner::PlanRoute::TransportScenarioSet
 pub variant antecedent::planner::PlanRoute::TransportedCohortEffect
 pub variant antecedent::planner::PlanRoute::TransportedPathSpecific
 pub variant antecedent::planner::PlanRoute::TransportedPolicyEvaluation
+pub variant antecedent::planner::PlanRoute::TransportedSourceDecision
+pub variant antecedent::planner::PlanRoute::TransportedSourceInverse
 pub variant antecedent::planner::PlanRoute::TrialAipwLearnerTransport
 pub variant antecedent::planner::PlanRoute::TrialBridgePercentileInterval
 pub variant antecedent::planner::PlanRoute::TrialIpwNodeBundleRecomputation
 pub variant antecedent::planner::PlanRoute::TrialIpwPredictiveDecision
 pub variant antecedent::planner::PlanRoute::TrialIpwPredictiveNodeDecisionBundleRecomputation
 pub variant antecedent::planner::PlanRoute::TrialIpwTransportDecision
+pub variant antecedent::planner::PlanRoute::TypedMechanismFit
+pub variant antecedent::planner::PlanRoute::TypedMechanismRefit
+pub variant antecedent::planner::PlanRoute::TypedMechanismTransport
+pub variant antecedent::planner::PlanRoute::TypedTransportContrast
+pub variant antecedent::planner::PlanRoute::TypedTransportInterval
+pub variant antecedent::planner::PlanRoute::TypedTransportUncertainty
 pub variant antecedent::planner::PlanRoute::ZTransportEstimate
 pub variant antecedent::planner::PlanRoute::ZTransportEvidencePlanning
 pub variant antecedent::planner::PlanRoute::ZTransportIdentification

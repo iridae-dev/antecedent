@@ -390,7 +390,7 @@ def registry_text(root: Path) -> str:
 
 
 _ROUTE_TABLE = re.compile(r"route_lowerings!\s*\{(.*?)^\}", re.S | re.M)
-_ROUTE_ROW = re.compile(r"^\s*(\w+)\s*=>\s*\w+\s+as\s+\w+\s*,", re.M)
+_ROUTE_ROW = re.compile(r'^\s*(\w+)\s*=>\s*\w+\s+as\s+\w+(?:\s+in\s+"[^"]+")?\s*,', re.M)
 _FAMILY_ROW = re.compile(r"^\s*([A-Z]\w*)\s*=>\s*\w+\s*,\s*unit\s", re.M)
 
 
@@ -489,8 +489,11 @@ def _rust_functions(root: Path) -> tuple[dict[str, str], dict[str, str], Counter
 
 
 def _side_door_patterns(
-    rows: list[dict], disposition: set[str]
+    rows: list[dict], disposition: set[str], defined: frozenset[str] = frozenset()
 ) -> dict[str, tuple[str, re.Pattern[str]]]:
+    """A pattern per row. A free function whose name a binding also defines (`seal`,
+    `evaluate`) is matched only when called through its module path, so a binding's own helper
+    of the same name does not reach it."""
     patterns: dict[str, tuple[str, re.Pattern[str]]] = {}
     for row in rows:
         if row.get("disposition") not in disposition:
@@ -504,6 +507,14 @@ def _side_door_patterns(
                 leaf,
                 re.compile(
                     rf"(?s)(?:\b{re.escape(owner)}\b.*(?:\.|::)\s*{re.escape(leaf)}\s*(?:::<[^>]*>)?\s*\()"
+                ),
+            )
+        elif leaf in defined and len(segments) > 1:
+            module = segments[-2]
+            patterns[path] = (
+                leaf,
+                re.compile(
+                    rf"\b{re.escape(module)}::{re.escape(leaf)}\s*(?:::<[^>]*>)?\s*\("
                 ),
             )
         else:
@@ -534,7 +545,8 @@ def python_reach(root: Path, rows: list[dict]) -> dict[str, set[str]]:
     # A consumer of a bound form is reached by natives that serve both forms; the Python loader
     # warns through `_retained.admit` when it is called unbound.
     rows = [row for row in rows if _direct(row) and row.get("disposition") == "forwarder"]
-    patterns = _side_door_patterns(rows, {"forwarder"})
+    defined_names = frozenset(name for name, count in definitions.items() if count)
+    patterns = _side_door_patterns(rows, {"forwarder"}, defined_names)
     raw = set(raw_native_owners(root))
     raw_call = re.compile(rf"\b{RAW_NATIVE_PREFIX}\w+(?=\s*\()")
     direct = {}
@@ -1174,7 +1186,11 @@ def route_cell_names(root: Path = ROOT) -> set[str]:
     table = text[text.index("route_lowerings! {") :]
     table = table[: table.index("}")]
     names = set(
-        re.findall(r"^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*[a-z_]+\s+as\s+[A-Za-z]+\s*,", table, re.M)
+        re.findall(
+            r'^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*[a-z_]+\s+as\s+[A-Za-z]+(?:\s+in\s+"[^"]+")?\s*,',
+            table,
+            re.M,
+        )
     )
     names |= set(re.findall(r'=>\s*"(GraphPosterior[A-Za-z]+)"', text))
     return names

@@ -69,7 +69,7 @@ class SharedPublisherTests(unittest.TestCase):
         original = publishers._has_binding
 
         def changed(root, source, binding):
-            if source == publishers._PARTICIPANT and binding.startswith("const PARTICIPANT_FAMILY"):
+            if source == publishers._PARTICIPANT and binding == publishers._FAMILY_IMPORT:
                 return False
             return original(root, source, binding)
 

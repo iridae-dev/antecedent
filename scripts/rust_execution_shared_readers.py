@@ -327,7 +327,7 @@ _REVIEWS = (
             'crates/antecedent/src/counterfactual_id/artifact.rs':
                 '3ce58aaf8f05b3fb56d5db49d4c57dd8c6b0c8593dcd6f7b7068fefc6bd8fdc4',
             'crates/antecedent/src/counterfactual_id/mod.rs':
-                '898392492a8f8ad7b2a7545bc9175e383f73e4f34fe4e17f6a9eb83dd13028e0',
+                '7999fccacd8a0e1bd601c692d21798234d64adf2b3165986bfe5dbe6499e01f7',
         },
     ),
     _review(
@@ -344,7 +344,7 @@ _REVIEWS = (
             'crates/antecedent/src/cross_world/artifact.rs':
                 'ad12deb5e513e4bbe99591f63c4dfeb16402922ce7a8da8a3c07dfa60c9077a3',
             'crates/antecedent/src/cross_world/mod.rs':
-                '2ac98f10eb8ee7bcd760a3e5968ecf03d2fddead8a023ee52a109eed01059155',
+                '0b445fedb196a21a3edd50811160be0d30c2228e89ca2c15285e09ba8fe6a054',
         },
     ),
     _review(
@@ -357,7 +357,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/rpcmci_portable.rs':
-                'fb7c8d800143b85b9695d8aa0dae0dbd84da2ff4304b079b9fb37146ab40a072',
+                '460036939f493144b228b2b6ad22214a2261c9bf21f651e530867fbff6a22328',
         },
     ),
     _review(
@@ -500,7 +500,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/sample_split_analysis.rs',
         'Checks the retained split against its source mask, weights and reconstructed receipt.',
-        '40fe1b4c81aa268f5cf97806dc98792b99cd34b5ecaf41962e39660448b7255a',
+        '1f9b448d5fb8554da5a7b8be2071af8f5e366d459b9b04ee4a10886be686a078',
         {
             'antecedent::analysis::sample_split_analysis::SplitDiscovery::verify_against_source':
                 '548a2228288315eb972fce89ce93abf728778cd1f7d70a85890934e6a4df0b69',
@@ -571,7 +571,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/sample_split_analysis.rs',
         'Checks the analysis table against the retained split receipt and returns only success or refusal.',
-        '40fe1b4c81aa268f5cf97806dc98792b99cd34b5ecaf41962e39660448b7255a',
+        '1f9b448d5fb8554da5a7b8be2071af8f5e366d459b9b04ee4a10886be686a078',
         {
             'antecedent::analysis::sample_split_analysis::SplitDiscovery::check_analysis_table':
                 'd47f0399ff06e0ed929b88221bb1ec954c2af2cd611db28af21536d0cb28f55c',
@@ -691,7 +691,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/joint_law_propagation.rs',
         'Reconstructs the claim only after independent numerical and identity verification of the retained artifact.',
-        '3bb453ecb603db6669f96e4dcc7d7b718085c6d263b298938d43a66750b61276',
+        'c5abee7caaf0adf21dc5590d4f4f589bcc61bff5b8cbd64eef1ed964dbf6c8ab',
         {
             'antecedent::analysis::claim_from_artifact':
                 '583311deb8c7f4e0e3f1b4b3b1001850f1ad2474eb464a1085edc9ec4b44922a',

@@ -170,7 +170,11 @@ def registry_cells(root: Path) -> tuple[dict[str, str], list[str]]:
     table = text[start:] if start >= 0 else ""
     table = table[: table.find("\n}")] if "\n}" in table else table
     cells = dict(
-        re.findall(r"^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*([a-z_]+)\s+as\s+[A-Za-z]+\s*,", table, re.M)
+        re.findall(
+            r'^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*([a-z_]+)\s+as\s+[A-Za-z]+(?:\s+in\s+"[^"]+")?\s*,',
+            table,
+            re.M,
+        )
     )
     posterior = re.findall(r'=>\s*"(GraphPosterior[A-Za-z]+)"', text)
     return cells, posterior

@@ -309,7 +309,7 @@ def route_problems(links: dict, routes: tuple[set[str], dict[str, str]] | None =
 # A structural envelope or an assumption range is deterministic; it has no coverage.
 INTERVAL_ROUTES = {"interval"}
 FAMILY_ROW = re.compile(r'^\s+([A-Z][A-Za-z0-9]*) => \w+, unit "([^"]*)";', re.M)
-LOWERING_ROW = re.compile(r"^\s+([A-Z][A-Za-z0-9]*) => (\w+) as \w+,", re.M)
+LOWERING_ROW = re.compile(r"^\s+([A-Z][A-Za-z0-9]*) => (\w+) as \w+(?:\s+in\s+\"[^\"]+\")?,", re.M)
 OWED = "claim is owed"
 INTERVAL_WORD = re.compile(
     r"(?<![a-z])(intervals?|bands?|quantiles?|(confidence|credible)[ _](sets?|regions?))(?![a-z])"

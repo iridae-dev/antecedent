@@ -139,16 +139,18 @@ _FIT_LATENT_LAW = ('crates/antecedent/src/analysis/latent_soft_intervention.rs',
 
 
 _LEDGER_PUBLICATION = (_UNIT_BEGIN, _UNIT_FINISH, _LEDGER_COMMIT)
-_ADAPTIVE_PUBLICATION = (_UNIT_BEGIN, _UNIT_FINISH, _ADAPTIVE_REFUSAL)
+_FAMILY_ENTER = ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family',
+    'c8413ceb77fbc5b99774e043d93cedbdc82f34e3fb135fb30ffb93a714b9cfe3')
+_FAMILY_FINISH = ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish',
+    '072cc1f4b83421a5fa07277dc65d232c66de3ce19e3906d5bf7dae4c2d095ea7')
+_ADAPTIVE_PUBLICATION = (_FAMILY_ENTER, _FAMILY_FINISH, _ADAPTIVE_REFUSAL)
 _COMPILED_PUBLICATION = (_PROGRAM_GATE, _NAMED_PROGRAM_GATE, _PROGRAM_DECISION_GATE, _PROGRAM_FINISH)
 
 _UNIT_IMPORT = "use crate::support::unit::{SupportKey, UnitId, begin_publication};"
 _LEDGER_BINDINGS = ((_LEDGER, _UNIT_IMPORT),)
-_REPORT_BINDINGS = ((_REPORT, _UNIT_IMPORT),)
-_PARTICIPANT_BINDINGS = (
-    (_PARTICIPANT, _UNIT_IMPORT),
-    (_PARTICIPANT, 'const PARTICIPANT_FAMILY: UnitId = UnitId::new("adaptive_inference.participant_family");'),
-)
+_FAMILY_IMPORT = "use crate::analysis::supplied_terminal::{enter_family, rendered_question};"
+_REPORT_BINDINGS = ((_REPORT, _FAMILY_IMPORT),)
+_PARTICIPANT_BINDINGS = ((_PARTICIPANT, _FAMILY_IMPORT),)
 
 
 _CPDAG_PREPARE = ('crates/antecedent-io/src/cpdag_completion_artifact.rs', 'CpdagScenarioPremises', 'prepare',
@@ -383,49 +385,49 @@ _ENTRIES = {
         'Admits the exact synthesis, validates lineage, and publishes only after committing the checked result',
     ),
     (_REPORT, 'antecedent::analysis::AdaptiveProcedure', 'law'): (
-        '16d904185a5144f37bbcf69ebee4330370d29f2e5fba9383b87986223cb3e19f',
+        'fecf29f19384d8490e673b8311a0f6c306e175f564af23e68774a917434d67ae',
         _ADAPTIVE_PUBLICATION,
         _REPORT_BINDINGS,
         'computed',
         "Admits the procedure's exact claim before evaluating its retained declaration and publishes only a completed derivation",
     ),
     (_REPORT, 'antecedent::analysis::AdaptiveProcedure', 'simulate'): (
-        'e4c1e82ab1771e92dc774292b5363c694ca7ea87ae5038610736743ef1fe64b6',
+        '7bf247852a620369e3df0ca5094c36ea5bd51288ecb86ee4a0ae92248a2a803c',
         _ADAPTIVE_PUBLICATION,
         _REPORT_BINDINGS,
         'computed',
         "Admits the procedure's exact claim before evaluating its retained declaration and publishes only a completed derivation",
     ),
     (_REPORT, 'antecedent::analysis::AdaptiveProcedure', 'report'): (
-        '1f59173691e0c313675c8c59a11cb9c33712548d05224b101b8bbe94bf377ee0',
+        '585f6ee6d12b2bea24c54c969f0f0085d0779b80b35c70a742fd1c98d33287c3',
         (*_ADAPTIVE_PUBLICATION, _ADAPTIVE_DERIVATION),
         _REPORT_BINDINGS,
         'computed',
         "Admits the procedure's exact claim before evaluating its retained declaration and publishes only a completed derivation",
     ),
     (_REPORT, 'antecedent::analysis::adaptive_procedure_report::RepeatedMeasuresProcedure', 'report'): (
-        '4083e0694a169c184a3b93cf5221d1cb9518a542cc82e8724551af0469254031',
+        'f04c39b27b489b8e1eb0cb49f69063a370676223c975bb6703fec36c82e1ec4c',
         _ADAPTIVE_PUBLICATION,
         _REPORT_BINDINGS,
         'computed',
         'Checks the repeated-measures claim before computing or reporting on the declared experiment',
     ),
     (_PARTICIPANT, 'antecedent::analysis::ParticipantProcedure', 'run'): (
-        '7024aa528dca70efd07d0f590b98f69222fc7d77e101eaa64f131070cde9f66d',
+        '9eaa93fc53bf084504996388aba2486fcd3dc46f274d3c3cfac8f51968dd2bb5',
         _ADAPTIVE_PUBLICATION,
         _PARTICIPANT_BINDINGS,
         'computed',
         'Admits the participant family before simulating the retained procedure and only attests a complete result',
     ),
     (_PARTICIPANT, 'antecedent::analysis::ParticipantProcedure', 'simulate'): (
-        '5e18a238a6dc6cef9fa110ed4da3ac143138dc17f3ae234de6a40f661646d5ca',
+        '4a68b3d86009ad44cdbfe912a8e91e2f01bac7f1ddcc947a8e4a0c3bb87c5fe1',
         _ADAPTIVE_PUBLICATION,
         _PARTICIPANT_BINDINGS,
         'computed',
         'Admits the participant family before simulating the retained procedure and only attests a complete result',
     ),
     (_PARTICIPANT, 'antecedent::analysis::ParticipantProcedure', 'simulate_history'): (
-        '9e9c3174407e07f82919a8740ca325a2d812439985b9a5152862562f227901a2',
+        '57efb744e536c42fa0802fcdd7412746239cedad92a8e46d90adf6771e1422b2',
         _ADAPTIVE_PUBLICATION,
         _PARTICIPANT_BINDINGS,
         'computed',
@@ -565,9 +567,10 @@ _ENTRIES.update({
         'Requires both retained identities and drops recomputation receipts before comparing the canonical report.',
     ),
     ('crates/antecedent/src/counterfactual_id/mod.rs', 'antecedent::counterfactual_id::PreparedCounterfactualId', 'evaluate'): (
-        '22dc313c2d8d9f956ce49812b86d0126d6f2ec2e5bbc29f14448e04f997f93e6',
+        '29723bb66058da1a21dd080b2a4aca8897034f21aca61bc67025c4bc62d59fbc',
         (_UNIT_BEGIN,
          _UNIT_FINISH,
+         ('crates/antecedent/src/counterfactual_id/mod.rs', 'PreparedCounterfactualId', 'evaluate_published', '22dc313c2d8d9f956ce49812b86d0126d6f2ec2e5bbc29f14448e04f997f93e6'),
          ('crates/antecedent/src/counterfactual_id/mod.rs', 'PreparedCounterfactualId', 'evaluate_retained', '6874b10e4b6a56115fc55d1b4a105ee9e3ab67000d727d7917b45a35c2a93545'),),
         (),
         'computed',
@@ -577,7 +580,8 @@ _ENTRIES.update({
         '1a5d72658cdb2f440598d00a16b7ca1a84a733d467736e2dca13647b390e1139',
         (_UNIT_BEGIN,
          _UNIT_FINISH,
-         ('crates/antecedent/src/cross_world/mod.rs', None, 'evaluate_effect_probed', 'ead0afe4308eebfa66f2cf18177a03ecac3878617dfc69c4b1385277ee12cd94'),),
+         ('crates/antecedent/src/cross_world/mod.rs', None, 'evaluate_effect_probed', '944f7eb31e8638dbc12e3f99d21252ee96c32bf8fddc2166707045669d40fde8'),
+         ('crates/antecedent/src/cross_world/mod.rs', None, 'evaluate_effect_on', '41ceee3ddd4cc68d25ccb5a0e31a85e65bfa2926b67ff328056cfe1c86602ed4'),),
         (),
         'computed',
         'Admits and publishes the exact DAG edge effect after the fit and coupled replay succeed.',
@@ -648,9 +652,9 @@ _ENTRIES.update({
         'Checks the retained design span and estimator certification, with no nested estimate receipt.',
     ),
     ('crates/antecedent/src/analysis/rpcmci_portable.rs', 'antecedent::analysis::rpcmci_portable::LearnedRpcmciRequest', 'run'): (
-        'a30b09dd4474d2f1f04bb775478de5f1827504e079d1b98232fcaeb862fc9553',
-        (_UNIT_BEGIN,
-         _UNIT_FINISH,
+        '2a5f45de8928df7834b8539fb550d569c92b5ad278279d32ce2d6600f9a645b4',
+        (_FAMILY_ENTER,
+         _FAMILY_FINISH,
          ('crates/antecedent/src/analysis/rpcmci_portable.rs', 'LearnedRpcmciRequest', 'run_with_schema', 'd5371629683b232a7eb17328f88aec1cd5b9cd7b8e6f14678731e8e7e2b596cb'),
          ('crates/antecedent/src/support/trace.rs', 'DeferredPublications', 'capture', 'eb50c7f120ef1c968b374724d1ddd2802e3624ecf5366d5c0d265cb86933a951'),),
         (),

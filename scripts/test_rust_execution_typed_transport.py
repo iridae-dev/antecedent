@@ -21,7 +21,8 @@ class TypedTransportExecutionTests(TestCase):
     def check(self, name, owner=None, *, mutate=lambda text: text):
         source = (ROOT / _FACADE).read_text(encoding="utf-8")
         syntax = lex(source).kept_skeleton
-        [head] = re.finditer(r"\bpub\s+fn\s+" + re.escape(name) + r"\b", syntax)
+        # The first definition is the facade entry; a compiled handle may define the same name later.
+        head = next(re.finditer(r"\bpub\s+fn\s+" + re.escape(name) + r"\b", syntax))
         opening = syntax.index("{", head.end())
         endpoint = _match_bracket(syntax, opening)
         item = mutate(source[head.start():endpoint + 1])

@@ -32,6 +32,14 @@ def classify_composition_families(root, fn, definition, body):
 _ANALYSIS = "crates/antecedent/src/analysis/"
 
 _HELPERS = {
+    'enter_family': (
+        'crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family',
+        'c8413ceb77fbc5b99774e043d93cedbdc82f34e3fb135fb30ffb93a714b9cfe3',
+    ),
+    'FamilyPublication.finish': (
+        'crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish',
+        '072cc1f4b83421a5fa07277dc65d232c66de3ce19e3906d5bf7dae4c2d095ea7',
+    ),
     'begin_publication': (
         'crates/antecedent/src/support/unit.rs', None, 'begin_publication',
         'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384',
@@ -182,7 +190,7 @@ _HELPERS = {
     ),
     'estimate_analysis_effect_with_kind': (
         _ANALYSIS + 'sample_split_analysis.rs', 'SplitDiscovery', 'estimate_analysis_effect_with_kind',
-        '8080e2ce7397ea0887c58e464934ce406c0d2d2371d50e8c11b8eb15464f382f',
+        '2eec951b1eaa937ccbb7822f6ae365a6632a798fc7d74e3c4d6d73333e496544',
     ),
     'se_kind': (
         _ANALYSIS + 'sample_split_analysis.rs', 'SplitSandwich', 'se_kind',
@@ -382,23 +390,23 @@ _ENTRIES = {
     ),
     (_ANALYSIS + 'sample_split_analysis.rs', 'antecedent::analysis::sample_split_analysis::SplitDiscovery', 'estimate_analysis_effect'): (
         '9f04a2bb4b4ee389f7c9b878a7b9e4830dba2056dab48a54bda953fb8833f784',
-        ('begin_publication', 'finish', 'estimate_analysis_effect_with_kind', 'se_kind',
-         'check_analysis_table'),
+        ('enter_family', 'FamilyPublication.finish', 'estimate_analysis_effect_with_kind',
+         'se_kind', 'check_analysis_table'),
         'computed',
         'The retained split supplies its own verified analysis rows. The shared fit admits the '
         'HC3 sandwich or the same cluster unit when labels are declared.',
     ),
     (_ANALYSIS + 'sample_split_analysis.rs', 'antecedent::analysis::sample_split_analysis::SplitDiscovery', 'estimate_analysis_effect_hc1'): (
         '2256c3bfbb8854f728b628effd7b9460d57b3345da1d5c3a4a75217b1a2bf3d1',
-        ('begin_publication', 'finish', 'estimate_analysis_effect_with_kind', 'se_kind',
-         'check_analysis_table'),
+        ('enter_family', 'FamilyPublication.finish', 'estimate_analysis_effect_with_kind',
+         'se_kind', 'check_analysis_table'),
         'computed',
         'The retained split supplies its own verified analysis rows. The shared fit admits the '
         'historical HC1 sandwich or the same cluster unit when labels are declared.',
     ),
     (_ANALYSIS + 'sample_split_analysis.rs', None, 'discover_on_split'): (
-        '92c7d5bdc6129d578de5a445740461c33113f42f1930f759b0b29afdbb687180',
-        ('begin_publication', 'finish', 'contract_on_part'),
+        '247fb99191b0f8fd6a8fd48140a06a85bb25cfe866c4f5a6696850ec8d6e63c8',
+        ('enter_family', 'FamilyPublication.finish', 'contract_on_part'),
         'computed',
         'The exact split-discovery owner fits only the discovery partition and returns after its '
         'retained outcome is verified.',
