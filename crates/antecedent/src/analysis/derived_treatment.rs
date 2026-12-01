@@ -27,8 +27,9 @@ use antecedent_estimate::{
 use serde::{Deserialize, Serialize};
 
 use super::preflight::{ArmSpec, PreflightInput, PreflightReport, preflight_design};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::planner::lowered::ProgramCell;
 
 const STAGE: &str = "derived_treatment";
 
@@ -652,10 +653,21 @@ pub fn estimate_derived_joint_cells(
     config: &FactorizedJointConfig,
     ctx: &ExecutionContext,
 ) -> Result<(DerivedTreatmentPlan, FactorizedJointFit), CausalError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("estimate.factorized_joint_cells")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::FactorizedJointCells,
         PUBLICATION_NOT_SUPPORTED,
+        rendered_question(
+            "antecedent.factorized_joint_cells.v1",
+            &[
+                &data.storage().content_digest(),
+                declaration,
+                &outcome,
+                &adjustment,
+                &orderings,
+                config,
+            ],
+        ),
     )
     .map_err(CausalError::from)?;
     if declaration.transformation != Transformation::JointCell {

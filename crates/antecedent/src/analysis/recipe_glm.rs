@@ -23,7 +23,9 @@ use antecedent_learn::recipes::execution::{
 };
 use antecedent_learn::recipes::{CoherentComponent, Recipe, RecipeKind, StudyDefault};
 
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
+use crate::planner::lowered::ProgramCell;
 
 /// Position of the treatment in the design `[1 | T | Z...]`.
 const TREATMENT_COLUMN: usize = 1;
@@ -187,12 +189,14 @@ pub fn logistic_standardized_effect(
     fitter: &ProviderDeclaration,
     ctx: &ExecutionContext,
 ) -> Result<RecipeAte, CausalError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("estimate.recipe_logistic_standardization")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::RecipeLogisticStandardization,
         "logistic_standardized_effect",
+        rendered_question(
+            "antecedent.recipe_logistic_standardization.v1",
+            &[&data.storage().content_digest(), &treatment, &outcome, &adjustment, fitter],
+        ),
     )?;
     let response = column(data, outcome)?;
     #[allow(

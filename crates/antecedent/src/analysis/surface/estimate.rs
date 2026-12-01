@@ -1710,11 +1710,14 @@ pub mod nested_markov_binary {
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<PilotReport, Box<antecedent_estimate::nested_markov_binary::NestedMarkovRefusal>>
     {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("identify.binary_nested_markov")),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::BinaryNestedMarkovPilot,
             "evaluate_nested_markov_pilot",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.binary_nested_markov_pilot.v1",
+                &[input, options],
+            ),
         )
         .map_err(|error| {
             Box::new(antecedent_estimate::nested_markov_binary::NestedMarkovRefusal {

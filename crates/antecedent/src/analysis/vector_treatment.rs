@@ -38,7 +38,9 @@ pub use antecedent_io::vector_treatment_artifact::{
 
 use antecedent_core::ExecutionContext;
 
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
+use crate::planner::lowered::ProgramCell;
 use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed joint vector-treatment answer.
@@ -81,10 +83,11 @@ impl VectorTreatment {
         request: &VectorTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("estimate.vector_treatment")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::VectorTreatmentFit,
             "VectorTreatment::evaluate_with",
+            rendered_question("antecedent.vector_treatment_fit.v1", &[request]),
         )
         .map_err(|error| {
             VectorTreatmentArtifactError::refused(
