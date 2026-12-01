@@ -22,11 +22,16 @@ class ProofRecordsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.root = REPO_ROOT
-        cls.data = load_toml(cls.root / proofs.RECORDS)
+        cls.data = proofs.load_records(cls.root / proofs.RECORDS)
         cls.toolchain = load_toml(cls.root / proofs.TOOLCHAIN)
 
     def test_the_committed_records_are_well_formed(self):
         self.assertEqual(proofs.validate(self.root, self.data, self.toolchain), [])
+
+    def test_a_result_block_is_not_read(self):
+        committed = load_toml(self.root / proofs.RECORDS)
+        self.assertTrue(any("result" in record for record in committed["records"]))
+        self.assertFalse(any("result" in record for record in self.data["records"]))
 
     def test_a_record_carries_no_result(self):
         self.assertNotIn("result", proofs.RECORD_KEYS)
