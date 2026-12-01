@@ -5099,6 +5099,36 @@ disposition = "forwarded"
 witness = "self.run_unnamed(ctx)"
 
 [[rust_result]]
+path = "antecedent::PreparedStudy::reconfigure_execution"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.analysis.prepare_deferred_retaining(&self.plan, ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rebind_data"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.rebind_input(DataInput::Tabular(data), ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rebind_series"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.rebind_input(series_input(&self.analysis.data, data), ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rebind_panel"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.rebind_input(DataInput::Panel(data), ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::rebind_multi_env"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.rebind_input(DataInput::MultiEnv(data), ctx)"
+
+[[rust_result]]
 path = "antecedent::PreparedStudy::estimate"
 source = "crates/antecedent/src/analysis/prepared/estimate.rs"
 disposition = "forwarded"
