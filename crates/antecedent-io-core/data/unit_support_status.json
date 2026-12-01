@@ -7990,7 +7990,7 @@
     "capability:adaptive_inference.bayesian_posterior": "flagged",
     "capability:adaptive_inference.decision_theoretic_stopping": "owed",
     "capability:adaptive_inference.group_sequential": "flagged",
-    "capability:adaptive_inference.participant_family": "flagged",
+    "capability:adaptive_inference.participant_family": "owed",
     "capability:adaptive_inference.procedure_anytime_exclusion": "owed",
     "capability:adaptive_inference.procedure_bayesian_martingale_gap": "owed",
     "capability:adaptive_inference.procedure_decision_report": "owed",
@@ -8105,7 +8105,7 @@
     "capability:discovery.pooled_imputation_posterior": "owed",
     "capability:discovery.sample_split_analysis_effect_cluster": "owed",
     "capability:discovery.sample_split_analysis_effect_hc1": "owed",
-    "capability:discovery.sample_split_analysis_effect_hc3": "flagged",
+    "capability:discovery.sample_split_analysis_effect_hc3": "owed",
     "capability:discovery.sample_split_effect": "flagged",
     "capability:discovery.sample_split_parent_set_effect": "flagged",
     "capability:discovery.structure_posterior": "flagged",
@@ -8121,7 +8121,7 @@
     "capability:estimate.clustered_dml_aipw": "owed",
     "capability:estimate.clustered_dml_aipw.bayesian": "owed",
     "capability:estimate.compact_runtime_export": "owed",
-    "capability:estimate.descriptive_comparison": "flagged",
+    "capability:estimate.descriptive_comparison": "owed",
     "capability:estimate.dml_score_covariance": "owed",
     "capability:estimate.dose_grid_bias_aware": "flagged",
     "capability:estimate.dose_grid_functional": "owed",
@@ -8336,7 +8336,7 @@
     "capability:transport.learned_continuous_trial": "owed",
     "capability:transport.learned_continuous_trial.analytic_interval": "flagged",
     "capability:transport.learned_continuous_trial.bayesian": "owed",
-    "capability:transport.learned_continuous_trial.bootstrap_interval": "flagged",
+    "capability:transport.learned_continuous_trial.bootstrap_interval": "owed",
     "capability:transport.learned_joint": "flagged",
     "capability:transport.learned_trial_aipw.bootstrap": "owed",
     "capability:transport.learned_trial_aipw.point": "owed",
@@ -12502,6 +12502,12 @@
     "capability:estimate.recipe_logistic_standardization": {
       "cov.recipe_logistic.not_applicable.frequentist.none.l95.recipe_logistic_matches_the_two_by_two.v2_validation_not_applicable.hand_value": "owed"
     },
+    "capability:estimate.response_gam_derivative": {
+      "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_0": "owed",
+      "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_1": "owed",
+      "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_2": "owed",
+      "cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_3": "owed"
+    },
     "capability:estimate.sampling_weights": {
       "cov.sampling_weight_sandwich.not_applicable.frequentist.none.l95.weighted_se_matches_the_sampling_sandwich.v2_validation_not_applicable.hand_value": "owed",
       "cov.sampling_weights.not_applicable.frequentist.none.l95.weighted_point_matches_the_normal_equations.v2_validation_not_applicable.hand_value": "owed"
@@ -13276,6 +13282,7 @@
       "cov.sequential_off_policy.not_applicable.frequentist.none.l95.four_returns_match_the_wald_interval.v2_validation_not_applicable.weighted_returns": "owed"
     },
     "capability:temporal.dependent_interval": {
+      "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_dependent_interval_covers_the_marginalized_response.v2_validation_not_applicable": "owed",
       "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_two_step_units_studentized_l95.v2_validation_not_applicable": "owed"
     },
     "capability:temporal.effect_constancy": {
@@ -13381,6 +13388,9 @@
     "capability:transport.joint_transport_decision": {
       "cov.exact_point.not_applicable.frequentist.none.l95.transport_posterior_matches_the_conjugate.v2_validation_not_applicable.hand_value": "owed",
       "cov.outcome_prediction.dag.bayesian.nearest_rank_95.l95.joint_transport_predictive_treated_outcome_l95.v2_validation_none": "flagged"
+    },
+    "capability:transport.learned_continuous_trial": {
+      "cov.learned_continuous_point.not_applicable.frequentist.none.l95.learned_continuous_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value": "owed"
     },
     "capability:transport.learned_continuous_trial.analytic_interval": {
       "cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_independent_samples_continuous_mean_contrast.v2_validation_not_applicable": "owed",
