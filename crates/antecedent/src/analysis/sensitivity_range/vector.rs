@@ -38,7 +38,9 @@ use antecedent_validate::{
 use super::super::prepared::PreparedStudy;
 use super::super::target_validation::result_quadrant;
 use super::{Bound, Standardized};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
+use crate::planner::lowered::ProgramCell;
 use crate::result::StudyResult;
 
 /// Which sensitivity analysis to run on a vector of compiled results.
@@ -150,41 +152,34 @@ pub fn sensitivity_vector_range(
     request: &SensitivityVectorRequest,
     ctx: &ExecutionContext,
 ) -> Result<SensitivityVectorOutcome, CausalError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
     const ENTRY: &str = "sensitivity_vector_range";
-    let publication = match request {
-        SensitivityVectorRequest::EValue => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.retained_evalue")),
-            ENTRY,
+    let cell = match request {
+        SensitivityVectorRequest::EValue => ProgramCell::RetainedEValueRange,
+        SensitivityVectorRequest::OmittedVariableBias { .. } => {
+            ProgramCell::RetainedOmittedVariableBiasRange
+        }
+        SensitivityVectorRequest::MediationComponent(_) => {
+            ProgramCell::RetainedMediationCorrelationRange
+        }
+        SensitivityVectorRequest::MediationPath { .. } => {
+            ProgramCell::RetainedMediationPathBiasRange
+        }
+        SensitivityVectorRequest::MediationComponentEValue => {
+            ProgramCell::RetainedMediationComponentEValueRange
+        }
+        SensitivityVectorRequest::MediationComponentOvb { .. } => {
+            ProgramCell::RetainedMediationComponentBiasRange
+        }
+    };
+    let (_, publication) = enter_family(
+        ctx,
+        cell,
+        ENTRY,
+        rendered_question(
+            "antecedent.sensitivity.retained_vector_range.v1",
+            &[&request, &coordinates],
         ),
-        SensitivityVectorRequest::OmittedVariableBias { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.retained_omitted_variable_bias")),
-            ENTRY,
-        ),
-        SensitivityVectorRequest::MediationComponent(_) => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_correlation")),
-            ENTRY,
-        ),
-        SensitivityVectorRequest::MediationPath { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_path_ovb")),
-            ENTRY,
-        ),
-        SensitivityVectorRequest::MediationComponentEValue => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_component_evalue")),
-            ENTRY,
-        ),
-        SensitivityVectorRequest::MediationComponentOvb { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_component_ovb")),
-            ENTRY,
-        ),
-    }?;
+    )?;
     publication.finish(sensitivity_vector_range_retained(coordinates, request, ctx))
 }
 

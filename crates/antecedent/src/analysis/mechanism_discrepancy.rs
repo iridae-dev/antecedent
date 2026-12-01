@@ -19,7 +19,6 @@
 
 use std::collections::BTreeSet;
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::ExecutionContext;
 pub use antecedent_estimate::EstimationError;
 use antecedent_estimate::mechanism_discrepancy::summarize_population;
@@ -135,10 +134,11 @@ pub fn published_mechanism_discrepancy(
     request: &MechanismDiscrepancyRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<MechanismDiscrepancyArtifact, MechanismDiscrepancyArtifactError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("sensitivity.mechanism_discrepancy")),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::MechanismDiscrepancyDiagnostic,
         "run_mechanism_discrepancy",
+        crate::analysis::supplied_terminal::rendered_question("antecedent.sensitivity.mechanism_discrepancy.v1", &[request]),
     )
     .map_err(|error| {
         MechanismDiscrepancyArtifactError::refused(error.code(), error.detail, error.to_string())
