@@ -1,30 +1,34 @@
 #!/usr/bin/env python3
 """Closure of the unit index (ADR 0031).
 
-    python3 scripts/gate_evidence_closure.py                 # closure
+    python3 scripts/gate_evidence_closure.py                 # record closure
+    python3 scripts/gate_evidence_closure.py --claims        # publisher claims
     python3 scripts/gate_evidence_closure.py --open          # list open capabilities
-    python3 scripts/gate_evidence_closure.py --require-zero  # release candidate: fail while any is open
+    python3 scripts/gate_evidence_closure.py --require-zero  # fail while any capability is open
 
-The closure fails when:
+The record closure fails when:
   * `assurance/unit_index.json` or `assurance/evidence_links.json` is stale or malformed;
-  * a compiler unit or a recorded scientific pass has no current evidence link;
+  * a unit names a verification pass with no record, a unit eligible for support has no
+    current verification evidence, a supported unit has no current pass that exercised it,
+    or a recorded verification pass backs no unit;
   * a compiled route produced a result no unit decided, or a route whose unit is decided as it
     executes (a route cell outside assurance/support/compiled_units.toml) ran under no traced test;
-  * a publisher owes synthetic performance evidence, or a coverage record has no unit;
+  * a publisher owes current synthetic performance evidence, or a coverage record has no unit;
   * a unit's calibration reason contradicts its records: it says it measured nothing or
     reports no interval while a record measures it, or it names a boundary record and none
     measures it;
   * a cell declares a `calibration_reason`: it is derived from the cell's interval
     declaration and records (`unit_index.calibration_reason`);
   * an interval publisher has no calibration record or reason, or states no_interval_reported;
-  * a publisher the compiler can reach owes a claim: an `EstimatorId`, a `PlanRoute` the
-    lowering table or a program family introduces, a cell, a graphless row, a temporal
-    modality route or an `owner` row of assurance/support/compiled_path.toml without a
-    scientific check and a calibration declaration (a coverage record the unit index links,
-    a source-owned assay, a reason, or no interval published);
   * crate source that can read `antecedent_io_core::unit_calibration` states a calibration
     as a literal (`calibration: "not_measured"`, a `&str` constant of it, or a comparison
     with it) instead of reading its unit's state.
+
+`--claims` fails when a publisher the compiler can reach owes a claim: an `EstimatorId`, a
+`PlanRoute` the lowering table or a program family introduces, a cell, a graphless row, a
+temporal modality route or an `owner` row of assurance/support/compiled_path.toml without a
+verification check and a calibration declaration (a coverage record the unit index links, a
+source-owned assay, a reason, or no interval published).
 
 The calibration declaration is an annotation; it never decides whether a unit runs.
 
@@ -100,7 +104,7 @@ def problems() -> list[str]:
     eligible.update(key for key in ui.construction_units(sources)
                     if ("matrix", key[1].partition("#")[0]) in eligible)
     eligible.update(key for key in index if key[0] == "method")
-    out.extend(scientific_problems(index, ui.recorded_scientific_passes(), eligible))
+    out.extend(verification_problems(index, ui.recorded_scientific_passes(), eligible))
     out.extend(performance_problems(index))
 
     out.extend(reason_problems(index, sources, interval_records))
@@ -121,7 +125,6 @@ def problems() -> list[str]:
         {key: unit.get("calibration_reason") for key, unit in index.items()}, published,
         {key for key, unit in index.items() if set(unit["calibration"]) & interval_records}))
     out.extend(calibration_literal_problems())
-    out.extend(unit_claim_problems())
     return out
 
 
@@ -147,9 +150,9 @@ def reason_problems(index: dict[tuple[str, str], dict], sources: dict[tuple[str,
     return out
 
 
-def scientific_problems(index: dict[tuple[str, str], dict], recorded: set[str],
-                        eligible: set[tuple[str, str]]) -> list[str]:
-    """Every pass is real and credited to a unit. Eligible units require current evidence."""
+def verification_problems(index: dict[tuple[str, str], dict], recorded: set[str],
+                          eligible: set[tuple[str, str]]) -> list[str]:
+    """Every pass is real and credited to a unit. Units in `eligible` require current evidence."""
     problems = []
     held = set()
     for (kind, ident), unit in sorted(index.items()):
@@ -159,22 +162,22 @@ def scientific_problems(index: dict[tuple[str, str], dict], recorded: set[str],
         witnessed = set(unit.get("scientific_executed", ()))
         held.update(refs)
         for selector in sorted(refs - recorded):
-            problems.append(f"{label}: {selector} has no passing scientific record")
+            problems.append(f"{label}: {selector} has no passing verification record")
         for selector in sorted(current - refs):
-            problems.append(f"{label}: {selector} is marked current without a scientific attachment")
+            problems.append(f"{label}: {selector} is marked current without a verification attachment")
         if unit["state"]["support"] in SUPPORTED and not current:
-            problems.append(f"{label}: supported with no current scientific pass")
+            problems.append(f"{label}: supported with no current verification pass")
         elif unit["state"]["support"] in SUPPORTED and not (current & witnessed):
-            problems.append(f"{label}: supported without a current scientific pass that exercised this unit")
+            problems.append(f"{label}: supported without a current verification pass that exercised this unit")
     missing = [key for key in sorted(eligible)
                if index.get(key, {}).get("state", {}).get("scientific") != "current"]
-    problems.extend(f"{kind}:{ident}: current scientific evidence owed" for kind, ident in missing[:20])
+    problems.extend(f"{kind}:{ident}: current verification evidence owed" for kind, ident in missing[:20])
     if len(missing) > 20:
-        problems.append(f"... and {len(missing) - 20} more units owe current scientific evidence")
+        problems.append(f"... and {len(missing) - 20} more units owe current verification evidence")
     orphaned = sorted(recorded - held)
-    problems.extend(f"scientific pass {selector}: referenced by no unit" for selector in orphaned[:20])
+    problems.extend(f"verification pass {selector}: referenced by no unit" for selector in orphaned[:20])
     if len(orphaned) > 20:
-        problems.append(f"... and {len(orphaned) - 20} more unreferenced scientific passes")
+        problems.append(f"... and {len(orphaned) - 20} more unreferenced verification passes")
     return problems
 
 
@@ -346,7 +349,7 @@ def has_check(row: dict) -> bool:
 
 
 def unit_claim_problems(root: Path = ROOT) -> list[str]:
-    """Every publisher the compiler can reach owes a scientific check and a calibration
+    """Every publisher the compiler can reach owes a verification check and a calibration
     declaration. A name with neither is a missing publisher. A flagged pass is a different
     failure and is not decided here."""
     import gate_support
@@ -448,8 +451,7 @@ def gate_unsupported_capabilities() -> list[tuple[str, str, str]]:
     This runs the gate's own rule over the registries (provenance and a resolvable independent
     check) instead of reading the embedded `unit_support_status.json` snapshot: that snapshot is
     rewritten only by the generator, so it can lag the registries, and a unit that lost its
-    evidence would stay hidden until regeneration. Ledger currency is not applied here; owed
-    scientific records are listed as measurements."""
+    evidence would stay hidden until regeneration. Record currency is not applied here."""
     import gate_support
 
     result = gate_support.evaluate(evidence_only=True)
@@ -498,19 +500,26 @@ def report_open(require_zero: bool) -> int:
     return 0
 
 
-def main(argv: list[str]) -> int:
-    if argv in (["--open"], ["--require-zero"]):
-        return report_open(argv == ["--require-zero"])
-    if argv:
-        print("usage: gate_evidence_closure.py [--open | --require-zero]", file=sys.stderr)
-        return 2
-    found = problems()
+def report(found: list[str], what: str) -> int:
     for problem in found:
-        print(f"evidence closure: {problem}", file=sys.stderr)
+        print(f"{what}: {problem}", file=sys.stderr)
     if found:
         return 1
-    print("evidence closure: ok")
+    print(f"{what}: ok")
     return 0
+
+
+def main(argv: list[str]) -> int:
+    if argv == ["--open"]:
+        return report_open(False)
+    if argv == ["--require-zero"]:
+        return report_open(True)
+    if argv == ["--claims"]:
+        return report(unit_claim_problems(), "unit claims")
+    if argv:
+        print("usage: gate_evidence_closure.py [--claims | --open | --require-zero]", file=sys.stderr)
+        return 2
+    return report(problems(), "evidence closure")
 
 
 if __name__ == "__main__":

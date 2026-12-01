@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Currency of the evidence records. Executes nothing.
+"""Currency of the verification and measurement records. Executes nothing.
 
     python3 scripts/check_records.py [--write-current PATH]
 
 Fails when:
-  * a scientific record is flagged, names no exact test, or stored evidence is unreachable
-    (`assurance/verification/scientific_records.py status --check`);
-  * a coverage record is malformed or owed (`assurance/measurement/calibration_status.py --check`);
-  * an owed unit or product has no exact runnable earning definition
-    (`scripts/earning_plan.py --check-definitions`).
+  * a verification record is flagged, names no exact test, or stored evidence is unreachable;
+  * a measurement record is malformed or owed (`calibration_status.cmd_check`, without the
+    generated-file comparison);
+  * a unit or product that owes verification or measurement evidence has no runnable earning
+    definition (`earning_plan.check_definitions`).
 
-`--write-current PATH` writes the current scientific assertions as JSON
-`[[evidence_test, evidence_assertion], ...]` when the scientific records are current.
+`--write-current PATH` writes the current verification assertions as JSON
+`[[evidence_test, evidence_assertion], ...]` when every verification record is current.
 Records are earned on a development machine; this check only requires them to be current.
 """
 
@@ -28,6 +28,7 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import argparse
+import importlib
 import json
 import sys
 from pathlib import Path
@@ -35,17 +36,26 @@ from pathlib import Path
 from _repo import REPO_ROOT as ROOT
 
 
-def scientific(write_current: Path | None = None) -> int:
-    import scientific_records
+def verification_ledger():
+    """The verification ledger module, under its current or its earlier file name."""
+    try:
+        return importlib.import_module("verification_records")
+    except ModuleNotFoundError:
+        return importlib.import_module("scientific_records")
+
+
+def verification(write_current: Path | None = None) -> int:
     from evidence_fingerprint import UnresolvedInput
 
+    records = verification_ledger()
+    rows = getattr(records, "all_verification_rows", None) or records.all_scientific_rows
     try:
-        owed, current = scientific_records.classify(ROOT, scientific_records.all_scientific_rows(ROOT))
+        owed, current = records.classify(ROOT, rows(ROOT))
     except UnresolvedInput as problem:
         # An input the fingerprint cannot account for owes its record; it is never silently current.
-        print(f"FAIL: a scientific assertion has an undeclared input: {problem}")
+        print(f"FAIL: a verification assertion has an undeclared input: {problem}")
         return 1
-    status = scientific_records.report_status(ROOT, owed, current, check=True)
+    status = records.report_status(ROOT, owed, current, check=True)
     if not status and write_current is not None:
         write_current.write_text(
             json.dumps([(row["evidence_test"], row["evidence_assertion"]) for row in current]),
@@ -54,7 +64,7 @@ def scientific(write_current: Path | None = None) -> int:
     return status
 
 
-def calibration() -> int:
+def measurement() -> int:
     import calibration_status
 
     return calibration_status.cmd_check(argparse.Namespace(check_support_docs=False))
@@ -69,13 +79,13 @@ def earning_definitions() -> int:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--write-current", type=Path, metavar="PATH",
-                        help="write the current scientific assertions when they are all current")
+                        help="write the current verification assertions when they are all current")
     args = parser.parse_args(argv)
     from _source_cache import verified_source_snapshot
 
     with verified_source_snapshot():
-        status = scientific(args.write_current)
-        status |= calibration()
+        status = verification(args.write_current)
+        status |= measurement()
         status |= earning_definitions()
     print("evidence records: current" if not status else "evidence records: not current")
     return status

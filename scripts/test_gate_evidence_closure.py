@@ -115,31 +115,31 @@ class Calibration(unittest.TestCase):
         self.assertNotIn("x", closure.without_test_modules(source))
 
 
-class Scientific(unittest.TestCase):
+class Verification(unittest.TestCase):
     CHECK = "crate::target::independent_check"
 
     def test_a_supported_unit_needs_a_current_pass_that_exercised_it(self):
         check = self.CHECK
         probe = {"scientific": [], "scientific_current": [],
                  "state": {"support": "not_supported", "scientific": "owed"}}
-        self.assertEqual(closure.scientific_problems({CELL: probe}, {check}, {CELL}), [
-            f"{LABEL}: current scientific evidence owed",
-            f"scientific pass {check}: referenced by no unit",
+        self.assertEqual(closure.verification_problems({CELL: probe}, {check}, {CELL}), [
+            f"{LABEL}: current verification evidence owed",
+            f"verification pass {check}: referenced by no unit",
         ])
         self.assertEqual(ui.scientific_state({check}, set(), set(), set()), ("owed", {check}))
         current = dict(probe, scientific=[check], scientific_current=[check], scientific_executed=[check],
                        state={"support": "supported", "scientific": "current"})
-        self.assertEqual(closure.scientific_problems({CELL: current}, {check}, {CELL}), [])
+        self.assertEqual(closure.verification_problems({CELL: current}, {check}, {CELL}), [])
         self.assertEqual(
-            closure.scientific_problems({CELL: dict(current, scientific_executed=[])}, {check}, {CELL}),
-            [f"{LABEL}: supported without a current scientific pass that exercised this unit"])
+            closure.verification_problems({CELL: dict(current, scientific_executed=[])}, {check}, {CELL}),
+            [f"{LABEL}: supported without a current verification pass that exercised this unit"])
         self.assertEqual(ui.scientific_state({check}, {check}, {check}, {check}), ("current", set()))
         self.assertEqual(ui.scientific_state({check}, {check}, set(), set()), ("flagged", {check}))
         stale = dict(current, scientific_current=[], state={"support": "not_supported", "scientific": "flagged"})
-        self.assertEqual(closure.scientific_problems({CELL: stale}, {check}, {CELL}), [
-            f"{LABEL}: current scientific evidence owed"])
-        self.assertIn(f"{LABEL}: {check} has no passing scientific record",
-                      closure.scientific_problems({CELL: current}, set(), {CELL}))
+        self.assertEqual(closure.verification_problems({CELL: stale}, {check}, {CELL}), [
+            f"{LABEL}: current verification evidence owed"])
+        self.assertIn(f"{LABEL}: {check} has no passing verification record",
+                      closure.verification_problems({CELL: current}, set(), {CELL}))
 
     def test_a_construction_unit_follows_its_estimator(self):
         weighted_cell = "InterventionResponse/Dag/explicit/Frequentist/none"
@@ -230,6 +230,14 @@ class OpenCapabilities(unittest.TestCase):
                         self.assertEqual(closure.main(["--open"]), 0)
                 if open_items:
                     self.assertIn("capability   u: no provenance", out.getvalue())
+
+    def test_modes_are_exclusive(self):
+        with patch("sys.stderr", io.StringIO()):
+            self.assertEqual(closure.main(["--open", "--require-zero"]), 2)
+        with patch.object(closure, "unit_claim_problems", return_value=["estimator e: claim is owed"]), \
+                patch("sys.stderr", io.StringIO()) as err:
+            self.assertEqual(closure.main(["--claims"]), 1)
+        self.assertIn("unit claims: estimator e: claim is owed", err.getvalue())
 
 
 if __name__ == "__main__":
