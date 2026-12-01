@@ -82,7 +82,7 @@ Examples:
   bash scripts/test.sh python --durations=30
   bash scripts/test.sh python-test tests/test_response_api.py -q
 
-Rust test opt-level defaults to 2; CARGO_PROFILE_TEST_OPT_LEVEL=0 restores the
+Rust test opt-level defaults to 1; CARGO_PROFILE_TEST_OPT_LEVEL=0 restores the
 usual edit/compile setting. Existing Cargo profile environment overrides are respected.
 Install cargo-nextest before running engineering, rust, verification or the default run.
 docs/guides/scientific-verification.md describes the model these lanes implement.
@@ -144,14 +144,15 @@ if [[ "$suite" == dev && $# -eq 0 ]]; then
   exit 2
 fi
 
-default_test_opt=2
+default_test_opt=1
 if [[ "$suite" == dev ]]; then default_test_opt=0; fi
 export CARGO_PROFILE_TEST_OPT_LEVEL="${CARGO_PROFILE_TEST_OPT_LEVEL:-$default_test_opt}"
-export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-line-tables-only}"
+export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
+export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
 if [[ "${ANTECEDENT_TEST_RECEIPT_ACTIVE:-0}" != 1 ]]; then
   exec python3 "$ROOT/scripts/test_run_receipt.py" -- bash "$ROOT/scripts/test.sh" ${original_args[@]+"${original_args[@]}"}
 fi
-workspace=(--workspace --features antecedent/development,antecedent/calibration-internal,antecedent-identify/test-util,antecedent-io/calibration-internal,antecedent-validate/calibration-internal)
+workspace=(--workspace --features antecedent/development,antecedent/calibration-internal,antecedent-identify/test-util,antecedent-io/calibration-internal,antecedent-validate/calibration-internal,antecedent-learn/ml-full,antecedent-learn/ml-neural,antecedent-learn/development,antecedent-model/gaussian-process,antecedent-model/ml-full,antecedent-model/development)
 rust_run_index=0
 report_directory="$ROOT/target/test-performance/$(date -u +%Y%m%dT%H%M%SZ)-$$"
 
@@ -161,7 +162,7 @@ rust_tests() {
     return 1
   fi
   local status=0
-  local report="$ROOT/target/nextest/ci/junit.xml"
+  local report="${CARGO_TARGET_DIR:-$ROOT/target}/nextest/ci/junit.xml"
   rust_run_index=$((rust_run_index + 1))
   rm -f "$report"
   if [[ "$suite" == engineering && -n "${ANTECEDENT_RC_RECEIPTS:-}" ]]; then
@@ -197,13 +198,18 @@ prepare_python_extension() {
   # Engineering tests run on the development build, so routes whose records are owed run
   # instead of refusing; python-build prepares the release extension consumers get.
   local native_features=()
-  if [[ "$suite" != python-build ]]; then native_features=(--features development); fi
+  local native_profile=(--release)
+  if [[ "$suite" != python-build ]]; then
+    # Engineering tests run a non-LTO build; python-build keeps release parity.
+    native_features=(--features development)
+    native_profile=(--profile engineering)
+  fi
   if [[ "${ANTECEDENT_SKIP_NATIVE_BUILD:-0}" != 1 ]]; then
     uv sync --project "$ROOT/python" --locked --group dev --no-install-project
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" begin)
     # uv selects this project's venv; an inherited Conda prefix must not make
     # maturin see two competing environments.
-    (cd "$ROOT/python" && env -u CONDA_PREFIX uv run --no-sync maturin develop --release --locked ${native_features[@]+"${native_features[@]}"})
+    (cd "$ROOT/python" && env -u CONDA_PREFIX uv run --no-sync maturin develop ${native_profile[@]} --locked ${native_features[@]+"${native_features[@]}"})
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" stamp)
   fi
   (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" check)
@@ -239,24 +245,14 @@ python_engineering_tests() {
   python_tests "${python_engineering_args[@]}"
 }
 engineering_tests() {
-  if [[ -n "${ANTECEDENT_RC_RECEIPTS:-}" ]]; then
-    # The script suite does not consume Rust artifacts. Start it alongside the
-    # workspace build and wait for both before starting another Cargo profile.
-    ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" &
-    local script_pid=$! status=0
-    engineering_tests_of "${workspace[@]}" || status=$?
-    wait "$script_pid" || status=$?
-    if [[ "$status" -ne 0 ]]; then return "$status"; fi
-  else
-    uv run --frozen --script "$ROOT/scripts/run_script_tests.py"
-    engineering_tests_of "${workspace[@]}"
-  fi
+  # The script suite does not consume Rust artifacts: it runs beside the workspace build.
+  ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" &
+  local script_pid=$! status=0
+  engineering_tests_of "${workspace[@]}" || status=$?
+  wait "$script_pid" || status=$?
+  if [[ "$status" -ne 0 ]]; then return "$status"; fi
   doctests "${workspace[@]}"
-  engineering_tests_of -p antecedent-learn --features ml-full,ml-neural,development
-  doctests -p antecedent-learn --features ml-full,ml-neural,development
-  engineering_tests_of -p antecedent-model --features gaussian-process,ml-full,development
-  doctests -p antecedent-model --features gaussian-process,ml-full,development
-  python_engineering_tests --durations=30 -n auto --maxprocesses=4 --dist worksteal
+  python_engineering_tests --durations=30 -n auto --maxprocesses=8 --dist worksteal
 }
 
 
