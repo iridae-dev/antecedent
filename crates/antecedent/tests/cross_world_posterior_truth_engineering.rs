@@ -9,9 +9,7 @@
     reason = "test fixtures: one coordinate walk per test"
 )]
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
-use antecedent_core::{
-    CausalQuery, NestedCounterfactualQuery, VariableId,
-};
+use antecedent_core::{CausalQuery, NestedCounterfactualQuery, VariableId};
 use antecedent_data::TabularData;
 use antecedent_discovery::{
     GraphPosterior, GraphPosteriorAtomKind, SamplingSummary, adjacency_mask_from_admg,
@@ -98,6 +96,10 @@ fn dag(edges: &[(u32, u32)]) -> Dag {
     g
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with cross_world_posterior_truth.rs, whose tests use the rest"
+)]
 struct Posterior {
     kind: &'static str,
     graphs: GraphPosterior,

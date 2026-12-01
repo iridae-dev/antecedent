@@ -23,8 +23,8 @@ use antecedent_data::column::{Float64Column, ValidityBitmap};
 use antecedent_data::{OwnedColumn, OwnedColumnarStorage, TabularData};
 use antecedent_graph::Dag;
 use antecedent_model::{
-    CompiledCausalModel, MechanismFamily, MechanismRegistry,
-    NodeFamilyConstraint, SelectionOptions, SelectionPolicy,
+    CompiledCausalModel, MechanismFamily, MechanismRegistry, NodeFamilyConstraint,
+    SelectionOptions, SelectionPolicy,
 };
 
 #[allow(

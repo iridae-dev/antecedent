@@ -20,9 +20,8 @@ use std::sync::Arc;
 
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
-    EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding,
-    RegimeId, RegimeKind, SamplingDesign, Value, VariableCoordinate, VariableDomain,
-    VariableId,
+    EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding, RegimeId, RegimeKind,
+    SamplingDesign, Value, VariableCoordinate, VariableDomain, VariableId,
 };
 use antecedent_expr::{DiscreteAxis, ExactDiscreteLaw, ExactTransportData, LawTolerance};
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
@@ -32,8 +31,7 @@ use antecedent_identify::{
 };
 use antecedent_validate::{
     JointDeviationSpec, JointFactor, JointFactorBound, JointMechanismSensitivityResult,
-    JointSensitivityError,
-    z_transport_joint_mechanism_sensitivity,
+    JointSensitivityError, z_transport_joint_mechanism_sensitivity,
 };
 
 const W: VariableId = VariableId::from_raw(0);
@@ -143,7 +141,6 @@ impl Model {
         }
         (low, high)
     }
-
 }
 
 fn diagram() -> SelectionDiagram {
@@ -328,4 +325,3 @@ fn exact_range_equals_brute_force_vertex_enumeration() {
     }
     assert_eq!(checked, 40 * 200);
 }
-

@@ -10,8 +10,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::{
-    ExternalProgramClaim, ProgramBinding, QuantityRole,
-    check_external_against_program, dose_label,
+    ExternalProgramClaim, ProgramBinding, QuantityRole, check_external_against_program, dose_label,
 };
 
 fn program(grid: Vec<f64>) -> ProgramBinding {
@@ -62,4 +61,3 @@ fn the_requested_coordinates_are_the_hand_derived_g_format_regimes_in_grid_order
     assert_eq!(dose_label(-0.75), "-0.75");
     assert_eq!(dose_label(0.0), "0");
 }
-

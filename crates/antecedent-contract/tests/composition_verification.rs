@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use antecedent_contract::composition_verification::{
     CalibrationDeclaration, CalibrationState, CompositionGraph, CompositionNode, CompositionView,
     DependencyKind, GraphError, GraphRevalidation, NodeKind, NumericalCause, NumericalReason,
-    ObservedEffect, PriorAuthority, TrustStanding, ViewError, ledger_effects,
-    revalidate, shared_data_relations,
+    ObservedEffect, PriorAuthority, TrustStanding, ViewError, ledger_effects, revalidate,
+    shared_data_relations,
 };
 use antecedent_contract::evidence_ledger::{
     CombinationRequest, EvidenceLedger, ObservationId, PoolingDependence, Revalidation,
@@ -338,4 +338,3 @@ fn shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent() 
 }
 
 // -- declaration checks and order invariance ----------------------------------------------------------
-

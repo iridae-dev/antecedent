@@ -9,8 +9,8 @@
 
 use antecedent_design::preposterior::DecisionPrior;
 use antecedent_design::prior_signal::{
-    CandidateSignalSource, NativeSignalFamily, PriorSignalRequest,
-    PriorSourceInput, SourceToTarget, adapt_prior_to_signal,
+    CandidateSignalSource, NativeSignalFamily, PriorSignalRequest, PriorSourceInput,
+    SourceToTarget, adapt_prior_to_signal,
 };
 use antecedent_design::signal::SignalProvider;
 use antecedent_design::signal::{NativeBinomialSignal, SignalLimits, SignalRequest};
@@ -140,4 +140,3 @@ fn equal_weight_sources_pool_into_the_enumerated_draws_and_a_signal() {
     assert!(result.provider.prepare(&signal_request).is_ok());
     assert!(NativeBinomialSignal.prepare(&signal_request).is_ok());
 }
-

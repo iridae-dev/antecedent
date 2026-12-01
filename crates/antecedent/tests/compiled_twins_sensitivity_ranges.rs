@@ -51,9 +51,9 @@ use antecedent_validate::target_native::{
     PriorSensitivityTarget, RefutationTarget, TargetFamily, prior_sensitivity_target_check,
 };
 use antecedent_validate::{
-    AssumptionRange, MediationComponent, MediationPath, MsmOutcomeLaw,
-    MsmSensitivitySpec, MsmStratum,
-    mediation_components_fit, mediation_path_ovb_range, mediation_paths_fit, mediation_vector_range, msm_ate_bounds_at, msm_ate_sensitivity,
+    AssumptionRange, MediationComponent, MediationPath, MsmOutcomeLaw, MsmSensitivitySpec,
+    MsmStratum, mediation_components_fit, mediation_path_ovb_range, mediation_paths_fit,
+    mediation_vector_range, msm_ate_bounds_at, msm_ate_sensitivity,
 };
 
 fn ctx() -> ExecutionContext {
@@ -662,4 +662,3 @@ fn marginal_sensitivity_at_lambda_one_is_the_stratified_contrast() {
         );
     });
 }
-

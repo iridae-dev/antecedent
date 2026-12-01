@@ -12,15 +12,11 @@
 mod common;
 
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
-use antecedent_core::{
-    AverageEffectQuery, ExecutionContext, VariableId,
-};
+use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::{AnalyticSeKind, LinearAdjustmentAte};
 use antecedent_graph::{Dag, DenseNodeId};
-use common::calibration::{
-    SampleGrid, gaussian, uniform_from_state,
-};
+use common::calibration::{SampleGrid, gaussian, uniform_from_state};
 
 /// 1,000, 10,000 and 100,000 rows: the practitioner sizes, one point per decade. The lowest
 /// point lies inside the 150 to 1,200 rows the ordinary suites measure, so no row count between
@@ -50,6 +46,10 @@ struct PractitionerStudy {
     clusters: Vec<u32>,
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with practitioner_scale_calibration.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy)]
 enum Noise {
     Homoskedastic,

@@ -19,9 +19,7 @@ use antecedent_core::{
     CausalQuery, ExecutionContext, ResponseValue, TemporalEffectQuery, TemporalPolicy, VariableId,
 };
 use antecedent_data::TimeSeriesData;
-use common::calibration::{
-    grid_n, quantile_interval,
-};
+use common::calibration::{grid_n, quantile_interval};
 use common::fixtures::{
     self, B1, chain_pag, chain_pag_series, confounded_cpdag, confounded_series,
 };

@@ -33,22 +33,16 @@
 //! The Python half additionally executes the original checked fit and retains its actual issued
 //! authority. Combined recalculation acceptance separately counts real native and provider work.
 
-use antecedent_contract::{
-    ExternalTrustState,
-    QuantityRole, ScientificQuantity,
-};
+use antecedent_contract::{ExternalTrustState, QuantityRole, ScientificQuantity};
 use antecedent_core::SupportStatus;
 use antecedent_design::composition_boundary::{
-    ActionStatus, CoordinateIssue, DecisionInput, SupportPolicy, SupportedDecision, TrustEvidence, TrustRequirement,
-    UnsupportedReason, evaluate_with_support,
+    ActionStatus, CoordinateIssue, DecisionInput, SupportPolicy, SupportedDecision, TrustEvidence,
+    TrustRequirement, UnsupportedReason, evaluate_with_support,
 };
 use antecedent_design::decision_contract::{
-    ActionKind, DecisionAction, DecisionContract, DecisionCriterion,
-    StructuralPolicy, UtilityExpr,
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
-use antecedent_design::decision_eval::{
-    Verdict, evaluate_contract,
-};
+use antecedent_design::decision_eval::{Verdict, evaluate_contract};
 use antecedent_io::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
     DistributionProvenance, DistributionTrust, DrawAlignment,
@@ -257,4 +251,3 @@ fn acceptance_the_joint_law_decision_matches_the_hand_derived_values() {
 // ------------------------------------------------------------------ study ranking
 
 // ------------------------------------------------------------------ the bundle
-

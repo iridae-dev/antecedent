@@ -28,9 +28,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    CausalError, EstimatorId, RefuteSuite, Study, StudyResult,
-};
+use antecedent::{CausalError, EstimatorId, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, DeclaredSamplingDesign, ExecutionContext, Intervention, ResponseFunctional,
     ResponseIdentification, ResponseQuery, ResponseValue, Value, VariableId,
@@ -281,4 +279,3 @@ fn weighted_reference_body() {
         }
     }
 }
-

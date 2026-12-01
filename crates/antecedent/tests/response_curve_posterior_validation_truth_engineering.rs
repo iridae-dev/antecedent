@@ -27,6 +27,10 @@ const FRONTDOOR: &str = include_str!(
 );
 const WEIGHTS: [f64; 2] = [0.65, 0.35];
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with response_curve_posterior_validation_truth.rs, whose tests use the rest"
+)]
 struct Truth {
     document: serde_json::Value,
     tolerance_exact: f64,

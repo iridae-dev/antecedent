@@ -149,4 +149,3 @@ fn external_posterior_derives_the_generating_likelihood_and_the_independent_post
     close(predictive(2), 0.31, "hand P(y = 2)");
     close(posterior(2)[2], 0.64 / 0.93, "hand posterior");
 }
-

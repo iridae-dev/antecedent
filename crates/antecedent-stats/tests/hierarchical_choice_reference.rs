@@ -109,4 +109,3 @@ fn a_nearly_homogeneous_population_recovers_the_pooled_posterior() {
         close(*g, w, 5e-4, "pooled best");
     }
 }
-

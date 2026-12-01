@@ -207,4 +207,3 @@ fn the_joint_score_covariance_matches_an_independent_calculation() {
         .collect();
     close(mixed.std_error.unwrap(), dot(&combo, &combo).sqrt(), "mixed se");
 }
-

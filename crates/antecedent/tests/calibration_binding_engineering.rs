@@ -2,7 +2,10 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-
+#![cfg_attr(
+    not(feature = "development"),
+    allow(dead_code, unused_imports, reason = "the helpers serve the tests this feature compiles")
+)]
 #![allow(clippy::float_cmp, reason = "fixture values and categorical codes are compared exactly")]
 #![allow(
     clippy::cast_possible_truncation,

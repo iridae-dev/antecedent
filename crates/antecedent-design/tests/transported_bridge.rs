@@ -7,17 +7,13 @@
 
 use std::sync::Arc;
 
-use antecedent_contract::bridge::{
-    BridgeScope, TrialEffectPair, TrialLevelValidation,
-};
+use antecedent_contract::bridge::{BridgeScope, TrialEffectPair, TrialLevelValidation};
 use antecedent_contract::{
     ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
     ScientificQuantity, SlotAvailability,
 };
 use antecedent_core::{ContractIdentities, SemanticDigest};
-use antecedent_design::transported_bridge::{
-    BridgeSelectionDiagram, TransportedSurrogateBridge,
-};
+use antecedent_design::transported_bridge::{BridgeSelectionDiagram, TransportedSurrogateBridge};
 
 fn digest(byte: u8) -> SemanticDigest {
     SemanticDigest::from_bytes([byte; 32])
@@ -112,4 +108,3 @@ fn a_claim_in_the_validated_population_needs_no_premise_and_ignores_the_diagram(
     assert!((bridged.value - 0.796).abs() < 1e-12);
     assert!(bridge("adults", &["survival"]).contract().unwrap().transport.is_none());
 }
-

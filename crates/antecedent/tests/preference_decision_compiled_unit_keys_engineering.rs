@@ -8,9 +8,9 @@ use std::sync::Arc;
 use antecedent::analysis::preference_decision::{
     AcceptedPreferences, ActionInput, ActionKind, Attribute, CrossStudyCovariance,
     DecisionCriterion, OutcomeDependence, PreferenceAction, PreferenceContract,
-    PreferenceContractParts, PreferenceExpr, PreferenceParameter,
-    PreferencePolicy, PreferenceRouteError, PreferenceSet, RowProvenance, SharedEvidence,
-    StructuralPolicy, UnitKey, ValueModel, compile_preference_decision_across_studies,
+    PreferenceContractParts, PreferenceExpr, PreferenceParameter, PreferencePolicy,
+    PreferenceRouteError, PreferenceSet, RowProvenance, SharedEvidence, StructuralPolicy, UnitKey,
+    ValueModel, compile_preference_decision_across_studies,
     compile_preference_decision_with_shared_evidence, shape,
 };
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyBuilder};

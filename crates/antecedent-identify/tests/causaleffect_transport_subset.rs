@@ -148,4 +148,3 @@ fn assert_frozen_fixture(fixture: &serde_json::Value) {
         );
     }
 }
-

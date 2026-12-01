@@ -256,4 +256,3 @@ fn the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law() {
         assert!(near(quantity.upper[1], upper), "{shift}: {}", quantity.upper[1]);
     }
 }
-

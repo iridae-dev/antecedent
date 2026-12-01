@@ -333,4 +333,3 @@ fn a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals() {
     assert_eq!(decision.source.provider_id, provider_identity().provider_id);
     assert_eq!(decision.source.snapshot_id, provider_identity().snapshot_id);
 }
-

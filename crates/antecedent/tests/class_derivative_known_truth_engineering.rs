@@ -13,7 +13,8 @@ use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, ResponseFunctional as F, ResponseQuery, VariableId,
+    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, ResponseFunctional as F,
+    ResponseQuery, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::ContinuousResponseOptions;

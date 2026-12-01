@@ -11,18 +11,14 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult,
-};
+use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, CounterfactualQuery, ExecutionContext, Intervention,
-    InterventionalDistributionQuery, Lag, NestedCounterfactualQuery,
-    PathSpecificEffectQuery, Value, VariableId,
+    InterventionalDistributionQuery, Lag, NestedCounterfactualQuery, PathSpecificEffectQuery,
+    Value, VariableId,
 };
 use antecedent_data::TimeSeriesData;
-use antecedent_discovery::{
-    GraphPosterior, SamplingSummary, set_edge,
-};
+use antecedent_discovery::{GraphPosterior, SamplingSummary, set_edge};
 use antecedent_graph::{TemporalDag, ensure_lagged};
 use antecedent_prob::InferenceDiagnostics;
 
@@ -307,4 +303,3 @@ fn sampling(label: &str) -> SamplingSummary {
 fn effect(result: &StudyResult) -> f64 {
     result.estimate().as_effect().unwrap().ate
 }
-

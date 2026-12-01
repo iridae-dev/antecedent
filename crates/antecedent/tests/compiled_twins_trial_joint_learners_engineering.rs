@@ -245,7 +245,8 @@ mod joint_cells {
     use antecedent_core::{StreamDomain, VariableId};
     use antecedent_data::{TableView, TabularData};
     use antecedent_estimate::{
-        CellStatus, FactorizedJointConfig, FactorizedJointFit, RidgeTuning, fit_factorized_joint_cells_with_factories, orderings_for,
+        CellStatus, FactorizedJointConfig, FactorizedJointFit, RidgeTuning,
+        fit_factorized_joint_cells_with_factories, orderings_for,
     };
 
     const IDENTITY: &str = "outcome=linear;propensity=logistic";

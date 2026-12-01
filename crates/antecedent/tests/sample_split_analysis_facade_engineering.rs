@@ -6,8 +6,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use antecedent::analysis::sample_split_analysis::{
-    AnalysisEffectRequest, SplitRule, discover_on_split,
-    split_evidence_sources, whole_method_calibration,
+    AnalysisEffectRequest, SplitRule, discover_on_split, split_evidence_sources,
+    whole_method_calibration,
 };
 use antecedent::analysis::selective_discovery::discovery_data_source;
 use antecedent_contract::evidence_ledger::{EvidenceLedger, Overlap};

@@ -6,9 +6,7 @@
 use std::sync::Arc;
 
 use antecedent_attribution::DifferenceMeasure;
-use antecedent_attribution::{
-    DistributionChangeOptions, distribution_change,
-};
+use antecedent_attribution::{DistributionChangeOptions, distribution_change};
 use antecedent_core::{
     AllocationMethod, CausalSchemaBuilder, ChangeAttributionQuery, ExecutionContext,
     MeasurementSpec, PopulationSelector, RoleHint, ShapleyConfig, SmallRoleSet, ValueType,

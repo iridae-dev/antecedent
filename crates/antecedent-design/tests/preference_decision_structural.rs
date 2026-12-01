@@ -9,17 +9,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ScientificQuantity;
-use antecedent_design::decision_contract::{
-    ActionKind, DecisionCriterion, StructuralPolicy,
-};
+use antecedent_design::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy};
 use antecedent_design::decision_structural::{AtomEvidence, StructuralAtom};
 use antecedent_design::preference_contract::{
     ActionInput, PreferenceAction, PreferenceContract, PreferencePolicy,
 };
 use antecedent_design::preference_decision::{
-    AtomChoice, MeasureOrigin, PreferenceAtomStatus, PreferenceDecisionOptions, PreferenceDecisionResult,
-    PreferenceMeasure, PreferenceSwitch, PreferenceVerdict, StructuralPreferenceResult,
-    StructuralPreferenceVerdict, evaluate_preference_structural,
+    AtomChoice, MeasureOrigin, PreferenceAtomStatus, PreferenceDecisionOptions,
+    PreferenceDecisionResult, PreferenceMeasure, PreferenceSwitch, PreferenceVerdict,
+    StructuralPreferenceResult, StructuralPreferenceVerdict, evaluate_preference_structural,
 };
 use antecedent_design::preference_model::{
     Attribute, LinearRelation, PreferenceExpr as P, PreferenceParameter, PreferenceSet,

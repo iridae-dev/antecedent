@@ -514,4 +514,3 @@ fn bayesian_interference_fixed_network_posterior_matches_known_truth() {
     assert!((result.estimate().as_effect().unwrap().ate - expected).abs() < tolerance);
     assert!(result.posterior.as_ref().unwrap().assumptions.entries.iter().any(|a| matches!(&a.assumption, antecedent_core::Assumption::ParametricRestriction(p) if p.id.as_ref() == "interference.fixed_network_gaussian_potential_outcomes")));
 }
-

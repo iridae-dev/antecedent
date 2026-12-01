@@ -10,14 +10,15 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::adaptive_design::{
-    AssignmentFamily, ChoiceDesignContract, ChoiceDesignDeclaration, ChoiceLook, ChoiceRespondent, MonitoringStrategy, OutcomeStructure, ProcedureCell, RetainedChoiceSource,
+    AssignmentFamily, ChoiceDesignContract, ChoiceDesignDeclaration, ChoiceLook, ChoiceRespondent,
+    MonitoringStrategy, OutcomeStructure, ProcedureCell, RetainedChoiceSource,
     StoppingRuleDeclaration, StoppingRuleKind, StoppingSpec,
 };
 use antecedent_core::ExecutionContext;
-use antecedent_io::choice_inference_result_artifact::{
-    ChoiceResultSpec,
-    compute_choice_result,
-};
+use antecedent_io::choice_inference_result_artifact::{ChoiceResultSpec, compute_choice_result};
+
+#[cfg(not(feature = "development"))]
+type Artifact = antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact;
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(11)
@@ -185,4 +186,3 @@ fn the_hierarchical_posterior_carries_the_respondents_dependence() {
             .unwrap();
     assert!(p.values[2] > h.values[1], "pooling treats repeated choices as independent");
 }
-

@@ -180,4 +180,3 @@ fn far_tail_scores_follow_the_exact_tail_across_the_asymptotic_switch() {
         .with_reference(AnomalyReference::fixed(0.0, 1.0));
     assert!(score_anomalies(&model, &huge, &q).is_err());
 }
-

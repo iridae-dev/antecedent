@@ -6,14 +6,12 @@
 use std::collections::BTreeMap;
 
 use antecedent_contract::composition_verification::{
-    CalibrationDeclaration, CalibrationState, CompositionGraph, CompositionNode,
-    DependencyKind, GraphError, GraphRevalidation, NodeKind, NumericalCause, NumericalReason,
-    ObservedEffect, PriorAuthority, TrustStanding, WithdrawalKind,
-    revalidate,
+    CalibrationDeclaration, CalibrationState, CompositionGraph, CompositionNode, DependencyKind,
+    GraphError, GraphRevalidation, NodeKind, NumericalCause, NumericalReason, ObservedEffect,
+    PriorAuthority, TrustStanding, WithdrawalKind, revalidate,
 };
 use antecedent_contract::evidence_ledger::{
-    EvidenceLedger, Revalidation,
-    SourceDeclaration, SourceKind,
+    EvidenceLedger, Revalidation, SourceDeclaration, SourceKind,
 };
 use antecedent_core::SemanticDigest;
 

@@ -360,4 +360,3 @@ fn nested_dag_validation_refutes_the_structural_direct_effect() {
         }
     }
 }
-

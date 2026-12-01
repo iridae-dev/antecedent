@@ -171,4 +171,3 @@ fn one_parent_mechanism_posterior_is_the_exact_ridge_solution() {
         previous_slope = posterior[1];
     }
 }
-

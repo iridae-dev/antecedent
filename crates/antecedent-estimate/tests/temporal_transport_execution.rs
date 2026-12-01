@@ -21,9 +21,7 @@ use antecedent_identify::sid::temporal_sequence::{
     TemporalSequenceDecision, decide_temporal_transport_sequence,
 };
 use common::temporal_fixture::{
-    A1, A2, B, L1, L2, Y,
-    catalog, laws, sequence,
-    source_scm, spec, target_scm, truth,
+    A1, A2, B, L1, L2, Y, catalog, laws, sequence, source_scm, spec, target_scm, truth,
 };
 
 const BUDGET: SearchLimits = SearchLimits { operations: 100_000, depth: 256 };
@@ -108,4 +106,3 @@ fn the_sequence_is_one_intervention_and_never_per_step_products() {
     assert!(narrowest_step > 0.05, "per-step product gap {narrowest_step}");
     assert!(widest_g > 0.05, "target-only g-formula gap {widest_g}");
 }
-

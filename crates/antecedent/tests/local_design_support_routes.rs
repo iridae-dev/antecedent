@@ -18,9 +18,7 @@
 
 use antecedent::prelude::ExecutionContext;
 use antecedent::{BayesianConfig, InferenceMode, PreparedStudy, Study, StudyResult};
-use antecedent_core::{
-    LocalPolynomialRatioQuery, LocalRatioOptions, VariableId,
-};
+use antecedent_core::{LocalPolynomialRatioQuery, LocalRatioOptions, VariableId};
 use antecedent_data::TabularData;
 
 #[path = "common/retained_graphless.rs"]
@@ -274,4 +272,3 @@ fn a_kink_in_time_interval_matches_the_analytic_serial_standard_error() {
 }
 
 // ------------------------------------------------- fixed-bandwidth posterior
-

@@ -29,9 +29,8 @@ use antecedent_discovery::adjacency_mask::{
     dag_from_adjacency_mask, mask_is_dag, parents_of, set_edge,
 };
 use antecedent_discovery::{
-    AdjacencyMask, DiscoveryConstraints, DiscoveryWorkspace,
-    ExactDagPosterior, GraphPosterior, GraphPrior, LaggedLink, OrderMcmc, StructureMcmc,
-    exact_dag_marginals,
+    AdjacencyMask, DiscoveryConstraints, DiscoveryWorkspace, ExactDagPosterior, GraphPosterior,
+    GraphPrior, LaggedLink, OrderMcmc, StructureMcmc, exact_dag_marginals,
 };
 use antecedent_state::GraphScoreFamily;
 

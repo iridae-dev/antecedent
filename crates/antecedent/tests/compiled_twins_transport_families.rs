@@ -177,16 +177,4 @@ fn compiled_scenarios_report_what_the_prepared_set_evaluates() {
 
 // ---- cohort transport (fixture of tests/transported_cohort_facade.rs) ------------------------
 
-mod cohort {
-    
-    
-    
-    
-    
-    
-    
-    
-
-    
-
-}
+mod cohort {}

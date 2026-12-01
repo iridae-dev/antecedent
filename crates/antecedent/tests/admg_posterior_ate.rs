@@ -8,14 +8,13 @@
 )]
 
 use antecedent::{
-    BayesianConfig, InferenceMode, RefuteSuite,
-    StructuralAggregationPolicy, StructuralWeightBasis, Study,
+    BayesianConfig, InferenceMode, RefuteSuite, StructuralAggregationPolicy, StructuralWeightBasis,
+    Study,
 };
 use antecedent_core::{AverageEffectQuery, ExecutionContext, IdentificationStatus, VariableId};
 use antecedent_data::TabularData;
 use antecedent_discovery::adjacency_mask::{
-    adjacency_mask_from_admg, admg_from_adjacency_mask,
-    set_edge,
+    adjacency_mask_from_admg, admg_from_adjacency_mask, set_edge,
 };
 use antecedent_discovery::{
     AdjacencyMask, GraphPosterior, GraphPosteriorAtomKind, SamplingSummary,
@@ -222,4 +221,3 @@ fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPol
             && d.message.contains(policy.as_str())
     })
 }
-

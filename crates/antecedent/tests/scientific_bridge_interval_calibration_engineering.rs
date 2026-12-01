@@ -17,13 +17,8 @@ use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeScope, QuantityClass, TrialEffectPair, TrialLevelValidation, ValueKind,
 };
-use antecedent_contract::{
-    QuantityRole,
-    ScientificQuantity,
-};
-use common::calibration::{
-    Construction, ScopeFacts, gaussian, stream_seed, uniform,
-};
+use antecedent_contract::{QuantityRole, ScientificQuantity};
+use common::calibration::{Construction, ScopeFacts, gaussian, stream_seed, uniform};
 
 const LEVEL: f64 = 0.95;
 
@@ -234,4 +229,3 @@ fn trial_bridge_scoring_binds_independent_source_truth_and_scope() {
         );
     }
 }
-

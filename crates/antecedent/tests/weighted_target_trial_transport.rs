@@ -253,5 +253,4 @@ mod compiled {
             assert!(format!("{result:?}").contains("weighted_target_population"));
         }
     }
-
 }

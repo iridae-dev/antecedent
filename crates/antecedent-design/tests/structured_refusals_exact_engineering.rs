@@ -6,8 +6,8 @@
 use antecedent_contract::{ExternalTrustState, QuantityRole, ScientificQuantity};
 use antecedent_core::SupportStatus;
 use antecedent_design::composition_boundary::{
-    BoundaryError, DecisionInput, SupportPolicy,
-    TrustEvidence, TrustRequirement, evaluate_with_support,
+    BoundaryError, DecisionInput, SupportPolicy, TrustEvidence, TrustRequirement,
+    evaluate_with_support,
 };
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,

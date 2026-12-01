@@ -28,8 +28,8 @@ use antecedent::analysis::preference_decision::{
     self as pd, AcceptedPreferences, ActionInput, ActionKind, Attribute, ClassSamplingScheme,
     ClassSize, CompiledPreferenceDecision, CompiledPreferenceEvaluation, DecisionCriterion,
     PreferenceAction, PreferenceContract, PreferenceContractParts, PreferenceEvaluationOptions,
-    PreferenceExpr, PreferenceParameter, PreferencePolicy, PreferenceSet,
-    StructuralPolicy, StructuralPreferenceEvaluation, StructureIdentification, ValueModel,
+    PreferenceExpr, PreferenceParameter, PreferencePolicy, PreferenceSet, StructuralPolicy,
+    StructuralPreferenceEvaluation, StructureIdentification, ValueModel,
 };
 use antecedent::reason::reason_details::preference_compile;
 use antecedent::result::StructuralWeightBasis;
@@ -477,4 +477,3 @@ fn clopper_pearson_bounds_match_their_closed_forms() {
     assert!(antecedent_stats::binomial_interval::clopper_pearson(3, 2, 0.95).is_none());
     assert!(antecedent_stats::binomial_interval::clopper_pearson_upper(0, 10, 1.0).is_none());
 }
-

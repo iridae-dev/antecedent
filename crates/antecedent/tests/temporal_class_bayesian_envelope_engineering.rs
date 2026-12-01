@@ -17,9 +17,9 @@ use antecedent_core::{
     Assumption, AssumptionSet, CausalQuery, CausalSchemaBuilder, ContinuousDomain,
     ExecutionContext, GridSpec, IdentificationStatus, Intervention, InterventionSequence, Lag,
     MeasurementSpec, MediationContrast, MediationQuery, ObservationAssumption, ObservationSpec,
-    ResponseFunctional, ResponseQuery, ResponseUncertainty, RoleHint,
-    SequencedIntervention, SmallRoleSet, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec,
-    Value, ValueType, VariableId,
+    ResponseFunctional, ResponseQuery, ResponseUncertainty, RoleHint, SequencedIntervention,
+    SmallRoleSet, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value, ValueType,
+    VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,

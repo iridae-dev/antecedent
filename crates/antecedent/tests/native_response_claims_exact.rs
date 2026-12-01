@@ -213,4 +213,3 @@ fn retained_draws_give_the_hand_derived_aligned_expected_utilities_and_probabili
     .unwrap();
     assert!(near(p.value, 0.25));
 }
-

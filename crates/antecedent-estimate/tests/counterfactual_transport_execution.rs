@@ -16,9 +16,7 @@ mod counterfactual_transport_cases;
 mod finite_scm_oracle;
 
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::{
-    EstimationError, evaluate_counterfactual_transport,
-};
+use antecedent_estimate::{EstimationError, evaluate_counterfactual_transport};
 use antecedent_expr::{ExactEvaluationLimits, ExactTransportData};
 use antecedent_identify::{
     COUNTERFACTUAL_TRANSPORT_DEFAULT_LIMITS, CounterfactualTransportDecision,
@@ -182,4 +180,3 @@ fn changed_evidence_moves_the_number_to_the_new_enumerated_truth() {
     let value = evaluate(&derivation, &data).unwrap();
     assert!((value - truth).abs() <= TOLERANCE, "{value} vs {truth}");
 }
-

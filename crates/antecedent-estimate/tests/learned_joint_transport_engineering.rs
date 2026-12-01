@@ -11,8 +11,9 @@
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::joint_bayesian_transport::{
-    DataIdentity, GaussianPrior, JointDraws, JointPriors, JointTransportCalibration, JointTransportOptions, JointTransportRefusal, PriorProvenance, SourceData,
-    SourceDependence, SourceSharing, TargetData, TransportGraphClass, VaryingBlock,
+    DataIdentity, GaussianPrior, JointDraws, JointPriors, JointTransportCalibration,
+    JointTransportOptions, JointTransportRefusal, PriorProvenance, SourceData, SourceDependence,
+    SourceSharing, TargetData, TransportGraphClass, VaryingBlock,
 };
 use antecedent_estimate::learned_joint_transport::{
     DETAIL_CANCELLED, DETAIL_FEATURE_MISMATCH, DETAIL_FIT_FAILED, DETAIL_IDENTIFICATION,
@@ -24,8 +25,7 @@ use antecedent_estimate::learned_joint_transport::{
     LearnedJointModel, fit_learned_joint_transport,
 };
 use antecedent_identify::{
-    PopulationFactor, TransportCertificate,
-    TransportFormula, TransportIdentification,
+    PopulationFactor, TransportCertificate, TransportFormula, TransportIdentification,
 };
 use antecedent_test_support::dot;
 use std::sync::Arc;

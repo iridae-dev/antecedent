@@ -12,8 +12,8 @@ mod common;
 
 use antecedent::analysis::StudyBuilder;
 use antecedent::{
-    AssociationFunctional, AssociationOutcome, AssociationQuery,
-    BayesianConfig, CausalQuery, InferenceMode, PreparedStudy, RefuteSuite, Study, StudyResult,
+    AssociationFunctional, AssociationOutcome, AssociationQuery, BayesianConfig, CausalQuery,
+    InferenceMode, PreparedStudy, RefuteSuite, Study, StudyResult,
 };
 use antecedent_core::{DeclaredSamplingDesign, ExecutionContext, VariableId};
 use antecedent_data::{TabularData, TimeSeriesData};
@@ -295,4 +295,3 @@ fn descriptive_logistic_bounds_do_not_borrow_the_linear_slope_owner() {
         assert_eq!(scored.unit, None);
     }
 }
-

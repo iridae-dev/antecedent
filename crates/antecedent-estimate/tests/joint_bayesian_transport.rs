@@ -12,14 +12,12 @@
 
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_estimate::joint_bayesian_transport::{
-    DataIdentity, GaussianPrior, JointDraws,
-    JointPriors, JointTransportFit, JointTransportModel,
+    DataIdentity, GaussianPrior, JointDraws, JointPriors, JointTransportFit, JointTransportModel,
     JointTransportOptions, JointTransportRefusal, PriorProvenance, SourceData, SourceDependence,
     SourceSharing, TargetData, TransportGraphClass, VaryingBlock, fit_joint_bayesian_transport,
 };
 use antecedent_identify::{
-    PopulationFactor, TransportCertificate,
-    TransportFormula, TransportIdentification,
+    PopulationFactor, TransportCertificate, TransportFormula, TransportIdentification,
 };
 use antecedent_test_support::dot;
 use std::sync::Arc;
@@ -421,4 +419,3 @@ fn joint_posterior_oracle_prior_sensitivity_moves_toward_prior_by_analytic_amoun
 // ---------------------------------------------------------------- negatives
 
 // ---------------------------------------------------------------- conflicts and identification
-

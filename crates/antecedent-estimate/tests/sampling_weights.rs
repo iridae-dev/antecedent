@@ -32,9 +32,7 @@ use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
 };
 use antecedent_estimate::{
-    AnalyticSeKind, EffectEstimate, EstimationWorkspace,
-    LinearAdjustmentAte,
-    SamplingWeights,
+    AnalyticSeKind, EffectEstimate, EstimationWorkspace, LinearAdjustmentAte, SamplingWeights,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::{sigmoid, standard_normal};
@@ -106,7 +104,6 @@ impl Study {
     fn weights(&self) -> SamplingWeights {
         SamplingWeights::new(self.w.clone()).unwrap()
     }
-
 }
 
 /// A small study whose weights vary by a factor of about ten.
@@ -319,4 +316,3 @@ fn linear_adjustment_is_the_weighted_least_squares_fit_with_a_sampling_sandwich(
 // ---------------------------------------------------------------------------------------------
 // Clusters: bootstrap of whole clusters, and the causal forest
 // ---------------------------------------------------------------------------------------------
-

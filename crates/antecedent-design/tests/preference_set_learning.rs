@@ -8,11 +8,12 @@ use antecedent_design::choice_record::{
     BeliefSource, ChoiceOption, ChoiceRecord, ChoiceRecordSet, OptionBelief, Pooling,
 };
 use antecedent_design::preference_model::{
-    Attribute, PreferenceExpr as E, PreferenceParameter, PreferenceSet,
-    RelationOrigin, RelationSense, ValueModel,
+    Attribute, PreferenceExpr as E, PreferenceParameter, PreferenceSet, RelationOrigin,
+    RelationSense, ValueModel,
 };
 use antecedent_design::preference_set_learning::{
-    ASSUMPTION_CHOICES_OPTIMAL, BindingChoice, ConflictKind, LearnedPreferenceSet, SetLearningOptions, SetLearningResult, SetOutcome, learn_compatible_set,
+    ASSUMPTION_CHOICES_OPTIMAL, BindingChoice, ConflictKind, LearnedPreferenceSet,
+    SetLearningOptions, SetLearningResult, SetOutcome, learn_compatible_set,
 };
 
 fn attributes(n: usize) -> Vec<Attribute> {
@@ -287,4 +288,3 @@ fn simulated_choices_recover_a_set_holding_the_truth_that_shrinks_with_records()
     assert!(widths[2] < widths[0], "no shrinkage: {widths:?}");
     assert!(widths[2] < 0.5, "320 records leave a wide set: {widths:?}");
 }
-

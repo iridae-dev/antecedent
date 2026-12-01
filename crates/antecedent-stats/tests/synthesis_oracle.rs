@@ -6,9 +6,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_stats::synthesis::{
-    MeanPrior, TauPrior,
-    fixed_effect_gls, fixed_effect_inverse_variance, hierarchical_normal_borrowing,
-    pooled_dependence_envelope, random_effects_dersimonian_laird, random_effects_reml,
+    MeanPrior, TauPrior, fixed_effect_gls, fixed_effect_inverse_variance,
+    hierarchical_normal_borrowing, pooled_dependence_envelope, random_effects_dersimonian_laird,
+    random_effects_reml,
 };
 
 fn close(actual: f64, expected: f64, tolerance: f64, what: &str) {
@@ -208,4 +208,3 @@ fn the_envelope_agrees_with_brute_force_grids() {
         let _ = e;
     }
 }
-

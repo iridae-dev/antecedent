@@ -22,9 +22,7 @@ use antecedent::analysis::fallback::{
     FallbackOutcome, FallbackPart, FallbackRequest, FallbackUnavailable, RankedPlan,
 };
 use antecedent::report::{ReportFormat, render_fallback_report};
-use antecedent::{
-    RefuteSuite, Study,
-};
+use antecedent::{RefuteSuite, Study};
 use antecedent_contract::{ClaimKind, DomainStatus};
 use antecedent_core::{
     AverageEffectQuery, DistributionAvailability, ExecutionContext, SearchLimits, VariableId,
@@ -347,4 +345,3 @@ fn a_hedge_returns_the_refusal_the_description_and_a_ranked_plan_over_declared_s
             .all(|o| !o.satisfiable_by_study())
     );
 }
-

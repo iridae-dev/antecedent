@@ -37,7 +37,6 @@ mod dose_grid {
     use antecedent::analysis::dose_grid_functional::{
         BiasAwareDoseGrid, ClaimSet, DoseDesign, DoseFunctional, DoseGridRequest,
     };
-    
 
     const GRID: [f64; 4] = [0.6, 1.2, 1.8, 2.4];
 
@@ -159,7 +158,6 @@ mod dose_grid {
         assert_eq!(fit.smoothing_bias_bound, vec![0.0]);
         assert!(fit.band.is_none());
     }
-
 }
 
 // ---- smoothed dose with caller learners ---------------------------------------------------
@@ -168,13 +166,11 @@ mod smoothed_dose {
     use super::*;
     use std::sync::Arc;
 
-    use antecedent::estimate::{
-        SmoothedDoseInput, SmoothedDoseOptions,
-    };
+    use antecedent::estimate::{SmoothedDoseInput, SmoothedDoseOptions};
     use antecedent_core::{SmoothedDoseTransportQuery, SmoothingKernel, VariableId};
     use antecedent_estimate::{DoseBasis, TrialSampling};
     use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
-    
+
     use antecedent_learn::{LearnerFactory, PredictionTask, resolve_for};
     use serde_json::Value;
 
@@ -311,7 +307,6 @@ mod smoothed_dose {
             }
         }
     }
-
 }
 
 // ---- external feedback fit ----------------------------------------------------------------
@@ -469,5 +464,4 @@ mod external_feedback {
             );
         }
     }
-
 }

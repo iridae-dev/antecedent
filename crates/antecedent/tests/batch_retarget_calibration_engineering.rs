@@ -13,9 +13,7 @@ use antecedent_core::{AverageEffectQuery, ExecutionContext, StreamDomain, Variab
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
-use common::calibration::{
-    Construction, REPORTED_LEVEL,
-};
+use common::calibration::{Construction, REPORTED_LEVEL};
 
 const INTERVAL: &str = "simultaneous_band";
 /// Monte-Carlo draws of the critical value.
@@ -165,4 +163,3 @@ fn the_unpublished_band_has_the_declared_members_and_a_max_t_critical_value() {
     // 10,000-draw Monte-Carlo error of the critical value; observed 2.399.
     assert!(band.critical_value > 1.96 && band.critical_value < 2.54, "CV {}", band.critical_value);
 }
-

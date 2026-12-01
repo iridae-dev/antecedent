@@ -17,14 +17,12 @@ use std::sync::Arc;
 use antecedent::{InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, Lag,
-    MechanismOverride, ResponseFunctional, ResponseQuery,
-    ResponseUncertainty, TemporalPolicy, TemporalResponseSpec, VariableId,
+    MechanismOverride, ResponseFunctional, ResponseQuery, ResponseUncertainty, TemporalPolicy,
+    TemporalResponseSpec, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
-use common::calibration::{
-    ar1_noise, grid_n, mix_seed, stream_seed,
-};
+use common::calibration::{ar1_noise, grid_n, mix_seed, stream_seed};
 
 const N: usize = 160;
 const BURN: usize = 10;
@@ -303,4 +301,3 @@ fn persistent_treatment_series_n(rows: usize, phi: f64, rho: f64, seed: u64) -> 
 // - adjust {Z@-1}: 1 + 2a (Z blocks every backdoor);
 // - adjust {} on the CPDAG (Z treated as a mediator of T): the population regression
 //   E[Y | T_{-1} = a] = 1 + (2 + 1.5·Cov(Z,T)/Var(T))·a = 1 + (2 + 0.9/1.36)·a.
-

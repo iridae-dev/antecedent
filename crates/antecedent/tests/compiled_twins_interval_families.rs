@@ -762,9 +762,9 @@ mod choice {
 /// The exact-count dynamic SCM panel of the estimator tests.
 mod temporal {
     use super::{Study, ctx};
-    use antecedent::analysis::compiled_temporal_interval::TemporalDependentIntervalRequest;
     use antecedent::analysis::IntervalEstimand;
-    
+    use antecedent::analysis::compiled_temporal_interval::TemporalDependentIntervalRequest;
+
     use antecedent_estimate::temporal_dependent_interval::{
         DependentIntervalConfig, SequenceHistory, UnitHistories,
     };

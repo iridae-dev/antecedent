@@ -16,10 +16,8 @@
 
 use std::sync::Arc;
 
-use antecedent::discovery::{
-    BayesianDiscoverParams, EdgePriors, GraphPrior, SoftTiers,
-};
 use antecedent::DiscoverySpec;
+use antecedent::discovery::{BayesianDiscoverParams, EdgePriors, GraphPrior, SoftTiers};
 use antecedent_core::VariableId;
 
 fn v(raw: u32) -> VariableId {
@@ -62,4 +60,3 @@ fn the_search_variants_that_take_a_prior_each_carry_it() {
         assert_eq!(statement(&spec), expected, "{}", spec.method().id());
     }
 }
-

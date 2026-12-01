@@ -31,11 +31,11 @@ use antecedent_contract::bridge::*;
 use antecedent_contract::evidence_ledger::*;
 use antecedent_core::execution::CausalRng;
 use antecedent_core::{
-    AssumptionSet, Conditioning, ExecutionContext, GraphFamily,
-    InferenceSelection, Intervention, InterventionSequence, InterventionWorld, ModelAssumptions,
-    ObservationUnit, OutcomeQuantity, QuantityUnits, ScientificTarget, ScientificWorldId,
-    SequencedIntervention, TargetForm, TargetPopulation, TemporalPolicy, TimeFrame, Value,
-    VariableId, WorldAction, WorldBinding, WorldCollection,
+    AssumptionSet, Conditioning, ExecutionContext, GraphFamily, InferenceSelection, Intervention,
+    InterventionSequence, InterventionWorld, ModelAssumptions, ObservationUnit, OutcomeQuantity,
+    QuantityUnits, ScientificTarget, ScientificWorldId, SequencedIntervention, TargetForm,
+    TargetPopulation, TemporalPolicy, TimeFrame, Value, VariableId, WorldAction, WorldBinding,
+    WorldCollection,
 };
 use antecedent_design::scientific_source::ScientificConsumptionScope;
 use antecedent_estimate::joint_design::compiled::{JointDesignInference, JointDesignRecipe};
@@ -516,6 +516,10 @@ fn experiment_bridge(target: &antecedent_contract::ScientificQuantity) -> Bridge
 const CHAIN_DRAWS: usize = 2048;
 
 /// One executed experiment chain.
+#[allow(
+    dead_code,
+    reason = "a shape shared with joint_response_calibration.rs, whose tests use the rest"
+)]
 struct Chain {
     ctx: ExecutionContext,
     prepared: PreparedJointDesign,

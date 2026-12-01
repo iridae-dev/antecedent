@@ -11,9 +11,7 @@
 
 use std::collections::BTreeMap;
 
-use antecedent::{
-    PublishedScalarUncertainty, RefuteSuite, Study,
-};
+use antecedent::{PublishedScalarUncertainty, RefuteSuite, Study};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::{AipwAte, ClusterDml, ScoreTable};
@@ -156,4 +154,3 @@ fn a_single_retarget_reports_the_cluster_summed_se_with_its_reference() {
     close(lower, theta - half_width, "lower t endpoint");
     close(upper, theta + half_width, "upper t endpoint");
 }
-

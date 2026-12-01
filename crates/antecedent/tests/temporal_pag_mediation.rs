@@ -165,4 +165,3 @@ fn the_bayesian_bootstrap_shares_one_weight_per_block_into_an_identified_set_int
         structural_direct()
     );
 }
-

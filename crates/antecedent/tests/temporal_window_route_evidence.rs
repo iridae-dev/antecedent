@@ -124,6 +124,10 @@ fn contrast_query(kind: &str) -> TemporalEffectQuery {
     }
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_window_route_evidence_engineering.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Shape {
     /// `x -> y`, `w -> y` within a period and `y(t-1) -> y(t)`.

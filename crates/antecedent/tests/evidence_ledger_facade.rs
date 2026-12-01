@@ -20,13 +20,11 @@
 use std::ops::Range;
 
 use antecedent::analysis::evidence_ledger::{
-    ClaimClass, ObservationId, Overlap, RelationKind,
-    SourceDeclaration, SourceId, SourceKind,
+    ClaimClass, ObservationId, Overlap, RelationKind, SourceDeclaration, SourceId, SourceKind,
 };
 use antecedent::{
-    BetweenStudy,
-    EvidenceLedgerSession, PoolingDeclaration, PoolingRequest,
-    StudyBuilder, StudySummary, SynthesisValue,
+    BetweenStudy, EvidenceLedgerSession, PoolingDeclaration, PoolingRequest, StudyBuilder,
+    StudySummary, SynthesisValue,
 };
 use antecedent_core::ExecutionContext;
 
@@ -287,4 +285,3 @@ fn equal_study_gaussian_point_uses_study_dispersion_and_ignores_variance_weights
     close(fit.estimate, 4.0, "mean");
     close(fit.variance, 3.0, "variance of the mean");
 }
-

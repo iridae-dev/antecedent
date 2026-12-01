@@ -79,4 +79,3 @@ fn compact_quadratic_point_and_se_match_hand_values() {
 // Exact rational reference: `oracle_data/compact_export_reference.py` evaluates f(x) = b'phi(x)
 // and se = sqrt(phi'V phi) in exact arithmetic (the root at 50 digits) for a quartic power basis
 // and for a quadratic with one-hot levels, both with dense positive-semidefinite covariances.
-

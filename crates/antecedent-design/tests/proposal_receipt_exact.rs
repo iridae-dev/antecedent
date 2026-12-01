@@ -23,9 +23,7 @@ use antecedent_design::design_ranking_artifact::{DesignRankingArtifactWire, Seal
 use antecedent_design::evsi::{
     CostToUtilityMap, EvsiCandidate, EvsiRequest, StudyCostSpec, evaluate_evsi,
 };
-use antecedent_design::proposal_receipt::{
-    ProposalBundle, ProposalReceipt,
-};
+use antecedent_design::proposal_receipt::{ProposalBundle, ProposalReceipt};
 use antecedent_design::signal::{
     ExternalLaw, ExternalSignal, ExternalSignalBody, SignalLimits, SignalProvider, SignalRequest,
 };
@@ -234,6 +232,10 @@ fn seal_ranking(candidates: Vec<EvsiCandidate>) -> DesignRankingArtifactWire {
     .unwrap()
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with proposal_receipt_exact_engineering.rs, whose tests use the rest"
+)]
 struct Fx {
     family: BackdoorRepairFamily,
     minimal: DurableStudyCandidate,
@@ -282,4 +284,3 @@ fn a_sufficient_study_ranks_before_an_insufficient_one_with_larger_net_value() {
     assert!((net(min) - 0.05).abs() < 1e-12);
     assert_eq!((min.valuation.rank, irr.valuation.rank), (0, 1));
 }
-

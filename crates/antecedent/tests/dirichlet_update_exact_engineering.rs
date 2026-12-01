@@ -5,8 +5,7 @@
 
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_design::decision_contract::{
-    ActionKind, DecisionAction, DecisionContract, DecisionCriterion,
-    StructuralPolicy, UtilityExpr,
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
 use antecedent_design::inverse_query::{
     Comparison, FeasibilityStatus, ForwardClaim, ForwardEvidence, GridScope, InverseConstraint,
@@ -193,4 +192,3 @@ fn finite_action_inverse_selection_flips_where_the_update_flips_it() {
         assert_eq!(picked.as_deref(), Some(selected), "c = {concentration}");
     }
 }
-

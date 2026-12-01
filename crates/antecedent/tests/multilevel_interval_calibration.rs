@@ -22,8 +22,9 @@
 mod common;
 
 use antecedent::analysis::multi_level_treatment::{
-    AdjustmentColumn, MultiLevelReportWire, MultiLevelSpecWire,
-    MultiLevelTargetWire, MultiLevelTreatment, MultiLevelTreatmentRequest, multi_level_normal_interval, multi_level_treatment_calibration,
+    AdjustmentColumn, MultiLevelReportWire, MultiLevelSpecWire, MultiLevelTargetWire,
+    MultiLevelTreatment, MultiLevelTreatmentRequest, multi_level_normal_interval,
+    multi_level_treatment_calibration,
 };
 use antecedent::result::{REPORTED_SE_INTERVAL_LEVEL, reported_se_interval_z};
 use antecedent_core::{ExecutionContext, StreamDomain};

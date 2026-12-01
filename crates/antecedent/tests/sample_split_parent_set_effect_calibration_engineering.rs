@@ -20,9 +20,7 @@ use antecedent::analysis::sample_split_parent_set_effect::{
 use antecedent_core::{CalibrationBasis, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_io::IoError;
-use common::calibration::{
-    Construction, CoverageTally, ScopeFacts, grid_n, stream_seed,
-};
+use common::calibration::{Construction, CoverageTally, ScopeFacts, grid_n, stream_seed};
 use common::sparse_scm::{Scm, Topology, Variant};
 
 const BASE_ROWS: usize = 2000;
@@ -46,6 +44,10 @@ fn protocol_version() -> u32 {
 }
 
 /// Which background knowledge a design asserts.
+#[allow(
+    dead_code,
+    reason = "a shape shared with sample_split_parent_set_effect_calibration.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Regime {
     None,
@@ -103,6 +105,10 @@ fn bound(basis: &CalibrationBasis) -> (Construction, ScopeFacts) {
 
 /// One replicate's report: the interval, the truth, its key, and how the discovered class
 /// compares with the true graph. `None` when no interval was reported.
+#[allow(
+    dead_code,
+    reason = "a shape shared with sample_split_parent_set_effect_calibration.rs, whose tests use the rest"
+)]
 struct Scored {
     interval: (f64, f64),
     truth: f64,
@@ -285,8 +291,7 @@ struct Summary {
     orientation: (f64, f64),
 }
 
-impl Summary {
-}
+impl Summary {}
 
 /// Tally `runs` into the [`Summary`] a design publishes, and persist its tallies.
 fn summarize(test: &str, runs: &[Replicate]) -> Summary {
@@ -385,4 +390,3 @@ fn discovery_validation_publishes_denominators_refusals_widths_and_recovery() {
         }
     }
 }
-

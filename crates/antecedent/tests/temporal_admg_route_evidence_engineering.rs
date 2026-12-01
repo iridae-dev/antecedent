@@ -8,12 +8,12 @@
 use std::sync::Arc;
 
 use antecedent::{
-    BayesianConfig, CellStatus, EstimatorId, IdentifierId, InferenceMode,
-    RefuteSuite, Study, SupportCell, TransportTrialSpec,
+    BayesianConfig, CellStatus, EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study,
+    SupportCell, TransportTrialSpec,
 };
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Lag, ResponseFunctional,
-    ResponseQuery, VariableId,
+    AverageEffectQuery, CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Lag,
+    ResponseFunctional, ResponseQuery, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, DenseNodeId, TemporalAdmg};
@@ -1007,4 +1007,3 @@ mod window_contrast {
         assert!(refusal.contains("unknown_variable"), "{refusal}");
     }
 }
-

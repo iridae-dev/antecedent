@@ -32,4 +32,3 @@ fn the_exact_law_is_uniform_for_two_scores_and_triangular_for_three() {
     assert!((exact_cdf(&[0.0, 1.0, 2.0], 0.5) - 0.125).abs() < 1e-15);
     assert!((exact_cdf(&[0.0, 1.0, 2.0], 1.0) - 0.5).abs() < 1e-15);
 }
-

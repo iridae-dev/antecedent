@@ -35,8 +35,7 @@ use antecedent::analysis::compiled_discovered_transport::{
 };
 use antecedent::analysis::compiled_per_population_discovery::PerPopulationSearchRequest;
 use antecedent::analysis::discovered_transport::{
-    DiscoveredTransportRun, EnvelopeStatus, MemberVerdict,
-    discover_and_transport, formula_kind,
+    DiscoveredTransportRun, EnvelopeStatus, MemberVerdict, discover_and_transport, formula_kind,
 };
 use antecedent::analysis::discovered_transport_estimate::{
     DiscoveredTransportEstimate, TransportAnswer, TransportEvidence, estimate_discovered_transport,
@@ -460,17 +459,11 @@ mod estimate {
 
 // -- trial-compatible refinement and the bounded-outcome confidence set ------------------------------
 
-mod trial {
-    
-
-}
+mod trial {}
 
 // -- program identity -----------------------------------------------------------------------------
 
-mod identity {
-    
-
-}
+mod identity {}
 
 // -- per-population discovery -----------------------------------------------------------------------
 
@@ -559,6 +552,4 @@ mod per_population {
         assert_eq!(report.edges[0].marks[1].1, Some((Mark::Tail, Mark::Arrow)));
         assert_eq!(report.edges[1].marks[1].1, Some((Mark::Arrow, Mark::Tail)));
     }
-
 }
-

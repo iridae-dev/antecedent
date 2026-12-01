@@ -77,4 +77,3 @@ fn the_effect_on_the_treated_matches_the_exact_posterior() {
     assert!((mean - r_mean).abs() < 5.0 * r_sd / root, "mean {mean} vs {r_mean}");
     assert!((sd / r_sd - 1.0).abs() < 8.0 / root, "sd {sd} vs {r_sd}");
 }
-

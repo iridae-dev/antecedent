@@ -21,10 +21,7 @@ use antecedent_model::compose::{
     ContrastArm, CrossCovarianceBlock, Domain, MeanContrast, MechanismUncertainty, ParameterTerm,
     SelectionNodeDeclaration, UncertaintyMeaning,
 };
-use common::calibration::{
-    REPORTED_LEVEL, gaussian,
-    grid_seed,
-};
+use common::calibration::{REPORTED_LEVEL, gaussian, grid_seed};
 
 const BASE_ROWS: usize = 400;
 const SEED_COMPOSED: u64 = 0x3C0A_0001;

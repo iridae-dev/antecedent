@@ -34,8 +34,8 @@ use antecedent_design::decision_contract::{
 };
 use antecedent_design::decision_eval::Verdict;
 use antecedent_design::decision_transported_source::{
-    TransportDeclaration, TransportedDemand,
-    TransportedRefusal, TransportedRepresentation, TransportedResponse, TransportedRoute, evaluate_transported_decision,
+    TransportDeclaration, TransportedDemand, TransportedRefusal, TransportedRepresentation,
+    TransportedResponse, TransportedRoute, evaluate_transported_decision,
 };
 use antecedent_design::sequential_evaluation::{
     ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, EvaluationLimits,
@@ -387,4 +387,3 @@ fn a_transported_policy_value_decides_between_policies_and_keeps_the_diagram() {
 // ---------------------------------------------------------------------------
 // Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
-

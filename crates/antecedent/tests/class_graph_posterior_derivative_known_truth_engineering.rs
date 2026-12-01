@@ -13,7 +13,8 @@ use std::sync::Arc;
 
 use antecedent::{InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, ResponseFunctional as F, ResponseQuery, VariableId,
+    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, ResponseFunctional as F,
+    ResponseQuery, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_discovery::{
@@ -285,4 +286,3 @@ fn frequentist_class_posterior_vector_derivatives_report_bands_or_withhold() {
         }
     }
 }
-

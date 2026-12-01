@@ -10,17 +10,11 @@
 //! abduction (invertibility) and everything else the operation enforces.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::cross_world::{
-    CrossWorldOptions, evaluate_cross_world_effect,
-};
+use antecedent::cross_world::{CrossWorldOptions, evaluate_cross_world_effect};
 use antecedent::gcm::{NestedOutcomeMechanism, counterfactual_ite, fit_gcm};
-use antecedent_core::{
-    CrossWorldQuery, ExecutionContext, VariableId,
-};
+use antecedent_core::{CrossWorldQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
-use antecedent_graph::{
-    Dag, DenseNodeId,
-};
+use antecedent_graph::{Dag, DenseNodeId};
 
 const X: u32 = 0;
 const M: u32 = 1;
@@ -423,4 +417,3 @@ fn per_unit_effects_use_one_shared_exogenous_term_across_worlds() {
         / fixture.u.len() as f64;
     assert!(shifted > 5.0 * mean_error.max(1e-3), "fixture cannot tell shared from unshared");
 }
-

@@ -46,9 +46,7 @@
 )]
 use std::sync::Arc;
 
-use antecedent_core::{
-    ExecutionContext, VariableId,
-};
+use antecedent_core::{ExecutionContext, VariableId};
 
 const SEED: u64 = 0x5EED_0A77;
 
@@ -104,4 +102,3 @@ fn standalone_root_cause_ranking_matches_absolute_scores_and_stable_ties() {
     Arc::make_mut(&mut invalid.contributions)[2].contribution = f64::NAN;
     assert!(antecedent::gcm::rank_root_causes(&invalid, &ctx()).is_err());
 }
-

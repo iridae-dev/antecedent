@@ -16,9 +16,8 @@
 
 use antecedent_core::CausalRng;
 use antecedent_stats::adaptive_inference::{
-    NormalMeanPrior, OutcomeStructure,
-    RepeatedMeasuresPosteriorRequest, SelectionMechanism, UnitRecord, WithinUnitCorrelation,
-    repeated_measures_posterior,
+    NormalMeanPrior, OutcomeStructure, RepeatedMeasuresPosteriorRequest, SelectionMechanism,
+    UnitRecord, WithinUnitCorrelation, repeated_measures_posterior,
 };
 
 fn close(actual: f64, expected: f64, tolerance: f64, what: &str) {
@@ -109,4 +108,3 @@ fn credible_coverage_is_nominal_under_epsilon_greedy_assignment_without_correcti
     // The policy really adapted (arm counts are not balanced in a share of the runs).
     assert!(adaptive_imbalance > replicates / 10, "{adaptive_imbalance}");
 }
-

@@ -65,4 +65,3 @@ fn the_scored_intervals_are_ordered_and_centred_near_the_truth() {
         assert!(hi - lo > 0.05 && hi - lo < 0.4, "width {}", hi - lo);
     }
 }
-

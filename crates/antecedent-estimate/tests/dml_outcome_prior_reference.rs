@@ -26,8 +26,7 @@ use antecedent_core::{
     AssumptionSet, AverageEffectQuery, ExecutionContext, RoleHint, StreamDomain,
 };
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, DmlAte, HydrateMapping, OUTCOME_PRIOR_ASSUMPTION_ID,
-    OutcomePriorSource,
+    AipwAte, AipwWorkspace, DmlAte, HydrateMapping, OUTCOME_PRIOR_ASSUMPTION_ID, OutcomePriorSource,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::standard_normal;
@@ -417,5 +416,4 @@ mod composed {
             table.nuisance_provenance
         );
     }
-
 }

@@ -25,12 +25,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_stats::adaptive_inference::{
-    AnalysisEstimator,
-    FinalAnalysis, OutcomeStructure,
-    RepeatedMeasuresDeclaration, RepeatedMeasuresRequest, RepeatedMeasuresSpec,
-    StoppingRule, UnitAssignment, UnitSummary,
-    WithinUnitCorrelation,
-    exact_fixed_contrast_law, simulate_repeated_measures,
+    AnalysisEstimator, FinalAnalysis, OutcomeStructure, RepeatedMeasuresDeclaration,
+    RepeatedMeasuresRequest, RepeatedMeasuresSpec, StoppingRule, UnitAssignment, UnitSummary,
+    WithinUnitCorrelation, exact_fixed_contrast_law, simulate_repeated_measures,
 };
 
 fn never() -> bool {
@@ -167,4 +164,3 @@ fn simulated_cluster_robust_contrast_matches_the_exact_mixture_under_compound_sy
 // -- Cells -----------------------------------------------------------------------------------------
 
 // -- Negative witnesses ----------------------------------------------------------------------------
-

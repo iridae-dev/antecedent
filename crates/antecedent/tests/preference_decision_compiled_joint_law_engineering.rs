@@ -7,12 +7,10 @@ use std::sync::Arc;
 
 use antecedent::analysis::native_claims::NativeDecisionSource;
 use antecedent::analysis::preference_decision::{
-    AcceptedPreferences, ActionInput, ActionKind, Attribute,
-    DecisionCriterion, OutcomeDependence, PreferenceAction, PreferenceContract,
-    PreferenceContractParts, PreferenceEvaluationOptions, PreferenceExpr, PreferenceParameter,
-    PreferencePolicy, PreferenceSet, RowProvenance, StructuralPolicy, ValueModel,
-    compile_preference_decision_across_studies,
-    shape,
+    AcceptedPreferences, ActionInput, ActionKind, Attribute, DecisionCriterion, OutcomeDependence,
+    PreferenceAction, PreferenceContract, PreferenceContractParts, PreferenceEvaluationOptions,
+    PreferenceExpr, PreferenceParameter, PreferencePolicy, PreferenceSet, RowProvenance,
+    StructuralPolicy, ValueModel, compile_preference_decision_across_studies, shape,
 };
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::propagation_chain::StageKind;
@@ -251,4 +249,3 @@ fn the_chain_that_joins_separate_studies_is_declared_and_checked_at_compile() {
     .unwrap_err();
     assert!(refused.compiler().is_some(), "the carrier refusal of the compiler: {refused}");
 }
-

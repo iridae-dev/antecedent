@@ -12,9 +12,8 @@
 )]
 
 use antecedent::{
-    CausalError, ConstituentRole, DerivedTreatmentDeclaration,
-    InterventionMeaning, SourceColumn, TemporalPosition, Transformation,
-    estimate_derived_joint_cells,
+    CausalError, ConstituentRole, DerivedTreatmentDeclaration, InterventionMeaning, SourceColumn,
+    TemporalPosition, Transformation, estimate_derived_joint_cells,
 };
 use antecedent_core::{CausalRng, ExecutionContext, StreamDomain};
 use antecedent_data::TabularData;
@@ -161,4 +160,3 @@ fn a_declared_joint_cell_is_estimated_on_a_known_law() {
         antecedent_core::reason_details::joint_cells::DERIVED_CONSTITUENT_IN_ADJUSTMENT,
     );
 }
-

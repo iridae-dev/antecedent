@@ -9,12 +9,8 @@
 
 mod transport_fixture;
 
-use antecedent_model::compose::{
-    ContrastArm, MeanContrast, PosteriorDependence,
-};
-use antecedent_model::mechanism_transport::{
-    MechanismTransportRequest, transport_linear_gaussian,
-};
+use antecedent_model::compose::{ContrastArm, MeanContrast, PosteriorDependence};
+use antecedent_model::mechanism_transport::{MechanismTransportRequest, transport_linear_gaussian};
 use transport_fixture::{
     Selection, diagram, edges, outcome_invariance, source_x, source_y, target_context, target_x,
     target_y,
@@ -56,4 +52,3 @@ fn a_native_target_mechanism_takes_precedence_over_an_invariant_carried_one() {
     assert!(model.transported_variables().is_empty());
     near(model.mean_contrast(&effect_of_x()).unwrap(), 1.5);
 }
-

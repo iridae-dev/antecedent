@@ -8,9 +8,7 @@ use antecedent_contract::evidence_ledger::{
     EvidenceLedger, Lineage, ObservationId, SourceDeclaration, SourceKind, TransportIdentity,
 };
 use antecedent_core::{SemanticDigest, SupportStatus};
-use antecedent_design::composition_boundary::{
-    SupportPolicy, UnsupportedActionPolicy,
-};
+use antecedent_design::composition_boundary::{SupportPolicy, UnsupportedActionPolicy};
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };

@@ -18,21 +18,19 @@ mod mixed_fixture;
 use std::sync::Arc;
 
 use antecedent::design::{
-    StudyArrivalDecision, StudyCandidate, StudyCost, StudyPlanLimits, StudyPlanResult, StudyPlanRoute, plan_studies,
+    StudyArrivalDecision, StudyCandidate, StudyCost, StudyPlanLimits, StudyPlanResult,
+    StudyPlanRoute, plan_studies,
 };
 use antecedent_core::{
-    DependenceGroup, EvidenceCatalog, EvidenceKind, EvidenceRegime,
-    ExecutionContext, InterventionAssignment, RegimeBinding, RegimeId,
-    SamplingDesign, Value,
+    DependenceGroup, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
+    InterventionAssignment, RegimeBinding, RegimeId, SamplingDesign, Value,
 };
 use antecedent_estimate::evaluate_exact_mz_transport;
 use antecedent_expr::{
     Assignment, DiscreteAxis, ExactDiscreteLaw, ExactEvaluationLimits, ExactTransportData,
     InterventionAssignment as ExprInterventionAssignment, LawTolerance,
 };
-use antecedent_identify::{
-    MzTransportDecision, bind_mz_transport_catalog,
-};
+use antecedent_identify::{MzTransportDecision, bind_mz_transport_catalog};
 use common::mz_fixture::{
     X, Y, Z1, Z2, evidence, graph, query, source_a_scm, source_b_scm, sources, target_scm,
 };
@@ -264,4 +262,3 @@ fn the_sufficient_pair_s_arriving_data_identify_and_match_the_enumerated_truth()
 // --------------------------------------------------------------- mixed-source (mixed)
 
 // ------------------------------------------------------- stops and bounds
-

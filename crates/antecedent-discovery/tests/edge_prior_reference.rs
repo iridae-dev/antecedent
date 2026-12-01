@@ -353,4 +353,3 @@ fn the_screened_route_runs_the_exact_marginals_on_the_selected_variables() {
     assert!(adjacent(0, 1) > 0.9 && adjacent(1, 2) > 0.9);
     assert!(adjacent(0, 2) < 0.5);
 }
-

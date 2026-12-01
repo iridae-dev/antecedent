@@ -8,8 +8,8 @@
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )]
 
-use antecedent::analysis::RetainedOperation;
 use antecedent::Study;
+use antecedent::analysis::RetainedOperation;
 use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Cpdag, DenseNodeId};
@@ -158,4 +158,3 @@ fn cpdag_ate_envelope_bayesian_pin_matches_closed_form_mixture() {
         (pinned - mixture).abs() / mc_se
     );
 }
-

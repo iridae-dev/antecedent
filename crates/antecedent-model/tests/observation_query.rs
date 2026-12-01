@@ -30,8 +30,7 @@ use antecedent_model::compose::{
     TabularRow,
 };
 use antecedent_model::observation_query::{
-    Direction, FiniteBayesModel, conditioning_and_intervention,
-    observations_required_binary_signal,
+    Direction, FiniteBayesModel, conditioning_and_intervention, observations_required_binary_signal,
 };
 
 const TOL: f64 = 1e-12;
@@ -283,4 +282,3 @@ fn observations_required_for_a_binary_signal_are_the_exact_minimum() {
 // ------------------------------------------ observation after intervention (finite)
 
 // ------------------------------------------------ parameter uncertainty by redraw
-

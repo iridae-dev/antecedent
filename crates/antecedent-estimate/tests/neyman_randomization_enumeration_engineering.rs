@@ -2,9 +2,7 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 
-use antecedent_estimate::randomized_neyman::{
-    complete_unit_itt, weighted_itt,
-};
+use antecedent_estimate::randomized_neyman::{complete_unit_itt, weighted_itt};
 
 fn combinations(n: usize, k: usize) -> Vec<Vec<usize>> {
     fn rec(start: usize, n: usize, k: usize, cur: &mut Vec<usize>, out: &mut Vec<Vec<usize>>) {
@@ -57,4 +55,3 @@ fn hajek_contrast_with_constant_arm_probabilities_is_the_complete_randomization_
         close(weighted.variance, plain.variance_upper_bound, "variance");
     }
 }
-

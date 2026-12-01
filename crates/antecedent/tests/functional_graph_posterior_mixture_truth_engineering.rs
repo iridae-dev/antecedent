@@ -10,9 +10,8 @@
 )]
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, ExecutionContext, Intervention,
-    InterventionalDistributionQuery, MediationContrast, MediationQuery, PathSpecificEffectQuery,
-    Value, VariableId,
+    CausalQuery, ExecutionContext, Intervention, InterventionalDistributionQuery,
+    MediationContrast, MediationQuery, PathSpecificEffectQuery, Value, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_discovery::{
@@ -170,6 +169,10 @@ impl Family {
 }
 
 /// What the fixture says one posterior's mixture is, per component.
+#[allow(
+    dead_code,
+    reason = "a shape shared with functional_graph_posterior_mixture_truth.rs, whose tests use the rest"
+)]
 struct Expected {
     /// `(component, value)`: `effect` for a path-specific effect, `y0` and `y1` for a
     /// distribution, `total`, `direct` and `indirect` for a mediation.
@@ -178,6 +181,10 @@ struct Expected {
     set: (f64, f64),
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with functional_graph_posterior_mixture_truth.rs, whose tests use the rest"
+)]
 struct Posterior {
     family: Family,
     class: &'static str,

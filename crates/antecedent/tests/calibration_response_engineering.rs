@@ -16,20 +16,16 @@ use std::sync::Arc;
 use antecedent::discovery::{GraphPosterior, SamplingSummary};
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, ResponseFunctional, ResponseQuery, Value, VariableId,
+    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, ResponseFunctional,
+    ResponseQuery, Value, VariableId,
 };
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::ContinuousResponseOptions;
 use antecedent_graph::{
     Cpdag, DenseNodeId, Endpoint, MarkedEdge, MiddleMark, Pag, TieredBackground, WithinTier,
 };
-use common::calibration::{
-    gaussian, stream_seed, unit_uniform,
-};
-use common::reported::{
-    REPORTED_LEVEL, response_band,
-    response_normal_pair, response_scalar,
-};
+use common::calibration::{gaussian, stream_seed, unit_uniform};
+use common::reported::{REPORTED_LEVEL, response_band, response_normal_pair, response_scalar};
 // The continuous response law is shared with the Bayesian static suite;
 // one owner, so both measurements of it run on the same replicate data.
 use common::static_dgp::response_data;
@@ -43,6 +39,10 @@ use common::static_dgp::response_data;
 /// declared here: it is read from the runtime by [`bind`]. What stays is the
 /// record's provenance (the DGP and the interval method the tally scores),
 /// plus the sample size and the estimator / graph class the tests assert on.
+#[allow(
+    dead_code,
+    reason = "a shape shared with calibration_response.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy)]
 struct Cell {
     /// Graph class, for assertion messages only.
@@ -252,6 +252,10 @@ fn agreeing_pag() -> Pag {
     pag
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with calibration_response.rs, whose tests use the rest"
+)]
 struct ClassCase {
     cell: Cell,
     graph: fn() -> Structure,

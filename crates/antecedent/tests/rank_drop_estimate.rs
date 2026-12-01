@@ -193,4 +193,3 @@ fn reduced_estimate_equals_the_hand_built_reduced_design() {
     // The truth is 1.5 and the sample is large enough to see it.
     assert!((result.ate - 1.5).abs() < 0.1, "{}", result.ate);
 }
-

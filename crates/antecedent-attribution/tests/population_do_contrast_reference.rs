@@ -115,4 +115,3 @@ fn the_contrast_is_the_total_effect_times_the_width_with_no_monte_carlo_error() 
         assert!(got.stderr.abs() <= 1e-9, "{what}: paired differences are constant");
     }
 }
-

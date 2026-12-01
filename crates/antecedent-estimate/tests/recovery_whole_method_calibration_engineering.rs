@@ -244,4 +244,3 @@ fn recovery_bca_original_measurement_identity_receipt() {
         })
     );
 }
-

@@ -12,10 +12,9 @@ use antecedent_design::decision_reliability::ProbabilityQuantity;
 use antecedent_design::decision_reliability::{
     BatchPlan, CandidateCoupling, CandidateDraws, CandidateOrigin, CandidateSearchRecord,
     ConfidenceSetBasis, DecisionDraws, DerivedStanding, DrawSegment, IntervalMultiplicity,
-    IntervalRequest, KnownOptimumDesign, NoiseCoupling, NumericalIntervalMethod,
-    RankingRequest, ReliabilityRequest, SourceParadigm,
-    SourceUncertainty, StreamId, StreamPurpose, ValidationKind, ValidationPlan,
-    WithinStreamDependence, derive_uncertainty, simulate_selection_draws,
+    IntervalRequest, KnownOptimumDesign, NoiseCoupling, NumericalIntervalMethod, RankingRequest,
+    ReliabilityRequest, SourceParadigm, SourceUncertainty, StreamId, StreamPurpose, ValidationKind,
+    ValidationPlan, WithinStreamDependence, derive_uncertainty, simulate_selection_draws,
 };
 use antecedent_kernels::{NORMAL_Q975, norm_inv};
 
@@ -299,4 +298,3 @@ fn held_out_interval_comes_from_the_independent_stream_and_is_purely_numerical()
 // ---- fresh consumer -----------------------------------------------------------------
 
 // ---- measurement design -------------------------------------------------------------
-

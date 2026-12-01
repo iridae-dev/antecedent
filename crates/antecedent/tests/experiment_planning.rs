@@ -11,9 +11,8 @@ use std::sync::Arc;
 
 use antecedent::analysis::planning::compile_planning;
 use antecedent::design::{
-    CandidateDesign,
-    PlannedDesign, PlanningAssumptions, PlanningCriterion, PlanningGoal, PlanningRequest,
-    PlanningResult,
+    CandidateDesign, PlannedDesign, PlanningAssumptions, PlanningCriterion, PlanningGoal,
+    PlanningRequest, PlanningResult,
 };
 use antecedent::{BayesianConfig, InferenceMode, Study};
 use antecedent_core::{ExecutionContext, Lag, TemporalEffectQuery, TemporalPolicy, VariableId};

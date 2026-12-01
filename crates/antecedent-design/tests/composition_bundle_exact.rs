@@ -146,4 +146,3 @@ fn claim_labels_statuses_and_readable_values_follow_the_hand_derivation() {
     assert_eq!(consumed.value("r_strict", "v"), None);
     assert_eq!(consumed.value("r_joint", "v"), Some(3.0));
 }
-

@@ -17,12 +17,8 @@
 use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
-use antecedent::{
-    EstimatorId, PolicyValueEstimate, Study,
-};
-use antecedent_core::{
-    CausalQuery, MultiActionPolicyInputs, PolicyValueQuery, VariableId,
-};
+use antecedent::{EstimatorId, PolicyValueEstimate, Study};
+use antecedent_core::{CausalQuery, MultiActionPolicyInputs, PolicyValueQuery, VariableId};
 use antecedent_data::TabularData;
 
 fn labels(prefix: &str, n: usize) -> Vec<Arc<str>> {

@@ -4,9 +4,8 @@
 use antecedent::Study;
 use antecedent::analysis::composition::{self, BundleBuilder, SuppliedSources};
 use antecedent::analysis::kernel_programs::patient_surrogate::{
-    PatientSurrogateDesign, PatientSurrogateError as E,
-    PatientSurrogateEvidence as Input, PatientSurrogateReading,
-    PatientSurrogateRequest, SurrogateThresholdReading,
+    PatientSurrogateDesign, PatientSurrogateError as E, PatientSurrogateEvidence as Input,
+    PatientSurrogateReading, PatientSurrogateRequest, SurrogateThresholdReading,
 };
 use antecedent_core::ExecutionContext;
 

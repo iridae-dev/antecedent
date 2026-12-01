@@ -17,10 +17,11 @@ use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_kernels::standard_normal;
 use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, EnsembleCrpsForm, FiniteTruth, FitDeclaration, ForecastLaw, Horizon,
-    LawSource, ObservationKey,
-    Outcome, OverlapPolicy, OverlapStatus, PredictiveAssessmentError, PredictiveAssessmentReport,
-    PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws, RealizedObservations, ScoreKind, ValidationDesign, assess_predictive_laws, brier_binary, crps_weighted_atoms, detail,
-    distribution_drift, energy_score_weighted, exact_expected_score, score_case, variance_of_mean,
+    LawSource, ObservationKey, Outcome, OverlapPolicy, OverlapStatus, PredictiveAssessmentError,
+    PredictiveAssessmentReport, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
+    RealizedObservations, ScoreKind, ValidationDesign, assess_predictive_laws, brier_binary,
+    crps_weighted_atoms, detail, distribution_drift, energy_score_weighted, exact_expected_score,
+    score_case, variance_of_mean,
 };
 
 fn ctx() -> ExecutionContext {
@@ -367,4 +368,3 @@ fn drift_compares_the_pit_of_two_windows() {
 }
 
 // -- score intervals at large iid case counts -------------------------------------------
-

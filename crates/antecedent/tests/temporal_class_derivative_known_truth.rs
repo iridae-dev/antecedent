@@ -341,4 +341,3 @@ fn temporal_class_derivative_refuter_states_known_truth() {
         }
     }
 }
-

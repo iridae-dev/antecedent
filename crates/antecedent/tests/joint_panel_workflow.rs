@@ -479,17 +479,7 @@ fn temporal_bayesian_frame_decomposes_on_reference_worlds_and_translates_experim
     experiment_chain::exercise(&prepared, &result, &ctx);
 }
 
-mod gaussian_restriction {
-    
-    
-    
-    
-    
-    
-    
-    
-
-}
+mod gaussian_restriction {}
 
 fn panel_for_excursion_bridge(
     ctx: &ExecutionContext,

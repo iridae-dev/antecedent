@@ -25,9 +25,7 @@
 use std::sync::Arc;
 
 use antecedent::gcm::counterfactual_contrasts;
-use antecedent_core::{
-    ExecutionContext, Intervention, Value, VariableId,
-};
+use antecedent_core::{ExecutionContext, Intervention, Value, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 
@@ -123,4 +121,3 @@ fn standalone_counterfactual_contrasts_match_two_hand_evaluated_worlds() {
         assert_eq!(contrast.mean_ite, want.iter().sum::<f64>() / 3.0);
     }
 }
-

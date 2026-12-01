@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_stats::adaptive_inference::{
-    HierarchicalChoicePosterior, HierarchicalChoicePrior,
-};
+use antecedent_stats::adaptive_inference::{HierarchicalChoicePosterior, HierarchicalChoicePrior};
 use serde_json::Value;
 
 fn never() -> bool {

@@ -51,4 +51,3 @@ fn the_augmented_effect_and_comparison_size_match_the_exact_reference() {
         );
     }
 }
-

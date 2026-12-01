@@ -1137,4 +1137,3 @@ fn interval_artifact_roundtrip_retains_seed_and_rejects_resealed_numeric_edits()
     cancelled.cancellation.cancel();
     assert!(JointSensitivityIntervalArtifact::consume(&encoded, &cancelled).is_err());
 }
-

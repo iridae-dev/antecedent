@@ -176,4 +176,3 @@ fn each_probe_verdict_follows_the_hand_derived_gap_against_its_tolerance() {
         }
     }
 }
-

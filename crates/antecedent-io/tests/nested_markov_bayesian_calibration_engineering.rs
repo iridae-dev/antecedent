@@ -6,7 +6,6 @@
 mod calibration;
 #[path = "../../antecedent-estimate/tests/common/candidate_calibration.rs"]
 mod candidate;
-use std::io::Read;
 
 use calibration::grid_seed;
 

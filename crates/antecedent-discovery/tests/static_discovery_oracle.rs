@@ -218,4 +218,3 @@ fn direct_lingam_matches_external_orders_edges_and_coefficients() {
         }
     }
 }
-

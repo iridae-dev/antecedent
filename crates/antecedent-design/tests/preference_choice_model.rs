@@ -7,12 +7,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_design::choice_record::{
-    BeliefSource, ChoiceOption, ChoiceRecord, ChoiceRecordSet, OptionBelief,
-    Pooling,
+    BeliefSource, ChoiceOption, ChoiceRecord, ChoiceRecordSet, OptionBelief, Pooling,
 };
 use antecedent_design::preference_choice_model::{
-    ASSUMPTION_LOGIT_CHOICE, ChoiceModelEstimate, ChoiceModelOptions,
-    ChoiceModelResult, CovarianceKind, estimate_choice_model,
+    ASSUMPTION_LOGIT_CHOICE, ChoiceModelEstimate, ChoiceModelOptions, ChoiceModelResult,
+    CovarianceKind, estimate_choice_model,
 };
 use antecedent_design::preference_decision::MeasureOrigin;
 use antecedent_design::preference_model::{
@@ -301,4 +300,3 @@ fn consistency_from_one_cost_column_matches_the_hand_derivation() {
     // A draw is dropped only for a non-positive consistency: P(N(ln 3, 4/3) <= 0) ~ 0.171.
     assert!((0.14..0.20).contains(&estimate.share_outside_declared));
 }
-

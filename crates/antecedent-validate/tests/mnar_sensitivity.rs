@@ -22,9 +22,8 @@
 #![allow(clippy::float_cmp, reason = "exact grid endpoints and identical computations")]
 
 use antecedent_validate::mnar_sensitivity::{
-    ArmLoading, MnarConclusionKind, MnarData,
-    MnarDecision, MnarMechanism, MnarModel, MnarSensitivityError,
-    MnarSensitivitySpec, mnar_sensitivity,
+    ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism, MnarModel,
+    MnarSensitivityError, MnarSensitivitySpec, mnar_sensitivity,
 };
 
 fn close(actual: f64, expected: f64, tolerance: f64) {
@@ -83,4 +82,3 @@ fn mnar_shift_tipping_points_match_the_closed_form() {
     close(sign.positive.unwrap().parameter, 15.0, 1e-9);
     assert!(sign.negative.is_none());
 }
-

@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{
-    BayesianConfig, EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study,
-};
+use antecedent::{BayesianConfig, EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, Intervention, InterventionalDistributionQuery, Value, VariableId,
 };

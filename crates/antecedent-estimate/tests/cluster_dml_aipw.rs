@@ -26,7 +26,8 @@ use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
 };
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, ClusterDml, EffectEstimate, EstimationError, IndependenceUnit, ScoreColumn, ScoreTable,
+    AipwAte, AipwWorkspace, ClusterDml, EffectEstimate, EstimationError, IndependenceUnit,
+    ScoreColumn, ScoreTable,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::standard_normal;
@@ -44,8 +45,7 @@ struct Raw {
     second: Vec<u32>,
 }
 
-impl Raw {
-}
+impl Raw {}
 
 /// `groups` clusters of `size` rows. Each cluster has a shared covariate shift, a shared
 /// outcome shock and its own treatment effect `2 + u_g` (`u_g ~ N(0, 1)`), so rows of a cluster
@@ -548,4 +548,3 @@ fn the_cluster_covariance_diagonal_is_the_receipt_variance() {
         "dyadic_dependence_not_supported",
     );
 }
-

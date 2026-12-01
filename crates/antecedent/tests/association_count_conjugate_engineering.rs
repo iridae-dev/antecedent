@@ -11,8 +11,7 @@
 
 use antecedent::inference::{BetaHyperparameters, GammaHyperparameters, PriorSet, PriorSpec};
 use antecedent::{
-    AssociationFunctional, AssociationQuery, BayesianConfig, CausalQuery,
-    InferenceMode, Study,
+    AssociationFunctional, AssociationQuery, BayesianConfig, CausalQuery, InferenceMode, Study,
 };
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;

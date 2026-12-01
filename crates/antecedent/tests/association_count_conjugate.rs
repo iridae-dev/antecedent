@@ -196,4 +196,3 @@ fn the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_cl
         assert!((cell.predictive_variance - closed.predictive_variance(1.0)).abs() <= 1e-12);
     }
 }
-

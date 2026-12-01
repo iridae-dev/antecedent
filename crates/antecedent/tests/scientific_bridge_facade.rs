@@ -27,12 +27,10 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    PreparedScientificBridge, consume_scientific_bridge_artifact,
-};
+use antecedent::{PreparedScientificBridge, consume_scientific_bridge_artifact};
 use antecedent_contract::bridge::{
-    BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
-    BridgeScope, BridgeSource, MappingKind, QuantityClass, ValueKind,
+    BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping, BridgeScope,
+    BridgeSource, MappingKind, QuantityClass, ValueKind,
 };
 use antecedent_contract::{
     ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
@@ -212,4 +210,3 @@ fn the_correction_agrees_with_the_independent_corrected_prevalence_routine() {
 }
 
 // -- lifecycle ----------------------------------------------------------------------------------
-

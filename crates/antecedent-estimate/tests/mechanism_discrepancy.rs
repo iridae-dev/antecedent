@@ -16,7 +16,8 @@
 //! `(3.25/18) [[9,-3],[-3,9]]`.
 
 use antecedent_estimate::mechanism_discrepancy::{
-    DiscrepancyConclusion, DiscrepancyOptions, MechanismMeasurement, ParentSpec, PopulationSample, SampleDependence, test_mechanism_discrepancy,
+    DiscrepancyConclusion, DiscrepancyOptions, MechanismMeasurement, ParentSpec, PopulationSample,
+    SampleDependence, test_mechanism_discrepancy,
 };
 use antecedent_kernels::erfc;
 
@@ -105,4 +106,3 @@ fn discrepancy_slope_shift_matches_df1_closed_form() {
     close(c.p_holm, c.p_value, "holm");
     assert_eq!(r.conclusion, DiscrepancyConclusion::NotRejected);
 }
-

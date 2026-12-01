@@ -152,4 +152,3 @@ fn weighted_target_effect_interval_covers_under_thin_overlap() {
         &[0.5, 0.8],
     );
 }
-

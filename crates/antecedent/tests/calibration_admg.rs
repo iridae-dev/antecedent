@@ -411,4 +411,3 @@ fn average_effect_admg_graph_posterior_bayesian_nominal_coverage() {
     );
     gate(&tallies, &[None, None]);
 }
-

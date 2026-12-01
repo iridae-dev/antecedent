@@ -71,4 +71,3 @@ fn a_source_experiment_that_controls_x_separates_the_two_models() {
         assert_risk_equal(target_y_risk(second, x), 0.5);
     }
 }
-

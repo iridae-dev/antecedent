@@ -12,9 +12,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_stats::measurement_error::{
-    ErrorVariance, LinearErrorData, LinearMoments,
-};
+use antecedent_stats::measurement_error::{ErrorVariance, LinearErrorData, LinearMoments};
 use serde_json::Value;
 
 fn reference() -> Value {
@@ -123,4 +121,3 @@ fn regression_calibration_matches_the_corrected_normal_equations_and_sandwich() 
         ErrorVariance::from_validation(&vec_of(&v["w"]), &vec_of(&v["x"])).unwrap();
     solve_case(main, &from_validation, &main["fit_validation"], "validation", 1e-10);
 }
-

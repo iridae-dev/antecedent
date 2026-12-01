@@ -5,9 +5,8 @@
 
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::effect_constancy::{
-    ConstancyConclusion, ContrastFamily,
-    EffectEstimandIdentity, PartitionDependence, PartitionEstimate,
-    PartitionSupport, test_effect_constancy,
+    ConstancyConclusion, ContrastFamily, EffectEstimandIdentity, PartitionDependence,
+    PartitionEstimate, PartitionSupport, test_effect_constancy,
 };
 
 #[path = "common/checks.rs"]
@@ -57,4 +56,3 @@ fn constancy_oracle_one_versus_two_has_statistic_two() {
     close(result.contrasts[0].p_holm, 0.157_299_207_050_285_13, "contrast holm");
     close(result.contrasts[0].difference, -1.0, "difference");
 }
-

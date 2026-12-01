@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, Lag, ResponseFunctional, ResponseQuery, TemporalPolicy, TemporalResponseSpec,
-    VariableId,
+    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, Lag, ResponseFunctional,
+    ResponseQuery, TemporalPolicy, TemporalResponseSpec, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};

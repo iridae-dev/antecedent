@@ -193,4 +193,3 @@ fn the_compiled_certified_decision_encloses_the_hand_margins_under_every_policy(
     let regret = certified(contract(squared(), utility, PreferencePolicy::MinimaxRegret));
     assert_eq!(regret.verdict, CertifiedVerdict::MinimaxRegretChoice("A".into()));
 }
-

@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint,
-    SmallRoleSet, TemporalEffectQuery, TemporalPolicy, ValueType, VariableId,
+    CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint, SmallRoleSet,
+    TemporalEffectQuery, TemporalPolicy, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
@@ -328,4 +328,3 @@ fn repeated_dbn_atoms_contribute_their_combined_mass_once() {
     assert!((mean - expected).abs() < 1e-9, "mixture mean={mean}, expected={expected}");
     assert!(bayesian.posterior.as_ref().unwrap().unidentified_mass.abs() < f64::EPSILON);
 }
-

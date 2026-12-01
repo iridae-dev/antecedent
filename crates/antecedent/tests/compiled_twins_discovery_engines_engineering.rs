@@ -21,8 +21,7 @@ use antecedent::analysis::compiled_per_population_discovery::{
     PerPopulationSearchError, PerPopulationSearchRequest,
 };
 use antecedent::analysis::discovered_transport::{
-    DiscoveredTransportError, DiscoveredTransportRun,
-    discover_and_transport,
+    DiscoveredTransportError, DiscoveredTransportRun, discover_and_transport,
 };
 use antecedent::analysis::discovered_transport_estimate::{
     DiscoveredTransportEstimate, TransportAnswer, TransportEvidence,
@@ -163,7 +162,6 @@ impl Lcg {
         let (u, w) = (self.uniform(), self.uniform());
         (-2.0 * u.ln()).sqrt() * (2.0 * std::f64::consts::PI * w).cos()
     }
-
 }
 
 /// `n_vars` named columns of independent noise: the oracle ignores the values.
@@ -333,15 +331,11 @@ mod envelope {
             }
         });
     }
-
 }
 
 // -- estimates across a PAG class -----------------------------------------------------------------
 
-mod estimate {
-    
-
-}
+mod estimate {}
 
 // -- trial-compatible refinement and the bounded-outcome confidence set ------------------------------
 

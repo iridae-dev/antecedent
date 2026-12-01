@@ -111,4 +111,3 @@ fn adapter_partial_identification_gives_an_interval_per_action_with_conflicting_
     let result = evaluate_identified_sets(&report, &sets).unwrap();
     assert_eq!(result.verdict, IdentifiedVerdict::ReportOnly);
 }
-

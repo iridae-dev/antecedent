@@ -19,8 +19,8 @@ use std::sync::Arc;
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention,
-    Lag, MediationContrast, MediationQuery, ResponseFunctional, ResponseQuery,
-    TemporalPolicy, TemporalResponseSpec, Value, VariableId,
+    Lag, MediationContrast, MediationQuery, ResponseFunctional, ResponseQuery, TemporalPolicy,
+    TemporalResponseSpec, Value, VariableId,
 };
 use antecedent_data::{TableView, TabularData, TimeSeriesData};
 use antecedent_discovery::adjacency_mask::{adjacency_mask_from_admg, set_edge};

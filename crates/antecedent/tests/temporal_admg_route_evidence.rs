@@ -16,8 +16,8 @@ use antecedent::{
 };
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention,
-    InterventionalDistributionQuery, ResponseFunctional, ResponseIdentification,
-    ResponseQuery, ResponseValue, Value, VariableId,
+    InterventionalDistributionQuery, ResponseFunctional, ResponseIdentification, ResponseQuery,
+    ResponseValue, Value, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_discovery::{
@@ -717,14 +717,7 @@ fn temporal_admg_transport_explicit() {
 /// the identified functional is evaluated on the lag-aligned window table. The cell is supported
 /// (its known truth is the temporal window fixture); the expected values below are counted from
 /// the series, not from the engine.
-mod window_contrast {
-    
-    
-    
-    
-    
-
-}
+mod window_contrast {}
 
 /// Bind `data` on a new branch, materialize and estimate it, then adopt the branch as the handle.
 /// A failure leaves the handle unchanged, as the immutable lifecycle does.

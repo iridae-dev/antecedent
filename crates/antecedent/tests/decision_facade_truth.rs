@@ -604,4 +604,3 @@ fn compiled_supplied_claims_with_an_invariant_leader_are_structurally_robust_wit
     assert_eq!(robust.contract_identity, identity);
     assert_eq!(robust.base_contract_identity, base_identity);
 }
-

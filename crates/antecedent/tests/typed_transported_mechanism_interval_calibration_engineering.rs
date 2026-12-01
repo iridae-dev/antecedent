@@ -17,9 +17,7 @@ use antecedent_model::compose::{
     ContrastArm, MeanContrast, MechanismContext, MechanismOrigin, MechanismProvenance,
     SelectionDiagramDeclaration, SelectionNodeDeclaration,
 };
-use common::calibration::{
-    REPORTED_LEVEL, grid_seed,
-};
+use common::calibration::{REPORTED_LEVEL, grid_seed};
 
 const BASE_ROWS: usize = 1000;
 const SEED_BASE: u64 = 0x7E9D_0001;

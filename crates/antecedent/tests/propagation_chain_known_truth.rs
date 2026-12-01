@@ -299,4 +299,3 @@ fn withdrawing_a_source_invalidates_exactly_its_dependents_and_replay_is_exact()
     let total = chain.stage("total").unwrap().value("mean").unwrap();
     assert!((total - 1.0).abs() < 1e-9);
 }
-

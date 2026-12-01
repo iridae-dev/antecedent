@@ -16,8 +16,9 @@ use antecedent::analysis::horizon_composition::{
 use antecedent_contract::PropagationOperation;
 use antecedent_core::{
     AssumptionSet, CausalResponse, ContinuousDomain, DiagnosticScope, GridSpec,
-    HorizonIdentification, IdentificationStatus, ResponseFunctional, ResponseIdentification, ResponseUncertainty, ResponseValue, SupportDiagnostic, SupportRegion,
-    SupportReport, SupportStatus, VariableId,
+    HorizonIdentification, IdentificationStatus, ResponseFunctional, ResponseIdentification,
+    ResponseUncertainty, ResponseValue, SupportDiagnostic, SupportRegion, SupportReport,
+    SupportStatus, VariableId,
 };
 use antecedent_estimate::{
     JOINT_HORIZON_DISPERSION, JOINT_HORIZON_INFLUENCE, JOINT_HORIZON_LAYOUT,
@@ -201,4 +202,3 @@ fn a_linear_composition_interval_equals_the_hand_construction() {
             .is_err()
     );
 }
-

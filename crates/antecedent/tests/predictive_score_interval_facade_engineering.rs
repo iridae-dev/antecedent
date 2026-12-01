@@ -41,6 +41,10 @@ impl Normal {
     }
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with predictive_score_interval_facade.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy)]
 enum Design {
     Iid,
@@ -181,4 +185,3 @@ fn the_unscoped_request_stays_refused() {
         antecedent_core::reason_details::predictive_assessment::INTERVAL_NOT_SUPPORTED
     );
 }
-

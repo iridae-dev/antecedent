@@ -14,8 +14,8 @@ use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_estimate::{ChainPatternLaw, ChainRecoveredLaw, evaluate_chain_recovery};
 use antecedent_graph::{Admg, DenseNodeId, NodeRef};
 use antecedent_identify::{
-    ChainPartial, ChainRecoveryDecision, ChainRecoveryPlan,
-    ChainRecoveryQuery, decide_chain_recovery,
+    ChainPartial, ChainRecoveryDecision, ChainRecoveryPlan, ChainRecoveryQuery,
+    decide_chain_recovery,
 };
 
 const IDS: [u32; 6] = [0, 1, 2, 3, 4, 5];
@@ -126,4 +126,3 @@ fn chain_formula_equals_the_enumerated_truth_for_every_chain_shape() {
         }
     }
 }
-

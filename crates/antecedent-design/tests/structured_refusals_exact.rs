@@ -20,8 +20,8 @@
 use antecedent_contract::{ExternalTrustState, QuantityRole, ScientificQuantity};
 use antecedent_core::SupportStatus;
 use antecedent_design::composition_boundary::{
-    ActionStatus, CoordinateIssue, DecisionInput, SupportPolicy, SupportedVerdict,
-    TrustEvidence, TrustRequirement, UnevaluatedReason, UnsupportedReason, evaluate_with_support,
+    ActionStatus, CoordinateIssue, DecisionInput, SupportPolicy, SupportedVerdict, TrustEvidence,
+    TrustRequirement, UnevaluatedReason, UnsupportedReason, evaluate_with_support,
 };
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
@@ -144,4 +144,3 @@ fn a_mixed_composition_scores_exactly_the_valid_actions_and_reports_the_predicte
     assert_eq!(decision.dispositions[0].input_id.as_deref(), Some("grid"));
     assert_eq!(decision.dispositions[1].input_id, None);
 }
-

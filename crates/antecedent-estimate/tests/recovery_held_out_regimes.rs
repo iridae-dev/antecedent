@@ -25,12 +25,12 @@ use antecedent_core::{
     CausalRng, DeclaredSamplingDesign, ExecutionContext, ResamplingRule, Value, VariableId,
 };
 use antecedent_estimate::experimental_fit::{
-    BootstrapSpec, ExperimentRows, ExperimentalFitOptions,
-    RecoveredEstimate, asymptotic_normal_recovery, bootstrap_experimental_recovery,
-    fit_experimental_recovery,
+    BootstrapSpec, ExperimentRows, ExperimentalFitOptions, RecoveredEstimate,
+    asymptotic_normal_recovery, bootstrap_experimental_recovery, fit_experimental_recovery,
 };
 use antecedent_estimate::recovery::{
-    CertifiedInterventionEvaluation, RecoveryPlanParts, RetainedRecoveryPlan, consume_retained_recovery_plan,
+    CertifiedInterventionEvaluation, RecoveryPlanParts, RetainedRecoveryPlan,
+    consume_retained_recovery_plan,
 };
 use antecedent_identify::experiment_moments::{RegimeSample, UnitColumn};
 use antecedent_identify::experiment_regime::{

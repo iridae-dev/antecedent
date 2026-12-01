@@ -40,6 +40,10 @@ impl Stream {
     }
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with bayesian_intervention_response_refuter_truth.rs, whose tests use the rest"
+)]
 struct Contract {
     rows: usize,
     level: f64,

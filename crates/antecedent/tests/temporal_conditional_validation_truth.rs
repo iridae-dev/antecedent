@@ -452,4 +452,3 @@ fn temporal_conditional_graph_posterior_cells_match_the_marginal_effect() {
         }
     }
 }
-

@@ -12,9 +12,9 @@ use antecedent::{
 };
 use antecedent_contract::measurement::MeasurementOperation;
 use antecedent_core::measurement_model::{
-    ArmBinding, ErrorStructure, MeasurementBinding, MeasurementKind,
-    MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
-    ParameterEvidence, RepresentationVersion,
+    ArmBinding, ErrorStructure, MeasurementBinding, MeasurementKind, MeasurementModel,
+    MeasurementParameters, MeasurementRoute, MeasurementVariable, ParameterEvidence,
+    RepresentationVersion,
 };
 use antecedent_core::{CausalRng, ExecutionContext};
 
@@ -211,4 +211,3 @@ fn unidentified_error_variance_and_binary_outcome_error_carry_their_remedies() {
     assert_eq!(refusal.code, "route_not_supported");
     assert!(refusal.remedy.as_deref().is_some_and(|r| r.contains("binary misclassification")));
 }
-

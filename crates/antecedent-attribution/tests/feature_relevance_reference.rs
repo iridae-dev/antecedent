@@ -120,4 +120,3 @@ fn an_additive_linear_game_gives_each_feature_its_own_coefficient_times_the_shif
         assert_eq!(s[0].0, 1, "ranked by score, largest first");
     }
 }
-

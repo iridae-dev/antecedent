@@ -15,15 +15,13 @@ mod common;
 
 use antecedent::estimate::TemporalMediationUncertainty;
 use antecedent::{InferenceMode, RefuteSuite, Study, StudyResult};
-use antecedent_core::{
-    CausalQuery, DiagnosticSeverity, ExecutionContext, MediationContrast,
-};
+use antecedent_core::{CausalQuery, DiagnosticSeverity, ExecutionContext, MediationContrast};
 use antecedent_data::TimeSeriesData;
 use antecedent_estimate::CircularBlockFamily;
 use antecedent_graph::TemporalDag;
 use common::driven_dgp::{
-    A, B, BETA, C, Scenario, mediation_dag, mediation_query, mediation_series, pulse,
-    pulse_dag, pulse_series,
+    A, B, BETA, C, Scenario, mediation_dag, mediation_query, mediation_series, pulse, pulse_dag,
+    pulse_series,
 };
 use common::{fixtures, persistent_dgp};
 

@@ -18,24 +18,16 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent::discovery::{
-    BayesianDiscoverParams, EdgePriors, GraphPrior,
-};
-use antecedent::inference::{
-    AlphaCriterion, AlphaSelectionOptions,
-};
-use antecedent::{
-    AverageEffectQuery, DiscoverySpec, OutcomePriorSelection, RefuteSuite, Study,
-};
+use antecedent::discovery::{BayesianDiscoverParams, EdgePriors, GraphPrior};
+use antecedent::inference::{AlphaCriterion, AlphaSelectionOptions};
+use antecedent::{AverageEffectQuery, DiscoverySpec, OutcomePriorSelection, RefuteSuite, Study};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use common::calibration::{
-    gaussian, uniform,
-};
+use common::calibration::{gaussian, uniform};
 
 const ROWS: usize = 2_000;
 const TABLES: usize = 4;

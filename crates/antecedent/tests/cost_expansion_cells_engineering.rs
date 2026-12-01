@@ -3,15 +3,10 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{
-    RefuteSuite,
-    Study, estimate_joint_cell_cost,
-};
+use antecedent::{RefuteSuite, Study, estimate_joint_cell_cost};
 use antecedent_core::{AverageEffectQuery, CausalRng, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::TabularData;
-use antecedent_estimate::{
-    DmlAte, DmlScore, FactorizedJointConfig, RidgeTuning,
-};
+use antecedent_estimate::{DmlAte, DmlScore, FactorizedJointConfig, RidgeTuning};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
 

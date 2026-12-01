@@ -19,10 +19,9 @@ use antecedent_data::{TabularData, TimeSeriesData};
 use antecedent_discovery::constraints::CiMaskType;
 use antecedent_discovery::result::LaggedLink;
 use antecedent_discovery::selective::{
-    CiTestSpec, DiscoveryOutcome, DiscoveryStage, Mark, NativeResult,
-    StageDecision, StaticAlgorithm, StaticDiscoveryContract, StaticSelectiveDiscovery,
-    TemporalAlgorithm, TemporalDiscoveryContract, TemporalSelectiveDiscovery, WorkUnits,
-    request_selection_diagram,
+    CiTestSpec, DiscoveryOutcome, DiscoveryStage, Mark, NativeResult, StageDecision,
+    StaticAlgorithm, StaticDiscoveryContract, StaticSelectiveDiscovery, TemporalAlgorithm,
+    TemporalDiscoveryContract, TemporalSelectiveDiscovery, WorkUnits, request_selection_diagram,
 };
 use antecedent_stats::{
     CiBatchRequest, CiBatchResult, CiResult, CiWorkspace, ConditionalIndependenceTest,
@@ -544,4 +543,3 @@ fn a_required_link_orients_the_chain_and_meek_propagates_it() {
 }
 
 // -- background knowledge in PCMCI+ -------------------------------------------------------------
-

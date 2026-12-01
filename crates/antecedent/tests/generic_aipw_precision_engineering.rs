@@ -154,4 +154,3 @@ fn generic_aipw_known_weight_exact_scores_and_frozen_consumer_plumbing() {
     assert_eq!(sample.fold_fit_sets, 10);
     assert!(sample.kernel_solves >= 10);
 }
-

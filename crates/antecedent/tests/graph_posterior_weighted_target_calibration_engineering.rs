@@ -16,9 +16,7 @@ use antecedent_discovery::adjacency_mask::{AdjacencyMask, set_edge};
 use antecedent_discovery::{GraphPosterior, SamplingSummary};
 use antecedent_kernels::standard_normal;
 use antecedent_prob::InferenceDiagnostics;
-use common::calibration::{
-    Construction, ScopeFacts, grid_seed,
-};
+use common::calibration::{Construction, ScopeFacts, grid_seed};
 use common::calibration_bind::constructions;
 
 const Z95: f64 = 1.959_963_984_540_054;

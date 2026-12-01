@@ -423,4 +423,3 @@ fn transported_linear_gaussian_mechanisms_first_order_interval() {
         transported_interval,
     );
 }
-

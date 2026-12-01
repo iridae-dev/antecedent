@@ -4,8 +4,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::{
-    DistributionMeaning, ExternalCapability as C,
-    ExternalCapabilityRequest, ExternalContractError as E, ExternalScientificObject as Object, LawProviderContract, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
+    DistributionMeaning, ExternalCapability as C, ExternalCapabilityRequest,
+    ExternalContractError as E, ExternalScientificObject as Object, LawProviderContract,
+    ProviderObjectIdentity, QuantityRole, ScientificQuantity,
 };
 
 const ALL: [C; 12] = [

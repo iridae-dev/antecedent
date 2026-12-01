@@ -304,4 +304,3 @@ fn distribution_pag_accepted_frequentist_none() {
 fn distribution_pag_accepted_bayesian_none() {
     verify_coordinate("InterventionalDistribution:Pag:accepted:Bayesian:none", "Pag", true, true);
 }
-

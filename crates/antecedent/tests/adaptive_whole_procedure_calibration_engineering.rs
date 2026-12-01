@@ -18,8 +18,8 @@ use std::collections::BTreeMap;
 use antecedent::analysis::adaptive_participant_procedure::ParticipantProcedure;
 use antecedent_core::ExecutionContext;
 use antecedent_stats::adaptive_inference::{
-    AnytimeSettings, BetaPrior, BorrowingPlan, DecisionRules,
-    LookDecision, LookReading, ParticipantDeclaration, StopReason,
+    AnytimeSettings, BetaPrior, BorrowingPlan, DecisionRules, LookDecision, LookReading,
+    ParticipantDeclaration, StopReason,
 };
 use common::calibration::{self};
 
@@ -50,7 +50,6 @@ impl Scenario {
             Self::MisleadingPriors => "misleading_priors",
         }
     }
-
 }
 
 /// What a case demands beyond coverage and width.
@@ -345,6 +344,10 @@ fn run(
 
 // -- The published summary -------------------------------------------------------------------------
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with adaptive_whole_procedure_calibration.rs, whose tests use the rest"
+)]
 #[derive(Clone, Debug)]
 struct Summary {
     replications: usize,
@@ -410,8 +413,7 @@ fn summarize(scores: &[Option<Score>], planned: u32, looks: usize) -> Summary {
     }
 }
 
-impl Summary {
-}
+impl Summary {}
 
 // -- Default suite: the harness against scenarios with a known answer ------------------------------
 

@@ -264,4 +264,3 @@ fn in_parallel<T: Sync>(cases: &[T], run: impl Fn(&T) + Sync) {
         }
     });
 }
-

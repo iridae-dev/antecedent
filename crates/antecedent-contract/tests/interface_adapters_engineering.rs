@@ -21,10 +21,7 @@ use antecedent_contract::interface_contract::{
     EvidenceBasis, InterfaceContract, PortFacts, SupportDomain, check_composition,
     check_composition_with_ledger, disjoint_requirements_without_ledger,
 };
-use antecedent_contract::measurement::{
-    MeasurementInterfaceBasis,
-    measurement_interface_contract,
-};
+use antecedent_contract::measurement::{MeasurementInterfaceBasis, measurement_interface_contract};
 use antecedent_contract::{
     DependenceDeclaration, DistributionMeaning, ExternalRefusal, InputAlignment, InputRole,
     MECHANISM_OUTPUT_PORT, MechanismCompositionDeclaration, MechanismDeclaration,

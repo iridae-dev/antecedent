@@ -23,8 +23,7 @@ use antecedent_estimate::temporal_dependent_interval::{
     SequenceHistory, TemporalUnitPanel, UnitHistories,
 };
 use antecedent_estimate::temporal_initial_state::{
-    InitialStateLaw,
-    InitialStatePopulation, InitialStateSpec, MarginalizedQuery,
+    InitialStateLaw, InitialStatePopulation, InitialStateSpec, MarginalizedQuery,
 };
 
 /// `P(l = 1 | s0, a1)` in tenths, indexed `[s0][a1]`.
@@ -107,4 +106,3 @@ fn initial_state_sum_equals_the_hand_enumerated_target_sum() {
     assert_eq!(result.inference_claim, "point_only");
     assert_eq!(result.sequence, SEQUENCE);
 }
-

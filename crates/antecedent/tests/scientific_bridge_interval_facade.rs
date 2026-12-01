@@ -344,4 +344,3 @@ fn a_trial_level_prediction_interval_inside_a_measured_record_is_published_bound
     assert_eq!(interval.degrees_of_freedom, Some(18.0));
     assert!(interval.coverage_record.contains("student_t_prediction_interval"));
 }
-

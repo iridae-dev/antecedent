@@ -1996,4 +1996,3 @@ fn updated_contrast_reading_is_the_weighted_equal_tailed_interval() {
     // The updated law and its source design replay for a current consumer.
     let _ = experiment_update_reading(&chain);
 }
-

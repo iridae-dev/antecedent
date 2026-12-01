@@ -33,6 +33,10 @@ const DRAWS: usize = 1024;
 
 /// The exact posterior of `(tau, b)` for `ROWS` units, half of them treated, with outcomes
 /// `base` for controls and `base + effect` for treated units, from the conjugate formulas.
+#[allow(
+    dead_code,
+    reason = "a shape shared with joint_transport_decision_reference.rs, whose tests use the rest"
+)]
 struct Posterior {
     mean: [f64; 2],
     covariance: [f64; 4],

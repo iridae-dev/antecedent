@@ -173,4 +173,3 @@ fn target_law_change_moves_the_answer_by_exactly_the_hand_amount() {
     close(as_source.target_contrast, 4.5 + 1.125 * 0.8);
     close(as_source.source_contrast, 5.4);
 }
-

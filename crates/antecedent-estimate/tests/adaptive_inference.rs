@@ -5,7 +5,8 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::adaptive_inference::{
-    Estimand, OutcomeModelPrior, WeightScheme, WeightedHistory, WeightedOptions, adaptively_weighted_estimate,
+    Estimand, OutcomeModelPrior, WeightScheme, WeightedHistory, WeightedOptions,
+    adaptively_weighted_estimate,
 };
 
 fn ctx() -> ExecutionContext {
@@ -60,4 +61,3 @@ fn a_subject_size_multiplier_reweights_the_scores() {
         antecedent_core::reason_details::adaptive_inference::INPUT_INVALID
     );
 }
-

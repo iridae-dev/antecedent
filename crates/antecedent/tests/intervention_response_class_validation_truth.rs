@@ -439,4 +439,3 @@ fn intervention_response_class_cheap_and_full_match_each_completions_closed_form
         }
     }
 }
-

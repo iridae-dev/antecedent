@@ -1360,4 +1360,3 @@ fn interference_pag_posterior_cells_carry_the_design_contrast_and_the_atom_mass(
         );
     });
 }
-

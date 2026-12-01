@@ -13,9 +13,9 @@ use antecedent::{
     AcceptedGraph, BayesianConfig, EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study,
 };
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, CausalSchemaBuilder, ConditionalEffectQuery, ExecutionContext, Intervention, InterventionalDistributionQuery, Lag, MeasurementSpec,
-    MediationContrast, MediationQuery, PathSpecificEffectQuery, RoleHint, SmallRoleSet, Value,
-    ValueType, VariableId,
+    AverageEffectQuery, CausalQuery, CausalSchemaBuilder, ConditionalEffectQuery, ExecutionContext,
+    Intervention, InterventionalDistributionQuery, Lag, MeasurementSpec, MediationContrast,
+    MediationQuery, PathSpecificEffectQuery, RoleHint, SmallRoleSet, Value, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TabularData, TimeIndex,
@@ -767,26 +767,9 @@ fn admg_frontdoor_distribution_known_truth() {
 
 /// A declared participant binding labels the rows it was declared for; a replacement with
 /// another row count is refused before any state changes.
-mod participant_binding {
-    
-    
-    
-    
-    
-    
-
-}
+mod participant_binding {}
 
 /// Post-identification projection renumbers the used columns; every id a result, score table
 /// or portable model names is the caller's original id. The unused column sits first, so each
 /// used column's projected id differs from its own.
-mod projected_ids {
-    
-    
-    
-    
-    
-    
-
-}
-
+mod projected_ids {}

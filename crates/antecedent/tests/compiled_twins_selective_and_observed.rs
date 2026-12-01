@@ -216,4 +216,3 @@ fn compiled_observed_marginals_agree_with_an_independent_integration() {
         assert!((found.edge_marginals[2] - 0.281_894_05).abs() < 0.03, "{found:?}");
     });
 }
-

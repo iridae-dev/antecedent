@@ -18,15 +18,9 @@
 mod dgp;
 
 use antecedent::{PreparedSmoothedDose, StudyBuilder};
-use antecedent_core::{
-    ExecutionContext, SmoothedDoseTransportQuery,
-};
-use antecedent_estimate::smoothed_dose::{
-    DoseBasis, SmoothedDoseEstimate,
-};
-use antecedent_estimate::{
-    SmoothedDoseInput, SmoothedDoseOptions,
-};
+use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery};
+use antecedent_estimate::smoothed_dose::{DoseBasis, SmoothedDoseEstimate};
+use antecedent_estimate::{SmoothedDoseInput, SmoothedDoseOptions};
 use antecedent_io::IoError;
 use antecedent_learn::PredictionMap;
 use dgp::{Design, Scenario, diagram, draw, query};
@@ -229,4 +223,3 @@ fn bootstrap_endpoints_equal_the_percentiles_of_the_facade_replicates() {
         assert!((reported_hi - hi).abs() < 1e-12, "dose {dose} upper");
     }
 }
-

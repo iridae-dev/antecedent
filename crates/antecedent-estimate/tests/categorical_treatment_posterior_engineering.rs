@@ -149,4 +149,3 @@ fn weak_prior_posterior_mean_approaches_the_frequentist_group_difference() {
     assert!((posterior.level_contrasts[1].mean - 7.0).abs() < 1e-6);
     assert!((posterior.pairwise[0].mean - 4.0).abs() < 1e-6);
 }
-

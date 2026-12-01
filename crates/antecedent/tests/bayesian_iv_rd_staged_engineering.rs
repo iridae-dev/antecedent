@@ -174,4 +174,3 @@ fn bayesian_rd_executes_staged_and_checks_bandwidth_conditioning() {
     assert_eq!(wire.n_draws, 512);
     assert_eq!(consumed.as_slice(), post.draws.values.as_ref());
 }
-

@@ -4,9 +4,7 @@
 #![allow(clippy::float_cmp, reason = "rows are coded exactly 0.0 or 1.0")]
 
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::{
-    EstimationError, conditional_odds_ratio,
-};
+use antecedent_estimate::{EstimationError, conditional_odds_ratio};
 
 #[path = "common/checks.rs"]
 mod checks;
@@ -141,4 +139,3 @@ fn mixed_one_to_m_and_k_to_m_sets_match_the_brute_force_profile_likelihood() {
     assert_eq!(fitted.counts.exposure_concordant, 2);
     assert_eq!(fitted.counts.singleton, 1);
 }
-

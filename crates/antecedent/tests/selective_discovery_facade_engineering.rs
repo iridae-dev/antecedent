@@ -11,8 +11,7 @@ use antecedent::analysis::selective_discovery::{
     request_selection_diagram, revalidate_after_discovery,
 };
 use antecedent_contract::composition_verification::{
-    CompositionGraph, CompositionNode, DependencyKind, NodeKind,
-    Revalidation, WithdrawalKind,
+    CompositionGraph, CompositionNode, DependencyKind, NodeKind, Revalidation, WithdrawalKind,
 };
 use antecedent_core::{ExecutionContext, SemanticDigest, VariableId};
 use antecedent_data::TabularData;

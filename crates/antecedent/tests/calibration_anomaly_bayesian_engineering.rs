@@ -197,4 +197,3 @@ fn empirical_reference_posterior_is_non_degenerate() {
         posterior.summaries.mean[0]
     );
 }
-

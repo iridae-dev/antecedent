@@ -6,19 +6,16 @@
 use std::sync::Arc;
 
 use antecedent::analysis::preference_decision::{
-    AcceptedPreferences, ActionInput, ActionKind, Attribute, DecisionCriterion, OutcomeDependence, PreferenceAction,
-    PreferenceContract, PreferenceContractParts,
-    PreferenceEvaluationOptions, PreferenceExpr, PreferenceParameter, PreferencePolicy,
-    PreferenceSet, RowProvenance, StructuralPolicy, ValueModel,
-    compile_preference_decision_across_studies,
-    shape,
+    AcceptedPreferences, ActionInput, ActionKind, Attribute, DecisionCriterion, OutcomeDependence,
+    PreferenceAction, PreferenceContract, PreferenceContractParts, PreferenceEvaluationOptions,
+    PreferenceExpr, PreferenceParameter, PreferencePolicy, PreferenceSet, RowProvenance,
+    StructuralPolicy, ValueModel, compile_preference_decision_across_studies, shape,
 };
 use antecedent::analysis::propagation_chain::{
-    ChainOpWire, ChainReading, ChainRefusal, ChainStageWire,
-    ChainTableBinding, DeferredCrossBlock, FamilyDependence, FamilyEstimate, FamilyEstimateDecl,
-    LawMeaning, PropagationChain, PropagationChainDraftWire, SharedFactorKind, StageKind,
-    compile_deferred_propagation_chain, compile_propagation_chain, consume_propagation_chain,
-    deferred_family_table, family_table,
+    ChainOpWire, ChainReading, ChainRefusal, ChainStageWire, ChainTableBinding, DeferredCrossBlock,
+    FamilyDependence, FamilyEstimate, FamilyEstimateDecl, LawMeaning, PropagationChain,
+    PropagationChainDraftWire, SharedFactorKind, StageKind, compile_deferred_propagation_chain,
+    compile_propagation_chain, consume_propagation_chain, deferred_family_table, family_table,
 };
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::{QuantityRole, ScientificQuantity};

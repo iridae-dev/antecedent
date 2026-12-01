@@ -123,4 +123,3 @@ fn the_trust_level_is_recoverable_from_the_artifact_and_part_of_its_identity() {
         TransportHandoffArtifact::from_bytes(&bytes, Some(verified.identity())).expect("consumes");
     assert_eq!(consumed.provider_trust(), Some(ProviderTrust::ExactRequestVerified));
 }
-

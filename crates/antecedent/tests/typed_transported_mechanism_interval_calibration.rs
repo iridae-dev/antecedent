@@ -41,24 +41,32 @@ use antecedent_model::compose::{
     ContrastArm, MeanContrast, MechanismContext, MechanismOrigin, MechanismProvenance,
     SelectionDiagramDeclaration, SelectionNodeDeclaration,
 };
+#[cfg_attr(not(feature = "development"), allow(unused_imports))]
 use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
     map_replicates, n_sim,
 };
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const BASE_ROWS: usize = 1000;
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const SEED_BASE: u64 = 0x7E9D_0001;
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const DRAWS: usize = 20_000;
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const AT_X: f64 = 0.5;
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 type Columns = BTreeMap<String, Vec<f64>>;
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn normal(rng: &mut CausalRng) -> f64 {
     let u1 = rng.next_f64().max(1e-300);
     let u2 = rng.next_f64();
     (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn poisson(lambda: f64, rng: &mut CausalRng) -> f64 {
     let limit = (-lambda).exp();
     let mut p = 1.0;
@@ -72,6 +80,7 @@ fn poisson(lambda: f64, rng: &mut CausalRng) -> f64 {
     }
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn population(shifted: bool, n: usize, seed: u64) -> Columns {
     let mut rng = CausalRng::from_seed(seed);
     let x: Vec<f64> = (0..n).map(|_| normal(&mut rng)).collect();
@@ -88,10 +97,12 @@ fn population(shifted: bool, n: usize, seed: u64) -> Columns {
     cols
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn context(population: &str) -> MechanismContext {
     MechanismContext { population: population.into(), regime: "observational".into() }
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn provenance(population: &str, variable: &str) -> MechanismProvenance {
     MechanismProvenance {
         origin: MechanismOrigin::Fitted,
@@ -100,6 +111,7 @@ fn provenance(population: &str, variable: &str) -> MechanismProvenance {
     }
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn spec(variable: &str) -> MechanismSpec {
     if variable == "x" {
         MechanismSpec {
@@ -119,6 +131,7 @@ fn spec(variable: &str) -> MechanismSpec {
 }
 
 /// The fitted source and target mechanisms of one simulated pair of samples.
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn fits(
     n: usize,
     seed: u64,
@@ -163,6 +176,7 @@ fn fits(
     Some((source_x, source_n, target_x, target_n))
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn level(x: f64) -> MeanContrast {
     MeanContrast {
         outcome: "n".into(),
@@ -170,6 +184,7 @@ fn level(x: f64) -> MeanContrast {
     }
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn interval(n: usize, seed: u64) -> Option<(f64, f64)> {
     let (source_x, source_n, target_x, target_n) = fits(n, seed)?;
     let request = TypedTransportRequest {
@@ -196,6 +211,7 @@ fn interval(n: usize, seed: u64) -> Option<(f64, f64)> {
     Some((band.lower, band.upper))
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn construction() -> Construction {
     Construction {
         query: "TypedTransportedMechanismContrast".into(),
@@ -253,4 +269,3 @@ fn typed_transported_poisson_mechanism_first_order_interval() {
     }
     tally.assert();
 }
-

@@ -19,10 +19,11 @@ use antecedent_stats::adaptive_inference::{
     AdaptiveInferenceError as Error, AssignmentRule, Attribution, BetaPosterior, BetaPrior,
     ContractGap, DERIVED_NOT_MEASURED, Estimand, EstimandStatement, ExposureModel, FinalSelection,
     Functional, InversionGrid, ObservedTerminal, OutcomeKernel, OutcomeModelPrior,
-    OutcomeObservation, ProcedureDeclaration, ProcedureSpec, Sidedness, SimulationRequest, StagewiseLook, StoppingRule, UncertaintyParadigm, WeightScheme, admit,
-    anytime_exclusion_probability, bayesian_report,
-    decision_report, enumerate_law, inversion_interval, ordering_p_values, posterior_mean_gaps,
-    probability_exceeds, simulate_procedure, stagewise_inference, stagewise_upper_p_value,
+    OutcomeObservation, ProcedureDeclaration, ProcedureSpec, Sidedness, SimulationRequest,
+    StagewiseLook, StoppingRule, UncertaintyParadigm, WeightScheme, admit,
+    anytime_exclusion_probability, bayesian_report, decision_report, enumerate_law,
+    inversion_interval, ordering_p_values, posterior_mean_gaps, probability_exceeds,
+    simulate_procedure, stagewise_inference, stagewise_upper_p_value,
 };
 use antecedent_stats::ln_gamma;
 

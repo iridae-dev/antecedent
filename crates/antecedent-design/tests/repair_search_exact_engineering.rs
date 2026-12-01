@@ -7,9 +7,9 @@ use std::sync::Arc;
 
 use antecedent_core::{DistributionAvailability, ExecutionContext, VariableId};
 use antecedent_design::{
-    BackdoorRepairFamily, DurableStudyCandidate, ExpectedEvidence,
-    RepairConsumeLimits, RepairFamilyRef, RepairLimits, RepairObjective, RepairReportArtifact,
-    StudyCostDeclaration, StudyKind, UnitRules, repair,
+    BackdoorRepairFamily, DurableStudyCandidate, ExpectedEvidence, RepairConsumeLimits,
+    RepairFamilyRef, RepairLimits, RepairObjective, RepairReportArtifact, StudyCostDeclaration,
+    StudyKind, UnitRules, repair,
 };
 use antecedent_graph::{Dag, DenseNodeId};
 

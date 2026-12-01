@@ -13,8 +13,7 @@ use antecedent::{
 use antecedent_core::{
     AssignmentDesign, CausalQuery, ContinuousDomain, DeclaredSamplingDesign, ExecutionContext,
     ExposureLevel, ExposureMapping, GridSpec, IdentificationStatus, InterferenceFunctional,
-    InterferenceQuery, ResponseFunctional, ResponseQuery, TransportQuery,
-    VariableId,
+    InterferenceQuery, ResponseFunctional, ResponseQuery, TransportQuery, VariableId,
 };
 use antecedent_data::{NetworkData, NetworkEdge, TabularData};
 use antecedent_discovery::{
@@ -109,6 +108,10 @@ fn transport_inference(bayesian: bool) -> InferenceMode {
 }
 
 /// The closed-form values the transport cells are checked against.
+#[allow(
+    dead_code,
+    reason = "a shape shared with transport_interference_cell_evidence.rs, whose tests use the rest"
+)]
 struct TransportPins {
     ipw: f64,
     ipw_tolerance: f64,
@@ -396,6 +399,10 @@ fn pag_posterior(weights: &[f64], graphs: &[Pag]) -> GraphPosterior {
 
 /// The posterior of one atom kind and the mass each lost axis holds, decided atom by atom by sID
 /// on its own selection diagram.
+#[allow(
+    dead_code,
+    reason = "a shape shared with transport_interference_cell_evidence.rs, whose tests use the rest"
+)]
 struct PosteriorCase {
     posterior: GraphPosterior,
     identified: f64,
@@ -567,6 +574,10 @@ fn unit_network(data: &TabularData, edges: &[(u64, u64)]) -> NetworkData {
 }
 
 /// The enumerated two-unit Bernoulli design of `assurance/verification/conformance/response/randomized_interference`.
+#[allow(
+    dead_code,
+    reason = "a shape shared with transport_interference_cell_evidence.rs, whose tests use the rest"
+)]
 struct BernoulliPin {
     outcomes: Vec<f64>,
     data: TabularData,

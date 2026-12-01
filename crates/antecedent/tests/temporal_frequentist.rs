@@ -29,9 +29,7 @@ mod common;
 
 use antecedent::estimate::TemporalMediationUncertainty;
 use antecedent::{InferenceMode, RefuteSuite, Study, StudyResult};
-use antecedent_core::{
-    CausalQuery, ExecutionContext, MediationContrast, TemporalEffectQuery,
-};
+use antecedent_core::{CausalQuery, ExecutionContext, MediationContrast, TemporalEffectQuery};
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::TemporalDag;
 use common::calibration::{
@@ -954,4 +952,3 @@ fn temporal_dag_multistep_sustained_ar1_treatment_rho095_n60_short_series_bounda
         fixtures::B1 + fixtures::B2,
     ));
 }
-

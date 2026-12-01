@@ -13,8 +13,7 @@ use antecedent_expr::{
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
-    ClassicalTransportQuery, ClassicalTransportResult, SidLimits,
-    identify_classical_transport,
+    ClassicalTransportQuery, ClassicalTransportResult, SidLimits, identify_classical_transport,
 };
 use std::sync::Arc;
 fn v(i: u32) -> VariableId {
@@ -794,4 +793,3 @@ fn four_node_free_row(values: usize, mask: usize) -> usize {
     }
     row
 }
-

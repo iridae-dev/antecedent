@@ -23,16 +23,14 @@
 mod dgp;
 
 use antecedent::analysis::bayesian_posterior_row::{
-    POSTERIOR_ROW_UNCERTAINTY,
-    ResidualPriorWire, posterior_row_calibration,
+    POSTERIOR_ROW_UNCERTAINTY, ResidualPriorWire, posterior_row_calibration,
 };
 use antecedent::{PreparedSmoothedDose, StudyBuilder};
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::SmoothedDoseOptions;
 use antecedent_estimate::smoothed_dose::DoseBasis;
 use antecedent_io::smoothed_dose_posterior_artifact::{
-    SMOOTHED_DOSE_POSTERIOR_ESTIMATOR,
-    SmoothedDosePosteriorModelWire,
+    SMOOTHED_DOSE_POSTERIOR_ESTIMATOR, SmoothedDosePosteriorModelWire,
 };
 use dgp::{Design, Scenario, diagram, draw, query};
 
@@ -132,4 +130,3 @@ fn posterior_covers_the_closed_form_smoothed_target_under_both_designs() {
         assert_eq!(result.extras["bandwidth"], H);
     }
 }
-

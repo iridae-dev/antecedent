@@ -10,9 +10,7 @@ mod dgp;
 use antecedent::StudyBuilder;
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::{LearnedContinuousOptions, LearnerSpec, LinearSpec};
-use common::calibration::{
-    REPORTED_LEVEL, stream_seed,
-};
+use common::calibration::{REPORTED_LEVEL, stream_seed};
 use dgp::{Design, Scenario, draw, graph};
 
 /// Bootstrap replicates per execution: the replicate floor of the cell.

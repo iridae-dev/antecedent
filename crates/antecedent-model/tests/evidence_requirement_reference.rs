@@ -146,4 +146,3 @@ fn finite_bayes_posteriors_match_the_reference_at_large_counts() {
         }
     }
 }
-

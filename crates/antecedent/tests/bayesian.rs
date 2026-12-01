@@ -9,8 +9,8 @@ use antecedent::io::encode_causal_posterior_bytes;
 use antecedent::validate::PredictiveCheckKind as FacadeKind;
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalSchemaBuilder, ExecutionContext, Lag, MeasurementSpec, RoleHint,
-    SmallRoleSet, TemporalEffectQuery, TemporalPolicy, ValueType, VariableId,
+    CausalSchemaBuilder, ExecutionContext, Lag, MeasurementSpec, RoleHint, SmallRoleSet,
+    TemporalEffectQuery, TemporalPolicy, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
@@ -543,4 +543,3 @@ fn assert_full_suite_data_subset_refuter_ran(result: &antecedent::StudyResult) {
         "Full must also run Bootstrap (unaffected by the DataSubset fix)"
     );
 }
-

@@ -24,8 +24,8 @@ use antecedent_core::{
 };
 use antecedent_data::TabularData;
 use antecedent_design::{
-    DurableStudyCandidate, ExpectedEvidence, RepairLimits, RepairObjective,
-    StudyCostDeclaration, StudyKind, UnitRules,
+    DurableStudyCandidate, ExpectedEvidence, RepairLimits, RepairObjective, StudyCostDeclaration,
+    StudyKind, UnitRules,
 };
 use antecedent_graph::{Admg, DenseNodeId};
 

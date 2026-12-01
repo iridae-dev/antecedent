@@ -24,6 +24,10 @@ fn replicate(n: usize, seed: u64, mean: [f64; 3], sd: [f64; 3]) -> Option<((f64,
 }
 
 /// The estimator that carries the prior.
+#[allow(
+    dead_code,
+    reason = "a shape shared with dml_outcome_prior_calibration.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy)]
 enum Route {
     /// The cross-fitted DML AIPW score.
@@ -129,4 +133,3 @@ fn the_scored_interval_is_ordered_and_centred_near_the_effect() {
     let centre = 0.5 * (lo + hi);
     assert!((centre - TRUTH).abs() < 4.0 * se, "[{lo}, {hi}] against the effect {TRUTH}");
 }
-

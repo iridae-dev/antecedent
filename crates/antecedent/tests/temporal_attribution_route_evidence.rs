@@ -531,4 +531,3 @@ fn bayesian_body() {
         .prepare(&ctx);
     assert!(refused.unwrap_err().to_string().contains("does not accept coefficient priors"));
 }
-

@@ -193,4 +193,3 @@ fn the_published_initial_state_posterior_gives_the_hand_marginalized_effect() {
 }
 
 // -- temporal.uncertain_initial_state ---------------------------------------------------------
-

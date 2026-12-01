@@ -245,5 +245,4 @@ mod conflict {
         assert!(sa.alphas_applied[0] < sa.alphas_requested[0], "the conflicting source shrinks");
         assert_eq!(a.prior.gaussian_coefficients(), b.prior.gaussian_coefficients());
     }
-
 }

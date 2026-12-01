@@ -8,15 +8,13 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ScientificQuantity;
-use antecedent_design::decision_contract::{
-    ActionKind, DecisionCriterion, StructuralPolicy,
-};
+use antecedent_design::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy};
 use antecedent_design::preference_contract::{
     ActionInput, PreferenceAction, PreferenceContract, PreferencePolicy,
 };
 use antecedent_design::preference_decision::{
-    PreferenceDecisionError as E, PreferenceDecisionOptions,
-    PreferenceDecisionResult, PreferenceMeasure, PreferenceVerdict, evaluate_preference_contract,
+    PreferenceDecisionError as E, PreferenceDecisionOptions, PreferenceDecisionResult,
+    PreferenceMeasure, PreferenceVerdict, evaluate_preference_contract,
 };
 use antecedent_design::preference_model::{
     Attribute, PreferenceExpr as P, PreferenceParameter, PreferenceSet, ValueModel, shape,
@@ -269,4 +267,3 @@ fn maximin_and_minimax_regret_match_hand_values() {
     assert_eq!(report.switches, regret.switches);
     assert_eq!(report.actions, regret.actions);
 }
-

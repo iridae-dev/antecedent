@@ -11,9 +11,9 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::analysis::design_planning_programs::{
-    ChoicePosterior, compile_choice_study_ranking, compile_identification_repair, compile_structure_identification,
-    compile_study_addition_plan, compile_z_transport_evidence_plan,
-    compile_z_transport_failure_snapshot,
+    ChoicePosterior, compile_choice_study_ranking, compile_identification_repair,
+    compile_structure_identification, compile_study_addition_plan,
+    compile_z_transport_evidence_plan, compile_z_transport_failure_snapshot,
 };
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceCatalogDelta,

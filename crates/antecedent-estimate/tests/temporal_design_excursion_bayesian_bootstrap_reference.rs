@@ -87,4 +87,3 @@ fn the_posterior_of_the_ratio_matches_the_exact_dirichlet_integrals() {
         }
     }
 }
-

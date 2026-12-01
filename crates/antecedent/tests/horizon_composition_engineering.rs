@@ -19,10 +19,7 @@ use antecedent_core::{
 };
 use antecedent_core::{ExecutionContext, Lag, TemporalPolicy, TemporalResponseSpec};
 use antecedent_data::TimeSeriesData;
-use antecedent_estimate::{
-    JOINT_HORIZON_LAYOUT,
-    JOINT_HORIZON_REPLICATES,
-};
+use antecedent_estimate::{JOINT_HORIZON_LAYOUT, JOINT_HORIZON_REPLICATES};
 use antecedent_graph::{TemporalDag, ensure_lagged};
 
 fn horizons(list: &[u32]) -> Arc<[HorizonIdentification]> {

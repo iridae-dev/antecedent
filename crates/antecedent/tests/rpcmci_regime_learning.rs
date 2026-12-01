@@ -261,4 +261,3 @@ fn portable_shared_series_replays_and_accepts_explicit_regimes() {
     assert!(verified.all_replayed());
     assert_eq!(verified.value("learned-regimes", "regime_count"), Some(2.0));
 }
-

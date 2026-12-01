@@ -8,12 +8,10 @@ mod retained;
 
 use retained::run_retained;
 
-use antecedent::{
-    AcceptedGraph, CellStatus,
-    RefuteSuite, Study,
-};
+use antecedent::{AcceptedGraph, CellStatus, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery, VariableId,
+    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery,
+    VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::ContinuousResponseOptions;
@@ -165,4 +163,3 @@ fn response_curve_validation_adjustable_admg_known_truth() {
         assert!(found.passed, "{name}: {:?}", found.failure_condition);
     }
 }
-

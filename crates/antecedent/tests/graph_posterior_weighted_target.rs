@@ -339,4 +339,3 @@ fn every_refuter_re_estimates_the_targeted_effect_under_bayesian_inference() {
     assert_targeted(&result, "data.subset");
     assert!(report(&result, "placebo.treatment").refuted_ate.abs() < 0.3);
 }
-

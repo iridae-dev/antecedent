@@ -16,12 +16,11 @@ use std::sync::Arc;
 
 use antecedent_core::{EvidenceCatalog, ExecutionContext};
 use antecedent_estimate::{
-    ObservationPattern, ObservationRow, SampledObservationInput, SampledRecoveryConfig, derive_sampled_recovery, estimate_sampled_recovery,
+    ObservationPattern, ObservationRow, SampledObservationInput, SampledRecoveryConfig,
+    derive_sampled_recovery, estimate_sampled_recovery,
 };
 use antecedent_graph::{Admg, DenseNodeId, NodeRef};
-use antecedent_identify::{
-    RecoveredEffectQuery, RecoveryDerivation, RecoveryLimits,
-};
+use antecedent_identify::{RecoveredEffectQuery, RecoveryDerivation, RecoveryLimits};
 use support::recovery_scm::{MModel, Rng, SNAPSHOT, v};
 
 fn ctx() -> ExecutionContext {
@@ -266,4 +265,3 @@ fn sampled_bca_grouped_delete_one_matches_independent_every_row_reference() {
     }
     assert!(result.receipt.verify_digest());
 }
-

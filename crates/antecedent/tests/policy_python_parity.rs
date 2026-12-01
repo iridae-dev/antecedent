@@ -8,13 +8,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::gcm::{
-    FittedGcm, PreparedPolicy,
-    fit_gcm,
-};
-use antecedent_core::{
-    ExecutionContext, Intervention, Value, VariableId,
-};
+use antecedent::gcm::{FittedGcm, PreparedPolicy, fit_gcm};
+use antecedent_core::{ExecutionContext, Intervention, Value, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 

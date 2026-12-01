@@ -9,16 +9,14 @@
 use std::collections::BTreeSet;
 
 use antecedent_contract::interface_contract::{
-    CalibrationStatus, ComponentConnection, ConsumedPort, ContractOperation,
-    EvidenceBasis, InterfaceContract, PortFacts, SupportDomain, check_composition,
+    CalibrationStatus, ComponentConnection, ConsumedPort, ContractOperation, EvidenceBasis,
+    InterfaceContract, PortFacts, SupportDomain, check_composition,
 };
 use antecedent_contract::measurement::{
     MEASUREMENT_CONSTRUCT_PORT, MEASUREMENT_INDICATOR_PORT, MeasurementInterfaceBasis,
     measurement_interface_contract,
 };
-use antecedent_contract::{
-    ExternalRefusal, QuantityRole, ScientificQuantity,
-};
+use antecedent_contract::{ExternalRefusal, QuantityRole, ScientificQuantity};
 use antecedent_core::measurement_model::{
     ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
     MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
@@ -155,4 +153,3 @@ fn a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_mo
 }
 
 // -- evidence ledger overlap ----------------------------------------------------------------------
-

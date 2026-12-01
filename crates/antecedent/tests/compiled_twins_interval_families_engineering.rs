@@ -165,7 +165,6 @@ mod count_fitted {
         assert_ne!(identity(fitted(), 0.95), identity(fitted(), 0.9));
         assert_ne!(identity(fitted(), 0.95), identity(fitted().with_draws(4000).unwrap(), 0.95));
     }
-
 }
 
 mod cohort_mean {
@@ -291,7 +290,6 @@ mod cohort_mean {
         let other = Study::compile_cohort_interval(native.clone(), other_cohort, 0.95).unwrap();
         assert_ne!(identity(0.95), other.lowered().identity());
     }
-
 }
 
 /// Beta-Bernoulli Thompson sampling with uniform priors, as in the adaptive facade tests.
@@ -416,7 +414,6 @@ mod adaptive {
         assert_ne!(identity(&first, posterior(), "a"), identity(&first, posterior(), "b"));
         assert_ne!(identity(&first, posterior(), "a"), identity(&second, posterior(), "a"));
     }
-
 }
 
 /// A categorical choice study: four of six respondents choose the first of three options.
@@ -485,7 +482,6 @@ mod choice {
         let compiled = Study::compile_choice_interval(&session, missing, "missing").unwrap();
         assert_eq!(compiled.execute(&ctx()).unwrap_err(), direct);
     }
-
 }
 
 /// The exact-count dynamic SCM panel of the estimator tests.
@@ -620,10 +616,8 @@ mod temporal {
         );
         assert_ne!(identity(request()), identity(edited));
     }
-
 }
 
 #[cfg(feature = "calibration-internal")]
 #[path = "common/calibration.rs"]
 mod calibration;
-

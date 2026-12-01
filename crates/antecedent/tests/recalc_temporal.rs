@@ -2,9 +2,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::recalc_temporal::{
-    TemporalFunctional, TemporalHistoryWire, TemporalOutcome, TemporalRequest,
-    TemporalSession, TemporalUnitWire,
-    execute_temporal_with_receipt,
+    TemporalFunctional, TemporalHistoryWire, TemporalOutcome, TemporalRequest, TemporalSession,
+    TemporalUnitWire, execute_temporal_with_receipt,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_expr::execution_counts::count_static_work;
@@ -110,4 +109,3 @@ fn temporal_history_response_and_effect_match_enumerated_longitudinal_truth() {
     close(result.recalc.law.ate, pin("target_p1_0_8", "effect_11_vs_00"));
     assert_eq!(result.recalc.receipt.totals().factor_builds, 3);
 }
-

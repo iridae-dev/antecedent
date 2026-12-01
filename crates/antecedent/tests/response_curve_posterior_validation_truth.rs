@@ -430,4 +430,3 @@ fn response_curve_graph_posterior_cheap_and_full_match_the_identified_curves() {
         }
     }
 }
-

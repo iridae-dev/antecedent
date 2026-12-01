@@ -23,10 +23,10 @@
 use std::collections::BTreeMap;
 
 use antecedent_stats::adaptive_inference::{
-    AnytimeSettings, BetaPrior, BorrowingPlan, DERIVED_NOT_MEASURED, DecisionRules, ExactPosterior, ParticipantDeclaration,
-    ParticipantHistory, ParticipantSimulationRequest, ParticipantSpec, SequenceKind,
-    apply_exploration_floor, beta_binomial_pmf, design_effect, simulate_participant_history,
-    simulate_participant_procedure,
+    AnytimeSettings, BetaPrior, BorrowingPlan, DERIVED_NOT_MEASURED, DecisionRules, ExactPosterior,
+    ParticipantDeclaration, ParticipantHistory, ParticipantSimulationRequest, ParticipantSpec,
+    SequenceKind, apply_exploration_floor, beta_binomial_pmf, design_effect,
+    simulate_participant_history, simulate_participant_procedure,
 };
 use antecedent_stats::ln_gamma;
 
@@ -552,4 +552,3 @@ fn the_simulation_matches_an_exhaustive_enumeration_of_a_small_procedure() {
 // -- An estimated correlation ----------------------------------------------------------------------
 
 // -- Acceptance cases: the likelihood and the borrowing receipt ------------------------------------
-

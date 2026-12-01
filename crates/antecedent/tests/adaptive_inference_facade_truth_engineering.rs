@@ -18,7 +18,8 @@ use antecedent::analysis::adaptive_procedure_report::{
 };
 use antecedent_core::ExecutionContext;
 use antecedent_stats::adaptive_inference::{
-    AssignmentRule, BetaPrior, ExposureModel, FinalSelection, OutcomeObservation, ProcedureDeclaration, StoppingRule,
+    AssignmentRule, BetaPrior, ExposureModel, FinalSelection, OutcomeObservation,
+    ProcedureDeclaration, StoppingRule,
 };
 
 fn ctx() -> ExecutionContext {
@@ -132,4 +133,3 @@ fn the_published_anytime_bound_holds_at_the_stopping_time_and_has_the_closed_for
 // -- adaptive_inference.procedure_repeated_measures ---------------------------------------------
 
 // -- adaptive_inference.participant_family ------------------------------------------------------
-

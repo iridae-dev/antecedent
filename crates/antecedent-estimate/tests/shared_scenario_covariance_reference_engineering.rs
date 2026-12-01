@@ -14,8 +14,8 @@ use std::sync::{Arc, Mutex};
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::scenario_covariance::{
-    RowDependence, ScenarioRowEstimator, SharedRowBootstrapOptions,
-    covariance_estimator_moments, shared_row_bootstrap_covariance,
+    RowDependence, ScenarioRowEstimator, SharedRowBootstrapOptions, covariance_estimator_moments,
+    shared_row_bootstrap_covariance,
 };
 use serde_json::Value;
 

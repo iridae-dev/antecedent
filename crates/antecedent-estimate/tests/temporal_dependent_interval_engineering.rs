@@ -13,8 +13,8 @@
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::temporal_dependent_interval::{
-    DependentIntervalConfig, IntervalMethod, ObservedStateSequence,
-    SequenceHistory, TemporalUnitPanel, UnitHistories, dependent_unit_interval,
+    DependentIntervalConfig, IntervalMethod, ObservedStateSequence, SequenceHistory,
+    TemporalUnitPanel, UnitHistories, dependent_unit_interval,
 };
 use antecedent_estimate::temporal_initial_state::{
     FixedStateQuery, InitialStateLaw, InitialStatePopulation, InitialStateSpec, MarginalizedQuery,

@@ -16,10 +16,10 @@
 )]
 
 use antecedent::analysis::adaptive_inference::{
-    AdaptiveDesignDeclaration, AdaptiveInferenceSession, AdaptiveRequest,
-    AssignmentFamily, BoundarySidedness, DelayMechanism, InterimAnalysis,
-    MonitoringStrategy, OutcomeAvailability, OutcomeStructure, PolicyEpoch, ProcedureCell,
-    SpendingKind, StoppingRuleDeclaration, StoppingRuleKind, StoppingSpec,
+    AdaptiveDesignDeclaration, AdaptiveInferenceSession, AdaptiveRequest, AssignmentFamily,
+    BoundarySidedness, DelayMechanism, InterimAnalysis, MonitoringStrategy, OutcomeAvailability,
+    OutcomeStructure, PolicyEpoch, ProcedureCell, SpendingKind, StoppingRuleDeclaration,
+    StoppingRuleKind, StoppingSpec,
 };
 use antecedent_core::{CausalRng, ExecutionContext, SemanticDigest};
 use antecedent_kernels::standard_normal;
@@ -336,4 +336,3 @@ fn contrast_request(size_weighted: bool) -> AdaptiveRequest {
 // -- group-sequential monitoring --------------------------------------------------------------------
 
 // -- artifacts -------------------------------------------------------------------------------
-

@@ -36,4 +36,3 @@ fn the_treated_mean_score_is_the_tilted_normal_mean() {
 }
 
 // ------------------------------------------------------- frequentist policy value
-

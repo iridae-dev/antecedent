@@ -26,7 +26,8 @@ use antecedent_identify::{
 };
 use antecedent_io::sampled_counterfactual_transport_artifact::{
     SampledCounterfactualTransportArtifactWire as Wire,
-    SampledCounterfactualTransportConsumeLimits as ConsumeLimits, sampled_counterfactual_transport_artifact,
+    SampledCounterfactualTransportConsumeLimits as ConsumeLimits,
+    sampled_counterfactual_transport_artifact,
 };
 use counterfactual_transport_adapter as adapter;
 use counterfactual_transport_cases::{Case, Target, all_cases};

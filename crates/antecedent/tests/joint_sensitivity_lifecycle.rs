@@ -16,13 +16,11 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    PreparedZTransport, StudyBuilder,
-};
+use antecedent::{PreparedZTransport, StudyBuilder};
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
-    EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding,
-    RegimeId, RegimeKind, SamplingDesign, Value, VariableCoordinate, VariableDomain, VariableId,
+    EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding, RegimeId, RegimeKind,
+    SamplingDesign, Value, VariableCoordinate, VariableDomain, VariableId,
 };
 use antecedent_expr::{
     Assignment, DiscreteAxis, ExactDiscreteLaw, ExactEvaluationLimits, ExactTransportData,
@@ -32,9 +30,7 @@ use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
     SidLimits, ZTransportQuery, ZTransportResult, bind_z_transport_catalog, identify_z_transport,
 };
-use antecedent_validate::{
-    JointDeviationSpec, JointFactor, JointFactorBound,
-};
+use antecedent_validate::{JointDeviationSpec, JointFactor, JointFactorBound};
 
 const W: VariableId = VariableId::from_raw(0);
 const Z: VariableId = VariableId::from_raw(1);

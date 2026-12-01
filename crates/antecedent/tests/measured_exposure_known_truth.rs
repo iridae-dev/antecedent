@@ -138,4 +138,3 @@ fn covariate_dependent_detection_recovers_the_planted_effect() {
 fn repeat_codings_recover_the_planted_effect_of_the_latent_facet() {
     on_large_stack(|| recovers(Scenario::Repeat, 3000, 61, None));
 }
-

@@ -63,7 +63,6 @@ impl OnePeriod {
             minimum_probability: 0.2,
         }
     }
-
 }
 
 #[test]

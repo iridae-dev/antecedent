@@ -7,14 +7,10 @@
 
 use std::sync::Arc;
 
-use antecedent_core::{
-    CausalRng,
-    ExecutionContext, Intervention, ValueExpr, VariableId,
-};
+use antecedent_core::{CausalRng, ExecutionContext, Intervention, ValueExpr, VariableId};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_model::{
-    CompiledCausalModel, CompiledMechanismStore, MechanismSlot,
-    MechanismWorkspace, ValueBatch,
+    CompiledCausalModel, CompiledMechanismStore, MechanismSlot, MechanismWorkspace, ValueBatch,
     sample_interventional, sample_observational,
 };
 
@@ -109,4 +105,3 @@ fn a_price_floor_holds_for_every_realized_price_and_flows_downstream_on_the_same
         "the floor must bind on a non-trivial share of draws, got {held} of {n}"
     );
 }
-

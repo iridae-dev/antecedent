@@ -1342,4 +1342,3 @@ mod gaussian_restriction {
         assert!(attempt.detail.contains("not Gaussian"), "{}", attempt.detail);
     }
 }
-

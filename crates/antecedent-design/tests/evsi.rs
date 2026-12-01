@@ -28,23 +28,20 @@
 
 use std::sync::Arc;
 
-use antecedent_contract::{
-    QuantityRole, ScientificQuantity,
-};
+use antecedent_contract::{QuantityRole, ScientificQuantity};
 
 use antecedent_core::CancellationToken;
 use antecedent_design::evsi::{
     CostToUtilityMap, EvsiCandidate, EvsiError, EvsiRequest, IntegrationMethod, RankingBasis,
     StudyCostSpec, evaluate_evsi,
 };
-use antecedent_design::preposterior::DecisionSignal;
 use antecedent_design::signal::{
     NativeGaussianMeanSignal, SignalLimits, SignalProvider, SignalRequest, SignalTrustLabel,
     SignalUpdateMode,
 };
 use antecedent_design::{
-    AffineUtility, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost,
-    DesignRankConfig, SamplingPlan,
+    AffineUtility, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost, DesignRankConfig,
+    SamplingPlan,
 };
 use antecedent_test_support::within as near;
 
@@ -171,4 +168,3 @@ fn gaussian_mean_matches_the_closed_form_normal_linear_loss_value() {
             .any(|a| a == "terminal_action_set_identical_before_and_after_information")
     );
 }
-

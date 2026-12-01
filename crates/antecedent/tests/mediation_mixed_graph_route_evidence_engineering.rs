@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{
-    AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study,
-};
+use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, MediationContrast, MediationQuery, VariableId,
 };
@@ -334,4 +332,3 @@ fn a_pag_mediation_with_several_identified_functionals_runs_without_a_foreign_ar
     // The cells are independent in every stratum, so the direct effect is zero.
     assert!(result.effect().abs() < 0.05, "{}", result.effect());
 }
-

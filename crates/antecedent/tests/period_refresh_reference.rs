@@ -162,4 +162,3 @@ fn every_period_outcome_matches_the_exact_replay() {
         assert_eq!(refresh.unwrap().window().period.end, end);
     }
 }
-

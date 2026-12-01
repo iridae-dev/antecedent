@@ -21,9 +21,9 @@ use std::sync::Arc;
 use antecedent::{AcceptedGraph, PreparedStudy, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, CausalSchemaBuilder, ContinuousDomain, ExecutionContext, GridSpec, Intervention,
-    Lag, MeasurementSpec, MechanismOverride, ResponseFunctional,
-    ResponseQuery, ResponseValue, RoleHint, SmallRoleSet, TemporalEffectQuery, TemporalPolicy,
-    TemporalResponseSpec, Value, ValueType, VariableId,
+    Lag, MeasurementSpec, MechanismOverride, ResponseFunctional, ResponseQuery, ResponseValue,
+    RoleHint, SmallRoleSet, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value,
+    ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
@@ -618,4 +618,3 @@ fn temporal_class_pag_completion_weighting_and_identified_set_bounds_are_exact()
     assert!((set.upper - (set.bound_upper + set.critical_value * set.upper_se)).abs() < 1e-9);
     assert!(set.lower < lo && set.upper > hi, "the interval must cover the exact bounds");
 }
-

@@ -17,9 +17,8 @@
 use std::sync::Arc;
 
 use antecedent_contract::bridge::{
-    BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind,
-    BridgeMapping, BridgeScope, BridgeSource, NonlinearMap, QuantityClass,
-    SourceMappingDependence, ValueKind,
+    BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping, BridgeScope,
+    BridgeSource, NonlinearMap, QuantityClass, SourceMappingDependence, ValueKind,
     derive_bridged_claim_propagating,
 };
 use antecedent_contract::{
@@ -229,4 +228,3 @@ fn rogan_gladen_inversion_and_forward_map_match_the_exact_reference_with_rate_va
         );
     }
 }
-

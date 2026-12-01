@@ -46,4 +46,3 @@ fn a_changed_link_changes_exactly_itself_and_its_descendants() {
     // contract (0), data snapshot (1), provider (2), decision contract (5) and claim (7).
     assert_eq!(changed, vec![0, 1, 2, 5, 7]);
 }
-

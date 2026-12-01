@@ -44,7 +44,8 @@ use antecedent_validate::{
     joint_sensitivity_bootstrap_interval_internal,
 };
 use common::calibration::{
-    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates, n_sim, stream_seed, unit_uniform,
+    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
+    map_replicates, n_sim, stream_seed, unit_uniform,
 };
 
 const INTERVAL: &str = "percentile_bootstrap";

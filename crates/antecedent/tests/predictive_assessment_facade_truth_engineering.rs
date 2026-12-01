@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::predictive_assessment::{
-    DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource,
-    ObservationKey, Outcome, PredictiveAssessmentConsumeLimits, PredictiveAssessmentReport,
+    DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, ObservationKey,
+    Outcome, PredictiveAssessmentConsumeLimits, PredictiveAssessmentReport,
     PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws, PreparedPredictiveAssessment,
     RealizedObservations, ScoreIntervalQuery, ScoreKind, ValidationDesign,
     consume_predictive_assessment_artifact,

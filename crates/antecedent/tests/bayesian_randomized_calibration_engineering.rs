@@ -92,4 +92,3 @@ fn the_stated_truths_are_the_ones_the_generators_imply() {
     let mean_difference = treated.iter().zip(&control).map(|(t, c)| t - c).sum::<f64>() / 300.0;
     assert!((mean_difference - truth).abs() < 1e-12);
 }
-

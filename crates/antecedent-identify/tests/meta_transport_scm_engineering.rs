@@ -316,4 +316,3 @@ fn ordered_three_node_meta_graphs_match_every_target_atom_and_contrast() {
         assert!(branches.contains(rule), "unexercised rule {rule}: {branches:?}");
     }
 }
-

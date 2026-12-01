@@ -2823,19 +2823,6 @@ fn bayesian_distribution_replay_dependency_only(
 // code with the estimators.
 // ---------------------------------------------------------------------------
 
-use antecedent_estimate::AnalyticSeKind;
-
-/// What one execution of a cell published.
-struct Observed {
-    effect: f64,
-    analytic_se: f64,
-    se_kind: Option<AnalyticSeKind>,
-    estimator: String,
-    /// First-stage F statistic and Anderson-Rubin set `(lower, upper, level)`, when published.
-    first_stage_f: Option<f64>,
-    anderson_rubin: Option<(f64, f64, f64)>,
-}
-
 /// What one full compiler path published and what a consumer read back.
 struct Replayed {
     effect: f64,

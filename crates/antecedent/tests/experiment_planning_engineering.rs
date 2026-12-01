@@ -7,9 +7,9 @@ use std::sync::Arc;
 
 use antecedent::analysis::planning::compile_planning;
 use antecedent::design::{
-    ArmComparison, FactorialContrast, FamilyPower, Multiplicity, NormalPrior,
-    PlannedDesign, PlanningAssumptions, PlanningCriterion, PlanningGoal, PlanningRequest,
-    PlanningResult, SpendingFunction, StratumSpec, SuccessCriterion,
+    ArmComparison, FactorialContrast, FamilyPower, Multiplicity, NormalPrior, PlannedDesign,
+    PlanningAssumptions, PlanningCriterion, PlanningGoal, PlanningRequest, PlanningResult,
+    SpendingFunction, StratumSpec, SuccessCriterion,
 };
 use antecedent::{CausalError, RandomizedEffectQuery, Study};
 use antecedent_core::{ExecutionContext, VariableId};
@@ -388,4 +388,3 @@ fn a_randomized_study_compiles_for_planning_its_next_trial() {
         .to_string();
     assert!(mismatched.contains("standalone_planning"), "{mismatched}");
 }
-

@@ -439,4 +439,3 @@ fn nested_bayesian_full11d_uniform_l95() {
 fn nested_bayesian_full11d_beta2_l95() {
     measure(1, "nested_bayesian_full11d_beta2_l95");
 }
-

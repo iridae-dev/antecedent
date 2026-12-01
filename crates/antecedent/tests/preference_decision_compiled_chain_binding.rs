@@ -29,8 +29,9 @@ use antecedent::analysis::preference_decision::{
     shape,
 };
 use antecedent::analysis::propagation_chain::{
-    ChainCoefficientWire, ChainOpWire, ChainReading, ChainStageWire, FamilyDependence, FamilyEstimate,
-    LawMeaning, SharedFactorKind, StageKind, compile_propagation_chain, family_table,
+    ChainCoefficientWire, ChainOpWire, ChainReading, ChainStageWire, FamilyDependence,
+    FamilyEstimate, LawMeaning, SharedFactorKind, StageKind, compile_propagation_chain,
+    family_table,
 };
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::{QuantityRole, ScientificQuantity};
@@ -321,4 +322,3 @@ fn the_bound_table_draws_the_law_the_chain_compiled_after_fitting_draws() {
     };
     assert_eq!(law.as_ref(), &compiled_after_fitting(&compiled, &executed, &ctx));
 }
-

@@ -22,7 +22,8 @@ use antecedent_core::{
     SupportStatus,
 };
 use antecedent_design::decision_contract::{
-    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional, StructuralPolicy, Tail, UtilityExpr,
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
+    StructuralPolicy, Tail, UtilityExpr,
 };
 use antecedent_design::decision_eval::evaluate_functional;
 use antecedent_io::distribution_artifact::DistributionCalibration;
@@ -214,4 +215,3 @@ fn native_aligned_law_functionals_match_finite_arithmetic() {
     assert!(close(value(DecisionFunctional::Quantile { p: 0.75 }), 24.0));
     assert!(close(artifact.covariance(0, 1).unwrap(), 1.0));
 }
-

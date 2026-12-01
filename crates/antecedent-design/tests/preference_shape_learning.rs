@@ -5,12 +5,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ScientificQuantity;
-use antecedent_design::accepted_preferences::{
-    estimate_accepted, learn_compatible_set_accepted,
-};
+use antecedent_design::accepted_preferences::{estimate_accepted, learn_compatible_set_accepted};
 use antecedent_design::choice_record::{
-    BeliefSource, ChoiceOption, ChoiceRecord, ChoiceRecordSet, OptionBelief,
-    Pooling,
+    BeliefSource, ChoiceOption, ChoiceRecord, ChoiceRecordSet, OptionBelief, Pooling,
 };
 use antecedent_design::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy};
 use antecedent_design::preference_artifact::AcceptedPreferencesArtifact;
@@ -27,12 +24,10 @@ use antecedent_design::preference_evaluation::{
     PreferenceEvaluationOptions, PreferenceRoute, decide_preferences,
 };
 use antecedent_design::preference_model::{
-    Attribute, PreferenceExpr as P,
-    PreferenceParameter, PreferenceSet, ValueModel,
+    Attribute, PreferenceExpr as P, PreferenceParameter, PreferenceSet, ValueModel,
 };
 use antecedent_design::preference_set_learning::{
-    CellStatus, RangeBasis, SetLearningOptions, SetOutcome,
-    learn_compatible_set,
+    CellStatus, RangeBasis, SetLearningOptions, SetOutcome, learn_compatible_set,
 };
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -394,4 +389,3 @@ fn a_risk_attitude_and_a_harm_weight_are_recovered_from_noisy_choices() {
     assert_eq!(loaded.accepted(), &accepted);
     loaded.replay(&records).expect("replayed");
 }
-

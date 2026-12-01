@@ -157,4 +157,3 @@ fn the_native_means_and_projected_action_utilities_follow_the_hand_derivation() 
         antecedent_core::reason_details::source_evidence::POINT_BINDING_MISMATCH
     );
 }
-

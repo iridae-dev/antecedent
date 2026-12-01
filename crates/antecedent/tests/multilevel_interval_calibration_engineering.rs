@@ -12,16 +12,14 @@
 mod common;
 
 use antecedent::analysis::multi_level_treatment::{
-    AdjustmentColumn, MULTI_LEVEL_INTERVAL_NOT_MEASURED, MultiLevelSpecWire,
-    MultiLevelTargetWire, MultiLevelTreatment, MultiLevelTreatmentRequest,
-    multi_level_interval_basis, multi_level_treatment_calibration,
+    AdjustmentColumn, MULTI_LEVEL_INTERVAL_NOT_MEASURED, MultiLevelSpecWire, MultiLevelTargetWire,
+    MultiLevelTreatment, MultiLevelTreatmentRequest, multi_level_interval_basis,
+    multi_level_treatment_calibration,
 };
 use antecedent::result::REPORTED_SE_INTERVAL_LEVEL;
 use antecedent_core::{ExecutionContext, StreamDomain};
 use antecedent_kernels::standard_normal;
-use common::calibration::{
-    Construction, REPORTED_LEVEL,
-};
+use common::calibration::{Construction, REPORTED_LEVEL};
 
 const INTERVAL: &str = "analytic_se";
 const LEVELS: [f64; 3] = [0.0, 1.0, 2.0];
@@ -127,4 +125,3 @@ fn the_pairwise_target_reports_its_interval_as_not_measured() {
     assert_eq!(report.interval_status, MULTI_LEVEL_INTERVAL_NOT_MEASURED);
     assert_eq!(report.calibration, multi_level_treatment_calibration());
 }
-

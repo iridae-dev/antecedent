@@ -8,14 +8,13 @@ use std::collections::BTreeMap;
 use antecedent::analysis::mechanism_composition::MechanismCompositionRefusal;
 use antecedent::analysis::typed_transported_mechanism::{
     DETAIL_INVARIANCE_CONTRADICTED, DETAIL_SHIFTED_WITHOUT_TARGET_EVIDENCE,
-    DETAIL_TYPED_IDENTITY_MISMATCH, FittedMechanism, MeanSpec, MechanismSpec,
-    ParameterDependence, ResponseFamily, TypedTransportRequest, transport_typed_mechanisms,
-    verify_typed_transport,
+    DETAIL_TYPED_IDENTITY_MISMATCH, FittedMechanism, MeanSpec, MechanismSpec, ParameterDependence,
+    ResponseFamily, TypedTransportRequest, transport_typed_mechanisms, verify_typed_transport,
 };
 use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_model::compose::{
-    MechanismContext, MechanismOrigin, MechanismProvenance,
-    SelectionDiagramDeclaration, SelectionNodeDeclaration,
+    MechanismContext, MechanismOrigin, MechanismProvenance, SelectionDiagramDeclaration,
+    SelectionNodeDeclaration,
 };
 use antecedent_model::typed_mechanism_transport::{
     fit_mechanism, refit_in_target, transport_typed,
@@ -224,4 +223,3 @@ fn replay_binds_passing_consistency_evidence_and_its_diagnostic() {
         assert_eq!(error.details(), vec![DETAIL_TYPED_IDENTITY_MISMATCH], "{variant}");
     }
 }
-

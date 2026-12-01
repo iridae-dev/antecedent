@@ -58,7 +58,6 @@ const PROP: u32 = 4;
 const Z: u32 = 5;
 const MU0: u32 = 6;
 const MU1: u32 = 7;
-const AUGMENTATION: &str = "estimate.transport.trial_aipw_supplied";
 
 struct Fixture {
     z: Vec<f64>,
@@ -257,4 +256,3 @@ fn the_compiled_response_grid_equals_the_hand_worked_augmented_means() {
     assert_eq!(run.lowered_program_identity, compiled.lowered().identity());
     assert_eq!(compiled.plan_view().route().as_str(), "TransportResponseGrid");
 }
-

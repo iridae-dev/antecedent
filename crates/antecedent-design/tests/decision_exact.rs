@@ -178,4 +178,3 @@ fn a_leader_in_every_structure_is_robust_with_ranges_computed_from_the_laws() {
     assert!(near(a_lo, 5.0) && near(a_hi, 6.0));
     assert!(near(b_lo, 2.0) && near(b_hi, 2.5));
 }
-

@@ -191,4 +191,3 @@ fn posterior_prediction_preserves_joint_draw_row_and_fold_identity() {
     );
     assert!(matches!(ragged_folds, Err(LearnError::Shape { .. })));
 }
-

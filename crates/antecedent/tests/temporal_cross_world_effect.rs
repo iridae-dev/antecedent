@@ -200,4 +200,3 @@ fn temporal_dag_cross_world_points_match_the_linear_mechanism() {
         }
     }
 }
-

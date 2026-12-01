@@ -55,4 +55,3 @@ fn structurally_shared_rollout_noise_supports_ranking_to_the_carrier() {
     let keep = ranking.statements.iter().find(|s| s.id == "keep").unwrap();
     assert!((keep.probability_best.value - 0.75).abs() < 1e-12);
 }
-

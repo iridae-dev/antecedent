@@ -9,8 +9,7 @@ use antecedent::prelude::ExecutionContext;
 use antecedent::{BayesianConfig, InferenceMode, PanelDidQuery, Study, StudyResult};
 use antecedent_core::{
     Assumption, DidAggregation, DidComparisonGroup, DidNuisanceMethod, DidResamplingScheme,
-    HeterogeneityRobustDid,
-    RolloutDidEstimator, SyntheticControlQuery, VariableId,
+    HeterogeneityRobustDid, RolloutDidEstimator, SyntheticControlQuery, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::rollout_resampling::DesignEffectKind;

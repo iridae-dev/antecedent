@@ -694,4 +694,3 @@ fn distribution_pag_accepted_bayesian_full() {
         validation: "full",
     });
 }
-

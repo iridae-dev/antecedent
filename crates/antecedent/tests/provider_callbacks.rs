@@ -9,15 +9,12 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent::analysis::provider_callbacks::{
-    CallbackDeclaration,
-    CallbackDependency, CallbackExecutionPolicy, CallbackFailure, CallbackKind,
-    CallbackOperation, CallbackOutput, CallbackQuery,
-    CallbackRequest, CallbackSession, CallbackTrust, DependencyDeclaration,
-    DependencyKind, FnCallback, ProviderCallback, ReplayContract, ValidatedOutput,
+    CallbackDeclaration, CallbackDependency, CallbackExecutionPolicy, CallbackFailure,
+    CallbackKind, CallbackOperation, CallbackOutput, CallbackQuery, CallbackRequest,
+    CallbackSession, CallbackTrust, DependencyDeclaration, DependencyKind, FnCallback,
+    ProviderCallback, ReplayContract, ValidatedOutput,
 };
-use antecedent_contract::interface_contract::{
-    EvidenceBasis, SupportDomain,
-};
+use antecedent_contract::interface_contract::{EvidenceBasis, SupportDomain};
 use antecedent_contract::{
     DistributionMeaning, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
 };
@@ -221,4 +218,3 @@ fn a_posterior_update_matches_the_conjugate_normal_posterior() {
 // -- portable results and fresh-process resume -------------------------------------------------------
 
 // -- the predictive assessment consumes a callback law as a provider law ----------------------------
-

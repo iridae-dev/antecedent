@@ -9,13 +9,8 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    InferenceMode, RefuteSuite,
-    StructuralAggregationPolicy, Study,
-};
-use antecedent_core::{
-    AverageEffectQuery, ExecutionContext, VariableId,
-};
+use antecedent::{InferenceMode, RefuteSuite, StructuralAggregationPolicy, Study};
+use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_discovery::adjacency_mask::adjacency_mask_from_cpdag;
 use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSummary};
@@ -185,4 +180,3 @@ fn class_posterior_frequentist_numeric_pins() {
     assert!((same_result.estimate().as_effect().unwrap().ate - direct_effect).abs() < tolerance);
     assert!(same_result.estimate().as_effect().unwrap().se_analytic().is_finite());
 }
-

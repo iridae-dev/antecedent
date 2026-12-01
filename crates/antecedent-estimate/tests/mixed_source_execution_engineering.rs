@@ -16,10 +16,7 @@ use antecedent_identify::{
     bind_mixed_source_catalog, decide_mixed_source,
 };
 use common::z_scm::{risk_of, vid};
-use mixed_fixture::{
-    X, Y, Z, build, chain_scm, graph, query,
-    request, study,
-};
+use mixed_fixture::{X, Y, Z, build, chain_scm, graph, query, request, study};
 
 fn bound(
     g: &antecedent_graph::Admg,
@@ -223,4 +220,3 @@ fn a_value_restricted_trial_is_neither_searched_nor_bound_nor_executed() {
     assert!(refused.contains("missing_exact_provider in population target regime"), "{refused}");
     assert!(refused.contains("Bool(false)"), "the not_measured level is named: {refused}");
 }
-

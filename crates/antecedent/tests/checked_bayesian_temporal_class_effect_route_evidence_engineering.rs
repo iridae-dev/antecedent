@@ -15,12 +15,14 @@ use antecedent_core::{
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalCpdag, TemporalPag};
-use common::fixtures::{
-    self, chain_pag_series, confounded_cpdag, confounded_series,
-};
+use common::fixtures::{self, chain_pag_series, confounded_cpdag, confounded_series};
 
 const DRAWS: usize = 96;
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with checked_bayesian_temporal_class_effect_route_evidence.rs, whose tests use the rest"
+)]
 enum SourceGraph {
     Cpdag(TemporalCpdag),
     Pag(TemporalPag),

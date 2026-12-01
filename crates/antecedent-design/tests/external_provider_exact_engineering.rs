@@ -4,9 +4,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::{
-    CheckedCausalContract, DistributionMeaning, ExternalCapability, ExternalResponse, ExternalResult, ExternalResultHeader,
-    ExternalScientificObject, ExternalTrustState, ExternalUncertaintyMeaning, LawProviderContract,
-    ProviderObjectIdentity, QuantityRole, ScientificQuantity, bind_external_result,
+    CheckedCausalContract, DistributionMeaning, ExternalCapability, ExternalResponse,
+    ExternalResult, ExternalResultHeader, ExternalScientificObject, ExternalTrustState,
+    ExternalUncertaintyMeaning, LawProviderContract, ProviderObjectIdentity, QuantityRole,
+    ScientificQuantity, bind_external_result,
 };
 use antecedent_core::{CausalRng, IdentificationStatus, SupportStatus};
 use antecedent_design::composition_verifiers::mean_source_of;

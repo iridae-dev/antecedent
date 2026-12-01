@@ -27,12 +27,9 @@ use std::process::Command;
 use antecedent_contract::evidence_ledger::SourceId;
 use antecedent_contract::interface_contract::{
     CalibrationRequirement, CalibrationStatus, ConsumedPort, ContractOperation,
-    DependenceRequirement, InterfaceContract, ProducedPort,
-    SupportDomain,
+    DependenceRequirement, InterfaceContract, ProducedPort, SupportDomain,
 };
-use antecedent_contract::{
-    DistributionMeaning, QuantityRole, ScientificQuantity,
-};
+use antecedent_contract::{DistributionMeaning, QuantityRole, ScientificQuantity};
 use antecedent_core::SemanticDigest;
 use antecedent_io::interface_contract_artifact::InterfaceContractArtifact;
 
@@ -228,4 +225,3 @@ fn the_clean_room_consumer_agrees_with_the_implementation_on_every_distinct_iden
     reordered.consumes.reverse();
     assert_eq!(reordered.canonical_identity().to_hex(), identity);
 }
-

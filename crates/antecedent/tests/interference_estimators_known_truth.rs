@@ -59,8 +59,8 @@ use antecedent::{
     Study, StudyBuilder, StudyResult,
 };
 use antecedent_core::{
-    AssignmentDesign, CausalQuery, ExecutionContext, ExposureLevel, ExposureMapping, IdentificationStatus, InterferenceFunctional, InterferenceQuery,
-    ResponseValue, VariableId,
+    AssignmentDesign, CausalQuery, ExecutionContext, ExposureLevel, ExposureMapping,
+    IdentificationStatus, InterferenceFunctional, InterferenceQuery, ResponseValue, VariableId,
 };
 use antecedent_data::{NetworkData, NetworkEdge, TabularData};
 use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSummary, set_edge};
@@ -488,4 +488,3 @@ fn cluster_bayesian_bootstrap_of_few_clusters_is_the_student_reference_law_on_ev
 // ---------------------------------------------------------------------------------------------
 // Supplied-propensity observational exposure.
 // ---------------------------------------------------------------------------------------------
-

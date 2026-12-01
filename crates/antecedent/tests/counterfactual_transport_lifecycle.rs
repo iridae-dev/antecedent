@@ -29,8 +29,8 @@ use antecedent::analysis::temporal_path_transport::{
     TemporalPathSpec, compile_temporal_path_transport, consume_temporal_path_transport,
 };
 use antecedent::{
-    CounterfactualTransportOptions,
-    CounterfactualTransportPreparation, PreparedCounterfactualTransport, prepare_counterfactual_transport,
+    CounterfactualTransportOptions, CounterfactualTransportPreparation,
+    PreparedCounterfactualTransport, prepare_counterfactual_transport,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_expr::{ExactDiscreteLaw, ExactTransportData};
@@ -579,4 +579,3 @@ fn rebuilt(law: &ExactDiscreteLaw, population: &str) -> ExactDiscreteLaw {
 // ---------------------------------------------------------------------------
 // A fresh process holding only the file and the expected identity.
 // ---------------------------------------------------------------------------
-

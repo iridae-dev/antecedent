@@ -197,4 +197,3 @@ fn adjusted_fit_metadata_rejects_tampering_and_failed_estimates_publish_nothing(
     other.estimate_retained(&ctx).unwrap();
     assert!(other.reexecute_retarget(base.target_weights.as_ref().unwrap(), &ctx).is_err());
 }
-

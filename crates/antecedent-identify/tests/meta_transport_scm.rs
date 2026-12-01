@@ -3,9 +3,7 @@
     clippy::cast_possible_truncation,
     reason = "test scaffolding compares exact constants and indexes with small literals"
 )] // Exhaustive three-bit coordinates.
-use antecedent_core::{
-    ExecutionContext, VariableId,
-};
+use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_graph::{Admg, DenseNodeId};
 use antecedent_identify::{
     ClassicalTransportResult, MetaSource, MetaTransportQuery, SidLimits, identify_meta_transport,

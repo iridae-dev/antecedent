@@ -10,13 +10,10 @@ use retained::run_retained;
 
 use std::sync::{Arc, OnceLock};
 
-use antecedent::{
-    CellStatus,
-    RefuteSuite, Study, StudyResult,
-};
+use antecedent::{CellStatus, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec,
-    ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
+    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional,
+    ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, DenseNodeId, TemporalAdmg};
@@ -208,4 +205,3 @@ fn response_curve_validation_adjustable_temporal_admg_known_truth() {
         assert_eq!(report(&result, "curve.data_subset").is_some(), suite == RefuteSuite::Full);
     }
 }
-

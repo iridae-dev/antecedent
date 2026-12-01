@@ -16,8 +16,8 @@ use antecedent_data::TabularData;
 use antecedent_estimate::{
     AipwAte, AipwWorkspace, AnalyticSeKind, ClusterDml, DistanceMatching, DmlAte, DrLearner,
     EffectEstimate, EstimationWorkspace, GlmAdjustmentAte, GlmAdjustmentWorkspace,
-    LinearAdjustmentAte, OverlapPolicy, PropensityEstimationWorkspace, PropensityMatching, PropensityStratification, PropensityWeighting,
-    SamplingWeights,
+    LinearAdjustmentAte, OverlapPolicy, PropensityEstimationWorkspace, PropensityMatching,
+    PropensityStratification, PropensityWeighting, SamplingWeights,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::{sigmoid, standard_normal};

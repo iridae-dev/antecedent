@@ -19,13 +19,12 @@ use antecedent::analysis::posterior_point;
 use antecedent::{RecoveryEvaluation, Study, StudyBuilder};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_estimate::posterior_mean::{DirichletNamespace, PosteriorRequest};
-use antecedent_estimate::{
-    ChainPatternLaw, ChainRecoveredLaw,
-};
+use antecedent_estimate::{ChainPatternLaw, ChainRecoveredLaw};
 use antecedent_expr::{ExactDiscreteLaw, ExactEvaluationLimits, LawTolerance};
 use antecedent_graph::{Admg, DenseNodeId, NodeRef};
 use antecedent_identify::{
-    ChainPartial, ChainRecoveryDecision, ChainRecoveryPlan, ChainRecoveryQuery, RecoveryLimits, decide_chain_recovery,
+    ChainPartial, ChainRecoveryDecision, ChainRecoveryPlan, ChainRecoveryQuery, RecoveryLimits,
+    decide_chain_recovery,
 };
 use recovery_scm::{MModel, v};
 
@@ -257,4 +256,3 @@ fn the_published_chain_posterior_mean_recovers_the_enumerated_truth() {
 }
 
 // -- recovery.sampled_observation ---------------------------------------------------------------
-

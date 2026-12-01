@@ -9,8 +9,8 @@ use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Stud
 use antecedent_core::{
     CausalQuery, CounterfactualQuery, DerivativeScale, DerivativeWeighting, ExecutionContext,
     Intervention, InterventionalDistributionQuery, Lag, NestedCounterfactualQuery, NodeRef,
-    PathSpecificEffectQuery, ResponseFunctional, ResponseQuery,
-    ResponseValue, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value, VariableId,
+    PathSpecificEffectQuery, ResponseFunctional, ResponseQuery, ResponseValue, TemporalEffectQuery,
+    TemporalPolicy, TemporalResponseSpec, Value, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_discovery::adjacency_mask::set_edge;
@@ -388,4 +388,3 @@ fn temporal_class_nested_contract_encodes() {
         antecedent_io::executed_functional_labels(&contract.target.query).into_iter().collect();
     assert_eq!(labels["query_kind"], "nested_counterfactual", "{labels:?}");
 }
-

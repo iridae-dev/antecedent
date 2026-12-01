@@ -13,9 +13,7 @@
 mod common;
 
 use antecedent_validate::target_native::TargetRefuterKind;
-use common::calibration::{
-    Construction, CoverageTally, REPORTED_LEVEL,
-};
+use common::calibration::{Construction, CoverageTally, REPORTED_LEVEL};
 
 /// Refits of every replicate-based refuter.
 const REFITS: u32 = 40;
@@ -31,6 +29,10 @@ const REFITS: u32 = 40;
 // ------------------------------------------------------------------ scoring
 
 /// What a design measures: its axes, the refuters it scores and its scope facts.
+#[allow(
+    dead_code,
+    reason = "a shape shared with refuter_error_rates_calibration.rs, whose tests use the rest"
+)]
 struct Scenario {
     test: &'static str,
     dgp: &'static str,
@@ -65,7 +67,6 @@ impl Scenario {
             unit: None,
         }
     }
-
 }
 
 use TargetRefuterKind as K;
@@ -154,4 +155,3 @@ fn static_scenario(test: &'static str, kinds: &'static [K]) -> Scenario {
 // Known violation. The observed target is moved 4 posterior standard deviations (of its first
 // coordinate) from what the point procedure computes, so the model's posterior does not
 // reproduce the target it is asked about.
-

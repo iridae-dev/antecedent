@@ -20,7 +20,8 @@ use antecedent_expr::{
 };
 use antecedent_graph::{Admg, DenseNodeId, NodeRef};
 use antecedent_identify::{
-    RecoveredEffectQuery, RecoveryDecision, RecoveryDerivation, RecoveryDetail, RecoveryLimits, decide_observation_recovery,
+    RecoveredEffectQuery, RecoveryDecision, RecoveryDerivation, RecoveryDetail, RecoveryLimits,
+    decide_observation_recovery,
 };
 use support::recovery_scm::{MModel, POPULATION, Rng, v};
 

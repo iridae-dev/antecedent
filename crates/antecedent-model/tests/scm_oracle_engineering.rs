@@ -5,16 +5,14 @@
 use std::sync::Arc;
 
 use antecedent_core::{
-    CausalSchemaBuilder, MeasurementSpec, RoleHint,
-    SmallRoleSet, ValueType, VariableId,
+    CausalSchemaBuilder, MeasurementSpec, RoleHint, SmallRoleSet, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
 };
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_model::{
-    CompiledCausalModel, MechanismFamily,
-    MechanismRegistry, MechanismSlot, SelectionPolicy,
+    CompiledCausalModel, MechanismFamily, MechanismRegistry, MechanismSlot, SelectionPolicy,
     kalman_filter, rts_smooth,
 };
 use serde_json::Value as JsonValue;
@@ -160,4 +158,3 @@ fn kalman_filter_and_rts_smoother_match_clean_room_recursion() {
         }
     }
 }
-

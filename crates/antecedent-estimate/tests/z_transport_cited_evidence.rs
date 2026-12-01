@@ -247,4 +247,3 @@ fn bayesian_cited_margin_publishes_an_not_measured_posterior() {
     .unwrap_err();
     assert_eq!(withheld, "bootstrap_failure_fraction");
 }
-

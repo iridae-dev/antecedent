@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_stats::linear_program::{
-    ConstraintSense, LinearConstraint, LinearProgram, LpOptions,
-    LpOutcome, LpSolution, maximize, solve,
+    ConstraintSense, LinearConstraint, LinearProgram, LpOptions, LpOutcome, LpSolution, maximize,
+    solve,
 };
 
 const INF: f64 = f64::INFINITY;
@@ -66,4 +66,3 @@ fn textbook_production_program_has_its_known_optimum_and_active_set() {
     let maximum = optimal(maximize(&positive, options()).unwrap());
     close(maximum.objective, 36.0, "maximum");
 }
-

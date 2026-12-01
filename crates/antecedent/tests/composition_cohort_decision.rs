@@ -4,8 +4,8 @@ use antecedent::analysis::cohort_decision::{
     CohortBinding, CohortDecisionSource, CohortExpectation, CohortOptions, evaluate_cohort_decision,
 };
 use antecedent::analysis::composition::{
-    BundleBuilder, BundleStage, CompositionBundle, NodeKind,
-    SuppliedSources, consume, export_bundle,
+    BundleBuilder, BundleStage, CompositionBundle, NodeKind, SuppliedSources, consume,
+    export_bundle,
 };
 use antecedent::analysis::composition_cohort_decision::{
     cohort_decision_bytes, compile_cohort_decision_bundle_recomputation,
@@ -429,4 +429,3 @@ fn compact_refit_checks_original_training_and_replays_the_named_bundle_model() {
         })
     ));
 }
-

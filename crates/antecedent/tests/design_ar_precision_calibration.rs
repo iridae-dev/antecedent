@@ -245,4 +245,3 @@ fn checked_design_iv_ar_full_method_error_rate_and_weak_boundaries() {
         );
     }
 }
-

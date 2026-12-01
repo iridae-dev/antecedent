@@ -18,8 +18,8 @@ use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, IntoGraphInput, RefuteSuite, Study,
 };
 use antecedent_core::{
-    CausalQuery, CounterfactualQuery, ExecutionContext, Intervention,
-    NestedCounterfactualQuery, Value, VariableId,
+    CausalQuery, CounterfactualQuery, ExecutionContext, Intervention, NestedCounterfactualQuery,
+    Value, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, Cpdag, DenseNodeId, Pag, TemporalAdmg};
@@ -342,4 +342,3 @@ fn class_cross_world_effects_execute_from_the_retained_plan_without_the_builder(
         }
     }
 }
-

@@ -11,9 +11,7 @@
 
 mod common;
 
-use common::calibration::{
-    Construction, REPORTED_LEVEL,
-};
+use common::calibration::{Construction, REPORTED_LEVEL};
 
 const INTERVAL: &str = "student_t_sandwich_effective_n";
 

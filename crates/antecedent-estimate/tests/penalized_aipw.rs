@@ -24,7 +24,8 @@ use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
 };
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, EffectEstimate, EstimationError, PropensityNuisance, RidgeTuning, ScoreTable, retarget,
+    AipwAte, AipwWorkspace, EffectEstimate, EstimationError, PropensityNuisance, RidgeTuning,
+    ScoreTable, retarget,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::standard_normal;
@@ -38,6 +39,10 @@ struct Raw {
     z: Vec<Vec<f64>>,
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with penalized_aipw_engineering.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy)]
 enum Regime {
     /// Moderate overlap: `P(T = 1 | z) = expit(0.8 z0 - 0.5 z1)`.
@@ -467,4 +472,3 @@ fn the_influence_interval_covers_the_known_effect_in_repeated_sampling() {
         assert!((0.87..=0.995).contains(&coverage), "{name}: coverage {coverage}");
     }
 }
-

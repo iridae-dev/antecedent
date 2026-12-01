@@ -5,9 +5,9 @@
 
 use antecedent::analysis::multi_level_treatment::AdjustmentColumn;
 use antecedent::analysis::observational_policy::{
-    ObservationalPolicyRequest, ObservationalPolicySpecWire,
-    ObservationalPolicyValue, PolicyGraphDeclaration, compile_observational_policy,
-    compile_policy_subsampling, consume_compiled_observational_policy, consume_policy_subsampling,
+    ObservationalPolicyRequest, ObservationalPolicySpecWire, ObservationalPolicyValue,
+    PolicyGraphDeclaration, compile_observational_policy, compile_policy_subsampling,
+    consume_compiled_observational_policy, consume_policy_subsampling,
 };
 use antecedent::analysis::observational_survival::{
     ObservationalSurvivalEffect, ObservationalSurvivalReportWire, ObservationalSurvivalRequest,
@@ -315,4 +315,3 @@ fn cross_fitted_policy_subsampling_matches_hand_percentiles() {
     assert!((result.interval.lower - (point - scale * (q975 - point))).abs() < 1e-12);
     assert!((result.interval.upper - (point - scale * (q025 - point))).abs() < 1e-12);
 }
-

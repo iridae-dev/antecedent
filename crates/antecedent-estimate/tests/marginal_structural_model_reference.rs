@@ -10,9 +10,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_estimate::longitudinal_regime::SubjectHistories;
-use antecedent_estimate::marginal_structural_model::{
-    MsmSummary, fit_binary_msm,
-};
+use antecedent_estimate::marginal_structural_model::{MsmSummary, fit_binary_msm};
 use serde_json::Value;
 
 fn floats(v: &Value) -> Vec<f64> {
@@ -81,4 +79,3 @@ fn coefficients_variances_and_weights_match_the_exact_reference() {
         assert_eq!(got.observed_subjects as u64, want["observed"].as_u64().unwrap(), "{name}");
     }
 }
-

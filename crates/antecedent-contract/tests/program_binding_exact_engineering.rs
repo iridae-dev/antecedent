@@ -7,8 +7,8 @@ use antecedent_contract::{
     CheckedCausalContract, DistributionMeaning, ExternalCapability, ExternalProgramClaim,
     ExternalResponse, ExternalResult, ExternalResultHeader, ExternalScientificObject,
     ExternalTrustState, ExternalUncertaintyMeaning, LawProviderContract, ProgramBinding,
-    ProviderObjectIdentity, bind_external_result_to_program,
-    check_external_against_program, dose_label,
+    ProviderObjectIdentity, bind_external_result_to_program, check_external_against_program,
+    dose_label,
 };
 use antecedent_core::IdentificationStatus;
 

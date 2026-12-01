@@ -203,4 +203,3 @@ fn compiler_meter_refuses_an_exhausted_search() {
         _ => panic!("expected a refusal from the compiled search budget"),
     }
 }
-

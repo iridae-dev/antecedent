@@ -27,8 +27,8 @@ use antecedent::analysis::mechanism_composition::{
 };
 use antecedent::analysis::transported_mechanism::MechanismTransportDeclaration;
 use antecedent::{
-    DependenceInput, MechanismCompositionRequest, MechanismInput,
-    MechanismRefit, MechanismSource, PreparedMechanismComposition, StudyBuilder,
+    DependenceInput, MechanismCompositionRequest, MechanismInput, MechanismRefit, MechanismSource,
+    PreparedMechanismComposition, StudyBuilder,
 };
 use antecedent_contract::{
     MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
@@ -36,8 +36,7 @@ use antecedent_contract::{
 use antecedent_core::ExecutionContext;
 use antecedent_model::compile::MechanismSlot;
 use antecedent_model::compose::{
-    ContrastArm, Domain, MeanContrast,
-    MechanismUncertainty, SelectionNodeDeclaration,
+    ContrastArm, Domain, MeanContrast, MechanismUncertainty, SelectionNodeDeclaration,
 };
 
 const TOL: f64 = 1e-9;
@@ -232,4 +231,3 @@ fn the_sealed_artifact_is_the_existing_one_and_replays_to_the_same_bits() {
     assert_eq!(variance.to_bits(), *variance_bits);
     assert_eq!(consumed.premises_digest, exported.premises_digest);
 }
-

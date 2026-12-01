@@ -48,8 +48,8 @@ use antecedent_identify::{
 };
 use antecedent_model::compose::PosteriorDependence;
 use antecedent_model::mechanism_transport::{
-    DETAIL_SELECTION_INTO_MECHANISM, MechanismTransportRequest,
-    selection_targets, transport_linear_gaussian,
+    DETAIL_SELECTION_INTO_MECHANISM, MechanismTransportRequest, selection_targets,
+    transport_linear_gaussian,
 };
 use transport_fixture::{
     SOURCE, Selection, TARGET, VARIABLES, diagram, edges, outcome_invariance, source_x, source_y,
@@ -161,4 +161,3 @@ fn a_selection_arrow_into_the_outcome_is_a_composition_refusal_and_a_verified_ob
         other => panic!("expected an obstruction, got {other:?}"),
     }
 }
-

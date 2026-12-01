@@ -179,4 +179,3 @@ fn weighted_target_transport_interval_covers_under_thin_overlap() {
         &[0.8, 1.0],
     );
 }
-

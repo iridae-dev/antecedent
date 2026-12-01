@@ -304,4 +304,3 @@ fn interference_dag_bernoulli_neighbor_count_conservative_bound_boundary() {
     }
     gate(&tallies, &[Some(INTERFERENCE_MEASURED), Some(INTERFERENCE_MEASURED)]);
 }
-

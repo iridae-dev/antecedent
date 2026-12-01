@@ -31,17 +31,15 @@ use antecedent_core::{ExecutionContext, SupportStatus};
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
-use antecedent_design::decision_transported_source::{
-    TransportedResponse,
-    TransportedRoute,
-};
+use antecedent_design::decision_transported_source::{TransportedResponse, TransportedRoute};
 use antecedent_design::inverse_forward_source::{
-    ComposedActionResponse, ComposedFamily, ComposedResponse, DETAIL_POINT_ONLY_LAW, ForwardRepresentation, ForwardSourceKind,
-    ForwardSourceRefusal, InverseDemand, cohort_forward_source, composed_forward_source, evaluate_inverse_on_source, transported_forward_source,
+    ComposedActionResponse, ComposedFamily, ComposedResponse, DETAIL_POINT_ONLY_LAW,
+    ForwardRepresentation, ForwardSourceKind, ForwardSourceRefusal, InverseDemand,
+    cohort_forward_source, composed_forward_source, evaluate_inverse_on_source,
+    transported_forward_source,
 };
 use antecedent_design::inverse_query::{
-    Comparison, FeasibilityStatus, GridScope, InverseConstraint, InverseQuery,
-    SelectionRule,
+    Comparison, FeasibilityStatus, GridScope, InverseConstraint, InverseQuery, SelectionRule,
 };
 use antecedent_design::sequential_evaluation::{
     ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, EvaluationLimits,
@@ -602,4 +600,3 @@ fn a_transported_policy_value_is_a_supported_inverse_source_with_its_diagram() {
 // ---------------------------------------------------------------------------
 // Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
-

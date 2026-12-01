@@ -132,4 +132,3 @@ fn raw_arm_means_carry_the_independent_groups_covariance_into_a_transform() {
     // Hand: log OR gradient (16/3, -16/3), variance 2 * (256/9) * 1/16 = 32/9.
     close(transform.se(1).unwrap(), (32.0_f64 / 9.0).sqrt(), "log OR se");
 }
-

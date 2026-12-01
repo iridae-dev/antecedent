@@ -26,12 +26,12 @@
 use std::sync::Arc;
 
 use antecedent_prob::{
-    BetaHyperparameters, ExternalPriorSource, ExternalPriorWeight,
-    GammaHyperparameters, GaussianCoefficientPrior, KernelFamily, PriorSet, PriorSpec,
-    TransportAdjustment, TransportContext, TransportKernel, TransportPolicy, WeightedTarget,
-    apply_transport, apply_weighted_target_transport, compose_beta_power_priors,
-    compose_external_priors, compose_gamma_power_priors, compose_with_transport,
-    compose_with_weighted_target_transport, kernel_bandwidth_sensitivity,
+    BetaHyperparameters, ExternalPriorSource, ExternalPriorWeight, GammaHyperparameters,
+    GaussianCoefficientPrior, KernelFamily, PriorSet, PriorSpec, TransportAdjustment,
+    TransportContext, TransportKernel, TransportPolicy, WeightedTarget, apply_transport,
+    apply_weighted_target_transport, compose_beta_power_priors, compose_external_priors,
+    compose_gamma_power_priors, compose_with_transport, compose_with_weighted_target_transport,
+    kernel_bandwidth_sensitivity,
 };
 
 fn close(got: f64, want: f64, what: &str) {
@@ -379,4 +379,3 @@ fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
     .unwrap();
     close(moments(&moved[0].prior).0[0], rows[2].weighted_mean.unwrap(), "kernel target mean");
 }
-

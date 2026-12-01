@@ -15,8 +15,8 @@ use antecedent_core::{
 use antecedent_graph::{Cpdag, DenseNodeId, Pag, TemporalCpdag};
 use antecedent_identify::TransportFormula;
 use antecedent_identify::discovered_transport::{
-    DiscoveredTransportRequest, EnvelopeStatus, MemberVerdict,
-    PagTransportRequest, transport_across_class, transport_across_pag,
+    DiscoveredTransportRequest, EnvelopeStatus, MemberVerdict, PagTransportRequest,
+    transport_across_class, transport_across_pag,
 };
 use antecedent_identify::discovered_transport_temporal::{
     LaggedEdge, TemporalClass, TemporalTransportRequest, transport_across_temporal_class,
@@ -208,4 +208,3 @@ fn a_temporal_cpdag_orients_contemporaneous_edges_both_ways_and_keeps_lagged_edg
     assert!(member.directed_edges.contains(&LaggedEdge { from: v(2), to: v(0), lag: 1 }));
     assert!(member.directed_edges.contains(&LaggedEdge { from: v(0), to: v(1), lag: 0 }));
 }
-

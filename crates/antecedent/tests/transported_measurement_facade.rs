@@ -15,17 +15,14 @@
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 
 use antecedent::analysis::transported_measurement::{
-    PopulationErrorStructure, TransportBasis,
-    transport_measurement_estimate,
+    PopulationErrorStructure, TransportBasis, transport_measurement_estimate,
 };
-use antecedent::{
-    MeasurementAnalysisBinding, MeasurementInput,
-};
+use antecedent::{MeasurementAnalysisBinding, MeasurementInput};
 use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
-    ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding,
-    MeasurementKind, MeasurementModel, MeasurementParameters, MeasurementRoute,
-    MeasurementVariable, ParameterEvidence, RepresentationVersion,
+    ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
+    MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
+    ParameterEvidence, RepresentationVersion,
 };
 
 const EVENTS: u64 = 520;
@@ -115,4 +112,3 @@ fn a_model_established_for_the_target_borrows_nothing() {
     assert!(matches!(result.receipt().basis, TransportBasis::DifferentialEstablished { .. }));
     assert!(result.assumptions().is_empty());
 }
-

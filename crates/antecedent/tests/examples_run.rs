@@ -194,4 +194,3 @@ mod compare_intervention_schedules;
 #[allow(dead_code, reason = "the example suite calls run directly")]
 #[path = "../../../examples/rust/delayed_entry_incidence.rs"]
 mod delayed_entry_incidence;
-

@@ -241,4 +241,3 @@ fn bayesian_level_cheap_and_full_pass_on_the_clean_law_at_the_closed_form_level(
         }
     }
 }
-

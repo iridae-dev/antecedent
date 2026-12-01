@@ -31,15 +31,12 @@
 )]
 
 use antecedent::analysis::supplied_sensitivity_programs::{
-    MatchedDesign, MatchedSensitivityOutcome, SuppliedEValueOutcome,
-    SuppliedEstimate, compile_matched_design_sensitivity,
-    compile_supplied_estimate_evalue,
+    MatchedDesign, MatchedSensitivityOutcome, SuppliedEValueOutcome, SuppliedEstimate,
+    compile_matched_design_sensitivity, compile_supplied_estimate_evalue,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_validate::target_native::{RefutationTarget, TargetFamily, TargetQuadrant};
-use antecedent_validate::{
-    EffectInterval, EffectScale, MatchedSet, MatchedSetScore,
-};
+use antecedent_validate::{EffectInterval, EffectScale, MatchedSet, MatchedSetScore};
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(0x5355_5050)
@@ -297,4 +294,3 @@ fn posterior_evalues_read_the_median_and_the_counted_retention() {
     }
     assert!(close(summary.retention[0].1, 1800.0 / 2001.0, 1e-15));
 }
-

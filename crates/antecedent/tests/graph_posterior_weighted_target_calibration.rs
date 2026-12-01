@@ -275,4 +275,3 @@ fn graph_posterior_weighted_target_credible_interval_covers_across_bandwidths() 
         &[0.5, 1.0, 2.0],
     );
 }
-

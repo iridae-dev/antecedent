@@ -276,4 +276,3 @@ fn permitting_nested_interventions_preserves_flat_effects() {
             .all(|(a, b)| (a - b).abs() < 1e-12)
     );
 }
-

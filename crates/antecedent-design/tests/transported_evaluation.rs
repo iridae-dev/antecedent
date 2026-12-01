@@ -48,7 +48,8 @@ use antecedent_design::temporal_policy_transport::{
     evaluate_temporal_policy, verify_temporal_policy,
 };
 use antecedent_design::transported_policy::{
-    ActionUtility, MechanismStatus, ModelMechanism, SelectionDiagram, TargetUtility, TransportedPolicyRequest, UtilityProvenance, evaluate_transported_policy,
+    ActionUtility, MechanismStatus, ModelMechanism, SelectionDiagram, TargetUtility,
+    TransportedPolicyRequest, UtilityProvenance, evaluate_transported_policy,
     verify_transported_policy,
 };
 
@@ -487,4 +488,3 @@ fn the_weighting_uses_the_recorded_probabilities_not_the_arm_counts() {
     assert!((weighted.treatment_mean - 4.0 / 7.0).abs() < 1e-12, "{}", weighted.treatment_mean);
     assert!((weighted.treatment_mean - estimate.treatment_mean).abs() > 0.05);
 }
-

@@ -16,8 +16,7 @@
 use std::collections::BTreeMap;
 
 use antecedent_contract::composition_verification::{
-    CalibrationState, ObservedEffect, PriorAuthority, Revalidation,
-    SupportStanding,
+    CalibrationState, ObservedEffect, PriorAuthority, Revalidation, SupportStanding,
 };
 use antecedent_contract::transport_revalidation::{
     SceneCalibration, SceneClaim, SceneClaimKind, SceneSource, SceneTarget, TransportReason,
@@ -93,4 +92,3 @@ fn changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_else
     assert_eq!(decision.calibration, CalibrationState::Lost);
     assert_eq!(result.keys_of(Revalidation::Withdrawn), vec!["decision", "effect"]);
 }
-

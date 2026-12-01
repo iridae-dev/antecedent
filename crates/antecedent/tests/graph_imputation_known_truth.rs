@@ -110,4 +110,3 @@ fn a_two_variable_design_has_the_ridge_posterior_mean_of_the_treatment_coefficie
     .unwrap();
     check(&plan.execute(&ctx).unwrap(), truth);
 }
-

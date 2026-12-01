@@ -5,9 +5,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    RefuteSuite, Study, StudyResult,
-};
+use antecedent::{RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, ExecutionContext, Intervention, Lag, ResponseFunctional, ResponseIdentification,
     ResponseQuery, ResponseValue, TemporalPolicy, TemporalResponseSpec, Value, VariableId,
@@ -22,6 +20,10 @@ const FIXTURE: &str = include_str!(
     "../../../assurance/verification/conformance/estimate/intervention_response_class_refuter_states/expected.json"
 );
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with intervention_response_class_validation_truth.rs, whose tests use the rest"
+)]
 struct Truth {
     adjusted_level: f64,
     adjusted_witness: f64,
@@ -220,7 +222,6 @@ impl Class {
     fn temporal(self) -> bool {
         matches!(self, Self::TemporalDag | Self::TemporalCpdag | Self::TemporalPag)
     }
-
 }
 
 #[allow(

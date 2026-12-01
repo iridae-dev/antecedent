@@ -30,6 +30,10 @@ fn spread(key: u64) -> f64 {
     (z >> 11) as f64 / (1u64 << 53) as f64
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with graphless_interference_saturation_known_truth.rs, whose tests use the rest"
+)]
 struct Fixture {
     network: NetworkData,
     assignment: Vec<bool>,
@@ -114,4 +118,3 @@ fn saturation_total_contrast_recovers_the_planted_exposure_effect_exactly() {
     assert!(result.estimate.minimum_exposure_probability > 0.0);
     assert!((result.estimate.minimum_exposure_probability - EXPOSURE_PROBABILITY).abs() < 1e-12);
 }
-

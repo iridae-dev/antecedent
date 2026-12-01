@@ -13,8 +13,7 @@
 #![allow(clippy::cast_precision_loss, reason = "fixture counts are far below 2^52")]
 
 use antecedent::analysis::posterior_boundaries::{
-    TrajectoryRows, trajectory_survival_bootstrap,
-    trajectory_survival_contrast,
+    TrajectoryRows, trajectory_survival_bootstrap, trajectory_survival_contrast,
 };
 use antecedent::prelude::ExecutionContext;
 
@@ -145,4 +144,3 @@ fn trajectory_bootstrap_contains_the_hand_weighted_two_period_contrasts() {
     }
     assert_eq!(intervals.replicates_ok, 999);
 }
-

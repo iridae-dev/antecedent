@@ -140,4 +140,3 @@ fn staged_execution_is_bit_identical_to_the_one_shot_evaluator() {
     }
     assert!((staged.result.mean_contrast - 4.9).abs() < 1e-9, "{}", staged.result.mean_contrast);
 }
-

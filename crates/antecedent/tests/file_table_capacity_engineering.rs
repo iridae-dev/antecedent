@@ -96,9 +96,9 @@ mod counting {
 
 use antecedent::analysis::file_table::{
     CapacityControl, CapacityOptions, ClosureError, ClosureInputs, ColumnFilter, ColumnRole,
-    FileSourceError, FileTableError, GaussianSummarySpec, ObservationFrame,
-    PushdownCheckError, ReadOptions, RowFault, SummaryMissing, TableFile, TableFileFormat,
-    WriteOptions, checked_projection, checked_push_filter, summarize_weighted_gaussian,
+    FileSourceError, FileTableError, GaussianSummarySpec, ObservationFrame, PushdownCheckError,
+    ReadOptions, RowFault, SummaryMissing, TableFile, TableFileFormat, WriteOptions,
+    checked_projection, checked_push_filter, summarize_weighted_gaussian,
     summarize_weighted_gaussian_faulted, write_table_file,
 };
 use antecedent_contract::rewrite_legality::PreservationAxis;

@@ -16,12 +16,9 @@
 
 use std::collections::BTreeMap;
 
-use antecedent::analysis::composition_verification::{
-    Revalidation, TrustStanding,
-};
+use antecedent::analysis::composition_verification::{Revalidation, TrustStanding};
 use antecedent::analysis::transport_revalidation::{
-    SceneCalibration, TransportReason, TransportScene,
-    TransportSceneBuilder, revalidate,
+    SceneCalibration, TransportReason, TransportScene, TransportSceneBuilder, revalidate,
 };
 use antecedent::analysis::{TransportDeclaration, TransportedResponse, TransportedRoute};
 use antecedent_contract::{QuantityRole, ScientificQuantity};
@@ -123,4 +120,3 @@ fn a_changed_source_recomputes_only_the_claims_that_count_it() {
     assert_eq!(effect.prior_authority, "not_retained");
     assert!(effect.reasons.contains(&"source_evidence_changed"));
 }
-

@@ -11,9 +11,7 @@
 
 use std::sync::Arc;
 
-use antecedent_attribution::{
-    RobustChangeOptions, distribution_change_robust,
-};
+use antecedent_attribution::{RobustChangeOptions, distribution_change_robust};
 use antecedent_core::{
     AllocationMethod, CausalSchemaBuilder, ChangeAttributionQuery, ExecutionContext,
     MeasurementSpec, PopulationSelector, RoleHint, ShapleyConfig, SmallRoleSet, ValueType,
@@ -127,4 +125,3 @@ fn regression_hybrid_path_equals_the_exact_mean_shapley_values() {
     }
     close(sum, out.total_change, 1e-10, "efficiency");
 }
-

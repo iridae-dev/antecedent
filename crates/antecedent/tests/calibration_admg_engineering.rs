@@ -21,9 +21,7 @@ use antecedent_discovery::GraphPosteriorAtomKind;
 use antecedent_discovery::adjacency_mask::adjacency_mask_from_admg;
 use antecedent_graph::{Admg, DenseNodeId};
 use antecedent_prob::InferenceDiagnostics;
-use common::reported::{
-    posterior_pair, scalar_normal_pair,
-};
+use common::reported::{posterior_pair, scalar_normal_pair};
 
 // ---------------------------------------------------------------- emission
 
@@ -122,6 +120,7 @@ fn bayes() -> InferenceMode {
 }
 
 /// How the front-door structure reaches the study.
+#[allow(dead_code, reason = "a shape shared with calibration_admg.rs, whose tests use the rest")]
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Structure {
     Explicit,

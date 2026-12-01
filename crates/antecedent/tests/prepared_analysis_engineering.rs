@@ -18,8 +18,8 @@ use antecedent::{
 use antecedent_contract::TransformIntent;
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, CausalSchemaBuilder, ConditionalEffectQuery, ExecutionContext,
-    IdentificationStatus, Intervention, InterventionalDistributionQuery, MeasurementSpec, PathSpecificEffectQuery, RoleHint, SmallRoleSet, Value,
-    ValueType, VariableId,
+    IdentificationStatus, Intervention, InterventionalDistributionQuery, MeasurementSpec,
+    PathSpecificEffectQuery, RoleHint, SmallRoleSet, Value, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,

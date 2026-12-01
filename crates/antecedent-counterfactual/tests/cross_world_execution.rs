@@ -10,8 +10,9 @@
 use antecedent_contract::RequestedReading;
 use antecedent_core::ExecutionContext;
 use antecedent_counterfactual::selective::{
-    ExogenousInference, ExogenousVariable, FactualUnit, FiniteExecutionRequest,
-    FiniteQuantity, FiniteScm, FiniteScmExecutor, FiniteVariable, FiniteWorld, NoiseCoupling, WorldAtom, WorldRoute,
+    ExogenousInference, ExogenousVariable, FactualUnit, FiniteExecutionRequest, FiniteQuantity,
+    FiniteScm, FiniteScmExecutor, FiniteVariable, FiniteWorld, NoiseCoupling, WorldAtom,
+    WorldRoute,
 };
 
 const TOL: f64 = 1e-12;
@@ -300,4 +301,3 @@ fn shared_exogenous_cross_world_values_equal_an_independent_enumeration() {
         }
     }
 }
-

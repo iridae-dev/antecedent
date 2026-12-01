@@ -68,6 +68,10 @@ use common::static_dgp::response_data;
 /// declared here: it is read from the runtime by [`bind`]. What stays is the
 /// record's provenance (the DGP and the interval method the tally scores),
 /// plus the sample size and the estimator / graph class the tests assert on.
+#[allow(
+    dead_code,
+    reason = "a shape shared with calibration_response_engineering.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy)]
 struct Cell {
     /// Graph class, for assertion messages only.
@@ -1397,4 +1401,3 @@ fn intervention_response_codetermined_frequentist_nominal_coverage() {
 }
 
 // ------------------------------------------------------------ fast shape pins
-

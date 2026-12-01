@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{
-    RefuteSuite, Study,
-};
+use antecedent::{RefuteSuite, Study};
 use antecedent_core::{CausalQuery, ExecutionContext, PathSpecificEffectQuery, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, Cpdag, DenseNodeId};
@@ -224,4 +222,3 @@ fn the_validation_states_run_on_the_exact_law_and_decline_what_they_cannot_check
         }
     }
 }
-

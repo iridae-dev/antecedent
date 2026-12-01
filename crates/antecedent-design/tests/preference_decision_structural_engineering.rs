@@ -12,8 +12,8 @@ use antecedent_design::preference_contract::{
     ActionInput, PreferenceAction, PreferenceContract, PreferencePolicy,
 };
 use antecedent_design::preference_decision::{
-    AtomChoice, CertifiedRouteReason, PreferenceAtomStatus,
-    PreferenceDecisionError as E, PreferenceDecisionOptions, PreferenceVerdict, StructuralPreferenceResult,
+    AtomChoice, CertifiedRouteReason, PreferenceAtomStatus, PreferenceDecisionError as E,
+    PreferenceDecisionOptions, PreferenceVerdict, StructuralPreferenceResult,
     StructuralPreferenceVerdict, evaluate_preference_structural,
 };
 use antecedent_design::preference_model::{
@@ -566,4 +566,3 @@ fn every_structure_refusal_names_its_cause() {
 // ---------------------------------------------------------------------------------------------
 // Brute-force grid cross-check
 // ---------------------------------------------------------------------------------------------
-

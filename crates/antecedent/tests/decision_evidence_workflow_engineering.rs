@@ -883,4 +883,3 @@ fn weighted_regime_refit_matches_exact_rational_reference() {
     assert!((values[1] - expected["active"].as_f64().unwrap()).abs() < 1e-10);
     assert!((values[2] - expected["reference"].as_f64().unwrap()).abs() < 1e-10);
 }
-

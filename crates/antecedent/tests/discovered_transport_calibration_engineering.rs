@@ -12,9 +12,7 @@ use antecedent_stats::ci::{
     CiBatchRequest, CiWorkspace, ConditionalIndependenceTest, GSquared, SignificanceMethod,
     SymbolicCmi,
 };
-use common::calibration::{
-    Construction, REPORTED_LEVEL,
-};
+use common::calibration::{Construction, REPORTED_LEVEL};
 
 const INTERVAL: &str = "percentile_bootstrap_or_logical_support";
 
@@ -94,4 +92,3 @@ fn temporal_construction_keeps_its_own_percentile_sampling_identity() {
     assert_ne!(temporal.interval_method, pag.interval_method);
     assert_ne!(temporal.functional, pag.functional);
 }
-

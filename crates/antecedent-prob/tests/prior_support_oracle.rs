@@ -6,9 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use antecedent_prob::{
-    EffectPrior, GaussianCoefficientPrior, InvGammaPrior, PriorSpec,
-};
+use antecedent_prob::{EffectPrior, GaussianCoefficientPrior, InvGammaPrior, PriorSpec};
 use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
@@ -59,4 +57,3 @@ fn coefficient_effect_variance_and_inverse_gamma_support_matches_oracle() {
         assert_eq!(prior.validate().is_ok(), case["valid"].as_bool().unwrap());
     }
 }
-

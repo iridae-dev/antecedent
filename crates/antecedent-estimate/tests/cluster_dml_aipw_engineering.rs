@@ -24,8 +24,8 @@ use antecedent_estimate::posterior_mean::{
     PosteriorRequest, ScoreNamespace, score_contrast_posterior,
 };
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, ClusterDml, EffectEstimate, EstimationError,
-    OverlapPolicy, PropensityNuisance, RidgeTuning, ScoreColumn, ScoreTable, cluster_fold_plan,
+    AipwAte, AipwWorkspace, ClusterDml, EffectEstimate, EstimationError, OverlapPolicy,
+    PropensityNuisance, RidgeTuning, ScoreColumn, ScoreTable, cluster_fold_plan,
     flexible_learner_dependence_refusal, provenance_withholds_interval,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};

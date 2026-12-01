@@ -156,4 +156,3 @@ fn exact_enumeration_matches_rational_reference_with_joint_dropping() {
         }
     }
 }
-

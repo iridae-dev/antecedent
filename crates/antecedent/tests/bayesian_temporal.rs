@@ -812,4 +812,3 @@ fn bayesian_temporal_cpdag_class_prior_ar1_rho05_n160_nominal_90_coverage() {
     tally.assert_boundary_at([Some(0.925), Some(0.925), None]);
     reported.emit();
 }
-

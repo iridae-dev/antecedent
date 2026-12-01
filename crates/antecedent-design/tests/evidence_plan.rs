@@ -23,10 +23,11 @@ use antecedent_design::signal::{
     NativeBinomialSignal, SignalLimits, SignalProvider, SignalRequest,
 };
 use antecedent_design::{
-    AffineUtility, BackdoorRepairFamily, CandidateDesign, DecisionPrior, DecisionProblem, DesignCost, DesignRankConfig,
-    DurableStudyCandidate, EvidencePlan, ExpectedEvidence, PlanInputs, PlanOutcome, PlanValue,
-    RepairClassification, RepairFamily, RepairLimits,
-    RepairObjective, RepairReport, SamplingPlan, StudyCostDeclaration, StudyKind, UnitRules, repair,
+    AffineUtility, BackdoorRepairFamily, CandidateDesign, DecisionPrior, DecisionProblem,
+    DesignCost, DesignRankConfig, DurableStudyCandidate, EvidencePlan, ExpectedEvidence,
+    PlanInputs, PlanOutcome, PlanValue, RepairClassification, RepairFamily, RepairLimits,
+    RepairObjective, RepairReport, SamplingPlan, StudyCostDeclaration, StudyKind, UnitRules,
+    repair,
 };
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_test_support::within as near;
@@ -262,4 +263,3 @@ fn verified_options_come_first_and_are_ordered_by_net_value_under_the_declared_c
     let order: Vec<&str> = plan.options.iter().map(|o| o.labels[0].as_ref()).collect();
     assert_eq!(order, ["cheap cohort", "large cohort", "blind registry"]);
 }
-

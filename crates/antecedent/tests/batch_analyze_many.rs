@@ -16,9 +16,7 @@
 )]
 
 use antecedent::{BatchStudy, EstimatorId, RefuteSuite};
-use antecedent_core::{
-    AverageEffectQuery, ExecutionContext, StreamDomain, VariableId,
-};
+use antecedent_core::{AverageEffectQuery, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
@@ -137,4 +135,3 @@ fn batch_joint_publication_matches_covariance_gaussian_band_and_adjustment_refer
         assert!((by / expected_by - 1.0).abs() < 1e-10, "{by} vs {expected_by}");
     }
 }
-

@@ -41,7 +41,6 @@ impl Data {
         }
         Self { features, p, starts, chosen, clusters }
     }
-
 }
 
 fn fit(data: &Data) -> ConditionalLogitFit {
@@ -116,4 +115,3 @@ fn cluster_sandwich_matches_the_hand_formula_in_the_two_option_case() {
     assert!(close(sandwich[0], 4.0 / 3.0 * meat / (info * info), 1e-10));
     assert!((sandwich[0] - paired.covariance[0]).abs() > 0.1 * paired.covariance[0]);
 }
-

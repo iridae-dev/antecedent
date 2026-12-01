@@ -78,4 +78,3 @@ fn the_scored_interval_is_the_published_t_interval() {
     // The cluster-level effect heterogeneity (sd 1.5) is sampled; the population average is 2.
     assert!((ate - TRUTH).abs() < 4.0 * se, "estimate {ate} se {se}");
 }
-

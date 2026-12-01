@@ -86,4 +86,3 @@ fn batch_diagnostic_keeps_member_order_and_distinct_arm_counts() {
     assert_eq!(reports[0].snapshot_identity, reports[1].snapshot_identity);
     assert_ne!(reports[0].context.plan_identity, reports[1].context.plan_identity);
 }
-

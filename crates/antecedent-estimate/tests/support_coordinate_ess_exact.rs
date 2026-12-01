@@ -70,4 +70,3 @@ fn labels_follow_the_threshold_applied_to_the_kish_size_in_dose_order() {
     );
     assert_eq!(labels(&points, 8.0), [SupportStatus::Supported; 3]);
 }
-

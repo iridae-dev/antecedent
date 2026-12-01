@@ -20,9 +20,7 @@
     reason = "reference arithmetic by index on small deterministic fixtures"
 )]
 
-use antecedent_estimate::history_match::{
-    HistoryUnit, PeriodHistoryContrast,
-};
+use antecedent_estimate::history_match::{HistoryUnit, PeriodHistoryContrast};
 
 const Z975: f64 = 1.959_963_984_540_054;
 
@@ -62,4 +60,3 @@ fn a_three_period_hand_case_pins_the_newey_west_arithmetic() {
     assert!((serial.lower - (2.0 - critical * expected)).abs() < 1e-13);
     assert!((serial.upper - (2.0 + critical * expected)).abs() < 1e-13);
 }
-

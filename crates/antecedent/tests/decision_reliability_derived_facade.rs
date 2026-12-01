@@ -18,10 +18,9 @@
 #![allow(deprecated, reason = "the direct facade path is the oracle this file checks")]
 
 use antecedent::analysis::decision_reliability::{
-    CandidateCoupling, CandidateDraws, CandidateOrigin,
-    DecisionDraws, DrawSegment,
-    IntervalMultiplicity, IntervalRequest, RankingRequest, ReliabilityRequest, SourceParadigm, StreamId,
-    StreamPurpose, WithinStreamDependence, derive_decision_uncertainty,
+    CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment,
+    IntervalMultiplicity, IntervalRequest, RankingRequest, ReliabilityRequest, SourceParadigm,
+    StreamId, StreamPurpose, WithinStreamDependence, derive_decision_uncertainty,
 };
 use antecedent_core::ExecutionContext;
 
@@ -99,4 +98,3 @@ fn simultaneous_multiplicity_widens_every_numerical_interval() {
     assert!((width(&simultaneous) - 2.0 * 2.734_368_786_533_177 * SE_A).abs() < 1e-5);
     assert!((width(&marginal) - 2.0 * Z_975 * SE_A).abs() < 1e-6);
 }
-

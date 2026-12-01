@@ -2,12 +2,9 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::recalc_design::{
-    DesignModel, DesignRequest, DesignSession,
-    execute_design_with_receipt,
+    DesignModel, DesignRequest, DesignSession, execute_design_with_receipt,
 };
-use antecedent::analysis::recalc_receipt::{
-    RecalcOutcome, UtilitySpec,
-};
+use antecedent::analysis::recalc_receipt::{RecalcOutcome, UtilitySpec};
 use antecedent_core::ExecutionContext;
 use antecedent_stats::fit_counts::count_least_squares_solves;
 
@@ -153,4 +150,3 @@ fn design_first_fits_match_iv_rd_frontdoor_structural_and_covariance_truth() {
         same(&first, &run(&mut DesignSession::new(), &r));
     }
 }
-

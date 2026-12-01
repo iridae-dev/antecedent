@@ -174,4 +174,3 @@ fn lpcmci_matches_tigramite_motif_matrix_and_relabeling() {
         assert!(result.review.graph.node_count() >= variables.len());
     }
 }
-

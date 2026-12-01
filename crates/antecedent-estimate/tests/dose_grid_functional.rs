@@ -14,7 +14,8 @@
 )]
 
 use antecedent_estimate::dose_grid_functional::{
-    ClaimSet, DoseDesign, DoseFunctional, DoseGridRequest, IntervalCalibration, estimate_dose_grid_functional,
+    ClaimSet, DoseDesign, DoseFunctional, DoseGridRequest, IntervalCalibration,
+    estimate_dose_grid_functional,
 };
 
 const N: usize = 2001;
@@ -101,4 +102,3 @@ fn exact_quadratic_scope_derives_zero_bias_without_claiming_sampling_calibration
         }
     }
 }
-

@@ -109,6 +109,10 @@ fn orthogonal_noise(raw: &[f64], basis: &[&[f64]]) -> Vec<f64> {
 /// `M = 0.8 X + U_M`, `Y = 1.7 X + 4 M + U_Y` with both disturbances of unit
 /// standard deviation and orthogonal to their regressors, so every coefficient is
 /// recovered exactly while the outcome carries its own per-unit noise.
+#[allow(
+    dead_code,
+    reason = "a shape shared with cross_world_edge_contrast.rs, whose tests use the rest"
+)]
 struct NoisyLinear {
     x: Vec<f64>,
     m: Vec<f64>,
@@ -214,6 +218,10 @@ fn natural_direct_effect_regression_against_the_existing_cell() {
     assert!((nie - 4.0 * 0.8 * 3.0).abs() < 1e-9, "{nie}");
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with cross_world_edge_contrast.rs, whose tests use the rest"
+)]
 struct NonSeparable {
     x: Vec<f64>,
     m: Vec<f64>,
@@ -224,7 +232,6 @@ struct NonSeparable {
 }
 
 impl NonSeparable {
-
     /// The same SCM plus an outcome disturbance `U_Y = scale * sin(1.7 i + 0.3)`.
     fn with_outcome_noise(n: usize, scale: f64) -> Self {
         let x: Vec<f64> = (0..n).map(|i| (i as f64 * 0.37).sin() * 3.0).collect();
@@ -248,7 +255,6 @@ impl NonSeparable {
         ])
         .unwrap()
     }
-
 }
 
 /// The natural direct effect regresses against the existing supported Study cell

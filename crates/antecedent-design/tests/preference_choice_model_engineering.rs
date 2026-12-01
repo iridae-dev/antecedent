@@ -9,8 +9,8 @@ use antecedent_design::choice_record::{
     Pooling,
 };
 use antecedent_design::preference_choice_model::{
-    ChoiceModelError, ChoiceModelEstimate, ChoiceModelOptions,
-    ChoiceModelResult, CovarianceKind, EstimateOutcome, estimate_choice_model,
+    ChoiceModelError, ChoiceModelEstimate, ChoiceModelOptions, ChoiceModelResult, CovarianceKind,
+    EstimateOutcome, estimate_choice_model,
 };
 use antecedent_design::preference_model::{
     Attribute, LinearRelation, PreferenceExpr as E, PreferenceParameter, PreferenceSet,

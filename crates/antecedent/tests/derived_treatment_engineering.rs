@@ -16,9 +16,7 @@ use antecedent::{
 };
 use antecedent_core::{CausalRng, ExecutionContext, StreamDomain};
 use antecedent_data::TabularData;
-use antecedent_estimate::{
-    CellStatus, FactorizedJointConfig, RidgeTuning, orderings_for,
-};
+use antecedent_estimate::{CellStatus, FactorizedJointConfig, RidgeTuning, orderings_for};
 use antecedent_kernels::standard_normal;
 
 fn stream(seed: u64) -> CausalRng {

@@ -22,10 +22,7 @@ use antecedent_core::{
 use antecedent_data::{NetworkData, NetworkEdge, TabularData};
 use antecedent_graph::{Admg, Dag, DenseNodeId};
 use antecedent_test_support::sigmoid;
-use common::calibration::{
-    gaussian, grid_n, stream_seed,
-    unit_uniform,
-};
+use common::calibration::{gaussian, grid_n, stream_seed, unit_uniform};
 use common::reported::scalar_normal_pair;
 
 // ---------------------------------------------------------------- emission

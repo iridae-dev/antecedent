@@ -329,4 +329,3 @@ fn the_predictive_worlds_follow_the_hand_solved_posterior_predictive_law() {
         assert_eq!(result.calibration, "not_measured");
     }
 }
-

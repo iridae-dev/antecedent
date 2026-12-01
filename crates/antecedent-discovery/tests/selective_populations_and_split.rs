@@ -18,9 +18,7 @@ use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::{OwnedColumnarStorage, TableView, TabularData, ValidityBitmap};
 use antecedent_discovery::selective::populations::{PerPopulationDiscovery, PopulationRows};
 use antecedent_discovery::selective::reuse::{SplitRule, split_rows};
-use antecedent_discovery::selective::{
-    CiTestSpec, StaticAlgorithm, StaticDiscoveryContract,
-};
+use antecedent_discovery::selective::{CiTestSpec, StaticAlgorithm, StaticDiscoveryContract};
 
 const SEED: u64 = 20_240_611;
 
@@ -274,4 +272,3 @@ fn weights_are_carried_by_gather_unnormalized_with_zero_and_unequal_weights() {
     assert_ne!(plain.receipt.identity, split.receipt.identity);
     assert!(plain.receipt.weights.is_none());
 }
-

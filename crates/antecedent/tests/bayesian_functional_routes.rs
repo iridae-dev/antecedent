@@ -9,10 +9,10 @@ use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, IdentifierId, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, CounterfactualQuery, DerivativeScale,
-    DerivativeWeighting, ExecutionContext, Intervention,
-    MediationContrast, MediationQuery, PathSpecificEffectQuery, ResponseFunctional,
-    ResponseIdentification, ResponseQuery, ResponseUncertainty, ResponseValue, Value, VariableId,
+    AverageEffectQuery, CausalQuery, CounterfactualQuery, DerivativeScale, DerivativeWeighting,
+    ExecutionContext, Intervention, MediationContrast, MediationQuery, PathSpecificEffectQuery,
+    ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseUncertainty, ResponseValue,
+    Value, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::ContinuousResponseOptions;
@@ -552,4 +552,3 @@ fn derivative_bayesian_pins() {
         }
     }
 }
-

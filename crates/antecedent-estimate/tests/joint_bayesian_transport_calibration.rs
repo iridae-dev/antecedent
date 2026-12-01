@@ -143,4 +143,3 @@ fn joint_gaussian_two_varying_covariates_l95() {
         SourceSharing::IndependentVaryingBlocks,
     );
 }
-

@@ -3,10 +3,10 @@
 //!
 
 use antecedent::analysis::joint_law_propagation::{
-    CorrelationRangeSummary, EnvelopeQueryWire, MixtureComponent,
-    PropagationDraws, ValueFunctional, alignment_identity, consume_joint_law_propagation_artifact,
-    propagate, propagate_aligned_functional, propagate_correlation_range,
-    propagate_dependence_envelope, propagate_mixture,
+    CorrelationRangeSummary, EnvelopeQueryWire, MixtureComponent, PropagationDraws,
+    ValueFunctional, alignment_identity, consume_joint_law_propagation_artifact, propagate,
+    propagate_aligned_functional, propagate_correlation_range, propagate_dependence_envelope,
+    propagate_mixture,
 };
 use antecedent_contract::{
     InputAlignment, InputRole, PropagationDependence, PropagationInput, PropagationOperation,

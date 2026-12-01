@@ -5,14 +5,8 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    InferenceMode,
-    RefuteSuite, Study,
-};
-use antecedent_core::{
-    AnomalyAttributionQuery, CausalQuery, ExecutionContext,
-    Lag, VariableId,
-};
+use antecedent::{InferenceMode, RefuteSuite, Study};
+use antecedent_core::{AnomalyAttributionQuery, CausalQuery, ExecutionContext, Lag, VariableId};
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
 

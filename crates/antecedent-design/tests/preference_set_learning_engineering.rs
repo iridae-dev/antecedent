@@ -13,9 +13,8 @@ use antecedent_design::preference_model::{
     RelationOrigin, RelationSense, ValueModel,
 };
 use antecedent_design::preference_set_learning::{
-    BindingChoice, ConflictKind, LearnedPreferenceSet,
-    SetLearningError, SetLearningOptions, SetLearningResult, SetOutcome, learn_compatible_set,
-    uninformative_records,
+    BindingChoice, ConflictKind, LearnedPreferenceSet, SetLearningError, SetLearningOptions,
+    SetLearningResult, SetOutcome, learn_compatible_set, uninformative_records,
 };
 
 fn attributes(n: usize) -> Vec<Attribute> {

@@ -12,10 +12,9 @@ mod common;
 
 use antecedent::analysis::composition::BundleStage;
 use antecedent::design::{
-    PreparedIntegratedScheduleDecision, ScheduleBundleError,
-    ScheduleDecisionDeclaration, ScheduleDecisionError, ScheduleSourceFit, ScheduleSourceSubject,
-    ScheduleStructure, ScheduleTargetCohort,
-    compile_schedule_decision_bundle,
+    PreparedIntegratedScheduleDecision, ScheduleBundleError, ScheduleDecisionDeclaration,
+    ScheduleDecisionError, ScheduleSourceFit, ScheduleSourceSubject, ScheduleStructure,
+    ScheduleTargetCohort, compile_schedule_decision_bundle,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_core::execution::AdmissionPool;

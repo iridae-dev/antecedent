@@ -18,9 +18,7 @@
 )]
 
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
-use antecedent_core::{
-    CausalQuery, ExecutionContext, PathSpecificEffectQuery, VariableId,
-};
+use antecedent_core::{CausalQuery, ExecutionContext, PathSpecificEffectQuery, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Cpdag, DenseNodeId};
 
@@ -58,16 +56,10 @@ fn table_from_joint(names: [&str; 4], joint: impl Fn([usize; 4]) -> f64) -> Tabu
 }
 
 /// `U -> W`, `U -> Y`; `W -> T`; `W, T -> M`; `W, T, M, U -> Y`.
-mod covariate_confounded {
-    
-
-}
+mod covariate_confounded {}
 
 /// `U -> A`, `U -> Y`; `T -> A`, `T -> B`; `A, B -> Y`: columns `t, a, b, y`.
-mod routed_through_a {
-    
-
-}
+mod routed_through_a {}
 
 /// `T -> A`, `T -> B`, `A -> Y`, `B -> Y` without a latent cause: columns `t, a, b, y`.
 mod markovian_routed {
@@ -158,4 +150,3 @@ fn the_class_band_covers_the_identified_set_bayesian() {
         "{interval:?} is far wider than the identified set [0, 0.165]"
     );
 }
-

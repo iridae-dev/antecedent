@@ -218,4 +218,3 @@ fn bayesian_regime_survival_matches_the_independent_g_formula() {
         );
     }
 }
-

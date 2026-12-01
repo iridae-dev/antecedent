@@ -11,8 +11,10 @@ use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, ConditionalEffectQuery, CounterfactualQuery, DerivativeScale, ExecutionContext, Intervention, InterventionalDistributionQuery,
-    MediationContrast, MediationQuery, PathSpecificEffectQuery, ResponseFunctional, ResponseQuery, ResponseValue, Value, VariableId,
+    AverageEffectQuery, CausalQuery, ConditionalEffectQuery, CounterfactualQuery, DerivativeScale,
+    ExecutionContext, Intervention, InterventionalDistributionQuery, MediationContrast,
+    MediationQuery, PathSpecificEffectQuery, ResponseFunctional, ResponseQuery, ResponseValue,
+    Value, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_discovery::{GraphPosterior, SamplingSummary, set_edge};

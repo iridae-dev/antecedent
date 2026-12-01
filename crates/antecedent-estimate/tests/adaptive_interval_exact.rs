@@ -26,4 +26,3 @@ fn a_one_shape_posterior_interval_is_the_explicit_quantile() {
     close(lo, 1.0 - 0.975_f64.sqrt(), 1e-9, "Beta(1,2) lower");
     close(hi, 1.0 - 0.025_f64.sqrt(), 1e-9, "Beta(1,2) upper");
 }
-

@@ -1200,4 +1200,3 @@ fn directional_derivative_dag_frequentist_nominal_90_coverage() {
 // transforms. Only the multivariate GAM plug-in (Jacobian / directional) still
 // withholds the Frequentist interval; it needs a coefficient covariance the
 // additive-GAM plug-in does not yet expose (see the calibration-readiness audit).
-

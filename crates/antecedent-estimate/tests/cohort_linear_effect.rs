@@ -10,12 +10,10 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::cohort_linear_effect::{
-    NativeCohortFit, native_cohort_interval,
-    native_cohort_interval_for,
+    NativeCohortFit, native_cohort_interval, native_cohort_interval_for,
 };
 use antecedent_io_core::cohort_decision::{
-    CATE_FUNCTIONAL_ID, CohortBinding, CohortColumn,
-    ContrastDeclaration,
+    CATE_FUNCTIONAL_ID, CohortBinding, CohortColumn, ContrastDeclaration,
 };
 use antecedent_io_core::quantity_wire::ScientificQuantityWire;
 

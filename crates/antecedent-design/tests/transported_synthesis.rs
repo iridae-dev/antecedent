@@ -23,8 +23,7 @@ use antecedent_contract::evidence_ledger::{
 };
 use antecedent_core::SemanticDigest;
 use antecedent_design::transported_synthesis::{
-    TransportedContribution, TransportedSynthesisMethod,
-    synthesize_transported,
+    TransportedContribution, TransportedSynthesisMethod, synthesize_transported,
 };
 
 fn rows(start: u32, end: u32) -> Vec<ObservationId> {
@@ -153,4 +152,3 @@ fn distinct_transports_add_independent_errors() {
 // ---------------------------------------------------------------------------
 // Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
-

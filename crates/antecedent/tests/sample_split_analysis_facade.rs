@@ -12,9 +12,7 @@ use antecedent::analysis::sample_split_analysis::{
 };
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::{OwnedColumnarStorage, TableView, TabularData, ValidityBitmap};
-use antecedent_discovery::selective::{
-    CiTestSpec, StaticAlgorithm, StaticDiscoveryContract,
-};
+use antecedent_discovery::selective::{CiTestSpec, StaticAlgorithm, StaticDiscoveryContract};
 
 const SEED: u64 = 8_675;
 const ROWS: usize = 500;
@@ -232,4 +230,3 @@ fn clustered_split_uses_grouped_scores_under_either_public_request() {
     assert!((current.effect - slope).abs() < 1e-9);
     assert!((current.standard_error - se).abs() < 1e-9, "{} vs {se}", current.standard_error);
 }
-

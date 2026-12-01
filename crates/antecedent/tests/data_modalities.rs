@@ -14,12 +14,12 @@ use std::sync::Arc;
 use antecedent::{RefuteSuite, Study};
 use antecedent_contract::DataClassification;
 use antecedent_core::{
-    CausalSchemaBuilder, ExecutionContext, Lag, MeasurementSpec, RoleHint,
-    SmallRoleSet, TemporalEffectQuery, TemporalPolicy, ValueType, VariableId,
+    CausalSchemaBuilder, ExecutionContext, Lag, MeasurementSpec, RoleHint, SmallRoleSet,
+    TemporalEffectQuery, TemporalPolicy, ValueType, VariableId,
 };
 use antecedent_data::{
-    Float64Column, OwnedColumn, OwnedColumnarStorage,
-    PanelData, PanelUnit, SamplingRegularity, TimeIndex, TimeSeriesData, ValidityBitmap,
+    Float64Column, OwnedColumn, OwnedColumnarStorage, PanelData, PanelUnit, SamplingRegularity,
+    TimeIndex, TimeSeriesData, ValidityBitmap,
 };
 use antecedent_graph::{TemporalCpdag, TemporalDag, ensure_lagged};
 
@@ -231,4 +231,3 @@ fn multi_env_pulse_pools_every_environment() {
     let estimate = exact_result.estimate().as_effect().unwrap().ate;
     assert!((estimate - 1.2).abs() < 1e-9, "equal-design pooled slope: {estimate}");
 }
-

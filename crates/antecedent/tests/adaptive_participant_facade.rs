@@ -13,9 +13,8 @@
 use antecedent::analysis::adaptive_participant_procedure::ParticipantProcedure;
 use antecedent_core::ExecutionContext;
 use antecedent_stats::adaptive_inference::{
-    AnytimeSettings, ArmPrior, BetaPrior, BorrowingPlan, DecisionRules,
-    FutilityRule, HistoricalPrior, ParticipantDeclaration,
-    ParticipantSimulationRequest,
+    AnytimeSettings, ArmPrior, BetaPrior, BorrowingPlan, DecisionRules, FutilityRule,
+    HistoricalPrior, ParticipantDeclaration, ParticipantSimulationRequest,
 };
 
 fn ctx() -> ExecutionContext {
@@ -95,4 +94,3 @@ fn a_simulation_returns_a_receipt_and_labelled_measured_properties() {
 }
 
 // -- retention, sealing and replay ----------------------------------------------------------------
-

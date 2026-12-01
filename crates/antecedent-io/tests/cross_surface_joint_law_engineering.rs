@@ -143,4 +143,3 @@ fn both_directions_round_trip_through_one_wire_format() {
     tampered[last] ^= 0xff;
     assert!(DistributionArtifact::from_bytes(&tampered, &expected_identity()).is_err());
 }
-

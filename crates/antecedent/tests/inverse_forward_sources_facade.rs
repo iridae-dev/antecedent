@@ -21,16 +21,13 @@
 
 use std::sync::Arc;
 
-use antecedent::analysis::inverse_sources::{
-    ComposedActionQuery, TransportedInputPolicy,
-};
+use antecedent::analysis::inverse_sources::{ComposedActionQuery, TransportedInputPolicy};
 use antecedent::analysis::mechanism_composition::CompositionQueryWire;
 use antecedent::{
     DependenceInput, MechanismCompositionRequest, MechanismInput, MechanismSource, StudyBuilder,
 };
 use antecedent_contract::{
-    MechanismDeclaration, MechanismOriginKind, QuantityRole,
-    ScientificQuantity,
+    MechanismDeclaration, MechanismOriginKind, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_design::decision_contract::{
@@ -263,4 +260,3 @@ fn composed_gaussian_outcome_law_matches_independent_chain_reference() {
         );
     }
 }
-

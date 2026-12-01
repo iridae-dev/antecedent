@@ -135,4 +135,3 @@ fn gpdc_matches_oracle_decisions_after_stable_residualization() {
     assert!(conditional_null.2 > 0.05 && conditional_null.3 > 0.05);
     assert!(two_conditioners.2 < 0.05 && two_conditioners.3 < 0.05);
 }
-

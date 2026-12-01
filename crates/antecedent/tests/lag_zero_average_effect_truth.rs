@@ -16,9 +16,7 @@
 use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, RefuteSuite, Study, StudyResult,
 };
-use antecedent_core::{
-    AverageEffectQuery, CausalQuery, ExecutionContext, Lag, VariableId,
-};
+use antecedent_core::{AverageEffectQuery, CausalQuery, ExecutionContext, Lag, VariableId};
 use antecedent_data::TimeSeriesData;
 use antecedent_discovery::adjacency_mask::set_edge;
 use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSummary};
@@ -375,4 +373,3 @@ fn lag_zero_average_effect_matches_the_structural_coefficient_on_every_temporal_
         }
     }
 }
-

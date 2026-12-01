@@ -6,8 +6,8 @@
 use antecedent_contract::{ExternalTrustState, QuantityRole, ScientificQuantity};
 use antecedent_core::SupportStatus;
 use antecedent_design::composition_boundary::{
-    ActionStatus, DecisionInput, SupportPolicy, SupportedVerdict, TrustEvidence,
-    TrustRequirement, evaluate_with_support,
+    ActionStatus, DecisionInput, SupportPolicy, SupportedVerdict, TrustEvidence, TrustRequirement,
+    evaluate_with_support,
 };
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
@@ -121,4 +121,3 @@ fn the_support_policy_decides_which_hand_utilities_are_compared() {
         SupportedVerdict::Compared(Verdict::UniquelyOptimal("extend".into()))
     );
 }
-

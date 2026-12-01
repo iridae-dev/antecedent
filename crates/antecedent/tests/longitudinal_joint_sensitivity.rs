@@ -161,4 +161,3 @@ fn two_complete_mechanisms_agree_observationally_and_exact_corners_change_the_de
         Err(JointSensitivityError::IncoherentBox)
     ));
 }
-

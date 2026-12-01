@@ -65,4 +65,3 @@ fn regression_kink_exact_quartic_truth_recovers_the_slope_ratio_with_zero_varian
     rel_close(fit.estimate, effect, 1e-8, "ratio equals the planted kink effect");
     assert!(fit.standard_error < 1e-5, "exact polynomial has no residual variance");
 }
-

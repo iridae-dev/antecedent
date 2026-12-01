@@ -122,4 +122,3 @@ fn level_means_and_pairwise_contrasts_match_the_fixed_fold_references() {
         plans.join("\n")
     );
 }
-

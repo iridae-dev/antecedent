@@ -48,9 +48,7 @@
 
 #![allow(clippy::float_cmp, reason = "exact grid endpoints and identical computations")]
 
-use antecedent_validate::msm_sensitivity::{
-    MsmOutcomeLaw, MsmStratum, msm_ate_bounds_at,
-};
+use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum, msm_ate_bounds_at};
 
 fn close(actual: f64, expected: f64, tolerance: f64) {
     assert!((actual - expected).abs() <= tolerance, "{actual} vs {expected}");
@@ -74,4 +72,3 @@ fn msm_sharp_bounds_at_lambda_two_match_the_hand_derivation() {
     close(point.lower, 0.04375, 1e-12);
     close(point.upper, 0.4875, 1e-12);
 }
-

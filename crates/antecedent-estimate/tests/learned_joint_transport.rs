@@ -15,14 +15,12 @@
 
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_estimate::joint_bayesian_transport::{
-    DataIdentity, GaussianPrior, JointDraws, JointPriors,
-    JointTransportModel, JointTransportOptions, JointTransportRefusal, PriorProvenance, SourceData,
-    SourceDependence, SourceSharing, TargetData, TransportGraphClass, VaryingBlock,
-    fit_joint_bayesian_transport,
+    DataIdentity, GaussianPrior, JointDraws, JointPriors, JointTransportModel,
+    JointTransportOptions, JointTransportRefusal, PriorProvenance, SourceData, SourceDependence,
+    SourceSharing, TargetData, TransportGraphClass, VaryingBlock, fit_joint_bayesian_transport,
 };
 use antecedent_estimate::learned_joint_transport::{
-    DETAIL_IDENTIFICATION, LearnedJointFit,
-    LearnedJointModel, fit_learned_joint_transport,
+    DETAIL_IDENTIFICATION, LearnedJointFit, LearnedJointModel, fit_learned_joint_transport,
 };
 use antecedent_identify::{
     MissingEvidenceCertificate, NotCertifiedCertificate, PopulationFactor, TransportCertificate,
@@ -640,4 +638,3 @@ fn learned_joint_prior_strength_never_changes_identification_status() {
             .unwrap_err();
     assert_eq!(refusal.code, "transport_missing_evidence");
 }
-

@@ -161,4 +161,3 @@ fn g_prior_bayes_factor_and_posterior_probability_match_closed_form() {
         assert!((dependence + complement - 1.0).abs() <= 1e-15);
     }
 }
-

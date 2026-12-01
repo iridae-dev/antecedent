@@ -82,4 +82,3 @@ fn reference_is_reached_at_the_closed_form_shift_or_not_at_all() {
     assert_eq!(proportional.reference_reached_at(3.0), Some(0.25));
     assert_eq!(proportional.reference_reached_at(1.0), None);
 }
-

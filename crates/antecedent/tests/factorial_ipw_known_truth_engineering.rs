@@ -7,12 +7,8 @@
 use std::sync::Arc;
 
 use antecedent::prelude::ExecutionContext;
-use antecedent::{
-    EstimatorId, RandomizedEffectEstimate, RandomizedEffectQuery, Study,
-};
-use antecedent_core::{
-    RandomizationDesign, VariableId,
-};
+use antecedent::{EstimatorId, RandomizedEffectEstimate, RandomizedEffectQuery, Study};
+use antecedent_core::{RandomizationDesign, VariableId};
 use antecedent_data::TabularData;
 
 fn labels(prefix: &str, n: usize) -> Vec<Arc<str>> {
@@ -71,4 +67,3 @@ fn factorial_route_matches_the_hand_computed_cells_and_contrasts() {
     assert_eq!((fit.control_units, fit.treatment_units), (4, 4));
     assert!(fit.interval_95.is_none(), "two rows per cell publish no interval");
 }
-

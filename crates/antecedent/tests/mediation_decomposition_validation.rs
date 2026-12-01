@@ -21,8 +21,7 @@
 
 use antecedent::{BayesianConfig, CellStatus, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, ExecutionContext, MediationContrast, MediationQuery,
-    VariableId,
+    CausalQuery, ExecutionContext, MediationContrast, MediationQuery, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{DenseNodeId, Pag};
@@ -193,4 +192,3 @@ fn a_pag_decomposition_publishes_an_artifact_a_consumer_reads() {
         );
     }
 }
-

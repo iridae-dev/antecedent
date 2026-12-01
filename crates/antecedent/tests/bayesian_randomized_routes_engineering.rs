@@ -505,9 +505,8 @@ mod dose_grid_route {
     )]
 
     use antecedent::analysis::bayesian_posterior_row::{
-        BayesianPosteriorRow, DoseGridPosteriorWire,
-        PosteriorRowArtifactError, PosteriorRowConsumeLimits, PosteriorRowRequestWire,
-        ResidualPriorWire,
+        BayesianPosteriorRow, DoseGridPosteriorWire, PosteriorRowArtifactError,
+        PosteriorRowConsumeLimits, PosteriorRowRequestWire, ResidualPriorWire,
     };
     use antecedent::prelude::ExecutionContext;
     use antecedent_io::bayesian_posterior_row_artifact::PosteriorRowArtifactWire;

@@ -6,7 +6,8 @@
 use std::ops::Range;
 
 use antecedent_contract::evidence_ledger::{
-    CombinationRequest, EvidenceLedger, LedgerError, ObservationId, SourceDeclaration, SourceId, SourceKind, SynthesisOperation, TransportIdentity,
+    CombinationRequest, EvidenceLedger, LedgerError, ObservationId, SourceDeclaration, SourceId,
+    SourceKind, SynthesisOperation, TransportIdentity,
 };
 use antecedent_core::SemanticDigest;
 
@@ -150,4 +151,3 @@ fn the_transported_and_native_slots_are_not_interchangeable() {
         antecedent_core::reason_details::evidence_ledger::TRANSPORTED_AS_NATIVE,
     );
 }
-

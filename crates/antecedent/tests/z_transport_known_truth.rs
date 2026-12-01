@@ -282,4 +282,3 @@ fn an_empirical_table_at_the_law_returns_the_enumerated_point_with_a_nominal_int
         assert!(upper - lower < 0.1, "10 000 units give a narrow interval");
     }
 }
-

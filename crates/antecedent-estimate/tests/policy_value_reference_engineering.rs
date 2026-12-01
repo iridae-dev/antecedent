@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_estimate::policy_value::{
-    evaluate_uplift_bins, uplift_by_score_bin,
-};
+use antecedent_estimate::policy_value::{evaluate_uplift_bins, uplift_by_score_bin};
 use serde_json::Value;
 
 fn cases(kind: &str) -> Vec<Value> {
@@ -65,4 +63,3 @@ fn uplift_bins_match_the_exact_scores_and_a_singleton_bin_is_handled_as_document
         assert!(evaluate_uplift_bins(&y, &t, &e, &bins, 2).is_err());
     }
 }
-

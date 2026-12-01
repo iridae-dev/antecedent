@@ -18,22 +18,25 @@
 use std::sync::Arc;
 
 use antecedent::analysis::z_transport_sensitivity_program::compile_z_transport_mechanism_sensitivity;
+#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
     EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding, RegimeId, RegimeKind,
-    SamplingDesign, TargetSampling, Value, VariableCoordinate, VariableDomain,
-    VariableId,
+    SamplingDesign, TargetSampling, Value, VariableCoordinate, VariableDomain, VariableId,
 };
+#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
 use antecedent_expr::{
     DiscreteAxis, ExactDiscreteLaw, ExactTransportData, InterventionAssignment as LawIntervention,
     LawTolerance,
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
+#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
 use antecedent_identify::{
     BoundZTransportFunctional, CatalogTransportResult, ClassicalTransportQuery, SidLimits,
     ZTransportQuery, ZTransportResult, bind_z_transport_catalog, identify_catalog_transport,
     identify_z_transport,
 };
+#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
 use antecedent_validate::{
     FixedGraphMechanismSensitivitySpec, JointDeviationSpec, JointFactor, JointFactorBound,
     SourceOutcomeKernelRow, SourceParentLawRow, TargetParentLawRow,

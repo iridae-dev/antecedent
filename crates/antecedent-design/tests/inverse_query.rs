@@ -17,12 +17,11 @@
 
 use antecedent_contract::ScientificQuantity;
 use antecedent_design::decision_contract::{
-    ActionKind, DecisionAction, DecisionContract, DecisionCriterion,
-    StructuralPolicy, UtilityExpr,
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
 };
 use antecedent_design::inverse_query::{
-    Comparison, FeasibilityStatus, ForwardClaim,
-    ForwardEvidence, GridScope, InverseConstraint, InverseQuery, SelectionRule, evaluate_inverse_query,
+    Comparison, FeasibilityStatus, ForwardClaim, ForwardEvidence, GridScope, InverseConstraint,
+    InverseQuery, SelectionRule, evaluate_inverse_query,
 };
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -30,9 +29,7 @@ use antecedent_io_core::distribution_artifact::{
 };
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
 
-use FeasibilityStatus::{
-    Feasible, Infeasible,
-};
+use FeasibilityStatus::{Feasible, Infeasible};
 use antecedent_test_support::within;
 
 const NEAR_TOLERANCE: f64 = 1e-9;
@@ -180,4 +177,3 @@ fn target_mean_constraint_on_a_finite_law() {
     assert_eq!(result.selected.as_deref(), Some("a1"), "least action reaching the mean");
     assert!(result.selection_certified);
 }
-

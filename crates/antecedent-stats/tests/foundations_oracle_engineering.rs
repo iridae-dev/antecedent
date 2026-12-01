@@ -14,9 +14,8 @@ use std::path::{Path, PathBuf};
 use antecedent_core::CausalRng;
 use antecedent_kernels::fill_standard_normal;
 use antecedent_stats::{
-    DenseLinearAlgebra, FaerBackend,
-    LeastSquaresWorkspace, SandwichKind,
-    coefficient_covariance, fit_wls, mean_var,
+    DenseLinearAlgebra, FaerBackend, LeastSquaresWorkspace, SandwichKind, coefficient_covariance,
+    fit_wls, mean_var,
 };
 use serde_json::Value;
 
@@ -297,4 +296,3 @@ fn rng_stream_and_gaussian_sampler_match_frozen_scipy_battery() {
             >= acceptance["normaltest_p_min"].as_f64().unwrap()
     );
 }
-

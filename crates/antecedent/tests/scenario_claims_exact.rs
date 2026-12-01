@@ -20,7 +20,8 @@ use antecedent::analysis::decision_claims::{
     OutcomeBinding, ScenarioClaimBinding, evaluate_scenario_decision,
 };
 use antecedent::{
-    AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract, PreparedTransportScenarios, Study, StudyBuilder,
+    AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract,
+    PreparedTransportScenarios, Study, StudyBuilder,
 };
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{
@@ -39,9 +40,7 @@ use antecedent_expr::{
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
     ClassicalTransportQuery,
-    sid::scenarios::{
-        ScenarioCoordinate, TransportScenario, TransportScenarioSet,
-    },
+    sid::scenarios::{ScenarioCoordinate, TransportScenario, TransportScenarioSet},
 };
 
 #[path = "fixtures_common/mod.rs"]
@@ -333,4 +332,3 @@ fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
         StructuralVerdict::WorstCaseChoice("hold".into())
     );
 }
-

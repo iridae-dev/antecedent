@@ -10,9 +10,7 @@
 
 use std::sync::Arc;
 
-use antecedent::analysis::discovered_transport::{
-    EnvelopeStatus, discover_and_transport,
-};
+use antecedent::analysis::discovered_transport::{EnvelopeStatus, discover_and_transport};
 use antecedent::analysis::discovered_transport_estimate::{
     AnswerKind, TransportEvidence, estimate_discovered_transport,
     verify_discovered_transport_estimate,
@@ -26,9 +24,7 @@ use antecedent_core::{
     TransportQuery, VariableId,
 };
 use antecedent_data::TabularData;
-use antecedent_discovery::selective::{
-    CiTestSpec, StaticAlgorithm, StaticDiscoveryContract,
-};
+use antecedent_discovery::selective::{CiTestSpec, StaticAlgorithm, StaticDiscoveryContract};
 use antecedent_graph::TemporalDag;
 use antecedent_stats::{
     CiBatchRequest, CiBatchResult, CiResult, CiWorkspace, ConditionalIndependenceTest,
@@ -124,8 +120,7 @@ impl ConditionalIndependenceTest for DsepOracle {
 
 struct Lcg(u64);
 
-impl Lcg {
-}
+impl Lcg {}
 
 fn v(raw: u32) -> VariableId {
     VariableId::from_raw(raw)
@@ -449,4 +444,3 @@ fn fci_on_simulated_rows_then_transport_recovers_the_enumerated_target_effect() 
         );
     }
 }
-

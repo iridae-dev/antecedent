@@ -28,10 +28,7 @@
 mod scenario;
 
 use antecedent_design::decision_eval::Verdict;
-use scenario::{
-    DecisionDeclaration, World,
-    decide, fixture, num, selected, text, value_of,
-};
+use scenario::{DecisionDeclaration, World, decide, fixture, num, selected, text, value_of};
 use serde_json::Value;
 
 fn close(actual: f64, expected: f64, tolerance: f64, what: &str) {
@@ -105,4 +102,3 @@ fn the_decision_reads_the_supported_mean_and_matches_the_hand_computed_utilities
 // ---------------------------------------------------------------------------
 // Point-only
 // ---------------------------------------------------------------------------
-

@@ -84,21 +84,18 @@ mod counting {
 
     #[global_allocator]
     static ALLOCATOR: Counting = Counting;
-
 }
 
 use antecedent::analysis::file_table::{
-    CapacityControl, CapacityOptions,
-    FileSourceError, GaussianSummarySpec, MemoryStage, ReadOptions, TableFile, TableFileFormat,
-    WriteOptions, summarize_weighted_gaussian, write_table_file,
+    CapacityControl, CapacityOptions, FileSourceError, GaussianSummarySpec, MemoryStage,
+    ReadOptions, TableFile, TableFileFormat, WriteOptions, summarize_weighted_gaussian,
+    write_table_file,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_core::execution::AdmissionPool;
 use antecedent_core::execution_facts::OutputRetention;
 use antecedent_data::TabularData;
-use antecedent_io_core::capacity_account::{
-    ResidentWeightedRows, run_weighted_capacity,
-};
+use antecedent_io_core::capacity_account::{ResidentWeightedRows, run_weighted_capacity};
 
 struct Scratch(PathBuf);
 
@@ -275,4 +272,3 @@ fn a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary() {
     }
     assert!((streamed.coefficients[1] - 2.0).abs() < 0.05);
 }
-

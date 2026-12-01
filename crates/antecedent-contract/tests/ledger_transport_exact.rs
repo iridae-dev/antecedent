@@ -12,8 +12,8 @@
 use std::ops::Range;
 
 use antecedent_contract::evidence_ledger::{
-    CombinationRequest, EvidenceLedger, ObservationId, PoolingDependence,
-    Revalidation, SourceDeclaration, SourceId, SourceKind, SynthesisOperation, TransportIdentity,
+    CombinationRequest, EvidenceLedger, ObservationId, PoolingDependence, Revalidation,
+    SourceDeclaration, SourceId, SourceKind, SynthesisOperation, TransportIdentity,
 };
 use antecedent_core::SemanticDigest;
 

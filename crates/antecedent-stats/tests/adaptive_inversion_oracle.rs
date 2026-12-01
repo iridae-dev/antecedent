@@ -14,10 +14,9 @@
 use std::collections::BTreeMap;
 
 use antecedent_stats::adaptive_inference::{
-    AssignmentRule,
-    ExposureModel, FinalSelection, ObservedTerminal,
-    OutcomeKernel, OutcomeObservation, ProcedureDeclaration, ProcedureSpec, Sidedness,
-    StoppingRule, enumerate_law, ordering_p_values,
+    AssignmentRule, ExposureModel, FinalSelection, ObservedTerminal, OutcomeKernel,
+    OutcomeObservation, ProcedureDeclaration, ProcedureSpec, Sidedness, StoppingRule,
+    enumerate_law, ordering_p_values,
 };
 
 const UNITS: usize = 6;
@@ -241,4 +240,3 @@ fn ordering_tails_of_the_adaptive_procedure_match_the_enumeration() {
         }
     }
 }
-

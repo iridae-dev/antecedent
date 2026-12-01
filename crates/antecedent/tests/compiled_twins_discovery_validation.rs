@@ -22,23 +22,16 @@ use std::sync::Arc;
 
 use antecedent::analysis::discovery_validation::{DiscoveryCheck, DiscoveryCheckReport};
 use antecedent::discovery::{
-    BackgroundKnowledge, DiscoverParams, DiscoveryWorkspace, MultiDatasetConstraints,
-    Pcmci,
+    BackgroundKnowledge, DiscoverParams, DiscoveryWorkspace, MultiDatasetConstraints, Pcmci,
 };
-use antecedent::discovery_defaults::{
-    DEFAULT_MAX_COND_SIZE, pcmci_constraints,
-    resolve_ci,
-};
+use antecedent::discovery_defaults::{DEFAULT_MAX_COND_SIZE, pcmci_constraints, resolve_ci};
 use antecedent::validate::{
-    AlphaThresholdSensitivity, BlockBootstrapStability, CiTestSensitivity,
-    FalsePositiveCheck, LagWindowSensitivity, NullTransform,
-    SyntheticNullCalibration,
+    AlphaThresholdSensitivity, BlockBootstrapStability, CiTestSensitivity, FalsePositiveCheck,
+    LagWindowSensitivity, NullTransform, SyntheticNullCalibration,
 };
 use antecedent::{DiscoverySpec, Study};
 use antecedent_core::{CausalRng, ExecutionContext, VariableId};
-use antecedent_data::{
-    SamplingRegularity, TabularData, TimeIndex, TimeSeriesData,
-};
+use antecedent_data::{SamplingRegularity, TabularData, TimeIndex, TimeSeriesData};
 
 fn v(raw: u32) -> VariableId {
     VariableId::from_raw(raw)
@@ -217,4 +210,3 @@ fn pcmci_checks_match_their_direct_validators() {
         assert_eq!(format!("{twin:?}"), format!("{direct:?}"));
     });
 }
-

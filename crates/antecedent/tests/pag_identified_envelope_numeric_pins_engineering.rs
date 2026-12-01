@@ -377,4 +377,3 @@ fn pag_identified_envelope_response_curve_pins_structural_contrast() {
         }
     }
 }
-

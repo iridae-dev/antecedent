@@ -109,4 +109,3 @@ fn dr_existing_score_sources_match_heterogeneous_structural_truth() {
         }
     }
 }
-

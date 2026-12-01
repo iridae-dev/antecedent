@@ -216,4 +216,3 @@ fn known_variance_policy_moments_equal_the_exact_conjugate_window_integrals() {
     let positive = diff.iter().filter(|v| **v > 0.0).count() as f64 / n;
     close(posterior.probability_incremental_positive, positive, 1e-12, "probability positive");
 }
-

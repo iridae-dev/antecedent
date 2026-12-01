@@ -6,15 +6,15 @@
 use std::sync::Arc;
 
 use antecedent_core::{
-    CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint,
-    SmallRoleSet, ValueType, VariableId,
+    CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint, SmallRoleSet, ValueType,
+    VariableId,
 };
 use antecedent_data::column::{Float64Column, ValidityBitmap};
 use antecedent_data::{OwnedColumn, OwnedColumnarStorage, TabularData};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_model::{
-    CompiledCausalModel, CompiledMechanismStore, DoSampleResult, KdeDoSampler,
-    MechanismSlot, WeightingDoSampler,
+    CompiledCausalModel, CompiledMechanismStore, DoSampleResult, KdeDoSampler, MechanismSlot,
+    WeightingDoSampler,
 };
 use serde_json::Value as Json;
 
@@ -182,4 +182,3 @@ fn the_silverman_bandwidth_reference_agrees_on_the_frozen_samples() {
         near(got.bandwidth.unwrap(), case["h"].as_f64().unwrap().max(1e-8), 1e-9, "bandwidth");
     }
 }
-

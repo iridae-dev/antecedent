@@ -10,9 +10,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study,
-};
+use antecedent::{EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ExecutionContext, Intervention,
     InterventionalDistributionQuery, ResponseFunctional, ResponseIdentification, ResponseQuery,
@@ -243,4 +241,3 @@ fn napkin_effect_with_a_free_variable_is_the_enumerated_effect() {
         assert!((response_mean(&result) - expected).abs() < 1e-12, "{}", response_mean(&result));
     }
 }
-

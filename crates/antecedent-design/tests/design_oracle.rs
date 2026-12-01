@@ -4,9 +4,8 @@ use std::sync::Arc;
 
 use antecedent_core::{EnvironmentId, ExecutionContext, VariableId};
 use antecedent_design::{
-    CandidateDesign, DesignCost, DesignEvaluationContext,
-    DesignObjective, DesignRankConfig, DesignRanker, EnvironmentPlan, ExperimentPlan,
-    MeasurementPlan, SamplingPlan, ScoreEvaluation,
+    CandidateDesign, DesignCost, DesignEvaluationContext, DesignObjective, DesignRankConfig,
+    DesignRanker, EnvironmentPlan, ExperimentPlan, MeasurementPlan, SamplingPlan, ScoreEvaluation,
 };
 use antecedent_prob::{GraphIdentFlag, WeightedGraphSamples};
 use serde_json::Value;
@@ -134,4 +133,3 @@ fn fixed_budget_scores_match_exact_expected_information_gain() {
         ranking.ranked.iter().map(|ranked| candidate_names()[ranked.candidate_index]).collect();
     assert_eq!(actual_order, expected_order);
 }
-

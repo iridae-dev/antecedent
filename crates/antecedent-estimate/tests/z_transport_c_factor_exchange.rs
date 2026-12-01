@@ -55,4 +55,3 @@ fn line10_exchange_takes_the_source_c_factor_with_external_parents_intervened() 
     // evaluates to 0.8397 at x=0; the c-factor formula recovers the truth.
     assert!((truth[0] - 0.8397).abs() > 0.2);
 }
-

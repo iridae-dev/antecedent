@@ -211,4 +211,3 @@ fn the_listed_factors_rebuild_the_target_interventional_truth_where_they_exist()
     let target = target_of(&[Z]);
     assert!((y_do_x(&base(), 0) - y_do_x(&target, 0)).abs() > 0.05);
 }
-

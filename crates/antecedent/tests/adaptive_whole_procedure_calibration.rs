@@ -398,6 +398,10 @@ fn case_design(case: &Case) -> Design {
 
 // -- Scoring one replicate -------------------------------------------------------------------------
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with adaptive_whole_procedure_calibration_engineering.rs, whose tests use the rest"
+)]
 #[derive(Clone, Debug)]
 #[expect(
     clippy::struct_excessive_bools,
@@ -881,4 +885,3 @@ fn adaptive_full_procedure_misleading_priors_2400() {
 }
 
 // -- Default suite: the harness against scenarios with a known answer ------------------------------
-

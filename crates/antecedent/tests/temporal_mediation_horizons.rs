@@ -11,8 +11,8 @@ use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, CausalSchemaBuilder, ExecutionContext, Lag, MeasurementSpec,
-    MediationContrast, MediationQuery, RoleHint, SmallRoleSet, ValueType, VariableId,
+    CausalQuery, CausalSchemaBuilder, ExecutionContext, Lag, MeasurementSpec, MediationContrast,
+    MediationQuery, RoleHint, SmallRoleSet, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
@@ -290,4 +290,3 @@ fn temporal_class_bayesian_mediation_cheap_and_full_run() {
         }
     }
 }
-

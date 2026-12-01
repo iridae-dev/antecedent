@@ -276,4 +276,3 @@ fn retained_dr_weighted_score_precision() {
 fn retained_cell_weighted_score_precision() {
     measure("retained_cell_weighted_score_precision", 2);
 }
-

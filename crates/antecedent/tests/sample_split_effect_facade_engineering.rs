@@ -4,10 +4,7 @@
 
 #![allow(clippy::float_cmp, reason = "the declared level and replayed values are compared exactly")]
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
-use antecedent::analysis::sample_split_effect::{
-    estimate_effect_on_split,
-    measure_source,
-};
+use antecedent::analysis::sample_split_effect::{estimate_effect_on_split, measure_source};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_io::measured_inference::split_effect::SplitEffectSource;

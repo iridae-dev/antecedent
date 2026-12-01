@@ -17,8 +17,8 @@
 //!   population variance `(2 * 2.75^2 + 2.25^2 + 3.25^2) / 4 = 7.6875`.
 
 use antecedent::analysis::joint_law_propagation::{
-    LinearDependence, MomentInput,
-    PropagationDraws, propagate_aligned_linear_spread, propagate_linear_moments_spread, propagate_transported_spread_aligned,
+    LinearDependence, MomentInput, PropagationDraws, propagate_aligned_linear_spread,
+    propagate_linear_moments_spread, propagate_transported_spread_aligned,
 };
 use antecedent_contract::{InputRole, PropagationOperation};
 use antecedent_contract::{QuantityRole, ScientificQuantity};

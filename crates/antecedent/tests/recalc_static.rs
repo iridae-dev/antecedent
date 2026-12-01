@@ -80,4 +80,3 @@ fn verma_checked_scalar_functionals_match_enumerated_latent_scm() {
     assert!((result.contrast - static_oracle()["verma_contrast"].as_f64().unwrap()).abs() < 1e-12);
     replay_analysis_result(&session.export_result(&ctx).unwrap()).unwrap();
 }
-

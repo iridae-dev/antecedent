@@ -2,9 +2,7 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use antecedent::{
-    DataDiagnostics, EstimatorId, RefuteSuite, Study,
-};
+use antecedent::{DataDiagnostics, EstimatorId, RefuteSuite, Study};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};

@@ -10,9 +10,7 @@ use antecedent_contract::interface_contract::{
     ContractOperation, DependenceRequirement, InterfaceContract, ProducedPort, SupportDomain,
     UncertaintyParadigm, check_composition, check_connection,
 };
-use antecedent_contract::{
-    DistributionMeaning, ExternalRefusal, QuantityRole, ScientificQuantity,
-};
+use antecedent_contract::{DistributionMeaning, ExternalRefusal, QuantityRole, ScientificQuantity};
 use antecedent_core::SemanticDigest;
 
 const MODEL_A: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";

@@ -11,10 +11,12 @@ use antecedent_core::{
     CausalQuery, ExecutionContext, TemporalEffectQuery, TemporalPolicy, VariableId,
 };
 use antecedent_graph::{TemporalCpdag, TemporalPag};
-use common::fixtures::{
-    confounded_cpdag, confounded_series,
-};
+use common::fixtures::{confounded_cpdag, confounded_series};
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with checked_temporal_class_effect_route_evidence.rs, whose tests use the rest"
+)]
 enum SourceGraph {
     Cpdag(TemporalCpdag),
     Pag(TemporalPag),

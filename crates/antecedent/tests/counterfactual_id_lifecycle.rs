@@ -23,12 +23,9 @@
 mod latent_scm;
 
 use antecedent::counterfactual_id::{
-    CounterfactualIdOptions,
-    PreparedCounterfactualId, prepare_counterfactual_id,
+    CounterfactualIdOptions, PreparedCounterfactualId, prepare_counterfactual_id,
 };
-use antecedent_core::{
-    CounterfactualEventQuery, ExecutionContext, RegimeId, Value, VariableId,
-};
+use antecedent_core::{CounterfactualEventQuery, ExecutionContext, RegimeId, Value, VariableId};
 use antecedent_expr::{DiscreteAxis, ExactDiscreteLaw, LawTolerance};
 use antecedent_graph::{Admg, DenseNodeId};
 use latent_scm::{LatentScm, Rng};
@@ -139,4 +136,3 @@ fn prepare_once_and_evaluate_every_law_against_the_enumerated_truth() {
 // ---------------------------------------------------------------- artifact
 
 // ---------------------------------------------------------------- refusals
-

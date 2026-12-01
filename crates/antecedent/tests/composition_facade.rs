@@ -10,10 +10,7 @@ use antecedent::analysis::composition::BundleBuilder;
 use antecedent::analysis::composition_decision_terminal::{
     compile_decision_bundle_recomputation, consume_portable_decision_bundle_recomputation,
 };
-use antecedent_contract::{
-    QuantityRole,
-    ScientificQuantity,
-};
+use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::ExecutionContext;
 use antecedent_design::decision_artifact::{DecisionContractArtifact, DecisionResultArtifact};
 use antecedent_design::decision_contract::{
@@ -170,4 +167,3 @@ fn live_decision_terminal_replays_from_an_embedded_bundle() {
     .unwrap();
     assert_eq!(replay, receipt);
 }
-

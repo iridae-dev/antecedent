@@ -10,9 +10,9 @@ use antecedent::{
     TransportTrialSpec,
 };
 use antecedent_core::{
-    AssignmentDesign, CausalQuery, ExposureLevel, ExposureMapping,
-    IdentificationStatus, InterferenceFunctional, InterferenceQuery,
-    ResponseFunctional, ResponseQuery, TransportQuery, VariableId,
+    AssignmentDesign, CausalQuery, ExposureLevel, ExposureMapping, IdentificationStatus,
+    InterferenceFunctional, InterferenceQuery, ResponseFunctional, ResponseQuery, TransportQuery,
+    VariableId,
 };
 use antecedent_data::{NetworkData, NetworkEdge, TabularData};
 use antecedent_graph::{Admg, Dag, DenseNodeId};

@@ -701,5 +701,4 @@ mod with_providers {
         }
         assert!(total.iter().all(|v| (v - 1.0).abs() < 1e-9));
     }
-
 }

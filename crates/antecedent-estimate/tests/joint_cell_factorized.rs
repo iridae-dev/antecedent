@@ -18,8 +18,8 @@ use antecedent_core::{ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::{
     CellStatus, EstimationError, FactorizedJointConfig, FactorizedJointFit, JointContrast,
-    LearnerSpec, LinearSpec, RidgeTuning, ScoreTable,
-    fit_factorized_joint_cells, orderings_for, provenance_withholds_interval,
+    LearnerSpec, LinearSpec, RidgeTuning, ScoreTable, fit_factorized_joint_cells, orderings_for,
+    provenance_withholds_interval,
 };
 use antecedent_kernels::standard_normal;
 
@@ -330,4 +330,3 @@ fn the_factorized_product_reproduces_the_empirical_joint_frequencies() {
         }
     }
 }
-

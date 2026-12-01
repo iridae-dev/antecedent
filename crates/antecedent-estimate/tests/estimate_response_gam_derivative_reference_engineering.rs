@@ -6,7 +6,8 @@
 use std::sync::Arc;
 
 use antecedent_core::{
-    AssumptionSet, DerivativeScale, IdentificationStatus, ResponseFunctional, ResponseQuery, VariableId,
+    AssumptionSet, DerivativeScale, IdentificationStatus, ResponseFunctional, ResponseQuery,
+    VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::response::ContinuousResponseEstimator;

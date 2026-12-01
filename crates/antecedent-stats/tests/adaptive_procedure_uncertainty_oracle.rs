@@ -26,10 +26,12 @@ use std::collections::BTreeMap;
 
 use antecedent_kernels::norm_sf;
 use antecedent_stats::adaptive_inference::{
-    AdaptiveInferenceError as Error, AssignmentRule, BetaPrior, DERIVED_NOT_MEASURED, Estimand, ExposureModel, FinalSelection, ObservedTerminal, OutcomeKernel, OutcomeModelPrior,
+    AdaptiveInferenceError as Error, AssignmentRule, BetaPrior, DERIVED_NOT_MEASURED, Estimand,
+    ExposureModel, FinalSelection, ObservedTerminal, OutcomeKernel, OutcomeModelPrior,
     OutcomeObservation, ProcedureDeclaration, ProcedureSpec, Sidedness, SimulationRequest,
-    SpendingFunction, StagewiseLook, StoppingRule, WeightScheme,
-    anytime_exclusion_probability, anytime_valid_report, bayesian_report, boundaries, enumerate_law, ordering_p_values, simulate_procedure, stagewise_upper_p_value,
+    SpendingFunction, StagewiseLook, StoppingRule, WeightScheme, anytime_exclusion_probability,
+    anytime_valid_report, bayesian_report, boundaries, enumerate_law, ordering_p_values,
+    simulate_procedure, stagewise_upper_p_value,
 };
 use antecedent_stats::ln_gamma;
 
@@ -436,4 +438,3 @@ fn simulation_under_a_stopping_rule_reports_the_stopped_estimator() {
         law.replicates.iter().all(|r| r.analysed_units < r.enrolled as usize || !r.rule_stopped)
     );
 }
-

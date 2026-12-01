@@ -6,9 +6,8 @@
 #![allow(deprecated, reason = "exercises the deprecated direct facade path")]
 use antecedent::analysis::sample_split_analysis::{SplitRule, split_rows};
 use antecedent::analysis::sample_split_parent_set_effect::{
-    DISCOVERY_FRACTION, Knowledge, PARENT_SET_STRUCTURE,
-    ParentSetEffect, ParentSetOptions, Transformation, estimate_parent_set_effect,
-    estimate_parent_set_effect_with_knowledge,
+    DISCOVERY_FRACTION, Knowledge, PARENT_SET_STRUCTURE, ParentSetEffect, ParentSetOptions,
+    Transformation, estimate_parent_set_effect, estimate_parent_set_effect_with_knowledge,
 };
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::{TableView, TabularData};

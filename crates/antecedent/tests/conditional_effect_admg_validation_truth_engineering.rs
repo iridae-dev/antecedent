@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{
-    AcceptedGraph, InferenceMode, RefuteSuite, Study, StudyResult,
-};
+use antecedent::{AcceptedGraph, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ConditionalEffectQuery, ExecutionContext, VariableId,
 };
@@ -19,6 +17,10 @@ const FIXTURE: &str = include_str!(
     "../../../assurance/verification/conformance/estimate/admg_conditional_strata/expected.json"
 );
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with conditional_effect_admg_validation_truth.rs, whose tests use the rest"
+)]
 struct Truth {
     cells: Vec<(Vec<f64>, usize)>,
     expected: f64,

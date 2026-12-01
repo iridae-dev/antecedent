@@ -24,9 +24,8 @@ use antecedent_identify::{
     verify_mz_transport_obstruction,
 };
 use common::mz_fixture::{
-    B_TRIAL_REGIME, SHARED_REGIME, SharedTable, X, Y, empirical, evidence,
-    graph, query, sources, target_scm, with_conflicting_a_trial,
-    with_shared_b_trial, with_studies,
+    B_TRIAL_REGIME, SHARED_REGIME, SharedTable, X, Y, empirical, evidence, graph, query, sources,
+    target_scm, with_conflicting_a_trial, with_shared_b_trial, with_studies,
 };
 use common::z_scm::{Mechanism, Scm, Spec, build, diagram, risk_of, vid};
 
@@ -535,4 +534,3 @@ fn fig_2_analogue_obstruction_is_real_two_models_agree_on_every_experiment() {
     )
     .unwrap();
 }
-

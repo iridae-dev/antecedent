@@ -167,4 +167,3 @@ fn inherited_ledger_replays_a_selected_point_and_refuses_an_assumption_range() {
     assert!(resolved.node_replayed("selection"));
     assert!(!resolved.node_replayed("ledger"));
 }
-

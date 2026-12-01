@@ -298,4 +298,3 @@ fn the_predictive_worlds_are_the_arm_empirical_laws_and_independent_given_the_de
     assert_eq!(result.decision.decision.verdict, Verdict::UniquelyOptimal("hold".into()));
     assert_eq!(result.calibration, "not_measured");
 }
-

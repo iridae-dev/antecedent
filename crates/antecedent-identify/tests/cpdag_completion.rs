@@ -9,9 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use antecedent_core::{
-    ExecutionContext, SearchLimits, VariableId,
-};
+use antecedent_core::{ExecutionContext, SearchLimits, VariableId};
 use antecedent_graph::{Cpdag, DenseNodeId};
 use antecedent_identify::sid::cpdag_completion::{
     CpdagCompletionInput, CpdagEnumeration, enumerate_cpdag_completions,
@@ -173,4 +171,3 @@ fn cpdag_enumerated_truth_sets() {
         [vec![(0, 1), (1, 2)], vec![(1, 0), (1, 2)], vec![(1, 0), (2, 1)]].into_iter().collect();
     assert_eq!(chain, expected);
 }
-

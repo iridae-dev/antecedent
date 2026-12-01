@@ -14,12 +14,8 @@
 )]
 
 use antecedent::inference::{KernelFamily, TransportKernel};
-use antecedent::{
-    EstimatorId, RefuteSuite, Study, StudyResult, WeightedTargetDeclaration,
-};
-use antecedent_core::{
-    AverageEffectQuery, ExecutionContext, StreamDomain, VariableId,
-};
+use antecedent::{EstimatorId, RefuteSuite, Study, StudyResult, WeightedTargetDeclaration};
+use antecedent_core::{AverageEffectQuery, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
@@ -188,4 +184,3 @@ fn the_effect_tracks_the_closed_form_across_bandwidths_and_families() {
     let all_truth = closed_form(&fx.z, &vec![1.0; fx.z.len()]);
     assert!((all_ate - all_truth).abs() < 4.0 * all_se, "ate {all_ate} truth {all_truth}");
 }
-

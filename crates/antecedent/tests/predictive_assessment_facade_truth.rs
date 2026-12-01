@@ -16,10 +16,10 @@
 
 use antecedent::analysis::predictive_assessment::{
     DependenceDeclaration, EnsembleCrpsForm, FitDeclaration, ForecastLaw, Horizon, LawSource,
-    ObservationKey, Outcome, PredictiveAssessmentReport,
-    PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
-    RealizedObservations, ScoreKind, ValidationDesign, calibration_diagnostics, distribution_drift_diagnostic, proper_score_brier,
-    proper_score_case, score_difference_variance,
+    ObservationKey, Outcome, PredictiveAssessmentReport, PredictiveAssessmentSpec,
+    PredictiveTarget, PredictorLaws, RealizedObservations, ScoreKind, ValidationDesign,
+    calibration_diagnostics, distribution_drift_diagnostic, proper_score_brier, proper_score_case,
+    score_difference_variance,
 };
 use antecedent_core::ExecutionContext;
 
@@ -204,4 +204,3 @@ fn the_facade_variance_of_a_mean_difference_follows_the_declared_dependence() {
         antecedent_validate::predictive_assessment::detail::TOO_FEW_CLUSTERS
     );
 }
-

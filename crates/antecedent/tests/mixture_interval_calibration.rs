@@ -57,9 +57,9 @@ use common::calibration::{
 };
 use common::calibration_bind::{bind, bind_all};
 use common::fixtures::{
-    self, B1, B2, DBN_UNIDENTIFIED_MASS, DBN_WEIGHTS, PAG_UNIDENTIFIED_MASS,
-    circle_pag, confounded_cpdag, confounded_series, heterogeneous_dbn, mediation_cpdag_two,
-    mediation_series, pag_series, two_lag_dag, two_lag_series,
+    self, B1, B2, DBN_UNIDENTIFIED_MASS, DBN_WEIGHTS, PAG_UNIDENTIFIED_MASS, circle_pag,
+    confounded_cpdag, confounded_series, heterogeneous_dbn, mediation_cpdag_two, mediation_series,
+    pag_series, two_lag_dag, two_lag_series,
 };
 use common::reported::response_posterior_pairs;
 
@@ -1826,4 +1826,3 @@ fn run_confounded_mediation_study(
         .unwrap();
     run_study(study, ctx_seed)
 }
-

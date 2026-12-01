@@ -20,9 +20,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent_core::{ExecutionContext, SearchLimits, splitmix64};
 use antecedent_graph::{
-    CompletionSampler, Cpdag, CpdagCompletionSampler, DenseNodeId, MecUniform,
-    Pag, dag_fingerprint, mag_fingerprint, mec_size,
-    sample_pag_members,
+    CompletionSampler, Cpdag, CpdagCompletionSampler, DenseNodeId, MecUniform, Pag,
+    dag_fingerprint, mag_fingerprint, mec_size, sample_pag_members,
 };
 
 fn id(i: u32) -> DenseNodeId {
@@ -174,4 +173,3 @@ fn pag_draws_are_uniform_over_the_enumerated_members() {
     let reprinted: Vec<u64> = again.members.iter().map(mag_fingerprint).collect();
     assert_eq!(first, reprinted, "the seed reproduces the draws");
 }
-

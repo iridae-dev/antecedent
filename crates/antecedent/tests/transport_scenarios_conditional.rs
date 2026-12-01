@@ -27,15 +27,13 @@ use std::sync::Arc;
 use admg_conditional_scm::{Scm, query, request};
 use antecedent::{PreparedTransportScenarios, StudyBuilder};
 use antecedent_core::{
-    EvidenceCatalog, ExecutionContext, SearchLimits,
-    VariableDomain, VariableId,
+    EvidenceCatalog, ExecutionContext, SearchLimits, VariableDomain, VariableId,
 };
 use antecedent_estimate::transport_scenarios::ScenarioSetReport;
 use antecedent_expr::{Assignment, ExactEvaluationLimits, ExactTransportData};
 use antecedent_identify::sid::scenarios::{
-        ScenarioCoordinate, TransportScenario,
-        TransportScenarioSet,
-    };
+    ScenarioCoordinate, TransportScenario, TransportScenarioSet,
+};
 use antecedent_io::IoError;
 
 const BUDGET: SearchLimits = SearchLimits { operations: 100_000, depth: 256 };
@@ -139,4 +137,3 @@ fn each_identified_scenario_matches_its_own_enumerated_truth() {
         }
     }
 }
-

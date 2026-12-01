@@ -6,9 +6,7 @@
 
 #![allow(deprecated, reason = "the deprecated direct count-fitted interval is under test")]
 
-use antecedent::analysis::count_fitted_observation::{
-    CountFittedNodeWire, CountFittedObservation,
-};
+use antecedent::analysis::count_fitted_observation::{CountFittedNodeWire, CountFittedObservation};
 
 fn levels() -> Vec<String> {
     vec!["0".into(), "1".into()]
@@ -42,4 +40,3 @@ fn the_point_value_is_the_posterior_mean_of_the_fitted_conditional() {
     let point = fitted().point().unwrap();
     assert!((point - 31.0 / 42.0).abs() < 1e-12, "{point}");
 }
-

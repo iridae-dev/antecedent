@@ -17,21 +17,15 @@ mod common;
 
 use antecedent::discovery::GraphPosterior;
 use antecedent::validate::PredictiveCheckKind;
-use antecedent::{
-    BayesianConfig, ClassPrior, InferenceMode, RefuteSuite,
-    Study, StudyResult,
-};
+use antecedent::{BayesianConfig, ClassPrior, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, ExecutionContext, Lag,
-    MediationContrast, MediationQuery,
-    ResponseValue, TemporalEffectQuery, TemporalPolicy, VariableId,
+    CausalQuery, ExecutionContext, Lag, MediationContrast, MediationQuery, ResponseValue,
+    TemporalEffectQuery, TemporalPolicy, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
 use antecedent_identify::IdentificationStatus;
-use common::calibration::{
-    CoverageTally, gated, gaussian, grid_n,
-};
+use common::calibration::{CoverageTally, gated, gaussian, grid_n};
 use common::fixtures::{
     self, B1, B2, DBN_IDENTIFIED_MASS, DBN_UNIDENTIFIED_MASS, DBN_WEIGHTS, PAG_UNIDENTIFIED_MASS,
     circle_pag, confounded_cpdag, confounded_series, heterogeneous_dbn, mediation_cpdag_two,

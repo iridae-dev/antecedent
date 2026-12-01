@@ -19,19 +19,16 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::analysis::design_planning_programs::{
-    compile_design_ranking,
-    compile_graph_identification, compile_structure_identification,
+    compile_design_ranking, compile_graph_identification, compile_structure_identification,
 };
-use antecedent_core::{
-    ExecutionContext, QueryId, VariableId,
-};
+use antecedent_core::{ExecutionContext, QueryId, VariableId};
 use antecedent_design::structure_identification::{
     GraphIdentFlag, GraphPosteriorSample, identified_under_intervention, identifies,
     structure_posterior,
 };
 use antecedent_design::{
-    CandidateDesign, DesignCost, DesignEvaluationContext, DesignObjective,
-    DesignRankConfig, DesignRanker, ExperimentPlan,
+    CandidateDesign, DesignCost, DesignEvaluationContext, DesignObjective, DesignRankConfig,
+    DesignRanker, ExperimentPlan,
 };
 use antecedent_graph::{Admg, DenseNodeId};
 use antecedent_prob::WeightedGraphSamples;
@@ -163,4 +160,3 @@ fn compiled_design_ranking_equals_the_direct_ranker_and_scores_the_identified_ma
 // --- choice study ranking --------------------------------------------------------------------
 
 // --- program identities ----------------------------------------------------------------------
-

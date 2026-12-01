@@ -441,4 +441,3 @@ fn the_ledger_declares_overlap_and_unknown_stays_unknown() {
     let error = run(declaration).unwrap_err();
     assert_eq!(refusal_code(&error), "route_not_supported", "{error:?}");
 }
-

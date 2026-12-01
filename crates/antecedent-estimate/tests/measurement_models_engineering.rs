@@ -16,16 +16,17 @@ use antecedent_contract::{
     PosteriorProviderContract, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::measurement_model::{
-    ArmBinding, BinaryArmRates, DifferentialAxis, ErrorStructure, MeasurementBinding, MeasurementKind, MeasurementModel, MeasurementParameters,
-    MeasurementRoute, MeasurementVariable, ParameterEvidence, ParameterUncertainty,
-    PosteriorReference, RepresentationVersion,
+    ArmBinding, BinaryArmRates, DifferentialAxis, ErrorStructure, MeasurementBinding,
+    MeasurementKind, MeasurementModel, MeasurementParameters, MeasurementRoute,
+    MeasurementVariable, ParameterEvidence, ParameterUncertainty, PosteriorReference,
+    RepresentationVersion,
 };
 use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_estimate::measurement::{
-    CategoricalFunctional, DataBinding, LinearMeasuredData,
-    PosteriorLinearData, RiskDifferenceInput, correct_binary_prevalence,
-    correct_binary_risk_difference, correct_categorical, correct_classical_linear_effect,
-    correct_latent_posterior_linear_effect, correct_repeated_linear_effect,
+    CategoricalFunctional, DataBinding, LinearMeasuredData, PosteriorLinearData,
+    RiskDifferenceInput, correct_binary_prevalence, correct_binary_risk_difference,
+    correct_categorical, correct_classical_linear_effect, correct_latent_posterior_linear_effect,
+    correct_repeated_linear_effect,
 };
 use antecedent_io_core::measurement_model_wire::{
     MeasurementModelArtifact, MeasurementReplay, MeasurementResult, replay_values,

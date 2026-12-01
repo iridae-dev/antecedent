@@ -186,4 +186,3 @@ fn the_cluster_sandwich_receipt_covers_the_known_effect_and_the_iid_se_does_not(
     );
     assert!(se_cluster > se_iid, "the cluster SE must exceed the iid SE under a cluster effect");
 }
-

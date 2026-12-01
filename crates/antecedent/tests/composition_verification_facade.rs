@@ -12,16 +12,14 @@
 use std::collections::BTreeMap;
 
 use antecedent::analysis::composition_verification::{
-    CalibrationDeclaration, CalibrationState, CompositionGraph,
-    CompositionVerification, DependencyKind, NodeKind,
-    Revalidation, WithdrawalKind, stage_effects, stage_node,
+    CalibrationDeclaration, CalibrationState, CompositionGraph, CompositionVerification,
+    DependencyKind, NodeKind, Revalidation, WithdrawalKind, stage_effects, stage_node,
 };
 
-use antecedent_core::recalc::{
-    RecalcCapabilities, RecalcPlan, RetargetSupport, Stage, StageIdentities,
-    StageIdentity,
-};
 use antecedent_core::SemanticDigest;
+use antecedent_core::recalc::{
+    RecalcCapabilities, RecalcPlan, RetargetSupport, Stage, StageIdentities, StageIdentity,
+};
 
 const STAGES: [Stage; 15] = [
     Stage::Graph,
@@ -137,4 +135,3 @@ fn a_target_change_recomputes_the_law_and_never_inherits_its_calibration() {
     // the decision rests on a law that must be recomputed; its point value is not withdrawn
     assert_eq!(verification.classify("decision").expect("c").class, Revalidation::Recompute);
 }
-

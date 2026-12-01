@@ -18,13 +18,10 @@ use antecedent_identify::{
     BoundZTransportFunctional, SidLimits, ZTransportQuery, ZTransportResult,
     bind_z_transport_catalog, identify_z_transport,
 };
-use antecedent_validate::{
-    JointDeviationSpec, JointFactor, JointFactorBound,
-};
+use antecedent_validate::{JointDeviationSpec, JointFactor, JointFactorBound};
 use common::calibration::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts,
-    coverage_mcse, gated, needs_one_sided_recheck, passes_one_sided,
-    passes_precision,
+    coverage_mcse, gated, needs_one_sided_recheck, passes_one_sided, passes_precision,
 };
 
 const INTERVAL: &str = "percentile_bootstrap";
@@ -281,4 +278,3 @@ fn assert_one_sided_refuses_a_shortfall() {
             .assert_one_sided(CoverageSide::Upper, UPPER_TARGET);
     });
 }
-

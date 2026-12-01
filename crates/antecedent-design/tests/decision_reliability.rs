@@ -8,11 +8,11 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_design::decision_reliability::{
-    BatchPlan, DecisionDraws, Functional, KnownOptimumDesign, NoiseCoupling,
-    PairCoupling, RankingRequest, ReliabilityRequest, RiskTail, SelectionStatus, SelectionUncertainty,
-    StandardErrorMethod, StreamId, StreamPurpose,
-    ValidationKind, ValidationPlan, WithinStreamDependence, assess, estimate,
-    estimate_difference, rank, simulate_replicate, simulate_selection_draws, winners_curse_bound,
+    BatchPlan, DecisionDraws, Functional, KnownOptimumDesign, NoiseCoupling, PairCoupling,
+    RankingRequest, ReliabilityRequest, RiskTail, SelectionStatus, SelectionUncertainty,
+    StandardErrorMethod, StreamId, StreamPurpose, ValidationKind, ValidationPlan,
+    WithinStreamDependence, assess, estimate, estimate_difference, rank, simulate_replicate,
+    simulate_selection_draws, winners_curse_bound,
 };
 use antecedent_kernels::{norm_cdf, norm_inv, norm_pdf, standard_normal};
 
@@ -446,4 +446,3 @@ fn winners_curse_bound_uses_the_search_record_count_and_the_dependence() {
 // ---------------------------------------------------------------------------
 // Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
-

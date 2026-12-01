@@ -14,27 +14,25 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::{
-    BayesianConfig, EstimatorId, InferenceMode, RefuteSuite, Study, StudyBuilder,
-    StudyResult,
+    BayesianConfig, EstimatorId, InferenceMode, RefuteSuite, Study, StudyBuilder, StudyResult,
 };
 use antecedent_core::{
-    CausalQuery, ContinuousDomain, ExecutionContext,
-    GridSpec, Intervention, MediationContrast, MediationQuery, ResponseFunctional, ResponseIdentification, ResponseQuery,
-    ResponseUncertainty, ResponseValue, Value, VariableId,
+    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, MediationContrast,
+    MediationQuery, ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseUncertainty,
+    ResponseValue, Value, VariableId,
 };
-use antecedent_data::{TableView, TabularData};
+use antecedent_data::TabularData;
 use antecedent_estimate::ContinuousResponseOptions;
 use antecedent_graph::{Cpdag, Dag, DenseNodeId};
 
 use common::calibration::{
-    CoverageTally, REPORTED_LEVEL, RecordKey, Z90, Z95, gaussian, grid_n, normal_interval, quantile_interval,
+    CoverageTally, REPORTED_LEVEL, RecordKey, Z90, Z95, gaussian, grid_n, normal_interval,
+    quantile_interval,
 };
 use common::calibration_bind::{bind, constructions};
 // The laws this suite shares with the `calibration_*` suites live in one owner, so the
 // two measurements of a cell cannot silently diverge.
-use common::static_dgp::{
-    counterfactual_data, distribution_data, path_data, table, two_path_data,
-};
+use common::static_dgp::{counterfactual_data, distribution_data, path_data, table, two_path_data};
 
 const LEVEL: f64 = 0.9;
 const DRAWS: usize = 400;

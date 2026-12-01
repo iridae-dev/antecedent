@@ -26,7 +26,7 @@ use antecedent_core::{
     IdentificationStatus, Intervention, InterventionalDistributionQuery, MediationContrast,
     MediationQuery, Value, VariableId,
 };
-use antecedent_data::{TableView, TabularData};
+use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 
 #[path = "fixtures_common/mod.rs"]
@@ -660,4 +660,3 @@ fn distribution_bayesian_known_truth_all_structures_and_suites() {
 }
 
 // --------------------------------------------------------------- Counterfactual
-

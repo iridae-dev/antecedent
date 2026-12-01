@@ -440,4 +440,3 @@ fn a_transported_spread_needs_all_three_pieces_and_their_dependence() {
         ]
     );
 }
-

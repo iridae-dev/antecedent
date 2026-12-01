@@ -20,9 +20,8 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::temporal_dependent_interval::{
-    DependentIntervalConfig, INTERVAL_CLAIM,
-    SequenceHistory, TemporalUnitPanel, UnitHistories, dependent_unit_interval,
-    interval_calibration_status,
+    DependentIntervalConfig, INTERVAL_CLAIM, SequenceHistory, TemporalUnitPanel, UnitHistories,
+    dependent_unit_interval, interval_calibration_status,
 };
 use antecedent_estimate::temporal_initial_state::{
     FixedStateQuery, InitialStateLaw, InitialStatePopulation, InitialStateSpec, MarginalizedQuery,
@@ -160,4 +159,3 @@ fn dynamic_scm_studentized_interval_covers_independent_truth() {
     assert_eq!(by_unit.calibration, "not_measured");
     assert!((by_unit.level - 0.95).abs() < 1e-12);
 }
-

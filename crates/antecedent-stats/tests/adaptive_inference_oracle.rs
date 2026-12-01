@@ -19,9 +19,9 @@ use antecedent_core::CausalRng;
 use antecedent_kernels::standard_normal;
 use antecedent_stats::adaptive_inference::{
     AdaptiveInferenceError, BetaPosterior, Estimand, OutcomeModelPrior, Sidedness,
-    SpendingFunction, WeightScheme, adaptive_scores, boundaries,
-    bounded_mean_confidence_sequence, crossing_probabilities, expected_losses, first_crossing,
-    mixture_hoeffding_radius, probability_superior, weighted_estimate,
+    SpendingFunction, WeightScheme, adaptive_scores, boundaries, bounded_mean_confidence_sequence,
+    crossing_probabilities, expected_losses, first_crossing, mixture_hoeffding_radius,
+    probability_superior, weighted_estimate,
 };
 use antecedent_stats::ln_gamma;
 
@@ -505,4 +505,3 @@ fn simulated_random_walks_cross_at_the_spent_rates() {
         assert!((rate - want).abs() < 4.0 * sd, "look {k}: rate {rate}, spent {want}");
     }
 }
-

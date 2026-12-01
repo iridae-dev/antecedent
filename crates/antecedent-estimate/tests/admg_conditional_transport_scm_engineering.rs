@@ -21,8 +21,7 @@ use antecedent_estimate::{EstimationError, prepare_exact_admg_conditional_transp
 use antecedent_expr::{Assignment, ExactDiscreteLaw, ExactEvaluationLimits, ExactTransportData};
 use antecedent_identify::{
     ADMG_CONDITIONAL_DEFAULT_LIMITS, BoundConditionalTransportFunctional,
-    ConditionalTransportDecision, ConditionalTransportQuery,
-    decide_admg_conditional_transport,
+    ConditionalTransportDecision, ConditionalTransportQuery, decide_admg_conditional_transport,
 };
 
 enum Outcome {

@@ -18,9 +18,9 @@ use std::sync::Arc;
 use antecedent::support::CellStatus;
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext,
-    ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, TemporalPolicy,
-    TemporalResponseSpec, VariableId,
+    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, ResponseFunctional,
+    ResponseIdentification, ResponseQuery, ResponseValue, TemporalPolicy, TemporalResponseSpec,
+    VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_discovery::adjacency_mask::set_edge as set_class_edge;
@@ -386,4 +386,3 @@ fn temporal_graph_posterior_derivative_routes_and_refuter_states_known_truth() {
         }
     }
 }
-

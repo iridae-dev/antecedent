@@ -8,8 +8,8 @@ use antecedent::analysis::recalc_adjusted::{
     execute_adjusted_with_receipt,
 };
 use antecedent::analysis::recalc_receipt::{RecalcOutcome, UtilitySpec};
-use antecedent_core::recalc::Stage;
 use antecedent_core::ExecutionContext;
+use antecedent_core::recalc::Stage;
 use antecedent_estimate::adjustment_resume::count_adjusted_model_fits;
 use antecedent_estimate::vector_treatment::VectorCovariance;
 
@@ -115,4 +115,3 @@ fn adjusted_linear_first_rerun_utility_and_contrast_match_independent_algebra() 
     status(&reverse, Stage::ScoreArtifact, "reused");
     status(&reverse, Stage::Law, "recomputed");
 }
-

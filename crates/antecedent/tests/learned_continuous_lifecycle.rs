@@ -9,9 +9,7 @@ mod dgp;
 
 use antecedent::{PreparedLearnedContinuous, StudyBuilder};
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::{
-    LearnedContinuousOptions, LearnerSpec, LinearSpec, TrialSampling,
-};
+use antecedent_estimate::{LearnedContinuousOptions, LearnerSpec, LinearSpec, TrialSampling};
 use antecedent_io::IoError;
 use dgp::{Design, Scenario, draw, graph};
 
@@ -157,4 +155,3 @@ fn live_learned_trial_bootstrap_matches_hand_percentiles() {
     assert!((reported.0 - expected.0).abs() < 1e-12);
     assert!((reported.1 - expected.1).abs() < 1e-12);
 }
-

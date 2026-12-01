@@ -348,4 +348,3 @@ fn a_discontinuity_in_time_uses_a_block_bootstrap_and_respects_the_sampling_desi
         .to_string();
     assert!(refused.contains("Next attempt"), "{refused}");
 }
-

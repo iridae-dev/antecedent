@@ -13,10 +13,8 @@ use antecedent::analysis::evidence_ledger::{
 };
 use antecedent::analysis::predictive_assessment::{
     DependenceDeclaration, FitDeclaration, ForecastLaw, Horizon, LawSource, Outcome, OverlapPolicy,
-    OverlapStatus,
-    PreparedPredictiveAssessment, RealizedObservations, ScoreKind,
-    ValidationDesign, fit_declaration_from_ledger,
-    observation_keys_from_ledger,
+    OverlapStatus, PreparedPredictiveAssessment, RealizedObservations, ScoreKind, ValidationDesign,
+    fit_declaration_from_ledger, observation_keys_from_ledger,
 };
 use antecedent_contract::evidence_ledger::{EvidenceLedger, SourceId};
 use antecedent_core::ExecutionContext;
@@ -125,4 +123,3 @@ fn a_model_fitted_on_other_rows_is_verified_held_out_from_the_ledger() {
     close(mean(report, ScoreKind::Log), 0.918_938_533_204_672_7 + 0.25, "log score");
     assert_eq!(report.inference_claim, "point_only");
 }
-

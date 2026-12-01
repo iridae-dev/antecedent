@@ -12,8 +12,8 @@ use antecedent::analysis::composition::{
     BundleBuilder, NodeKind, SuppliedSources, consume, detect_node_kind, export_bundle,
 };
 use antecedent::analysis::pag_identification::{
-    PagIdentificationProblem, PagIdentificationProof,
-    compile_pag_identification, consume_pag_identification,
+    PagIdentificationProblem, PagIdentificationProof, compile_pag_identification,
+    consume_pag_identification,
 };
 use antecedent_core::{ExecutionContext, RegimeId, Value, VariableId};
 use antecedent_expr::{
@@ -352,4 +352,3 @@ fn observationally_equal_two_vertex_models_have_different_do_laws() {
     .unwrap();
     assert!(matches!(identified.proof(), PagIdentificationProof::MarginalObstruction { .. }));
 }
-

@@ -183,4 +183,3 @@ fn the_categorical_request_has_no_weight_cluster_or_lag_field_and_no_cluster_rob
 // ---------------------------------------------------------------------------------------------
 // Bayesian design routes on a table with no time dimension or no pre-period outcome.
 // ---------------------------------------------------------------------------------------------
-

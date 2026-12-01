@@ -183,4 +183,3 @@ fn the_refit_bootstrap_interval_equals_the_hand_refit_of_the_same_seeded_resampl
     assert!((lower - (point - Z_975 * se)).abs() < 1e-9, "lower {lower}");
     assert!((upper - (point + Z_975 * se)).abs() < 1e-9, "upper {upper}");
 }
-

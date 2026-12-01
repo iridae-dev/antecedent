@@ -59,7 +59,7 @@ mod dose_grid_route {
         ResidualPriorWire,
     };
     use antecedent::prelude::ExecutionContext;
-    
+
     use antecedent_io::dose_grid_functional_artifact::DoseFunctionalWire;
 
     const ROUTE: &str = "bayesian.dose_grid";
@@ -249,7 +249,6 @@ mod dose_grid_route {
         }
         check_exact_conjugate_moments_across_the_reference_cases();
     }
-
 }
 // ---------------------------------------------------------------- missing outcomes, weighted
 
@@ -375,4 +374,3 @@ fn supported_ipow_posterior_recovers_the_causal_target_and_declared_prior_update
         }
     }
 }
-

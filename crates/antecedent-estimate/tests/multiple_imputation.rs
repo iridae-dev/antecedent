@@ -116,4 +116,3 @@ fn imputation_recovers_a_linear_truth_with_valid_coverage_where_complete_cases_a
     // 200 replications: the binomial standard error at 0.95 is about 0.015.
     assert!((0.90..=0.99).contains(&coverage), "coverage {coverage}");
 }
-

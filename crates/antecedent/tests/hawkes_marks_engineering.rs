@@ -98,9 +98,8 @@ mod compiled_programs {
     use antecedent::Study;
     use antecedent::analysis::events::{
         Arrival, BaselineFeature, DiagnosticStatus, EventError, EventHistory, EventWindow,
-        ExcitationChallenge, ExcludedShock, HawkesFitSpec, HawkesParameters,
-        MarkPrototype, MarkedArrival, MarkedFitSpec, MarkedHistory, MarkedParameters,
-        ReleaseComparisonRequest,
+        ExcitationChallenge, ExcludedShock, HawkesFitSpec, HawkesParameters, MarkPrototype,
+        MarkedArrival, MarkedFitSpec, MarkedHistory, MarkedParameters, ReleaseComparisonRequest,
     };
     use antecedent::prelude::ExecutionContext;
 

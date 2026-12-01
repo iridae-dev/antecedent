@@ -13,9 +13,7 @@ use std::sync::Arc;
 use antecedent::analysis::temporal_linear_prediction::{
     TemporalPredictionError, TemporalPredictionRequest, compile_temporal_prediction,
 };
-use antecedent_core::{
-    CancellationToken, ExecutionContext, KernelPolicy, Lag, VariableId,
-};
+use antecedent_core::{CancellationToken, ExecutionContext, KernelPolicy, Lag, VariableId};
 use antecedent_data::{LaggedColumn, TimeSeriesData};
 
 const INTERCEPT: f64 = 1.5;

@@ -37,13 +37,14 @@ use std::collections::BTreeMap;
 
 use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
-    ArmBinding, ErrorStructure, MeasurementBinding,
-    MeasurementKind, MeasurementModel, MeasurementParameters, MeasurementRoute,
-    MeasurementVariable, ParameterEvidence, RepresentationVersion,
+    ArmBinding, ErrorStructure, MeasurementBinding, MeasurementKind, MeasurementModel,
+    MeasurementParameters, MeasurementRoute, MeasurementVariable, ParameterEvidence,
+    RepresentationVersion,
 };
 use antecedent_design::sequential_evaluation::{
-    ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, DelayedOutcome, EvaluationLimits, FiniteSequentialModel,
-    HistoryKey, HistoryStep, NodeKind, ObservationChannel, StoppingBoundary, evaluate_policy,
+    ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, DelayedOutcome,
+    EvaluationLimits, FiniteSequentialModel, HistoryKey, HistoryStep, NodeKind, ObservationChannel,
+    StoppingBoundary, evaluate_policy,
 };
 
 const INSPECT: usize = 1;
@@ -479,4 +480,3 @@ fn history_and_decision_receipts_account_for_the_value() {
 // ---------------------------------------------------------------------------
 // Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
-

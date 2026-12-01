@@ -168,4 +168,3 @@ fn independent_mechanism_full_coefficient_diagnostic() {
 fn independent_mechanism_slope_mdd_diagnostic() {
     measure("independent_mechanism_slope_mdd_diagnostic", false);
 }
-

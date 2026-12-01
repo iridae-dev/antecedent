@@ -15,11 +15,10 @@
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_design::decision_contract::StructuralPolicy;
 use antecedent_design::sensitivity_decision::{
-    ActionUtility, AssumptionCoordinate, AssumptionRangeStatement,
-    PointSupport,
-    SamplingStatus, SensitivityArtifact, SensitivityDecisionSpec,
-    SensitivityOutcome, SensitivityParts, SensitivityProvenance, SurfaceQuantity,
-    UncertaintyRelationship, UtilityTerm, contract_from_artifact, evaluate_sensitivity_decision,
+    ActionUtility, AssumptionCoordinate, AssumptionRangeStatement, PointSupport, SamplingStatus,
+    SensitivityArtifact, SensitivityDecisionSpec, SensitivityOutcome, SensitivityParts,
+    SensitivityProvenance, SurfaceQuantity, UncertaintyRelationship, UtilityTerm,
+    contract_from_artifact, evaluate_sensitivity_decision,
 };
 use antecedent_io_core::quantity_wire::ScientificQuantityWire;
 
@@ -135,4 +134,3 @@ fn tipping_coordinate_is_the_closed_form_crossing() {
     assert_close(switch.interpolated.unwrap(), 1.0);
     assert_eq!(artifact.decision_outcome(None).unwrap(), result.outcome);
 }
-

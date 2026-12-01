@@ -24,8 +24,8 @@ use antecedent_data::column::{Float64Column, ValidityBitmap};
 use antecedent_data::{OwnedColumn, OwnedColumnarStorage, TabularData};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_model::{
-    CompiledCausalModel, CompiledMechanismStore, KdeDoSampler, McmcDoSampler,
-    MechanismSlot, MechanismWorkspace, WeightingDoSampler,
+    CompiledCausalModel, CompiledMechanismStore, KdeDoSampler, McmcDoSampler, MechanismSlot,
+    MechanismWorkspace, WeightingDoSampler,
 };
 use serde_json::Value as Json;
 

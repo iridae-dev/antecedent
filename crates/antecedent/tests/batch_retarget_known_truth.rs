@@ -135,4 +135,3 @@ fn the_max_t_band_covers_the_known_retargeted_truths_family_wise() {
         "family-wise coverage {coverage} above {LEVEL} + {tolerance}: the band is too wide"
     );
 }
-

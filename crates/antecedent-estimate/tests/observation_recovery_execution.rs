@@ -320,4 +320,3 @@ fn every_graph_of_the_bounded_class_matches_truth_or_has_a_verified_witness() {
     assert!(totals.1 >= 12000, "{totals:?}");
     assert_eq!(totals.2, 0, "listed gaps (witness unavailable): {totals:?}");
 }
-

@@ -66,4 +66,3 @@ fn the_frontdoor_obligation_names_the_mediator_and_not_the_irrelevant_nodes() {
     let raw: Vec<u32> = front[0].variables.iter().map(|x| x.raw()).collect();
     assert_eq!(raw, vec![0, 1, 2]);
 }
-

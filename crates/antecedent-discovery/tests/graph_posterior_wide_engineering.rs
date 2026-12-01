@@ -14,9 +14,7 @@ use std::sync::Arc;
 
 use antecedent_core::{CausalRng, ExecutionContext, Lag, VariableId};
 use antecedent_data::TabularData;
-use antecedent_discovery::adjacency_mask::{
-    dag_from_adjacency_mask, mask_is_dag, parents_of,
-};
+use antecedent_discovery::adjacency_mask::{dag_from_adjacency_mask, mask_is_dag, parents_of};
 use antecedent_discovery::{
     AdjacencyMask, DiscoveryConstraints, DiscoveryWorkspace, EXACT_MARGINAL_MAX_NODES,
     ExactDagPosterior, GraphPosterior, GraphPrior, LaggedLink, OrderMcmc, StructureMcmc,
@@ -551,4 +549,3 @@ fn exact_marginals_respect_the_parent_cap_and_refuse_beyond_their_size() {
     assert!(text.contains("exact marginal recursion"), "{text}");
     assert!(!text.contains("at most"), "{text}");
 }
-

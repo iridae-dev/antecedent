@@ -170,4 +170,3 @@ fn prepared_claims_synthesize_checked_contrast_and_weighted_aggregate() {
     }
     assert_eq!([c1.claim_id, c2.claim_id], original_ids);
 }
-

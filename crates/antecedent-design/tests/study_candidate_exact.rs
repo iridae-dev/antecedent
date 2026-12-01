@@ -16,9 +16,7 @@ use antecedent_contract::{
     EvidenceObligation, EvidenceObligationKind, EvidenceObligationSpec, ObligationProvenance,
     ObligationRegime, ObligationScope,
 };
-use antecedent_core::{
-    DistributionAvailability, InterventionAssignment, Value, VariableId,
-};
+use antecedent_core::{DistributionAvailability, InterventionAssignment, Value, VariableId};
 use antecedent_design::{
     DurableStudyCandidate, ExpectedEvidence, StudyCostDeclaration, StudyKind, UnitRules,
 };
@@ -163,4 +161,3 @@ fn the_addressing_table_matches_the_hand_derivation_and_picks_the_cheapest() {
         .map(|(c, _)| c.label.to_string());
     assert_eq!(cheapest.as_deref(), Some("exact"));
 }
-

@@ -167,4 +167,3 @@ fn jpcmci_plus_tigramite_matrix_is_reproducible() {
         assert_eq!(result.algorithm.id.as_ref(), "jpcmci_plus");
     }
 }
-

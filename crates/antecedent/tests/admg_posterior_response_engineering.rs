@@ -11,7 +11,8 @@
 use std::sync::Arc;
 
 use antecedent::{
-    AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, RefuteSuite, SemanticApplicability, StructuralWeightBasis, Study,
+    AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, RefuteSuite, SemanticApplicability,
+    StructuralWeightBasis, Study,
 };
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, ResponseFunctional,

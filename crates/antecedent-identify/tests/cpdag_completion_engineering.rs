@@ -32,6 +32,7 @@ fn d(i: u32) -> DenseNodeId {
 
 type Edges = Vec<(u32, u32)>;
 
+#[allow(dead_code, reason = "a shape shared with cpdag_completion.rs, whose tests use the rest")]
 struct Case {
     name: &'static str,
     nodes: u32,

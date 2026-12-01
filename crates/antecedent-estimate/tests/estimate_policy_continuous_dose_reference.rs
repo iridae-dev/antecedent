@@ -142,4 +142,3 @@ fn the_dose_response_and_fixed_policy_match_the_exact_rational_reference() {
         }
     }
 }
-

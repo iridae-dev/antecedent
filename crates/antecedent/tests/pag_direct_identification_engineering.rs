@@ -10,9 +10,7 @@
 
 use std::sync::Arc;
 
-use antecedent::analysis::composition::{
-    BundleBuilder, SuppliedSources, consume, export_bundle,
-};
+use antecedent::analysis::composition::{BundleBuilder, SuppliedSources, consume, export_bundle};
 use antecedent::analysis::pag_identification::{
     PagIdError, PagIdentificationProblem, PagIdentificationProof, PagReplayError,
     compile_pag_identification, consume_pag_identification,

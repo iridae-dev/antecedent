@@ -174,4 +174,3 @@ fn estimated_slope_cuped_matches_the_direct_kernel() {
     assert_eq!(fit.treatment_units, assigned.iter().filter(|a| **a).count());
     assert_eq!(fit.control_units, n - fit.treatment_units);
 }
-

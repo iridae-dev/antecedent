@@ -4,13 +4,10 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::propagation_chain::PropagationChain;
-use antecedent_contract::propagation_chain::{
-    ChainReading, LawMeaning, StageKind,
-};
+use antecedent_contract::propagation_chain::{ChainReading, LawMeaning, StageKind};
 use antecedent_core::ExecutionContext;
 use antecedent_io::propagation_chain_record::{
-    ChainCoefficientWire, ChainOpWire, ChainStageWire,
-    STATUS_CURRENT,
+    ChainCoefficientWire, ChainOpWire, ChainStageWire, STATUS_CURRENT,
 };
 
 fn ctx() -> ExecutionContext {

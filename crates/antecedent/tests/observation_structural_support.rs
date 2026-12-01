@@ -213,4 +213,3 @@ fn fitted_joint_error_table_draws_match_the_dirichlet_posterior_quadrature() {
     // The plug-in is the answer at the posterior-mean cells, 11/104 and 86/104.
     assert!((report.plug_in[index] - answer(11.0 / 104.0, 86.0 / 104.0)).abs() < 1e-12);
 }
-

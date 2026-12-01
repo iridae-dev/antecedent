@@ -61,4 +61,3 @@ fn all_adjustment_methods_match_statsmodels() {
         }
     }
 }
-

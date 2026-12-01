@@ -9,9 +9,8 @@ use antecedent::analysis::recalc_adjusted::{
 };
 use antecedent::analysis::recalc_receipt::UtilitySpec;
 use antecedent::analysis::staleness::{
-    FindingKind, Recommendation, StalenessPolicy, StalenessReport,
-    assess_artifact_staleness, staleness_policy_from_json, staleness_policy_json,
-    staleness_report_json,
+    FindingKind, Recommendation, StalenessPolicy, StalenessReport, assess_artifact_staleness,
+    staleness_policy_from_json, staleness_policy_json, staleness_report_json,
 };
 use antecedent::{EstimatorId, PreparedStudy, RefuteSuite, Study};
 use antecedent_core::recalc::{

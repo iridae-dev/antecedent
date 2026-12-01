@@ -292,4 +292,3 @@ fn a_matched_pair_experiment_answers_by_its_arm_means() {
     };
     assert_eq!(arms.means, means.means);
 }
-

@@ -93,7 +93,6 @@ enum Design {
 }
 
 impl Design {
-
     /// Units (or interference clusters, or subjects) at this run's sample-size grid point.
     fn units(self) -> usize {
         grid_n(match self {
@@ -544,6 +543,10 @@ fn survival_truth() -> f64 {
 
 /// One replicate: the scored coordinate, its published interval and the construction the
 /// execution is keyed under.
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_design_calibration_engineering.rs, whose tests use the rest"
+)]
 struct Replicate {
     coordinate: String,
     estimate: f64,

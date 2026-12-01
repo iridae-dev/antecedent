@@ -1243,6 +1243,10 @@ const HOLM_CLAIM: &str = "holm_family_wise_error_control";
 
 /// A frequentist design that publishes a simultaneous band and, unless it is a dose design,
 /// Holm-adjusted p-values.
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_design_graphless_facade_truth.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy, Debug)]
 enum Statements {
     MultiArm,
@@ -1445,7 +1449,6 @@ impl StatementFit {
         assert!(units.contains(&id), "{id} is not among the statement units {units:?}");
         antecedent::evidence_unit!("graphless", &id);
     }
-
 }
 
 /// `erfc(x)`: below 3 the positive series `erf(x) = 2 / sqrt(pi) e^{-x^2} sum_n 2^n x^{2n+1} /

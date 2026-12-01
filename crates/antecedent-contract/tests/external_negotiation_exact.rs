@@ -247,4 +247,3 @@ fn each_provider_kind_can_declare_only_its_own_operations() {
         }
     }
 }
-

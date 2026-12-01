@@ -45,4 +45,3 @@ fn unmeasured_count_interval_is_withheld() {
     assert!(matches!(error, EventError::IntervalUnmeasured));
     assert_eq!(error.reason_code(), Some("uncertainty_representation_insufficient"));
 }
-

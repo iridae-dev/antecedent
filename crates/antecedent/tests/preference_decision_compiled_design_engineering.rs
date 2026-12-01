@@ -6,10 +6,10 @@
 use antecedent::analysis::joint_panel::designs::PreparedNativeJointDesign;
 use antecedent::analysis::native_claims::NativeDecisionSource;
 use antecedent::analysis::preference_decision::{
-    AcceptedPreferences, ActionInput, ActionKind, Attribute,
-    DecisionCriterion, DesignBootstrap, HardConstraint, PreferenceAction, PreferenceContract,
-    PreferenceContractParts, PreferenceEvaluationOptions, PreferenceExpr, PreferenceParameter,
-    PreferencePolicy, PreferenceSet, StructuralPolicy, ValueModel, shape,
+    AcceptedPreferences, ActionInput, ActionKind, Attribute, DecisionCriterion, DesignBootstrap,
+    HardConstraint, PreferenceAction, PreferenceContract, PreferenceContractParts,
+    PreferenceEvaluationOptions, PreferenceExpr, PreferenceParameter, PreferencePolicy,
+    PreferenceSet, StructuralPolicy, ValueModel, shape,
 };
 use antecedent::design::decision_contract::{SourceRepresentation, UtilityExpr};
 use antecedent::planner::lowered::CarrierDemand;

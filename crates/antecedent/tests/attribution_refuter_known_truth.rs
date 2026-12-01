@@ -232,4 +232,3 @@ fn temporal_states_body() {
         }
     }
 }
-

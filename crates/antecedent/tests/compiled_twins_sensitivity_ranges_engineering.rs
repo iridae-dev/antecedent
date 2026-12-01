@@ -21,9 +21,8 @@ use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_validate::target_native::TargetFamily;
 use antecedent_validate::{
-    AssumptionRange, EffectInterval, EffectScale, benchmark_bound, evalue_range, linear_adjustment_fit, mediation_range,
-    mediation_sensitivity_fit,
-    ovb_range,
+    AssumptionRange, EffectInterval, EffectScale, benchmark_bound, evalue_range,
+    linear_adjustment_fit, mediation_range, mediation_sensitivity_fit, ovb_range,
 };
 
 fn ctx() -> ExecutionContext {

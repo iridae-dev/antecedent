@@ -357,4 +357,3 @@ fn pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage()
     }
     gate_at(&tallies, &[[None, Some(0.935), None], [None, None, None]]);
 }
-

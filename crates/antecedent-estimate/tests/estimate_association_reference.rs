@@ -512,4 +512,3 @@ fn resampling_summaries_and_posteriors_match_the_references_on_the_library_strea
         }
     }
 }
-

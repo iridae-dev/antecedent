@@ -15,8 +15,7 @@ use antecedent_data::{
     OwnedColumnarStorage, UnknownCategoryPolicy, ValidityBitmap,
 };
 use antecedent_estimate::{
-    AssociationEstimate, AssociationEstimator, BayesianSettings, Modality,
-    select_analysis,
+    AssociationEstimate, AssociationEstimator, BayesianSettings, Modality, select_analysis,
 };
 use serde_json::Value;
 

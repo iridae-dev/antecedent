@@ -353,4 +353,3 @@ fn measure_weighted_split(version: u32, mut tally: CoverageTally) {
         assert!(covered >= COVERAGE_FLOOR, "coverage {covered:.3} below the frozen floor");
     }
 }
-

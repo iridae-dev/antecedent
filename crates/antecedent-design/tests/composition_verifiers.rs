@@ -11,23 +11,19 @@
 //! * robust decision: structures `s1 = (a: 5, b: 3)` and `s2 = (a: 6, b: 2)`;
 //! * ranking: the frozen guess decision, net values `3/20` and `1/40`.
 
-use antecedent_contract::{
-    QuantityRole,
-    ScientificQuantity,
-};
+use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_design::composition_bundle::{
-    BundleLimits, BundleNode, ClaimLabel, CompositionBundle, ConsumedBundle, FACT_LAW, FACT_REQUIRES_LAW, FACT_SNAPSHOT, FACT_TRUST, LAW_JOINT, SuppliedSources,
+    BundleLimits, BundleNode, ClaimLabel, CompositionBundle, ConsumedBundle, FACT_LAW,
+    FACT_REQUIRES_LAW, FACT_SNAPSHOT, FACT_TRUST, LAW_JOINT, SuppliedSources,
 };
 use antecedent_design::composition_verifiers::{
-    FACT_COORDINATES, FACT_REQUIRES_DISTRIBUTION,
-    describe_artifact, detect_node_kind, standard_consumer,
+    FACT_COORDINATES, FACT_REQUIRES_DISTRIBUTION, describe_artifact, detect_node_kind,
+    standard_consumer,
 };
-use antecedent_design::decision_artifact::{
-    DecisionContractArtifact, DecisionResultArtifact,
-};
+use antecedent_design::decision_artifact::{DecisionContractArtifact, DecisionResultArtifact};
 use antecedent_design::decision_contract::{
-    ActionKind, DecisionAction, DecisionContract,
-    DecisionCriterion, HardConstraint, StructuralPolicy, UtilityExpr,
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, HardConstraint,
+    StructuralPolicy, UtilityExpr,
 };
 use antecedent_design::decision_eval::evaluate_contract;
 use antecedent_io_core::distribution_artifact::{
@@ -240,4 +236,3 @@ fn verifiers_joint_decision_verifies_every_node_and_reads_the_hand_computed_valu
 // -- sensitivity ------------------------------------------------------------------------
 
 // -- the ranking ------------------------------------------------------------------------
-

@@ -14,14 +14,13 @@ use antecedent_core::CausalRng;
 use antecedent_core::ExecutionContext;
 use antecedent_kernels::standard_normal;
 use antecedent_model::compose::{
-    ContrastArm, MeanContrast, MechanismContext, MechanismOrigin,
-    MechanismProvenance, SelectionDiagramDeclaration, SelectionNodeDeclaration,
+    ContrastArm, MeanContrast, MechanismContext, MechanismOrigin, MechanismProvenance,
+    SelectionDiagramDeclaration, SelectionNodeDeclaration,
 };
 use antecedent_model::mechanism_expr::MechanismExpression;
 use antecedent_model::typed_mechanism_transport::{
-    FittedMechanism, MeanSpec,
-    MechanismSpec, ParameterDependence, ResponseFamily, TypedTransportRequest,
-    fit_mechanism, refit_in_target, transport_typed,
+    FittedMechanism, MeanSpec, MechanismSpec, ParameterDependence, ResponseFamily,
+    TypedTransportRequest, fit_mechanism, refit_in_target, transport_typed,
 };
 
 const OUTCOMES: [&str; 6] = ["demand", "orders", "buys", "spend", "basket", "noise_h"];
@@ -423,4 +422,3 @@ fn an_expression_mean_is_refit_in_the_target_and_transported() {
     assert!((u.estimate.value - source_effect).abs() > 0.5);
     assert_eq!(u.dependence, "unknown_single_mechanism");
 }
-

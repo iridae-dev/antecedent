@@ -16,17 +16,16 @@
 use antecedent::analysis::fitted_dependent_measurement::FittedDependentMeasurementRequest;
 use antecedent::analysis::observation_query::{
     ContinuousAssignments, DependentMeasuredObservationRequest, DependentMeasurementWire,
-    ObservationRequest, ParameterRedrawRequest, RedrawPrior,
-    consume_observation_query_artifact, retain_counts,
+    ObservationRequest, ParameterRedrawRequest, RedrawPrior, consume_observation_query_artifact,
+    retain_counts,
 };
 use antecedent::{
     DependenceInput, MechanismCompositionRequest, MechanismInput, MechanismSource,
     PreparedMechanismComposition, StudyBuilder,
 };
 use antecedent_contract::{
-    MechanismDeclaration, MechanismOriginKind,
-    ObservationOperation, ObservedSlot, QuantityRole, ScientificQuantity, SlotProvenance,
-    SlotValue,
+    MechanismDeclaration, MechanismOriginKind, ObservationOperation, ObservedSlot, QuantityRole,
+    ScientificQuantity, SlotProvenance, SlotValue,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_model::compose::{Domain, TabularRow};
@@ -369,4 +368,3 @@ fn dirichlet_table_redraw_agrees_with_the_count_fitted_posterior_and_labels_its_
     let bytes = claim.export().unwrap();
     assert!(consume_observation_query_artifact(&bytes, Some(claim.identity()), &ctx()).is_ok());
 }
-

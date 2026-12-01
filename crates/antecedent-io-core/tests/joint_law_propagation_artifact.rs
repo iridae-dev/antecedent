@@ -76,4 +76,3 @@ fn a_covariance_aware_contrast_replays_to_the_closed_form() {
     assert_eq!(consumed.value("variance"), Some(7.0));
     assert!(!consumed.is_envelope());
 }
-

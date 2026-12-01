@@ -47,4 +47,3 @@ fn cuped_ht_contrast_slope_and_standard_error_match_the_closed_form() {
     close(got.effect, effect, 1e-12, "contrast");
     close(got.standard_error, variance.sqrt(), 1e-12, "standard error");
 }
-

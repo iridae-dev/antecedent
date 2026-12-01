@@ -6,15 +6,12 @@
 
 use antecedent_contract::ScientificQuantity;
 use antecedent_design::decision_contract::{
-    ActionKind, DecisionAction, DecisionContract, DecisionCriterion,
-    DecisionFunctional, HardConstraint, SourceRepresentation, StructuralPolicy, UtilityExpr,
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
+    HardConstraint, SourceRepresentation, StructuralPolicy, UtilityExpr,
 };
-use antecedent_design::decision_eval::{
-    Verdict, evaluate_contract, evaluate_functional,
-};
+use antecedent_design::decision_eval::{Verdict, evaluate_contract, evaluate_functional};
 use antecedent_design::decision_structural::{
-    AtomEvidence, StructuralAtom, StructuralVerdict,
-    evaluate_structural,
+    AtomEvidence, StructuralAtom, StructuralVerdict, evaluate_structural,
 };
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -315,4 +312,3 @@ fn positive_maximin_chooses_b_with_worst_cases_zero_against_minus_one() {
         assert!(result.evaluated_mass.is_none() && result.unevaluated_mass.is_none());
     }
 }
-

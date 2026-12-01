@@ -14,8 +14,8 @@ use antecedent::{
 use antecedent_core::{AverageEffectQuery, CausalRng, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::{
-    AipwAte, ClusterDml, FactorizedJointConfig, LearnerSpec, LinearSpec,
-    PropensityNuisance, RidgeTuning,
+    AipwAte, ClusterDml, FactorizedJointConfig, LearnerSpec, LinearSpec, PropensityNuisance,
+    RidgeTuning,
 };
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
@@ -236,4 +236,3 @@ fn factorized_joint_cell_cost_follows_folds_orderings_and_route() {
     let more_folds = FactorizedJointConfig { folds: 10, ..single.clone() };
     assert!(fits(&single, 2, &orderings) < fits(&more_folds, 2, &orderings));
 }
-

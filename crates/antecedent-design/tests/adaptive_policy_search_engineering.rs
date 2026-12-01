@@ -38,6 +38,10 @@ impl Lcg {
     }
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with adaptive_policy_search.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy)]
 enum Dynamics {
     /// z_{t+1} = rho `z_t` + sigma e; utility sum `u_t` (`z_t` - k); cost unit per treatment.

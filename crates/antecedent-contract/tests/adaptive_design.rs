@@ -9,9 +9,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_contract::adaptive_design::{
-    CellStatus, procedure_cells, procedure_status,
-};
+use antecedent_contract::adaptive_design::{CellStatus, procedure_cells, procedure_status};
 
 // -- the matrix ----------------------------------------------------------------------------
 
@@ -79,4 +77,3 @@ fn the_registry_table_and_the_executable_matrix_agree_cell_by_cell() {
 // -- authorization ----------------------------------------------------------------------
 
 // -- delayed outcomes and the evidence ledger ---------------------------------------------------------
-

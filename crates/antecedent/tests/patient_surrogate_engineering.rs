@@ -163,4 +163,3 @@ fn empirical_joint_counts_cannot_license_a_population_point_or_decision() {
         Err(P::Scientific(E::Declaration(_)))
     ));
 }
-

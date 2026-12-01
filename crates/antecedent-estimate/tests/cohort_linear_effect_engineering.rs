@@ -300,4 +300,3 @@ fn student_t_critical_values_equal_the_inverted_incomplete_beta() {
         );
     }
 }
-

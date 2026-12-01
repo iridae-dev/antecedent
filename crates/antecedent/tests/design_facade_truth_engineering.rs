@@ -4,9 +4,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
-use antecedent_contract::{
-    QuantityRole, ScientificQuantity,
-};
+use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::ExecutionContext;
 use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde_json::json;
@@ -118,4 +116,3 @@ fn external_posterior_that_does_not_average_back_to_the_prior_refuses() {
 // ------------------------------------------------------------------ durable study candidate
 
 // ------------------------------------------------------------------ proposal receipt
-

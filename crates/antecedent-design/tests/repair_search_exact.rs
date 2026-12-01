@@ -149,4 +149,3 @@ fn the_replayed_receipt_holds_exactly_the_hand_derived_sufficient_subsets_and_be
         assert!(derivation.verified);
     }
 }
-

@@ -8,12 +8,10 @@
 //! `E[XY]` lies between the countermonotone `1/6` and comonotone `1/3`.
 
 use antecedent::analysis::joint_law_propagation::{
-    LinearDependence, MomentInput,
-    PropagationDraws, ValueFunctional, alignment_identity, propagate_aligned_functional, propagate_aligned_linear, propagate_linear_moments,
+    LinearDependence, MomentInput, PropagationDraws, ValueFunctional, alignment_identity,
+    propagate_aligned_functional, propagate_aligned_linear, propagate_linear_moments,
 };
-use antecedent_contract::{
-    InputRole, PropagationOperation, QuantityRole, ScientificQuantity,
-};
+use antecedent_contract::{InputRole, PropagationOperation, QuantityRole, ScientificQuantity};
 use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_io::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -193,4 +191,3 @@ fn a_covariance_aware_contrast_agrees_between_moments_and_aligned_draws() {
         ]
     );
 }
-

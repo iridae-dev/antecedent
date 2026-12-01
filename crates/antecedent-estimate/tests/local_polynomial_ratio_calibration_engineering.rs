@@ -65,4 +65,3 @@ fn regression_kink_bias_corrected_normal_interval_has_nominal_95_coverage() {
     assert!(accepted >= 1_900, "weak-stage refusal rate exceeded the fixture boundary");
     assert!((0.925..=0.975).contains(&rate), "regression-kink coverage {rate:.4}");
 }
-

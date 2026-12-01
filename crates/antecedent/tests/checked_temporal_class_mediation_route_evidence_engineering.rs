@@ -158,6 +158,10 @@ fn posterior_series(outcome_shift: f64, extra_column: bool) -> TimeSeriesData {
     TimeSeriesData::from_f64_columns(columns, 1).unwrap()
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with checked_temporal_class_mediation_route_evidence.rs, whose tests use the rest"
+)]
 struct MediationPin {
     weights: Vec<f64>,
     identified_contemporaneous: u64,

@@ -124,4 +124,3 @@ fn the_point_evalue_equals_the_hand_derived_value_of_the_exactly_known_effect() 
     // a constant 1 or a wrong SD convention cannot pass.
     assert!(expected > 6.0 && expected < 7.0, "hand-derived {expected}");
 }
-

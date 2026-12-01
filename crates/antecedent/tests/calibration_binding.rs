@@ -17,17 +17,15 @@
 
 mod common;
 
-use antecedent::{
-    PublishedScalarUncertainty, RefuteSuite, Study,
-};
+use antecedent::{PublishedScalarUncertainty, RefuteSuite, Study};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::LinearAdjustmentAte;
 use antecedent_graph::{Dag, DenseNodeId};
 
 use common::calibration::{
-    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
-    map_replicates, n_sim,
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
+    n_sim,
 };
 use common::calibration_bind::constructions;
 use common::estimator_level::case_for;
@@ -112,4 +110,3 @@ fn published_linear_adjustment_analytic_interval_coverage() {
     }
     tally.assert();
 }
-

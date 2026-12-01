@@ -15,11 +15,10 @@ use common::lagged_ols::{Eval, lagged_ols_level};
 
 use antecedent::{BayesianConfig, ClassPrior, InferenceMode, PreparedStudy, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, CausalSchemaBuilder, ContinuousDomain,
-    ExecutionContext, GridSpec, IdentificationStatus, Intervention, Lag,
-    MeasurementSpec,
-    ResponseFunctional, ResponseQuery, ResponseUncertainty, ResponseValue, RoleHint, SmallRoleSet, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec,
-    Value, ValueType, VariableId,
+    CausalQuery, CausalSchemaBuilder, ContinuousDomain, ExecutionContext, GridSpec,
+    IdentificationStatus, Intervention, Lag, MeasurementSpec, ResponseFunctional, ResponseQuery,
+    ResponseUncertainty, ResponseValue, RoleHint, SmallRoleSet, TemporalEffectQuery,
+    TemporalPolicy, TemporalResponseSpec, Value, ValueType, VariableId,
 };
 use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
@@ -682,4 +681,3 @@ fn temporal_pag_bayesian_pulse_and_sustained_all_structures_and_suites() {
         }
     }
 }
-

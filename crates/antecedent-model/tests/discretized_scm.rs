@@ -20,12 +20,12 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_model::compose::{
-    ComposedModelSpec, Domain, MechanismContext,
-    MechanismDescriptor, MechanismForm, MechanismOrigin, MechanismProvenance, ParentBinding, PosteriorDependence,
+    ComposedModelSpec, Domain, MechanismContext, MechanismDescriptor, MechanismForm,
+    MechanismOrigin, MechanismProvenance, ParentBinding, PosteriorDependence,
 };
 use antecedent_model::discretized_scm::{
-    DiscreteArm, DiscreteContrast,
-    DiscretizationMethod, DiscretizationPlan, DiscretizedLinearGaussian,
+    DiscreteArm, DiscreteContrast, DiscretizationMethod, DiscretizationPlan,
+    DiscretizedLinearGaussian,
 };
 
 const METHOD: DiscretizationMethod = DiscretizationMethod::EqualProbabilityQuantile;
@@ -172,4 +172,3 @@ fn intervening_on_the_outcome_is_exact_and_has_zero_bound() {
     near(result.closed_form, y[3], 1e-12);
     near(result.error_bound, 0.0, 0.0);
 }
-

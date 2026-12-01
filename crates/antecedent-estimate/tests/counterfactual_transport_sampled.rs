@@ -26,9 +26,9 @@ use std::sync::Arc;
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::EstimationError;
 use antecedent_estimate::counterfactual_transport_sampled::{
-    OverlapDeclaration, SampledAxis, SampledCounterfactualTransportEstimate, SampledRegimeCounts, SampledRegimeCountsParts, SampledTransportLimits,
-    SampledTransportRequest, SamplingDesign, UnseenCellRule,
-    estimate_sampled_counterfactual_transport,
+    OverlapDeclaration, SampledAxis, SampledCounterfactualTransportEstimate, SampledRegimeCounts,
+    SampledRegimeCountsParts, SampledTransportLimits, SampledTransportRequest, SamplingDesign,
+    UnseenCellRule, estimate_sampled_counterfactual_transport,
 };
 use antecedent_expr::{ExactDiscreteLaw, ExactTransportData};
 use antecedent_identify::{
@@ -594,4 +594,3 @@ fn delta_standard_error_and_clamped_wald_interval_equal_the_multiprecision_refer
     }
     assert_eq!(clamped, (true, true), "both clamps are exercised");
 }
-

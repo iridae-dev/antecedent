@@ -144,4 +144,3 @@ fn the_exported_decision_replays_the_hand_pooled_target_value() {
     let identity = consumed.decision.identity.clone();
     consume_transported_decision(&bytes, Some(&identity)).unwrap();
 }
-

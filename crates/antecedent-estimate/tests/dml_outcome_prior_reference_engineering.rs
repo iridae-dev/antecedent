@@ -18,8 +18,7 @@ use antecedent_core::{
     AssumptionSet, AverageEffectQuery, ExecutionContext, RoleHint, StreamDomain,
 };
 use antecedent_estimate::{
-    DmlAte, DmlScore, HydrateMapping, OUTCOME_PRIOR_ASSUMPTION_ID,
-    OutcomePriorSource,
+    DmlAte, DmlScore, HydrateMapping, OUTCOME_PRIOR_ASSUMPTION_ID, OutcomePriorSource,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::standard_normal;
@@ -196,10 +195,7 @@ fn a_prior_that_does_not_map_onto_the_outcome_design_is_refused_with_the_next_at
 // -- Composed external priors with named coordinates ------------------------------------------
 
 mod composed {
-    use antecedent_prob::{
-        GaussianCoefficientPrior, PriorSet,
-        PriorSpec,
-    };
+    use antecedent_prob::{GaussianCoefficientPrior, PriorSet, PriorSpec};
 
     use super::{
         Arc, AssumptionSet, DmlAte, Draw, ExecutionContext, FOLDS, OutcomePriorSource, arm_map,

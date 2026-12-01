@@ -239,4 +239,3 @@ fn the_basis_is_keyed_under_its_own_structure_estimator_and_variable_count() {
     assert_ne!(&*basis.estimator, "sample_split.pc_parcorr.linear_adjustment");
     assert_ne!(&*basis.structure, "fixed");
 }
-

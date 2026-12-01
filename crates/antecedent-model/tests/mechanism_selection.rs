@@ -13,8 +13,8 @@ use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_kernels::standard_normal;
 use antecedent_model::{
     CompiledCausalModel, CompiledMechanismStore, MechanismAssignment, MechanismFamily,
-    MechanismRegistry, ModelError, SelectionOptions,
-    SelectionPolicy, SelectionRule, ValidationSplits,
+    MechanismRegistry, ModelError, SelectionOptions, SelectionPolicy, SelectionRule,
+    ValidationSplits,
 };
 
 fn uniform(rng: &mut CausalRng, lo: f64, hi: f64) -> f64 {
@@ -173,7 +173,6 @@ fn basis_families_recover_the_family_that_suits_each_known_truth() {
 #[cfg(all(feature = "ml-gbdt", feature = "ml-forest"))]
 mod with_providers {
     use super::*;
-    
 
     /// The selected family is a tree ensemble that beats linear on held-out score.
     fn assert_tree_ensemble_wins(name: &str, truth: &Truth) {

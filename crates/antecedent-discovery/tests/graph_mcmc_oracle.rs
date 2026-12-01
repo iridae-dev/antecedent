@@ -168,4 +168,3 @@ fn dbn_exact_template_posterior_matches_brute_force_over_a_two_unit_panel() {
         }
     }
 }
-

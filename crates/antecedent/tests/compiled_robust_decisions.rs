@@ -217,4 +217,3 @@ fn joint_dependence_and_maximin_match_independent_finite_enumeration() {
             .is_none()
     );
 }
-

@@ -33,8 +33,8 @@
 
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_design::inverse_observational_scenarios::{
-    ObservationalScenarioQuery, OutcomeEvent, ScenarioCell,
-    ScenarioCondition, evaluate_observational_scenarios,
+    ObservationalScenarioQuery, OutcomeEvent, ScenarioCell, ScenarioCondition,
+    evaluate_observational_scenarios,
 };
 use antecedent_io_core::distribution_artifact::{
     DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
@@ -179,4 +179,3 @@ fn an_at_most_event_inverts_the_tail() {
     assert!((x1.event_given_scenario.unwrap() - 0.25).abs() < 1e-12);
     assert!((x1.scenario_given_event - 0.25).abs() < 1e-12);
 }
-

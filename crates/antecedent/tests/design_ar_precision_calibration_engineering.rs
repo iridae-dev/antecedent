@@ -115,6 +115,10 @@ fn inspect(r: &DesignRequest, diagnostics: &FirstStageDiagnostics, critical: f64
     }
     accepts
 }
+#[allow(
+    dead_code,
+    reason = "a shape shared with design_ar_precision_calibration.rs, whose tests use the rest"
+)]
 struct Observation {
     accepts: bool,
     finite: bool,

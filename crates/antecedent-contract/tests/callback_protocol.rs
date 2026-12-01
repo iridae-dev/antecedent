@@ -7,17 +7,13 @@
 use std::collections::BTreeSet;
 
 use antecedent_contract::callback_protocol::{
-    CallbackDeclaration, CallbackDependency, CallbackKind,
-    CallbackOperation, CallbackPlan, CallbackQuery, CallbackRequest, CallbackTrust,
-    DependencyDeclaration, DependencyKind, RecomputeReason, ReplayContract, StoredCallback,
-    plan_reuse,
+    CallbackDeclaration, CallbackDependency, CallbackKind, CallbackOperation, CallbackPlan,
+    CallbackQuery, CallbackRequest, CallbackTrust, DependencyDeclaration, DependencyKind,
+    RecomputeReason, ReplayContract, StoredCallback, plan_reuse,
 };
-use antecedent_contract::interface_contract::{
-    EvidenceBasis, SupportDomain,
-};
+use antecedent_contract::interface_contract::{EvidenceBasis, SupportDomain};
 use antecedent_contract::{
-    DistributionMeaning,
-    ProviderObjectIdentity, QuantityRole, ScientificQuantity,
+    DistributionMeaning, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
 };
 
 fn quantity(population: &str, regime: &str) -> ScientificQuantity {
@@ -140,4 +136,3 @@ fn reuse_follows_the_replay_contract_and_every_identity() {
 // -- nested callbacks and the evidence ledger -------------------------------------------------------------
 
 // -- the interface contract connects callbacks ---------------------------------------------------------
-

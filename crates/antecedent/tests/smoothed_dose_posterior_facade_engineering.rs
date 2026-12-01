@@ -13,8 +13,7 @@
 mod dgp;
 
 use antecedent::analysis::bayesian_posterior_row::{
-    PosteriorRowArtifactError, PosteriorRowConsumeLimits,
-    ResidualPriorWire,
+    PosteriorRowArtifactError, PosteriorRowConsumeLimits, ResidualPriorWire,
 };
 use antecedent::analysis::consume_smoothed_dose_posterior_artifact;
 use antecedent::{PreparedSmoothedDose, StudyBuilder};
@@ -23,8 +22,7 @@ use antecedent_estimate::SmoothedDoseOptions;
 use antecedent_estimate::smoothed_dose::DoseBasis;
 use antecedent_io::IoError;
 use antecedent_io::smoothed_dose_posterior_artifact::{
-    SmoothedDosePosteriorArtifactWire,
-    SmoothedDosePosteriorModelWire,
+    SmoothedDosePosteriorArtifactWire, SmoothedDosePosteriorModelWire,
 };
 use dgp::{Design, Scenario, diagram, draw, query};
 

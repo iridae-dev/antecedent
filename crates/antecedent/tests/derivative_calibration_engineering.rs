@@ -14,9 +14,8 @@ use std::sync::Arc;
 
 use antecedent::{InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, CausalResponse, DerivativeScale, ExecutionContext,
-    ResponseFunctional as F, ResponseIdentification, ResponseQuery, ResponseUncertainty,
-    ResponseValue, VariableId,
+    CausalQuery, CausalResponse, DerivativeScale, ExecutionContext, ResponseFunctional as F,
+    ResponseIdentification, ResponseQuery, ResponseUncertainty, ResponseValue, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_estimate::{ContinuousResponseEstimator, ContinuousResponseOptions};

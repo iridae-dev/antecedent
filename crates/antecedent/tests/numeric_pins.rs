@@ -9,17 +9,13 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    EstimatorId, RefuteSuite, Study,
-};
+use antecedent::{EstimatorId, RefuteSuite, Study};
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, ExecutionContext, Intervention, ResponseFunctional, ResponseQuery, StreamDomain, Value,
-    VariableId,
+    AverageEffectQuery, CausalQuery, ExecutionContext, Intervention, ResponseFunctional,
+    ResponseQuery, StreamDomain, Value, VariableId,
 };
 use antecedent_data::{TableView, TabularData};
-use antecedent_graph::{
-    Cpdag, Dag, DenseNodeId, Pag,
-};
+use antecedent_graph::{Cpdag, Dag, DenseNodeId, Pag};
 use antecedent_kernels::standard_normal;
 
 fn cols(pairs: &[(&str, Vec<f64>)]) -> TabularData {
@@ -271,4 +267,3 @@ fn pag_two_atom_response_coverage_preserves_shared_row_dependence() {
     }
     assert!(covered >= 33, "two-atom response coverage {covered}/40");
 }
-

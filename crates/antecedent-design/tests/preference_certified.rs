@@ -4,14 +4,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ScientificQuantity;
-use antecedent_design::decision_contract::{
-    ActionKind, DecisionCriterion, StructuralPolicy,
-};
+use antecedent_design::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy};
 use antecedent_design::decision_eval::evaluate_contract;
 use antecedent_design::preference_certified::{
-    CertifiedActionOutcome, CertifiedOptions, CertifiedPreferenceResult,
-    CertifiedVerdict, RegionStatus,
-    evaluate_preference_certified,
+    CertifiedActionOutcome, CertifiedOptions, CertifiedPreferenceResult, CertifiedVerdict,
+    RegionStatus, evaluate_preference_certified,
 };
 use antecedent_design::preference_contract::{
     ActionInput, PreferenceAction, PreferenceContract, PreferencePolicy,
@@ -582,4 +579,3 @@ fn largest_regret_certificates_hold_on_a_dense_grid() {
 // -------------------------------------------------------------------------------------------
 // Measure points with cancellation
 // -------------------------------------------------------------------------------------------
-

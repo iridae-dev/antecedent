@@ -8,7 +8,8 @@
 use antecedent_core::CausalRng;
 use antecedent_stats::adaptive_inference::{
     AdaptiveInferenceError, BetaPosterior, Estimand, OutcomeModelPrior, Sidedness,
-    SpendingFunction, WeightScheme, adaptive_scores, best_arm_probabilities, boundaries, regularized_incomplete_beta, weighted_estimate,
+    SpendingFunction, WeightScheme, adaptive_scores, best_arm_probabilities, boundaries,
+    regularized_incomplete_beta, weighted_estimate,
 };
 
 fn never() -> bool {

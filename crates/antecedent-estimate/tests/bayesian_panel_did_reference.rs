@@ -97,4 +97,3 @@ fn every_form_matches_the_exact_posterior_under_both_priors() {
         assert!((fit.upper - case["upper"].as_f64().unwrap()).abs() < 0.03 * sd, "{name} upper");
     }
 }
-

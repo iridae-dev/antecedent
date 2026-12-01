@@ -14,9 +14,9 @@ use antecedent::{
     StructuralAggregationPolicy, StructuralWeightBasis, Study,
 };
 use antecedent_core::{
-    ExecutionContext, IdentificationStatus, Intervention,
-    MediationQuery, ResponseFunctional, ResponseQuery, ResponseValue,
-    TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value, VariableId,
+    ExecutionContext, IdentificationStatus, Intervention, MediationQuery, ResponseFunctional,
+    ResponseQuery, ResponseValue, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value,
+    VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_discovery::adjacency_mask::set_edge;

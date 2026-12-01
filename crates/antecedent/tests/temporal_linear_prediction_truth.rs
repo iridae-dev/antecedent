@@ -20,9 +20,7 @@ use std::sync::Arc;
 use antecedent::analysis::temporal_linear_prediction::{
     TemporalPredictionRequest, compile_temporal_prediction,
 };
-use antecedent_core::{
-    ExecutionContext, KernelPolicy, Lag, StreamDomain, VariableId,
-};
+use antecedent_core::{ExecutionContext, KernelPolicy, Lag, StreamDomain, VariableId};
 use antecedent_data::{LaggedColumn, TimeSeriesData};
 use antecedent_kernels::standard_normal;
 
@@ -127,4 +125,3 @@ fn a_noisy_lag_law_is_recovered_within_its_sampling_error() {
     let truth = INTERCEPT + X_SLOPE * mean_lagged_x + Z_SLOPE * level;
     assert!((mean - truth).abs() < 0.05, "mean {mean} vs {truth}");
 }
-

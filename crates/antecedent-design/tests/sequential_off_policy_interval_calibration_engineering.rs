@@ -95,4 +95,3 @@ fn the_known_value_is_the_importance_weighted_estimate_of_the_balanced_pair() {
     assert!((estimate - TRUTH).abs() < 1e-12, "{estimate} vs {TRUTH}");
     assert!((TRUTH - 2.8).abs() < 1e-12);
 }
-

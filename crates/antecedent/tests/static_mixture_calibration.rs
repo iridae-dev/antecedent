@@ -370,4 +370,3 @@ fn static_graph_posterior_bayesian_ate_bma_nominal_90_coverage() {
 fn static_graph_posterior_bayesian_cate_bma_nominal_90_coverage() {
     bayesian_coverage(true, "static_graph_posterior_bayesian_cate_bma_nominal_90_coverage");
 }
-

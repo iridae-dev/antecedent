@@ -226,6 +226,10 @@ fn seal_ranking(candidates: Vec<EvsiCandidate>) -> DesignRankingArtifactWire {
     .unwrap()
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with proposal_receipt_exact.rs, whose tests use the rest"
+)]
 struct Fx {
     family: BackdoorRepairFamily,
     minimal: DurableStudyCandidate,

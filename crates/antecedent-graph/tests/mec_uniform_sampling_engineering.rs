@@ -7,9 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use antecedent_core::{ExecutionContext, SearchLimits, SearchStop, splitmix64};
 use antecedent_graph::{
-    CompletionSampler, Cpdag, DenseNodeId, MecUniform, MecUniformError,
-    Pag, PagUniformError, dag_fingerprint, is_mec_member, mec_size,
-    sample_pag_members,
+    CompletionSampler, Cpdag, DenseNodeId, MecUniform, MecUniformError, Pag, PagUniformError,
+    dag_fingerprint, is_mec_member, mec_size, sample_pag_members,
 };
 
 fn id(i: u32) -> DenseNodeId {

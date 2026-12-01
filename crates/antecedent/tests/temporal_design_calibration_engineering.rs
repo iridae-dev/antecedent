@@ -13,9 +13,7 @@ use antecedent_core::{
     TemporalDesignQuery, TemporalDoseTarget, VariableId,
 };
 use antecedent_data::TabularData;
-use common::calibration::{
-    Construction, REPORTED_LEVEL, ScopeFacts, grid_n, uniform,
-};
+use common::calibration::{Construction, REPORTED_LEVEL, ScopeFacts, grid_n, uniform};
 use common::calibration_bind::constructions;
 
 /// Per-decision effect of the two-arm panel.
@@ -521,6 +519,10 @@ fn survival_truth() -> f64 {
 
 /// One replicate: the scored coordinate, its published interval and the construction the
 /// execution is keyed under.
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_design_calibration.rs, whose tests use the rest"
+)]
 struct Replicate {
     coordinate: String,
     estimate: f64,
@@ -605,4 +607,3 @@ fn every_route_scores_its_named_coordinate_near_the_known_truth() {
 // ------------------------------------------------------------- frequentist
 
 // ---------------------------------------------------------------- Bayesian
-

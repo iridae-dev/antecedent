@@ -17,13 +17,12 @@ use std::fs;
 use std::path::PathBuf;
 
 use antecedent_core::{CausalRng, ExecutionContext, VariableId};
-use antecedent_data::{
-    OwnedColumnarStorage, TabularData,
-};
+use antecedent_data::{OwnedColumnarStorage, TabularData};
 
 mod common;
 use antecedent_discovery::{
-    CiScreenedPosterior, DiscoveryWorkspace, ExactDagPosterior, GraphPosterior, GraphPrior, OrderMcmc, StructureMcmc,
+    CiScreenedPosterior, DiscoveryWorkspace, ExactDagPosterior, GraphPosterior, GraphPrior,
+    OrderMcmc, StructureMcmc,
 };
 use antecedent_state::GraphScoreFamily;
 use serde_json::Value as JsonValue;

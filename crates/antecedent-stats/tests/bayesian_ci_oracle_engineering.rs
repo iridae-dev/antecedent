@@ -13,8 +13,8 @@ use std::path::PathBuf;
 
 use antecedent_core::ExecutionContext;
 use antecedent_stats::{
-    CiBatchRequest, CiQuery, CiWorkspace, ConditionalIndependenceTest,
-    ConfidenceMethod, PosteriorPredictiveCi, SignificanceMethod,
+    CiBatchRequest, CiQuery, CiWorkspace, ConditionalIndependenceTest, ConfidenceMethod,
+    PosteriorPredictiveCi, SignificanceMethod,
 };
 use serde_json::Value as JsonValue;
 

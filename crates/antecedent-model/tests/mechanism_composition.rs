@@ -19,10 +19,8 @@
 )]
 
 use antecedent_model::compose::{
-    ComposedLinearGaussian, ComposedModelSpec,
-    ContrastArm, Domain,
-    MeanContrast, MechanismContext, MechanismDescriptor, MechanismForm, MechanismOrigin,
-    MechanismProvenance, ParentBinding,
+    ComposedLinearGaussian, ComposedModelSpec, ContrastArm, Domain, MeanContrast, MechanismContext,
+    MechanismDescriptor, MechanismForm, MechanismOrigin, MechanismProvenance, ParentBinding,
     PosteriorDependence,
 };
 
@@ -132,4 +130,3 @@ fn composition_matches_the_hand_computed_gaussian_scm() {
     };
     near(model.mean_contrast(&ate).unwrap(), 6.5);
 }
-

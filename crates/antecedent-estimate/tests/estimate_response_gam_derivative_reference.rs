@@ -241,4 +241,3 @@ fn the_plug_in_gradient_level_and_scales_match_the_exact_fits() {
     }
     let _ = num;
 }
-

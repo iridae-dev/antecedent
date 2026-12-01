@@ -6,10 +6,7 @@
 mod common;
 
 use antecedent::analysis::evidence_ledger::{ObservationId, SourceDeclaration, SourceKind};
-use antecedent::{
-    BetweenStudy, PoolingDeclaration, PoolingRequest,
-    StudyBuilder, StudySummary,
-};
+use antecedent::{BetweenStudy, PoolingDeclaration, PoolingRequest, StudyBuilder, StudySummary};
 use antecedent_core::ExecutionContext;
 use common::calibration::grid_seed;
 
@@ -190,4 +187,3 @@ fn legacy_synthesis_first_counter_roundtrips_the_real_artifact_without_changing_
         }
     }
 }
-

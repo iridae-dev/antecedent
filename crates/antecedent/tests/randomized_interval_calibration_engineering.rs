@@ -11,9 +11,7 @@ use antecedent::analysis::randomized_adjustment::RandomizedAdjustment;
 use antecedent::{RandomizedEffectQuery, Study, StudyResult};
 use antecedent_core::{ExecutionContext, RandomizationDesign, StreamDomain, VariableId};
 use antecedent_data::TabularData;
-use common::calibration::{
-    Construction, REPORTED_LEVEL, ScopeFacts,
-};
+use common::calibration::{Construction, REPORTED_LEVEL, ScopeFacts};
 use common::calibration_bind::{constructions, keep_exact_publisher};
 
 const INTERVAL: &str = "analytic_se";
@@ -22,6 +20,10 @@ const BASELINE_A: VariableId = VariableId::from_raw(1);
 const BASELINE_B: VariableId = VariableId::from_raw(2);
 
 /// How the interval under test adjusts the outcome.
+#[allow(
+    dead_code,
+    reason = "a shape shared with randomized_interval_calibration.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy)]
 enum Adjustment {
     /// The independent-assignment inverse-probability score contrast.
@@ -461,4 +463,3 @@ fn the_small_arm_interval_is_published_under_its_own_construction() {
         assert_eq!(construction.se_kind, "hc2");
     }
 }
-

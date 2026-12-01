@@ -160,4 +160,3 @@ fn each_semantic_field_refuses_alone_and_the_matching_consumer_connects() {
         );
     }
 }
-

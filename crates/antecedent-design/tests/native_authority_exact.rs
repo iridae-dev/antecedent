@@ -18,8 +18,8 @@
 
 use antecedent_contract::ScientificQuantity;
 use antecedent_design::composition_boundary::{
-    ActionStatus, BoundaryError, DecisionInput, NativeExecutionRecord, SupportPolicy, SupportedVerdict, TrustEvidence, TrustRequirement,
-    evaluate_with_support,
+    ActionStatus, BoundaryError, DecisionInput, NativeExecutionRecord, SupportPolicy,
+    SupportedVerdict, TrustEvidence, TrustRequirement, evaluate_with_support,
 };
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy, UtilityExpr,
@@ -146,4 +146,3 @@ fn requiring_native_leaves_only_the_executed_source_and_its_hand_values_decide()
     assert_eq!(values, vec![("go".to_owned(), 2.0), ("stay".to_owned(), 4.0)]);
     assert_eq!(verdict, SupportedVerdict::Compared(Verdict::UniquelyOptimal("stay".into())));
 }
-

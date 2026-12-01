@@ -22,12 +22,10 @@
 use antecedent::discovery::BayesianDiscoverParams;
 use antecedent::result::ImputationReport;
 use antecedent::{
-    BayesianConfig, CausalError, GraphSelectionPerImputation, InferenceMode,
-    RefuteSuite, Study, StudyResult, estimate_with_graph_selection_per_imputation,
+    BayesianConfig, CausalError, GraphSelectionPerImputation, InferenceMode, RefuteSuite, Study,
+    StudyResult, estimate_with_graph_selection_per_imputation,
 };
-use antecedent_core::{
-    AverageEffectQuery, ExecutionContext, VariableId,
-};
+use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
 use antecedent_data::{ImputationSpec, TabularData};
 use antecedent_discovery::GraphPosterior;
 use antecedent_estimate::multiple_imputation::{ImputationColumn, ImputationUnits, Imputer};
@@ -218,4 +216,3 @@ fn graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stac
     .unwrap_err();
     refusal(&error);
 }
-

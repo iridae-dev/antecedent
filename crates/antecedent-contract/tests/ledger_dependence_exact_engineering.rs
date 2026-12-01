@@ -8,8 +8,7 @@ use antecedent_contract::evidence_ledger::{
 };
 use antecedent_contract::{
     InputAlignment, InputRole, PropagationDependence, PropagationInput, PropagationOperation,
-    PropagationRequest, RequestedReading,
-    check_propagation_with_ledger,
+    PropagationRequest, RequestedReading, check_propagation_with_ledger,
 };
 
 fn source(ledger: &mut EvidenceLedger, label: &str, rows: &[u8]) -> SourceId {
@@ -94,4 +93,3 @@ fn declared_independence_is_accepted_only_for_the_row_disjoint_inputs() {
     .expect("a, c, d are pairwise disjoint");
     assert!(triple.shared_evidence.is_empty());
 }
-

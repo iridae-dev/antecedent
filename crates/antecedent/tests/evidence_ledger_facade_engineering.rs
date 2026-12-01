@@ -6,8 +6,8 @@
 use std::ops::Range;
 
 use antecedent::analysis::evidence_ledger::{
-    ClaimClass, Lineage, ObservationId, ResultId, Revalidation,
-    SourceDeclaration, SourceId, SourceKind, TransportIdentity,
+    ClaimClass, Lineage, ObservationId, ResultId, Revalidation, SourceDeclaration, SourceId,
+    SourceKind, TransportIdentity,
 };
 use antecedent::{
     BetweenStudy, BorrowingRequest, DependenceRangeRequest, EvidenceLedgerRefusal,

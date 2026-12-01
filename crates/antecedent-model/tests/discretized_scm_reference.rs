@@ -194,4 +194,3 @@ fn grid_tables_contrasts_and_bound_match_the_high_precision_reference() {
     }
     assert!(checked_bounds == 20, "{checked_bounds}");
 }
-

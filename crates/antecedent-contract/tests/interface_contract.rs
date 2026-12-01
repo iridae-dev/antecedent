@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 
 use antecedent_contract::interface_contract::{
     CalibrationRequirement, CalibrationStatus, ComponentConnection, ConsumedPort,
-    ContractOperation, InterfaceContract, ProducedPort, SupportDomain, check_composition, operations_of_capabilities,
+    ContractOperation, InterfaceContract, ProducedPort, SupportDomain, check_composition,
+    operations_of_capabilities,
 };
 use antecedent_contract::{
     DistributionMeaning, ExternalCapability, QuantityRole, ScientificQuantity,
@@ -171,4 +172,3 @@ fn provider_capabilities_disclose_operations_one_to_one() {
         !operations_of_capabilities(&[ExternalCapability::Cdf]).contains(&ContractOperation::Draws)
     );
 }
-

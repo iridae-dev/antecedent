@@ -134,4 +134,3 @@ fn the_coordinate_without_a_value_is_kept_at_its_requested_position() {
     let mean = result.points()[1].distribution().unwrap().mean(v(1)).unwrap();
     assert!((mean - 0.7).abs() < 1e-12, "{mean}");
 }
-

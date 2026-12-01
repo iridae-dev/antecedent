@@ -117,4 +117,3 @@ fn nested_fisher_information_scales_with_actual_sample_size() {
     }
     assert_eq!(a.pilot.comparison, b.pilot.comparison);
 }
-

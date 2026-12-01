@@ -492,4 +492,3 @@ fn the_selection_is_recorded_and_a_diffuse_prior_leaves_the_weighted_estimate_un
     );
     assert_eq!(antecedent::data::TableView::row_count(&data), ROWS);
 }
-

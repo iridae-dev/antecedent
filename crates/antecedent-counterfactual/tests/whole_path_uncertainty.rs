@@ -197,4 +197,3 @@ fn a_cross_world_spread_uses_the_shared_exogenous_joint_law() {
         antecedent_core::reason_details::joint_law_propagation::INDEX_PAIRING_REFUSED
     );
 }
-

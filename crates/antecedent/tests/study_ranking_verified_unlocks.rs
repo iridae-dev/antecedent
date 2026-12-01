@@ -188,4 +188,3 @@ fn only_the_study_the_repair_search_verified_is_ranked_and_its_unlocks_are_deriv
         .collect();
     assert!(credited.contains(&0) && credited.contains(&2), "{credited:?}");
 }
-

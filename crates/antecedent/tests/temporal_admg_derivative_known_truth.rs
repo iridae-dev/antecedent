@@ -300,4 +300,3 @@ fn temporal_admg_derivative_routes_and_refuter_states_known_truth() {
         }
     }
 }
-

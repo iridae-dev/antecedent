@@ -20,17 +20,13 @@ use antecedent_core::{
 };
 use antecedent_data::{TableView, TabularData, TimeSeriesData};
 use antecedent_graph::{
-    Admg, DenseNodeId, Endpoint, MarkedEdge, MiddleMark, Pag, TemporalCpdag,
-    TieredBackground, WithinTier,
+    Admg, DenseNodeId, Endpoint, MarkedEdge, MiddleMark, Pag, TemporalCpdag, TieredBackground,
+    WithinTier,
 };
-use common::calibration::{
-    gaussian, grid_n,
-};
+use common::calibration::{gaussian, grid_n};
 use common::calibration_bind::constructions;
 use common::fixtures::{self, mediation_cpdag_two, mediation_series};
-use common::reported::{
-    posterior_pair, response_band, response_scalar,
-};
+use common::reported::{posterior_pair, response_band, response_scalar};
 
 const MEDIATION_N: usize = 160;
 const P_Y1_DO_T1: f64 = 0.57;
@@ -757,4 +753,3 @@ fn agreeing_temporal_cpdag_publishes_shared_band() {
 // TemporalPag class. Truth is the same adjusted-{Z@-1} level as the explicit
 // graphs.
 // ---------------------------------------------------------------------------
-

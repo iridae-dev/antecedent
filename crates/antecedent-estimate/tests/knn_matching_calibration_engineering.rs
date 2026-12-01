@@ -15,9 +15,7 @@ use antecedent_data::TabularData;
 use antecedent_estimate::{KnnDistanceMatching, PropensityEstimationWorkspace};
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::{sigmoid, standard_normal};
-use calibration::{
-    Z95, grid_seed,
-};
+use calibration::{Z95, grid_seed};
 use std::sync::Arc;
 
 const EFFECT: f64 = 0.5;
@@ -103,4 +101,3 @@ fn knn_matching_replicates_are_finite_and_centred_on_the_effect() {
         assert!(lo < hi && hi - lo < 1.0, "[{lo}, {hi}]");
     }
 }
-

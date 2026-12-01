@@ -8,8 +8,8 @@ use std::path::PathBuf;
 
 use antecedent_core::VariableId;
 use antecedent_prob::{
-    ContrastCoding, GaussianCoefficientPrior, GaussianVarianceModel, InvGammaPrior,
-    PriorSet, PriorSpec,
+    ContrastCoding, GaussianCoefficientPrior, GaussianVarianceModel, InvGammaPrior, PriorSet,
+    PriorSpec,
 };
 use serde_json::Value as JsonValue;
 

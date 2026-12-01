@@ -14,8 +14,7 @@ use antecedent_contract::interface_contract::{
     check_connection,
 };
 use antecedent_contract::{
-    DistributionMeaning, ProviderObjectIdentity, QuantityRole,
-    ScientificQuantity,
+    DistributionMeaning, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
 };
 
 fn quantity() -> ScientificQuantity {

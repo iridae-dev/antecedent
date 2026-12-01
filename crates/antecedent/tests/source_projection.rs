@@ -148,4 +148,3 @@ fn source_projection_original_native_mean_and_affine_utility_match_independent_t
     assert_eq!(fits, 0);
     assert_eq!(replayed.report(), artifact.report());
 }
-

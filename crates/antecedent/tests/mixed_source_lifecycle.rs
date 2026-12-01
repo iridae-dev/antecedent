@@ -72,4 +72,3 @@ fn estimate_runs_the_retained_plan_after_builder_disposal() {
         assert!((point - truth(x)).abs() < 1e-12, "do(X={x}): {point} vs {}", truth(x));
     }
 }
-

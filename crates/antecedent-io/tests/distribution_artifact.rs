@@ -131,4 +131,3 @@ fn joint_moments_match_the_enumerated_law() {
     assert!((loaded.covariance(0, 1).unwrap() - 0.5).abs() < 1e-12);
     assert!((loaded.joint_expectation(0, 1, |x, y| x * y).unwrap() - 1.0).abs() < 1e-12);
 }
-

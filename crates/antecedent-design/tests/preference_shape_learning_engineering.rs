@@ -24,10 +24,7 @@ use antecedent_design::preference_decision::{
     CertifiedRouteReason, PreferenceDecisionError, PreferenceDecisionOptions,
     evaluate_preference_contract,
 };
-use antecedent_design::preference_evaluation::{
-    ROUTE_VALUE_RELATIONS,
-    preference_route,
-};
+use antecedent_design::preference_evaluation::{ROUTE_VALUE_RELATIONS, preference_route};
 use antecedent_design::preference_model::{
     Attribute, BeliefRows, LinearRelation, PreferenceExpr as P, PreferenceModelError,
     PreferenceParameter, PreferenceSet, RelationOrigin, RelationSense, ValueModel, ValueRelation,

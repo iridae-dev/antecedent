@@ -10,11 +10,10 @@
     reason = "one loop covers every supported coordinate; fixture states are small exact indices"
 )]
 
-use antecedent::{
-    AcceptedGraph, InferenceMode, RefuteSuite, Study,
-};
+use antecedent::{AcceptedGraph, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, ExecutionContext, Lag, MediationContrast, MediationQuery, TemporalEffectQuery, TemporalPolicy, VariableId,
+    CausalQuery, ExecutionContext, Lag, MediationContrast, MediationQuery, TemporalEffectQuery,
+    TemporalPolicy, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalAdmg, TemporalPag};
@@ -78,6 +77,10 @@ fn contrast_query(kind: &str) -> TemporalEffectQuery {
     }
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_window_route_evidence.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Shape {
     /// `x -> y`, `w -> y` within a period and `y(t-1) -> y(t)`.
@@ -231,6 +234,10 @@ fn mediation_query(contrast: MediationContrast) -> MediationQuery {
     MediationQuery::binary(v(MX), v(MY), [v(MM)], contrast)
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_window_route_evidence.rs, whose tests use the rest"
+)]
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum MediationShape {
     /// `c(t-1) -> x`, `x -> m`, `w -> m`, `m -> y`, `x -> y`.
@@ -364,4 +371,3 @@ fn temporal_pag_window_mediation_refuses_a_treatment_with_only_invisible_edges()
     .unwrap_err();
     assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
 }
-

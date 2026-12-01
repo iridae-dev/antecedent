@@ -231,4 +231,3 @@ fn temporal_dag_derivatives_publish_the_linear_slope() {
         }
     }
 }
-

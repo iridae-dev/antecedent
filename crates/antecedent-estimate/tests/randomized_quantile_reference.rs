@@ -96,4 +96,3 @@ fn empirical_grid_recovers_the_location_shift_at_three_levels() {
         close(effect.interval_95[1], 2.0 + NORMAL_975 * se, "interval upper end");
     }
 }
-

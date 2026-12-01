@@ -10,7 +10,8 @@
 
 use antecedent::analysis::cross_world_execution::{
     CrossWorldExecution, ExogenousInference, ExogenousVariable, FactualUnit,
-    FiniteExecutionRequest, FiniteQuantity, FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling, UnitSampling, WorldAtom,
+    FiniteExecutionRequest, FiniteQuantity, FiniteScm, FiniteVariable, FiniteWorld, NoiseCoupling,
+    UnitSampling, WorldAtom,
 };
 use antecedent_contract::RequestedReading;
 use antecedent_core::ExecutionContext;
@@ -128,4 +129,3 @@ fn undeclared_unit_sampling_is_refused_with_its_remedy() {
     );
     assert!(refusal.remedy.is_some());
 }
-

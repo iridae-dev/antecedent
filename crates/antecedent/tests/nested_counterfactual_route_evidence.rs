@@ -100,4 +100,3 @@ fn bayesian_natural_direct_effect_publishes_the_posterior_mean_without_an_interv
     // The accepted-structure cell is supported beside the supplied one (validation none).
     assert_eq!(accepted.support_status(), Some(antecedent::support::CellStatus::Supported));
 }
-

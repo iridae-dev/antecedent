@@ -69,6 +69,10 @@ fn mediation(n: usize, seed: u64) -> Option<Fit> {
         inner_succeeded: f.bootstrap.replicates_succeeded as usize,
     })
 }
+#[allow(
+    dead_code,
+    reason = "a shape shared with bootstrap_effect_precision_engineering.rs, whose tests use the rest"
+)]
 struct MixtureFixture {
     treatment: Vec<f64>,
     outcome: Vec<f64>,
@@ -168,4 +172,3 @@ fn latent_class_whole_method_bootstrap_se() {
         &results,
     );
 }
-

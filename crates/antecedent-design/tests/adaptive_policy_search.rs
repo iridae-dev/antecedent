@@ -9,8 +9,9 @@
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_design::adaptive_policy::{AdaptivePolicyFamily, PolicyFeature, PolicyRule};
 use antecedent_design::adaptive_policy_search::{
-    AdaptivePolicySearchError, ChanceBound, DrawSplit, HeldOutDesign,
-    PolicyConstraints, PolicyObjective, PolicyPath, PolicyRolloutSource, PolicySearchOptions, PreparedAdaptivePolicySearch, ResponseStanding,
+    AdaptivePolicySearchError, ChanceBound, DrawSplit, HeldOutDesign, PolicyConstraints,
+    PolicyObjective, PolicyPath, PolicyRolloutSource, PolicySearchOptions,
+    PreparedAdaptivePolicySearch, ResponseStanding,
 };
 
 const STATE: VariableId = VariableId::from_raw(0);
@@ -371,4 +372,3 @@ fn hard_and_chance_exposure_constraints_bind_and_relax_monotonically() {
 // ---------------------------------------------------------------------------
 // Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
-

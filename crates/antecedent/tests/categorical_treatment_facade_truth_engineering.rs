@@ -55,4 +55,3 @@ fn the_student_t_closed_form_matches_known_quantiles() {
     // The 97.5% point at 13 degrees of freedom (scipy.stats.t: 2.1603686564610).
     assert!((student_t_quantile(0.975, 13) - 2.160_368_656_461_013).abs() < 1e-9);
 }
-

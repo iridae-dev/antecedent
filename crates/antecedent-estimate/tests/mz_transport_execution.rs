@@ -25,8 +25,8 @@ use antecedent_identify::{
     verify_mz_transport_obstruction,
 };
 use common::mz_fixture::{
-    X, Y, evidence, evidence_with_twin,
-    graph, query, source_b_scm, sources, target_scm, twin_sources,
+    X, Y, evidence, evidence_with_twin, graph, query, source_b_scm, sources, target_scm,
+    twin_sources,
 };
 use common::z_scm::{Mechanism, Scm, Spec, build, diagram, risk_of, vid};
 

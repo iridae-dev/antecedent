@@ -625,4 +625,3 @@ fn a_calibration_replicate_reports_a_finite_interval_around_the_truth() {
         assert!(lo - 0.25 < truth && truth < hi + 0.25, "[{lo}, {hi}] against {truth}");
     }
 }
-

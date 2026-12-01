@@ -92,4 +92,3 @@ fn each_policy_reloads_the_decision_variance_its_posterior_correlation_implies()
     // A cut is not independence: the dependence that flows forward remains.
     assert!((variances[1].0 - diagonal).abs() > 1.0e-6 * diagonal);
 }
-

@@ -12,9 +12,8 @@ use antecedent_validate::predictive_assessment::{
     PredictiveAssessmentSpec, PredictiveReplicates, PredictiveTarget, PredictorLaws,
     ProviderIdentity, ProviderTrustLabel, RealizedObservations, ScoreIntervalQuery,
     ScoreIntervalRequest, ScoreKind, ValidationDesign, assess_predictive_laws,
-    construct_expected_score_interval, crps_gaussian, detail,
-    distribution_drift, exact_expected_score, expected_score_interval,
-    log_score_gaussian, score_case,
+    construct_expected_score_interval, crps_gaussian, detail, distribution_drift,
+    exact_expected_score, expected_score_interval, log_score_gaussian, score_case,
 };
 
 fn ctx() -> ExecutionContext {

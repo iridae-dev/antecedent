@@ -1514,4 +1514,3 @@ fn dose_horizon_sustained_accepted_full_completes_with_data_subset_refuter() {
     assert_dose_horizon_ate(&result);
     assert_full_suite_data_subset_refuter_ran(&result);
 }
-

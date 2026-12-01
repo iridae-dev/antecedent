@@ -8,10 +8,9 @@ mod compiled_programs {
 
     use antecedent::Study;
     use antecedent::analysis::events::{
-        Arrival, BaselineFeature, DiagnosticStatus, EventHistory, EventWindow,
-        ExcitationChallenge, ExcitationSubject, HawkesFitSpec, HawkesParameters,
-        MarkPrototype, MarkedArrival, MarkedHistory, MarkedParameters,
-        ReleaseComparisonRequest,
+        Arrival, BaselineFeature, DiagnosticStatus, EventHistory, EventWindow, ExcitationChallenge,
+        ExcitationSubject, HawkesFitSpec, HawkesParameters, MarkPrototype, MarkedArrival,
+        MarkedHistory, MarkedParameters, ReleaseComparisonRequest,
     };
     use antecedent::prelude::ExecutionContext;
 
@@ -273,5 +272,4 @@ mod compiled_programs {
         assert!((choice.later_descendants - descendants(2.0)).abs() < 1e-6);
         assert_eq!(choice.greater_descendant_release, Some(0));
     }
-
 }

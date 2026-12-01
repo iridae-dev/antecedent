@@ -32,8 +32,8 @@ use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyBuilder
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::reason_details::preference_compile;
 use antecedent_core::{
-    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional,
-    ResponseQuery, SemanticDigest, VariableId,
+    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery,
+    SemanticDigest, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
@@ -374,4 +374,3 @@ fn keyed_studies_of_different_tables_are_judged_by_the_units_they_share() {
     .unwrap();
     assert_ne!(unkeyed.joint_law().unwrap().fact().declaration(), fact.declaration());
 }
-

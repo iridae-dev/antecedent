@@ -19,9 +19,8 @@
 )]
 
 use antecedent_stats::adaptive_inference::{
-    AdaptiveInferenceError as Error, ArmEvidence, CorrelationModel,
-    CorrelationPrior, ExactPosterior, PosteriorRequest,
-    exact_posterior,
+    AdaptiveInferenceError as Error, ArmEvidence, CorrelationModel, CorrelationPrior,
+    ExactPosterior, PosteriorRequest, exact_posterior,
 };
 
 fn never() -> bool {
@@ -138,4 +137,3 @@ fn the_estimated_correlation_is_integrated_jointly_with_the_arm_means() {
     close(six.correlation_sd, 0.0353875875276, 2e-6, "correlation sd");
     assert!(six.probability_error < 1e-9, "{}", six.probability_error);
 }
-

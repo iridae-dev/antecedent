@@ -172,4 +172,3 @@ fn fixed_label_rpcmci_matches_independent_per_regime_tigramite() {
         assert_eq!(result.assignments, assignment, "fixed-label mode must preserve assignments");
     }
 }
-

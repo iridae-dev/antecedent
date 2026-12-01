@@ -4,14 +4,11 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::claim_decision_programs::{
-    SuppliedClaimReadout, SuppliedClaimSet,
-    compile_supplied_claim_decision,
+    SuppliedClaimReadout, SuppliedClaimSet, compile_supplied_claim_decision,
 };
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{ExecutionContext, SupportStatus};
-use antecedent_design::decision_adapters::{
-    ClaimProbability, SuppliedClaim,
-};
+use antecedent_design::decision_adapters::{ClaimProbability, SuppliedClaim};
 use antecedent_design::decision_contract::{
     ActionKind, AdmissibilityRules, AdmissibleDecisionContract, DecisionAction, DecisionContract,
     DecisionCriterion, StructuralPolicy, UtilityExpr,

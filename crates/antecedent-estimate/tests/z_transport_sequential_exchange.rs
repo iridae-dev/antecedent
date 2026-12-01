@@ -62,4 +62,3 @@ fn recursive_formula_uses_two_source_exchange_factors_and_matches_exact_scm_trut
         assert!((risk - expected).abs() < 1e-12, "P(Y=1 | do(X={level}))={risk} != {expected}");
     }
 }
-

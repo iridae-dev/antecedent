@@ -179,4 +179,3 @@ fn temporal_checked_effect_studentized_l95() {
         [None; 3],
     );
 }
-

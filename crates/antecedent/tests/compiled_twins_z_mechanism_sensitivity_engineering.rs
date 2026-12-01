@@ -13,18 +13,13 @@ use antecedent::analysis::z_transport_sensitivity_program::{
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
     EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding, RegimeId, RegimeKind,
-    SamplingDesign, SemanticDigest, Value, VariableCoordinate, VariableDomain,
-    VariableId,
+    SamplingDesign, SemanticDigest, Value, VariableCoordinate, VariableDomain, VariableId,
 };
-use antecedent_expr::{
-    DiscreteAxis, ExactDiscreteLaw, ExactTransportData,
-    LawTolerance,
-};
+use antecedent_expr::{DiscreteAxis, ExactDiscreteLaw, ExactTransportData, LawTolerance};
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
-    BoundZTransportFunctional, SidLimits,
-    ZTransportQuery, ZTransportResult, bind_z_transport_catalog,
-    identify_z_transport,
+    BoundZTransportFunctional, SidLimits, ZTransportQuery, ZTransportResult,
+    bind_z_transport_catalog, identify_z_transport,
 };
 use antecedent_validate::z_transport_mechanism_sensitivity;
 
@@ -243,4 +238,3 @@ fn the_z_mechanism_program_identity_is_its_declared_inputs() {
 #[cfg(feature = "calibration-internal")]
 #[path = "common/calibration.rs"]
 mod calibration;
-

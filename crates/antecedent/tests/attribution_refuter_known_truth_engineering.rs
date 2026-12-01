@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{
-    RefuteSuite, Study, StudyResult,
-};
+use antecedent::{RefuteSuite, Study, StudyResult};
 use antecedent_core::{AnomalyAttributionQuery, CausalQuery, ExecutionContext, Lag, VariableId};
 use antecedent_data::column::ValidityBitmap;
 use antecedent_data::{TableView, TabularData, TimeSeriesData};

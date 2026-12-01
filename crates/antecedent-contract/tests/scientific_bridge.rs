@@ -24,17 +24,17 @@ use std::sync::Arc;
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeRefusal, BridgeScope, BridgeSource, MappingKind, QuantityClass,
-    SOURCE_ASSUMPTIONS_UNAVAILABLE, TrialEffectPair, TrialLevelValidation,
-    ValueKind, derive_bridged_claim,
+    SOURCE_ASSUMPTIONS_UNAVAILABLE, TrialEffectPair, TrialLevelValidation, ValueKind,
+    derive_bridged_claim,
 };
 use antecedent_contract::{
-    ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus,
-    QuantityRole, ReasoningView, ScientificQuantity, SlotAvailability,
+    ClaimDomains, ClaimEnvelope, ClaimKind, DomainStatus, QuantityRole, ReasoningView,
+    ScientificQuantity, SlotAvailability,
 };
 use antecedent_core::measurement_model::{
-    ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding,
-    MeasurementKind, MeasurementModel, MeasurementParameters, MeasurementRoute,
-    MeasurementVariable, ParameterEvidence, RepresentationVersion,
+    ArmBinding, BinaryArmRates, ErrorStructure, MeasurementBinding, MeasurementKind,
+    MeasurementModel, MeasurementParameters, MeasurementRoute, MeasurementVariable,
+    ParameterEvidence, RepresentationVersion,
 };
 use antecedent_core::{ContractIdentities, SemanticDigest};
 
@@ -547,4 +547,3 @@ fn a_model_parameter_is_an_intervention_response_only_through_its_declared_contr
 }
 
 // -- value kinds, binding, transport, identity, derived claim -----------------------------------
-

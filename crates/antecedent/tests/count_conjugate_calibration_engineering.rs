@@ -84,4 +84,3 @@ fn the_route_reports_the_closed_form_interval_for_a_known_cell() {
     let (interval, lambda) = rate_replicate(30, 7).expect("a rate cell");
     assert!(interval.0 < interval.1 && lambda > 0.0);
 }
-

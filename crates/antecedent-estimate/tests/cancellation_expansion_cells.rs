@@ -29,9 +29,8 @@ use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TableView, TabularData, ValidityBitmap,
 };
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, ClusterDml, EffectEstimate,
-    EstimationError, FactorizedJointConfig, FactorizedJointFit, LearnerSpec, LinearSpec,
-    PropensityNuisance, RidgeTuning,
+    AipwAte, AipwWorkspace, ClusterDml, EffectEstimate, EstimationError, FactorizedJointConfig,
+    FactorizedJointFit, LearnerSpec, LinearSpec, PropensityNuisance, RidgeTuning,
     fit_factorized_joint_cells, orderings_for,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
@@ -360,4 +359,3 @@ fn joint_cell_learner_polls_equal_the_plan() {
 }
 
 // ---- DML score route ------------------------------------------------------------------------
-

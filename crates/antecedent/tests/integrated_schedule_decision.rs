@@ -14,10 +14,10 @@ use antecedent::analysis::composition::{
     BundleLimits, BundleStage, CompositionBundle, NodeStatus, SuppliedSources, standard_consumer,
 };
 use antecedent::design::{
-    ScheduleBundleError, ScheduleCalibrationDesign,
-    ScheduleDecisionDeclaration, ScheduleDecisionError, ScheduleSourceSubject,
-    ScheduleStructure, compile_integrated_schedule_decision,
-    compile_schedule_decision_bundle, consume_schedule_decision_bundle,
+    ScheduleBundleError, ScheduleCalibrationDesign, ScheduleDecisionDeclaration,
+    ScheduleDecisionError, ScheduleSourceSubject, ScheduleStructure,
+    compile_integrated_schedule_decision, compile_schedule_decision_bundle,
+    consume_schedule_decision_bundle,
 };
 use antecedent_core::ExecutionContext;
 use common::calibration::{
@@ -418,4 +418,3 @@ fn integrated_schedule_unique_optima_coverage() {
 fn integrated_schedule_all_tied_optima_coverage() {
     coverage(true, "integrated_schedule_all_tied_optima_coverage");
 }
-

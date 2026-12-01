@@ -11,8 +11,9 @@ use antecedent::analysis::provider_callbacks::{
     CallbackContext, CallbackDeclaration, CallbackDependency, CallbackExecutionPolicy,
     CallbackFailure, CallbackInput, CallbackKind, CallbackOperation, CallbackOutcome,
     CallbackOutput, CallbackQuery, CallbackRequest, CallbackSession, CallbackTrust,
-    DependencyDeclaration, DependencyKind, FnCallback, InputSupplier, ReplayContract, ValidatedOutput, check_claim_to_callback, consume_callback_result,
-    export_callback_result, forecast_law_from_sample,
+    DependencyDeclaration, DependencyKind, FnCallback, InputSupplier, ReplayContract,
+    ValidatedOutput, check_claim_to_callback, consume_callback_result, export_callback_result,
+    forecast_law_from_sample,
 };
 use antecedent_contract::evidence_ledger::SourceId;
 use antecedent_contract::interface_contract::{

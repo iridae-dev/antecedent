@@ -186,4 +186,3 @@ fn the_misclassification_corrected_two_arm_means_equal_the_inverted_error_algebr
         assert!(fit.upper[index] - fit.lower[index] < 0.01, "{name}");
     }
 }
-

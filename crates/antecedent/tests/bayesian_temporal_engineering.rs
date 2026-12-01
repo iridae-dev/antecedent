@@ -23,6 +23,7 @@ const DRAWS: usize = 400;
 const IID_TREATMENT_RHO: f64 = 0.5;
 
 /// Noise family of the treatment and the outcome residual.
+#[allow(dead_code, reason = "a shape shared with bayesian_temporal.rs, whose tests use the rest")]
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Noise {
     /// iid residual; the treatment stays AR(1) at [`IID_TREATMENT_RHO`].
@@ -50,7 +51,6 @@ impl Noise {
             Self::Iid | Self::Ar1(_) => None,
         }
     }
-
 }
 
 /// Noise regime: family and series length.

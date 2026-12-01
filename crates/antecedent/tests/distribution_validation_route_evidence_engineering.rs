@@ -5,10 +5,7 @@
 
 #![allow(clippy::too_many_lines, reason = "one function walks a coordinate's full lifecycle")]
 
-use antecedent::{
-    BayesianConfig, EstimatorId, IdentifierId, InferenceMode,
-    RefuteSuite, Study,
-};
+use antecedent::{BayesianConfig, EstimatorId, IdentifierId, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, ExecutionContext, Intervention, InterventionalDistributionQuery, Value, VariableId,
 };

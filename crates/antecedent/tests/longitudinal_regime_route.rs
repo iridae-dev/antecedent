@@ -6,8 +6,8 @@
     reason = "integration test asserts exact deterministic estimates and builds fixtures from small nonnegative counts"
 )]
 
-use antecedent::prelude::ExecutionContext;
 use antecedent::Study;
+use antecedent::prelude::ExecutionContext;
 use antecedent_core::{CausalQuery, LongitudinalRegimeQuery, VariableId};
 use antecedent_data::TabularData;
 use std::sync::Arc;

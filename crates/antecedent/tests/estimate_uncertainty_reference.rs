@@ -54,4 +54,3 @@ fn the_critical_value_and_interval_match_the_exact_quantiles() {
     let z = fixture["z"].as_f64().unwrap();
     assert!((antecedent::result::reported_se_interval_z() - z).abs() < 1e-12);
 }
-

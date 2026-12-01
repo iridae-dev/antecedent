@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{
-    AcceptedGraph, RefuteSuite, Study, StudyResult,
-};
+use antecedent::{AcceptedGraph, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, ExecutionContext, Lag, TemporalEffectQuery, TemporalPolicy, VariableId,
 };
@@ -20,6 +18,10 @@ const FIXTURE: &str = include_str!(
 );
 const N: usize = 800;
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with temporal_conditional_validation_truth.rs, whose tests use the rest"
+)]
 struct Truth {
     effect: f64,
     tolerance: f64,

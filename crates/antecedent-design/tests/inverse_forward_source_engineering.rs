@@ -25,12 +25,11 @@ use antecedent_design::decision_transported_source::{
 };
 use antecedent_design::inverse_forward_source::{
     ComposedActionResponse, ComposedFamily, ComposedResponse, DETAIL_COMPOSED_LAW,
-    DETAIL_COMPOSED_LEVELS, DETAIL_INTERVAL,
-    DETAIL_TRANSPORTED_NOT_ACCEPTED, FORWARD_ORIGIN_VERSION,
-    FORWARD_ORIGIN_VERSION_NATIVE_COMPOSITION, ForwardRepresentation, ForwardSourceKind,
-    ForwardSourceRefusal, InverseDemand, cohort_forward_source, composed_forward_source,
-    composed_forward_source_accepting, evaluate_inverse_on_source, forward_claim_digest,
-    seal_on_source, seal_per_action_on_source, transported_forward_source,
+    DETAIL_COMPOSED_LEVELS, DETAIL_INTERVAL, DETAIL_TRANSPORTED_NOT_ACCEPTED,
+    FORWARD_ORIGIN_VERSION, FORWARD_ORIGIN_VERSION_NATIVE_COMPOSITION, ForwardRepresentation,
+    ForwardSourceKind, ForwardSourceRefusal, InverseDemand, cohort_forward_source,
+    composed_forward_source, composed_forward_source_accepting, evaluate_inverse_on_source,
+    forward_claim_digest, seal_on_source, seal_per_action_on_source, transported_forward_source,
 };
 use antecedent_design::inverse_query::{
     Comparison, FeasibilityStatus, GridScope, InverseConstraint, InverseQuery, SelectionOutcome,

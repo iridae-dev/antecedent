@@ -208,4 +208,3 @@ fn the_basis_is_keyed_under_the_split_structure_and_its_own_estimator() {
     assert_ne!(&*basis.structure, "graph_posterior");
     assert_ne!(&*basis.estimator, "linear.adjustment.ate");
 }
-

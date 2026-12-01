@@ -215,6 +215,7 @@ fn bayes() -> InferenceMode {
 }
 
 /// The conjugate posterior with the white-innovation premise the untempered curve reads.
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn white_bayes() -> InferenceMode {
     InferenceMode::Bayesian(
         BayesianConfig::conjugate()
@@ -1169,6 +1170,7 @@ fn bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage() {
     );
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn run_joint_horizon_study(
     data: TimeSeriesData,
     graph: impl antecedent::IntoGraphInput,
@@ -1192,6 +1194,7 @@ fn run_joint_horizon_study(
     (study, result)
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn joint_horizon_coverage<G>(
     test: &'static str,
     graph: G,
@@ -1228,6 +1231,7 @@ where
     tallies.all()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn joint_horizon_intervention_coverage(test: &'static str, seed_base: u64) -> Vec<CoverageTally> {
     let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
     let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
@@ -1259,9 +1263,11 @@ fn bayesian_temporal_dag_intervention_response_joint_horizon_coverage() {
     );
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const JOINT_INTERVENTION_UNMEASURED: [[Option<f64>; 3]; 3] =
     [[None, None, None], [None, None, None], [None, None, None]];
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_joint_intervention(test: &'static str, accepted: bool, suite: RefuteSuite, seed: u64) {
     let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
     let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
@@ -1376,8 +1382,10 @@ fn joint_horizon_intervention_accepted_full() {
     );
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const JOINT_CURVE_UNMEASURED: [[Option<f64>; 3]; 7] = [[None; 3]; 7];
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_joint_curve(test: &'static str, accepted: bool, suite: RefuteSuite, seed: u64) {
     let labels = cell_labels(&DOSES, &HORIZONS);
     let truth = curve_truth();
@@ -1527,6 +1535,7 @@ fn joint_horizon_response_curve_accepted_full() {
 }
 
 /// One atom, the dose × horizon DAG: `t` at lag 1 and lag 2 into `y`.
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn dose_horizon_posterior() -> GraphPosterior {
     let n = 2;
     // Bit `(lag - 1) * n² + from * n + to`.
@@ -1553,6 +1562,7 @@ fn dose_horizon_posterior() -> GraphPosterior {
     .unwrap()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn joint_horizon_posterior_coverage(
     test: &'static str,
     query: ResponseQuery,
@@ -1585,6 +1595,7 @@ fn joint_horizon_posterior_coverage(
     tallies.all()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn run_joint_horizon_posterior(
     data: TimeSeriesData,
     posterior: GraphPosterior,
@@ -1607,6 +1618,7 @@ fn run_joint_horizon_posterior(
     (study, result)
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_joint_intervention_posterior(test: &'static str, suite: RefuteSuite, seed: u64) {
     let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
     let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
@@ -1621,6 +1633,7 @@ fn assert_joint_intervention_posterior(test: &'static str, suite: RefuteSuite, s
     assert_all_at(&tallies, &JOINT_INTERVENTION_UNMEASURED);
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_joint_curve_posterior(test: &'static str, suite: RefuteSuite, seed: u64) {
     let labels = cell_labels(&DOSES, &HORIZONS);
     let tallies = joint_horizon_posterior_coverage(
@@ -1736,12 +1749,15 @@ fn joint_horizon_response_curve_graph_posterior_full() {
     );
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 const WHITE_CURVE_HORIZON: [u32; 1] = [1];
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn white_curve_truth() -> Vec<f64> {
     DOSES.iter().map(|a| 1.0 + BETA[0] * a).collect()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn white_innovation_curve_coverage(
     test: &'static str,
     accepted: bool,
@@ -1784,6 +1800,7 @@ fn white_innovation_curve_coverage(
     tallies.all()
 }
 
+#[cfg_attr(not(feature = "development"), allow(dead_code))]
 fn assert_white_curve(test: &'static str, accepted: bool, suite: RefuteSuite, seed: u64) {
     let tallies = white_innovation_curve_coverage(test, accepted, suite, seed);
     assert_all(&tallies);

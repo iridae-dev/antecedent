@@ -3,9 +3,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent::{
-    AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult,
-};
+use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ExecutionContext, Lag, TemporalEffectQuery, VariableId,
 };
@@ -20,6 +18,10 @@ const FIXTURE: &str = include_str!(
 );
 const N: usize = 1500;
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with lag_zero_average_effect_truth.rs, whose tests use the rest"
+)]
 struct Truth {
     beta: f64,
     loading: f64,

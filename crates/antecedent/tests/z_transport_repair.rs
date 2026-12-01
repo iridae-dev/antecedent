@@ -5,17 +5,14 @@
 
 use antecedent::analysis::repair::{
     DurableStudyCandidate, ExpectedEvidence, RepairClassification, RepairLimits, RepairObjective,
-    StudyCostDeclaration, StudyKind, UnitRules, ZTransportRepairFamily,
-    repair_contract, unresolved_obligations,
+    StudyCostDeclaration, StudyKind, UnitRules, ZTransportRepairFamily, repair_contract,
+    unresolved_obligations,
 };
 use antecedent_core::{
     DistributionAvailability, Environment, EvidenceCatalog, ExecutionContext,
-    InterventionAssignment, SearchLimits, Value, VariableCoordinate, VariableDomain,
-    VariableId,
+    InterventionAssignment, SearchLimits, Value, VariableCoordinate, VariableDomain, VariableId,
 };
-use antecedent_design::{
-    ZTransportFailureSnapshot, snapshot_z_transport_failure,
-};
+use antecedent_design::{ZTransportFailureSnapshot, snapshot_z_transport_failure};
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{SidLimits, ZTransportQuery};
 use std::sync::Arc;
@@ -159,4 +156,3 @@ fn public_obligations_drive_z_transport_repair_and_preserve_proof_leaves() {
         assert!(refused.derivation.is_none());
     }
 }
-

@@ -1846,4 +1846,3 @@ fn bayesian_gcomp_misspecification_probe() {
     gated.assert();
     gated_reported.emit();
 }
-

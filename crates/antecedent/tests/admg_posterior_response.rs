@@ -9,10 +9,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{
-    BayesianConfig, InferenceMode, RefuteSuite,
-    StructuralAggregationPolicy, Study,
-};
+use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, StructuralAggregationPolicy, Study};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, ResponseFunctional,
     ResponseQuery, Value, VariableId,
@@ -273,4 +270,3 @@ fn frontdoor_interventional_mean(pin: &serde_json::Value, level: f64) -> f64 {
         })
         .sum()
 }
-

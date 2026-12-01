@@ -132,10 +132,4 @@ fn compiled_natural_effects_are_the_enumerated_coupled_world_contrasts() {
 /// `L0 = 1 + u0`, `L1 = 0.5 + 0.8 L0 + 1.5 A0 + u1`,
 /// `Y = -1 + 0.5 L0 + 0.7 A0 + 2 L1 + 1.2 A1 + u2`: replaying each unit's own noise under
 /// always-treat and never-treat gives the per-unit contrast `0.7 + 2 * 1.5 + 1.2 = 4.9`.
-mod temporal_selective {
-    
-    
-    
-    
-
-}
+mod temporal_selective {}

@@ -5,8 +5,8 @@
     reason = "integration test asserts exact deterministic estimates; a rebinding keeps the fixture readable"
 )]
 
-use antecedent::prelude::ExecutionContext;
 use antecedent::Study;
+use antecedent::prelude::ExecutionContext;
 use antecedent_core::CausalQuery;
 
 #[path = "common/retained_graphless.rs"]
@@ -132,4 +132,3 @@ fn fitted_conditional_survival_identifies_the_pre_entry_population() {
         }
     }
 }
-

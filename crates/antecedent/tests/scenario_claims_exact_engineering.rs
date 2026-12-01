@@ -6,8 +6,7 @@
 use std::sync::Arc;
 
 use antecedent::analysis::decision_claims::{
-    OutcomeBinding, ScenarioClaimBinding, report_identified_utilities,
-    scenario_claims,
+    OutcomeBinding, ScenarioClaimBinding, report_identified_utilities, scenario_claims,
 };
 use antecedent::{
     AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract,

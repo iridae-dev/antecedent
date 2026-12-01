@@ -147,4 +147,3 @@ fn learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast() {
         "learned_continuous_independent_samples_good_overlap_bootstrap",
     );
 }
-

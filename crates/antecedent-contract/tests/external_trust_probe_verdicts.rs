@@ -70,6 +70,10 @@ fn quantities(pmf: &[f64; 4]) -> [f64; 5] {
     [mean, cdf_at_one, top_atom, second - mean * mean, pmf[3]]
 }
 
+#[allow(
+    dead_code,
+    reason = "a shape shared with external_trust_probe_verdicts_engineering.rs, whose tests use the rest"
+)]
 struct Candidate {
     name: &'static str,
     pmf: [f64; 4],

@@ -4,8 +4,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::target_validation::{
-    PreparedTargetData, TargetFamily,
-    TargetRefitOptions, TargetRefutationConfig, TargetRefuterKind, TargetSuite, refute_prepared_target, result_refutation_target,
+    PreparedTargetData, TargetFamily, TargetRefitOptions, TargetRefutationConfig,
+    TargetRefuterKind, TargetSuite, refute_prepared_target, result_refutation_target,
     result_target_family, result_target_values,
 };
 use antecedent::{RefuteSuite, Study};
@@ -138,4 +138,3 @@ fn a_derivative_target_is_refuted_by_refits_of_its_own_program() {
     .unwrap();
     assert_eq!(again.run, outcome.run);
 }
-

@@ -14,17 +14,13 @@ use std::rc::Rc;
 
 use antecedent::analysis::provider_callbacks::{
     CallbackContext, CallbackDeclaration, CallbackDependency, CallbackExecutionPolicy,
-    CallbackFailure, CallbackKind, CallbackOperation, CallbackOutcome,
-    CallbackOutput, CallbackQuery, CallbackRequest, CallbackResume, CallbackSession, CallbackTrust,
-    DependencyDeclaration, DependencyKind, FnCallback, ReplayContract,
-    RetryContract, ValidatedOutput, consume_callback_result,
-    export_callback_result, forecast_law_from_sample, inspect_callback_result,
-    predictive_law_source,
+    CallbackFailure, CallbackKind, CallbackOperation, CallbackOutcome, CallbackOutput,
+    CallbackQuery, CallbackRequest, CallbackResume, CallbackSession, CallbackTrust,
+    DependencyDeclaration, DependencyKind, FnCallback, ReplayContract, RetryContract,
+    ValidatedOutput, consume_callback_result, export_callback_result, forecast_law_from_sample,
+    inspect_callback_result, predictive_law_source,
 };
-use antecedent_contract::interface_contract::{
-    EvidenceBasis,
-    SupportDomain,
-};
+use antecedent_contract::interface_contract::{EvidenceBasis, SupportDomain};
 use antecedent_contract::{
     DistributionMeaning, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
 };
@@ -280,4 +276,3 @@ fn a_callback_law_is_offered_exactly_when_replayable_complete_and_attested_or_co
     assert_eq!(cases, 48);
     assert_eq!(offered, 6);
 }
-

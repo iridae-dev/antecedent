@@ -257,4 +257,3 @@ fn registry_family_selection_reference_scores_and_ranking_match_exact_refits() {
         assert_eq!(a.score.to_bits(), b.score.to_bits(), "{}", a.family.id());
     }
 }
-

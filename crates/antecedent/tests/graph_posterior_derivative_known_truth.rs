@@ -20,8 +20,8 @@ use std::sync::Arc;
 use antecedent::support::CellStatus;
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext,
-    ResponseFunctional as F, ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
+    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, ResponseFunctional as F,
+    ResponseIdentification, ResponseQuery, ResponseValue, VariableId,
 };
 use antecedent_data::TabularData;
 use antecedent_discovery::{GraphPosterior, SamplingSummary, set_edge};
@@ -303,4 +303,3 @@ fn graph_posterior_derivative_mixtures_and_refuter_states_known_truth() {
         }
     }
 }
-

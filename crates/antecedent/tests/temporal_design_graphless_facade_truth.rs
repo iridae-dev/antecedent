@@ -841,4 +841,3 @@ fn smoothed_dose_band_matches_the_exact_sup_t_quantile() {
 fn dose_grid_level_band_matches_the_exact_sup_t_quantile() {
     check_band(Statements::DoseGrid);
 }
-

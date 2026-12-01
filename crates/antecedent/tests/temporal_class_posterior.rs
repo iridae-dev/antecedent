@@ -873,4 +873,3 @@ fn temporal_class_graph_posterior_intervention_response_cheap_and_full_mix_atom_
         }
     }
 }
-

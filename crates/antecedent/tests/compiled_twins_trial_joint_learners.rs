@@ -148,7 +148,6 @@ mod trial {
         assert!((run.estimate.estimate - library.estimate).abs() < 1e-12);
         assert!(!library.external_nuisances_unverified);
     }
-
 }
 
 // ---- factorized joint cells with caller learners ----------------------------------------------
@@ -280,5 +279,4 @@ mod joint_cells {
             assert!((a - b).abs() < 1e-10, "{a} vs {b}");
         }
     }
-
 }

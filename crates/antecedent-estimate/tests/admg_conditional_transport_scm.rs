@@ -23,8 +23,8 @@ use antecedent_estimate::{EstimationError, prepare_exact_admg_conditional_transp
 use antecedent_expr::{ExactEvaluationLimits, ExactTransportData};
 use antecedent_identify::{
     ADMG_CONDITIONAL_DEFAULT_LIMITS, BoundConditionalTransportFunctional,
-    ConditionalTransportDecision, WitnessSearch,
-    decide_admg_conditional_transport, search_conditional_witness,
+    ConditionalTransportDecision, WitnessSearch, decide_admg_conditional_transport,
+    search_conditional_witness,
 };
 
 enum Outcome {
@@ -379,4 +379,3 @@ fn a_seeded_four_node_sample_matches_the_enumerated_truth() {
     assert!(proven + not_certified > 15, "proven {proven}, not certified {not_certified}");
     assert!(multi > 100, "multi-variable outcomes or conditioned sets {multi}");
 }
-

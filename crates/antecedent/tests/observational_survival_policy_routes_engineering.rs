@@ -6,7 +6,8 @@
 use antecedent::analysis::multi_level_treatment::AdjustmentColumn;
 use antecedent::analysis::observational_policy::{
     ObservationalPolicyReportWire, ObservationalPolicyRequest, ObservationalPolicySpecWire,
-    ObservationalPolicyValue, PolicyGraphDeclaration, compile_observational_policy, consume_compiled_observational_policy,
+    ObservationalPolicyValue, PolicyGraphDeclaration, compile_observational_policy,
+    consume_compiled_observational_policy,
 };
 use antecedent::analysis::observational_survival::{
     ObservationalSurvivalEffect, ObservationalSurvivalReportWire, ObservationalSurvivalRequest,

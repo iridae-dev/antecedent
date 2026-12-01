@@ -4,8 +4,8 @@
 #![allow(clippy::float_cmp, reason = "fixtures intentionally pin exact replay and declared values")]
 
 use antecedent::analysis::longitudinal_joint_sensitivity::{
-    JointSensitivityError, LongitudinalSensitivityPoint,
-    LongitudinalSensitivitySpec, LongitudinalSubject, compile_longitudinal_joint_sensitivity,
+    JointSensitivityError, LongitudinalSensitivityPoint, LongitudinalSensitivitySpec,
+    LongitudinalSubject, compile_longitudinal_joint_sensitivity,
     consume_longitudinal_joint_sensitivity,
 };
 use antecedent_core::{CausalRng, ExecutionContext};

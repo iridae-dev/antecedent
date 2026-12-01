@@ -12,8 +12,7 @@
 use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, Lag,
-    ResponseFunctional as F, ResponseQuery, TemporalPolicy,
-    TemporalResponseSpec, VariableId,
+    ResponseFunctional as F, ResponseQuery, TemporalPolicy, TemporalResponseSpec, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::TemporalAdmg;

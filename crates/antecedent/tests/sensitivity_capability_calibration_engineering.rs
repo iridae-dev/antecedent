@@ -22,9 +22,7 @@ use antecedent_identify::{
     BoundZTransportFunctional, SidLimits, ZTransportQuery, ZTransportResult,
     bind_z_transport_catalog, identify_z_transport,
 };
-use antecedent_validate::{
-    JointDeviationSpec, JointFactor, JointFactorBound,
-};
+use antecedent_validate::{JointDeviationSpec, JointFactor, JointFactorBound};
 
 const POSITIVE_FRACTION: f64 = 0.05;
 
@@ -202,4 +200,3 @@ fn the_public_range_maximum_is_the_extremal_vertex() {
         }
     }
 }
-

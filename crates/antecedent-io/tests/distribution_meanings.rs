@@ -67,4 +67,3 @@ fn interventional_predictive_law_answers_its_own_outcome_threshold() {
     assert!(law.interventional_probability_above(0, 1.0).unwrap().abs() < 1e-12);
     assert!((law.interventional_probability_above(0, -1.0).unwrap() - 1.0).abs() < 1e-12);
 }
-
