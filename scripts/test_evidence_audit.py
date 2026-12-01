@@ -1373,6 +1373,127 @@ class TargetDiscovery(unittest.TestCase):
                 self.assertIsNone(evidence.target_root(orphan))
 
 
+class EngineeringTargets(unittest.TestCase):
+    """The engineering lane builds only the integration targets that hold an engineering test."""
+
+    def tree(self, root: Path) -> None:
+        (root / "Cargo.toml").write_text(
+            '[workspace]\nmembers = ["crates/demo", "crates/host"]\n', encoding="utf-8"
+        )
+        crate = root / "crates/demo"
+        (crate / "tests").mkdir(parents=True)
+        (crate / "Cargo.toml").write_text(
+            '[package]\nname = "demo"\nautotests = false\n'
+            '[features]\ndefault = []\ncalibration = []\nslow = []\n'
+            + "".join(
+                f'[[test]]\nname = "{name}"\n'
+                for name in ("calibration_only", "engineering", "ignored_only", "macro_made", "gated_test")
+            )
+            + '[[test]]\nname = "needs_calibration"\nrequired-features = ["calibration"]\n',
+            encoding="utf-8",
+        )
+        tests = crate / "tests"
+        (tests / "calibration_only.rs").write_text(
+            "#[test]\nfn coverage_holds() {}\n#[test]\n#[ignore = \"slow\"]\nfn sweep() {}\n",
+            encoding="utf-8",
+        )
+        (tests / "engineering.rs").write_text(
+            "#[test]\nfn coverage_holds() {}\nmod inner {\n    #[test]\n    fn shape() {}\n}\n",
+            encoding="utf-8",
+        )
+        (tests / "ignored_only.rs").write_text(
+            "#[test]\n#[ignore = \"exhaustive\"]\nfn sweep() {}\n"
+            "#[cfg(feature = \"slow\")]\n#[test]\nfn only_when_slow() {}\n",
+            encoding="utf-8",
+        )
+        (tests / "macro_made.rs").write_text(
+            "macro_rules! case {\n    ($name:ident) => {\n        #[test]\n        fn $name() {}\n    };\n}\n"
+            "case!(generated);\n",
+            encoding="utf-8",
+        )
+        (tests / "gated_test.rs").write_text(
+            "#[cfg(feature = \"calibration\")]\n#[test]\nfn gated() {}\n", encoding="utf-8"
+        )
+        (tests / "needs_calibration.rs").write_text("#[test]\nfn runs() {}\n", encoding="utf-8")
+        host = root / "crates/host"
+        (host / "src").mkdir(parents=True)
+        (host / "src/lib.rs").write_text("", encoding="utf-8")
+        (host / "Cargo.toml").write_text(
+            '[package]\nname = "host"\n[features]\nfull = ["demo/calibration"]\n'
+            '[dependencies]\ndemo = { path = "../demo" }\n',
+            encoding="utf-8",
+        )
+        (root / ".config").mkdir()
+        (root / ".config/nextest.toml").write_text(
+            '[profile.default]\ndefault-filter = """\nnot (\n'
+            "  (package(=demo) and binary(=calibration_only) and test(=coverage_holds)) or\n"
+            "  (package(=demo) and binary(=engineering) and test(/^(?:coverage_holds|other)$/))\n"
+            ') and\nnot (\n  (package(=demo) and kind(lib) and test(=unit))\n)\n"""\n',
+            encoding="utf-8",
+        )
+
+    def selected(self, root: Path, packages: list[str], features: list[str]) -> dict[str, dict]:
+        report = audit.engineering_targets(root, packages, features)
+        return {row["target"]: row for row in report["demo"]}
+
+    def test_targets_follow_the_default_filter_ignore_and_features(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            self.tree(root)
+            rows = self.selected(root, ["demo"], [])
+            self.assertFalse(rows["calibration_only"]["selected"])
+            self.assertTrue(rows["engineering"]["selected"])
+            self.assertEqual(rows["engineering"]["engineering"], 1)
+            self.assertFalse(rows["ignored_only"]["selected"])
+            self.assertFalse(rows["gated_test"]["selected"])
+            self.assertIn("skipped", rows["needs_calibration"])
+            self.assertFalse(rows["needs_calibration"]["selected"])
+            # A macro-generated, non-ignored test is not expanded: its target is kept.
+            self.assertTrue(rows["macro_made"]["selected"])
+            self.assertTrue(rows["macro_made"]["unsure"])
+            self.assertEqual(
+                audit.engineering_target_args(audit.engineering_targets(root, ["demo"], [])),
+                ["--lib", "--bins", "--examples", "--test", "engineering", "--test", "macro_made"],
+            )
+
+    def test_required_features_follow_the_lane_and_member_feature_chains(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            self.tree(root)
+            for packages, features in ((["demo"], ["calibration"]), (["demo", "host"], ["host/full"])):
+                rows = self.selected(root, packages, features)
+                self.assertTrue(rows["needs_calibration"]["selected"], (packages, features))
+                self.assertTrue(rows["gated_test"]["selected"], (packages, features))
+                self.assertFalse(rows["calibration_only"]["selected"])
+
+    def test_junit_names_a_dropped_target_that_ran_tests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            self.tree(root)
+            junit = root / "junit.xml"
+            junit.write_text(
+                '<testsuites><testsuite name="demo" tests="3"/>'
+                '<testsuite name="demo::engineering" tests="1"/>'
+                '<testsuite name="demo::ignored_only" tests="1"/>'
+                '<testsuite name="demo::calibration_only" tests="0"/></testsuites>',
+                encoding="utf-8",
+            )
+            report = audit.engineering_targets(root, ["demo"], [])
+            self.assertEqual(audit.junit_dropped(report, junit), ["demo::ignored_only"])
+
+    def test_an_unreadable_default_filter_clause_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            self.tree(root)
+            config = root / ".config/nextest.toml"
+            config.write_text(
+                config.read_text(encoding="utf-8").replace("kind(lib)", "kind(proc-macro)"),
+                encoding="utf-8",
+            )
+            with self.assertRaises(ValueError):
+                audit.default_filter_exclusions(root)
+
+
 class CalibrationBoundary(unittest.TestCase):
     def test_full_learner_measurement_is_explicit_and_point_conformance_remains_selected(
         self,

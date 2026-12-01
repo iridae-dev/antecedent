@@ -183,6 +183,11 @@ jobs:
       - name: Enable compiler cache
         run: echo 'RUSTC_WRAPPER=sccache' >> "$GITHUB_ENV"
 
+      # The engineering lane reads its test targets from source with evidence_audit.py.
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: assurance/proofs/python-version
+
       # The macOS suite is sensitive to float bits and stack size, so it runs
       # on main. PRs keep its format/DCO check but do not wait for its tests.
       - name: Install cargo-nextest
@@ -201,7 +206,10 @@ jobs:
           # full-workspace command. The calibration-internal self dev-dependencies
           # are gone, so this shard passes the same feature set explicitly.
           rm -f target/nextest/ci/junit.xml
-          cargo nextest run --locked --timings -P ci --workspace --exclude antecedent --features "$RUST_CI_REST_FEATURES"
+          # Build lib, bins, examples and only the integration targets holding an engineering test.
+          selection="$(python3 scripts/evidence_audit.py rust-engineering-targets --workspace --exclude antecedent --features "$RUST_CI_REST_FEATURES")"
+          read -r -a targets <<< "$selection"
+          cargo nextest run --locked --timings -P ci --workspace --exclude antecedent --features "$RUST_CI_REST_FEATURES" "${targets[@]}"
           cargo test --workspace --exclude antecedent --features "$RUST_CI_REST_FEATURES" --doc
 
       - name: Test facade
@@ -213,7 +221,9 @@ jobs:
           # data/arrow in the former full-workspace command. calibration-internal
           # is not a default feature; the closed-estimator targets opt into it here.
           rm -f target/nextest/ci/junit.xml
-          cargo nextest run --locked --timings -P ci -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal"
+          selection="$(python3 scripts/evidence_audit.py rust-engineering-targets -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal")"
+          read -r -a targets <<< "$selection"
+          cargo nextest run --locked --timings -P ci -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal" "${targets[@]}"
           cargo test -p antecedent --features "$RUST_CI_FACADE_FEATURES,calibration-internal" --doc
 
       - name: Upload Cargo timings
@@ -237,7 +247,10 @@ jobs:
             local report="$1" status=0
             shift
             rm -f target/nextest/ci/junit.xml
-            cargo nextest run -P ci "$@" || status=$?
+            local selection targets=()
+            selection="$(python3 scripts/evidence_audit.py rust-engineering-targets "$@")"
+            read -r -a targets <<< "$selection"
+            cargo nextest run -P ci "$@" "${targets[@]}" || status=$?
             if [[ -f target/nextest/ci/junit.xml ]]; then
               cp target/nextest/ci/junit.xml "target/ci-test-results/$report.xml"
             fi
@@ -349,6 +362,10 @@ jobs:
           cargo clippy -p antecedent-learn --features ml-neural --all-targets -- -D warnings
           cargo clippy -p antecedent-data --no-default-features --all-targets -- -D warnings
 
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: assurance/proofs/python-version
+
       - name: Install cargo-nextest
         uses: taiki-e/install-action@4cef1412cce204788f482e778a0b9187f9626a29 # v2.87.21
         with:
@@ -362,7 +379,10 @@ jobs:
             local report="$1" status=0
             shift
             rm -f target/nextest/ci/junit.xml
-            cargo nextest run -P ci "$@" || status=$?
+            local selection targets=()
+            selection="$(python3 scripts/evidence_audit.py rust-engineering-targets "$@")"
+            read -r -a targets <<< "$selection"
+            cargo nextest run -P ci "$@" "${targets[@]}" || status=$?
             if [[ -f target/nextest/ci/junit.xml ]]; then
               cp target/nextest/ci/junit.xml "target/ci-test-results/$report.xml"
             fi

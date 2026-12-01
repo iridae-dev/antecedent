@@ -10,6 +10,12 @@ The test lanes are derived from the registries, never listed by hand:
   rust-engineering-filter   `not (measurement) and not (verification)`: every other Rust test.
                             It is the nextest default-filter; --write regenerates
                             .config/nextest.toml and --check fails on drift.
+  rust-engineering-targets  The cargo target selection of the engineering lane for the given
+                            `--workspace [--exclude P]` or `-p P` and `--features`: lib,
+                            bins, examples, and every integration target holding a test that
+                            default-filter keeps. Read live from source on every run, so it
+                            cannot drift; --junit REPORT fails when a target that ran a test
+                            in that nextest report would be dropped.
 
 Verification assertions run only through `assurance/verification/scientific_records.py run` (owed
 only); this module executes nothing. No command runs a measurement, a replay or
@@ -29,6 +35,7 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 
 
 import argparse
+import bisect
 import hashlib
 import json
 import re
@@ -985,7 +992,368 @@ def engineering_filter_drift(root: Path) -> str | None:
     return None
 
 
+# ------------------------------------------------- engineering-lane target selection
+#
+# Nextest compiles every selected test target before it applies the default-filter, so
+# a target whose every test the filter excludes is built for nothing. The engineering
+# lane names the integration targets that hold at least one engineering test instead:
+# a non-ignored `#[test]` compiled under the lane's features that the generated
+# default-filter does not exclude. Lib, bin and example targets stay selected as before.
+
+_FILTER_CLAUSE = re.compile(
+    r"\(package\(=([^)\s]+)\) and (?:kind\(lib\)|binary\(=([^)\s]+)\)) and "
+    r"test\((?:=([^)\s]+)|/(.+?)/)\)\)"
+)
+_TEST_ATTR = re.compile(r"#\[\s*(?:tokio\s*::\s*)?test\s*(?:\(|\])")
+_IGNORE_ATTR = re.compile(r"#\[\s*ignore\b")
+# A test attribute other than `#[test]`/`#[tokio::test]` (`#[rstest]`, `#[test_case(..)]`):
+# this reader does not expand it, so its target is kept.
+_OTHER_TEST_ATTR = re.compile(r"#\[\s*((?:\w+\s*::\s*)*\w*test\w*)\s*[\](]")
+ENGINEERING_TARGET_KINDS = ("--lib", "--bins", "--examples")
+
+
+def default_filter_exclusions(root: Path) -> dict[tuple[str, str], list[re.Pattern]]:
+    """The (package, target) -> excluded libtest names of the committed default-filter.
+
+    The default-filter is generated from the registries and drift-checked, so reading
+    it applies exactly the rows nextest applies."""
+    text = (root / NEXTEST_CONFIG).read_text(encoding="utf-8")
+    expression = tomllib.loads(text)["profile"]["default"]["default-filter"]
+    excluded: dict[tuple[str, str], list[re.Pattern]] = defaultdict(list)
+    clauses = 0
+    for match in _FILTER_CLAUSE.finditer(expression):
+        package, binary, exact, pattern = match.groups()
+        excluded[(package, binary or "lib")].append(
+            re.compile(re.escape(exact) + r"\Z" if exact else pattern)
+        )
+        clauses += 1
+    if clauses != expression.count("package("):
+        raise ValueError(f"{NEXTEST_CONFIG}: default-filter has a clause this reader cannot parse")
+    return excluded
+
+
+def _cfg_value(predicate: str, features: set[str]) -> bool | None:
+    """Evaluate a cfg predicate (whitespace removed); None when it depends on more than features."""
+    if predicate == "test":
+        return True
+    if m := re.fullmatch(r'feature="([^"]*)"', predicate):
+        return m[1] in features
+    m = re.fullmatch(r"(all|any|not)\((.*)\)", predicate)
+    if not m:
+        return None
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(m[2]):
+        depth += ch == "("
+        depth -= ch == ")"
+        if ch == "," and depth == 0:
+            parts.append(m[2][start:i])
+            start = i + 1
+    parts.append(m[2][start:])
+    values = [_cfg_value(part, features) for part in parts if part]
+    if m[1] == "not":
+        return None if len(values) != 1 or values[0] is None else not values[0]
+    if m[1] == "all":
+        return False if False in values else (None if None in values else True)
+    return True if True in values else (None if None in values else False)
+
+
+def _attrs_compiled(attrs: list[str], features: set[str]) -> bool | None:
+    """False when a `cfg` compiles the item out, None when that depends on more than features."""
+    result: bool | None = True
+    for attr in attrs:
+        inner = re.sub(r"\s+", "", attr)
+        if m := re.fullmatch(r"#!?\[cfg\((.*)\)\]", inner):
+            value = _cfg_value(m[1], features)
+            if value is False:
+                return False
+            if value is None:
+                result = None
+    return result
+
+
+def _attrs_ignored(attrs: list[str], features: set[str]) -> bool | None:
+    result: bool | None = False
+    for attr in attrs:
+        inner = re.sub(r"\s+", "", attr)
+        if _IGNORE_ATTR.match(inner):
+            return True
+        if (m := re.fullmatch(r"#\[cfg_attr\((.*)\)\]", inner)) and "ignore" in m[1]:
+            predicate = m[1].split(",", 1)[0]
+            value = _cfg_value(predicate, features)
+            if value:
+                return True
+            if value is None:
+                result = None
+    return result
+
+
+def _member_manifests(root: Path) -> dict[str, tuple[Path, dict]]:
+    workspace = load_toml(root / "Cargo.toml")
+    members = {}
+    for member in workspace["workspace"]["members"]:
+        manifest = load_toml(root / member / "Cargo.toml")
+        members[manifest["package"]["name"]] = (root / member, manifest)
+    return members
+
+
+def _member_dependencies(manifest: dict, workspace: dict, members: set[str], *, dev: bool):
+    """(dependency key, member name, optional, default features, features) per member dependency."""
+    tables = [manifest.get("dependencies", {}), manifest.get("build-dependencies", {})]
+    if dev:
+        tables.append(manifest.get("dev-dependencies", {}))
+    for target in manifest.get("target", {}).values():
+        tables += [target.get("dependencies", {}), target.get("build-dependencies", {})]
+        if dev:
+            tables.append(target.get("dev-dependencies", {}))
+    shared = workspace.get("workspace", {}).get("dependencies", {})
+    for table in tables:
+        for key, spec in table.items():
+            spec = spec if isinstance(spec, dict) else {"version": spec}
+            base = shared.get(key, {}) if spec.get("workspace") else {}
+            base = base if isinstance(base, dict) else {}
+            name = spec.get("package", base.get("package", key))
+            if name not in members:
+                continue
+            yield (
+                key,
+                name,
+                bool(spec.get("optional", False)),
+                bool(base.get("default-features", spec.get("default-features", True))),
+                [*base.get("features", []), *spec.get("features", [])],
+            )
+
+
+def lane_features(root: Path, selected: list[str], requested: list[str]) -> dict[str, set[str]]:
+    """The features Cargo enables on each workspace member for one lane, without Cargo.
+
+    Selected members build with their defaults, the requested features, and the features
+    their normal, build and dev dependencies ask of other members; reached members add
+    what their own normal and build dependencies ask. Over-approximation only selects a
+    target Cargo then skips, so optional dependencies count once anything names them."""
+    members = _member_manifests(root)
+    workspace = load_toml(root / "Cargo.toml")
+    enabled: dict[str, set[str]] = defaultdict(set)
+    todo: list[tuple[str, str]] = [(package, "default") for package in selected]
+    for feature in requested:
+        package, _, name = feature.rpartition("/")
+        todo.extend((package, name) for package in ([package] if package else selected))
+    reached: set[str] = set()
+    pending = list(selected)
+    while todo or pending:
+        while pending:
+            package = pending.pop()
+            if package in reached or package not in members:
+                continue
+            reached.add(package)
+            for _, dependency, _, default, features in _member_dependencies(
+                members[package][1], workspace, set(members), dev=package in selected
+            ):
+                pending.append(dependency)
+                todo.extend((dependency, f) for f in (["default"] if default else []) + features)
+        if not todo:
+            break
+        package, feature = todo.pop()
+        if package not in members or feature in enabled[package]:
+            continue
+        enabled[package].add(feature)
+        manifest = members[package][1]
+        keys = {key: name for key, name, *_ in _member_dependencies(manifest, workspace, set(members), dev=True)}
+        for entry in manifest.get("features", {}).get(feature, []):
+            if entry.startswith("dep:"):
+                continue
+            if "/" in entry:
+                key, _, name = entry.partition("/")
+                key = key.rstrip("?")
+                if key in keys:
+                    todo.append((keys[key], name))
+                    pending.append(keys[key])
+            else:
+                todo.append((package, entry))
+    return {package: enabled.get(package, set()) for package in members}
+
+
+def _package_test_targets(directory: Path, manifest: dict) -> list[tuple[str, Path, list[str]]]:
+    """(name, root file, required features) of every `cargo test` integration target."""
+    entries = [entry for entry in manifest.get("test", []) if entry.get("test", True)]
+    if manifest.get("package", {}).get("autotests", True):
+        explicit = {entry["name"] for entry in entries}
+        tests = directory / "tests"
+        found = sorted(tests.glob("*.rs")) + sorted(tests.glob("*/main.rs"))
+        for path in found:
+            name = path.stem if path.name != "main.rs" else path.parent.name
+            if name not in explicit:
+                entries.append({"name": name, "path": path.relative_to(directory).as_posix()})
+    targets = []
+    for entry in entries:
+        path = entry.get("path")
+        if path is None:
+            single = directory / "tests" / f"{entry['name']}.rs"
+            path = single if single.is_file() else directory / "tests" / entry["name"] / "main.rs"
+        targets.append((entry["name"], directory / path, list(entry.get("required-features", []))))
+    return targets
+
+
+def target_engineering_tests(
+    root_file: Path, package: str, target: str, features: set[str],
+    excluded: dict[tuple[str, str], list[re.Pattern]],
+) -> tuple[list[str], list[str]]:
+    """(engineering test names, reasons the static reading is unsure) for one test target.
+
+    An unsure reading (a test a macro generates, an `include!`, a cfg beyond features,
+    an unresolvable name) is reported so the caller keeps the target."""
+    from test_evidence import libtest_name, rust_file_attrs, rust_items, target_modules
+
+    patterns = excluded.get((package, target), [])
+    root_attrs = rust_file_attrs(rust_items(root_file)[0])
+    engineering, unsure = [], []
+    for path in target_modules(root_file.resolve(), root_file.resolve().parent.parent):
+        masked, items = rust_items(path)
+        skel = masked.skeleton
+        if re.search(r"\binclude!\s*\(", skel):
+            unsure.append(f"{path.name}: include!")
+        file_attrs = [*root_attrs, *rust_file_attrs(masked)]
+        for other in _OTHER_TEST_ATTR.finditer(skel):
+            if re.sub(r"\s+", "", other[1]) not in ("test", "tokio::test"):
+                unsure.append(f"{path.name}: #[{other[1]}] is not read")
+        if _attrs_compiled(file_attrs, features) is False:
+            continue
+        macros = [it.body for it in items if it.kind == "macro"]
+        fns = {it.start: it for it in items if it.kind == "fn"}
+        starts = sorted(fns)
+        blocks = [it for it in items if it.kind == "mod"]
+        for marker in _TEST_ATTR.finditer(skel):
+            if any(start < marker.start() < end for start, end in macros):
+                # A test a macro generates: it is ignored only when the template says so.
+                run = re.match(r"(?:\s*#\[[^\]]*\]|\s*\$\(\s*#\[\$\w+\]\s*\)\*)*", skel[marker.end():])
+                before = skel[max(0, marker.start() - 200):marker.start()]
+                if not (_IGNORE_ATTR.search(run[0]) or re.search(r"#\[\s*ignore\b[^\]]*\]\s*\Z", before)):
+                    unsure.append(f"{path.name}: a macro generates a non-ignored #[test]")
+                continue
+            index = bisect.bisect_right(starts, marker.start())
+            item = fns[starts[index]] if index < len(starts) else None
+            if item is None or not any(_TEST_ATTR.match(re.sub(r"\s+", "", a)) for a in item.attrs):
+                unsure.append(f"{path.name}: #[test] on an item this reader does not resolve")
+                continue
+            attrs = [*file_attrs, *item.attrs]
+            attrs += [a for b in blocks if b.body[0] < item.start < b.body[1] for a in b.attrs]
+            compiled, ignored = _attrs_compiled(attrs, features), _attrs_ignored(item.attrs, features)
+            if compiled is False or ignored is True:
+                continue
+            if compiled is None or ignored is None:
+                unsure.append(f"{path.name}::{item.name}: cfg beyond features")
+            try:
+                name = libtest_name(path, item.name, root_file)
+            except ValueError:
+                unsure.append(f"{path.name}::{item.name}: unresolved module path")
+                continue
+            if not any(p.fullmatch(name) for p in patterns):
+                engineering.append(name)
+    return engineering, unsure
+
+
+def engineering_targets(root: Path, packages: list[str], features: list[str]) -> dict:
+    """Per selected package, the integration targets the engineering lane must build."""
+    members = _member_manifests(root)
+    unknown = sorted(set(packages) - members.keys())
+    if unknown:
+        raise ValueError(f"not workspace members: {', '.join(unknown)}")
+    enabled = lane_features(root, packages, features)
+    excluded = default_filter_exclusions(root)
+    report = {}
+    for package in packages:
+        directory, manifest = members[package]
+        rows = []
+        for name, root_file, required in _package_test_targets(directory, manifest):
+            row = {"target": name, "selected": False, "engineering": 0, "unsure": []}
+            if not set(required) <= enabled[package]:
+                row["skipped"] = f"requires features {sorted(set(required) - enabled[package])}"
+            elif not root_file.is_file():
+                row["unsure"] = [f"{root_file} is missing"]
+            else:
+                tests, row["unsure"] = target_engineering_tests(
+                    root_file, package, name, enabled[package], excluded
+                )
+                row["engineering"] = len(tests)
+            row["selected"] = bool(row["engineering"] or row["unsure"]) and "skipped" not in row
+            rows.append(row)
+        report[package] = rows
+    return report
+
+
+def engineering_target_args(report: dict) -> list[str]:
+    """Cargo target selection: lib, bins, examples and each selected integration target once.
+
+    `--test NAME` selects that name in every selected package, so a name a package needs
+    must not name, in another selected package, a target whose features are missing."""
+    selected = {row["target"] for rows in report.values() for row in rows if row["selected"]}
+    clashes = sorted(
+        f"{package}::{row['target']}" for package, rows in report.items()
+        for row in rows if row["target"] in selected and "skipped" in row
+    )
+    if clashes:
+        raise ValueError(
+            "a selected target name also names a target whose required features are off: "
+            + ", ".join(clashes)
+        )
+    args = list(ENGINEERING_TARGET_KINDS)
+    for name in sorted(selected):
+        args += ["--test", name]
+    return args
+
+
+def _cargo_selection(argv: list[str], root: Path) -> tuple[list[str], list[str], argparse.Namespace]:
+    """(packages, features) from the package and feature arguments of a cargo command."""
+    parser = argparse.ArgumentParser(prog="evidence_audit.py rust-engineering-targets")
+    parser.add_argument("--workspace", action="store_true")
+    parser.add_argument("-p", "--package", action="append", default=[])
+    parser.add_argument("--exclude", action="append", default=[])
+    parser.add_argument("-F", "--features", action="append", default=[])
+    parser.add_argument("--junit", type=Path, help="fail when a target that ran tests in this nextest JUnit report is dropped")
+    parser.add_argument("--report", action="store_true", help="print the per-target reading instead of arguments")
+    args = parser.parse_args(argv)
+    members = list(_member_manifests(root))
+    if args.workspace:
+        packages = [m for m in members if m not in set(args.exclude)]
+    else:
+        packages = args.package
+    if not packages:
+        parser.error("select packages with --workspace [--exclude P] or -p P")
+    features = [f for value in args.features for f in re.split(r"[\s,]+", value) if f]
+    return packages, features, args
+
+
+def junit_dropped(report: dict, junit: Path) -> list[str]:
+    """`package::target` suites that ran a test in `junit` but the selection drops."""
+    import xml.etree.ElementTree as ET
+
+    dropped = []
+    rows = {(p, row["target"]): row for p, rs in report.items() for row in rs}
+    for suite in ET.parse(junit).getroot().iter("testsuite"):
+        package, _, target = suite.attrib["name"].partition("::")
+        row = rows.get((package, target))
+        if row is not None and not row["selected"] and int(suite.attrib.get("tests", 0)):
+            dropped.append(suite.attrib["name"])
+    return sorted(dropped)
+
+
+def rust_engineering_targets_main(argv: list[str], root: Path = REPO_ROOT) -> int:
+    packages, features, args = _cargo_selection(argv, root)
+    report = engineering_targets(root, packages, features)
+    if args.junit:
+        dropped = junit_dropped(report, args.junit)
+        if dropped:
+            print("dropped targets that ran tests: " + ", ".join(dropped), file=sys.stderr)
+            return 1
+    if args.report:
+        print(json.dumps(report, indent=2))
+        return 0
+    print(" ".join(engineering_target_args(report)))
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["rust-engineering-targets"]:
+        return rust_engineering_targets_main(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument(
         "command",
