@@ -35,6 +35,21 @@ Dispositions:
 
 An unclassified candidate owes a claim. A stale row (a row no candidate matches) fails.
 
+The same entry point also fails when:
+
+* a raw estimate, identification or ranking entry runs without a lowered program or a contract:
+  it is re-exported from the facade, public where it must be crate-internal, missing its
+  `#[doc(hidden)]`, still a row of the Python facade registry, or reached by a Python module
+  or binding other than its staged wrapper (`compiler_bypass_problems`);
+* a supported cell has no route in `supported_routes.toml`, a route has no supported cell, or
+  a route records no lowering or names one that is not a registered route cell;
+* a partial lowering survives, library code re-enters the public builder outside test items, or
+  code outside antecedent-core writes an `ExecutionContext { .. }` literal;
+* a Python result factory does not declare exactly the native bindings it calls
+  (`direct_producer_problems`);
+* a route lacks a lowered program, a sealed operation, or its dispatch and refusal guards
+  (`gate_retained_routes.retained_route_problems`).
+
 Usage:
   gate_compiled_path.py            check the repository
   gate_compiled_path.py --list     print the candidates by disposition
@@ -53,7 +68,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from _repo import load_toml
-from _rust_source import lex
+from _rust_source import lex, rust_mask
+from gate_retained_routes import retained_route_problems
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "assurance/support/compiled_path.toml"
@@ -1115,6 +1131,670 @@ def rust_audit_failed(audit: dict) -> bool:
     )
 
 
+# -- Lowering, builder re-entry and raw entries ---------------------------------------------
+
+SUPPORT_CELLS = "assurance/support/support_cells.toml"
+SUPPORTED_ROUTES = "assurance/support/supported_routes.toml"
+FACADE_SRC = "crates/antecedent/src"
+LOWERING_REGISTRY = f"{FACADE_SRC}/analysis/lowering/registry.rs"
+LOWERING_SOURCES = (
+    f"{FACADE_SRC}/analysis/lowering",
+    f"{FACADE_SRC}/planner/lowered.rs",
+    f"{FACADE_SRC}/planner/lowered",
+)
+REENTRY_SOURCES = (
+    f"{FACADE_SRC}/analysis/execute",
+    f"{FACADE_SRC}/analysis/prepared",
+    f"{FACADE_SRC}/analysis/lowering",
+    f"{FACADE_SRC}/planner",
+)
+SUPPORT_AXES = ("query", "graph_class", "structure", "inference", "validation")
+_PARTIAL_LOWERING = re.compile(
+    r"\bLoweringDepth::Generic\b|\bWidthSource::SchemaBound\b|\bfn\s+generic\b"
+    r"|\bSchemaBound\b|^\s*Generic\s*[,(]",
+    re.M,
+)
+_BUILDER_BUILD = re.compile(
+    r"\b[A-Za-z_][A-Za-z0-9_]*builder[A-Za-z0-9_]*\s*\.\s*build\s*\(\s*\)", re.I
+)
+_CONTEXT_LITERAL = re.compile(r"\bExecutionContext\s*\{")
+_CONTEXT_DECLARATION = re.compile(
+    r"(?:->|\bfor|\bimpl(?:\s*<[^>]*>)?|\bstruct|\benum|\btrait)\s*"
+    r"(?:[A-Za-z_][A-Za-z0-9_]*::)*ExecutionContext\s*\{$"
+)
+_CFG_TEST = re.compile(r"#\s*\[\s*cfg\s*\(\s*(?:test|all\s*\(\s*test\b[^\]]*)\)\s*\]")
+_STUDY_BUILDER = re.compile(
+    r"\bStudy::(?:tabular|series|series_multi|panel|events)\b|\bStudyBuilder\b"
+)
+
+
+def route_cell_names(root: Path = ROOT) -> set[str]:
+    """Every registered route cell: the registry rows and the graph-posterior cells."""
+    text = (root / LOWERING_REGISTRY).read_text(encoding="utf-8")
+    table = text[text.index("route_lowerings! {") :]
+    table = table[: table.index("}")]
+    names = set(
+        re.findall(r"^\s*([A-Z][A-Za-z0-9]*)\s*=>\s*[a-z_]+\s+as\s+[A-Za-z]+\s*,", table, re.M)
+    )
+    names |= set(re.findall(r'=>\s*"(GraphPosterior[A-Za-z]+)"', text))
+    return names
+
+
+def _coordinate(row: dict) -> str:
+    return ":".join(str(row.get(key)) for key in SUPPORT_AXES)
+
+
+def lowering_record_problems(root: Path = ROOT) -> list[str]:
+    """Every supported cell has one route, and each route names the registered cell it lowers to.
+
+    The route record is derived from the support cells: it must hold exactly one route per
+    supported cell coordinate, so the expected count is the cell count, not a constant.
+    """
+    if not (root / LOWERING_REGISTRY).is_file():
+        return [f"{LOWERING_REGISTRY}: missing"]
+    names = route_cell_names(root)
+    if not names:
+        return [f"{LOWERING_REGISTRY}: no route cells found"]
+    routes = load_toml(root / SUPPORTED_ROUTES).get("route", [])
+    cells = load_toml(root / SUPPORT_CELLS).get("cell", [])
+    problems = []
+    cell_coordinates = {_coordinate(cell) for cell in cells}
+    route_coordinates = [route.get("coordinate", "<no coordinate>") for route in routes]
+    if len(route_coordinates) != len(set(route_coordinates)):
+        problems.append(f"{SUPPORTED_ROUTES}: a supported cell holds more than one route")
+    for coordinate in sorted(cell_coordinates - set(route_coordinates)):
+        problems.append(f"{coordinate}: supported cell has no route in {SUPPORTED_ROUTES}")
+    for coordinate in sorted(set(route_coordinates) - cell_coordinates):
+        problems.append(f"{coordinate}: route has no supported cell in {SUPPORT_CELLS}")
+    for route in routes:
+        coordinate = route.get("coordinate", "<no coordinate>")
+        lowering = route.get("lowering")
+        if not isinstance(lowering, str) or not lowering.strip():
+            problems.append(f"{coordinate}: supported route records no lowering")
+        elif lowering not in names:
+            problems.append(f"{coordinate}: lowering {lowering!r} is not a registered route cell")
+    return problems
+
+
+def rust_files(path: Path) -> list[Path]:
+    return [path] if path.is_file() else sorted(path.rglob("*.rs"))
+
+
+def is_test_file(path: Path, root: Path = ROOT) -> bool:
+    return (
+        path.name == "tests.rs"
+        or path.name.endswith("_tests.rs")
+        or "tests" in path.relative_to(root).parts[:-1]
+    )
+
+
+def without_test_items(masked: str) -> str:
+    """Blank every `#[cfg(test)]` item: an inline module or function, or a `mod x;`."""
+    out = list(masked)
+    for attribute in _CFG_TEST.finditer(masked):
+        start = attribute.start()
+        brace = masked.find("{", attribute.end())
+        semicolon = masked.find(";", attribute.end())
+        if semicolon != -1 and (brace == -1 or semicolon < brace):
+            end = semicolon + 1
+        elif brace == -1:
+            continue
+        else:
+            depth = 0
+            end = len(masked)
+            for index in range(brace, len(masked)):
+                if masked[index] == "{":
+                    depth += 1
+                elif masked[index] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        end = index + 1
+                        break
+        for index in range(start, end):
+            if out[index] != "\n":
+                out[index] = " "
+    return "".join(out)
+
+
+def line_of(text: str, offset: int) -> int:
+    return text.count("\n", 0, offset) + 1
+
+
+def partial_lowering_problems(root: Path = ROOT) -> list[str]:
+    problems = []
+    for rel in LOWERING_SOURCES:
+        base = root / rel
+        if not base.exists():
+            continue
+        for path in rust_files(base):
+            masked = rust_mask(path.read_text(encoding="utf-8"))
+            for match in _PARTIAL_LOWERING.finditer(masked):
+                problems.append(
+                    f"{path.relative_to(root)}:{line_of(masked, match.start())}: partial lowering "
+                    f"{match.group(0).strip()!r} survives; every route lowers completely"
+                )
+    return problems
+
+
+def reentry_problems(root: Path = ROOT) -> list[str]:
+    problems = []
+    for rel in REENTRY_SOURCES:
+        base = root / rel
+        if not base.exists():
+            continue
+        for path in rust_files(base):
+            if is_test_file(path, root):
+                continue
+            masked = without_test_items(rust_mask(path.read_text(encoding="utf-8")))
+            for pattern in (_STUDY_BUILDER, _BUILDER_BUILD):
+                for match in pattern.finditer(masked):
+                    problems.append(
+                        f"{path.relative_to(root)}:{line_of(masked, match.start())}: library "
+                        f"code re-enters the public builder ({match.group(0).strip()!r})"
+                    )
+    return problems
+
+
+def context_literal_problems(root: Path = ROOT) -> list[str]:
+    problems = []
+    crates = root / "crates"
+    roots = [path for path in sorted(crates.iterdir()) if path.is_dir()] if crates.is_dir() else []
+    roots.append(root / "python")
+    for crate in roots:
+        if crate.name == "antecedent-core" or not crate.exists():
+            continue
+        for path in sorted(crate.rglob("*.rs")):
+            if "target" in path.relative_to(root).parts:
+                continue
+            masked = rust_mask(path.read_text(encoding="utf-8"))
+            for match in _CONTEXT_LITERAL.finditer(masked):
+                line_start = masked.rfind("\n", 0, match.start()) + 1
+                if _CONTEXT_DECLARATION.search(masked[line_start : match.end()]):
+                    continue
+                problems.append(
+                    f"{path.relative_to(root)}:{line_of(masked, match.start())}: "
+                    "ExecutionContext struct literal outside antecedent-core"
+                )
+    return problems
+
+
+BYPASS_CRATE_INTERNAL = {
+    "crates/antecedent/src/strategy_table/dispatch.rs": (
+        "estimate_static_effect",
+        "identify_static",
+        "identify_pag",
+        "identify_admg",
+    ),
+    "crates/antecedent/src/design.rs": ("rank_designs",),
+    # Structure identification is reached through `StudyBuilder::identify_structure`, which
+    # assembles a compiled study over a table with no rows; the raw entries stay crate-internal.
+    "crates/antecedent/src/identify_api.rs": (
+        "identify_study",
+        "identify",
+        "identify_with",
+        "identify_dag",
+    ),
+}
+# Public only as hidden path items: absent from the crate root, the prelude and the docs.
+BYPASS_DOC_HIDDEN: dict[str, tuple[str, ...]] = {}
+BYPASS_FACADE_SURFACES = (
+    "crates/antecedent/src/lib.rs",
+    "crates/antecedent/src/prelude.rs",
+    "crates/antecedent/src/strategy_table/mod.rs",
+    "crates/antecedent/src/design.rs",
+    "crates/antecedent/src/analysis/surface",
+)
+BYPASS_REEXPORTS = (
+    "estimate_static_effect",
+    "identify_static",
+    "identify_pag",
+    "identify_admg",
+    "estimate_interference",
+    "trial_to_target_effect",
+    "evaluate_exact_transport",
+    "identify",
+    "identify_with",
+    "identify_dag",
+    "rank_designs",
+)
+# Python natives with no compiled twin. Only the staged wrapper that owns each may import it.
+# None remain: identification reaches Python through `_identify_structure` and
+# `_identify_tiered_structure`, which build a compiled study and call
+# `identify_structure_within` under the call's execution context.
+BYPASS_PYTHON_NATIVES: tuple[str, ...] = ()
+# Natives that had no compiled twin and were retired when the compiled study replaced them. No
+# Python module may name one again, the staged wrapper included: the wrapper goes through
+# `analyze` (the compiled `IvBounds` study) or the compiled identification, and a native entry
+# of the same name reopens the bypass.
+RETIRED_PYTHON_NATIVES = ("_binary_iv_ate_bounds", "_identify_ate", "_identify_ate_admg")
+RETIRED_NATIVE_SOURCES = ("python/src",)
+BYPASS_PYTHON_WRAPPERS = ("estimation.py", "identify.py")
+# Identification entry points are enumerated, not named: every `fn identify_*` the identify
+# crate defines, and every one the facade's strategy table dispatches to. A new identifier
+# gains the rule by its name. The transport, meta-transport and catalog families have their own
+# staged gate (a transport query is not a study's identification).
+IDENTIFY_ENTRY_SOURCES = (
+    "crates/antecedent-identify/src",
+    "crates/antecedent/src/strategy_table/dispatch.rs",
+)
+IDENTIFY_ENTRY_FAMILIES_EXEMPT = ("transport", "catalog", "identify_meta_")
+# Python binding code reaches identification through a compiled study, under the call's
+# context. The no-context forms build `production_default` and are not a caller's context.
+PYTHON_BINDING_SOURCES = ("python/src",)
+_NO_CONTEXT_IDENTIFY = re.compile(r"\.\s*identify_(?:structure|only)\s*\(\s*\)")
+_PUB_USE = re.compile(r"\bpub\s+use\b[^;]*;")
+
+
+def _reexport_named(name: str) -> re.Pattern[str]:
+    # The last path segment or a list item; `pub use crate::identify::{..}` is a module.
+    return re.compile(rf"(?<!\w){re.escape(name)}(?!\w|\s*::)")
+
+
+def identify_entry_points(root: Path = ROOT) -> set[str]:
+    """Names of the raw identification functions: every `fn identify_*` in the sources.
+
+    Enumerated from the identify crate and the strategy table so that a new identifier is
+    covered by the rule that covers the existing ones. Falls back to the repository when
+    `root` carries a partial copy.
+    """
+    names: set[str] = set()
+    for source in IDENTIFY_ENTRY_SOURCES:
+        base = root / source
+        if not base.exists():
+            base = ROOT / source
+        files = [base] if base.is_file() else sorted(base.rglob("*.rs")) if base.is_dir() else []
+        for path in files:
+            if "target" in path.relative_to(base.parent if base.is_file() else base).parts:
+                continue
+            masked = rust_mask(path.read_text(encoding="utf-8"))
+            names.update(re.findall(r"\bfn\s+(identify_\w+)", masked))
+    return {
+        name
+        for name in names
+        if not any(family in name for family in IDENTIFY_ENTRY_FAMILIES_EXEMPT)
+    }
+
+
+def compiler_bypass_problems(root: Path = ROOT) -> list[str]:
+    """Raw estimate, identification and ranking entries stay behind the compiled path.
+
+    The classification of every scientific computation the facade and the Python package reach
+    is `compiled_path_problems`; this is the named-entry half of the same gate.
+    """
+    problems: list[str] = []
+    entries = identify_entry_points(root)
+    reexported = tuple(sorted({*BYPASS_REEXPORTS, *entries}))
+    for surface in BYPASS_FACADE_SURFACES:
+        target = root / surface
+        files = (
+            [target]
+            if target.is_file()
+            else sorted(target.rglob("*.rs"))
+            if target.is_dir()
+            else []
+        )
+        for path in files:
+            masked = rust_mask(path.read_text(encoding="utf-8"))
+            for statement in _PUB_USE.finditer(masked):
+                for name in reexported:
+                    if _reexport_named(name).search(statement.group(0)):
+                        problems.append(
+                            f"{path.relative_to(root)}:{line_of(masked, statement.start())}: "
+                            f"the facade re-exports the raw entry {name!r}, which runs without a "
+                            "lowered program or a contract"
+                        )
+    for rel, names in BYPASS_CRATE_INTERNAL.items():
+        path = root / rel
+        if not path.is_file():
+            problems.append(f"{rel}: file not found; update the bypass gate with the move")
+            continue
+        masked = rust_mask(path.read_text(encoding="utf-8"))
+        for name in names:
+            for match in re.finditer(rf"(?m)^\s*pub\s+(?:const\s+)?fn\s+{name}\b", masked):
+                problems.append(
+                    f"{rel}:{line_of(masked, match.start())}: {name} is public; it must stay "
+                    "pub(crate) so only compiled programs reach it"
+                )
+    # Structural: no identification entry the strategy table dispatches to is public.
+    dispatch_rel = "crates/antecedent/src/strategy_table/dispatch.rs"
+    dispatch = root / dispatch_rel
+    if dispatch.is_file():
+        masked = rust_mask(dispatch.read_text(encoding="utf-8"))
+        for match in re.finditer(r"(?m)^\s*pub\s+(?:const\s+)?fn\s+(identify_\w+)", masked):
+            problems.append(
+                f"{dispatch_rel}:{line_of(masked, match.start())}: {match.group(1)} is public; "
+                "an identification goes through the compiled study (identify_structure_within)"
+            )
+    python_src = root / PYTHON_BINDING_SOURCES[0]
+    if python_src.is_dir():
+        call = re.compile(
+            rf"(?<!fn )(?<![\w])(?:{'|'.join(sorted(map(re.escape, entries)))})\s*\(", re.S
+        ) if entries else None
+        for path in sorted(python_src.rglob("*.rs")):
+            masked = rust_mask(path.read_text(encoding="utf-8"))
+            for match in _NO_CONTEXT_IDENTIFY.finditer(masked):
+                problems.append(
+                    f"{path.relative_to(root)}:{line_of(masked, match.start())}: identifies "
+                    "without the caller's execution context; use identify_structure_within"
+                )
+            if call is None:
+                continue
+            for match in call.finditer(masked):
+                problems.append(
+                    f"{path.relative_to(root)}:{line_of(masked, match.start())}: binding code "
+                    f"calls the raw identification entry {match.group(0).rstrip('( ')!r}; "
+                    "build a compiled study and call identify_structure_within"
+                )
+    for rel, names in BYPASS_DOC_HIDDEN.items():
+        path = root / rel
+        if not path.is_file():
+            problems.append(f"{rel}: file not found; update the bypass gate with the move")
+            continue
+        masked = rust_mask(path.read_text(encoding="utf-8"))
+        for name in names:
+            for match in re.finditer(rf"(?m)^pub\s+fn\s+{name}\b", masked):
+                before = masked[: match.start()]
+                item_end = max(before.rfind("}"), before.rfind(";"))
+                if "#[doc(hidden)]" not in before[item_end + 1 :]:
+                    problems.append(
+                        f"{rel}:{line_of(masked, match.start())}: {name} lost #[doc(hidden)]; "
+                        "an analysis goes through Study::compile"
+                    )
+    registry = root / "release" / "python_facade_surface.toml"
+    if registry.is_file():
+        raw_rows = {
+            "antecedent::" + path
+            for path in (
+                "design::rank_designs",
+                "estimate::estimate_static_effect",
+                "estimate::identify_admg",
+                "estimate::identify_pag",
+                "estimate::identify_static",
+                "estimate::estimate_interference",
+                "estimate::trial_to_target_effect",
+                "estimate::evaluate_exact_transport",
+                "identify",
+                "identify_api::identify",
+                "identify_api::identify_with",
+                "identify_api::identify_dag",
+            )
+        }
+        for row in load_toml(registry).get("entry", []):
+            if row.get("rust") in raw_rows:
+                problems.append(
+                    f"release/python_facade_surface.toml: row {row['rust']!r} names a raw entry "
+                    "that the facade no longer exports"
+                )
+    package = root / "python" / "antecedent"
+    pattern = (
+        re.compile(rf"(?<!\w)(?:{'|'.join(BYPASS_PYTHON_NATIVES)})\b")
+        if BYPASS_PYTHON_NATIVES
+        else None
+    )
+    if package.is_dir() and pattern is not None:
+        for path in sorted(package.rglob("*.py")):
+            if path.name in BYPASS_PYTHON_WRAPPERS:
+                continue
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if pattern.search(line) and not line.lstrip().startswith("#"):
+                    problems.append(
+                        f"{path.relative_to(root)}:{number}: names a native with no compiled twin "
+                        f"({pattern.search(line).group(0)}); only {', '.join(BYPASS_PYTHON_WRAPPERS)} "
+                        "own the staged wrappers"
+                    )
+    retired = re.compile(rf"(?<!\w)(?:{'|'.join(RETIRED_PYTHON_NATIVES)})\b")
+    for source in (*RETIRED_NATIVE_SOURCES, "python/antecedent"):
+        base = root / source
+        if not base.is_dir():
+            continue
+        for path in sorted([*base.rglob("*.py"), *base.rglob("*.rs"), *base.rglob("*.pyi")]):
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                comment = "//" if path.suffix == ".rs" else "#"
+                if retired.search(line) and not line.lstrip().startswith(comment):
+                    problems.append(
+                        f"{path.relative_to(root)}:{number}: names the retired native "
+                        f"{retired.search(line).group(0)!r}; the compiled IvBounds study "
+                        "(analyze with quasi.IvBounds) is the entry"
+                    )
+    return problems
+
+
+
+# -- Direct result producers ---------------------------------------------------------------
+
+# A Python function that builds a result which carries direct evidence declares the native
+# bindings it calls and why its interval is not measured; the declaration must match the calls.
+PRODUCER_ANNOTATION = "_direct_evidence.producer"
+PRODUCER_CALIBRATION_REASONS = {"no_interval_reported", "estimator_grid_not_measured"}
+
+
+def _class_field(node: ast.ClassDef, name: str) -> ast.AnnAssign | None:
+    return next(
+        (
+            member
+            for member in node.body
+            if isinstance(member, ast.AnnAssign)
+            and isinstance(member.target, ast.Name)
+            and member.target.id == name
+        ),
+        None,
+    )
+
+
+def _imported_names(tree: ast.Module) -> dict[str, tuple[str, str]]:
+    return {
+        alias.asname or alias.name: (node.module or "", alias.name)
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom)
+        for alias in node.names
+    }
+
+
+def _enclosing(node: ast.AST, parents: dict[ast.AST, ast.AST], kind):
+    while node in parents:
+        node = parents[node]
+        if isinstance(node, kind):
+            return node
+    return None
+
+
+def _qualified(node: ast.AST, parents: dict[ast.AST, ast.AST]) -> str:
+    names = [node.name]
+    while scope := _enclosing(node, parents, (ast.FunctionDef, ast.ClassDef)):
+        names.append(scope.name)
+        node = scope
+    return ".".join(reversed(names))
+
+
+def _native_calls(
+    function: ast.FunctionDef, imports: dict[str, tuple[str, str]]
+) -> set[str]:
+    def native_name(expression: ast.AST) -> str | None:
+        if isinstance(expression, ast.Name):
+            module, name = imports.get(expression.id, ("", ""))
+            if module.rsplit(".", 1)[-1] == "_native":
+                return name
+        if (
+            isinstance(expression, ast.Attribute)
+            and ast.unparse(expression.value) == "_native"
+        ):
+            return expression.attr
+        return None
+
+    native = set()
+    for node in ast.walk(function):
+        if isinstance(node, ast.Call):
+            if name := native_name(node.func):
+                native.add(name)
+            if (
+                isinstance(node.func, ast.Attribute)
+                and node.func.attr == "_call"
+                and node.args
+                and (name := native_name(node.args[0]))
+            ):
+                native.add(name)
+    return native
+
+
+def direct_producer_claims(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], list[str]]:
+    package = root / "python" / "antecedent"
+    trees = {
+        file.relative_to(root).as_posix(): ast.parse(file.read_text(encoding="utf-8"))
+        for file in sorted(package.rglob("*.py"))
+    }
+    result_shapes = {}
+    for path, tree in trees.items():
+        for cls in (node for node in tree.body if isinstance(node, ast.ClassDef)):
+            status = _class_field(cls, "support_status")
+            value = (
+                ast.unparse(status.value) if status and status.value is not None else ""
+            )
+            if _class_field(cls, "direct_evidence") or (
+                value.startswith("_direct_status.")
+                and value != "_direct_status.NOT_ASSESSED"
+            ):
+                result_shapes[(Path(path).stem, cls.name)] = path, cls
+
+    native_paths = defaultdict(list)
+    names = re.compile(
+        r"^\s*(?:pub(?:\([^\n]*\))?\s+)?fn\s+([a-z_][a-z_0-9]*)\s*\(", re.MULTILINE
+    )
+    exposed = re.compile(r"wrap_pyfunction!\(\s*([a-z_][a-z_0-9]*)\s*,")
+    for source in sorted((root / "python" / "src").rglob("*.rs")):
+        content = source.read_text(encoding="utf-8")
+        bridge_names = set(exposed.findall(content))
+        for name in (name for name in names.findall(content) if name in bridge_names):
+            native_paths[name].append(f"{source.relative_to(root).as_posix()}::{name}")
+
+    found = {}
+    problems = []
+    for path, tree in trees.items():
+        parents = {
+            child: node
+            for node in ast.walk(tree)
+            for child in ast.iter_child_nodes(node)
+        }
+        imports = _imported_names(tree)
+        results = {
+            name: value
+            for (module, name), value in result_shapes.items()
+            if module == Path(path).stem
+        }
+        for alias, (module, name) in imports.items():
+            if (module.rsplit(".", 1)[-1], name) in result_shapes:
+                results[alias] = result_shapes[module.rsplit(".", 1)[-1], name]
+
+        factories = defaultdict(set)
+        # _from_raw only projects an already executed native result. Its unit is the one carried
+        # by that result. Calculations that create a new scientific answer declare their own unit.
+        if path != "python/antecedent/_from_raw.py":
+            for call in ast.walk(tree):
+                if not isinstance(call, ast.Call) or not isinstance(
+                    call.func, ast.Name
+                ):
+                    continue
+                if call.func.id in results:
+                    function = _enclosing(call, parents, ast.FunctionDef)
+                    if function is not None:
+                        factories[function].add(call.func.id)
+
+        annotations = {
+            node: [
+                decorator
+                for decorator in node.decorator_list
+                if isinstance(decorator, ast.Call)
+                and ast.unparse(decorator.func) == PRODUCER_ANNOTATION
+            ]
+            for node in ast.walk(tree)
+            if isinstance(node, ast.FunctionDef)
+        }
+        for function, declared in annotations.items():
+            result_names = factories.get(function, set())
+            where = f"{path}::{_qualified(function, parents)}"
+            if not result_names and not declared:
+                continue
+            if len(result_names) != 1 or len(declared) != 1:
+                problems.append(
+                    f"{where}: each direct result factory needs one producer annotation and one result shape"
+                )
+                continue
+            result_path, result_cls = results[next(iter(result_names))]
+            if _class_field(result_cls, "direct_evidence") is None:
+                problems.append(
+                    f"{where}: result {result_cls.name} cannot carry direct evidence"
+                )
+                continue
+            try:
+                args = {
+                    kw.arg: ast.literal_eval(kw.value) for kw in declared[0].keywords
+                }
+                native = args["native"]
+                reason = args["calibration_reason"]
+                if declared[0].args or set(args) - {"native", "calibration_reason"}:
+                    raise ValueError("unexpected producer metadata")
+                if (
+                    not isinstance(native, tuple)
+                    or len(set(native)) != len(native)
+                    or set(native) != _native_calls(function, imports)
+                ):
+                    raise ValueError(
+                        "native binding differs from the calls the producer makes"
+                    )
+                if any(len(native_paths[name]) != 1 for name in native):
+                    raise ValueError("native binding must name an exact Rust function")
+                if reason not in PRODUCER_CALIBRATION_REASONS:
+                    raise ValueError("producer needs a calibration reason")
+            except (ValueError, TypeError, KeyError) as error:
+                problems.append(f"{where}: {error}")
+                continue
+            module = Path(path).relative_to("python/antecedent").with_suffix("")
+            qualified_name = ".".join(
+                part.lstrip("_").lower()
+                for part in _qualified(function, parents).split(".")
+            )
+            ident = f"direct.{'.'.join(module.parts)}.{qualified_name}"
+            key = "direct", ident
+            if key in found:
+                problems.append(f"{where}: duplicate direct unit {ident}")
+                continue
+            row = {
+                "id": ident,
+                "producer": where,
+                "result": f"{result_path}::{result_cls.name}",
+                "native": [native_paths[name][0] for name in native],
+                "calibration_reason": reason,
+                "claim": ast.get_docstring(function)
+                or ast.get_docstring(result_cls)
+                or result_cls.name,
+            }
+            found[key] = row
+    return found, problems
+
+
+def direct_producer_problems(root: Path = ROOT) -> list[str]:
+    """Each Python result factory declares exactly the native bindings it calls."""
+    return direct_producer_claims(root)[1]
+
+
+def surface_problems(root: Path = ROOT) -> list[str]:
+    """Every scientific result goes through the compiler and the public facade.
+
+    The classification of every scientific computation (`compiled_path_problems`), the raw
+    entries that stay behind the compiled path, the lowering record, the partial-lowering,
+    builder re-entry and context-literal scans, and the retained routes.
+    """
+    return (
+        compiled_path_problems(root)
+        + compiler_bypass_problems(root)
+        + lowering_record_problems(root)
+        + partial_lowering_problems(root)
+        + reentry_problems(root)
+        + context_literal_problems(root)
+        + direct_producer_problems(root)
+        + retained_route_problems(root)
+    )
+
+
 def main(argv: list[str]) -> int:
     if "--audit-rust" in argv:
         audit = rust_publication_audit()
@@ -1139,13 +1819,13 @@ def main(argv: list[str]) -> int:
         for (section, disposition), count in sorted(candidate_counts().items(), key=str):
             print(f"{section:8} {disposition:15} {count}")
         return 0
-    problems = compiled_path_problems()
+    problems = surface_problems()
     for problem in problems:
         print(f"FAIL: {problem}", file=sys.stderr)
     if problems:
         print(f"gate_compiled_path: {len(problems)} problem(s)", file=sys.stderr)
         return 1
-    print("gate_compiled_path: every candidate is classified")
+    print("gate_compiled_path: every scientific result goes through the compiler and the facade")
     return 0
 
 

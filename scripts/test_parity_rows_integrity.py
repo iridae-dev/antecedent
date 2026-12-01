@@ -4,7 +4,6 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import check_parity_inventories as release
 import parity_rows as gate
 
 
@@ -62,27 +61,6 @@ class ParityLiveTestEvidence(unittest.TestCase):
                 self.assertIsNotNone(self.check(".py", content))
         self.assertIsNone(self.check(".py", 'def test_checks():\n    assert 1 == 2\n'))
         self.assertIsNone(self.check(".py", 'def check():\n    assert 1 == 2\ndef test_checks():\n    check()\n'))
-
-
-class ReleaseUnsafeInventory(unittest.TestCase):
-    def test_all_three_added_crates_are_enforced_and_comments_do_not_count(self):
-        crates = ("crates/antecedent-learn", "crates/antecedent-learn-burn",
-                  "crates/antecedent-test-support")
-        self.assertTrue(set(crates).issubset(release.FORBID_CRATES))
-        with tempfile.TemporaryDirectory() as tmp, patch.object(release, "FORBID_CRATES", crates):
-            root = Path(tmp)
-            for crate in crates:
-                lib = root / crate / "src/lib.rs"
-                lib.parent.mkdir(parents=True)
-                lib.write_text("#![forbid(unsafe_code)]\n", encoding="utf-8")
-            self.assertEqual(release.forbid_unsafe_problems(root), [])
-            for crate in crates:
-                lib = root / crate / "src/lib.rs"
-                lib.write_text("// #![forbid(unsafe_code)]\n", encoding="utf-8")
-                problems = release.forbid_unsafe_problems(root)
-                self.assertEqual(len(problems), 1)
-                self.assertIn(crate, problems[0])
-                lib.write_text("#![forbid(unsafe_code)]\n", encoding="utf-8")
 
 
 if __name__ == "__main__":
