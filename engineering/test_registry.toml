@@ -24887,6 +24887,13 @@ path = "scripts/test_check_doc_links.py"
 gates = ["inventory"]
 
 [[test]]
+id = "check-limits-agreement-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_check_limits_agreement.py"
+gates = ["inventory"]
+
+[[test]]
 id = "evidence-binding-registry-script"
 crate = "scripts"
 cargo_target = "script"
