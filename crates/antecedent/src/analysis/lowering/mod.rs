@@ -26,6 +26,7 @@ pub(crate) mod events;
 pub(crate) mod graph_falsification;
 pub(crate) mod graph_imputation;
 mod graph_posterior;
+mod graphless_routes;
 pub(crate) mod joint_panel;
 pub(crate) mod latent_soft_intervention;
 pub(crate) mod local_cyclic_callback;
@@ -56,6 +57,7 @@ use antecedent_identify::{
 };
 
 pub(crate) use decision::CompileGoal;
+pub use graphless_routes::GraphlessRoute;
 #[cfg(test)]
 pub(crate) use registry::REGISTERED;
 pub(crate) use registry::RouteCell;

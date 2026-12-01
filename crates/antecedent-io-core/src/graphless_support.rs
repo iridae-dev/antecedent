@@ -1,18 +1,22 @@
 //! Exact graphless design-family support predicate.
 //!
-//! The support table is generated from `assurance/support/support_graphless.toml` by
-//! `scripts/generate_graphless_support.py`. This module is the single owner of
-//! the predicate: the facade's checked execution and artifact verification
-//! both classify through [`classify_graphless`] / [`graphless_admits`], so the
-//! two cannot drift apart.
+//! A graphless design runs as a route the compiler lowers: the compiler's graphless routes
+//! (`crates/antecedent/src/analysis/lowering/graphless_routes.rs`) name each route's key and
+//! its run-time thresholds. The route table here (`data/graphless_routes.rs`) is generated
+//! from those routes, so artifact verification reads the thresholds the compiler admitted
+//! under, not a hand list. The claim text beside each route (its limitations and the tests
+//! its claim cites) is generated from `assurance/support/support_graphless.toml` by
+//! `scripts/generate_graphless_support.py`. The facade's checked execution and artifact
+//! verification both decide through [`GraphlessThresholds::admits`], so the two cannot drift
+//! apart.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 #[path = "support_graphless_data.rs"]
 mod data;
 
-use data::GraphlessSupportRow;
-use data::SUPPORTS;
+use data::CLAIMS;
+use data::GraphlessClaimRow;
 
 /// Exact graphless design, method, and inference claim to classify.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -154,6 +158,282 @@ pub struct GraphlessAssignmentSupport {
     pub rank_ownership: bool,
     /// Every independent sequence has the same observed number of periods.
     pub balanced_sequences: bool,
+}
+
+/// Run-time thresholds the observed support of one graphless route must meet. A zero count,
+/// a zero real, a `false` requirement and a zero maximum impose nothing.
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "each requirement is an independent gate of the route, not a state enum"
+)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GraphlessThresholds {
+    /// `unit`, `cluster`, or independent `sequence`: the unit the route's assignment is over.
+    pub assignment_unit: &'static str,
+    /// Fewest analyzed outcome rows.
+    pub min_rows: usize,
+    /// Fewest assignment units in each of the treatment and reference arms.
+    pub min_assignment_units_per_arm: usize,
+    /// Fewest randomization blocks or independent sequences.
+    pub min_blocks: usize,
+    /// Fewest assignments in any block arm.
+    pub min_block_arm: usize,
+    /// Fewest rows in any factorial cell.
+    pub min_factorial_cell: usize,
+    /// Fewest rows of any named action.
+    pub min_action_rows: usize,
+    /// Fewest distinct published pointwise intervals.
+    pub min_reported_intervals: usize,
+    /// Fewest realized matches of the evaluated policy.
+    pub min_policy_matches: usize,
+    /// Fewest realized reference matches.
+    pub min_reference_matches: usize,
+    /// Fewest rows in any held-out rank bin.
+    pub min_bin_rows: usize,
+    /// Fewest observed arm rows within any held-out rank bin.
+    pub min_bin_arm_rows: usize,
+    /// Fewest rows in any fixed baseline group.
+    pub min_group_rows: usize,
+    /// Fewest compared-arm rows within any fixed baseline group.
+    pub min_group_arm_rows: usize,
+    /// Fewest rows in any local kernel window.
+    pub min_local_rows: usize,
+    /// Fewest bootstrap replicates or posterior draws behind the published interval.
+    pub min_interval_resamples: usize,
+    /// Smallest effective sample size across the fixed dose-policy windows.
+    pub min_effective_sample_size: f64,
+    /// Smallest observed-dose density across the fixed dose-policy windows.
+    pub min_dose_density: f64,
+    /// Smallest expected treated and expected control rows.
+    pub min_expected_arm_units: f64,
+    /// Smallest absolute first-stage estimate over its standard error.
+    pub min_first_stage_t: f64,
+    /// Largest normalized kernel weight; zero imposes no maximum.
+    pub max_normalized_weight: f64,
+    /// Most fitted pre-assignment covariates; zero imposes no maximum.
+    pub max_covariates: usize,
+    /// Smallest declared probability across every action and row.
+    pub min_probability: f64,
+    /// Every contrast the query names has an interval.
+    pub all_reported_intervals: bool,
+    /// Global action constraints do not couple subject recommendations.
+    pub requires_uncoupled_constraints: bool,
+    /// Outcome nuisance predictions use declared disjoint training subjects.
+    pub requires_disjoint_nuisance_training: bool,
+    /// Ranking training ids are declared and disjoint from evaluation ids.
+    pub requires_rank_ownership: bool,
+    /// Every independent sequence has the same observed number of periods.
+    pub requires_balanced_sequences: bool,
+    /// The supplied observed-dose density or exposure probability is declared known.
+    pub requires_known_density: bool,
+}
+
+/// One threshold of a route, for rendering the generated tables.
+#[doc(hidden)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ThresholdValue {
+    /// A count.
+    Count(usize),
+    /// A real number.
+    Real(f64),
+    /// A requirement.
+    Flag(bool),
+}
+
+impl ThresholdValue {
+    /// Whether the threshold imposes nothing.
+    #[must_use]
+    pub fn is_unset(self) -> bool {
+        match self {
+            Self::Count(count) => count == 0,
+            Self::Real(real) => real == 0.0,
+            Self::Flag(flag) => !flag,
+        }
+    }
+}
+
+impl GraphlessThresholds {
+    /// Thresholds that impose nothing, over independent units.
+    pub const NONE: Self = Self {
+        assignment_unit: "unit",
+        min_rows: 0,
+        min_assignment_units_per_arm: 0,
+        min_blocks: 0,
+        min_block_arm: 0,
+        min_factorial_cell: 0,
+        min_action_rows: 0,
+        min_reported_intervals: 0,
+        min_policy_matches: 0,
+        min_reference_matches: 0,
+        min_bin_rows: 0,
+        min_bin_arm_rows: 0,
+        min_group_rows: 0,
+        min_group_arm_rows: 0,
+        min_local_rows: 0,
+        min_interval_resamples: 0,
+        min_effective_sample_size: 0.0,
+        min_dose_density: 0.0,
+        min_expected_arm_units: 0.0,
+        min_first_stage_t: 0.0,
+        max_normalized_weight: 0.0,
+        max_covariates: 0,
+        min_probability: 0.0,
+        all_reported_intervals: false,
+        requires_uncoupled_constraints: false,
+        requires_disjoint_nuisance_training: false,
+        requires_rank_ownership: false,
+        requires_balanced_sequences: false,
+        requires_known_density: false,
+    };
+
+    /// Every threshold but the assignment unit, by name, in the order the generated tables
+    /// write them.
+    #[doc(hidden)]
+    #[must_use]
+    pub const fn entries(&self) -> [(&'static str, ThresholdValue); 28] {
+        use ThresholdValue::{Count, Flag, Real};
+        [
+            ("min_rows", Count(self.min_rows)),
+            ("min_assignment_units_per_arm", Count(self.min_assignment_units_per_arm)),
+            ("min_blocks", Count(self.min_blocks)),
+            ("min_block_arm", Count(self.min_block_arm)),
+            ("min_factorial_cell", Count(self.min_factorial_cell)),
+            ("min_action_rows", Count(self.min_action_rows)),
+            ("min_reported_intervals", Count(self.min_reported_intervals)),
+            ("min_policy_matches", Count(self.min_policy_matches)),
+            ("min_reference_matches", Count(self.min_reference_matches)),
+            ("min_bin_rows", Count(self.min_bin_rows)),
+            ("min_bin_arm_rows", Count(self.min_bin_arm_rows)),
+            ("min_group_rows", Count(self.min_group_rows)),
+            ("min_group_arm_rows", Count(self.min_group_arm_rows)),
+            ("min_local_rows", Count(self.min_local_rows)),
+            ("min_interval_resamples", Count(self.min_interval_resamples)),
+            ("min_effective_sample_size", Real(self.min_effective_sample_size)),
+            ("min_dose_density", Real(self.min_dose_density)),
+            ("min_expected_arm_units", Real(self.min_expected_arm_units)),
+            ("min_first_stage_t", Real(self.min_first_stage_t)),
+            ("max_normalized_weight", Real(self.max_normalized_weight)),
+            ("max_covariates", Count(self.max_covariates)),
+            ("min_probability", Real(self.min_probability)),
+            ("all_reported_intervals", Flag(self.all_reported_intervals)),
+            ("requires_uncoupled_constraints", Flag(self.requires_uncoupled_constraints)),
+            ("requires_disjoint_nuisance_training", Flag(self.requires_disjoint_nuisance_training)),
+            ("requires_rank_ownership", Flag(self.requires_rank_ownership)),
+            ("requires_balanced_sequences", Flag(self.requires_balanced_sequences)),
+            ("requires_known_density", Flag(self.requires_known_density)),
+        ]
+    }
+
+    /// Whether `observed` meets every threshold but the resampling ones.
+    #[must_use]
+    pub fn admits(&self, observed: GraphlessAssignmentSupport) -> bool {
+        let row = self;
+        row.assignment_unit == observed.assignment_unit
+            && observed.treated >= row.min_assignment_units_per_arm
+            && observed.control >= row.min_assignment_units_per_arm
+            && observed.interval_95_published
+            && observed.rows >= row.min_rows
+            && observed.blocks >= row.min_blocks
+            && observed.min_block_arm >= row.min_block_arm
+            && observed.min_factorial_cell >= row.min_factorial_cell
+            && observed.min_action_rows >= row.min_action_rows
+            && observed.min_probability + 1e-12 >= row.min_probability
+            && observed.min_expected_arm_units + 1e-9 >= row.min_expected_arm_units
+            && observed.reported_intervals >= row.min_reported_intervals
+            && (row.max_covariates == 0 || observed.covariates <= row.max_covariates)
+            && (!row.all_reported_intervals || observed.all_reported_intervals)
+            && observed.policy_matches >= row.min_policy_matches
+            && observed.reference_matches >= row.min_reference_matches
+            && observed.min_bin_rows >= row.min_bin_rows
+            && observed.min_bin_arm_rows >= row.min_bin_arm_rows
+            && observed.min_group_rows >= row.min_group_rows
+            && observed.min_group_arm_rows >= row.min_group_arm_rows
+            && observed.min_local_rows >= row.min_local_rows
+            && observed.min_effective_sample_size + 1e-12 >= row.min_effective_sample_size
+            && (row.max_normalized_weight == 0.0
+                || observed.max_normalized_weight <= row.max_normalized_weight + 1e-12)
+            && observed.min_dose_density + 1e-12 >= row.min_dose_density
+            && (!row.requires_uncoupled_constraints || observed.uncoupled_constraints)
+            && (!row.requires_disjoint_nuisance_training || observed.disjoint_nuisance_training)
+            && (!row.requires_rank_ownership || observed.rank_ownership)
+            && (!row.requires_balanced_sequences || observed.balanced_sequences)
+            && (!row.requires_known_density || observed.known_density)
+    }
+
+    /// Whether the resampling thresholds are met by `resampled`.
+    #[must_use]
+    pub fn admits_resampling(&self, resampled: GraphlessResampleSupport) -> bool {
+        resampled.first_stage_t >= self.min_first_stage_t
+            && resampled.interval_resamples >= self.min_interval_resamples
+    }
+}
+
+/// One graphless route the compiler lowers: the route cell that lowers it, its key and its
+/// run-time thresholds. Generated from the compiler's routes.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct GraphlessRouteRow {
+    /// Name of the route cell that lowers the route (`PlanRoute::as_str`).
+    pub cell: &'static str,
+    /// Family, design, method and inference claim: the route's unit.
+    pub key: (&'static str, &'static str, &'static str, &'static str),
+    /// Run-time thresholds of the route.
+    pub thresholds: GraphlessThresholds,
+}
+
+impl GraphlessRouteRow {
+    /// The route's support key.
+    #[must_use]
+    pub const fn support_key(&self) -> GraphlessSupportKey<'static> {
+        GraphlessSupportKey {
+            family: self.key.0,
+            design: self.key.1,
+            method: self.key.2,
+            inference_claim: self.key.3,
+        }
+    }
+
+    /// The route's id, as an artifact stores it.
+    #[must_use]
+    pub fn id(&self) -> String {
+        route_id(self.cell, self.support_key())
+    }
+}
+
+/// The id of the route `key` that the route cell `cell` lowers:
+/// `cell/family:design:method:inference_claim`.
+#[must_use]
+pub fn route_id(cell: &str, key: GraphlessSupportKey<'_>) -> String {
+    format!("{cell}/{}:{}:{}:{}", key.family, key.design, key.method, key.inference_claim)
+}
+
+include!("../data/graphless_routes.rs");
+
+/// Every graphless route the compiler lowers, sorted by key.
+#[must_use]
+pub fn graphless_routes() -> &'static [GraphlessRouteRow] {
+    GRAPHLESS_ROUTES
+}
+
+/// The graphless route whose key is `key`, if the compiler lowers one.
+#[must_use]
+pub fn graphless_route(key: GraphlessSupportKey<'_>) -> Option<&'static GraphlessRouteRow> {
+    let sought = (key.family, key.design, key.method, key.inference_claim);
+    let index = GRAPHLESS_ROUTES.binary_search_by(|row| row.key.cmp(&sought)).ok()?;
+    GRAPHLESS_ROUTES.get(index)
+}
+
+/// The graphless route an artifact names by its id ([`GraphlessRouteRow::id`]).
+#[must_use]
+pub fn graphless_route_by_id(id: &str) -> Option<&'static GraphlessRouteRow> {
+    let (cell, key) = id.split_once('/')?;
+    let mut parts = key.splitn(4, ':');
+    let key = GraphlessSupportKey {
+        family: parts.next()?,
+        design: parts.next()?,
+        method: parts.next()?,
+        inference_claim: parts.next()?,
+    };
+    graphless_route(key).filter(|row| row.cell == cell)
 }
 
 /// Runtime status for one exact graphless support key.
@@ -326,11 +606,11 @@ pub fn graphless_missing_evidence(key: GraphlessSupportKey<'_>) -> &'static [&'s
     status_of(status_table(), key).filter(|row| !row.admitted).map_or(&[], |row| row.missing)
 }
 
-/// The supported row that admits `key` under `observed`, if any.
+/// The supported route that admits `key` under `observed`, if any.
 fn find_support(
     key: GraphlessSupportKey<'_>,
     observed: GraphlessAssignmentSupport,
-) -> Option<&'static GraphlessSupportRow> {
+) -> Option<&'static GraphlessRouteRow> {
     supported_in(status_table(), key, observed)
 }
 
@@ -338,14 +618,14 @@ fn supported_in(
     table: &[GraphlessStanding],
     key: GraphlessSupportKey<'_>,
     observed: GraphlessAssignmentSupport,
-) -> Option<&'static GraphlessSupportRow> {
+) -> Option<&'static GraphlessRouteRow> {
     if !status_of(table, key).is_some_and(GraphlessStanding::supported) {
         return None;
     }
-    SUPPORTS.iter().find(|row| row.admits(key, observed))
+    graphless_route(key).filter(|route| route.thresholds.admits(observed))
 }
 
-/// Whether some supported row matches `key` and is satisfied by `observed`.
+/// Whether the route `key` names is supported and its thresholds are met by `observed`.
 #[must_use]
 pub fn graphless_admits(
     key: GraphlessSupportKey<'_>,
@@ -354,20 +634,31 @@ pub fn graphless_admits(
     find_support(key, observed).is_some()
 }
 
-/// Classify a graphless design against the separate machine-readable table.
+/// The claim text of the route `key` names.
+fn claim_of(key: GraphlessSupportKey<'_>) -> Option<&'static GraphlessClaimRow> {
+    CLAIMS.iter().find(|row| {
+        row.family == key.family
+            && row.design == key.design
+            && row.method == key.method
+            && row.inference_claim == key.inference_claim
+    })
+}
+
+/// Classify a graphless design against the compiler's graphless routes.
 /// This lookup cannot grant a geometric support-matrix cell by analogy.
 #[must_use]
 pub fn classify_graphless(
     key: GraphlessSupportKey<'_>,
     observed: GraphlessAssignmentSupport,
 ) -> GraphlessSupportStatus {
-    find_support(key, observed).map_or(GraphlessSupportStatus::Refused, |row| {
-        GraphlessSupportStatus::Supported {
-            limitations: row.limitations,
-            known_truth_test: row.known_truth_test,
-            retained_route_test: row.retained_route_test,
-        }
-    })
+    find_support(key, observed).and_then(|route| claim_of(route.support_key())).map_or(
+        GraphlessSupportStatus::Refused,
+        |claim| GraphlessSupportStatus::Supported {
+            limitations: claim.limitations,
+            known_truth_test: claim.known_truth_test,
+            retained_route_test: claim.retained_route_test,
+        },
+    )
 }
 
 /// Support key of the independent-factor Horvitz–Thompson 2×2 reading of a four-cell multi-arm
@@ -811,47 +1102,6 @@ pub fn design_posterior_row_stated(fields: &[(String, String)]) -> bool {
     })
 }
 
-impl GraphlessSupportRow {
-    /// Whether this row matches `key` and every threshold is met by `observed`.
-    fn admits(&self, key: GraphlessSupportKey<'_>, observed: GraphlessAssignmentSupport) -> bool {
-        let row = self;
-        row.family == key.family
-            && row.design == key.design
-            && row.method == key.method
-            && row.inference_claim == key.inference_claim
-            && row.assignment_unit == observed.assignment_unit
-            && observed.treated >= row.min_assignment_units_per_arm
-            && observed.control >= row.min_assignment_units_per_arm
-            && observed.interval_95_published
-            && observed.rows >= row.min_rows
-            && observed.blocks >= row.min_blocks
-            && observed.min_block_arm >= row.min_block_arm
-            && observed.min_factorial_cell >= row.min_factorial_cell
-            && observed.min_action_rows >= row.min_action_rows
-            && observed.min_probability + 1e-12 >= row.min_probability
-            && observed.min_expected_arm_units + 1e-9 >= row.min_expected_arm_units
-            && observed.reported_intervals >= row.min_reported_intervals
-            && (row.max_covariates == 0 || observed.covariates <= row.max_covariates)
-            && (!row.all_reported_intervals || observed.all_reported_intervals)
-            && observed.policy_matches >= row.min_policy_matches
-            && observed.reference_matches >= row.min_reference_matches
-            && observed.min_bin_rows >= row.min_bin_rows
-            && observed.min_bin_arm_rows >= row.min_bin_arm_rows
-            && observed.min_group_rows >= row.min_group_rows
-            && observed.min_group_arm_rows >= row.min_group_arm_rows
-            && observed.min_local_rows >= row.min_local_rows
-            && observed.min_effective_sample_size + 1e-12 >= row.min_effective_sample_size
-            && (row.max_normalized_weight == 0.0
-                || observed.max_normalized_weight <= row.max_normalized_weight + 1e-12)
-            && observed.min_dose_density + 1e-12 >= row.min_dose_density
-            && (!row.requires_uncoupled_constraints || observed.uncoupled_constraints)
-            && (!row.requires_disjoint_nuisance_training || observed.disjoint_nuisance_training)
-            && (!row.requires_rank_ownership || observed.rank_ownership)
-            && (!row.requires_balanced_sequences || observed.balanced_sequences)
-            && (!row.requires_known_density || observed.known_density)
-    }
-}
-
 /// Observed resampling support of the rows that carry a resampling threshold: a first-stage
 /// strength or a count of interval resamples. It travels beside
 /// [`GraphlessAssignmentSupport`]; such rows are looked up through
@@ -865,13 +1115,7 @@ pub struct GraphlessResampleSupport {
     pub interval_resamples: usize,
 }
 
-/// Whether the resampling thresholds of `row` are met by `resampled`.
-fn row_meets_resampling(row: &GraphlessSupportRow, resampled: GraphlessResampleSupport) -> bool {
-    resampled.first_stage_t >= row.min_first_stage_t
-        && resampled.interval_resamples >= row.min_interval_resamples
-}
-
-/// Whether some supported row matches `key`, is satisfied by `observed`, and has its
+/// Whether some supported route matches `key`, is satisfied by `observed`, and has its
 /// resampling thresholds met by `resampled`.
 #[must_use]
 pub fn graphless_admits_resampled(
@@ -879,7 +1123,7 @@ pub fn graphless_admits_resampled(
     observed: GraphlessAssignmentSupport,
     resampled: GraphlessResampleSupport,
 ) -> bool {
-    find_support(key, observed).is_some_and(|row| row_meets_resampling(row, resampled))
+    find_support(key, observed).is_some_and(|route| route.thresholds.admits_resampling(resampled))
 }
 
 #[cfg(test)]
@@ -1000,7 +1244,7 @@ mod survival_calibration_tests {
 mod status_tests {
     use super::{
         GraphlessAssignmentSupport, GraphlessResampleSupport, GraphlessSupportKey,
-        row_meets_resampling, sequential_dr_key, status_of, status_rows, supported_in,
+        sequential_dr_key, status_of, status_rows, supported_in,
     };
 
     #[test]
@@ -1099,11 +1343,10 @@ mod status_tests {
         let foreign = rowset(vec![different]);
         let malformed = status_rows("{");
         let resampled = GraphlessResampleSupport::default();
-        assert!(supported_in(&earned, key, observed).unwrap().admits(key, observed));
-        assert!(
-            supported_in(&earned, key, observed)
-                .is_some_and(|row| row_meets_resampling(row, resampled))
-        );
+        let route = supported_in(&earned, key, observed).unwrap();
+        assert_eq!(route.support_key(), key);
+        assert!(route.thresholds.admits(observed));
+        assert!(route.thresholds.admits_resampling(resampled));
         for table in [&missing, &duplicate, &foreign, &malformed] {
             assert!(supported_in(table, key, observed).is_none());
         }

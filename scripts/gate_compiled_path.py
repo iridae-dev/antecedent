@@ -1099,7 +1099,8 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
     for row in read("assurance/support/supported_routes.toml", "route"):
         if route := row.get("lowering"):
             route_owners[route].add("matrix")
-    for row in read("assurance/support/support_graphless.toml", "support"):
+    # The graphless routes and the route cells that lower them, generated from the compiler.
+    for row in read("assurance/support/generated/graphless_units.toml", "unit"):
         if route := row.get("route"):
             route_owners[route].add("graphless")
     from unit_index import FINISH, temporal_modality_checks

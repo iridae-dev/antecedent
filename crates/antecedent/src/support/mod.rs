@@ -75,6 +75,8 @@ mod graphless_tests;
 #[cfg(test)]
 mod tests;
 
+#[doc(hidden)]
+pub use crate::analysis::lowering::GraphlessRoute;
 pub use antecedent_io::graphless_support::{
     GraphlessAssignmentSupport, GraphlessSupportKey, GraphlessSupportStatus, classify_graphless,
     graphless_missing_evidence,

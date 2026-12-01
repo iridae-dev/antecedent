@@ -360,6 +360,11 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
     problems = gate_support.raw_native_publication_problems(root)
     cells = load_toml(root / "assurance/support/support_cells.toml").get("cell", [])
     graphless = load_toml(root / "assurance/support/support_graphless.toml").get("support", [])
+    # The route cell of each graphless claim is the compiler's: the generated graphless units.
+    graphless_cells = {
+        gate_support.graphless_ident(unit): unit["route"]
+        for unit in load_toml(root / "assurance/support/generated/graphless_units.toml").get("unit", [])
+    }
     records = {
         record["id"]: record
         for record in load_toml(root / "assurance/support/capability_records.toml").get("record", [])
@@ -395,8 +400,8 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         ident = gate_support.graphless_ident(row)
         if not has_check(row) or not declared("graphless", ident, row):
             problems.append(f"graphless {ident}: {OWED}")
-        elif isinstance(row.get("route"), str):
-            claimed_routes.add(row["route"])
+        elif ident in graphless_cells:
+            claimed_routes.add(graphless_cells[ident])
     text = (root / "crates/antecedent/src/strategy_table/ids.rs").read_text(encoding="utf-8")
     for wire in gate_support.parse_estimators(text):
         if wire not in named:
@@ -411,7 +416,8 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         row["lowering"]
         for row in load_toml(root / "assurance/support/supported_routes.toml").get("route", [])
     }
-    graphless_routes = {row.get("route") for row in graphless if isinstance(row.get("route"), str)}
+    graphless_routes = {graphless_cells[ident] for ident in map(gate_support.graphless_ident, graphless)
+                        if ident in graphless_cells}
     emitted = set(bound) | graphless_routes | family_names
     for ident, record in records.items():
         if publisher(ident):
