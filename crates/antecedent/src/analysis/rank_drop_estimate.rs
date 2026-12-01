@@ -120,12 +120,14 @@ pub fn estimate_with_rank_drop(
     estimator: EstimatorId,
     ctx: &ExecutionContext,
 ) -> Result<RankDropEstimate, CausalError> {
-    let publication = crate::support::unit::begin_publication(
-        Some(ctx),
-        &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-            "estimate.preflight_rank_drop",
-        )),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::RankDropEstimate,
         "antecedent.estimate_with_rank_drop",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.rank_drop_estimate.v1",
+            &[input, policy, &estimator],
+        ),
     )?;
     let projection_invariance = match estimator {
         EstimatorId::LinearAdjustmentAte => "exact",
