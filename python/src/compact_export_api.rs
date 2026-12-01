@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use crate::bridge::{RefusalJson, check_declared_size};
 use antecedent::analysis::compact_export::{
     CompactExport, ExportInput, ExportLimits, ExportQuery, ExportRefusal, ExportSpec, MaskRegion,
-    PointWithSe, QueryValue, TermSpec,
+    PointWithSe, QueryValue, TermSpec, evaluate_export_with_refusal,
 };
 use antecedent::io::quantity_wire::ScientificQuantityWire;
 use pyo3::prelude::*;
@@ -177,7 +177,7 @@ fn evaluate_compact_export(
         Ok(export) => {
             let results: Vec<serde_json::Value> = queries
                 .iter()
-                .map(|query| match export.evaluate(query) {
+                .map(|query| match evaluate_export_with_refusal(&export, query, None) {
                     Ok(point) => serde_json::json!({ "ok": point_value(&point) }),
                     Err(error) => {
                         serde_json::json!({ "refusal": refusal_value(&error, "evaluate") })

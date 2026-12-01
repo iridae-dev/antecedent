@@ -256,10 +256,12 @@ impl SourceEvidence {
                 ))
             };
         }
+        // A development stamp records the build flavour that sealed a manifest, not the source,
+        // so a stored stamped manifest and a fresh unsealed one of the same source compare equal.
         let encode = |source: &Self| {
             let original = source.original_consumption()?;
             antecedent_io_core::to_cbor(&(
-                source.manifest.as_ref(),
+                source.manifest.without_development_stamp().as_ref(),
                 &original.header,
                 &original.body,
                 &original.contract,

@@ -221,6 +221,37 @@ pub(crate) fn unsupported_py_err(message: String) -> PyErr {
     })
 }
 
+/// `antecedent.errors.StructuredRefusal` of a coded estimator refusal that names its detail.
+/// The rendered text is the Rust refusal's own (`reason=<code>: <detail>: <explanation>`).
+fn structured_estimate_refusal(
+    code: &str,
+    detail: &str,
+    explanation: &str,
+    text: &str,
+    fields: &antecedent::estimate::RefusalFields,
+) -> PyErr {
+    Python::attach(|py| {
+        let build = || -> PyResult<PyErr> {
+            let refusal = pyo3::types::PyDict::new(py);
+            refusal.set_item("code", code)?;
+            refusal.set_item("detail", detail)?;
+            refusal.set_item("message", explanation)?;
+            if let Some(stage) = &fields.stage {
+                refusal.set_item("stage", stage)?;
+            }
+            if let Some(remedy) = &fields.remedy {
+                refusal.set_item("remedy", remedy)?;
+            }
+            let class = pyo3::types::PyModule::import(py, "antecedent.errors")?
+                .getattr("StructuredRefusal")?;
+            Ok(PyErr::from_value(class.call1((refusal,))?))
+        };
+        build().unwrap_or_else(|_| {
+            unsupported_py_err(format!("{}{code}: {text}", antecedent::reason::reason_code::PREFIX))
+        })
+    })
+}
+
 /// Attach a registered runtime-refusal reason code to a raised exception.
 ///
 /// Callers pass a code checked by `antecedent::reason::reason_code!`, or one read
@@ -513,6 +544,20 @@ pub(crate) fn uncoded_py_err(error: RustCausalError) -> PyErr {
             e @ antecedent::identify::IdentificationError::UnsupportedQuery { .. },
         ) => unsupported_py_err(e.to_string()),
         RustCausalError::Identify(e) => CausalIdentifyError::new_err(e.to_string()),
+        // A coded estimator refusal with structured fields and a stable detail is the
+        // structured refusal: its detail, stage and remedy are read from the record, never
+        // parsed out of the message, whose text is unchanged.
+        RustCausalError::Estimate(antecedent::estimate::EstimationError::RefusedWithFields {
+            code,
+            message,
+            fields,
+        }) if message.detail().is_some() => structured_estimate_refusal(
+            code,
+            message.detail().unwrap_or_default(),
+            message.explanation(),
+            message.as_str(),
+            &fields,
+        ),
         // A reason-coded estimator refusal is the one refusal class, as a Rust
         // `Unsupported` refusal is.
         RustCausalError::Estimate(

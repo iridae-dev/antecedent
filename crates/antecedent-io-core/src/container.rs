@@ -152,6 +152,28 @@ impl ArtifactManifest {
             .collect()
     }
 
+    /// This manifest without a development stamp: the build line and its would-refuse entries
+    /// removed from the provenance note. The stamp records the build flavour that sealed the
+    /// manifest, not what the artifact is, so identity comparisons read this form.
+    #[must_use]
+    pub fn without_development_stamp(&self) -> std::borrow::Cow<'_, Self> {
+        // `stamp_development` appends the build line, then its entries, each after a newline.
+        let marker = format!("\n{DEVELOPMENT_BUILD_LINE}");
+        let note = &self.provenance.note;
+        let start = note.match_indices(&marker).map(|(at, _)| at).find(|&at| {
+            let rest = &note[at + marker.len()..];
+            rest.is_empty() || rest.starts_with('\n')
+        });
+        match start {
+            Some(at) => {
+                let mut stripped = self.clone();
+                stripped.provenance.note.truncate(at);
+                std::borrow::Cow::Owned(stripped)
+            }
+            None => std::borrow::Cow::Borrowed(self),
+        }
+    }
+
     /// Stamp this manifest as sealed by a development build, with what that build ran
     /// although a release build would have refused it. The stamp lives in the provenance note,
     /// so it is part of the manifest every reader verifies. A release build leaves the
@@ -861,6 +883,28 @@ mod tests {
             },
             sections: secs,
         }
+    }
+
+    #[test]
+    fn a_development_stamp_does_not_enter_manifest_identity() {
+        let plain = tiny_artifact(Vec::new()).manifest;
+        let mut stamped = plain.clone();
+        stamped.provenance.note.push_str("\nbuild=development\nwould_refuse=unit.example: refused");
+        assert!(stamped.is_development_build());
+        assert_ne!(stamped, plain, "the stamp is part of the written manifest");
+        assert_eq!(*stamped.without_development_stamp(), plain, "same source, stamp removed");
+        assert_eq!(*plain.without_development_stamp(), plain, "an unstamped manifest is unchanged");
+        // A different source stays different, stamped or not.
+        let mut other = plain.clone();
+        other.artifact_id = "another-source".into();
+        assert_ne!(*other.without_development_stamp(), *stamped.without_development_stamp());
+        let mut other_note = stamped.clone();
+        other_note.provenance.note = "other\nbuild=development".into();
+        assert_ne!(*other_note.without_development_stamp(), *stamped.without_development_stamp());
+        // Text that only resembles the build line is the note's own, not a stamp.
+        let mut lookalike = plain.clone();
+        lookalike.provenance.note.push_str("\nbuild=development-notes");
+        assert_eq!(*lookalike.without_development_stamp(), lookalike);
     }
 
     #[test]

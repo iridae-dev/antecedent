@@ -122,6 +122,9 @@ fn resolve_law_functional_source(
                 antecedent::reason::reason_code!("invalid_argument"),
             ));
         };
+        // The issued law carries its producer's method provenance, as the law the claim handed
+        // the exporter did (`joint_artifact_for`), so the two serialize alike for the same source.
+        let law = law.with_method_provenance(actual.authority.result.method_provenance());
         if artifact
             .original_law()
             .to_bytes("native-law-source-check")

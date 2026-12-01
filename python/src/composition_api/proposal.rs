@@ -7,7 +7,7 @@ use super::{
     DistributionAvailability, EvidenceKind, EvidenceRegime, HypotheticalBinding, LineageBinding,
     ObservedLaw, Pair, ProposalBundle, ProposalReceipt, ProposalReceiptError, PyModule,
     PyModuleMethods, PyResult, REPAIR_PREFIX, RegimeId, RegimeKind, RepairContractStage,
-    RepairReportArtifact, Serialize, ValuationBinding, Value, VariableId, check_size,
+    RepairReportArtifact, Serialize, ValuationBinding, Value, VariableId, build_bundle, check_size,
     execution_context, intervention_assignments, json, on_arrival, parse_candidates, pyclass,
     pyfunction, pymethods, resolve, serialization, unframe_named_artifact, value_err,
     verify_bundle, wrap_pyfunction,
@@ -479,7 +479,7 @@ fn proposal_bundle_build(
     ranking: &[u8],
 ) -> PyResult<(Option<PyProposalBundle>, Option<String>)> {
     let (repair, ranking) = decode_artifacts(repair, ranking)?;
-    Ok(match ProposalBundle::build(&repair, &ranking) {
+    Ok(match build_bundle(&repair, &ranking) {
         Ok(inner) => (Some(PyProposalBundle { inner }), None),
         Err(error) => (None, Some(proposal_refusal_json(&error))),
     })
