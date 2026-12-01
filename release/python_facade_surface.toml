@@ -297,6 +297,91 @@ status = "bound"
 python = "native:python/src/interface_contract_api.rs"
 
 [[entry]]
+rust = "antecedent::analysis::compact_export::evaluate_export"
+kind = "fn"
+status = "internal"
+reason = "The same evaluation as evaluate_export_with_refusal with an untyped error; Python reaches it through antecedent.compact_export.CompactExport.evaluate, which calls the typed form in python/src/compact_export_api.rs."
+
+[[entry]]
+rust = "antecedent::analysis::compact_export::evaluate_export_with_refusal"
+kind = "fn"
+status = "bound"
+python = "antecedent.compact_export.CompactExport.evaluate"
+
+[[entry]]
+rust = "antecedent::analysis::decision_reliability_programs::sampled_decision_estimate"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. antecedent.decision_reliability reaches the reliability components through compile_decision_reliability_assessment and compile_decision_reliability_derivation."
+
+[[entry]]
+rust = "antecedent::analysis::decision_reliability_programs::selection_aware_winners_curse"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. antecedent.decision_reliability reaches the reliability components through compile_decision_reliability_assessment and compile_decision_reliability_derivation."
+
+[[entry]]
+rust = "antecedent::analysis::effect_constancy_consumers::published_policy_review"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests. python/src/effect_constancy_review_api.rs calls ConstancyConsumers::policy_review directly, which this function wraps with a support publication."
+
+[[entry]]
+rust = "antecedent::analysis::effect_constancy_consumers::published_prior_ranking"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests. python/src/effect_constancy_review_api.rs calls ConstancyConsumers::rank_prior_sources directly, which this function wraps with a support publication."
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::consume_joint_distribution"
+kind = "fn"
+status = "bound"
+python = "antecedent.joint_distribution.JointDistributionArtifact.load"
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::consume_joint_distribution_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.joint_distribution.JointDistributionArtifact.load"
+reason = "JointDistributionArtifact.load binds the bytes to its retained_identity argument through antecedent._retained.admit before python/src/distribution_api.rs calls consume_joint_distribution."
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::published_aligned_draw_moments"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::published_interventional_probability_above"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::published_joint_moments"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::published_loaded_joint_moments"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::published_loaded_joint_moments_expecting"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+
+[[entry]]
+rust = "antecedent::analysis::joint_law_propagation::published_posterior_interval"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. Python reads the same artifact through antecedent.joint_distribution.JointDistributionArtifact.load and its moment accessors."
+
+[[entry]]
 rust = "antecedent::analysis::measured_exposure::PreparedMeasuredExposure"
 kind = "type"
 status = "internal"
@@ -313,6 +398,174 @@ rust = "antecedent::analysis::measured_exposure::export_exposure_draws"
 kind = "fn"
 status = "bound"
 python = "antecedent.exposure_measurement.ExposureDraws.export"
+
+[[entry]]
+rust = "antecedent::analysis::mechanism_discrepancy::published_mechanism_discrepancy"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests. python/src/mechanism_discrepancy_api.rs calls run_mechanism_discrepancy directly, which this function wraps with a support publication."
+
+[[entry]]
+rust = "antecedent::analysis::msm_sensitivity::published_msm_ate_bounds"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::categorical_treatment"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::covariance_entries"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::dirichlet_mean"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::dirichlet_supported"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::known_variance"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::latent_class"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::learned_continuous"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::local_quadratic"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::marginal_structural_model"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::mechanism_coefficients"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::mediation_coefficients"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::normal_mean"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::score_contrast"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::smoothed_dose"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::posterior_point::vector_treatment"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::predictive_assessment::calibration_diagnostics"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::predictive_assessment::distribution_drift_diagnostic"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::predictive_assessment::proper_score_brier"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::predictive_assessment::proper_score_case"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::predictive_assessment::proper_score_crps_gaussian"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::predictive_assessment::proper_score_energy"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::predictive_assessment::proper_score_log_gaussian"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::predictive_assessment::score_difference_variance"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent. python/src/predictive_assessment_api.rs calls the antecedent::validate::predictive_assessment kernels directly."
+
+[[entry]]
+rust = "antecedent::analysis::published_randomized_quantile_on_grid"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::published_stability_frequencies"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
+
+[[entry]]
+rust = "antecedent::analysis::randomized_missing::responder_weighted_itt"
+kind = "fn"
+status = "internal"
+reason = "Called by the randomized estimation route (crates/antecedent/src/analysis/execute/randomized_fit.rs) when the missing-data policy is inverse_probability; Python reaches it through antecedent.analyze with antecedent.missing.MissingPolicy.inverse_probability on a randomized design, with no separate call."
 
 [[entry]]
 rust = "antecedent::analysis::scope_refusals::joint_bayesian_transport_scope_refusal"
@@ -667,6 +920,12 @@ rust = "antecedent::analysis::decision_result::supplied_child_identity"
 kind = "fn"
 status = "internal"
 reason = "Frames the program, snapshot and execution digests compared during antecedent.decision.CompiledDecision.execute_supplied."
+
+[[entry]]
+rust = "antecedent::analysis::temporal_counterfactual::execute_selective"
+kind = "fn"
+status = "bound"
+python = "antecedent.temporal_counterfactual.TemporalCounterfactualSession.evaluate"
 
 [[entry]]
 rust = "antecedent::analysis::winning_design::project_stored_winner"
@@ -1987,10 +2246,34 @@ status = "bound"
 python = "native:python/src/cross_world_api.rs"
 
 [[entry]]
+rust = "antecedent::design::declare_study_candidate"
+kind = "fn"
+status = "unverified"
+reason = "No call in python/src or python/antecedent; python/src/repair_api.rs builds DurableStudyCandidate values for repair but does not call this declaration function. Called only by Rust tests."
+
+[[entry]]
 rust = "antecedent::design::preview_design_rank"
 kind = "fn"
 status = "bound"
 python = "antecedent.design.preview_ranking"
+
+[[entry]]
+rust = "antecedent::design::proposal_receipt::build_bundle"
+kind = "fn"
+status = "bound"
+python = "antecedent.proposals.ProposalBundle.build"
+
+[[entry]]
+rust = "antecedent::design::proposal_receipt::on_arrival"
+kind = "fn"
+status = "bound"
+python = "antecedent.proposals.ProposalBundle.on_arrival"
+
+[[entry]]
+rust = "antecedent::design::proposal_receipt::verify"
+kind = "fn"
+status = "bound"
+python = "antecedent.proposals.ProposalBundle.verify"
 
 [[entry]]
 rust = "antecedent::design::rank_designs_bound"
@@ -2005,6 +2288,20 @@ kind = "fn"
 status = "bound"
 python = "antecedent.design.evidence.EvidencePlan.variable_unlocks"
 reason = "Python derives the unlock list from the verified studies of an evidence plan (EvidencePlan.variable_unlocks) and ranks through the native rank_designs, whose structure-prior inputs are the declared or derived graph weights (StructurePrior.from_graphs)"
+
+[[entry]]
+rust = "antecedent::design::rollout_artifact::consume"
+kind = "fn"
+status = "bound"
+python = "antecedent.design._declarations.consume_rollout"
+reason = "python/src/rollout_api.rs calls this form when no retained_identity is passed."
+
+[[entry]]
+rust = "antecedent::design::rollout_artifact::consume_expecting"
+kind = "fn"
+status = "bound"
+python = "antecedent.design._declarations.consume_rollout"
+reason = "python/src/rollout_api.rs calls this form when retained_identity is passed."
 
 [[entry]]
 rust = "antecedent::discovery::pag_definite_directed_edge_count"
@@ -2059,6 +2356,12 @@ rust = "antecedent::estimate::identification_status_acceptable"
 kind = "fn"
 status = "internal"
 reason = "composition-graph or planner plumbing executed behind the prepared study, recalculation or verification entries; Python reaches the capability through those entries and has no separate call"
+
+[[entry]]
+rust = "antecedent::estimate::nested_markov_binary::published_nested_markov_pilot"
+kind = "fn"
+status = "unverified"
+reason = "Called only by Rust tests; no call in python/src or python/antecedent."
 
 [[entry]]
 rust = "antecedent::estimate::require_identified"
@@ -2175,6 +2478,12 @@ status = "internal"
 reason = "composition-graph or planner plumbing executed behind the prepared study, recalculation or verification entries; Python reaches the capability through those entries and has no separate call"
 
 [[entry]]
+rust = "antecedent::io::compiled_study::open_retained"
+kind = "fn"
+status = "unverified"
+reason = "Checked python/src/compiled_study_api.rs and antecedent.compiled_study.open_study: Python opens a study with its expected invariant identity only, and no call takes a separate retained container identity."
+
+[[entry]]
 rust = "antecedent::io::decode_model_bundle_bytes"
 kind = "fn"
 status = "internal"
@@ -2186,6 +2495,12 @@ kind = "fn"
 status = "bound"
 python = "antecedent._native.encode_model_bundle"
 reason = "model bundle encoding"
+
+[[entry]]
+rust = "antecedent::io::load_retained_artifact"
+kind = "fn"
+status = "internal"
+reason = "Generic combinator that binds bytes to a retained identity and then runs a caller-supplied decoder. Python binds retained identities through antecedent._retained.admit and bind_retained_artifact in python/src/retained_artifact_api.rs, then calls the decoder of the specific entry; the closure form has no Python call."
 
 [[entry]]
 rust = "antecedent::support::supported_neighbors"
