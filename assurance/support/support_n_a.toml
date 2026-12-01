@@ -23,11 +23,6 @@ graph_classes = ["TemporalDag", "TemporalCpdag", "TemporalPag"]
 reason = "Static queries do not denote on TemporalDag, TemporalCpdag, or TemporalPag. TemporalPag stays the equivalence class only for the temporal queries supported on it. Latent confounding over time denotes on TemporalAdmg. An AverageEffect on a temporal graph denotes the lag-0 contrast and is a refused, executing cell (assurance/support/support_refusal_reasons.toml)."
 
 [[n_a]]
-queries = ["TransportQuery", "InterferenceQuery"]
-graph_classes = ["TemporalDag", "TemporalCpdag", "TemporalPag"]
-reason = "TransportQuery and InterferenceQuery are typed against static graphs; they do not denote on a temporal graph class."
-
-[[n_a]]
 queries = [
   "AnomalyAttribution",
   "AverageDerivative",
@@ -78,9 +73,3 @@ reason = "CoDetermined cells support AverageEffect and joint InterventionRespons
 graph_classes = ["CoDetermined", "Unknown"]
 structures = ["accepted", "graph_posterior"]
 reason = "Tier-rule backgrounds are an explicit structure source."
-
-[[n_a]]
-queries = ["AverageEffect", "InterventionResponse"]
-graph_classes = ["CoDetermined", "Unknown"]
-validations = ["cheap", "full"]
-reason = "cheap and full name the ATE-shaped scalar refuter suite; CoDetermined joint IR and the Unknown envelope have no supported scalar-refuter state."

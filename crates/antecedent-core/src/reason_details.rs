@@ -2878,6 +2878,18 @@ pub const REASON_DETAILS: &[&str] = &[
     "study_plan.none_certified",
     "study_plan.theorem_limited",
     "supplied_estimate_evalue.reentry",
+    "support_recipe.change_attribution_refuters",
+    "support_recipe.codetermined_tier_query",
+    "support_recipe.no_admissible_estimator",
+    "support_recipe.no_route",
+    "support_recipe.pag_counterfactual_refuters",
+    "support_recipe.posterior_nested_full_suite",
+    "support_recipe.static_design_on_temporal_graph",
+    "support_recipe.static_query_on_temporal_graph",
+    "support_recipe.temporal_contrast_on_static_graph",
+    "support_recipe.tier_refuter_suite",
+    "support_recipe.tier_structure_not_explicit",
+    "support_recipe.unknown_tier_query",
     "survival.conditional_observation_identification_inputs",
     "survival.conditional_observation_inference",
     "survival.conditional_observation_support",
@@ -6054,6 +6066,18 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("study_plan.none_certified", &["transport_not_certified"]),
     ("study_plan.theorem_limited", &["transport_proven_non_transportable"]),
     ("supplied_estimate_evalue.reentry", &["public_builder_reentry"]),
+    ("support_recipe.change_attribution_refuters", &["not_supported"]),
+    ("support_recipe.codetermined_tier_query", &["cell_not_applicable"]),
+    ("support_recipe.no_admissible_estimator", &["not_supported"]),
+    ("support_recipe.no_route", &["route_not_supported"]),
+    ("support_recipe.pag_counterfactual_refuters", &["not_supported"]),
+    ("support_recipe.posterior_nested_full_suite", &["not_supported"]),
+    ("support_recipe.static_design_on_temporal_graph", &["not_supported"]),
+    ("support_recipe.static_query_on_temporal_graph", &["cell_not_applicable"]),
+    ("support_recipe.temporal_contrast_on_static_graph", &["cell_not_applicable"]),
+    ("support_recipe.tier_refuter_suite", &["not_supported"]),
+    ("support_recipe.tier_structure_not_explicit", &["cell_not_applicable"]),
+    ("support_recipe.unknown_tier_query", &["cell_not_applicable"]),
     ("survival.conditional_observation_identification_inputs", &["route_not_supported"]),
     ("survival.conditional_observation_inference", &["route_not_supported"]),
     ("survival.conditional_observation_support", &["route_not_supported"]),
@@ -12907,6 +12931,34 @@ pub mod study_plan {
 pub mod supplied_estimate_evalue {
     /// Detail `supplied_estimate_evalue.reentry`.
     pub const REENTRY: &str = "supplied_estimate_evalue.reentry";
+}
+
+/// Details in the `support_recipe` family.
+pub mod support_recipe {
+    /// Detail `support_recipe.change_attribution_refuters`.
+    pub const CHANGE_ATTRIBUTION_REFUTERS: &str = "support_recipe.change_attribution_refuters";
+    /// Detail `support_recipe.codetermined_tier_query`.
+    pub const CODETERMINED_TIER_QUERY: &str = "support_recipe.codetermined_tier_query";
+    /// Detail `support_recipe.no_admissible_estimator`.
+    pub const NO_ADMISSIBLE_ESTIMATOR: &str = "support_recipe.no_admissible_estimator";
+    /// Detail `support_recipe.no_route`.
+    pub const NO_ROUTE: &str = "support_recipe.no_route";
+    /// Detail `support_recipe.pag_counterfactual_refuters`.
+    pub const PAG_COUNTERFACTUAL_REFUTERS: &str = "support_recipe.pag_counterfactual_refuters";
+    /// Detail `support_recipe.posterior_nested_full_suite`.
+    pub const POSTERIOR_NESTED_FULL_SUITE: &str = "support_recipe.posterior_nested_full_suite";
+    /// Detail `support_recipe.static_design_on_temporal_graph`.
+    pub const STATIC_DESIGN_ON_TEMPORAL_GRAPH: &str = "support_recipe.static_design_on_temporal_graph";
+    /// Detail `support_recipe.static_query_on_temporal_graph`.
+    pub const STATIC_QUERY_ON_TEMPORAL_GRAPH: &str = "support_recipe.static_query_on_temporal_graph";
+    /// Detail `support_recipe.temporal_contrast_on_static_graph`.
+    pub const TEMPORAL_CONTRAST_ON_STATIC_GRAPH: &str = "support_recipe.temporal_contrast_on_static_graph";
+    /// Detail `support_recipe.tier_refuter_suite`.
+    pub const TIER_REFUTER_SUITE: &str = "support_recipe.tier_refuter_suite";
+    /// Detail `support_recipe.tier_structure_not_explicit`.
+    pub const TIER_STRUCTURE_NOT_EXPLICIT: &str = "support_recipe.tier_structure_not_explicit";
+    /// Detail `support_recipe.unknown_tier_query`.
+    pub const UNKNOWN_TIER_QUERY: &str = "support_recipe.unknown_tier_query";
 }
 
 /// Details in the `survival` family.
