@@ -11193,13 +11193,6 @@ path = "scripts/test_recover_published_crate.py"
 gates = ["inventory"]
 
 [[test]]
-id = "route-obligations-script"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_route_obligations.py"
-gates = ["inventory"]
-
-[[test]]
 id = "rust-equivalence-script"
 crate = "scripts"
 cargo_target = "script"
