@@ -64,6 +64,8 @@ class OperationRecordsTest(unittest.TestCase):
         bound = self.index(lambda op: any(records._binds(r, op) for r in src.assurance["records"]))
         modeled = self.index(lambda op: any(records._binding(c, op) == "model"
                                             for r in src.assurance["records"] for c in r["checks"]))
+        verified = records.verified_operations(src.assurance)
+        tested = self.index(lambda op: op.get("verification_tests") and op["id"] not in verified)
         # Two operations in one file, and two methods of one name on different types.
         sibling = self.index(lambda op: any(o is not op and o["file"] == op["file"] and "impl:" not in o["item"]
                                             and "impl:" not in op["item"] for o in ops))
@@ -119,6 +121,26 @@ class OperationRecordsTest(unittest.TestCase):
              self.broken(0, lambda op: op["obligations"].append(
                  {"obligation": "something owed", "carried_in": "no_such_carrier"})),
              "obligation carrier 'no_such_carrier' does not occur"),
+            ("a verification test that does not exist", src,
+             self.broken(tested, lambda op: op["verification_tests"].append(
+                 "unit:crates/antecedent-contract/tests/adaptive_design.rs::no_such_test")),
+             "names no #[test] fn"),
+            ("a Python verification test that does not exist", src,
+             self.broken(tested, lambda op: op["verification_tests"].append(
+                 "python:python/tests/test_adaptive_inference.py::test_no_such_test")),
+             "names no test function"),
+            ("a verification test of an unknown kind", src,
+             self.broken(tested, lambda op: op["verification_tests"].append("adversarial:claims.relay_raising_domain_refused")),
+             "unknown verification-test kind"),
+            ("a verification test named twice", src,
+             self.broken(tested, lambda op: op["verification_tests"].append(op["verification_tests"][0])),
+             "names a test twice"),
+            ("an operation with no justification", src,
+             self.broken(tested, lambda op: op.update(verification_tests=[])),
+             "no verification test justifies it"),
+            ("a stale verification-test justification", src,
+             self.broken(tested, lambda op: op["justification"].pop()),
+             "generated field `justification` is stale"),
             ("a record of an operation no assurance record lists", self.unlist(ops[0], False), data,
              "no assurance record lists it"),
             ("an assurance record binding an item it does not list", self.unlist(ops[bound], True), data,
@@ -130,6 +152,21 @@ class OperationRecordsTest(unittest.TestCase):
             with self.subTest(name):
                 found = records.validate(case_src, case_data)
                 self.assertTrue(any(reason in e for e in found), f"not rejected for its reason: {found[:2]}")
+
+    def test_proof_and_verification_test_justifications_are_never_merged(self):
+        verified = records.verified_operations(self.src.assurance)
+        both = [op for op in self.ops if op["id"] in verified and op.get("verification_tests")]
+        tests_only = [op for op in self.ops if op["id"] not in verified and op.get("verification_tests")]
+        self.assertTrue(both and tests_only)
+        for op in both:
+            proofs = [e for e in op["justification"] if e["kind"] != records.TEST_KIND]
+            tests = [e for e in op["justification"] if e["kind"] == records.TEST_KIND]
+            self.assertTrue(proofs and len(tests) == len(op["verification_tests"]))
+            self.assertTrue(all("record" in e and "tool" in e and "binds" in e for e in proofs if "site" not in e))
+            self.assertTrue(all(set(e) == {"kind", "test"} for e in tests))
+        for op in tests_only:
+            self.assertEqual(op["implementation"]["bound_by"], [])
+            self.assertEqual({e["kind"] for e in op["justification"]}, {records.TEST_KIND})
 
     def test_a_capability_route_supplies_inputs_output_and_transformation(self):
         src = self.src

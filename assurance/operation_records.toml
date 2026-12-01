@@ -562,6 +562,25 @@ empty = { premises = "A total function over the enumeration.", obligations = "It
 id = "antecedent_contract::composition_verification::revalidate::revalidate"
 file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
 item = "fn:revalidate#0"
+verification_tests = [
+    "python:python/tests/test_composition_verification.py::test_a_stage_standing_is_stated_on_its_node_and_a_stage_outside_the_plan_is_refused",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::a_change_leaves_the_sibling_valid_and_recomputes_every_dependent",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::reusing_a_structural_derivation_after_data_replacement_keeps_no_fit_authority",
+    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_withdrawn_provider_trust_withdraws_dependents_without_stale_numbers",
+    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not_refused",
+    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::transported_calibration_is_never_inherited_by_a_different_target",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::ledger_standings_drive_the_graph_classification",
+    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::declaration_order_never_changes_identity_order_or_classification",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::the_view_reports_lineage_boundaries_versions_and_unsupported_coordinates",
+    "unit:crates/antecedent-contract/tests/composition_verification.rs::shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent",
+    "unit:crates/antecedent/tests/composition_verification_facade.rs::a_target_change_recomputes_the_law_and_never_inherits_its_calibration",
+    "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::an_unchanged_graph_is_still_valid_and_keeps_its_authority",
+    "python:python/tests/test_composition_verification.py::test_a_change_leaves_the_sibling_valid_and_recomputes_every_dependent",
+    "python:python/tests/test_composition_verification.py::test_calibration_inherited_from_an_object_that_no_longer_holds_it_is_refused",
+    "python:python/tests/test_composition_verification.py::test_a_fresh_process_consumes_the_export_and_refuses_tampering",
+    "unit:crates/antecedent-io-core/tests/composition_verification_artifact.rs::a_fresh_consumer_sees_the_classification_and_the_lineage",
+    "unit:crates/antecedent-io-core/tests/composition_verification_artifact.rs::a_resealed_edit_of_a_stored_classification_does_not_replay",
+]
 generated = ["implementation", "justification"]
 inputs = [
     "the previous composition graph",
@@ -577,6 +596,23 @@ justification = [
     { record = "revalidation.raised_only_by_recomputation", kind = "machine_checked_proof", tool = "lean", binds = "none", names = ["Antecedent.Revalidation.worst_comm", "Antecedent.Revalidation.worst_assoc", "Antecedent.Revalidation.worst_idem", "Antecedent.Revalidation.worst_stillValid", "Antecedent.Revalidation.worst_withdrawn", "Antecedent.Revalidation.worst_eq_stillValid", "Antecedent.Revalidation.ChangeKind.revalidation_lowers", "Antecedent.Revalidation.StageStatus.stillValid_iff", "Antecedent.Revalidation.StageStatus.withdrawn_iff", "Antecedent.Revalidation.revalidationClass_stillValid", "Antecedent.Revalidation.Trust.ofProvider_held", "Antecedent.Revalidation.trust_move_never_still_valid", "Antecedent.Revalidation.trust_withdrawn_withdraws", "Antecedent.Revalidation.still_valid_trust", "Antecedent.Revalidation.lossClass_stillValid", "Antecedent.Revalidation.lossClass_withdrawn", "Antecedent.Revalidation.statusStep_worst", "Antecedent.Revalidation.statusStep_never_restores", "Antecedent.Revalidation.reclassify_monotone"] },
     { record = "revalidation.raised_only_by_recomputation", kind = "verified_implementation", tool = "lean+aeneas", binds = "code", names = ["AntecedentRust.Revalidation.of_provider_spec", "AntecedentRust.Revalidation.trust_move_is_numerical_spec", "AntecedentRust.Revalidation.trust_withdraws_spec", "AntecedentRust.Revalidation.revalidation_class_spec", "AntecedentRust.Revalidation.loss_class_spec", "AntecedentRust.Revalidation.status_step_spec"], scope = "TrustStanding::of_provider, trust_move_is_numerical, trust_withdraws, revalidation_class, loss_class and status_step (antecedent-contract), translated by Charon and Aeneas. Revalidation::worst and ChangeKind::revalidation (antecedent-core) are checked by Kani over their whole finite domain: a second Aeneas translation of Revalidation beside the contract one would clash. StageStatus::revalidation is stated in the model (StageStatus.revalidation) and checked on generated workflows: its refusal payload holds an Arc, which Aeneas leaves opaque. How RecalcPlan::plan and revalidate choose the inputs of these rules (identities, dependency propagation) is not translated: their maps and graphs are outside the Aeneas subset and a Kani bound over BLAKE3 identities is not affordable, so the adversarial campaign exercises them on generated workflows and graphs (recalc.* and revalidation.* cases)." },
     { record = "revalidation.raised_only_by_recomputation", kind = "bounded_model_check", tool = "kani", binds = "none", names = ["worst_is_a_join", "a_change_never_keeps_a_dependent_valid"], scope = "TrustStanding::of_provider, trust_move_is_numerical, trust_withdraws, revalidation_class, loss_class and status_step (antecedent-contract), translated by Charon and Aeneas. Revalidation::worst and ChangeKind::revalidation (antecedent-core) are checked by Kani over their whole finite domain: a second Aeneas translation of Revalidation beside the contract one would clash. StageStatus::revalidation is stated in the model (StageStatus.revalidation) and checked on generated workflows: its refusal payload holds an Arc, which Aeneas leaves opaque. How RecalcPlan::plan and revalidate choose the inputs of these rules (identities, dependency propagation) is not translated: their maps and graphs are outside the Aeneas subset and a Kani bound over BLAKE3 identities is not affordable, so the adversarial campaign exercises them on generated workflows and graphs (recalc.* and revalidation.* cases)." },
+    { kind = "verification_test", test = "python:python/tests/test_composition_verification.py::test_a_stage_standing_is_stated_on_its_node_and_a_stage_outside_the_plan_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::a_change_leaves_the_sibling_valid_and_recomputes_every_dependent" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::reusing_a_structural_derivation_after_data_replacement_keeps_no_fit_authority" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_withdrawn_provider_trust_withdraws_dependents_without_stale_numbers" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::transported_calibration_is_never_inherited_by_a_different_target" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::ledger_standings_drive_the_graph_classification" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::declaration_order_never_changes_identity_order_or_classification" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::the_view_reports_lineage_boundaries_versions_and_unsupported_coordinates" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification.rs::shared_data_comes_from_the_ledger_overlap_and_unknown_is_never_independent" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/composition_verification_facade.rs::a_target_change_recomputes_the_law_and_never_inherits_its_calibration" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::an_unchanged_graph_is_still_valid_and_keeps_its_authority" },
+    { kind = "verification_test", test = "python:python/tests/test_composition_verification.py::test_a_change_leaves_the_sibling_valid_and_recomputes_every_dependent" },
+    { kind = "verification_test", test = "python:python/tests/test_composition_verification.py::test_calibration_inherited_from_an_object_that_no_longer_holds_it_is_refused" },
+    { kind = "verification_test", test = "python:python/tests/test_composition_verification.py::test_a_fresh_process_consumes_the_export_and_refuses_tampering" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/composition_verification_artifact.rs::a_fresh_consumer_sees_the_classification_and_the_lineage" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/composition_verification_artifact.rs::a_resealed_edit_of_a_stored_classification_does_not_replay" },
 ]
 implementation = { public_path = "antecedent_contract::composition_verification::revalidate", bound_by = ["revalidation.raised_only_by_recomputation"] }
 obligations = [
@@ -1221,3 +1257,1387 @@ implementation = { visibility = "crate", bound_by = ["identity.canonical_framing
 obligations = []
 limitations = []
 empty = { premises = "A total function over its inputs; no input is refused.", obligations = "Its output is a byte stream; it carries nothing to a user.", limitations = "Proved equal to its specification by Aeneas translation; the order in which callers compose the kernels is covered by the identity-site inventory." }
+
+[[operations]]
+id = "antecedent_contract::adaptive_design::declaration::AdaptiveDesignContract::new"
+file = "crates/antecedent-contract/src/adaptive_design/declaration.rs"
+item = "impl:AdaptiveDesignContract#0/fn:new#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::identity_is_deterministic_and_sensitive_to_every_element",
+    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::every_missing_element_is_its_own_typed_refusal",
+    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::inconsistent_records_are_refused_with_distinct_details",
+    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::interim_looks_count_each_observation_once",
+    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::the_looks_are_never_pooled_as_independent_evidence",
+    "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::resealed_semantic_mutations_are_refused",
+    "python:python/tests/test_adaptive_inference.py::test_every_missing_element_at_once_names_each_exactly_once",
+    "python:python/tests/test_adaptive_inference.py::test_fixed_sample_inference_of_adaptive_data_is_refused_but_the_posterior_runs",
+    "python:python/tests/test_adaptive_inference.py::test_the_monitoring_contract_round_trips_and_a_fresh_reader_sees_rule_and_paradigm",
+    "python:python/tests/test_adaptive_inference.py::test_interim_looks_count_each_observation_once_and_are_never_pooled",
+    "unit:crates/antecedent-contract/tests/adaptive_design_exact.rs::three_delayed_looks_analyse_the_hand_derived_nested_sets",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "The retained history of one adaptive experiment as columns: assigned arm, the policy's probability of every arm at each assignment, received arm, outcomes and the look at which each became available, interim analyses and the stopping rule.",
+]
+output = "none: a validated contract and its canonical identity."
+premises = []
+transformation = "Validate a declaration."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::identity_is_deterministic_and_sensitive_to_every_element" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::every_missing_element_is_its_own_typed_refusal" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::inconsistent_records_are_refused_with_distinct_details" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::interim_looks_count_each_observation_once" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::the_looks_are_never_pooled_as_independent_evidence" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::resealed_semantic_mutations_are_refused" },
+    { kind = "verification_test", test = "python:python/tests/test_adaptive_inference.py::test_every_missing_element_at_once_names_each_exactly_once" },
+    { kind = "verification_test", test = "python:python/tests/test_adaptive_inference.py::test_fixed_sample_inference_of_adaptive_data_is_refused_but_the_posterior_runs" },
+    { kind = "verification_test", test = "python:python/tests/test_adaptive_inference.py::test_the_monitoring_contract_round_trips_and_a_fresh_reader_sees_rule_and_paradigm" },
+    { kind = "verification_test", test = "python:python/tests/test_adaptive_inference.py::test_interim_looks_count_each_observation_once_and_are_never_pooled" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design_exact.rs::three_delayed_looks_analyse_the_hand_derived_nested_sets" },
+]
+implementation = { public_path = "antecedent_contract::adaptive_design::AdaptiveDesignContract::new", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::adaptive_design::matrix::procedure_status"
+file = "crates/antecedent-contract/src/adaptive_design/matrix.rs"
+item = "fn:procedure_status#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::exactly_the_delivered_cells_are_supported_with_their_own_paradigms",
+    "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_registry_table_and_the_executable_matrix_agree_cell_by_cell",
+    "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details",
+    "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::a_paradigm_the_design_may_not_use_is_refused_on_consumption",
+    "python:python/tests/test_adaptive_inference.py::test_the_procedure_matrix_lists_every_cell_once_and_agrees_with_the_registry_table",
+    "python:python/tests/test_adaptive_inference.py::test_group_sequential_with_adaptive_assignment_is_a_pairing_not_supported",
+]
+generated = ["implementation", "justification"]
+inputs = ["The four axis values of an experiment's procedure."]
+output = "none: a cell classification."
+premises = []
+transformation = "antecedent_contract::adaptive_design::procedure_status and procedure_cells."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::exactly_the_delivered_cells_are_supported_with_their_own_paradigms" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design.rs::the_registry_table_and_the_executable_matrix_agree_cell_by_cell" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/adaptive_design_engineering.rs::incoherent_undelivered_and_unpaired_cells_are_refused_with_their_own_details" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/adaptive_monitoring_contract_artifact.rs::a_paradigm_the_design_may_not_use_is_refused_on_consumption" },
+    { kind = "verification_test", test = "python:python/tests/test_adaptive_inference.py::test_the_procedure_matrix_lists_every_cell_once_and_agrees_with_the_registry_table" },
+    { kind = "verification_test", test = "python:python/tests/test_adaptive_inference.py::test_group_sequential_with_adaptive_assignment_is_a_pairing_not_supported" },
+]
+implementation = { public_path = "antecedent_contract::adaptive_design::procedure_status", facade_paths = ["antecedent::analysis::adaptive_inference::procedure_status"], compiled_path = ["antecedent_contract::adaptive_design::procedure_status: not_scientific"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::composition_provenance::ProvenanceChain::stages_behind"
+file = "crates/antecedent-contract/src/composition_provenance.rs"
+item = "impl:ProvenanceChain#0/fn:stages_behind#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/composition_provenance.rs::every_score_traces_contract_snapshot_provider_artifact_transform_and_decision_in_order",
+    "unit:crates/antecedent-contract/tests/composition_provenance.rs::missing_or_changed_predecessor_digest_refuses_chain_validation",
+    "unit:crates/antecedent-contract/tests/composition_provenance.rs::fresh_reader_reconstructs_the_lineage_from_digests_not_labels",
+    "unit:crates/antecedent-contract/tests/composition_provenance_exact.rs::a_changed_link_changes_exactly_itself_and_its_descendants",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A response passes through one external provider, a joint distribution transform and a decision score.",
+]
+output = "composition provenance chain"
+premises = []
+transformation = "Stages present in the lineage of `id`, including its own."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_provenance.rs::every_score_traces_contract_snapshot_provider_artifact_transform_and_decision_in_order" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_provenance.rs::missing_or_changed_predecessor_digest_refuses_chain_validation" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_provenance.rs::fresh_reader_reconstructs_the_lineage_from_digests_not_labels" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/composition_provenance_exact.rs::a_changed_link_changes_exactly_itself_and_its_descendants" },
+]
+implementation = { public_path = "antecedent_contract::ProvenanceChain::stages_behind", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent::analysis::evidence_ledger::EvidenceLedgerSession::reuse_result"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+item = "impl:EvidenceLedgerSession#0/fn:reuse_result#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::evidence_reuse_counts_the_cited_result_once",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_reuse_of_a_stale_result_is_refused",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::evidence_reuse_survives_export_with_mass_counted_once",
+    "python:python/tests/test_evidence_ledger.py::test_citing_a_result_counts_its_observations_once_and_refuses_a_stale_one",
+    "unit:crates/antecedent-contract/tests/ledger_transport_exact.rs::citing_an_overlapping_pool_reports_its_hand_counted_union_each_time",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A pooled result of 50 distinct observations cited twice: both citations report 50.",
+]
+output = "mass accounting of a citation of an existing result"
+premises = []
+transformation = "Cite a valid existing result again; its observations are counted once."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::evidence_reuse_counts_the_cited_result_once" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_reuse_of_a_stale_result_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::evidence_reuse_survives_export_with_mass_counted_once" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_citing_a_result_counts_its_observations_once_and_refuses_a_stale_one" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/ledger_transport_exact.rs::citing_an_overlapping_pool_reports_its_hand_counted_union_each_time" },
+]
+implementation = { public_path = "antecedent::EvidenceLedgerSession::reuse_result", facade_paths = ["antecedent::EvidenceLedgerSession::reuse_result"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent::analysis::evidence_ledger::EvidenceLedgerSession::repeat_observations"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+item = "impl:EvidenceLedgerSession#0/fn:repeat_observations#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::repeated_observation_use_is_flagged_and_stays_flagged_when_cited",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::unknown_dependence_is_refused_by_every_operation_that_needs_it_known",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::repeated_observation_use_survives_export_flagged",
+    "python:python/tests/test_evidence_ledger.py::test_repeated_observation_use_is_flagged_and_stays_flagged_when_cited",
+    "unit:crates/antecedent-contract/tests/ledger_transport_exact.rs::repeated_use_over_overlapping_stages_counts_the_union_once",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "One 30-row source used again at a confirmation stage: 30 distinct observations, data_reuse true; an undeclared-observation source is refused.",
+]
+output = "declaration that observations are used again, with once-counted mass"
+premises = []
+transformation = "Declare that the same observations serve a later stage. The result is flagged `data_reuse`: it is not independent confirmation."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::repeated_observation_use_is_flagged_and_stays_flagged_when_cited" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::unknown_dependence_is_refused_by_every_operation_that_needs_it_known" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::repeated_observation_use_survives_export_flagged" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_repeated_observation_use_is_flagged_and_stays_flagged_when_cited" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/ledger_transport_exact.rs::repeated_use_over_overlapping_stages_counts_the_union_once" },
+]
+implementation = { public_path = "antecedent::EvidenceLedgerSession::repeat_observations", facade_paths = ["antecedent::EvidenceLedgerSession::repeat_observations"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent::analysis::evidence_ledger::EvidenceLedgerSession::revise_source"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+item = "impl:EvidenceLedgerSession#0/fn:revise_source#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::withdrawing_a_source_classifies_and_refuses_dependents",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::superseding_a_model_marks_dependents_for_recompute_and_a_recompute_replaces_them",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::updating_a_source_marks_dependents_for_recompute",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::update_replace_and_supersede_have_distinct_rules",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::an_update_of_unknown_observations_is_not_verifiable",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_refused_operation_leaves_the_ledger_unchanged",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::operation_identities_chain_and_replay_identically",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::withdrawal_and_supersession_survive_export_and_revalidate_dependents",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_resealed_classification_edit_after_a_withdrawal_is_refused",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_resealed_operation_reorder_or_reason_edit_is_refused",
+    "python:python/tests/test_evidence_ledger.py::test_withdrawing_a_source_classifies_dependents_and_refuses_their_use",
+    "python:python/tests/test_evidence_ledger.py::test_superseding_a_model_marks_dependents_for_recompute",
+    "python:python/tests/test_evidence_ledger.py::test_refresh_is_all_or_nothing_and_keeps_untouched_results",
+    "unit:crates/antecedent-contract/tests/ledger_transport_exact.rs::withdrawing_an_overlapping_source_reclassifies_and_the_recompute_recounts_the_union",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Three studies with pools, a citation and a model built from study 1: withdrawing study 1 withdraws the two-study pool and the model pool, marks the three-study pool for recompute and leaves the unaffected pool valid.",
+]
+output = "downstream classification of results after a source operation"
+premises = []
+transformation = "Apply one revision. Results that rested on the retired source are re-classified; the report carries the classification."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::withdrawing_a_source_classifies_and_refuses_dependents" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::superseding_a_model_marks_dependents_for_recompute_and_a_recompute_replaces_them" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::updating_a_source_marks_dependents_for_recompute" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::update_replace_and_supersede_have_distinct_rules" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::an_update_of_unknown_observations_is_not_verifiable" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_refused_operation_leaves_the_ledger_unchanged" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::operation_identities_chain_and_replay_identically" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::withdrawal_and_supersession_survive_export_and_revalidate_dependents" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_resealed_classification_edit_after_a_withdrawal_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_resealed_operation_reorder_or_reason_edit_is_refused" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_withdrawing_a_source_classifies_dependents_and_refuses_their_use" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_superseding_a_model_marks_dependents_for_recompute" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_refresh_is_all_or_nothing_and_keeps_untouched_results" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/ledger_transport_exact.rs::withdrawing_an_overlapping_source_reclassifies_and_the_recompute_recounts_the_union" },
+]
+implementation = { public_path = "antecedent::EvidenceLedgerSession::revise_source", facade_paths = ["antecedent::EvidenceLedgerSession::revise_source"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent::analysis::evidence_ledger::EvidenceLedgerSession::transport_claim"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+item = "impl:EvidenceLedgerSession#0/fn:transport_claim#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_transported_claim_never_counts_as_native_target_data",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::the_same_source_native_and_transported_is_refused_even_with_a_covariance",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_transported_claim_keeps_its_transport_identity_through_export",
+    "python:python/tests/test_evidence_ledger.py::test_a_transported_claim_is_never_native_target_data",
+    "unit:crates/antecedent-contract/tests/ledger_transport_exact.rs::overlapping_transported_claims_pool_with_hand_counted_union_and_two_identities",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Native cohort of 30 rows and a claim transported from two trials built from 60 disjoint rows (supported); the same rows as native and transported (refused).",
+]
+output = "registration of a transported claim beside native target evidence with its identity retained"
+premises = []
+transformation = "Carry transported claims to the target alongside native target data. Native and transported evidence must share no observations, and a source that carries a transport identity is never native."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_transported_claim_never_counts_as_native_target_data" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::the_same_source_native_and_transported_is_refused_even_with_a_covariance" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_transported_claim_keeps_its_transport_identity_through_export" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_a_transported_claim_is_never_native_target_data" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/ledger_transport_exact.rs::overlapping_transported_claims_pool_with_hand_counted_union_and_two_identities" },
+]
+implementation = { public_path = "antecedent::EvidenceLedgerSession::transport_claim", facade_paths = ["antecedent::EvidenceLedgerSession::transport_claim"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent::analysis::evidence_ledger::EvidenceLedgerSession::account_observations"
+file = "crates/antecedent/src/analysis/evidence_ledger.rs"
+item = "impl:EvidenceLedgerSession#0/fn:account_observations#0"
+verification_tests = [
+    "unit:crates/antecedent/tests/evidence_ledger_facade.rs::a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once",
+    "unit:crates/antecedent/tests/evidence_ledger_facade.rs::pooled_intervals_use_the_actual_study_count_across_the_measured_family",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::mass_accounting_counts_each_observation_once",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_duplicate_re_entering_is_refused",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_transform_re_entering_is_refused",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::prior_plus_likelihood_re_entry_is_refused",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::an_external_claim_built_from_used_data_is_refused",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::unknown_overlap_is_never_promoted_to_independent",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::the_same_evidence_is_not_added_twice_and_rows_are_not_repeated_in_a_source",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::lineage_must_agree_with_declared_rows",
+    "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_result_identity_ignores_the_order_of_its_sources",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::an_unresealed_edit_changes_the_identity_or_fails_replay",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_resealed_declaration_edit_is_refused_on_replay",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_consistently_resealed_artifact_of_another_history_fails_the_retained_identity",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::versions_markers_and_corruption_are_refused",
+    "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::an_operation_the_ledger_refuses_cannot_be_smuggled_through_a_resealed_artifact",
+    "python:python/tests/test_evidence_ledger.py::test_a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once",
+    "python:python/tests/test_evidence_ledger.py::test_overlap_refusals_precede_the_numbers_and_leave_the_session_unchanged",
+    "python:python/tests/test_evidence_ledger.py::test_the_artifact_replays_and_a_consumer_refuses_another_history",
+    "python:python/tests/test_evidence_ledger.py::test_a_stored_value_that_differs_is_a_different_history",
+    "python:python/tests/test_evidence_ledger.py::test_a_fresh_process_consumes_the_artifact_against_the_retained_identity",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Overlapping observation sets of 100, 100 and 10 rows sharing 50 (hand count: 210 declared slots, 160 distinct, 50 repeated); duplicates, transforms, power priors and external claims built from the same rows.",
+]
+output = "overlap relation and once-counted observation mass of a set of sources"
+premises = []
+transformation = "The mass the sources contribute, each observation counted once, and how every pair overlaps. Overlap that is not declared is `unknown`, never independent."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/evidence_ledger_facade.rs::a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/evidence_ledger_facade.rs::pooled_intervals_use_the_actual_study_count_across_the_measured_family" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::mass_accounting_counts_each_observation_once" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_duplicate_re_entering_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_transform_re_entering_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::prior_plus_likelihood_re_entry_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::an_external_claim_built_from_used_data_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::unknown_overlap_is_never_promoted_to_independent" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::the_same_evidence_is_not_added_twice_and_rows_are_not_repeated_in_a_source" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::lineage_must_agree_with_declared_rows" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/evidence_ledger.rs::a_result_identity_ignores_the_order_of_its_sources" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::an_unresealed_edit_changes_the_identity_or_fails_replay" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_resealed_declaration_edit_is_refused_on_replay" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::a_consistently_resealed_artifact_of_another_history_fails_the_retained_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::versions_markers_and_corruption_are_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/evidence_ledger_artifact.rs::an_operation_the_ledger_refuses_cannot_be_smuggled_through_a_resealed_artifact" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_a_pooled_value_matches_the_hand_calculation_and_mass_counts_each_observation_once" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_overlap_refusals_precede_the_numbers_and_leave_the_session_unchanged" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_the_artifact_replays_and_a_consumer_refuses_another_history" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_a_stored_value_that_differs_is_a_different_history" },
+    { kind = "verification_test", test = "python:python/tests/test_evidence_ledger.py::test_a_fresh_process_consumes_the_artifact_against_the_retained_identity" },
+]
+implementation = { public_path = "antecedent::EvidenceLedgerSession::account_observations", facade_paths = ["antecedent::EvidenceLedgerSession::account_observations"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent::analysis::provider_callbacks::CallbackSession::execute"
+file = "crates/antecedent/src/analysis/provider_callbacks.rs"
+item = "impl:CallbackSession#0/fn:execute#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/external_negotiation_exact.rs::each_provider_kind_can_declare_only_its_own_operations",
+    "unit:crates/antecedent-contract/src/external.rs::mean_request_accepts_and_threshold_and_quantile_refuse",
+    "unit:crates/antecedent-io/tests/external_binding_wire.rs::capability_set_and_request_fingerprint_are_retained",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Provider offers sample and mean but no CDF, quantile or intervention operation.",
+]
+output = "provider capability negotiation"
+premises = []
+transformation = "Native implementation or separately scoped exact-request external provider; provider trust is never upgraded by representation alone."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/external_negotiation_exact.rs::each_provider_kind_can_declare_only_its_own_operations" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external.rs::mean_request_accepts_and_threshold_and_quantile_refuse" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::capability_set_and_request_fingerprint_are_retained" },
+]
+implementation = { public_path = "antecedent::analysis::CallbackSession::execute", facade_paths = ["antecedent::analysis::CallbackSession::execute"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::provider_verification::verify_external_object"
+file = "crates/antecedent-contract/src/provider_verification.rs"
+item = "fn:verify_external_object#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/external_probe_enumeration.rs::providers_whose_answers_differ_from_the_enumerated_law_are_refused_at_the_probe_that_sees_it",
+    "unit:crates/antecedent-contract/src/external.rs::bernoulli_verification_matches_enumeration_at_exact_fingerprint",
+    "unit:crates/antecedent-contract/src/external.rs::wrong_support_normalization_moments_seed_or_fingerprint_refuse_verification",
+    "unit:crates/antecedent-io/tests/external_binding_wire.rs::verification_checks_are_retained_and_cover_only_the_fingerprint",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Bernoulli law on {0,1} declares p=1/4, CDF(0)=3/4, mean=1/4 and seeded sampling.",
+]
+output = "object-level exact-request verification"
+premises = []
+transformation = "Verify one complete provider contract against independent probe values."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/external_probe_enumeration.rs::providers_whose_answers_differ_from_the_enumerated_law_are_refused_at_the_probe_that_sees_it" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external.rs::bernoulli_verification_matches_enumeration_at_exact_fingerprint" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external.rs::wrong_support_normalization_moments_seed_or_fingerprint_refuse_verification" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::verification_checks_are_retained_and_cover_only_the_fingerprint" },
+]
+implementation = { public_path = "antecedent_contract::provider_verification::verify_external_object", facade_paths = ["antecedent::contract::verify_external_object"], compiled_path = ["antecedent_contract::provider_verification::verify_external_object: not_scientific"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::callback_protocol::declaration::CallbackDeclaration::validate"
+file = "crates/antecedent-contract/src/callback_protocol/declaration.rs"
+item = "impl:CallbackDeclaration#0/fn:validate#0"
+verification_tests = [
+    "unit:crates/antecedent-design/tests/external_provider_exact.rs::a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals",
+    "unit:crates/antecedent-contract/src/external.rs::bernoulli_law_mean_and_seeded_samples_negotiate",
+    "unit:crates/antecedent-io/tests/external_binding_wire.rs::provider_contract_identity_is_retained_by_the_artifact",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Law advertises sample and mean only for a Bernoulli(p=1/4) outcome under do(A=1).",
+]
+output = "typed external law and posterior provider contracts"
+premises = []
+transformation = "Check the declaration is well formed."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/external_provider_exact.rs::a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external.rs::bernoulli_law_mean_and_seeded_samples_negotiate" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::provider_contract_identity_is_retained_by_the_artifact" },
+]
+implementation = { public_path = "antecedent_contract::callback_protocol::CallbackDeclaration::validate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_io_core::provider_verification_artifact::ProviderVerificationReceiptWire::into_receipt"
+file = "crates/antecedent-io-core/src/provider_verification_artifact.rs"
+item = "impl:ProviderVerificationReceiptWire#0/fn:into_receipt#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/external_trust_probe_verdicts.rs::a_provider_receives_a_receipt_only_when_every_hand_derived_gap_is_within_tolerance",
+    "unit:crates/antecedent-contract/src/external_binding.rs::attested_stays_attested_and_verified_is_never_native",
+    "unit:crates/antecedent-io/tests/external_binding_wire.rs::trust_tier_and_lineage_survive_without_upgrade",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "One provider object is externally attested, then independently verified for fingerprint R1.",
+]
+output = "external trust and provenance boundary"
+premises = []
+transformation = "Rebuild the typed receipt, re-checking every retained field."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/external_trust_probe_verdicts.rs::a_provider_receives_a_receipt_only_when_every_hand_derived_gap_is_within_tolerance" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external_binding.rs::attested_stays_attested_and_verified_is_never_native" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::trust_tier_and_lineage_survive_without_upgrade" },
+]
+implementation = { public_path = "antecedent_io_core::provider_verification_artifact::ProviderVerificationReceiptWire::into_receipt", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::interface_contract::composition::resolve_inherited_calibration"
+file = "crates/antecedent-contract/src/interface_contract/composition.rs"
+item = "fn:resolve_inherited_calibration#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measured_calibration_is_carried_never_raised",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::inherited_calibration_resolves_against_the_upstream_that_holds_it",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::point_only_stays_point_only_across_a_connection",
+    "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_sealed_contract_round_trips_with_stable_identities",
+    "python:python/tests/test_interface_contract.py::test_measured_calibration_is_carried_never_raised",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::malformed_declarations_are_refused_with_their_own_detail",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Declared calibration labels (none, point-only, not_measured, measured with a record identity, inherited from a consumed port) and calibration requirements.",
+]
+output = "none: calibration labels are carried and resolved, no estimate"
+premises = [
+    { premise = "the request meets the condition refused as interface_contract.calibration_without_interval", refused_with = "calibration_without_interval" },
+]
+transformation = "Phase 4: the calibration each produced port effectively holds, resolving `Inherited` against the upstream producer in feed-forward order."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measured_calibration_is_carried_never_raised" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::inherited_calibration_resolves_against_the_upstream_that_holds_it" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::point_only_stays_point_only_across_a_connection" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_sealed_contract_round_trips_with_stable_identities" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_measured_calibration_is_carried_never_raised" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::malformed_declarations_are_refused_with_their_own_detail" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_composition::MechanismDeclaration::interface_contract"
+file = "crates/antecedent-contract/src/mechanism_composition.rs"
+item = "impl:MechanismDeclaration#0/fn:interface_contract#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_mechanism_a_bridge_and_a_callback_compose_through_the_one_check",
+    "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_model_they_rely_on",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::matching_names_units_and_support_but_another_population_is_refused",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_bridge_consuming_a_mean_is_not_fed_by_a_law",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_measurement_assumption_mismatch_is_refused_between_a_mechanism_and_a_bridge",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_cycle_through_a_mechanism_a_bridge_and_a_callback_is_refused_with_its_path",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_measurement_model_refuses_quantities_it_does_not_bind",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A mechanism declaration, a bridge contract or a measurement model with an explicit interface basis, and the connections between their ports.",
+]
+output = "None: a compatibility decision."
+premises = []
+transformation = "The mechanism as one instance of the interface-contract schema: its output as the produced port and one consumed port per parent, named by the parent's variable identity."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_mechanism_a_bridge_and_a_callback_compose_through_the_one_check" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters.rs::a_measurement_model_is_produced_under_its_identity_and_consumers_state_the_model_they_rely_on" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::matching_names_units_and_support_but_another_population_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_bridge_consuming_a_mean_is_not_fed_by_a_law" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_measurement_assumption_mismatch_is_refused_between_a_mechanism_and_a_bridge" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_cycle_through_a_mechanism_a_bridge_and_a_callback_is_refused_with_its_path" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_measurement_model_refuses_quantities_it_does_not_bind" },
+]
+implementation = { public_path = "antecedent_contract::MechanismDeclaration::interface_contract", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::interface_contract::composition::check_composition_with_ledger"
+file = "crates/antecedent-contract/src/interface_contract/composition.rs"
+item = "fn:check_composition_with_ledger#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::distinct_sources_that_share_rows_are_not_disjoint_and_unknown_overlap_is_not_disjoint",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
+    "unit:crates/antecedent-contract/tests/ledger_dependence_exact.rs::disjoint_evidence_ports_are_met_by_exactly_the_row_disjoint_pairs",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Components with a DisjointEvidence requirement and an evidence ledger holding the sources' declared observations.",
+]
+output = "None: a compatibility decision."
+premises = []
+transformation = "As [`check_composition`], deciding the disjoint-evidence requirements from the evidence ledger's row-level overlap of the declared sources."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::distinct_sources_that_share_rows_are_not_disjoint_and_unknown_overlap_is_not_disjoint" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/ledger_dependence_exact.rs::disjoint_evidence_ports_are_met_by_exactly_the_row_disjoint_pairs" },
+]
+implementation = { public_path = "antecedent_contract::interface_contract::check_composition_with_ledger", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::interface_contract::connection::check_connection"
+file = "crates/antecedent-contract/src/interface_contract/connection.rs"
+item = "fn:check_connection#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::compatible_pair_connects_and_carries_what_the_producer_holds",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::matching_names_units_and_shape_but_another_population_and_a_mean_for_a_law_refuse",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::every_quantity_dimension_is_reported_separately",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::support_containment_is_decided_by_declared_domains",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measurement_assumptions_must_agree_as_sets_of_model_identities",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::undeclared_dependence_is_refused_where_the_consumer_needs_it_declared",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::posterior_and_sampling_uncertainty_are_not_interchangeable",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::point_only_stays_point_only_across_a_connection",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::malformed_declarations_are_refused_with_their_own_detail",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::identity_ignores_port_order_and_binds_every_declared_field",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::a_feed_forward_composition_is_ordered_producers_first",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::a_composition_with_a_pairwise_defect_is_refused_with_the_defect",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::unknown_names_and_a_doubly_fed_port_are_refused",
+    "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::inputs_that_must_be_disjoint_cannot_share_an_evidence_source",
+    "unit:crates/antecedent-contract/tests/interface_contract.rs::provider_capabilities_disclose_operations_one_to_one",
+    "unit:crates/antecedent/tests/interface_contract_facade.rs::a_compatible_pair_is_connected_and_keeps_the_producers_label",
+    "unit:crates/antecedent/tests/interface_contract_facade.rs::a_pair_that_matches_syntactically_fails_scientifically",
+    "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_sealed_contract_round_trips_with_stable_identities",
+    "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::the_metadata_is_inspectable_as_plain_cbor_without_the_library_types",
+    "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::an_unsealed_edit_is_an_identity_mismatch",
+    "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_resealed_edit_is_caught_by_a_retained_identity",
+    "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::newer_versions_unknown_features_and_required_features_are_refused",
+    "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_resealed_declaration_the_library_refuses_is_refused_with_its_detail",
+    "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::an_unknown_field_and_a_corrupted_byte_do_not_decode",
+    "unit:crates/antecedent/tests/interface_contract_facade.rs::an_exported_contract_is_inspected_and_consumed_against_a_retained_identity",
+    "python:python/tests/test_interface_contract.py::test_a_compatible_pair_connects_and_keeps_the_producers_label",
+    "python:python/tests/test_interface_contract.py::test_a_pair_that_matches_syntactically_fails_scientifically",
+    "python:python/tests/test_interface_contract.py::test_a_mean_does_not_supply_a_law_and_a_sampling_interval_is_not_a_posterior",
+    "python:python/tests/test_interface_contract.py::test_a_malformed_declaration_is_refused_alone",
+    "python:python/tests/test_interface_contract.py::test_inputs_required_disjoint_cannot_share_evidence",
+    "python:python/tests/test_interface_contract.py::test_an_exported_contract_round_trips_and_is_inspectable",
+    "python:python/tests/test_interface_contract.py::test_a_fresh_process_consumes_the_artifact_against_a_retained_identity",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Declared interface contracts: quantity coordinates, support domains, operations, uncertainty meanings, calibration labels, measurement-model identities, evidence-ledger source identities and provenance stages.",
+]
+output = "none: a decision about declarations, not a statistical estimand."
+premises = [
+    { premise = "the request meets the condition refused as interface_contract.unknown_port", refused_with = "unknown_port" },
+]
+transformation = "Decide, from the declarations alone and before any numerical execution, whether `produced_port` of `producer` may feed `consumed_port` of `consumer`."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::compatible_pair_connects_and_carries_what_the_producer_holds" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::matching_names_units_and_shape_but_another_population_and_a_mean_for_a_law_refuse" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::every_quantity_dimension_is_reported_separately" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::support_containment_is_decided_by_declared_domains" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measurement_assumptions_must_agree_as_sets_of_model_identities" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::undeclared_dependence_is_refused_where_the_consumer_needs_it_declared" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::posterior_and_sampling_uncertainty_are_not_interchangeable" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::point_only_stays_point_only_across_a_connection" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::malformed_declarations_are_refused_with_their_own_detail" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::identity_ignores_port_order_and_binds_every_declared_field" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::a_feed_forward_composition_is_ordered_producers_first" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::a_composition_with_a_pairwise_defect_is_refused_with_the_defect" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::unknown_names_and_a_doubly_fed_port_are_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::inputs_that_must_be_disjoint_cannot_share_an_evidence_source" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_contract.rs::provider_capabilities_disclose_operations_one_to_one" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/interface_contract_facade.rs::a_compatible_pair_is_connected_and_keeps_the_producers_label" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/interface_contract_facade.rs::a_pair_that_matches_syntactically_fails_scientifically" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_sealed_contract_round_trips_with_stable_identities" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::the_metadata_is_inspectable_as_plain_cbor_without_the_library_types" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::an_unsealed_edit_is_an_identity_mismatch" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_resealed_edit_is_caught_by_a_retained_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::newer_versions_unknown_features_and_required_features_are_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::a_resealed_declaration_the_library_refuses_is_refused_with_its_detail" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/interface_contract_artifact.rs::an_unknown_field_and_a_corrupted_byte_do_not_decode" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/interface_contract_facade.rs::an_exported_contract_is_inspected_and_consumed_against_a_retained_identity" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_a_compatible_pair_connects_and_keeps_the_producers_label" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_a_pair_that_matches_syntactically_fails_scientifically" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_a_mean_does_not_supply_a_law_and_a_sampling_interval_is_not_a_posterior" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_a_malformed_declaration_is_refused_alone" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_inputs_required_disjoint_cannot_share_evidence" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_an_exported_contract_round_trips_and_is_inspectable" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_a_fresh_process_consumes_the_artifact_against_a_retained_identity" },
+]
+implementation = { public_path = "antecedent_contract::interface_contract::check_connection", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_contract::joint_law_rule::check_propagation_with_ledger"
+file = "crates/antecedent-contract/src/joint_law_rule.rs"
+item = "fn:check_propagation_with_ledger#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::row_pairing_across_inputs_compares_their_real_alignment_identities",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
+    "unit:crates/antecedent-contract/tests/ledger_dependence_exact.rs::the_plan_names_exactly_the_sources_that_share_rows",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Propagation inputs with evidence source ids and alignment identities, and an evidence ledger.",
+]
+output = "None: a dependence decision."
+premises = []
+transformation = "antecedent_contract::joint_law_rule::{check_propagation_with_ledger, check_rows_pairable_across}"
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::row_pairing_across_inputs_compares_their_real_alignment_identities" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/ledger_dependence_exact.rs::the_plan_names_exactly_the_sources_that_share_rows" },
+]
+implementation = { public_path = "antecedent_contract::check_propagation_with_ledger", facade_paths = ["antecedent::contract::check_propagation_with_ledger"], compiled_path = ["antecedent_contract::check_propagation_with_ledger: not_scientific"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::mechanism_composition::check_declared_independence_against_ledger"
+file = "crates/antecedent-contract/src/mechanism_composition.rs"
+item = "fn:check_declared_independence_against_ledger#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/ledger_independence_exhaustive.rs::declared_independence_matches_set_intersection_for_every_ordered_pair_of_sources",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::mechanisms_declared_independent_are_checked_against_the_ledger_rows",
+    "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Mechanism declarations with evidence ids and an evidence ledger holding the sources' declared observations.",
+]
+output = "None: a compatibility decision."
+premises = []
+transformation = "Decide the evidence-independence a composition declares from the evidence ledger rather than from the equality of identity strings."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/ledger_independence_exhaustive.rs::declared_independence_matches_set_intersection_for_every_ordered_pair_of_sources" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::mechanisms_declared_independent_are_checked_against_the_ledger_rows" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/interface_adapters_engineering.rs::a_declared_independence_is_decided_from_ledger_rows_not_evidence_strings" },
+]
+implementation = { public_path = "antecedent_contract::check_declared_independence_against_ledger", facade_paths = ["antecedent::contract::check_declared_independence_against_ledger"], compiled_path = ["antecedent_contract::check_declared_independence_against_ledger: not_scientific"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_model::discretized_scm::require_paradigm"
+file = "crates/antecedent-model/src/discretized_scm.rs"
+item = "fn:require_paradigm#0"
+verification_tests = [
+    "unit:crates/antecedent-model/tests/discretized_scm_engineering.rs::every_route_has_a_row_and_every_missing_paradigm_is_a_typed_unsupported_row",
+    "unit:crates/antecedent-model/tests/discretized_scm_engineering.rs::an_interval_or_posterior_request_of_a_discretized_value_is_refused_by_both_paradigms",
+]
+generated = ["implementation", "justification"]
+inputs = ["The route name and the paradigm."]
+output = "None: a classification."
+premises = []
+transformation = "Admit a paradigm request on a route, or refuse it by its typed unsupported row."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/discretized_scm_engineering.rs::every_route_has_a_row_and_every_missing_paradigm_is_a_typed_unsupported_row" },
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/discretized_scm_engineering.rs::an_interval_or_posterior_request_of_a_discretized_value_is_refused_by_both_paradigms" },
+]
+implementation = { public_path = "antecedent_model::discretized_scm::require_paradigm", compiled_path = ["antecedent_model::discretized_scm::require_paradigm: not_scientific"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_validate::predictive_assessment::overlap::decide_overlap"
+file = "crates/antecedent-validate/src/predictive_assessment/overlap.rs"
+item = "fn:decide_overlap#0"
+verification_tests = [
+    "unit:crates/antecedent-validate/tests/predictive_assessment.rs::overlap_is_detected_from_row_identities_and_labelled",
+    "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::an_undeclared_fit_is_unverified_never_held_out",
+    "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::predictors_fitted_on_shared_rows_state_their_fit_overlap",
+    "unit:crates/antecedent/tests/predictive_assessment_facade.rs::a_model_fitted_on_other_rows_is_verified_held_out_from_the_ledger",
+    "unit:crates/antecedent/tests/predictive_assessment_facade_engineering.rs::training_rows_among_the_assessed_ones_are_in_sample_and_can_be_refused",
+    "unit:crates/antecedent/tests/predictive_assessment_facade_engineering.rs::an_undeclared_fit_set_is_unverified_never_held_out",
+    "unit:crates/antecedent-io/tests/predictive_assessment_artifact.rs::the_declared_fit_overlap_and_a_provider_source_survive_the_round_trip",
+    "python:python/tests/test_predictive_assessment.py::test_the_fit_set_is_resolved_from_the_evidence_ledger",
+    "python:python/tests/test_predictive_assessment.py::test_overlap_is_decided_from_row_identities",
+    "python:python/tests/test_predictive_assessment.py::test_an_undeclared_fit_is_unverified_and_never_held_out",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Fit rows 100..110 against assessed rows 0..6: held out with 10 fit rows; fit rows 4..10: in sample with 2 of 6 shared; undeclared fit set: unverified; a model derived from train rows 0..50 against test rows 100..104 through the ledger: held out with 50 fit rows; derived from train and test: in sample with 4 of 4 shared.",
+]
+output = "overlap status of each predictor against the assessed observations"
+premises = [
+    { premise = "the request meets the condition refused as predictive_assessment.in_sample", refused_with = "in_sample" },
+]
+transformation = "Decide the overlap status of one predictor against the assessed observations."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-validate/tests/predictive_assessment.rs::overlap_is_detected_from_row_identities_and_labelled" },
+    { kind = "verification_test", test = "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::an_undeclared_fit_is_unverified_never_held_out" },
+    { kind = "verification_test", test = "unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::predictors_fitted_on_shared_rows_state_their_fit_overlap" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/predictive_assessment_facade.rs::a_model_fitted_on_other_rows_is_verified_held_out_from_the_ledger" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/predictive_assessment_facade_engineering.rs::training_rows_among_the_assessed_ones_are_in_sample_and_can_be_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/predictive_assessment_facade_engineering.rs::an_undeclared_fit_set_is_unverified_never_held_out" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/predictive_assessment_artifact.rs::the_declared_fit_overlap_and_a_provider_source_survive_the_round_trip" },
+    { kind = "verification_test", test = "python:python/tests/test_predictive_assessment.py::test_the_fit_set_is_resolved_from_the_evidence_ledger" },
+    { kind = "verification_test", test = "python:python/tests/test_predictive_assessment.py::test_overlap_is_decided_from_row_identities" },
+    { kind = "verification_test", test = "python:python/tests/test_predictive_assessment.py::test_an_undeclared_fit_is_unverified_and_never_held_out" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_io::dose_grid_functional_artifact::dose_support_table"
+file = "crates/antecedent-io/src/dose_grid_functional_artifact.rs"
+item = "fn:dose_support_table#0"
+verification_tests = [
+    "unit:crates/antecedent-estimate/tests/support_coordinate_ess_exact.rs::labels_follow_the_threshold_applied_to_the_kish_size_in_dose_order",
+    "unit:crates/antecedent-estimate/src/response/support.rs::three_doses_exclude_only_the_middle_and_keep_local_ess_aligned",
+    "unit:crates/antecedent-contract/src/support_labels.rs::missing_evidence_is_not_relabeled_as_a_support_failure",
+    "python:python/tests/test_support_artifact.py::test_static_response_artifact_is_readable_by_a_fresh_process_with_its_coordinates",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Three ordered doses have support flags [true,false,true] and local ESS [40,0,35].",
+]
+output = "finite coordinate support"
+premises = []
+transformation = "Label every requested dose without refusing: per-dose support, in request order."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-estimate/tests/support_coordinate_ess_exact.rs::labels_follow_the_threshold_applied_to_the_kish_size_in_dose_order" },
+    { kind = "verification_test", test = "unit:crates/antecedent-estimate/src/response/support.rs::three_doses_exclude_only_the_middle_and_keep_local_ess_aligned" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/support_labels.rs::missing_evidence_is_not_relabeled_as_a_support_failure" },
+    { kind = "verification_test", test = "python:python/tests/test_support_artifact.py::test_static_response_artifact_is_readable_by_a_fresh_process_with_its_coordinates" },
+]
+implementation = { public_path = "antecedent_io::dose_grid_functional_artifact::dose_support_table", facade_paths = ["antecedent::analysis::dose_grid_functional::dose_support_table"], compiled_path = ["antecedent_io::dose_grid_functional_artifact::dose_support_table: not_scientific"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::provider_transport::hand_to_callback"
+file = "crates/antecedent-contract/src/provider_transport.rs"
+item = "fn:hand_to_callback#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_transported_claim_reaches_a_callback_input_with_its_transport_identity",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_consumer_that_needs_native_target_data_refuses_a_transported_claim",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_claim_without_its_identity_or_outside_the_target_is_refused",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::the_connection_refuses_a_different_population_and_a_callback_input_but_serves_a_calibration_demand",
+    "unit:crates/antecedent-contract/tests/transport_identity_binding.rs::a_handoff_names_only_providers_of_its_transport",
+    "unit:crates/antecedent-io-core/tests/transport_handoff_artifact.rs::an_edited_or_resealed_handoff_is_refused",
+    "unit:crates/antecedent-io-core/tests/transport_handoff_provider_trust.rs::a_native_or_unverified_label_is_refused_and_an_edited_label_changes_identity",
+    "unit:crates/antecedent-io-core/tests/transport_handoff_artifact.rs::a_sealed_handoff_round_trips_and_a_fresh_consumer_rederives_it",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A transported claim offer with its transport identity and ledger evidence, a consumer interface port or a callback declaration, and an input policy.",
+]
+output = "None: a handoff of an existing transported claim; no value is computed."
+premises = []
+transformation = "Hand a transported claim to an input of a declared callback."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_transported_claim_reaches_a_callback_input_with_its_transport_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_consumer_that_needs_native_target_data_refuses_a_transported_claim" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_claim_without_its_identity_or_outside_the_target_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::the_connection_refuses_a_different_population_and_a_callback_input_but_serves_a_calibration_demand" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/transport_identity_binding.rs::a_handoff_names_only_providers_of_its_transport" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/transport_handoff_artifact.rs::an_edited_or_resealed_handoff_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/transport_handoff_provider_trust.rs::a_native_or_unverified_label_is_refused_and_an_edited_label_changes_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/transport_handoff_artifact.rs::a_sealed_handoff_round_trips_and_a_fresh_consumer_rederives_it" },
+]
+implementation = { public_path = "antecedent_contract::provider_transport::hand_to_callback", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::provider_transport::ProviderTransportSource::admit"
+file = "crates/antecedent-contract/src/provider_transport.rs"
+item = "impl:ProviderTransportSource#0/fn:admit#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/provider_admission_table.rs::admission_equals_the_specification_conjunction_over_the_full_factorial_table",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_verified_provider_output_is_source_evidence_that_reaches_a_transported_claim",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_missing_population_or_regime_refuses_before_any_connection",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::attestation_does_not_stand_in_for_required_verification",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_receipt_for_another_request_or_a_native_support_is_refused",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_quantity_the_provider_does_not_declare_or_a_foreign_population_is_refused",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_provider_source_is_not_native_target_data",
+    "unit:crates/antecedent-contract/tests/provider_transport.rs::a_changed_request_regime_trust_or_assumption_changes_the_source_identity",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "An external scientific object (law, or parameter or causal-functional posterior), its trust state with attestor or receipt, a quantity coordinate with population and regime, assumptions and declared evidence.",
+]
+output = "None: an admitted source whose declared quantity enters a transported claim through the ledger."
+premises = []
+transformation = "Check the declaration and, only if it holds, admit the source."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_admission_table.rs::admission_equals_the_specification_conjunction_over_the_full_factorial_table" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_verified_provider_output_is_source_evidence_that_reaches_a_transported_claim" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_missing_population_or_regime_refuses_before_any_connection" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::attestation_does_not_stand_in_for_required_verification" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_receipt_for_another_request_or_a_native_support_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_quantity_the_provider_does_not_declare_or_a_foreign_population_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_provider_source_is_not_native_target_data" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/provider_transport.rs::a_changed_request_regime_trust_or_assumption_changes_the_source_identity" },
+]
+implementation = { public_path = "antecedent_contract::provider_transport::ProviderTransportSource::admit", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::transport_revalidation::revalidate_transport"
+file = "crates/antecedent-contract/src/transport_revalidation.rs"
+item = "fn:revalidate_transport#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unchanged_scene_keeps_every_claim_and_its_earlier_authority",
+    "unit:crates/antecedent/tests/transport_revalidation_facade.rs::a_changed_source_recomputes_only_the_claims_that_count_it",
+    "unit:crates/antecedent-contract/tests/transport_revalidation.rs::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere",
+    "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::inheriting_a_record_from_another_target_is_withdrawn_even_when_upstream_holds_it",
+    "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unsupported_target_withdraws_every_claim_for_support_with_the_coordinates",
+    "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::undeclared_references_are_refused_and_identity_ignores_declaration_order",
+    "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::the_builder_refuses_what_a_scene_cannot_state",
+    "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::a_refused_observation_leaves_the_state_unchanged",
+    "unit:crates/antecedent-io-core/tests/transport_revalidation_artifact.rs::a_resealed_report_that_upgrades_a_claim_does_not_replay",
+    "unit:crates/antecedent-io-core/tests/transport_revalidation_artifact.rs::a_fresh_consumer_rederives_the_report_from_bytes",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A previous and a current transport scene with per-claim value digests, trust standing, calibration state and per-source data identities.",
+]
+output = "None: the classification and reasons of each claim."
+premises = []
+transformation = "Classify every claim and decision of `current` against `previous`."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unchanged_scene_keeps_every_claim_and_its_earlier_authority" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/transport_revalidation_facade.rs::a_changed_source_recomputes_only_the_claims_that_count_it" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/transport_revalidation.rs::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::inheriting_a_record_from_another_target_is_withdrawn_even_when_upstream_holds_it" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unsupported_target_withdraws_every_claim_for_support_with_the_coordinates" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::undeclared_references_are_refused_and_identity_ignores_declaration_order" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::the_builder_refuses_what_a_scene_cannot_state" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::a_refused_observation_leaves_the_state_unchanged" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/transport_revalidation_artifact.rs::a_resealed_report_that_upgrades_a_claim_does_not_replay" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/transport_revalidation_artifact.rs::a_fresh_consumer_rederives_the_report_from_bytes" },
+]
+implementation = { public_path = "antecedent_contract::transport_revalidation::revalidate_transport", facade_paths = ["antecedent::analysis::transport_revalidation::revalidate_transport"], compiled_path = ["antecedent_contract::transport_revalidation::revalidate_transport: not_scientific"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_design::composition_boundary::DecisionInput::from_distribution_artifact"
+file = "crates/antecedent-design/src/composition_boundary.rs"
+item = "impl:DecisionInput#0/fn:from_distribution_artifact#0"
+verification_tests = [
+    "unit:crates/antecedent-design/tests/native_authority_exact.rs::requiring_native_leaves_only_the_executed_source_and_its_hand_values_decide",
+    "python:python/tests/test_composition.py::test_composition_boundary_caller_native_constructor_refuses_before_coercion",
+    "python:python/tests/test_composition.py::test_composition_boundary_metadata_only_exact_artifact_is_refused_as_native",
+    "python:python/tests/test_composition.py::test_composition_boundary_unbacked_label_is_stored_unverified_and_its_exact_claim_unused",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "An externally supplied or native finite array of aligned joint draws with explicit axes and source identity.",
+]
+output = "A typed joint distribution over named causal quantities, with derived covariance and nonlinear expectations when their required joint law exists."
+premises = []
+transformation = "Build an input from an aligned joint distribution artifact."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/native_authority_exact.rs::requiring_native_leaves_only_the_executed_source_and_its_hand_values_decide" },
+    { kind = "verification_test", test = "python:python/tests/test_composition.py::test_composition_boundary_caller_native_constructor_refuses_before_coercion" },
+    { kind = "verification_test", test = "python:python/tests/test_composition.py::test_composition_boundary_metadata_only_exact_artifact_is_refused_as_native" },
+    { kind = "verification_test", test = "python:python/tests/test_composition.py::test_composition_boundary_unbacked_label_is_stored_unverified_and_its_exact_claim_unused" },
+]
+implementation = { public_path = "antecedent_design::composition_boundary::DecisionInput::from_distribution_artifact", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::external_binding::bind_external_result"
+file = "crates/antecedent-contract/src/external_binding.rs"
+item = "fn:bind_external_result#0"
+verification_tests = [
+    "unit:crates/antecedent-design/tests/external_provider_exact.rs::a_bound_response_grid_gives_the_hand_derived_decision",
+    "unit:crates/antecedent-io/tests/external_binding_wire.rs::bernoulli_risk_difference_binds_under_exact_identity",
+    "unit:crates/antecedent-io/tests/external_binding_wire.rs::observational_wrong_graph_population_and_missing_coordinate_refuse",
+    "unit:crates/antecedent-io/tests/external_claim_artifact.rs::fresh_process_consumer_recomputes_closed_form_and_refuses_mutations",
+    "python:python/tests/test_external_binding.py::test_bound_claim_is_inspectable_exportable_and_never_native",
+    "python:python/tests/test_external_binding.py::test_each_mismatch_refuses_with_a_registered_code_and_structured_fields",
+    "python:python/tests/test_external_binding.py::test_fresh_process_consumer_loads_only_under_its_own_identity",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Identified binary do(A) query with supplied response grid P(Y=1|do(A=0))=1/4 and P(Y=1|do(A=1))=3/4.",
+]
+output = "checked external result binding"
+premises = [
+    { premise = "the request meets the condition refused as external_response_binding.object_quantities", refused_with = "object_quantities" },
+]
+transformation = "Check an external result against an identified contract and bind it."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/external_provider_exact.rs::a_bound_response_grid_gives_the_hand_derived_decision" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::bernoulli_risk_difference_binds_under_exact_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::observational_wrong_graph_population_and_missing_coordinate_refuse" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_claim_artifact.rs::fresh_process_consumer_recomputes_closed_form_and_refuses_mutations" },
+    { kind = "verification_test", test = "python:python/tests/test_external_binding.py::test_bound_claim_is_inspectable_exportable_and_never_native" },
+    { kind = "verification_test", test = "python:python/tests/test_external_binding.py::test_each_mismatch_refuses_with_a_registered_code_and_structured_fields" },
+    { kind = "verification_test", test = "python:python/tests/test_external_binding.py::test_fresh_process_consumer_loads_only_under_its_own_identity" },
+]
+implementation = { public_path = "antecedent_contract::bind_external_result", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_contract::program_binding::check_external_against_program"
+file = "crates/antecedent-contract/src/program_binding.rs"
+item = "fn:check_external_against_program#0"
+verification_tests = [
+    "unit:crates/antecedent-contract/tests/program_binding_exact.rs::the_requested_coordinates_are_the_hand_derived_g_format_regimes_in_grid_order",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_faithful_claim_passes_with_derived_coordinates",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_binds_a_result_to_the_program_and_stays_external",
+    "python:python/tests/test_program_claims.py::test_a_faithful_spec_binds_to_its_program_and_stays_external",
+    "python:python/tests/test_program_claims.py::test_explicit_contract_id_still_binds_unchanged",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_quantities_override_is_refused_with_its_coordinate",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_treatment_and_outcome_substitution_is_refused",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_population_mismatch_is_refused",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_dose_grid_change_is_refused",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_contract_identity_mismatch_is_refused",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_graph_only_identity_is_insufficient",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_invalid_binding_is_refused_before_any_comparison",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_refuses_a_contract_that_describes_another_request",
+    "python:python/tests/test_program_claims.py::test_substituted_treatment_or_outcome_is_refused_at_bind_time",
+    "python:python/tests/test_program_claims.py::test_target_population_mismatch_is_refused",
+    "python:python/tests/test_program_claims.py::test_dose_grid_or_dose_unit_change_is_refused",
+    "python:python/tests/test_program_claims.py::test_an_incompatible_quantities_override_is_refused_each_way",
+    "python:python/tests/test_program_claims.py::test_graph_only_declared_identity_is_refused",
+    "python:python/tests/test_program_claims.py::test_an_invalid_program_refuses_with_its_own_detail",
+    "python:python/tests/test_program_claims.py::test_a_changed_graph_or_contract_premise_is_refused",
+    "unit:crates/antecedent-contract/tests/program_binding.rs::binding_identity_changes_when_any_one_field_changes",
+    "python:python/tests/test_program_claims.py::test_identity_changes_when_any_field_of_the_program_changes",
+    "python:python/tests/test_program_claims.py::test_default_spec_identity_is_the_programs_not_a_graph_only_hash",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A program with outcome schema:y (mmHg), treatment schema:dose (mg), grid {0.5, 1, 2}, target population, do-interventions and the mean functional, with one mutated claim per refusal.",
+]
+output = "binding of an external claim to the identified program and request"
+premises = []
+transformation = "Native check over declared identities; the external result it binds keeps its own trust label and is never upgraded to native by this binding."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding_exact.rs::the_requested_coordinates_are_the_hand_derived_g_format_regimes_in_grid_order" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_faithful_claim_passes_with_derived_coordinates" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_binds_a_result_to_the_program_and_stays_external" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_a_faithful_spec_binds_to_its_program_and_stays_external" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_explicit_contract_id_still_binds_unchanged" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_quantities_override_is_refused_with_its_coordinate" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_treatment_and_outcome_substitution_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_population_mismatch_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_dose_grid_change_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_contract_identity_mismatch_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_graph_only_identity_is_insufficient" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_invalid_binding_is_refused_before_any_comparison" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_refuses_a_contract_that_describes_another_request" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_substituted_treatment_or_outcome_is_refused_at_bind_time" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_target_population_mismatch_is_refused" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_dose_grid_or_dose_unit_change_is_refused" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_an_incompatible_quantities_override_is_refused_each_way" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_graph_only_declared_identity_is_refused" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_an_invalid_program_refuses_with_its_own_detail" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_a_changed_graph_or_contract_premise_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/program_binding.rs::binding_identity_changes_when_any_one_field_changes" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_identity_changes_when_any_field_of_the_program_changes" },
+    { kind = "verification_test", test = "python:python/tests/test_program_claims.py::test_default_spec_identity_is_the_programs_not_a_graph_only_hash" },
+]
+implementation = { public_path = "antecedent_contract::check_external_against_program", facade_paths = ["antecedent::contract::check_external_against_program"], compiled_path = ["antecedent_contract::check_external_against_program: not_scientific"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_design::source_projection_artifact::SourceProjectionArtifact::produce"
+file = "crates/antecedent-design/src/source_projection_artifact.rs"
+item = "impl:SourceProjectionArtifact#0/fn:produce#0"
+verification_tests = [
+    "unit:crates/antecedent/tests/source_projection_engineering.rs::selected_affine_functional_replays_full_original_request_and_refuses_unsupported_action",
+    "unit:crates/antecedent/tests/source_projection.rs::source_projection_original_native_mean_and_affine_utility_match_independent_truth",
+    "unit:crates/antecedent/tests/source_projection_engineering.rs::source_projection_bundle_requires_actual_checked_execution_and_reuses_one_opaque_receipt",
+    "unit:crates/antecedent/tests/source_projection_engineering.rs::source_projection_changed_data_seed_source_and_unsupported_mean_functionals_refuse",
+    "unit:crates/antecedent/tests/source_projection_engineering.rs::source_projection_original_artifact_replay_refuses_resealed_numerical_changes",
+    "unit:crates/antecedent/tests/source_projection_engineering.rs::source_projection_external_attestation_and_exact_coordinates_bind_actual_mean_utilities",
+    "python:python/tests/test_source_projection.py::test_source_projection_native_original_engine_affine_truth_and_unresolved_import",
+    "python:python/tests/test_source_projection.py::test_source_projection_external_attestation_coordinates_and_affine_point_only_truth",
+    "python:python/tests/test_source_projection.py::test_source_projection_refuses_false_resolution_units_nonlinear_and_wrong_identity",
+    "python:python/tests/test_source_projection.py::test_source_projection_fresh_process_requires_actual_original_raw_data_execution",
+    "python:python/tests/test_source_projection.py::test_source_projection_bounds_refuse_before_copy_or_actual_source_execution",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Original native checked response artifact and original external claim artifact; original source replay and actual raw-data source resolution.",
+]
+output = "Original mean inputs and affine action utilities; causal and attestation projections remain descriptive."
+premises = []
+transformation = "Reconstruct the source through its original consumer and evaluate the projection. This does not resolve any missing original native operation."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/source_projection_engineering.rs::selected_affine_functional_replays_full_original_request_and_refuses_unsupported_action" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/source_projection.rs::source_projection_original_native_mean_and_affine_utility_match_independent_truth" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/source_projection_engineering.rs::source_projection_bundle_requires_actual_checked_execution_and_reuses_one_opaque_receipt" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/source_projection_engineering.rs::source_projection_changed_data_seed_source_and_unsupported_mean_functionals_refuse" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/source_projection_engineering.rs::source_projection_original_artifact_replay_refuses_resealed_numerical_changes" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/source_projection_engineering.rs::source_projection_external_attestation_and_exact_coordinates_bind_actual_mean_utilities" },
+    { kind = "verification_test", test = "python:python/tests/test_source_projection.py::test_source_projection_native_original_engine_affine_truth_and_unresolved_import" },
+    { kind = "verification_test", test = "python:python/tests/test_source_projection.py::test_source_projection_external_attestation_coordinates_and_affine_point_only_truth" },
+    { kind = "verification_test", test = "python:python/tests/test_source_projection.py::test_source_projection_refuses_false_resolution_units_nonlinear_and_wrong_identity" },
+    { kind = "verification_test", test = "python:python/tests/test_source_projection.py::test_source_projection_fresh_process_requires_actual_original_raw_data_execution" },
+    { kind = "verification_test", test = "python:python/tests/test_source_projection.py::test_source_projection_bounds_refuse_before_copy_or_actual_source_execution" },
+]
+implementation = { public_path = "antecedent_design::source_projection_artifact::SourceProjectionArtifact::produce", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_design::transported_decision_artifact::consume_transported_decision"
+file = "crates/antecedent-design/src/transported_decision_artifact.rs"
+item = "fn:consume_transported_decision#0"
+verification_tests = [
+    "unit:crates/antecedent-design/tests/transported_decision_artifact_exact.rs::the_exported_decision_replays_the_hand_pooled_target_value",
+    "unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::an_exported_transported_decision_replays_and_refuses_resealed_edits",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A transported point response with receipt, its decision contract and the evaluated verdict.",
+]
+output = "None: a sealed re-evaluable decision."
+premises = []
+transformation = "Decode and re-derive a transported decision."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/transported_decision_artifact_exact.rs::the_exported_decision_replays_the_hand_pooled_target_value" },
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::an_exported_transported_decision_replays_and_refuses_resealed_edits" },
+]
+implementation = { public_path = "antecedent_design::transported_decision_artifact::consume_transported_decision", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_io::measured_inference::MeasuredInference::consume"
+file = "crates/antecedent-io/src/measured_inference.rs"
+item = "impl:MeasuredInference#0/fn:consume#0"
+verification_tests = [
+    "python:python/tests/test_measured_inference.py::test_expectation_immutable_and_independent_declaration",
+    "python:python/tests/test_measured_inference.py::test_public_constructors_cannot_mint_authority",
+    "unit:crates/antecedent-io/src/measured_inference/transport.rs::every_measured_transport_variant_matches_original_execution_basis_bit_for_bit",
+    "unit:crates/antecedent-io/src/measured_inference.rs::sealed_calibrated_flags_and_forged_record_never_grant_source_authority",
+    "unit:crates/antecedent-io/src/measured_inference/mnar_candidate.rs::execution_matches_hand_calculated_shifted_interval",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Original native source artifact plus separately retained expected identity; no caller-declared numerical report supplies authority.",
+]
+output = "Named method-specific measured scalars; no simultaneous or parameter-wide interval guarantee."
+premises = [
+    { premise = "the request meets the condition refused as measured_inference.unsupported_route", refused_with = "measured_inference.unsupported_route" },
+]
+transformation = "Independently replay a supported original source and re-resolve every scalar. Caller expectations constrain identity; they never supply calibration authority. # Errors Unsupported route, changed source/question/result, original native refusal, exceeded native bounds, or evidence that is not currently attesting."
+justification = [
+    { kind = "verification_test", test = "python:python/tests/test_measured_inference.py::test_expectation_immutable_and_independent_declaration" },
+    { kind = "verification_test", test = "python:python/tests/test_measured_inference.py::test_public_constructors_cannot_mint_authority" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/src/measured_inference/transport.rs::every_measured_transport_variant_matches_original_execution_basis_bit_for_bit" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/src/measured_inference.rs::sealed_calibrated_flags_and_forged_record_never_grant_source_authority" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/src/measured_inference/mnar_candidate.rs::execution_matches_hand_calculated_shifted_interval" },
+]
+implementation = { public_path = "antecedent_io::measured_inference::MeasuredInference::consume", compiled_path = ["antecedent_io::measured_inference::MeasuredInference::consume: consumer"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent_model::discretized_scm_artifact::consume_discretized_scm"
+file = "crates/antecedent-model/src/discretized_scm_artifact.rs"
+item = "fn:consume_discretized_scm#0"
+verification_tests = [
+    "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::a_round_trip_re_derives_the_same_discretization",
+    "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::malformed_bytes_and_other_versions_are_refused_typed",
+    "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::an_edited_claimed_number_is_refused_against_the_re_derivation",
+    "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::a_self_consistent_artifact_for_another_composition_fails_the_expected_identity",
+    "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::an_edited_premise_is_re_derived_and_does_not_match_the_claimed_identity",
+    "unit:crates/antecedent-model/tests/discretized_scm_reference.rs::grid_tables_contrasts_and_bound_match_the_high_precision_reference",
+]
+generated = ["implementation", "justification"]
+inputs = ["Exported discretized composition bytes and an optional expected identity."]
+output = "None: a re-derivable export of the discretized model."
+premises = [
+    { premise = "the request meets the condition refused as discretized_scm_artifact.malformed", refused_with = "malformed" },
+]
+transformation = "Rebuild a discretization from an artifact, re-deriving every number."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::a_round_trip_re_derives_the_same_discretization" },
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::malformed_bytes_and_other_versions_are_refused_typed" },
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::an_edited_claimed_number_is_refused_against_the_re_derivation" },
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::a_self_consistent_artifact_for_another_composition_fails_the_expected_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/discretized_scm_artifact.rs::an_edited_premise_is_re_derived_and_does_not_match_the_claimed_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/discretized_scm_reference.rs::grid_tables_contrasts_and_bound_match_the_high_precision_reference" },
+]
+implementation = { public_path = "antecedent_model::discretized_scm_artifact::consume_discretized_scm", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation" }
+
+[[operations]]
+id = "antecedent::analysis::recalc_external::ExternalCallbackSession::execute"
+file = "crates/antecedent/src/analysis/recalc_external.rs"
+item = "impl:ExternalCallbackSession#0/fn:execute#0"
+verification_tests = [
+    "unit:crates/antecedent/tests/recalc_external.rs::actual_attested_mean_grid_and_branch_one_receipt_reuse",
+    "unit:crates/antecedent/tests/recalc_external.rs::seeded_callback_rng_mutations_and_actual_fresh_replay",
+    "unit:crates/antecedent/tests/recalc_external.rs::failures_preserve_success_and_keep_actual_attempt_evidence",
+    "unit:crates/antecedent/tests/recalc_external.rs::stateful_recomputes_and_side_effect_failure_never_silently_retries",
+    "unit:crates/antecedent/tests/recalc_external.rs::pure_invalid_planning_and_cooperative_budget_and_cancel_refusals",
+    "python:python/tests/test_recalc_external.py::test_callback_actual_invocation_cache_branch_receipt_and_full_rerun",
+    "python:python/tests/test_recalc_external.py::test_callback_policy_descriptor_and_bound_output_failures_count_actual_attempts",
+    "python:python/tests/test_recalc_external.py::test_callback_stateful_execution_and_unsafe_side_effect_retry",
+    "python:python/tests/test_recalc_external.py::test_callback_fresh_process_replay_requires_real_provider_and_matches_output",
+    "python:python/tests/test_recalc_external.py::test_callback_native_handle_cycle_is_collectible",
+    "python:python/tests/test_recalc_external.py::test_callback_cancellation_bounds_and_replay_mismatch_are_typed",
+    "python:python/tests/test_recalc_external.py::test_callback_capability_requires_actual_issued_native_state",
+    "unit:crates/antecedent/tests/recalc_external.rs::idempotency_key_is_bound_to_actual_first_attempt_payload",
+    "unit:crates/antecedent-io-core/tests/version_gate_before_shape.rs::a_newer_external_callback_envelope_is_an_unsupported_version",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Actual callback invocation, independent finite mean arithmetic, branch counts, side-effect failure ledger, typed policy and budget refusals, original attested envelope and fresh-process real provider replay.",
+]
+output = "Bounded declared finite affine mean response on exact program coordinates."
+premises = []
+transformation = "Invoke or reuse the original checked attested mean provider, transactionally. No automatic retry is performed, and cancellation is cooperative, not hard preemption. # Errors Invalid request/provider, unsafe retry, original scientific binding, cancellation or replay failure."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_external.rs::actual_attested_mean_grid_and_branch_one_receipt_reuse" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_external.rs::seeded_callback_rng_mutations_and_actual_fresh_replay" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_external.rs::failures_preserve_success_and_keep_actual_attempt_evidence" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_external.rs::stateful_recomputes_and_side_effect_failure_never_silently_retries" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_external.rs::pure_invalid_planning_and_cooperative_budget_and_cancel_refusals" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_external.py::test_callback_actual_invocation_cache_branch_receipt_and_full_rerun" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_external.py::test_callback_policy_descriptor_and_bound_output_failures_count_actual_attempts" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_external.py::test_callback_stateful_execution_and_unsafe_side_effect_retry" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_external.py::test_callback_fresh_process_replay_requires_real_provider_and_matches_output" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_external.py::test_callback_native_handle_cycle_is_collectible" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_external.py::test_callback_cancellation_bounds_and_replay_mismatch_are_typed" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_external.py::test_callback_capability_requires_actual_issued_native_state" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_external.rs::idempotency_key_is_bound_to_actual_first_attempt_payload" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io-core/tests/version_gate_before_shape.rs::a_newer_external_callback_envelope_is_an_unsupported_version" },
+]
+implementation = { public_path = "antecedent::analysis::recalc_external::ExternalCallbackSession::execute", facade_paths = ["antecedent::analysis::recalc_external::ExternalCallbackSession::execute"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_core::execution_attempt::observe_execution"
+file = "crates/antecedent-core/src/execution_attempt.rs"
+item = "fn:observe_execution#0"
+verification_tests = [
+    "unit:crates/antecedent/tests/recalc_attempt_exact_effect.rs::attempts_are_the_hand_enumerated_components_and_the_values_are_the_hand_values",
+    "unit:crates/antecedent-core/src/execution_attempt.rs::result_failure_and_nested_observers_keep_operation_semantics",
+    "unit:crates/antecedent-core/src/execution_attempt.rs::resolved_worker_and_same_thread_tokens_do_not_duplicate_counts",
+    "unit:crates/antecedent-core/src/execution_attempt.rs::unwinding_restores_observers_and_marks_begun_operations_failed",
+    "python:python/tests/test_execution_attempt.py::test_six_original_native_families_actual_first_work_and_complete_reuse_zero",
+    "python:python/tests/test_execution_attempt.py::test_actual_glm_nonconvergence_reports_unsuccessful_work_and_preserves_original_state",
+    "python:python/tests/test_execution_attempt.py::test_preflight_cancellation_has_zero_component_work_and_preserves_combined_state",
+    "python:python/tests/test_execution_attempt.py::test_nested_native_observers_each_see_original_work_once_and_python_errors_are_unchanged",
+    "unit:crates/antecedent/tests/recalc_attempt.rs::original_adjusted_attempts_match_success_counters_and_failed_state_is_not_published",
+    "unit:crates/antecedent/tests/recalc_attempt.rs::original_glm_nonconvergence_retains_completed_solves_and_old_model",
+    "unit:crates/antecedent/tests/recalc_attempt.rs::original_static_mid_execution_cancellation_preserves_completed_work_and_old_state",
+    "unit:crates/antecedent/tests/recalc_attempt.rs::original_mapped_prior_construction_failure_and_reuse_have_separate_attempt_counts",
+    "unit:crates/antecedent-estimate/src/joint_cell_factorized.rs::attempt_observer_records_actual_cached_conditional_failure_without_refitting",
+    "unit:crates/antecedent/tests/recalc_attempt.rs::original_provider_failure_and_post_callback_cancellation_preserve_exact_attempts",
+    "unit:crates/antecedent-stats/src/fit_counts.rs::attempt_observer_keeps_actual_rank_failure_separate_from_successful_solves",
+    "unit:crates/antecedent-learn/src/fit_counts.rs::attempt_observer_alone_tracks_real_resolved_worker_success_and_failure",
+    "unit:crates/antecedent/tests/recalc_attempt.rs::original_adjusted_law_summary_failure_does_not_modify_the_fit",
+    "unit:crates/antecedent/tests/recalc_attempt.rs::original_score_retarget_summary_reuses_fits_but_records_actual_law_work",
+    "unit:crates/antecedent-estimate/src/retarget.rs::attempt_observer_records_actual_score_summary_and_invalid_mass",
+    "unit:crates/antecedent/tests/batch_analyze_many_engineering.rs::completed_batch_shares_actual_fits_and_retains_final_family_evidence",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Original six public family cold execution and unchanged replay, original GLM nonconvergence with old-fit preservation, zero-work preflight cancellation, actual failed numerical kernels, nested/joined-worker observation and unchanged original exception identity.",
+]
+output = "Diagnostic counts of distinct native component invocation lifecycles, not additive fits or scientific uncertainty."
+premises = []
+transformation = "Observe actual source work, preserving the original Result on success or failure. Nested observers each see the same actual operation once. Worker operations must be joined. Preflight refusals and complete reuse produce zero counts when no component is entered."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_attempt_exact_effect.rs::attempts_are_the_hand_enumerated_components_and_the_values_are_the_hand_values" },
+    { kind = "verification_test", test = "unit:crates/antecedent-core/src/execution_attempt.rs::result_failure_and_nested_observers_keep_operation_semantics" },
+    { kind = "verification_test", test = "unit:crates/antecedent-core/src/execution_attempt.rs::resolved_worker_and_same_thread_tokens_do_not_duplicate_counts" },
+    { kind = "verification_test", test = "unit:crates/antecedent-core/src/execution_attempt.rs::unwinding_restores_observers_and_marks_begun_operations_failed" },
+    { kind = "verification_test", test = "python:python/tests/test_execution_attempt.py::test_six_original_native_families_actual_first_work_and_complete_reuse_zero" },
+    { kind = "verification_test", test = "python:python/tests/test_execution_attempt.py::test_actual_glm_nonconvergence_reports_unsuccessful_work_and_preserves_original_state" },
+    { kind = "verification_test", test = "python:python/tests/test_execution_attempt.py::test_preflight_cancellation_has_zero_component_work_and_preserves_combined_state" },
+    { kind = "verification_test", test = "python:python/tests/test_execution_attempt.py::test_nested_native_observers_each_see_original_work_once_and_python_errors_are_unchanged" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_attempt.rs::original_adjusted_attempts_match_success_counters_and_failed_state_is_not_published" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_attempt.rs::original_glm_nonconvergence_retains_completed_solves_and_old_model" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_attempt.rs::original_static_mid_execution_cancellation_preserves_completed_work_and_old_state" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_attempt.rs::original_mapped_prior_construction_failure_and_reuse_have_separate_attempt_counts" },
+    { kind = "verification_test", test = "unit:crates/antecedent-estimate/src/joint_cell_factorized.rs::attempt_observer_records_actual_cached_conditional_failure_without_refitting" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_attempt.rs::original_provider_failure_and_post_callback_cancellation_preserve_exact_attempts" },
+    { kind = "verification_test", test = "unit:crates/antecedent-stats/src/fit_counts.rs::attempt_observer_keeps_actual_rank_failure_separate_from_successful_solves" },
+    { kind = "verification_test", test = "unit:crates/antecedent-learn/src/fit_counts.rs::attempt_observer_alone_tracks_real_resolved_worker_success_and_failure" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_attempt.rs::original_adjusted_law_summary_failure_does_not_modify_the_fit" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_attempt.rs::original_score_retarget_summary_reuses_fits_but_records_actual_law_work" },
+    { kind = "verification_test", test = "unit:crates/antecedent-estimate/src/retarget.rs::attempt_observer_records_actual_score_summary_and_invalid_mass" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/batch_analyze_many_engineering.rs::completed_batch_shares_actual_fits_and_retains_final_family_evidence" },
+]
+implementation = { public_path = "antecedent_core::execution_attempt::observe_execution", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact::seal"
+file = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs"
+item = "impl:RecalcReceiptArtifact#0/fn:seal#0"
+verification_tests = [
+    "unit:crates/antecedent/tests/recalc_exact_effect.rs::receipt_counts_for_each_step_equal_the_hand_enumerated_work_and_identities_track_changes",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_model_fits_are_bound_and_legacy_counts_remain_unchanged",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_round_trip_preserves_table_counts_and_identities",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_off_grid_route_and_a_changed_boundary_round_trip_in_the_capabilities",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_resealed_mutation_is_refused",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_a_consistently_resealed_other_run_is_refused_against_a_retained_identity",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_a_loaded_receipt_never_claims_reuse_in_a_fresh_process",
+    "python:python/tests/test_recalc.py::test_a_loaded_result_cannot_claim_cache_reuse_in_a_fresh_process",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_identity_is_order_independent",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_is_bounded_and_versioned",
+    "python:python/tests/test_recalc.py::test_the_receipt_is_portable_canonical_and_refuses_edits",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::factor_work_counts_bind_identity_and_refuse_incomplete_or_mixed_families",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::posterior_draw_counts_preserve_legacy_identity_and_enforce_stage_family",
+    "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::external_invocations_bind_branch_work_and_preserve_zero_extension_identity",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A receipt of a utility-only change and of a compatible retarget, a fresh-process receipt, an off-grid receipt, and resealed variants of every stored field, a consistently resealed receipt of another run, and oversized and unsupported-version containers.",
+]
+output = "portable record of a selective-recalculation plan and its counted work"
+premises = []
+transformation = "Seal the receipt of a run: plan `requested` against `previous` under `capabilities` and attach the work counted per stage (a stage missing from `counts` counted none)."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/recalc_exact_effect.rs::receipt_counts_for_each_step_equal_the_hand_enumerated_work_and_identities_track_changes" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_model_fits_are_bound_and_legacy_counts_remain_unchanged" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_round_trip_preserves_table_counts_and_identities" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_off_grid_route_and_a_changed_boundary_round_trip_in_the_capabilities" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_resealed_mutation_is_refused" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_a_consistently_resealed_other_run_is_refused_against_a_retained_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_a_loaded_receipt_never_claims_reuse_in_a_fresh_process" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc.py::test_a_loaded_result_cannot_claim_cache_reuse_in_a_fresh_process" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_identity_is_order_independent" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::artifact_is_bounded_and_versioned" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc.py::test_the_receipt_is_portable_canonical_and_refuses_edits" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::factor_work_counts_bind_identity_and_refuse_incomplete_or_mixed_families" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::posterior_draw_counts_preserve_legacy_identity_and_enforce_stage_family" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/recalc_receipt_artifact.rs::external_invocations_bind_branch_work_and_preserve_zero_extension_identity" },
+]
+implementation = { public_path = "antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifact::seal", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent::analysis::sensitivity_source::SourceBackedSensitivity::checked_with_limits"
+file = "crates/antecedent/src/analysis/sensitivity_source.rs"
+item = "impl:SourceBackedSensitivity#0/fn:checked_with_limits#0"
+verification_tests = [
+    "unit:crates/antecedent/tests/joint_sensitivity_source_exact.rs::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law",
+    "unit:crates/antecedent/tests/joint_sensitivity_lifecycle_engineering.rs::source_backed_sensitivity_replays_full_original_source_and_rejects_changed_surface",
+    "python:python/tests/test_composition_source_lineage.py::test_sensitivity_full_original_v3_source_replays_surface_and_preserves_withheld_sampling",
+    "unit:crates/antecedent/tests/joint_sensitivity_lifecycle_engineering.rs::source_backed_sensitivity_byte_bound_refuses_one_past_and_admits_the_bound",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Original JointSensitivityArtifact v3 with full checked ZTransport baseline, source laws and original sensitivity specification; original decision sensitivity surface.",
+]
+output = "Original source diagnostics and semantic action contributors; declared finite-law functionals and sensitivity/ranking outputs preserve original uncertainty standing."
+premises = []
+transformation = "[`Self::checked`] under caller-declared byte limits. # Errors As [`Self::checked`], with `limits.max_bytes` as the source bound."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/joint_sensitivity_source_exact.rs::the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/joint_sensitivity_lifecycle_engineering.rs::source_backed_sensitivity_replays_full_original_source_and_rejects_changed_surface" },
+    { kind = "verification_test", test = "python:python/tests/test_composition_source_lineage.py::test_sensitivity_full_original_v3_source_replays_surface_and_preserves_withheld_sampling" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/joint_sensitivity_lifecycle_engineering.rs::source_backed_sensitivity_byte_bound_refuses_one_past_and_admits_the_bound" },
+]
+implementation = { public_path = "antecedent::analysis::sensitivity_source::SourceBackedSensitivity::checked_with_limits", facade_paths = ["antecedent::analysis::sensitivity_source::SourceBackedSensitivity::checked_with_limits"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_estimate::temporal_refresh::decide_refresh"
+file = "crates/antecedent-estimate/src/temporal_refresh.rs"
+item = "fn:decide_refresh#0"
+verification_tests = [
+    "unit:crates/antecedent-estimate/tests/temporal_refresh.rs::period_replace_matches_clean_preparation_bit_for_bit",
+    "unit:crates/antecedent-estimate/tests/temporal_refresh.rs::third_period_appended_slice_or_changed_horizon_invalidates",
+    "unit:crates/antecedent-io/tests/temporal_refresh_artifact.rs::period_reseal_refuses_a_changed_period_snapshot_or_units",
+    "unit:crates/antecedent/tests/period_refresh_reference.rs::every_period_outcome_matches_the_exact_replay",
+]
+generated = ["implementation", "justification"]
+inputs = ["A replacement complete-history snapshot with explicit period and unit IDs."]
+output = "The existing horizon-two response re-evaluated on a new declared period, or a typed invalidation."
+premises = []
+transformation = "Compare the old identity with a replacement. Checks run in a fixed order (horizon, lag alignment, intervention history, premises, snapshot/period), each independently sufficient to invalidate the prepared route. Which products that route's change leaves in place is [`refresh_survival`]."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-estimate/tests/temporal_refresh.rs::period_replace_matches_clean_preparation_bit_for_bit" },
+    { kind = "verification_test", test = "unit:crates/antecedent-estimate/tests/temporal_refresh.rs::third_period_appended_slice_or_changed_horizon_invalidates" },
+    { kind = "verification_test", test = "unit:crates/antecedent-io/tests/temporal_refresh_artifact.rs::period_reseal_refuses_a_changed_period_snapshot_or_units" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/period_refresh_reference.rs::every_period_outcome_matches_the_exact_replay" },
+]
+implementation = { public_path = "antecedent_estimate::temporal_refresh::decide_refresh", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }

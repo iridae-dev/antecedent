@@ -26,6 +26,13 @@ of the roadmap's operation records:
                     the identifier it is carried in (`carried_in`)
     limitations     what is not justified
 
+An operation may instead (or also) be justified by verification tests that exercise it: the
+optional `verification_tests` lists their selectors, `unit:<file>::<test fn>` for a Rust `#[test]`
+and `python:<file>::<test fn>` for a Python test function. Each becomes a justification entry of
+kind `verification_test`, a kind kept apart from the proof checks (it names no tool, binds no item
+by digest and is never merged into one "verified" label). A record justified by tests alone has
+`bound_by = []`; it makes no calibration claim and never raises standing.
+
 A list field may be empty only with a reason in `empty.<field>`. A record attached to a plan
 route (`route`) whose support unit is a capability record takes `inputs`, `output` and
 `transformation` from that record instead of hand-written text. `generated` names the fields
@@ -79,7 +86,8 @@ FIELDS = (
     "obligations", "limitations",
 )
 KEY_FIELDS = ("id", "file", "item")
-OPTIONAL_KEYS = ("route", "empty")
+OPTIONAL_KEYS = ("route", "empty", "verification_tests")
+TEST_KIND = "verification_test"
 LIST_FIELDS = {"inputs", "premises", "obligations", "limitations"}
 MAY_BE_EMPTY = {"premises", "obligations", "limitations"}
 ALWAYS_GENERATED = ("justification", "implementation")
@@ -296,6 +304,8 @@ def justification(src: Sources, op: dict) -> list[dict]:
             if checks:
                 # An identity site's checks run on the production item (assurance/identity/site_inventory.py).
                 out.append({"site": site["id"], "kind": "identity_site", "names": checks})
+    for selector in op.get("verification_tests", []):
+        out.append({"kind": TEST_KIND, "test": selector})
     return out
 
 
@@ -358,6 +368,21 @@ def _impl_type(locator: str) -> str | None:
     return m.group(0) if m else None
 
 
+def _verification_test_problem(src: Sources, ref: str) -> str | None:
+    """Why a verification-test selector names no test, or None when it does."""
+    kind, _, name = ref.partition(":")
+    if kind == "unit":
+        return src.index.problem(ref, ("unit",))
+    if kind == "python":
+        rel, _, test = name.rpartition("::")
+        path = src.root / rel
+        if not rel.endswith(".py") or not path.is_file():
+            return "names no Python file"
+        found = re.search(rf"^\s*(?:async\s+)?def\s+{re.escape(test)}\b", path.read_text(encoding="utf-8"), re.M)
+        return None if found else "names no test function"
+    return "has an unknown verification-test kind"
+
+
 def _test_exists(src: Sources, ref: str) -> bool:
     return src.index.problem(ref, ("unit", "adversarial", "kani")) is None
 
@@ -386,8 +411,19 @@ def validate(src: Sources, data: dict) -> list[str]:
         if missing or extra:
             errors.append(f"{oid}: missing {sorted(missing)} unexpected {sorted(extra)}")
             continue
-        if oid not in verified:
-            errors.append(f"{oid}: no assurance record lists it in `operations`; records describe verified operations")
+        tests = op.get("verification_tests", [])
+        if not isinstance(tests, list) or not all(isinstance(t, str) for t in tests):
+            errors.append(f"{oid}: `verification_tests` is a list of test selectors")
+            tests = []
+        if len(set(tests)) != len(tests):
+            errors.append(f"{oid}: `verification_tests` names a test twice")
+        for ref in tests:
+            problem = _verification_test_problem(src, ref)
+            if problem is not None:
+                errors.append(f"{oid}: verification test {ref!r} {problem}")
+        if oid not in verified and not tests:
+            errors.append(f"{oid}: no assurance record lists it in `operations` and no verification test justifies it; "
+                          "records describe justified operations")
         # Attachment: the item exists, in the operation's crate, under the operation's name.
         crate = oid.split("::")[0]
         if not op["file"].startswith(f"crates/{crate.replace('_', '-')}/src/"):
@@ -472,7 +508,7 @@ def validate(src: Sources, data: dict) -> list[str]:
         for field in expected["generated"]:
             if op.get(field) != expected[field]:
                 errors.append(f"{oid}: generated field `{field}` is stale; run python3 scripts/operation_records.py --write")
-        if not expected["implementation"]["bound_by"]:
+        if oid in verified and not expected["implementation"]["bound_by"]:
             errors.append(f"{oid}: no check binds its item by digest, so editing it stales nothing; "
                           "add it to a check's rust_items or model_items")
         if op["generated"] != expected["generated"]:
@@ -508,7 +544,7 @@ def render(data: dict) -> str:
     out = [HEADER]
     for op in data.get("operations", []):
         out.append("[[operations]]")
-        for key in (*KEY_FIELDS, "route", "generated", *FIELDS, "empty"):
+        for key in (*KEY_FIELDS, "route", "verification_tests", "generated", *FIELDS, "empty"):
             if key in op:
                 out += _field(key, op[key])
         out.append("")
