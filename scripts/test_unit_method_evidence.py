@@ -1,4 +1,4 @@
-"""The tests a unit's claim names are concrete, run, and exercise the unit's method."""
+"""The tests a unit's claim names are concrete, run, and exercise that unit."""
 
 import sys
 import tempfile
@@ -8,8 +8,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from method_evidence import Evidence
 from unit_method_evidence import (
-    CELLS,
     GRAPHLESS,
+    MATRIX,
     ROUTES,
     claim_units,
     findings,
@@ -20,7 +20,7 @@ TEST = """// Widget
 #[test]
 fn works() {}
 #[test]
-#[ignore = "scientific: earned by its record"]
+#[ignore = "verification: earned by its pass record"]
 fn earned() {}
 fn helper() {}
 """
@@ -51,7 +51,7 @@ class UnitMethodEvidence(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
-    def test_a_concrete_unit_passes_and_a_scientific_test_may_be_ignored(self):
+    def test_a_concrete_unit_passes_and_an_ignored_verification_test_is_admitted(self):
         self.assertEqual(unit_findings(self.ev, self.base), [])
         earned = self.base | {"fixtures": ["crates/c/tests/t.rs::earned"]}
         self.assertEqual(unit_findings(self.ev, earned), [])
@@ -65,13 +65,13 @@ class UnitMethodEvidence(unittest.TestCase):
             ("consumer", ["FAMILY"], "not a path"),
             ("consumer", ["crates/c/tests/t.rs"], "every consumer is a test"),
             ("consumer", ["crates/c/src/reader.rs::absent"], "does not mention"),
-            ("anchors", {"Gadget"}, "mentions the method"),
+            ("anchors", {"Gadget"}, "mentions the unit"),
         ):
             got = findings(self.ev, [self.base | {field: value}])
             self.assertTrue(any(needle in line for line in got), (field, value, got))
 
-    def test_claim_units_read_the_tests_cells_and_rows_name(self):
-        write(self.root, CELLS, """
+    def test_claim_units_read_the_tests_each_unit_names(self):
+        write(self.root, MATRIX, """
 [[cell]]
 query = "Widget"
 graph_class = "Dag"
@@ -94,14 +94,14 @@ retained_route_test = "crates/c/tests/t.rs::works"
 """)
         write(self.root, ROUTES, '[[route]]\ncoordinate = "Widget:Dag:explicit:Frequentist:none"\nidentifier = "widget.id"\n')
         units = {u["id"]: u for u in claim_units(self.root)}
-        cell = units["matrix:Widget:Dag:explicit:Frequentist:none"]
-        self.assertEqual(cell["fixtures"], ["crates/c/tests/t.rs::works", "crates/c/tests/t.rs"])
-        self.assertTrue({"Widget", "widget.fit", "widget.id"} <= cell["anchors"])
-        row = units["graphless:gadget:two_arm:plain:point"]
-        self.assertEqual(row["fixtures"], ["crates/c/tests/t.rs::earned", "crates/c/tests/t.rs::works"])
-        self.assertEqual(findings(self.ev, [cell]), [])
-        # The row's family, design and method do not appear in the file: the tests are borrowed.
-        self.assertTrue(any("mentions the method" in line for line in findings(self.ev, [row])))
+        matrix = units["matrix:Widget:Dag:explicit:Frequentist:none"]
+        self.assertEqual(matrix["fixtures"], ["crates/c/tests/t.rs::works", "crates/c/tests/t.rs"])
+        self.assertTrue({"Widget", "widget.fit", "widget.id"} <= matrix["anchors"])
+        graphless = units["graphless:gadget:two_arm:plain:point"]
+        self.assertEqual(graphless["fixtures"], ["crates/c/tests/t.rs::earned", "crates/c/tests/t.rs::works"])
+        self.assertEqual(findings(self.ev, [matrix]), [])
+        # Nothing naming the graphless unit appears in the file: the tests are borrowed.
+        self.assertTrue(any("mentions the unit" in line for line in findings(self.ev, [graphless])))
 
 
 if __name__ == "__main__":

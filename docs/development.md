@@ -108,7 +108,7 @@ bash scripts/gate_evidence_reachability.sh
 python3 scripts/gate_support.py       # the one support rule over every unit, and the one support count
 python3 scripts/gate_support.py --cited-tests   # every cited test is compiled and not ignored (builds test binaries)
 python3 scripts/gate_not_supported_sites.py   # `not_supported` is built only in require_supported
-python3 scripts/unit_method_evidence.py   # every test a cell or graphless row names exists, runs, and mentions the unit's method
+python3 scripts/unit_method_evidence.py   # every test a matrix or graphless unit names exists, runs, and mentions that unit
 python3 scripts/check_acceptance_manifest.py --require-bound
 bash scripts/gate_checked_execution.sh   # every supported estimator cites a test that executes from its retained checked plan
 bash scripts/gate_docs_support_matrix.sh
