@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Registry integrity: reason codes, Python products, generated lists, CI jobs, identity.
 
-Run by scripts/gate_parity_schema.sh. It reads the closed reason-code vocabulary
-and checks that every registry, generated list and workflow that cites it agrees.
-It does not read measurement records: their shape is
+It reads the closed reason-code vocabulary and checks that every registry, generated
+list and workflow that cites it agrees, and that no retired `[[capabilities]]` catalog has
+been put back. It does not read measurement records: their shape is
 `assurance/measurement/calibration_status.py --check`.
 """
 
@@ -24,11 +24,19 @@ import tomllib
 from pathlib import Path
 
 from _repo import ensure_scripts_on_path, load_toml
-from parity_rows import raw_reason_emissions, reason_obligation, runtime_code_literals
+from parity_rows import (
+    raw_reason_emissions,
+    reason_obligation,
+    retired_catalog_problems,
+    runtime_code_literals,
+)
 
 root = Path(".")
 print_counts = "--print-counts" in sys.argv
 problems = []
+
+# --- retired capability catalogs ---
+problems.extend(retired_catalog_problems(root))
 
 # --- reason codes ---
 vocab_path = root / "contract/reason_codes.toml"

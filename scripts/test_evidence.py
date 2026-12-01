@@ -16,8 +16,8 @@ questions for the gates, the same way everywhere:
   whether it exercises support-matrix axis values.
 
 Used by gate_support_matrix.sh and gate_graphless_support.sh (cited evidence),
-gate_evidence_reachability.sh, gate_parity_schema.sh and
-gate_metadata_consistency.sh (fixture consumers).
+gate_evidence_reachability.sh, check_registry_integrity.py and
+gate_metadata_consistency.py (fixture consumers).
 
     python3 scripts/test_evidence.py consumers assurance/verification/conformance/estimate/aipw
     python3 scripts/test_evidence.py closure crates/antecedent/tests/pag.rs lpcmci_chain

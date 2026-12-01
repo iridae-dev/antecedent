@@ -122,9 +122,10 @@ REVISION="$(git rev-parse HEAD 2>/dev/null || echo unknown)"
 
 if [[ "${1:-}" != "--evidence-only" ]]; then
   echo "== existing evidence gates over composition records =="
-  bash scripts/gate_parity_schema.sh
-  bash scripts/gate_provenance_schema.sh
-  bash scripts/gate_metadata_consistency.sh
+  python3 scripts/check_registry_integrity.py
+  python3 scripts/gate_provenance_schema.py
+  python3 scripts/gate_metadata_consistency.py
+  python3 scripts/check_generated.py --only dictionary-tables --only method-provenance --only provenance-citations
   bash scripts/gate_evidence_reachability.sh
 fi
 

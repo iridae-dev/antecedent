@@ -137,7 +137,7 @@ HEADER = """# Coverage records bound onto executions at claim time.
 # `CoverageTally::for_record` (crates/antecedent/tests/common/calibration.rs)
 # and collected by `scripts/collect_coverage_records.py`, which stamps the SHA
 # of the commit the logs were measured at. Do not edit rows by hand; re-run
-# the collector. `scripts/gate_parity_schema.sh` checks every row. The pass/fail
+# the collector. `assurance/measurement/calibration_status.py --check` checks every row. The pass/fail
 # groups that emit no record are attested in assurance/measurement/calibration_gates.toml. Each
 # row's `fingerprint` is the dependency fingerprint of its `test` target at
 # `calibration_sha` (scripts/evidence_fingerprint.py); assurance/measurement/calibration_status.py
@@ -1056,7 +1056,7 @@ GATES_HEADER = """# Pass/fail calibration groups that emit no coverage record (C
 # One row per group log the calibration gate (`assurance/measurement/calibration_groups.py`) wrote and
 # `scripts/collect_coverage_records.py` accepted: the group ran, passed at least
 # one test and failed none, at `calibration_sha`. Do not edit rows by hand; re-run
-# the collector. `scripts/gate_parity_schema.sh` checks every row.
+# the collector. `assurance/measurement/calibration_status.py --check` checks every row.
 """
 
 
