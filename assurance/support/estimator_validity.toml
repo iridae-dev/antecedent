@@ -11489,11 +11489,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:accepted:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11502,11 +11500,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:accepted:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11515,11 +11511,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:accepted:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11527,16 +11521,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:accepted:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11544,16 +11532,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:accepted:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11561,16 +11543,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:accepted:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11579,11 +11555,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:explicit:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11592,11 +11566,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:explicit:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11605,11 +11577,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:explicit:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11617,16 +11587,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:explicit:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11634,16 +11598,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:explicit:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11651,16 +11609,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:explicit:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11669,11 +11621,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:graph_posterior:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11682,11 +11632,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:graph_posterior:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11695,11 +11643,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Admg:graph_posterior:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11707,16 +11653,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:graph_posterior:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11724,16 +11664,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:graph_posterior:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11741,16 +11675,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Admg:graph_posterior:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11759,11 +11687,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:accepted:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11772,11 +11698,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:accepted:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11785,11 +11709,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:accepted:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11797,16 +11719,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:accepted:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11814,16 +11730,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:accepted:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11831,16 +11741,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:accepted:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11849,11 +11753,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:explicit:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11862,11 +11764,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:explicit:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11875,11 +11775,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:explicit:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11887,16 +11785,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:explicit:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11904,16 +11796,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:explicit:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11921,16 +11807,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:explicit:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11939,11 +11819,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:graph_posterior:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11952,11 +11830,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:graph_posterior:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11965,11 +11841,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Cpdag:graph_posterior:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11977,16 +11851,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:graph_posterior:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -11994,16 +11862,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:graph_posterior:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12011,16 +11873,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Cpdag:graph_posterior:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12029,11 +11885,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:accepted:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12042,11 +11896,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:accepted:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12055,11 +11907,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:accepted:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12067,16 +11917,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:accepted:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12084,16 +11928,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:accepted:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12101,16 +11939,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:accepted:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12119,11 +11951,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:explicit:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12132,11 +11962,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:explicit:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12145,11 +11973,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:explicit:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12157,16 +11983,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:explicit:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12174,16 +11994,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:explicit:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12191,16 +12005,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:explicit:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12209,11 +12017,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:graph_posterior:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12222,11 +12028,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:graph_posterior:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12235,11 +12039,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Dag:graph_posterior:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12247,16 +12049,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:graph_posterior:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12264,16 +12060,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:graph_posterior:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12281,16 +12071,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Dag:graph_posterior:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12299,11 +12083,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:accepted:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12312,11 +12094,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:accepted:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12325,11 +12105,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:accepted:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12337,16 +12115,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:accepted:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12354,16 +12126,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:accepted:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12371,16 +12137,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:accepted:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12389,11 +12149,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:explicit:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12402,11 +12160,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:explicit:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12415,11 +12171,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:explicit:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12427,16 +12181,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:explicit:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12444,16 +12192,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:explicit:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12461,16 +12203,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:explicit:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12479,11 +12215,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:graph_posterior:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12492,11 +12226,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:graph_posterior:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12505,11 +12237,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:Pag:graph_posterior:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12517,16 +12247,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:graph_posterior:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12534,16 +12258,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:graph_posterior:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12551,16 +12269,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:Pag:graph_posterior:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12569,11 +12281,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:accepted:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12582,11 +12292,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:accepted:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12595,11 +12303,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:accepted:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12607,16 +12313,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:accepted:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12624,16 +12324,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:accepted:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12641,16 +12335,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:accepted:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12659,11 +12347,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:explicit:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12672,11 +12358,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:explicit:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12685,11 +12369,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:explicit:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12697,16 +12379,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:explicit:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12714,16 +12390,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:explicit:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12731,16 +12401,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:explicit:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12749,11 +12413,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:graph_posterior:Bayesian:cheap"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12762,11 +12424,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:graph_posterior:Bayesian:full"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12775,11 +12435,9 @@ listed_not_valid = []
 coordinate = "InterferenceQuery:TemporalAdmg:graph_posterior:Bayesian:none"
 valid = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 listed = [
   "interference.bayesian_gaussian",
-  "interference.cluster_bayesian_bootstrap",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12787,16 +12445,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:graph_posterior:Frequentist:cheap"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12804,16 +12456,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:graph_posterior:Frequentist:full"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []
@@ -12821,16 +12467,10 @@ listed_not_valid = []
 [[cell]]
 coordinate = "InterferenceQuery:TemporalAdmg:graph_posterior:Frequentist:none"
 valid = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 listed = [
-  "interference.cluster_neyman",
   "interference.ht_hajek",
-  "interference.observational_ipw",
-  "interference.saturation_exact",
 ]
 unlisted_valid = []
 listed_not_valid = []

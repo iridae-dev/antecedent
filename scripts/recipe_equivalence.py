@@ -18,6 +18,11 @@ Every difference is printed by unit id, grouped:
 * refusal kind: a coordinate both refuse, one as not applicable and the other as closed;
 * outside the listed axes: coordinates of the Rust axes that `support_axes.toml` does not name.
 
+The derived capability and graphless unit lists (`generated/capability_units.toml`,
+`generated/graphless_units.toml`) are compared with today's lists: the record ids of
+`capability_records.toml` and the claim rows of `support_graphless.toml`. Every unit derived and
+not listed, or listed and not derived, is printed by unit id.
+
     python3 scripts/recipe_equivalence.py            # report
     python3 scripts/recipe_equivalence.py --strict   # exit 1 on any difference
 """
@@ -43,6 +48,11 @@ CELLS = SUPPORT / "support_cells.toml"
 N_A = SUPPORT / "support_n_a.toml"
 CLOSED = SUPPORT / "support_refusal_reasons.toml"
 ROUTES = SUPPORT / "supported_routes.toml"
+CAPABILITY_RECORDS = SUPPORT / "capability_records.toml"
+CAPABILITY_UNITS = SUPPORT / "generated" / "capability_units.toml"
+GRAPHLESS_CLAIMS = SUPPORT / "support_graphless.toml"
+GRAPHLESS_UNITS = SUPPORT / "generated" / "graphless_units.toml"
+GRAPHLESS_KEYS = ("family", "design", "method", "inference_claim")
 # The estimator lists the runtime reads: each cell's hand list joined with its recorded routes.
 RUNTIME = Path("crates/antecedent/data/support_matrix.json")
 
@@ -142,6 +152,63 @@ def load_generated(root: Path) -> Generated:
 
 
 @dataclass
+class UnitLists:
+    """Derived unit ids against today's listed ids, per unit kind."""
+
+    derived: dict[str, set[str]] = field(default_factory=dict)
+    listed: dict[str, set[str]] = field(default_factory=dict)
+    # Why a listed capability record has no derived unit: `unbuilt` (status not_supported),
+    # `no product` (it publishes no result: a contract, ledger, fixture or boundary whose claim
+    # cites a check) or `no publication site` (it claims a published result that no Rust
+    # publication site names: a path outside the compiler).
+    why: dict[str, str] = field(default_factory=dict)
+
+    def only_derived(self, kind: str) -> list[str]:
+        return sorted(self.derived.get(kind, set()) - self.listed.get(kind, set()))
+
+    def only_listed(self, kind: str) -> list[str]:
+        return sorted(
+            f"{unit} ({self.why.get(unit, 'unexplained')})"
+            for unit in self.listed.get(kind, set()) - self.derived.get(kind, set())
+        )
+
+
+def _optional(path: Path) -> dict:
+    return load_toml(path) if path.is_file() else {}
+
+
+def load_unit_lists(root: Path) -> UnitLists:
+    def graphless_ids(rows: list[dict]) -> set[str]:
+        return {":".join(str(row[key]) for key in GRAPHLESS_KEYS) for row in rows}
+
+    records = _optional(root / CAPABILITY_RECORDS).get("record", [])
+    # A raw native product's claim is declared beside it in Rust (gate_support.raw_native_claims).
+    from gate_support import raw_native_claims
+
+    raw = {ident for _, ident in raw_native_claims(root)} if (root / "crates").is_dir() else set()
+
+    def why(record: dict) -> str:
+        if record.get("status") != "supported":
+            return "unbuilt"
+        claims = any(route.get("claim") not in (None, "none") for route in record.get("routes", []))
+        if record.get("inference_claim", "none") == "none" and not claims:
+            return "no product"
+        return "no publication site"
+
+    return UnitLists(
+        why={str(record["id"]): why(record) for record in records},
+        derived={
+            "capability": set(_optional(root / CAPABILITY_UNITS).get("units", [])),
+            "graphless": graphless_ids(_optional(root / GRAPHLESS_UNITS).get("unit", [])),
+        },
+        listed={
+            "capability": {str(r["id"]) for r in records} | raw,
+            "graphless": graphless_ids(_optional(root / GRAPHLESS_CLAIMS).get("support", [])),
+        },
+    )
+
+
+@dataclass
 class Report:
     widening: dict[str, list[str]] = field(default_factory=dict)
     narrowing: dict[str, list[str]] = field(default_factory=dict)
@@ -150,10 +217,13 @@ class Report:
     refusal_kind: list[str] = field(default_factory=list)
     outside: dict[str, int] = field(default_factory=dict)
     missing: list[str] = field(default_factory=list)
+    units: UnitLists = field(default_factory=UnitLists)
 
     def empty(self) -> bool:
         return not (
-            self.widening
+            any(self.units.only_derived(kind) or self.units.only_listed(kind)
+                for kind in ("capability", "graphless"))
+            or self.widening
             or self.narrowing
             or self.estimators
             or self.routes
@@ -222,6 +292,9 @@ def render(report: Report) -> str:
     section("listed coordinates missing from the recipe file", report.missing)
     outside = ", ".join(f"{state} {count}" for state, count in sorted(report.outside.items()))
     lines.append(f"outside the listed axes: {outside or 'none'}")
+    for kind in ("capability", "graphless"):
+        section(f"{kind} units derived and not listed", report.units.only_derived(kind))
+        section(f"{kind} units listed and not derived", report.units.only_listed(kind))
     return "\n".join(lines) + "\n"
 
 
@@ -231,6 +304,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--strict", action="store_true", help="exit 1 on any difference")
     args = parser.parse_args(argv)
     report = compare(load_listed(args.root), load_generated(args.root))
+    report.units = load_unit_lists(args.root)
     sys.stdout.write(render(report))
     return 1 if args.strict and not report.empty() else 0
 

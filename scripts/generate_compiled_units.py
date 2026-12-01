@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-"""Generate the support tables of assurance/support/compiled_units.toml.
+"""Generate the unit constants of the compiled routes and the direct Python statuses.
 
-Writes crates/antecedent/src/support/units_generated.rs: one `pub(crate) const` per bound unit
-and `unit_of`, keyed by the `PlanRoute::as_str` string so that the table does not depend on the
-`PlanRoute` enum.
+Writes crates/antecedent/src/support/units_generated.rs: one `pub(crate) const` per capability
+unit a compiled route runs under, read from the Rust tables that bind routes to units: the
+`unit "..."` of every `program_families!` row and `ROUTE_UNITS` in the lowering registry.
+`unit_of` reads the same tables at run time (`capability_route_units`).
 
-Writes python/antecedent/_direct_status.py: one constant per `[[direct_status]]` row, the
-support verdict a direct (uncompiled) Python result reports, so no Python module carries a
-verdict literal of its own.
+Writes assurance/support/generated/capability_units.toml: every capability unit derived from
+code. A unit is the unit of a compiled route above; a raw native product (`raw_products!`); a
+capability owner of assurance/support/compiled_path.toml; or a Rust publication site
+(`support_units.publication_units`: `UnitId::new("…")`, a publication helper called with a unit,
+a `("unit", "antecedent.…")` unit and entry pair). The routes and raw products are checked
+against the Rust tables by crates/antecedent/tests/matrix_recipes.rs.
+
+Writes python/antecedent/_direct_status.py: one constant per `[[direct_status]]` row of
+assurance/support/compiled_units.toml, the support verdict a direct (uncompiled) Python result
+reports, so no Python module carries a verdict literal of its own.
 
     python3 scripts/generate_compiled_units.py           # write the files
     python3 scripts/generate_compiled_units.py --check   # fail when a file is not current
@@ -22,49 +30,52 @@ from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
 SOURCE = ROOT / "assurance/support/compiled_units.toml"
+FAMILIES = ROOT / "crates/antecedent/src/analysis/lowering/program_families.rs"
+REGISTRY = ROOT / "crates/antecedent/src/analysis/lowering/registry.rs"
 RUST = ROOT / "crates/antecedent/src/support/units_generated.rs"
+UNITS = ROOT / "assurance/support/generated/capability_units.toml"
+RAW_NATIVE = ROOT / "crates/antecedent/src/support/raw_native.rs"
+COMPILED_PATH = ROOT / "assurance/support/compiled_path.toml"
 PYTHON = ROOT / "python/antecedent/_direct_status.py"
-UNIT_KINDS = ("capability", "graphless")
 _STATUS = re.compile(r"^[a-z][A-Za-z0-9_]*$")
 _RESULT = re.compile(r"^python/antecedent/[\w/]+\.py::[A-Z]\w*$")
+_FAMILY_ROW = re.compile(r'^\s*(\w+) => \w+, unit "([^"]*)";', re.M)
+_ROUTE_UNITS = re.compile(r"pub\(crate\) const ROUTE_UNITS: &\[\(&str, &str\)\] = &\[(.*?)\n\];", re.S)
+_PAIR = re.compile(r'\("(\w+)", "([^"]+)"\)')
 
 
 def const_name(unit: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", unit).strip("_").upper()
 
 
-def load_routes() -> list[dict]:
-    """The rows of the source, validated for shape."""
-    doc = load_toml(SOURCE)
-    if "unbound" in doc:
-        sys.exit(f"{SOURCE.name}: [[unbound]] waivers are forbidden")
-    routes = doc.get("route") or []
-    seen: set[str] = set()
-    for row in routes:
-        for key in ("lowering", "unit_kind", "unit", "entry"):
-            if key not in row:
-                sys.exit(f"{SOURCE.name}: a row has no `{key}`: {row}")
-        if row["unit_kind"] not in UNIT_KINDS:
-            sys.exit(f"{SOURCE.name}: {row['lowering']}: unit_kind must be one of {UNIT_KINDS}")
-        if not {"rust", "python"} <= set(row["entry"]):
-            sys.exit(f"{SOURCE.name}: {row['lowering']}: entry needs `rust` and `python`")
-        if row["lowering"] in seen:
-            sys.exit(f"{SOURCE.name}: {row['lowering']} is bound twice")
-        seen.add(row["lowering"])
-    return routes
+def route_units(root=ROOT) -> dict[str, str]:
+    """`PlanRoute::as_str` name -> capability unit, from `program_families!` and `ROUTE_UNITS`."""
+    families = (root / FAMILIES.relative_to(ROOT)).read_text(encoding="utf-8")
+    registry = (root / REGISTRY.relative_to(ROOT)).read_text(encoding="utf-8")
+    bound: dict[str, str] = {}
+    for route, unit in _FAMILY_ROW.findall(families):
+        if not unit:
+            sys.exit(f"{FAMILIES.name}: program family {route} names no unit")
+        bound[route] = unit
+    table = _ROUTE_UNITS.search(registry)
+    if table is None:
+        sys.exit(f"{REGISTRY.name}: ROUTE_UNITS not found")
+    for route, unit in _PAIR.findall(table.group(1)):
+        if route in bound:
+            sys.exit(f"{REGISTRY.name}: {route} is bound twice")
+        bound[route] = unit
+    return bound
 
 
-def render(routes: list[dict]) -> str:
-    units = sorted({row["unit"] for row in routes})
+def render(routes: dict[str, str]) -> str:
+    units = sorted(set(routes.values()))
     names = {unit: const_name(unit) for unit in units}
     if len(set(names.values())) != len(units):
         sys.exit("two unit ids map to one constant name")
     lines = [
-        "//! The support unit each compiled route runs under, generated from",
-        "//! `assurance/support/compiled_units.toml` by `scripts/generate_compiled_units.py`. Do not edit.",
-        "//!",
-        "//! The table is keyed by the `PlanRoute::as_str` string, so it does not depend on the",
-        "//! route enum.",
+        "//! The capability unit constants of the compiled routes, generated from the unit keys of",
+        "//! `program_families!` and `ROUTE_UNITS` (crates/antecedent/src/analysis/lowering) by",
+        "//! `scripts/generate_compiled_units.py`. Do not edit.",
         "//",
         "// SPDX-License-Identifier: MIT OR Apache-2.0",
         "",
@@ -85,31 +96,13 @@ def render(routes: list[dict]) -> str:
         "/// The unit whose support status gates the compiled route `route`, by its",
         "/// `PlanRoute::as_str` name.",
         "#[must_use]",
-        '#[allow(clippy::too_many_lines, reason = "one arm per bound compiled route, generated")]',
         "pub(crate) fn unit_of(route: &str) -> Option<UnitId> {",
-        "    match route {",
+        "    crate::analysis::lowering::capability_route_units()",
+        "        .find(|(name, _)| *name == route)",
+        "        .map(|(_, unit)| UnitId::new(unit))",
+        "}",
+        "",
     ]
-    for unit in units:
-        bound = sorted(row["lowering"] for row in routes if row["unit"] == unit)
-        patterns = [f'"{route}"' for route in bound]
-        body = f"Some({names[unit]})"
-        joined = f"        {' | '.join(patterns)} =>"
-        # rustfmt keeps an arm on one line within 100 columns; when only the patterns fit, it
-        # moves the body into a block; otherwise it puts one pattern on each line.
-        if len(f"{joined} {body},") <= 100:
-            lines.append(f"{joined} {body},")
-            continue
-        if len(f"{joined} {{") <= 100:
-            lines += [f"{joined} {{", f"            {body}", "        }"]
-            continue
-        lines.append(f"        {patterns[0]}")
-        lines += [f"        | {pattern}" for pattern in patterns[1:]]
-        if len(f"{lines[-1]} => {body},") <= 100:
-            lines[-1] += f" => {body},"
-        else:
-            lines[-1] += " => {"
-            lines += [f"            {body}", "        }"]
-    lines += ["        _ => None,", "    }", "}", ""]
     return "\n".join(lines)
 
 
@@ -177,9 +170,66 @@ def _wrap_comments(lines: list[str], width: int = 100) -> list[str]:
     return out
 
 
+def raw_product_units(root=ROOT) -> list[str]:
+    """The unit of every `raw_products!` row."""
+    text = (root / RAW_NATIVE.relative_to(ROOT)).read_text(encoding="utf-8")
+    body = text[text.index("raw_products! {"):]
+    return sorted(set(re.findall(r'^\s*\w+ => "([^"]+)",', body, re.M)))
+
+
+def compiled_path_owners(routes: dict[str, str], root=ROOT) -> list[str]:
+    """The capability units the owner rows of compiled_path.toml name; an owner naming a
+    compiled route stands for that route's unit."""
+    owners = set()
+    for row in load_toml(root / COMPILED_PATH.relative_to(ROOT)).get("row", []):
+        unit = row.get("unit")
+        if row.get("disposition") != "owner" or not unit:
+            continue
+        if "." in unit:
+            owners.add(unit)
+        elif unit in routes:
+            owners.add(routes[unit])
+    return sorted(owners)
+
+
+def render_units(routes: dict[str, str]) -> str:
+    from support_units import publication_units
+
+    raw = raw_product_units()
+    owners = compiled_path_owners(routes)
+    sites = sorted(publication_units(ROOT))
+    units = sorted({*routes.values(), *raw, *owners, *sites})
+
+    def array(name: str, values: list[str]) -> list[str]:
+        return [f"{name} = [", *(f'  "{value}",' for value in values), "]"]
+
+    return "\n".join([
+        "# Generated by scripts/generate_compiled_units.py from code; never edited.",
+        "#",
+        "# raw_products: the units of raw_products! (crates/antecedent/src/support/raw_native.rs).",
+        "# owners: the capability units the owner rows of assurance/support/compiled_path.toml name.",
+        "# publication_sites: the units a Rust publication site names (scripts/support_units.py).",
+        "# units: every capability unit, the union of the routes and the three lists.",
+        "# [routes]: each compiled route outside the support matrix and the graphless rows (its",
+        "# PlanRoute::as_str name) with the capability unit it runs under: program_families! and",
+        "# ROUTE_UNITS in crates/antecedent/src/analysis/lowering.",
+        "",
+        *array("raw_products", raw),
+        *array("owners", owners),
+        *array("publication_sites", sites),
+        *array("units", units),
+        "",
+        "[routes]",
+        *(f'{route} = "{unit}"' for route, unit in sorted(routes.items())),
+        "",
+    ])
+
+
 def main(argv: list[str]) -> int:
+    routes = route_units()
     outputs = (
-        (RUST, render(load_routes())),
+        (RUST, render(routes)),
+        (UNITS, render_units(routes)),
         (PYTHON, render_python(load_direct_statuses())),
     )
     if "--check" in argv:

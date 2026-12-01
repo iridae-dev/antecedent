@@ -45,7 +45,6 @@ IDS = ROOT / "crates/antecedent/src/strategy_table/ids.rs"
 CAPABILITIES = ROOT / "assurance/support/capability_records.toml"
 CITATIONS = ROOT / "assurance/verification/provenance/citation_metadata.json"
 COMPILED_UNITS = ROOT / "assurance/support/compiled_units.toml"
-GRAPHLESS = ROOT / "assurance/support/support_graphless.toml"
 
 ROW = re.compile(r"\b(IdentifierData|EstimatorData)\s*\{(?P<body>[^{}]*)\}", re.S)
 NAME = re.compile(r'\bname:\s*"([^"]+)"')
@@ -161,11 +160,13 @@ def declared_links(
     resolves to none. Every compiled unit ends with records or a stated reason, and every graphless
     row with records.
     """
+    from support_units import capability_routes, graphless_units
+
     units = load(COMPILED_UNITS)
-    compiled = {route["unit"] for route in units["route"]}
+    compiled = set(capability_routes(ROOT).values())
     graphless = {
         f"{r['family']}:{r['design']}:{r['method']}:{r['inference_claim']}"
-        for r in load(GRAPHLESS).get("support") or []
+        for r in graphless_units(ROOT)
     }
     known_units = compiled | references.keys() | graphless
     gaps: set[str] = set()

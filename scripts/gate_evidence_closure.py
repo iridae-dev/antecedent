@@ -12,7 +12,7 @@ The record closure fails when:
     current verification evidence, a supported unit has no current pass that exercised it,
     or a recorded verification pass backs no unit;
   * a compiled route produced a result no unit decided, or a route whose unit is decided as it
-    executes (a route cell outside assurance/support/compiled_units.toml) ran under no traced test;
+    executes (a route cell outside the derived capability routes) ran under no traced test;
   * a publisher owes current synthetic performance evidence, or a coverage record has no unit;
   * a unit's calibration reason contradicts its records: it says it measured nothing or
     reports no interval while a record measures it, or it names a boundary record and none
@@ -281,8 +281,9 @@ def compiled_routes() -> tuple[set[str], dict[str, str]]:
     families = (ROOT / gs.PROGRAM_FAMILIES_SOURCE).read_text(encoding="utf-8")
     posterior = set(re.findall(r'=> "(GraphPosterior[A-Za-z]+)",', registry))
     routes = gs.plan_route_variants(registry, families) | posterior
-    bound = {row["lowering"]: f"{row['unit_kind']}\t{row['unit']}"
-             for row in tomllib.loads((ROOT / gs.COMPILED_UNITS).read_text(encoding="utf-8")).get("route", [])}
+    from support_units import capability_routes
+
+    bound = {route: f"capability\t{unit}" for route, unit in capability_routes(ROOT).items()}
     return routes, bound
 
 
@@ -358,7 +359,9 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
 
     problems = gate_support.raw_native_publication_problems(root)
     cells = load_toml(root / "assurance/support/support_cells.toml").get("cell", [])
-    graphless = load_toml(root / "assurance/support/support_graphless.toml").get("support", [])
+    from support_units import graphless_rows
+
+    graphless = graphless_rows(root)
     records = {
         record["id"]: record
         for record in load_toml(root / "assurance/support/capability_records.toml").get("record", [])

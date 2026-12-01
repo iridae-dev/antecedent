@@ -3119,14 +3119,13 @@ graph_class = "Dag"
 structure = "explicit"
 inference = "Bayesian"
 validation = "none"
-estimators = ["interference.bayesian_gaussian", "interference.cluster_bayesian_bootstrap"]
+estimators = ["interference.bayesian_gaussian"]
 staged = true
 evidence_kind = "internal_known_truth"
 known_truth_fixture = "assurance/verification/conformance/estimate/bayesian_interference"
 evidence_test = "crates/antecedent/tests/staged_attribution_transport_interference.rs"
 evidence_assertion = "bayesian_interference_fixed_network_posterior_matches_known_truth"
 checked_execution = [
-  { estimator = "interference.cluster_bayesian_bootstrap", test = "crates/antecedent/tests/interference_estimators_known_truth_engineering.rs", assertion = "cluster_bayesian_bootstrap_matches_the_dirichlet_posterior_moments_on_every_coordinate" },
   { estimator = "interference.bayesian_gaussian", test = "crates/antecedent/tests/checked_interference_lifecycle.rs", assertion = "conjugate_gaussian_interference_route_is_sealed_refreshable_and_artifact_scoped" },
 ]
 interval = ["posterior"]
@@ -11808,16 +11807,13 @@ graph_class = "Dag"
 structure = "explicit"
 inference = "Frequentist"
 validation = "none"
-estimators = ["interference.ht_hajek", "interference.cluster_neyman", "interference.saturation_exact", "interference.observational_ipw"]
+estimators = ["interference.ht_hajek"]
 staged = true
 evidence_kind = "internal_known_truth"
 known_truth_fixture = "assurance/verification/conformance/response/randomized_interference"
 evidence_test = "crates/antecedent/tests/staged_attribution_transport_interference.rs"
 evidence_assertion = "interference_bernoulli_neighbor_count_known_truth"
 checked_execution = [
-  { estimator = "interference.observational_ipw", test = "crates/antecedent/tests/interference_estimators_known_truth_engineering.rs", assertion = "observational_ipw_matches_the_hand_counted_inverse_probability_sums_on_every_coordinate" },
-  { estimator = "interference.saturation_exact", test = "crates/antecedent/tests/interference_estimators_known_truth_engineering.rs", assertion = "saturation_exact_matches_the_exposure_function_and_level_probabilities_on_every_coordinate" },
-  { estimator = "interference.cluster_neyman", test = "crates/antecedent/tests/interference_estimators_known_truth_engineering.rs", assertion = "cluster_neyman_matches_the_hand_counted_cluster_totals_on_every_coordinate" },
   { estimator = "interference.ht_hajek", test = "crates/antecedent/tests/checked_interference_lifecycle.rs", assertion = "bernoulli_neighbor_count_design_route_is_sealed_refreshable_and_artifact_scoped" },
 ]
 interval = ["analytic"]

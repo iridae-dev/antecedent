@@ -43,6 +43,9 @@ macro_rules! raw_products {
             $(#[doc = $operation] $variant,)+
         }
 
+        /// The capability unit of every raw native product.
+        pub const RAW_PRODUCT_UNITS: &[&str] = &[$($id,)+];
+
         impl RawNativeProduct {
             /// Exact Rust-owned inventory coordinate.
             #[must_use]

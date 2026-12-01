@@ -20,10 +20,10 @@ from collections.abc import Callable
 from pathlib import Path
 
 from _repo import load_toml
+from support_units import CAPABILITY_UNITS, GRAPHLESS_UNITS
 from gate_compiled_path import (
     BOUND_REPLACEMENT_PREFIX,
     CAPABILITY_RECORDS,
-    COMPILED_UNITS,
     MANIFEST,
     REGISTRY_FILES,
     ROOT,
@@ -50,7 +50,7 @@ RESULT = f"core::result::Result<{EFFECT}, antecedent_estimate::EstimationError>"
 def overlay(destination: Path) -> None:
     """The files the gate reads, copied from the repository."""
     shutil.copytree(ROOT / "release" / "public_api", destination / "release" / "public_api")
-    for rel in (MANIFEST, CAPABILITY_RECORDS, COMPILED_UNITS):
+    for rel in (MANIFEST, CAPABILITY_RECORDS, CAPABILITY_UNITS, GRAPHLESS_UNITS):
         (destination / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / rel, destination / rel)
     for rel in (*REGISTRY_FILES, RAW_NATIVE_SOURCE, RAW_NATIVE_TESTS):

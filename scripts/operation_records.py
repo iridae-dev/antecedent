@@ -67,7 +67,6 @@ RECORDS = Path("assurance/operation_records.toml")
 ASSURANCE = Path("assurance/proof_records.toml")
 SITES = Path("assurance/identity/identity_sites.toml")
 COMPILED_PATH = Path("assurance/support/compiled_path.toml")
-COMPILED_UNITS = Path("assurance/support/compiled_units.toml")
 CAPABILITIES = Path("assurance/support/capability_records.toml")
 PUBLIC_API = Path("release/public_api")
 REGISTRY_FILES = (
@@ -125,8 +124,12 @@ class Sources:
         self.harnesses = self.index.names("kani")
         rows = load_toml(root / COMPILED_PATH).get("row", [])
         self.compiled_rows = {row["path"]: row for row in rows}
-        units = load_toml(root / COMPILED_UNITS)
-        self.unit_routes = {row["lowering"]: row for row in units.get("route", [])}
+        from support_units import capability_routes
+
+        self.unit_routes = {
+            route: {"unit": unit, "unit_kind": "capability"}
+            for route, unit in capability_routes(root).items()
+        }
         self.capabilities = {r["id"]: r for r in load_toml(root / CAPABILITIES).get("record", [])}
         registry = "\n".join((root / rel).read_text(encoding="utf-8") for rel in REGISTRY_FILES)
         import gate_compiled_path
@@ -240,7 +243,6 @@ def implementation(src: Sources, op: dict) -> dict:
         if unit_row:
             out["unit"] = unit_row["unit"]
             out["unit_kind"] = unit_row["unit_kind"]
-            out["entry"] = unit_row["entry"]["rust"]
         elif src.family_units.get(route):
             out["unit"] = src.family_units[route]
             out["unit_kind"] = "program_family"

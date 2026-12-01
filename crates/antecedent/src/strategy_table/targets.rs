@@ -1513,6 +1513,10 @@ fn cell_response_shapes(cell: SupportCell) -> Vec<ResponseShape> {
 /// one-step and multi-step schedules) and its effect-modifier flag; structure and tier are
 /// premises of the site.
 ///
+/// An estimator of a cluster, saturation or observational-exposure interference design is not
+/// read at any cell: the interference matrix cells are the individually randomized design, and
+/// those designs run under their graphless rows.
+///
 /// # Errors
 ///
 /// As [`estimator_targets`].
@@ -1520,6 +1524,14 @@ pub fn estimator_targets_cell(
     cell: SupportCell,
     estimator: EstimatorId,
 ) -> Result<(), ScientificRefusal> {
+    if graphless_interference_design(estimator) {
+        return Err(mismatch(
+            estimator,
+            "estimates a cluster, saturation or observational-exposure interference design, \
+             which runs under its graphless row; the interference matrix cells are the \
+             individually randomized design",
+        ));
+    }
     let kind = cell_kind(cell.query);
     let facet = match cell.query {
         SupportQuery::PulseEffect => {
@@ -1550,6 +1562,18 @@ pub fn estimator_targets_cell(
     };
     check(estimator, kind, cell.inference == SupportInference::Bayesian, &facet, Some(site))?;
     estimator_validation(estimator, cell.validation)
+}
+
+/// The interference estimators whose design is not the individually randomized one a matrix
+/// cell reads: their units are the graphless rows of those designs.
+const fn graphless_interference_design(estimator: EstimatorId) -> bool {
+    matches!(
+        estimator,
+        EstimatorId::InterferenceClusterNeyman
+            | EstimatorId::InterferenceSaturationExact
+            | EstimatorId::InterferenceObservationalIpw
+            | EstimatorId::InterferenceClusterBayesianBootstrap
+    )
 }
 
 /// Whether the estimator's route implements the validation `suite`.

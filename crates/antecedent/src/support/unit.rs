@@ -231,9 +231,9 @@ pub(crate) fn release_missing_evidence_of(unit: &UnitRef) -> Vec<&'static str> {
     }
 }
 
-/// The support decision of the unit `assurance/support/compiled_units.toml` binds the compiled route
-/// `route` (its `PlanRoute::as_str` name) to; `None` for a support-matrix route and for a
-/// route no unit is bound to yet.
+/// The support decision of the capability unit the compiled route `route` (its
+/// `PlanRoute::as_str` name) runs under; `None` for a support-matrix route and for a route no
+/// unit is bound to.
 #[must_use]
 pub(crate) fn route_decision(route: &str) -> Option<UnitDecision> {
     super::units_generated::unit_of(route).map(|unit| decide(&SupportKey::Unit(unit)))

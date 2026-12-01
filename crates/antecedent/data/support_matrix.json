@@ -3453,8 +3453,7 @@
       "validation": "none",
       "route_estimator": "interference.bayesian_gaussian",
       "estimators": [
-        "interference.bayesian_gaussian",
-        "interference.cluster_bayesian_bootstrap"
+        "interference.bayesian_gaussian"
       ],
       "status": "not_supported",
       "missing_evidence": [
@@ -12460,10 +12459,7 @@
       "validation": "none",
       "route_estimator": "interference.ht_hajek",
       "estimators": [
-        "interference.ht_hajek",
-        "interference.cluster_neyman",
-        "interference.saturation_exact",
-        "interference.observational_ipw"
+        "interference.ht_hajek"
       ],
       "status": "not_supported",
       "missing_evidence": [

@@ -59,7 +59,7 @@ pub use calibration::{
 pub(crate) use gate::construction_status;
 pub(crate) use matrix::is_declared_candidate;
 #[doc(hidden)]
-pub use raw_native::RawNativeEvidence;
+pub use raw_native::{RAW_PRODUCT_UNITS, RawNativeEvidence};
 pub use recipe::{Recipe, RecipeRefusal, axis_product, recipe};
 pub(crate) use trace::DeferredPublications;
 pub(crate) use trace::executed as trace_executed;
@@ -98,6 +98,14 @@ pub use matrix::{
     supported_estimators, supported_neighbors, supported_route_estimator,
 };
 pub(crate) use matrix::{release_missing_evidence, retarget_permitted};
+
+/// Every compiled route that runs under a capability unit, with that unit: the program families
+/// (`program_families!`) and the other routes outside the support matrix (`ROUTE_UNITS`).
+/// Data-free; backs the generated unit lists.
+#[doc(hidden)]
+pub fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static str)> {
+    crate::analysis::lowering::capability_route_units()
+}
 
 /// The execute-side graphless support handshake: return
 /// [`CellStatus::Supported`] when `key`/`observed` classify as supported, and

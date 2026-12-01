@@ -74,7 +74,6 @@ from gate_retained_routes import retained_route_problems
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "assurance/support/compiled_path.toml"
 CAPABILITY_RECORDS = "assurance/support/capability_records.toml"
-COMPILED_UNITS = "assurance/support/compiled_units.toml"
 SNAPSHOTS = "release/public_api"
 FACADE = "antecedent"
 REGISTRY_FILES = (
@@ -861,10 +860,9 @@ def compiled_path_problems(root: Path = ROOT) -> list[str]:
     capabilities = {
         row["id"] for row in load_toml(capability_file).get("record", [])
     } if capability_file.is_file() else set()
-    bindings_file = root / COMPILED_UNITS
-    bindings = {
-        row["lowering"]: row["unit"] for row in load_toml(bindings_file).get("route", [])
-    } if bindings_file.is_file() else {}
+    from support_units import capability_routes
+
+    bindings = capability_routes(root)
 
     by_path: dict[str, dict] = {}
     for row in rows:
@@ -1091,15 +1089,17 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
         path = root / rel
         return load_toml(path).get(section, []) if path.is_file() else []
 
-    for row in read(COMPILED_UNITS, "route"):
-        route_owners[row["lowering"]].add(f"{row['unit_kind']}:{row['unit']}")
+    from support_units import capability_routes, graphless_rows
+
+    for route, unit in capability_routes(root).items():
+        route_owners[route].add(f"capability:{unit}")
     for row in read(CAPABILITY_RECORDS, "record"):
         for route in row.get("plan_routes", []):
             route_owners[route].add(f"capability:{row['id']}")
     for row in read("assurance/support/supported_routes.toml", "route"):
         if route := row.get("lowering"):
             route_owners[route].add("matrix")
-    for row in read("assurance/support/support_graphless.toml", "support"):
+    for row in graphless_rows(root):
         if route := row.get("route"):
             route_owners[route].add("graphless")
     from unit_index import FINISH, temporal_modality_checks

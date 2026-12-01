@@ -59,6 +59,7 @@ pub(crate) use decision::CompileGoal;
 #[cfg(test)]
 pub(crate) use registry::REGISTERED;
 pub(crate) use registry::RouteCell;
+pub(crate) use registry::capability_route_units;
 pub use registry::{GraphPosteriorCell, PlanRoute};
 pub(crate) use static_response::{response_world, response_world_binding};
 pub(crate) use structural::theorem_mediation_target;

@@ -610,7 +610,9 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
 
     prov = Provenance()
     cells = _load(CELLS).get("cell") or []
-    rows = _load(GRAPHLESS).get("support") or []
+    from support_units import graphless_rows
+
+    rows = graphless_rows(ROOT)
     records = _load(RECORDS).get("record") or []
     compiled_publishers = compiled_capability_publishers()
 
@@ -941,11 +943,10 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
 @cache
 def compiled_capability_publishers(root: Path = ROOT) -> set[str]:
     """Take capability candidates from the same route table and boundaries the compiler uses."""
-    table = root / COMPILED_UNITS
-    routes = _repo.load_toml(table).get("route", []) if table.is_file() else []
-    return {
-        row["unit"] for row in routes if row.get("unit_kind") == "capability"
-    } | standalone_capability_publishers(root) | {ident for _, ident in raw_native_claims(root)}
+    from support_units import capability_routes
+
+    return set(capability_routes(root).values()) \
+        | standalone_capability_publishers(root) | {ident for _, ident in raw_native_claims(root)}
 
 
 def capability_product(record: dict, compiled_publishers: set[str]) -> bool:

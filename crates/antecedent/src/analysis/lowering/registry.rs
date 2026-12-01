@@ -257,6 +257,9 @@ macro_rules! route_table {
         #[cfg(test)]
         pub(crate) const REGISTERED: &[(RouteCell, &str)] =
             &[$((RouteCell::$cell, stringify!($family)),)+];
+
+        /// Every program family's route name with the capability unit it runs under.
+        pub(crate) const PROGRAM_UNITS: &[(&str, &str)] = &[$((stringify!($program), $unit),)+];
     };
 }
 
@@ -330,4 +333,24 @@ route_lowerings! {
     GcmSimulateDag => structural as Structural,
     AssociationStatic => associational as Associational,
     AssociationTemporal => associational as Associational,
+}
+
+/// The capability unit of every compiled route that is neither a support-matrix cell, a
+/// graphless design route nor a program family (which carries its own unit in
+/// `program_families!`): the string-carrying routes and the discovery and fitted-mechanism
+/// cells, by their `PlanRoute::as_str` name.
+pub(crate) const ROUTE_UNITS: &[(&str, &str)] = &[
+    ("CyclicFamily", "cyclic.general_systems"),
+    ("ExperimentPlanning", "design.experiment_planning"),
+    ("PropagationChain", "composition.propagation_chain"),
+    ("DiscoverStatic", "discovery.structure_posterior"),
+    ("DiscoverTemporal", "discovery.structure_posterior"),
+    ("GcmAttributeDag", "gcm.attribute.mechanism_refit"),
+    ("GcmSimulateDag", "gcm.simulate.mechanism_refit"),
+];
+
+/// Every compiled route that runs under a capability unit, with that unit: the program
+/// families, then [`ROUTE_UNITS`].
+pub(crate) fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static str)> {
+    PROGRAM_UNITS.iter().chain(ROUTE_UNITS).copied()
 }
