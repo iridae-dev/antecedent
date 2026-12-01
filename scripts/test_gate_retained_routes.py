@@ -7,9 +7,11 @@ Every case copies the sources and records the gate reads, injects one violation,
 and requires a problem that the unmodified copy does not report.
 """
 
+import os
 import shutil
 import tempfile
 import unittest
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from gate_retained_routes import ANALYSIS, ROOT, SRC, retained_route_problems
@@ -178,6 +180,15 @@ CASES = {
 }
 
 
+def missed(label: str, base: str, baseline: frozenset) -> str | None:
+    """The label when the check reports nothing new after injecting the case into a copy."""
+    with tempfile.TemporaryDirectory() as case_scratch:
+        case = Path(case_scratch)
+        shutil.copytree(base, case, dirs_exist_ok=True)
+        CASES[label](case)
+        return None if set(retained_route_problems(case)) - baseline else label
+
+
 def run_cases() -> None:
     failures = []
     with tempfile.TemporaryDirectory() as scratch:
@@ -204,13 +215,9 @@ def run_cases() -> None:
             )
             if set(retained_route_problems(positive)) != baseline:
                 failures.append("long valid dispatch entry falsely refused")
-        for label, inject in CASES.items():
-            with tempfile.TemporaryDirectory() as case_scratch:
-                case = Path(case_scratch)
-                shutil.copytree(base, case, dirs_exist_ok=True)
-                inject(case)
-                if not set(retained_route_problems(case)) - baseline:
-                    failures.append(label)
+        with ProcessPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
+            futures = [pool.submit(missed, label, str(base), frozenset(baseline)) for label in CASES]
+            failures.extend(found for future in futures if (found := future.result()))
     if failures:
         raise SystemExit("FAIL: the retained-route check missed: " + ", ".join(failures))
 
