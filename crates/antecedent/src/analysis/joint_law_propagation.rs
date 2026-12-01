@@ -58,7 +58,7 @@ use antecedent_stats::{
 };
 
 use crate::analysis::supplied_terminal::{
-    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, lower,
+    Reading, TerminalError, TerminalSpec, admit_compile, compiled_terminal, enter_family, lower,
     rendered_question,
 };
 use crate::error::CausalError;
@@ -199,10 +199,14 @@ pub fn published_joint_moments(
     artifact: &DistributionArtifact,
     ctx: &ExecutionContext,
 ) -> Result<[f64; 4], antecedent_io::IoError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("distribution.joint_alignment")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::JointDistributionMoments,
         "joint_moments",
+        rendered_question(
+            "antecedent.joint_distribution_moments.v1",
+            &[&artifact.metadata().identity, &artifact.n_draws()],
+        ),
     )
     .map_err(|error| antecedent_io::IoError::Refused {
         code: error.code(),
@@ -236,10 +240,19 @@ pub fn published_aligned_draw_moments(
     exceedance: (usize, f64),
     ctx: &ExecutionContext,
 ) -> Result<[f64; 5], antecedent_io::IoError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("distribution.aligned_joint_draws")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::AlignedDrawMoments,
         "aligned_draw_moments",
+        rendered_question(
+            "antecedent.aligned_draw_moments.v1",
+            &[
+                &artifact.metadata().identity,
+                &artifact.n_draws(),
+                &exceedance.0,
+                &exceedance.1.to_bits(),
+            ],
+        ),
     )
     .map_err(distribution_publication_refusal)?;
     publication.finish(Ok([
@@ -265,10 +278,11 @@ pub fn published_loaded_joint_moments(
     expected: &antecedent_io::distribution_artifact::DistributionIdentity,
     ctx: &ExecutionContext,
 ) -> Result<[f64; 4], antecedent_io::IoError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("composition.language_parity")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::LoadedJointMoments,
         "loaded_joint_moments",
+        rendered_question("antecedent.loaded_joint_moments.v1", &[&bytes, expected]),
     )
     .map_err(distribution_publication_refusal)?;
     let artifact = DistributionArtifact::from_bytes(bytes, expected)?;
@@ -346,10 +360,14 @@ pub fn published_interventional_probability_above(
     threshold: f64,
     ctx: &ExecutionContext,
 ) -> Result<f64, antecedent_io::IoError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("distribution.meanings")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::InterventionalProbabilityAbove,
         "interventional_probability_above",
+        rendered_question(
+            "antecedent.interventional_probability_above.v1",
+            &[&artifact.metadata().identity, &artifact.n_draws(), &column, &threshold.to_bits()],
+        ),
     )
     .map_err(distribution_publication_refusal)?;
     publication.finish(artifact.interventional_probability_above(column, threshold))
@@ -372,18 +390,26 @@ pub fn published_posterior_interval(
     if artifact.metadata().identity.semantic
         == antecedent_io::quantity_wire::DistributionMeaningWire::CausalFunctionalPosterior
     {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("distribution.aligned_joint_draws")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::PosteriorIntervalAlignedDraws,
             "posterior_equal_tailed_interval",
+            rendered_question(
+                "antecedent.posterior_interval_aligned_draws.v1",
+                &[&artifact.metadata().identity, &artifact.n_draws(), &column, &mass.to_bits()],
+            ),
         )
         .map_err(distribution_publication_refusal)?;
         publication.finish(artifact.posterior_equal_tailed_interval(column, mass))
     } else {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("distribution.meanings")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::PosteriorIntervalMeaning,
             "posterior_equal_tailed_interval",
+            rendered_question(
+                "antecedent.posterior_interval_meaning.v1",
+                &[&artifact.metadata().identity, &artifact.n_draws(), &column, &mass.to_bits()],
+            ),
         )
         .map_err(distribution_publication_refusal)?;
         publication.finish(artifact.posterior_equal_tailed_interval(column, mass))
