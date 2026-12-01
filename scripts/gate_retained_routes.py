@@ -25,9 +25,7 @@ import tomllib
 from pathlib import Path
 
 from _rust_source import lex, rust_mask
-from retained_computation import (
-    retained_computation_problems,
-)
+from retained_computation import retained_computation_problems
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = "crates/antecedent/src"

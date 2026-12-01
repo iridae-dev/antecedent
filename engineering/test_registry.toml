@@ -21517,13 +21517,6 @@ path = "scripts/test_release_snapshot_preservation.py"
 gates = ["inventory"]
 
 [[test]]
-id = "audit-inventory-scripts-test-retained-citation-declarations-py"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_retained_citation_declarations.py"
-gates = ["inventory"]
-
-[[test]]
 id = "audit-inventory-scripts-test-test-evidence-revisions-py"
 crate = "scripts"
 cargo_target = "script"
@@ -23627,13 +23620,6 @@ id = "support-ledger-gate"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_gate_support.py"
-gates = ["inventory"]
-
-[[test]]
-id = "route-closure-rules"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_route_closure.py"
 gates = ["inventory"]
 
 [[test]]

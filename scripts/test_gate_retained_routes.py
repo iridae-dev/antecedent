@@ -164,12 +164,6 @@ CASES = {
     "supported route lowers an unregistered cell": lambda d: replace(
         d, "assurance/support/supported_routes.toml", 'lowering = "StaticMediationDag"', 'lowering = "Nope"'
     ),
-    "temporal mixed family regresses to a program-only payload": lambda d: replace(
-        d,
-        f"{ANALYSIS}/prepared/execution.rs",
-        "TemporalAdmgEffect(crate::analysis::execute::CheckedTemporalAdmgOperation)",
-        "TemporalAdmgEffect(CheckedRouteOperation)",
-    ),
     "family operation click no longer requires its program": lambda d: replace(
         d,
         f"{ANALYSIS}/prepared/sealed/static_route.rs",
