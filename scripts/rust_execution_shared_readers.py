@@ -128,7 +128,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/adaptive_inference.rs',
         'Reads the retained adaptive result after verifying the monitoring contract and numerical replay.',
-        '253a1f72923546dee2c495e98de80a6aec2692bfff078a4ff44c1fcfea643e2b',
+        '0dfe6166054d94f265d491934f0f6e3b04c1650cd97ec8ff7cbbddffc309eb7c',
         {
             'antecedent::analysis::adaptive_inference::consume_adaptive_inference_result_artifact':
                 '8f5f1436800fa0991ff4efb65f2ef05452bb5d3e01adf819dbd5bb2994b42ba4',
@@ -154,7 +154,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/vector_treatment.rs',
         'Checks the retained joint fit, scores and expected identity.',
-        '21d838c3322c3b0203dc5bdb26623c25e30a2252fc0f613674cdb4221a01f9a8',
+        '51ac7eac445b0714f145cc766ea78d607fc39f80af3fe41c194447ec4128434b',
         {
             'antecedent::analysis::vector_treatment::VectorTreatment::consume_with':
                 '5ee91595b02f5cbb3b87b1be59977fcbe97fb96842829894a61ed5bc87c708fd',
@@ -206,7 +206,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/temporal_counterfactual.rs',
         'Verifies the retained temporal counterfactual against its reconstructed result.',
-        '949e1630398040b60d7dbb3c757d656601e8e2573ba5fcc4b75307e9da25e205',
+        '54ec09df1988f75259862bc82139940088f97d77c031574cd169e59c2cb92a50',
         {
             'antecedent::analysis::temporal_counterfactual::TemporalCounterfactual::consume':
                 'fb8c7d9faa857e154e812973e00017385ba63f317dc482a8cf752329d6912b36',
@@ -219,7 +219,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/temporal_counterfactual.rs',
         'Verifies the retained multi-action counterfactual against its reconstructed result.',
-        '949e1630398040b60d7dbb3c757d656601e8e2573ba5fcc4b75307e9da25e205',
+        '54ec09df1988f75259862bc82139940088f97d77c031574cd169e59c2cb92a50',
         {
             'antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual::consume':
                 '60cd24503abc4f455caec811e6cf1fe2e17f49240728905771e5ec680e32c66f',
@@ -526,14 +526,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/flagship_mixed.rs',
         'Requires caller-held current source authority before independently replaying the retained decision.',
-        '3b31aa158a6a6e33918283727f0036605e58b50f6432741327686bf024a9a97e',
+        '4fc99206a32f859579c073e38cf288f926f48dbb4bd40cd44ef1be430d27612e',
         {
             'antecedent::analysis::composition_verification::load_decision':
                 '64f31a61edcf1d1356b9f969b5bddad44ba61fa0765abc15b373cd78fb1f323d',
         },
         {
             'crates/antecedent/src/analysis/flagship_mixed.rs':
-                'a9460f05a23675d8932558a4b71f1a167f72c6fa07ec7f72ed73af047b088d13',
+                'bd9312c3388183a6be9202dd22f32b77181b54832e8ca810beed88eebebb9c0f',
         },
     ),
     _review(
@@ -627,14 +627,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/transported_cohort.rs',
         "Recomputes the declared extrapolative cohort transport and requires the caller's retained identity.",
-        '1a358af8739e84b8196e27cdc6af3910aa5c2c545e948e4b58d3a9dae50ccf68',
+        'fef462fb87de0b151da122a79b38204eeef845cdc1a090681670569ad3b86cc5',
         {
             'antecedent::analysis::transported_cohort::verify_cohort_transport':
                 '7af68857eeec9d1c44dfd989960501529b8fa37ea80f466e4e447d080904a678',
         },
         {
             'crates/antecedent/src/analysis/transported_cohort.rs':
-                '4d7efa6e3c5bf2352ade0d0e474554d72dec977b7be5c8161b824639809b04b2',
+                '99d3ada73aaeb3054ed72015adc0581020cc8ee353a27c1d6ad98048fbd2e25a',
             'crates/antecedent-learn/src/transported_effect.rs':
                 '53d41d5a9a77fd6c17d2b4ed16ac04278bb754f89ba4f837f11020a2ea300618',
         },
@@ -691,7 +691,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/joint_law_propagation.rs',
         'Reconstructs the claim only after independent numerical and identity verification of the retained artifact.',
-        '2f9b85af7062d614ed8ad4d90ac065de66dd7207a7a32ce8d21a450a5264f3a4',
+        '7b42939bbb700e0f7ac2b603fb5bf3e0cf5a70ad56307dd96076b323ea716085',
         {
             'antecedent::analysis::claim_from_artifact':
                 '583311deb8c7f4e0e3f1b4b3b1001850f1ad2474eb464a1085edc9ec4b44922a',

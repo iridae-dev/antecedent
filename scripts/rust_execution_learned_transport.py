@@ -8,38 +8,44 @@ from rust_execution_transport_preparations import _local, _normalize
 _TRIAL = "crates/antecedent/src/analysis/learned_trial.rs"
 _CONTINUOUS = "crates/antecedent/src/analysis/learned_continuous.rs"
 
-_TRIAL_UNITS = {
-    "TRIAL_POINT": "transport.learned_trial_aipw.point",
-    "TRIAL_BOOTSTRAP": "transport.learned_trial_aipw.bootstrap",
-}
+_TRIAL_UNITS = {}
+_TRIAL_EVALUATORS = (
+    '"transport.learned_trial_aipw.point"',
+    '"transport.learned_trial_aipw.bootstrap"',
+)
+_FAMILY_BINDINGS = (
+    "usecrate::analysis::supplied_terminal::{enter_family,rendered_question};",
+    "usecrate::planner::lowered::ProgramCell;",
+)
 _CONTINUOUS_UNITS = {
     "CONTINUOUS_POINT": "transport.learned_continuous_trial",
     "CONTINUOUS_ANALYTIC": "transport.learned_continuous_trial.analytic_interval",
     "CONTINUOUS_BOOTSTRAP": "transport.learned_continuous_trial.bootstrap_interval",
 }
 _TRIAL_ENTRIES = {
-    "estimate": "fit_with_publication(ctx,self.state.options.bootstrap!=0,||self.fit_retained(ctx))",
-    "refresh": "letcandidate=self.bind_snapshot(input,ctx)?;"
-    "fit_with_publication(ctx,candidate.state.options.bootstrap!=0,||{"
+    "estimate": "fit_with_publication(ctx,self.state.options.bootstrap!=0,fit_question(&self.state),"
+    "||self.fit_retained(ctx))",
+    "refresh": "letcandidate=self.bind_snapshot(input,ctx)?;letquestion=fit_question(&candidate.state);"
+    "fit_with_publication(ctx,candidate.state.options.bootstrap!=0,question,||{"
     "letresult=candidate.fit_retained(ctx)?;*self=candidate;Ok(result)})",
 }
 
 
-def _gate(unit):
+def _gate(cell, unit):
     return (
-        f"letpublication=begin_publication(Some(ctx),&SupportKey::Unit({unit}),{unit}.as_str())"
+        f'let(_,publication)=enter_family(ctx,ProgramCell::{cell},{unit}.as_str(),self.question(""))'
         ".map_err(learned_transport_refusal)?;"
     )
 
 
 _CONTINUOUS_ENTRIES = {
-    "estimate": _gate("CONTINUOUS_POINT")
+    "estimate": _gate("LearnedContinuousTrialPoint", "CONTINUOUS_POINT")
     + "publication.finish(self.fit_artifact(ctx,CONTINUOUS_POINT,antecedent_estimate::estimate_learned_continuous))",
-    "interval": _gate("CONTINUOUS_ANALYTIC")
+    "interval": _gate("LearnedContinuousTrialAnalytic", "CONTINUOUS_ANALYTIC")
     + "letresult=self.fit_artifact(ctx,CONTINUOUS_ANALYTIC,antecedent_estimate::learned_continuous::"
     "estimate_learned_continuous_analytic_interval)?;publication.returned_interval(\"\");Ok(result)",
     "bootstrap_interval": 'antecedent_estimate::refuse_cancelled(ctx,"").map_err(estimate_err)?;'
-    + _gate("CONTINUOUS_BOOTSTRAP")
+    + _gate("LearnedContinuousTrialBootstrap", "CONTINUOUS_BOOTSTRAP")
     + "letmutctx=ctx.clone();ctx.rng=antecedent_core::RngFactory::from_seed(self.seed);"
     "letrun=antecedent_estimate::learned_continuous_interval_internal("
     "&self.identification,&self.input,&self.options,&ctx).map_err(estimate_err)?;"
@@ -72,19 +78,26 @@ _CONTINUOUS_FIT = (
 def _units(root, source, expected):
     text = lex((root / source).read_text(encoding="utf-8")).kept
     found = dict(re.findall(r'^const\s+(\w+):\s*UnitId\s*=\s*UnitId::new\("([^"\n]+)"\);', text, re.M))
-    return found == expected and (
-        "usecrate::support::unit::{SupportKey,UnitId,begin_publication};" in _normalize(text)
-    )
+    return found == expected and all(binding in _normalize(text) for binding in _FAMILY_BINDINGS)
 
 
 def _trial_output(root):
     return (
         _units(root, _TRIAL, _TRIAL_UNITS)
         and _normalize(_local(root, _TRIAL, "fit_retained")) == _TRIAL_FIT
+        and all(evaluator in lex((root / _TRIAL).read_text(encoding="utf-8")).kept
+                for evaluator in _TRIAL_EVALUATORS)
+        and _normalize(_local(root, _TRIAL, "fit_question")) == (
+            "lettag=ifstate.options.bootstrap!=0{\"\"}else{\"\"};rendered_question(tag,&[&state.diagram,"
+            "&state.query,&state.options,&state.seed,&input_identity(&state.input)])"
+        )
         and _normalize(_local(root, _TRIAL, "fit_with_publication")) == (
-            "ifbootstrap{" + _gate("TRIAL_BOOTSTRAP") + "letresult=fit()?;"
+            "ifbootstrap{let(_,publication)=enter_family(ctx,ProgramCell::LearnedTrialAipwBootstrap,"
+            "\"\",question).map_err(learned_transport_refusal)?;letresult=fit()?;"
             "ifresult.wire.result.interval.is_some(){publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);}"
-            "else{publication.returned();}Ok(result)}else{" + _gate("TRIAL_POINT") + "publication.finish(fit())}"
+            "else{publication.returned();}Ok(result)}else{let(_,publication)=enter_family(ctx,"
+            "ProgramCell::LearnedTrialAipwPoint,\"\",question).map_err(learned_transport_refusal)?;"
+            "publication.finish(fit())}"
         )
     )
 

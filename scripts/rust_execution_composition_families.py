@@ -290,8 +290,8 @@ _ENTRIES = {
         'its admitted plan publisher.',
     ),
     (_ANALYSIS + 'design_ranking.rs', None, 'evaluate'): (
-        'ac6da58c26253202b9e2bf02dc27296e552734d421a73291d2aaf409abbff962',
-        ('begin_publication', 'finish', 'evaluate_prepared', 'seal_prepared'),
+        '32bb525016fd4ba0b1bcea71de84be9b993cb3fc60408e8c6d81a7cb22d8aef4',
+        ('enter_family', 'FamilyPublication.finish', 'evaluate_prepared', 'seal_prepared'),
         'computed',
         'The ranking artifact owner gates the Rust evaluator and records a return only after '
         'sealing succeeds.',
@@ -328,8 +328,8 @@ _ENTRIES = {
         'nonempty result with original candidate indices.',
     ),
     (_ANALYSIS + 'source_evidence.rs', 'antecedent::analysis::source_evidence::SourceResolution', 'execute'): (
-        '3f2e9043615226c80848e0a7b3fd98e1f020a1408d4d9639787274280d2494a2',
-        ('begin_publication', 'finish', 'capture', 'estimate'),
+        '62cce6a33a6ec6acf5d04f67066705eb206c7f6b226887504eb0a04771839adc',
+        ('enter_family', 'FamilyPublication.finish', 'capture', 'estimate'),
         'consumer',
         'Historical preparation still runs its admissible check, but its publication is '
         'discarded. The read-only verification receipt records only an exact full-artifact source '

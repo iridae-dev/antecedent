@@ -1,6 +1,8 @@
 """Verify the exact flagship decision and recalculation publication boundaries."""
 
-from rust_execution_shared_publishers import _digest, _entry_contents, _item_contents
+from rust_execution_shared_publishers import (
+    _FAMILY_ENTER, _FAMILY_FINISH, _digest, _entry_contents, _item_contents,
+)
 from rust_execution_shared_readers import _bindings
 
 _SOURCE = "crates/antecedent/src/analysis/flagship_mixed.rs"
@@ -8,14 +10,12 @@ _AUTHORITY = "crates/antecedent/src/analysis/flagship_authority.rs"
 _UNIT = "crates/antecedent/src/support/unit.rs"
 _TRACE = "crates/antecedent/src/support/trace.rs"
 _OWNER = "antecedent::analysis::FlagshipWorkflow"
-_BINDINGS = "3b31aa158a6a6e33918283727f0036605e58b50f6432741327686bf024a9a97e"
+_BINDINGS = "4fc99206a32f859579c073e38cf288f926f48dbb4bd40cd44ef1be430d27612e"
 
 # Each entry checks the specific result after the nested prerequisites complete.
 _COMMON = (
-    (_UNIT, None, "begin_publication",
-     "ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384"),
-    (_UNIT, "UnitPublication", "finish",
-     "3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8"),
+    _FAMILY_ENTER,
+    _FAMILY_FINISH,
     (_TRACE, "DeferredPublications", "capture",
      "eb50c7f120ef1c968b374724d1ddd2802e3624ecf5366d5c0d265cb86933a951"),
     (_SOURCE, None, "compose",
@@ -39,7 +39,7 @@ _INSTALL = (
 )
 _ENTRIES = {
     "execute_with_policy": (
-        "0830996cdfa24c3e6aa1b3273ae3725b5f728de145acc7edbcb02f9eafb4fdca",
+        "426ade99e3fe382ebaf1e071304fca845cf153d583ec070f4b81537d12c40ea1",
         (
             (_SOURCE, "FlagshipDependence", "under",
              "86c8b1c89e33d173d6963fc610265a2078cc0de8034e1183433bbdf0c4841311"),
@@ -52,19 +52,19 @@ _ENTRIES = {
         "Publishes the composed decision after all fitted inputs and source authority exist",
     ),
     "utility_only": (
-        "83a597fa7e8fc8c19de3659a32d8d9f82ab95888d8540ea8932fc4f4e8d4a401",
+        "ffc8fce1a65cbac7c3b7f2bf4a60916f2c4b7ba7776d1bac39e92df9456cb0e5",
         (*_INSTALL, (_SOURCE, "FlagshipWorkflow", "replay_utility",
                      "8c6dc628bc2de9d3c870d56d98138119c79c036ebd8cd8164c444a0d688a8531")),
         "Publishes the completed utility replay and its measured reuse",
     ),
     "prior_change": (
-        "06e66a47064655733da4b497a183a8c79a2a5def9fd93599601ba706328209a0",
+        "de631f37c5f9944ff9bde82475a236004f39c9fbe9faf0912f9ec46154cb92d3",
         (*_INSTALL, (_SOURCE, "FlagshipWorkflow", "replay_prior",
                      "614488fed89f88fc2f631e9a45bcbffd98af4f2494df12439b158f89750c7a06")),
         "Publishes the completed prior replay after rebinding cost and decision authority",
     ),
     "period_change": (
-        "ae311ef7333da1d2652fe39844263bc5fc2f1d16b939a3a8c3d22cb0487dd073",
+        "7133030335db0fafc833b6b332827f2c34119c4eebb8b6130d027eba5ff6b3d2",
         (*_INSTALL, _TEMPORAL_VARIANCE, (_SOURCE, "FlagshipWorkflow", "replay_period",
                                        "51bc9584d74fad27b7be5b90e2a7e1ece8c6de81103bc70486eb2f0c811a8a62")),
         "Publishes the completed period replay after rebinding temporal and decision authority",

@@ -197,7 +197,7 @@ _ENTRIES = {
         'The temporal class numerical owner is distinct from the structural envelope and reports block interval evidence only when it returns an interval.',
     ),
     ('transported_cohort.rs', None, 'transport_cohort_effect_from_result'): (
-        '2b15ad24336fb29a339f2b4f6424d057cf5bd6f144329cac3d6846d935cda859', (
+        '095c5f1f0aed0ef9d8456ea3ccabe690bdf67d2fc01c457c88c87e344c082cfe', (
             ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
             ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
             ('transported_cohort.rs', None, 'evaluate_cohort_transport', '23dc71a201eb498a815662936a8b25f174203896e59658484fd77bb71606bfcb'),

@@ -82,12 +82,12 @@ _SET_REPLAY = (
 )
 _ENTRIES = {
     "estimate_trial_compatible_discovered_transport": (
-        "5b55050a5fe8ed371faa19ea6e3263a8e1e8a77da69ad45ed60a368942e020a2",
+        "880679db053d59aaffd9a1d33e59f12aac12db7382bf598c45d64d8c257bb9c2",
         (*_TRIAL, *_COMPUTE, *_LIVE), "computed",
         "Admits the refined trial estimate and reports an interval only when its answer includes it",
     ),
     "estimate_trial_compatible_transport_confidence_set": (
-        "ddc8e5558eda982caf6faff1e0184ec7f081dce473a3fe8a4418d3510da89627",
+        "e410fa05423873a0c34e141607abc83257568a5f6903dd212529cdcb4294ff69",
         (*_SET, *_LIVE), "computed",
         "Admits this exact confidence set and reports a sampling interval only on the identified branch",
     ),
@@ -129,7 +129,12 @@ def _live_units_match(root):
     units = dict(re.findall(
         r'^const\s+(\w+):\s*UnitId\s*=\s*UnitId::new\("([^"\n]+)"\);', text, re.M
     ))
-    return units == _UNITS and "usecrate::support::unit::{SupportKey,UnitId,begin_publication};" in _compact(text)
+    compact = _compact(text)
+    return units == _UNITS and all(binding in compact for binding in (
+        "usecrate::analysis::supplied_terminal::{enter_family,rendered_question};",
+        "usecrate::planner::lowered::ProgramCell;",
+        "usecrate::support::unit::UnitId;",
+    ))
 
 
 def classify_discovered_trial(root, fn, definition, body):
