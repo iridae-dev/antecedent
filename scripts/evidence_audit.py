@@ -1346,11 +1346,13 @@ def engineering_targets(root: Path, packages: list[str], features: list[str]) ->
     return report
 
 
-def engineering_target_args(report: dict) -> list[str]:
+def engineering_target_args(report: dict, shard: tuple[int, int] = (1, 1)) -> list[str]:
     """Cargo target selection: lib, bins, examples and each selected integration target once.
 
     `--test NAME` selects that name in every selected package, so a name a package needs
-    must not name, in another selected package, a target whose features are missing."""
+    must not name, in another selected package, a target whose features are missing.
+    Shard K of N takes every Nth integration target in name order, starting at the Kth;
+    shard 1 also takes lib, bins and examples."""
     selected = {row["target"] for rows in report.values() for row in rows if row["selected"]}
     clashes = sorted(
         f"{package}::{row['target']}" for package, rows in report.items()
@@ -1361,8 +1363,9 @@ def engineering_target_args(report: dict) -> list[str]:
             "a selected target name also names a target whose required features are off: "
             + ", ".join(clashes)
         )
-    args = list(ENGINEERING_TARGET_KINDS)
-    for name in sorted(selected):
+    index, count = shard
+    args = list(ENGINEERING_TARGET_KINDS) if index == 1 else []
+    for name in sorted(selected)[index - 1 :: count]:
         args += ["--test", name]
     return args
 
@@ -1376,6 +1379,7 @@ def _cargo_selection(argv: list[str], root: Path) -> tuple[list[str], list[str],
     parser.add_argument("-F", "--features", action="append", default=[])
     parser.add_argument("--junit", type=Path, help="fail when a target that ran tests in this nextest JUnit report is dropped")
     parser.add_argument("--report", action="store_true", help="print the per-target reading instead of arguments")
+    parser.add_argument("--shard", default="1/1", help="K/N: the Kth of N disjoint selections (shard 1 adds lib, bins, examples)")
     args = parser.parse_args(argv)
     members = list(_member_manifests(root))
     if args.workspace:
@@ -1413,7 +1417,11 @@ def rust_engineering_targets_main(argv: list[str], root: Path = REPO_ROOT) -> in
     if args.report:
         print(json.dumps(report, indent=2))
         return 0
-    print(" ".join(engineering_target_args(report)))
+    match = re.fullmatch(r"([1-9]\d*)/([1-9]\d*)", args.shard)
+    if match is None or int(match[1]) > int(match[2]):
+        print(f"--shard {args.shard}: expected K/N with 1 <= K <= N", file=sys.stderr)
+        return 2
+    print(" ".join(engineering_target_args(report, (int(match[1]), int(match[2])))))
     return 0
 
 
