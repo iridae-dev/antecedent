@@ -606,6 +606,15 @@ pub fn graphless_missing_evidence(key: GraphlessSupportKey<'_>) -> &'static [&'s
     status_of(status_table(), key).filter(|row| !row.admitted).map_or(&[], |row| row.missing)
 }
 
+/// Whether this build admits the route `key` names on its standing: a release build needs its
+/// records current, a development build only its admitted compile recipe. The route's
+/// thresholds are checked separately against what execution observed.
+#[doc(hidden)]
+#[must_use]
+pub fn graphless_standing_admits(key: GraphlessSupportKey<'_>) -> bool {
+    status_of(status_table(), key).is_some_and(GraphlessStanding::supported)
+}
+
 /// The supported route that admits `key` under `observed`, if any.
 fn find_support(
     key: GraphlessSupportKey<'_>,
@@ -978,6 +987,11 @@ pub fn estimated_cuped_fields(covariate: u32) -> Vec<(String, String)> {
 /// support ride in the diagnostic's fields.
 pub const DESIGN_POSTERIOR_ROW_CODE: &str = "estimate.design_posterior.graphless_support";
 
+/// Field of a route-stating diagnostic that holds the id of the graphless route the result
+/// ran under ([`GraphlessRouteRow::id`]). Artifact verification reads the route's thresholds
+/// from the compiler's route table by this id.
+pub const ROUTE_FIELD: &str = "route";
+
 /// Codes of the diagnostics by which a result with a design section states the support row
 /// the section meets. The section's own `supported` field stays `false`; the artifact check
 /// recomputes the row from the stored query and section for every such diagnostic.
@@ -1093,13 +1107,15 @@ pub fn design_posterior_row_stated(fields: &[(String, String)]) -> bool {
         first_stage_t: real("first_stage_t").unwrap_or(0.0),
         interval_resamples: count("interval_resamples").unwrap_or(0),
     };
-    observed.is_some_and(|observed| {
-        graphless_admits_resampled(
-            GraphlessSupportKey { family, design, method, inference_claim },
-            observed,
-            resampled,
-        )
-    })
+    let key = GraphlessSupportKey { family, design, method, inference_claim };
+    // A statement that names its route is checked against that route of the compiler's route
+    // table; the route must be the one its key states.
+    if let Some(id) = get(ROUTE_FIELD)
+        && graphless_route_by_id(id).is_none_or(|route| route.support_key() != key)
+    {
+        return false;
+    }
+    observed.is_some_and(|observed| graphless_admits_resampled(key, observed, resampled))
 }
 
 /// Observed resampling support of the rows that carry a resampling threshold: a first-stage

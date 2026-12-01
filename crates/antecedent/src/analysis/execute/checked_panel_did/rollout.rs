@@ -206,6 +206,7 @@ impl super::CheckedPanelDidOperation {
         };
         let section = antecedent_io::analysis_result_artifact::QuasiRolloutWire::from(&**rollout);
         let Some(unit) = crate::support::rollout_row_unit(
+            &self.physical,
             antecedent_io::analysis_result_artifact::rollout_support::did_rollout_row(
                 self.rollout_did_row_spec(robust),
                 &section,
@@ -329,29 +330,29 @@ impl super::CheckedPanelDidOperation {
         let smallest_cohort =
             fit.cohort_support.iter().map(|cohort| cohort.units).min().unwrap_or(0);
         let method = format!("bayesian_bootstrap_{}_{}", spec.estimator, spec.comparison);
-        super::super::bayesian_quasi_common::state_row_with_resamples(
-            result,
-            crate::support::GraphlessSupportKey {
-                family: "difference_in_differences",
-                design: "staggered_heterogeneity_robust",
-                method: &method,
-                inference_claim: "simple_aggregate_pointwise_95_posterior_quantiles",
-            },
-            crate::support::GraphlessAssignmentSupport {
-                assignment_unit: "cluster",
-                treated: smallest_cohort,
-                control: fit.never_treated_units,
-                rows: fit.rows,
-                blocks: fit.clusters,
-                interval_95_published: true,
-                reported_intervals: 1,
-                ..Default::default()
-            },
-            antecedent_io::graphless_support::GraphlessResampleSupport {
-                interval_resamples: draws_ok as usize,
-                ..Default::default()
-            },
-        );
+        if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+            key.method == method
+                && key.inference_claim == "simple_aggregate_pointwise_95_posterior_quantiles"
+        }) {
+            super::super::bayesian_quasi_common::state_row_with_resamples(
+                result,
+                route,
+                crate::support::GraphlessAssignmentSupport {
+                    assignment_unit: "cluster",
+                    treated: smallest_cohort,
+                    control: fit.never_treated_units,
+                    rows: fit.rows,
+                    blocks: fit.clusters,
+                    interval_95_published: true,
+                    reported_intervals: 1,
+                    ..Default::default()
+                },
+                antecedent_io::graphless_support::GraphlessResampleSupport {
+                    interval_resamples: draws_ok as usize,
+                    ..Default::default()
+                },
+            );
+        }
     }
 
     /// The rows a rollout reads under the declared missing-data policy.

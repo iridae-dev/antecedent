@@ -503,17 +503,21 @@ impl CheckedPanelDidOperation {
             replicates_ok: None,
             augmented: None,
         });
-        if let Some(unit) = crate::support::graphless_supported_unit(
-            panel_did_graphless_key(antecedent_core::DidSamplingDesign::BalancedPanel),
-            crate::support::GraphlessAssignmentSupport {
-                assignment_unit: "cluster",
-                treated: cluster_counts[1],
-                control: cluster_counts[0],
-                interval_95_published: interval_95.is_some(),
-                reported_intervals: usize::from(interval_95.is_some()),
-                ..Default::default()
-            },
-        ) {
+        if let Some(unit) =
+            panel_route(&self.physical, "cluster_change_scores_cr1").and_then(|route| {
+                crate::support::graphless_supported_unit(
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "cluster",
+                        treated: cluster_counts[1],
+                        control: cluster_counts[0],
+                        interval_95_published: interval_95.is_some(),
+                        reported_intervals: usize::from(interval_95.is_some()),
+                        ..Default::default()
+                    },
+                )
+            })
+        {
             result.stamp_supported(unit);
         }
         result.treatment = None;
@@ -918,13 +922,10 @@ impl CheckedPanelDidOperation {
                 && resampled_quantity.is_some()
                 && summary.replicates_ok == summary.requested
         }) && pick(&self.query.clusters, &keep).iter().collect::<BTreeSet<_>>().len() == subjects
+            && let Some(route) =
+                panel_route(&self.physical, "whole_cluster_bootstrap_supplied_nuisance_held_fixed")
             && let Some(unit) = crate::support::admitted_resampled_unit(
-                crate::support::GraphlessSupportKey {
-                    family: "difference_in_differences",
-                    design: "augmented_panel",
-                    method: "whole_cluster_bootstrap_supplied_nuisance_held_fixed",
-                    inference_claim: "pointwise_95_normal_interval",
-                },
+                route,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "cluster",
                     treated: fit.treated_subjects,
@@ -1000,9 +1001,7 @@ impl CheckedPanelDidOperation {
         let graphless_unit = (representative_interval.is_some() && !self.extra.restricted)
             .then(|| {
                 crate::support::graphless_supported_unit(
-                    panel_did_graphless_key(
-                        antecedent_core::DidSamplingDesign::StaggeredEventStudy,
-                    ),
+                    panel_route(&self.physical, "never_treated_event_study_cluster_cr1")?,
                     crate::support::GraphlessAssignmentSupport {
                         assignment_unit: "cluster",
                         treated: representative_treated_clusters,
@@ -1239,19 +1238,28 @@ impl CheckedPanelDidOperation {
             replicates_ok: None,
             augmented: None,
         });
-        if let Some(unit) = crate::support::graphless_supported_unit(
-            panel_did_graphless_key(antecedent_core::DidSamplingDesign::RepeatedCrossSection),
-            crate::support::GraphlessAssignmentSupport {
-                assignment_unit: "cluster",
-                treated: group_clusters[1].len(),
-                control: group_clusters[0].len(),
-                blocks: 4,
-                min_block_arm: cell_clusters.iter().flatten().map(BTreeSet::len).min().unwrap_or(0),
-                interval_95_published: interval_95.is_some(),
-                reported_intervals: usize::from(interval_95.is_some()),
-                ..Default::default()
-            },
-        ) {
+        if let Some(unit) =
+            panel_route(&self.physical, "four_cell_cluster_scores_cr1").and_then(|route| {
+                crate::support::graphless_supported_unit(
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "cluster",
+                        treated: group_clusters[1].len(),
+                        control: group_clusters[0].len(),
+                        blocks: 4,
+                        min_block_arm: cell_clusters
+                            .iter()
+                            .flatten()
+                            .map(BTreeSet::len)
+                            .min()
+                            .unwrap_or(0),
+                        interval_95_published: interval_95.is_some(),
+                        reported_intervals: usize::from(interval_95.is_some()),
+                        ..Default::default()
+                    },
+                )
+            })
+        {
             result.stamp_supported(unit);
         }
         result.treatment = None;
@@ -1277,44 +1285,13 @@ pub(super) fn panel_did_plan_ids(
     ("quasi.panel_did", IdentifierId::ParallelTrends.as_str(), estimator)
 }
 
-/// Graphless support key for a `DiD` sampling design.
-///
-/// Execution supports against this key and the contract publishes it as the
-/// matrix coordinate, so the two cannot drift. Staggered group-time and
-/// augmented panels have no supported method; their key matches no support row.
-pub(crate) fn panel_did_graphless_key(
-    design: antecedent_core::DidSamplingDesign,
-) -> crate::support::GraphlessSupportKey<'static> {
-    use antecedent_core::DidSamplingDesign;
-    let (design, method, inference_claim) = match design {
-        DidSamplingDesign::BalancedPanel => {
-            ("panel_2x2", "cluster_change_scores_cr1", "pointwise_95_normal_interval")
-        }
-        DidSamplingDesign::RepeatedCrossSection => (
-            "repeated_cross_section_2x2",
-            "four_cell_cluster_scores_cr1",
-            "pointwise_95_normal_interval",
-        ),
-        DidSamplingDesign::StaggeredEventStudy => (
-            "staggered_event_study",
-            "never_treated_event_study_cluster_cr1",
-            "post_adoption_event_time_pointwise_95_normal_intervals",
-        ),
-        DidSamplingDesign::StaggeredGroupTime => ("staggered_group_time", "unsupported", "none"),
-        DidSamplingDesign::AugmentedPanel => ("augmented_panel", "unsupported", "none"),
-        DidSamplingDesign::StaggeredHeterogeneityRobust => {
-            ("staggered_heterogeneity_robust", "unsupported", "none")
-        }
-        DidSamplingDesign::CovariateAdjustedTwoPeriod => {
-            ("covariate_adjusted_two_period", "unsupported", "none")
-        }
-    };
-    crate::support::GraphlessSupportKey {
-        family: "difference_in_differences",
-        design,
-        method,
-        inference_claim,
-    }
+/// The route of the study's panel design whose method is `method`, when the lowered program
+/// selected it.
+pub(super) fn panel_route(
+    physical: &PhysicalExecutionPlan,
+    method: &str,
+) -> Option<crate::support::GraphlessRoute> {
+    crate::support::selected_route(physical, |key| key.method == method)
 }
 
 impl Study {

@@ -193,25 +193,26 @@ impl CheckedSurvivalOperation {
                 .zip(&row.upper)
                 .filter(|(lower, upper)| lower.is_finite() && upper.is_finite() && lower <= upper)
                 .count();
-            super::super::bayesian_quasi_common::state_design_posterior_row(
-                &mut result,
-                crate::support::GraphlessSupportKey {
-                    family: "survival",
-                    design: "two_arm_individual_randomized",
-                    method: "piecewise_exponential_gamma_posterior",
-                    inference_claim: "rmst_and_horizon_survival_pointwise_95_posterior_quantiles",
-                },
-                crate::support::GraphlessAssignmentSupport {
-                    assignment_unit: "unit",
-                    treated,
-                    control: columns.treated.len() - treated,
-                    rows: columns.treated.len(),
-                    interval_95_published: published == row.coordinates.len(),
-                    reported_intervals: published,
-                    all_reported_intervals: published == row.coordinates.len(),
-                    ..Default::default()
-                },
-            );
+            if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+                key.method == "piecewise_exponential_gamma_posterior"
+                    && key.inference_claim
+                        == "rmst_and_horizon_survival_pointwise_95_posterior_quantiles"
+            }) {
+                super::super::bayesian_quasi_common::state_design_posterior_row(
+                    &mut result,
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "unit",
+                        treated,
+                        control: columns.treated.len() - treated,
+                        rows: columns.treated.len(),
+                        interval_95_published: published == row.coordinates.len(),
+                        reported_intervals: published,
+                        all_reported_intervals: published == row.coordinates.len(),
+                        ..Default::default()
+                    },
+                );
+            }
         }
         result.payload = crate::result::ResultPayload::PosteriorRow(row);
         Ok(result)

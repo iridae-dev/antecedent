@@ -12,9 +12,17 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::{
+    AssignmentDesign, DidSamplingDesign, HistoryMatchQuery, InterferenceQuery,
+    LocalPolynomialRatioQuery, LongitudinalRegimeMethod, LongitudinalRegimeQuery,
+    LongitudinalScheduleTarget, PanelDidQuery, PolicyValueQuery, RandomizedEffectQuery,
+    SequentialContrastQuery, SurvivalFunctional, SurvivalQuery, TemporalAssignment,
+    TemporalDesignFunctional, TemporalDesignQuery, TemporalDoseTarget,
+};
 use antecedent_io::graphless_support::{GraphlessSupportKey, GraphlessThresholds};
 
 use super::{PlanRoute, RouteCell};
+use crate::analysis::execute::RouteInput;
 
 /// Generate [`GraphlessRoute`] from its rows: `Name in Cell per "unit" { key: family / design /
 /// method / claim, threshold: value, .. }`.
@@ -1373,4 +1381,297 @@ graphless_routes! {
         min_reported_intervals: 1,
         min_interval_resamples: 400,
     }
+}
+
+/// Longest regime-survival horizon the measured temporal-design routes are stated for.
+const EXCURSION_ROUTE_HORIZON: u32 = 3;
+
+/// The graphless routes a study runs under: the selector of the route cell the study parsed
+/// as. Each selector reads the design from the study: the routes of that design, one per
+/// method and published output, are the ones the study's results may run under. A cell
+/// without graphless routes, or a design no route measures, selects none.
+pub(super) fn select(study: &crate::Study, input: RouteInput<'_>) -> Vec<GraphlessRoute> {
+    match input {
+        RouteInput::InterferenceDag { query, .. } => interference(query),
+        RouteInput::RandomizedEffect { query, .. } => randomized_effect(study, query),
+        RouteInput::PolicyValue { query, .. } => policy_value(query),
+        RouteInput::PanelDid { query, .. } => panel_did(query),
+        RouteInput::SyntheticControl { .. } => of_designs(
+            RouteCell::SyntheticControl,
+            &["single_treated_unit", "staggered_multi_unit"],
+        ),
+        RouteInput::ContinuousDoseResponse { .. } => {
+            of_designs(RouteCell::ContinuousDoseResponse, &["fixed_group_kernel"])
+        }
+        RouteInput::LocalPolynomialRatio { query, .. } => local_polynomial_ratio(query),
+        RouteInput::Survival { query, .. } => survival(query),
+        RouteInput::LongitudinalRegime { query, .. } => longitudinal_regime(query),
+        RouteInput::SequentialContrast { query, .. } => sequential_contrast(query),
+        RouteInput::HistoryMatch { query, .. } => history_match(query),
+        RouteInput::TemporalDesign { query, .. } => temporal_design(query),
+        RouteInput::IvBounds { .. } => of_designs(RouteCell::IvBounds, &["binary_instrument"]),
+        RouteInput::AssociationStatic { .. } => {
+            of_designs(RouteCell::AssociationStatic, &["cross_section_linear_slope"])
+        }
+        RouteInput::AssociationTemporal { .. } => {
+            of_designs(RouteCell::AssociationTemporal, &["series_linear_slope"])
+        }
+        _ => Vec::new(),
+    }
+}
+
+/// The routes of `cell` whose design is one of `designs`.
+fn of_designs(cell: RouteCell, designs: &[&str]) -> Vec<GraphlessRoute> {
+    GraphlessRoute::ALL
+        .iter()
+        .copied()
+        .filter(|route| route.cell() == cell && designs.contains(&route.key().design))
+        .collect()
+}
+
+/// The routes of `cell` of the family and design `key` names.
+fn of_design(cell: RouteCell, family: &str, design: &str) -> Vec<GraphlessRoute> {
+    GraphlessRoute::ALL
+        .iter()
+        .copied()
+        .filter(|route| {
+            let key = route.key();
+            route.cell() == cell && key.family == family && key.design == design
+        })
+        .collect()
+}
+
+/// An exposure contrast is measured for the cluster-randomized total effect, the two-stage
+/// saturation design and a known observational exposure.
+fn interference(query: &InterferenceQuery) -> Vec<GraphlessRoute> {
+    let design = match query.assignment {
+        AssignmentDesign::ClusterRandomization { .. } => "cluster_randomization_total",
+        AssignmentDesign::TwoStageSaturation { .. } => "two_stage_saturation",
+        AssignmentDesign::ObservedExposure { .. } => "observational_known_exposure",
+        _ => return Vec::new(),
+    };
+    of_designs(RouteCell::InterferenceDag, &[design])
+}
+
+/// The query's assignment design read under the study's declared adjustment: the
+/// frequentist route of that reading, the posterior routes of its design, and the
+/// independent-factor 2×2 reading when the study declares its estimator.
+fn randomized_effect(study: &crate::Study, query: &RandomizedEffectQuery) -> Vec<GraphlessRoute> {
+    let (family, design, method, _, claim) =
+        crate::analysis::randomized_adjustment::graphless_coordinate(
+            query,
+            study.declared.randomized_adjustment.as_ref(),
+        );
+    let mut routes: Vec<GraphlessRoute> = GraphlessRoute::of_key(GraphlessSupportKey {
+        family,
+        design,
+        method,
+        inference_claim: claim,
+    })
+    .into_iter()
+    .collect();
+    routes.extend(
+        of_design(RouteCell::RandomizedEffect, family, design)
+            .into_iter()
+            .filter(|route| crate::support::is_posterior_route(route.key())),
+    );
+    if study.declared.estimator == Some(crate::EstimatorId::RandomizedFactorialBernoulliHt) {
+        routes.push(GraphlessRoute::Factorial2x2Bernoulli);
+    }
+    routes
+}
+
+/// The policy shape the query declares: binary or multi-action, IPW or AIPW, ranked uplift
+/// bins, fixed groups or a finite-class regret.
+fn policy_value(query: &PolicyValueQuery) -> Vec<GraphlessRoute> {
+    let ipw = query.mu0.is_empty();
+    let (design, ..) = antecedent_core::policy_graphless_coordinate(
+        query.multi_action.is_some(),
+        ipw,
+        query.uplift_bin_count > 0,
+        query.multi_action.as_ref().is_some_and(|policy| !policy.cate_groups.is_empty()),
+        query.regret.is_some(),
+        !ipw && query.crossfit_fold_ownership_valid && !query.disjoint_training_subjects,
+    );
+    of_design(RouteCell::PolicyValue, "policy_value", design)
+}
+
+/// The declared sampling design of the panel.
+fn panel_did(query: &PanelDidQuery) -> Vec<GraphlessRoute> {
+    let design = match query.design {
+        DidSamplingDesign::BalancedPanel => "panel_2x2",
+        DidSamplingDesign::RepeatedCrossSection => "repeated_cross_section_2x2",
+        DidSamplingDesign::StaggeredEventStudy => "staggered_event_study",
+        DidSamplingDesign::StaggeredGroupTime => return Vec::new(),
+        DidSamplingDesign::AugmentedPanel => "augmented_panel",
+        DidSamplingDesign::StaggeredHeterogeneityRobust => "staggered_heterogeneity_robust",
+        DidSamplingDesign::CovariateAdjustedTwoPeriod => "covariate_adjusted_two_period",
+    };
+    of_designs(RouteCell::PanelDid, &[design])
+}
+
+/// A fuzzy jump or a regression kink, at one cutoff or in time.
+fn local_polynomial_ratio(query: &LocalPolynomialRatioQuery) -> Vec<GraphlessRoute> {
+    let designs: &[&str] = if query.kink {
+        &["regression_kink", "temporal_regression_kink"]
+    } else {
+        &["fuzzy_jump", "temporal_fuzzy_jump"]
+    };
+    of_designs(RouteCell::LocalPolynomialRatio, designs)
+}
+
+/// The two-arm randomized design, with delayed entry when the query declares it, and the
+/// standardized band of the binary entry and censoring strata at its measured horizon,
+/// population and censoring floor.
+fn survival(query: &SurvivalQuery) -> Vec<GraphlessRoute> {
+    let delayed = query.delayed_entry.is_some();
+    let mut routes = of_designs(
+        RouteCell::Survival,
+        &[if delayed {
+            "delayed_entry_two_arm_individual_randomized"
+        } else {
+            "two_arm_individual_randomized"
+        }],
+    );
+    if let Some(strata) = &query.stratified_censoring
+        && delayed
+        && matches!(query.functional, SurvivalFunctional::SurvivalAndRmst)
+        && query.tau.to_bits() == 3.0_f64.to_bits()
+        && strata.population_weights.map(f64::to_bits) == [0.5_f64.to_bits(); 2]
+        && strata.minimum_probability.to_bits() == 0.05_f64.to_bits()
+    {
+        routes.push(GraphlessRoute::StandardizedConditionalSurvivalBand);
+    }
+    routes
+}
+
+/// The declared regime design: the sequential-DR horizon, the two-period fixed-Q g-formula,
+/// the additive MSM, a declared fitted-Q calibration law or the four-schedule study. A
+/// two-period study also selects the routes of the two-period design, which its posterior
+/// runs under.
+fn longitudinal_regime(query: &LongitudinalRegimeQuery) -> Vec<GraphlessRoute> {
+    use antecedent_core::LongitudinalCalibrationDesign as Design;
+    let two_period = "known_sequential_randomized_two_period";
+    let design = match query.method {
+        LongitudinalRegimeMethod::SequentialDoublyRobust => match query.periods {
+            2 => Some(two_period),
+            3 => Some("known_sequential_randomized_three_period"),
+            4 => Some("known_sequential_randomized_four_period"),
+            _ => None,
+        },
+        LongitudinalRegimeMethod::GFormula => (query.periods == 2).then_some(two_period),
+        LongitudinalRegimeMethod::MarginalStructuralModel => {
+            Some("known_sequential_randomized_additive_msm")
+        }
+        LongitudinalRegimeMethod::FittedGFormula(fit) => (query.periods == 2
+            && fit.bootstrap_replicates == 199
+            && query.regime_actions.iter().all(|&action| action)
+            && query.fold_ids.iter().enumerate().all(|(i, &fold)| i % 2 == fold as usize))
+        .then_some(())
+        .and_then(|()| match (query.calibration_design, fit.external_training_fold) {
+            (Some(Design::FittedQInternalCrossfit), None) => {
+                Some("fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1")
+            }
+            (Some(Design::FittedQExternalSplit), Some(0)) => {
+                Some("fitted_q_binary_baseline_h2_external_split_gaussian_v1")
+            }
+            _ => None,
+        }),
+        LongitudinalRegimeMethod::ScheduleFamily(family) => schedule_design(query, family),
+        LongitudinalRegimeMethod::Ipw => None,
+    };
+    let mut designs: Vec<&str> = design.into_iter().collect();
+    if query.periods == 2 && !designs.contains(&two_period) {
+        designs.push(two_period);
+    }
+    of_designs(RouteCell::LongitudinalRegime, &designs)
+}
+
+/// The design of the declared full four-schedule family and its exact publication.
+fn schedule_design(
+    query: &LongitudinalRegimeQuery,
+    family: antecedent_core::LongitudinalScheduleFamily,
+) -> Option<&'static str> {
+    use antecedent_core::LongitudinalCalibrationDesign as Design;
+    if query.periods != 2 || family.schedules != 0b1111 || family.draws != 199 {
+        return None;
+    }
+    match (query.calibration_design?, family.target) {
+        (
+            Design::FixedScheduleFamily,
+            LongitudinalScheduleTarget::Contrasts { reference: 0, contrasts: 0b1110 },
+        ) => Some("fixed_h2_four_schedules_vs_never_treat_gaussian_v1"),
+        (
+            Design::LearnedScheduleUniqueOptimum,
+            LongitudinalScheduleTarget::Learn { training_fold: 0 },
+        ) if learned_split(query) => Some("learned_h2_four_schedules_unique_gaussian_v1"),
+        (
+            Design::LearnedScheduleTiedOptima,
+            LongitudinalScheduleTarget::Learn { training_fold: 0 },
+        ) if learned_split(query) => Some("learned_h2_four_schedules_tied_gaussian_v1"),
+        _ => None,
+    }
+}
+
+/// Whether a learned schedule study holds its subjects in the measured alternating halves.
+fn learned_split(query: &LongitudinalRegimeQuery) -> bool {
+    query.subject_ids.len().is_multiple_of(2)
+        && query.fold_ids.iter().enumerate().all(|(i, &fold)| i % 2 == fold as usize)
+}
+
+/// The always-treat against never-treat contrast, cross-fit over the measured folds.
+fn sequential_contrast(query: &SequentialContrastQuery) -> Vec<GraphlessRoute> {
+    if !crate::analysis::design_section_rows::crossfit_contrast_row_design(query) {
+        return Vec::new();
+    }
+    of_designs(RouteCell::SequentialContrast, &["two_decision_always_versus_never"])
+}
+
+/// The matched contrast over declared calendar periods, with the nearest-history interval
+/// and the outcome model's posterior.
+fn history_match(query: &HistoryMatchQuery) -> Vec<GraphlessRoute> {
+    if !crate::analysis::design_section_rows::period_history_row_design(query) {
+        return Vec::new();
+    }
+    of_designs(
+        RouteCell::HistoryMatch,
+        &["within_period_nearest_history", "within_period_history_outcome_model"],
+    )
+}
+
+/// The design of a temporal-design query: the route design splits the quantile functional and
+/// the dose targets that `TemporalDesignQuery::design_name` groups. An observational design
+/// has no route, and neither has a setting outside the measured ones: a quantile level other
+/// than the median, a local-quadratic derivative or a positive curvature bound, or a survival
+/// horizon past [`EXCURSION_ROUTE_HORIZON`].
+#[allow(
+    clippy::float_cmp,
+    reason = "the measured settings are the exact declared values 0.5 and 0.0"
+)]
+fn temporal_design(query: &TemporalDesignQuery) -> Vec<GraphlessRoute> {
+    let design = if let TemporalDesignFunctional::Quantile { level } = query.functional {
+        let two_arm = matches!(query.assignment, TemporalAssignment::TwoArm { .. });
+        (two_arm && level == 0.5).then_some("quantile")
+    } else {
+        match &query.assignment {
+            TemporalAssignment::TwoArm { .. } => Some("two_arm"),
+            TemporalAssignment::MultiArm { categorical: true, .. } => Some("categorical"),
+            TemporalAssignment::MultiArm { .. } => Some("multi_arm"),
+            TemporalAssignment::Factorial { .. } => Some("factorial"),
+            TemporalAssignment::Interference { .. } => Some("interference"),
+            TemporalAssignment::Dose { target, .. } => match target {
+                TemporalDoseTarget::SmoothedContrast { .. } => Some("continuous_dose"),
+                TemporalDoseTarget::SmoothedCurve { .. } => Some("smoothed_dose"),
+                TemporalDoseTarget::LocalQuadratic { derivative, curvature_bound, .. } => {
+                    (!*derivative && *curvature_bound == Some(0.0)).then_some("dose_grid")
+                }
+            },
+            TemporalAssignment::RegimeSurvival { horizon, .. } => {
+                (*horizon <= EXCURSION_ROUTE_HORIZON).then_some("regime_survival")
+            }
+            TemporalAssignment::ObservationalExcursion { .. }
+            | TemporalAssignment::ObservationalRegime { .. } => None,
+        }
+    };
+    design.map_or_else(Vec::new, |design| of_designs(RouteCell::TemporalDesign, &[design]))
 }

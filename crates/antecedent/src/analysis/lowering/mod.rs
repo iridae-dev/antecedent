@@ -679,5 +679,11 @@ fn lower(cx: &LoweringContext<'_>) -> Result<LoweredProgram, CausalError> {
             parsed.as_str()
         ));
     }
-    registry::lower_cell(cx)
+    let lowered = registry::lower_cell(cx)?;
+    // The cell's selector picks the graphless routes the study runs under; the program
+    // carries them to execution, which reports what it observed against their thresholds.
+    Ok(match cx.input {
+        Some(input) => lowered.with_graphless_routes(graphless_routes::select(cx.study, input)),
+        None => lowered,
+    })
 }

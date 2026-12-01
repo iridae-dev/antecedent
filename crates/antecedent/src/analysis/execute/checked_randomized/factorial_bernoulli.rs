@@ -14,7 +14,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_io::graphless_support::{
-    FACTORIAL_BERNOULLI_DESIGN, FACTORIAL_BERNOULLI_INTERVAL_UNCERTAINTY, FACTORIAL_BERNOULLI_KEY,
+    FACTORIAL_BERNOULLI_DESIGN, FACTORIAL_BERNOULLI_INTERVAL_UNCERTAINTY,
     FACTORIAL_BERNOULLI_MIN_CELL_ROWS, FACTORIAL_BERNOULLI_POINT_UNCERTAINTY,
 };
 
@@ -250,22 +250,27 @@ impl CheckedRandomizedOperation {
         );
         result.payload = crate::result::ResultPayload::RandomizedEffect(payload);
         let min_probability = assignment_probability_floor(&self.query, true);
-        if let Some(unit) = crate::support::graphless_supported_unit(
-            FACTORIAL_BERNOULLI_KEY,
-            crate::support::GraphlessAssignmentSupport {
-                assignment_unit: "unit",
-                treated: treatment_units,
-                control: control_units,
-                interval_95_published: publish,
-                rows: self.rows,
-                min_factorial_cell: cell_rows.iter().copied().min().unwrap_or(0),
-                min_action_rows: cell_rows.iter().copied().min().unwrap_or(0),
-                min_probability,
-                reported_intervals: if publish { 3 } else { 0 },
-                all_reported_intervals: publish,
-                ..Default::default()
-            },
-        ) {
+        let route = crate::support::selected_route(&self.physical, |key| {
+            key.design == FACTORIAL_BERNOULLI_DESIGN
+        });
+        if let Some(unit) = route.and_then(|route| {
+            crate::support::graphless_supported_unit(
+                route,
+                crate::support::GraphlessAssignmentSupport {
+                    assignment_unit: "unit",
+                    treated: treatment_units,
+                    control: control_units,
+                    interval_95_published: publish,
+                    rows: self.rows,
+                    min_factorial_cell: cell_rows.iter().copied().min().unwrap_or(0),
+                    min_action_rows: cell_rows.iter().copied().min().unwrap_or(0),
+                    min_probability,
+                    reported_intervals: if publish { 3 } else { 0 },
+                    all_reported_intervals: publish,
+                    ..Default::default()
+                },
+            )
+        }) {
             result.stamp_supported(unit);
         }
         result.rebind_interval(false);

@@ -597,11 +597,16 @@ impl CheckedRandomizedOperation {
         small_arm: bool,
     ) -> Option<crate::support::UnitRef> {
         let fit = result.randomized_effect().expect("randomized result was just set");
-        let (family, design, method_id, assignment_unit, claim) =
-            randomized_adjustment::graphless_coordinate(
-                &self.query,
-                self.extra.adjustment.as_ref(),
-            );
+        // The frequentist route the study's design selected.
+        let route = crate::support::selected_route(&self.physical, |key| {
+            !crate::support::is_posterior_route(key)
+                && key.design != antecedent_io::graphless_support::FACTORIAL_BERNOULLI_DESIGN
+        })?;
+        let assignment_unit = match self.query.design {
+            antecedent_core::RandomizationDesign::Cluster { .. } => "cluster",
+            antecedent_core::RandomizationDesign::Switchback { .. } => "sequence",
+            _ => "unit",
+        };
         let switchback = method == RandomizedMethod::Switchback;
         let mut block_counts = std::collections::BTreeMap::<&str, (usize, usize)>::new();
         let support_blocks = if switchback { &self.query.assignment_units } else { &fit.blocks };
@@ -656,12 +661,7 @@ impl CheckedRandomizedOperation {
             fit.interval_95.is_some()
         };
         crate::support::graphless_supported_unit(
-            crate::support::GraphlessSupportKey {
-                family,
-                design,
-                method: method_id,
-                inference_claim: claim,
-            },
+            route,
             crate::support::GraphlessAssignmentSupport {
                 assignment_unit,
                 treated: fit.treatment_units,
@@ -1208,18 +1208,7 @@ impl CheckedPolicyValueOperation {
         counts: (usize, usize, bool),
     ) {
         let (policy_matches, reference_matches, independent_policy_rows) = counts;
-        let multi = self.query.multi_action.as_ref();
-        let ipw = self.query.mu0.is_empty();
         let policy = result.policy_value().expect("policy value was just attached");
-        let (design, method, claim) = antecedent_core::policy_graphless_coordinate(
-            multi.is_some(),
-            ipw,
-            !policy.uplift_bins.is_empty(),
-            !policy.multi_action_cate.is_empty(),
-            self.query.regret.is_some(),
-            !ipw && self.query.crossfit_fold_ownership_valid
-                && !self.query.disjoint_training_subjects,
-        );
         let (treated, control, min_action_rows, min_probability) =
             self.policy_assignment_support(rows);
         let min_bin_rows =
@@ -1283,14 +1272,14 @@ impl CheckedPolicyValueOperation {
                     .all(|id| !self.query.evaluation_subject_ids.contains(id)),
             ..Default::default()
         };
-        let key = crate::support::GraphlessSupportKey {
-            family: "policy_value",
-            design,
-            method,
-            inference_claim: claim,
+        // The frequentist route of the policy shape the study's query declares.
+        let Some(route) = crate::support::selected_route(&self.physical, |key| {
+            !crate::support::is_posterior_route(key)
+        }) else {
+            return;
         };
         let decision = crate::support::unit::decide(&crate::support::unit::SupportKey::Graphless(
-            Box::new((key, observed)),
+            Box::new((route.key(), observed)),
         ));
         // An out-of-scope fit can still expose its numeric policy answer. Retain
         // the actual producing coordinate while preserving the absent wire support label.

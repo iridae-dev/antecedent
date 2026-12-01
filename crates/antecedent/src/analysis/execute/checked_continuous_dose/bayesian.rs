@@ -189,26 +189,27 @@ impl CheckedContinuousDoseOperation {
                 .zip(&row.upper)
                 .filter(|(lower, upper)| lower.is_finite() && upper.is_finite() && lower <= upper)
                 .count();
-            super::super::bayesian_quasi_common::state_design_posterior_row(
-                &mut result,
-                crate::support::GraphlessSupportKey {
-                    family: "continuous_dose_policy",
-                    design: "fixed_group_kernel",
-                    method: "quadratic_group_dose_conjugate_posterior",
-                    inference_claim: "policy_reference_incremental_pointwise_95_posterior_quantiles",
-                },
-                crate::support::GraphlessAssignmentSupport {
-                    assignment_unit: "unit",
-                    rows: self.rows,
-                    min_group_rows: group_rows.values().copied().min().unwrap_or(0),
-                    min_local_rows: posterior.minimum_local_rows,
-                    interval_95_published: published == row.coordinates.len(),
-                    reported_intervals: published,
-                    all_reported_intervals: published == row.coordinates.len(),
-                    known_density: self.query.density_provenance.as_ref() == "known",
-                    ..Default::default()
-                },
-            );
+            if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+                key.method == "quadratic_group_dose_conjugate_posterior"
+                    && key.inference_claim
+                        == "policy_reference_incremental_pointwise_95_posterior_quantiles"
+            }) {
+                super::super::bayesian_quasi_common::state_design_posterior_row(
+                    &mut result,
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "unit",
+                        rows: self.rows,
+                        min_group_rows: group_rows.values().copied().min().unwrap_or(0),
+                        min_local_rows: posterior.minimum_local_rows,
+                        interval_95_published: published == row.coordinates.len(),
+                        reported_intervals: published,
+                        all_reported_intervals: published == row.coordinates.len(),
+                        known_density: self.query.density_provenance.as_ref() == "known",
+                        ..Default::default()
+                    },
+                );
+            }
         }
         result.payload = crate::result::ResultPayload::PosteriorRow(row);
         Ok(result)

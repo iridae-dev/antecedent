@@ -487,31 +487,33 @@ impl super::CheckedRandomizedOperation {
         {
             let units = self.query.realized_assignment.len();
             let treated = self.query.realized_assignment.iter().filter(|arm| **arm).count();
-            super::super::bayesian_quasi_common::state_design_posterior_row(
-                &mut result,
-                crate::support::GraphlessSupportKey {
-                    family: "randomized_effect",
-                    design: "complete",
-                    method,
-                    inference_claim: "pointwise_95_posterior_quantiles",
-                },
-                crate::support::GraphlessAssignmentSupport {
-                    assignment_unit: "unit",
-                    treated,
-                    control: units - treated,
-                    rows: units,
-                    interval_95_published: true,
-                    reported_intervals: 1,
-                    all_reported_intervals: true,
-                    ..Default::default()
-                },
-            );
+            if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+                key.method == method && key.inference_claim == "pointwise_95_posterior_quantiles"
+            }) {
+                super::super::bayesian_quasi_common::state_design_posterior_row(
+                    &mut result,
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "unit",
+                        treated,
+                        control: units - treated,
+                        rows: units,
+                        interval_95_published: true,
+                        reported_intervals: 1,
+                        all_reported_intervals: true,
+                        ..Default::default()
+                    },
+                );
+            }
         }
         if let Some(observed) = observed {
             result.extras.missing_data = Some(self.missing_report(data, &observed)?);
         }
         if let Some(source) = ipow_source {
-            let unit = crate::support::graphless_unit(source.key());
+            // The pseudo-posterior route of the study's design.
+            let route = crate::support::selected_route(&self.physical, |key| {
+                key.method == source.key().method
+            });
             let row = antecedent_io::randomized_ipow_artifact::posterior_row(
                 source,
                 &posterior,
@@ -519,9 +521,14 @@ impl super::CheckedRandomizedOperation {
             );
             row.validate()?;
             result.payload = crate::result::ResultPayload::PosteriorRow(row);
-            crate::support::trace_executed(&unit, &crate::support::CellStatus::Supported);
-            result.stamp_supported(unit);
-            result.diagnostics.retain(|d| d.code.as_ref() != "estimate.quasi.bayesian.unsupported");
+            if let Some(route) = route {
+                let unit = crate::support::graphless_unit(route);
+                crate::support::trace_executed(&unit, &crate::support::CellStatus::Supported);
+                result.stamp_supported(unit);
+                result
+                    .diagnostics
+                    .retain(|d| d.code.as_ref() != "estimate.quasi.bayesian.unsupported");
+            }
         }
         Ok(result)
     }
@@ -776,25 +783,25 @@ impl super::CheckedRandomizedOperation {
             let expected_treated: f64 = probabilities.iter().sum();
             let expected_control: f64 = probabilities.iter().map(|p| 1.0 - p).sum();
             let floor = probabilities.iter().map(|p| p.min(1.0 - p)).fold(f64::INFINITY, f64::min);
-            super::super::bayesian_quasi_common::state_design_posterior_row(
-                &mut result,
-                crate::support::GraphlessSupportKey {
-                    family: "complier_effect",
-                    design: "bernoulli",
-                    method: "bayesian_bootstrap_wald_ratio",
-                    inference_claim: "pointwise_95_posterior_quantiles",
-                },
-                crate::support::GraphlessAssignmentSupport {
-                    assignment_unit: "unit",
-                    rows,
-                    min_probability: if floor.is_finite() { floor } else { 0.0 },
-                    min_expected_arm_units: expected_treated.min(expected_control),
-                    interval_95_published: true,
-                    reported_intervals: 1,
-                    all_reported_intervals: true,
-                    ..Default::default()
-                },
-            );
+            if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+                key.method == "bayesian_bootstrap_wald_ratio"
+                    && key.inference_claim == "pointwise_95_posterior_quantiles"
+            }) {
+                super::super::bayesian_quasi_common::state_design_posterior_row(
+                    &mut result,
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "unit",
+                        rows,
+                        min_probability: if floor.is_finite() { floor } else { 0.0 },
+                        min_expected_arm_units: expected_treated.min(expected_control),
+                        interval_95_published: true,
+                        reported_intervals: 1,
+                        all_reported_intervals: true,
+                        ..Default::default()
+                    },
+                );
+            }
         }
         Ok(result)
     }

@@ -110,19 +110,47 @@ pub fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static 
     crate::analysis::lowering::capability_route_units()
 }
 
-/// The execute-side graphless support handshake: return
-/// [`CellStatus::Supported`] when `key`/`observed` classify as supported, and
-/// `None` otherwise. Every checked-execution operation shares this so the
-/// per-site scaffold is only the key derivation and support-field population.
+/// The graphless route of one published output: the route the study's lowered program
+/// selected whose key `output` accepts. `None` when the plan carries no program or the
+/// program selected no such route; execution never names a route of its own.
+#[must_use]
+pub(crate) fn selected_route(
+    physical: &crate::planner::PhysicalExecutionPlan,
+    output: impl Fn(GraphlessSupportKey<'static>) -> bool,
+) -> Option<GraphlessRoute> {
+    physical.lowered()?.graphless_route(output)
+}
+
+/// Whether a route publishes a posterior: its claim is a posterior's quantiles or interval.
+#[must_use]
+pub(crate) fn is_posterior_route(key: GraphlessSupportKey<'_>) -> bool {
+    key.inference_claim.contains("posterior")
+}
+
+/// Whether this build admits `route` on its standing and `observed` meets its thresholds,
+/// the resampling thresholds included when `resampled` is given.
+fn route_admits(
+    route: GraphlessRoute,
+    observed: GraphlessAssignmentSupport,
+    resampled: Option<antecedent_io::graphless_support::GraphlessResampleSupport>,
+) -> bool {
+    let thresholds = route.thresholds();
+    antecedent_io::graphless_support::graphless_standing_admits(route.key())
+        && thresholds.admits(observed)
+        && resampled.is_none_or(|resampled| thresholds.admits_resampling(resampled))
+}
+
+/// The execute-side graphless support handshake: return [`CellStatus::Supported`] when the
+/// selected `route` admits `observed`, and `None` otherwise. Every checked-execution
+/// operation shares this, so the per-site scaffold is only the observed support.
 #[must_use]
 pub(crate) fn support_if_graphless(
-    key: GraphlessSupportKey<'_>,
+    route: GraphlessRoute,
     observed: GraphlessAssignmentSupport,
 ) -> Option<CellStatus> {
-    let supported =
-        matches!(classify_graphless(key, observed), GraphlessSupportStatus::Supported { .. });
+    let supported = route_admits(route, observed, None);
     trace::executed(
-        &graphless_unit(key),
+        &graphless_unit(route),
         if supported { &CellStatus::Supported } else { &CellStatus::NotSupported },
     );
     supported.then_some(CellStatus::Supported)
@@ -131,52 +159,54 @@ pub(crate) fn support_if_graphless(
 /// [`support_if_graphless`] answering with the supported unit, for a result to stamp.
 #[must_use]
 pub(crate) fn graphless_supported_unit(
-    key: GraphlessSupportKey<'_>,
+    route: GraphlessRoute,
     observed: GraphlessAssignmentSupport,
 ) -> Option<UnitRef> {
-    support_if_graphless(key, observed).map(|_| graphless_unit(key))
+    support_if_graphless(route, observed).map(|_| graphless_unit(route))
 }
 
-/// [`antecedent_io::graphless_support::graphless_admits_resampled`], recorded in the evidence
-/// trace as a decision about the row `key` names.
+/// Whether the selected `route` admits `observed` and `resampled`, recorded in the evidence
+/// trace as a decision about the route.
 #[must_use]
 pub(crate) fn admits_resampled(
-    key: GraphlessSupportKey<'_>,
+    route: GraphlessRoute,
     observed: GraphlessAssignmentSupport,
     resampled: antecedent_io::graphless_support::GraphlessResampleSupport,
 ) -> bool {
-    let admitted =
-        antecedent_io::graphless_support::graphless_admits_resampled(key, observed, resampled);
+    let admitted = route_admits(route, observed, Some(resampled));
     trace::executed(
-        &graphless_unit(key),
+        &graphless_unit(route),
         if admitted { &CellStatus::Supported } else { &CellStatus::NotSupported },
     );
     admitted
 }
 
-/// [`admits_resampled`] answering with the admitting row's unit, for a result to stamp.
+/// [`admits_resampled`] answering with the route's unit, for a result to stamp.
 #[must_use]
 pub(crate) fn admitted_resampled_unit(
-    key: GraphlessSupportKey<'_>,
+    route: GraphlessRoute,
     observed: GraphlessAssignmentSupport,
     resampled: antecedent_io::graphless_support::GraphlessResampleSupport,
 ) -> Option<UnitRef> {
-    admits_resampled(key, observed, resampled).then(|| graphless_unit(key))
+    admits_resampled(route, observed, resampled).then(|| graphless_unit(route))
 }
 
-/// The graphless row a rollout section was decided under, recorded in the evidence trace as a
-/// decision about that row; the row's unit when it admits the section.
+/// The graphless route a rollout section was decided under, recorded in the evidence trace as
+/// a decision about that route; the route's unit when the lowered program selected the route
+/// and it admits the section.
 #[must_use]
 pub(crate) fn rollout_row_unit(
+    physical: &crate::planner::PhysicalExecutionPlan,
     decision: Option<antecedent_io::analysis_result_artifact::rollout_support::RolloutRowDecision>,
 ) -> Option<UnitRef> {
     let decision = decision?;
-    let unit = graphless_unit(GraphlessSupportKey {
-        family: decision.family,
-        design: decision.design,
-        method: &decision.method,
-        inference_claim: decision.inference_claim,
-    });
+    let route = selected_route(physical, |key| {
+        key.family == decision.family
+            && key.design == decision.design
+            && key.method == decision.method
+            && key.inference_claim == decision.inference_claim
+    })?;
+    let unit = graphless_unit(route);
     trace::executed(
         &unit,
         if decision.admitted { &CellStatus::Supported } else { &CellStatus::NotSupported },
@@ -184,9 +214,10 @@ pub(crate) fn rollout_row_unit(
     decision.admitted.then_some(unit)
 }
 
-/// The unit a graphless support key names.
+/// The unit of a graphless route: its key.
 #[must_use]
-pub(crate) fn graphless_unit(key: GraphlessSupportKey<'_>) -> UnitRef {
+pub(crate) fn graphless_unit(route: GraphlessRoute) -> UnitRef {
+    let key = route.key();
     UnitRef::Graphless {
         family: key.family.to_owned(),
         design: key.design.to_owned(),

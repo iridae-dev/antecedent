@@ -182,7 +182,7 @@ impl CheckedHistoryMatchOperation {
         result.estimate = crate::PrimaryEstimate::NotAnEffect;
         result.treatment = None;
         let row = crate::analysis::design_section_rows::period_history_row_support(
-            &self.query,
+            &self.physical,
             &estimate,
         );
         if row.is_some() {
@@ -321,30 +321,30 @@ impl CheckedHistoryMatchOperation {
                 <= 1e-9
         {
             let draws = result.posterior.as_ref().map_or(0, |posterior| posterior.draws.n_draws);
-            super::bayesian_quasi_common::state_row_with_resamples(
-                &mut result,
-                crate::support::GraphlessSupportKey {
-                    family: "history_match",
-                    design: "within_period_history_outcome_model",
-                    method: "conjugate_gaussian_period_outcome_model_prior_scale_10",
-                    inference_claim: "pointwise_95_posterior_quantiles",
-                },
-                crate::support::GraphlessAssignmentSupport {
-                    assignment_unit: "unit",
-                    treated,
-                    control: rows.saturating_sub(treated),
-                    rows,
-                    blocks: periods,
-                    interval_95_published: true,
-                    reported_intervals: 1,
-                    all_reported_intervals: true,
-                    ..Default::default()
-                },
-                antecedent_io::graphless_support::GraphlessResampleSupport {
-                    interval_resamples: draws,
-                    ..Default::default()
-                },
-            );
+            if let Some(route) = crate::support::selected_route(&self.physical, |key| {
+                key.method == "conjugate_gaussian_period_outcome_model_prior_scale_10"
+                    && key.inference_claim == "pointwise_95_posterior_quantiles"
+            }) {
+                super::bayesian_quasi_common::state_row_with_resamples(
+                    &mut result,
+                    route,
+                    crate::support::GraphlessAssignmentSupport {
+                        assignment_unit: "unit",
+                        treated,
+                        control: rows.saturating_sub(treated),
+                        rows,
+                        blocks: periods,
+                        interval_95_published: true,
+                        reported_intervals: 1,
+                        all_reported_intervals: true,
+                        ..Default::default()
+                    },
+                    antecedent_io::graphless_support::GraphlessResampleSupport {
+                        interval_resamples: draws,
+                        ..Default::default()
+                    },
+                );
+            }
         }
         Ok(result)
     }

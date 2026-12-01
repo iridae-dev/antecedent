@@ -147,7 +147,11 @@ impl CheckedIvBoundsOperation {
                 .map_err(CausalError::from)?,
             None => estimator.estimate(&prepared, ctx).map_err(CausalError::from)?,
         };
-        let row = crate::analysis::design_section_rows::bounds_endpoint_row(&self.query, &estimate);
+        let row = crate::analysis::design_section_rows::bounds_endpoint_row(
+            &self.physical,
+            &self.query,
+            &estimate,
+        );
         let supported = row.is_some();
         let estimator_id = estimator_for(self.extra.bayesian.is_some());
         let n_draws = estimate

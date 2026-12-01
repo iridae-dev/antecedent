@@ -575,13 +575,17 @@ impl CheckedLongitudinalRegimeOperation {
         intervals: &RegimeIntervals,
     ) -> Option<crate::support::UnitRef> {
         let summary = &estimation.summary;
+        // The route of the method that ran, among those the study's design selected.
+        let route = |method: &str| {
+            crate::support::selected_route(&self.physical, |key| key.method == method)
+        };
         if let Some(fitted) = estimation.fitted_q {
-            let key = fitted_q_graphless_key(&self.query)?;
+            let route = route("fold_owned_subject_refit_percentile")?;
             if fitted.replicates_ok != 199 {
                 return None;
             }
             return crate::support::graphless_supported_unit(
-                key,
+                route,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "unit",
                     rows: self.rows,
@@ -593,13 +597,17 @@ impl CheckedLongitudinalRegimeOperation {
             );
         }
         if let Some(family) = &estimation.schedule_family {
-            let key = schedule_graphless_key(&self.query)?;
             let learned = family.learning.is_some();
+            let route = route(if learned {
+                "held_out_schedule_value_and_paired_score_max_t"
+            } else {
+                "paired_schedule_score_max_t"
+            })?;
             if learned && estimation.schedule_interval.is_none() {
                 return None;
             }
             return crate::support::graphless_supported_unit(
-                key,
+                route,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "unit",
                     rows: family.evaluation_subjects,
@@ -621,11 +629,11 @@ impl CheckedLongitudinalRegimeOperation {
         let graphless_dr_supported = (self.query.method
             == LongitudinalRegimeMethod::SequentialDoublyRobust
             && intervals.dr.is_some())
-        .then(|| antecedent_io::graphless_support::sequential_dr_key(self.query.periods))
+        .then(|| route("subject_excluded_q_sequential_dr_scores"))
         .flatten()
-        .and_then(|key| {
+        .and_then(|route| {
             crate::support::graphless_supported_unit(
-                key,
+                route,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "unit",
                     rows: self.rows,
@@ -649,14 +657,11 @@ impl CheckedLongitudinalRegimeOperation {
             == LongitudinalRegimeMethod::GFormula
             && intervals.g_formula.is_some()
             && self.query.periods == 2)
-            .then(|| {
+            .then(|| route("fixed_known_q_g_formula_scores"))
+            .flatten()
+            .and_then(|route| {
                 crate::support::graphless_supported_unit(
-                    crate::support::GraphlessSupportKey {
-                        family: "longitudinal_regime",
-                        design: "known_sequential_randomized_two_period",
-                        method: "fixed_known_q_g_formula_scores",
-                        inference_claim: "conditional_q_pointwise_95_normal_interval",
-                    },
+                    route,
                     crate::support::GraphlessAssignmentSupport {
                         assignment_unit: "unit",
                         rows: self.rows,
@@ -666,8 +671,7 @@ impl CheckedLongitudinalRegimeOperation {
                         ..Default::default()
                     },
                 )
-            })
-            .flatten();
+            });
         // The additive MSM publishes separate pointwise subject-clustered CR1
         // intervals for the intercept and every period coefficient only after
         // its subject, observed-outcome, and effective-weight floors hold, so
@@ -677,14 +681,11 @@ impl CheckedLongitudinalRegimeOperation {
         let graphless_msm_supported = (self.query.method
             == LongitudinalRegimeMethod::MarginalStructuralModel
             && intervals.msm.is_some())
-        .then(|| {
+        .then(|| route("stabilized_ipw_cr1_scores"))
+        .flatten()
+        .and_then(|route| {
             crate::support::graphless_supported_unit(
-                crate::support::GraphlessSupportKey {
-                    family: "longitudinal_regime",
-                    design: "known_sequential_randomized_additive_msm",
-                    method: "stabilized_ipw_cr1_scores",
-                    inference_claim: "intercept_and_period_effects_pointwise_95_normal_intervals",
-                },
+                route,
                 crate::support::GraphlessAssignmentSupport {
                     assignment_unit: "unit",
                     rows: self.rows,
@@ -696,8 +697,7 @@ impl CheckedLongitudinalRegimeOperation {
                     ..Default::default()
                 },
             )
-        })
-        .flatten();
+        });
         graphless_dr_supported.or(graphless_g_formula_supported).or(graphless_msm_supported)
     }
 
@@ -779,58 +779,6 @@ impl CheckedLongitudinalRegimeOperation {
             observed_subjects: estimation.msm.as_ref().map(|fit| fit.observed_subjects),
         }
     }
-}
-
-/// Coordinates of the exact fitted-Q design whose live interval can carry a graphless unit.
-pub(crate) fn fitted_q_graphless_key(
-    query: &antecedent_core::LongitudinalRegimeQuery,
-) -> Option<antecedent_io::graphless_support::GraphlessSupportKey<'static>> {
-    use antecedent_core::LongitudinalCalibrationDesign as Design;
-
-    let LongitudinalRegimeMethod::FittedGFormula(fit) = query.method else { return None };
-    if query.periods != 2
-        || fit.bootstrap_replicates != 199
-        || query.regime_actions.iter().any(|&action| !action)
-        || query.fold_ids.iter().enumerate().any(|(i, &fold)| i % 2 != fold as usize)
-    {
-        return None;
-    }
-    let design = match (query.calibration_design, fit.external_training_fold) {
-        (Some(Design::FittedQInternalCrossfit), None) => {
-            "fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1"
-        }
-        (Some(Design::FittedQExternalSplit), Some(0)) => {
-            "fitted_q_binary_baseline_h2_external_split_gaussian_v1"
-        }
-        _ => return None,
-    };
-    antecedent_io::graphless_support::fitted_q_key(design)
-}
-
-/// Coordinates of the declared full four-schedule family and its exact publication.
-pub(crate) fn schedule_graphless_key(
-    query: &antecedent_core::LongitudinalRegimeQuery,
-) -> Option<antecedent_io::graphless_support::GraphlessSupportKey<'static>> {
-    use antecedent_core::LongitudinalCalibrationDesign as Design;
-
-    let LongitudinalRegimeMethod::ScheduleFamily(family) = query.method else { return None };
-    if query.periods != 2 || family.schedules != 0b1111 || family.draws != 199 {
-        return None;
-    }
-    let design = query.calibration_design?;
-    match (design, family.target) {
-        (
-            Design::FixedScheduleFamily,
-            LongitudinalScheduleTarget::Contrasts { reference: 0, contrasts: 0b1110 },
-        ) => {}
-        (
-            Design::LearnedScheduleUniqueOptimum | Design::LearnedScheduleTiedOptima,
-            LongitudinalScheduleTarget::Learn { training_fold: 0 },
-        ) if query.subject_ids.len().is_multiple_of(2)
-            && query.fold_ids.iter().enumerate().all(|(i, &fold)| i % 2 == fold as usize) => {}
-        _ => return None,
-    }
-    antecedent_io::graphless_support::longitudinal_schedule_key(design.as_str())
 }
 
 impl Study {

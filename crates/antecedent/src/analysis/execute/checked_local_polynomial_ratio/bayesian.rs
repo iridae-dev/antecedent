@@ -60,16 +60,15 @@ fn local_ratio_posterior_sides(
     sides
 }
 
-/// The support row key and observed support of a fixed-bandwidth local-ratio posterior.
+/// The observed support of a fixed-bandwidth local-ratio posterior.
 ///
-/// The key exists only at a declared bandwidth and the measured prior scale; the row then
-/// bounds the window rows on each side, the draws and the first-stage strength.
+/// The posterior is stated only at a declared bandwidth and the measured prior scale; its
+/// route then bounds the window rows on each side, the draws and the first-stage strength.
 fn local_ratio_posterior_row(
     query: &antecedent_core::LocalPolynomialRatioQuery,
     config: &BayesianConfig,
     facts: &LocalRatioPosteriorFacts,
 ) -> Option<(
-    crate::support::GraphlessSupportKey<'static>,
     crate::support::GraphlessAssignmentSupport,
     antecedent_io::graphless_support::GraphlessResampleSupport,
 )> {
@@ -80,12 +79,6 @@ fn local_ratio_posterior_row(
         return None;
     }
     Some((
-        crate::support::GraphlessSupportKey {
-            family: "local_polynomial_ratio",
-            design: if query.kink { "regression_kink" } else { "fuzzy_jump" },
-            method: "joint_local_linear_gaussian_posterior_prior_scale_100",
-            inference_claim: "pointwise_95_posterior_quantiles",
-        },
         crate::support::GraphlessAssignmentSupport {
             assignment_unit: "unit",
             treated: facts.sides[1],
@@ -297,10 +290,15 @@ impl super::CheckedLocalPolynomialRatioOperation {
         )?;
         // The shared design-posterior statement: the row and the observed support ride in a
         // coded diagnostic the artifact loader rechecks.
-        if let Some((key, observed, resampled)) = local_ratio_posterior_row(query, config, &facts) {
+        if let Some((observed, resampled)) = local_ratio_posterior_row(query, config, &facts)
+            && let Some(route) = crate::support::selected_route(&self.physical, |key| {
+                key.method == "joint_local_linear_gaussian_posterior_prior_scale_100"
+                    && !key.design.starts_with("temporal_")
+            })
+        {
             super::super::bayesian_quasi_common::state_row_with_resamples(
                 &mut result,
-                key,
+                route,
                 observed,
                 resampled,
             );
