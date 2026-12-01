@@ -16,9 +16,6 @@
 
 mod common;
 
-#[path = "common/external_callback_fixture.rs"]
-mod external_callback;
-
 use std::sync::Arc;
 
 use antecedent::analysis::recalc_adjusted::{
@@ -37,7 +34,6 @@ use antecedent::analysis::recalc_design::{
     DesignModel, DesignRequest, DesignRunError, DesignSession, execute_design_with_receipt,
 };
 use antecedent::analysis::recalc_dr::{DrEstimator, DrRequest, DrSession, execute_dr_with_receipt};
-use antecedent::analysis::recalc_external::{CallbackPolicy, ExternalCallbackSession};
 use antecedent::analysis::recalc_receipt::{
     Columns, LawValue, RecalcRequest, RecalcSession, TargetWeights, UtilitySpec,
     execute_with_receipt,
@@ -63,7 +59,7 @@ use antecedent_learn::{LearnerSpec, LinearSpec};
 use antecedent_prob::{GaussianCoefficientPrior, PriorSet, PriorSpec};
 
 use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
+    Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_seed, map_replicates, n_sim,
 };
 
 const LEVEL: f64 = 0.95;
@@ -446,7 +442,7 @@ fn cell_request(columns: Columns, confounder: &[f64], weighted: bool) -> CellReq
         depends_on: vec![VariableId::from_raw(3)],
     });
     CellRequest {
-        columns,
+        columns: columns.to_vec(),
         spec: CellSpec {
             edges: vec![(3, 0), (3, 1), (3, 2), (0, 2), (1, 2)],
             treatments: vec![0, 1],
@@ -1203,52 +1199,6 @@ fn frozen_score_artifact_resumes_the_constant_interaction() {
     );
 }
 
-#[doc = "antecedent-calibration-group 2200 once"]
-#[doc = "antecedent-calibration-assay capability:recalculation.external_callback external_callback_recalculation.1 cov.external_callback_mean.not_applicable.frequentist.none.l95.external_callback_means_match_the_declared_line.v2_validation_not_applicable.hand_value"]
-#[test]
-#[ignore = "coverage: measure with assurance/measurement.sh"]
-fn external_callback_means_match_the_declared_line() {
-    exact(
-        "recalculation.external_callback",
-        "external_callback_recalculation.1",
-        "external_callback_means_match_the_declared_line",
-        "declared_linear_callback",
-        "ExternalCallbackMean",
-        2,
-        None,
-        "hand_value",
-        "cov.external_callback_mean.not_applicable.frequentist.none.l95.external_callback_means_match_the_declared_line.v2_validation_not_applicable.hand_value",
-        "means_equal_intercept_plus_gain_times_dose_plus_twice_the_covariate_mean",
-        || {
-            let request = external_callback::request(1, CallbackPolicy::Deterministic);
-            let mut provider = external_callback::Provider::new(&request);
-            // The provider's declared line divides the covariate sum by two.
-            let z_mean = request.columns.column(0).and_then(|(_, values)| {
-                (values.len() == 2).then_some(values.iter().sum::<f64>() / 2.0)
-            });
-            let Some(z_mean) = z_mean else { return (Vec::new(), false) };
-            let intercept = request.model_parameters[0].1;
-            let gain = request.model_parameters[1].1;
-            let expected = request
-                .program
-                .dose_grid
-                .iter()
-                .map(|dose| intercept + gain * dose + 2.0 * z_mean)
-                .collect::<Vec<_>>();
-            let mut session = ExternalCallbackSession::new();
-            let Ok(outcome) =
-                session.execute(&request, Some(&mut provider), &ExecutionContext::for_tests(999))
-            else {
-                return (Vec::new(), false);
-            };
-            let Some(values) = outcome.claim.values() else { return (Vec::new(), false) };
-            let passed = values.len() == expected.len()
-                && values.iter().zip(&expected).all(|(got, want)| close(*got, *want));
-            (values.to_vec(), passed)
-        },
-    );
-}
-
 /// Four binomial cells and target weights 1:3. The standardized contrast is `21/80`.
 fn fisher_target_variance() -> f64 {
     let cells = [(0.0, 0.0, 0.25), (1.0, 0.0, 0.5), (0.0, 1.0, 0.4), (1.0, 1.0, 2.0 / 3.0)];
@@ -1398,4 +1348,185 @@ fn studentized_effect_interval_covers_the_dynamic_effect() {
         IntervalMethod::Studentized,
         "cov.temporal_studentized_effect.selection_admg.frequentist.bootstrap_studentized.l95.studentized_effect_interval_covers_the_dynamic_effect.v2_validation_not_applicable",
     );
+}
+
+#[doc = "antecedent-calibration-group 2291 once"]
+#[doc = "antecedent-calibration-assay capability:recalculation.selective selective_recalculation.1 cov.selective_decision.not_applicable.frequentist.none.l95.selective_reuse_keeps_the_known_net_benefit.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn selective_reuse_keeps_the_known_net_benefit() {
+    // Balanced cells give the effect mean(2 + 0.5 z) = 2, and target weights 3 : 1 on
+    // z = 1 give (1.5 + 3 * 2.5) / 4 = 2.25. The net benefit is benefit * effect - cost:
+    // 2 * 2 - 0.5 = 3.5, 0.2 * 2 - 0.5 = -0.1 and 0.2 * 2.25 - 0.5 = -0.05. A utility
+    // change and a retarget reuse the fitted folds.
+    exact(
+        "recalculation.selective",
+        "selective_recalculation.1",
+        "selective_reuse_keeps_the_known_net_benefit",
+        "balanced_heterogeneous_score",
+        "SelectiveDecision",
+        400,
+        None,
+        "hand_value",
+        "cov.selective_decision.not_applicable.frequentist.none.l95.selective_reuse_keeps_the_known_net_benefit.v2_validation_not_applicable.hand_value",
+        "net_benefit_is_benefit_times_the_known_effect_minus_cost_with_zero_refits",
+        || {
+            let (treatment, outcome, confounder) = balanced_binary(100);
+            let mut request = RecalcRequest {
+                columns: vec![
+                    ("t".into(), treatment),
+                    ("y".into(), outcome),
+                    ("z".into(), confounder.clone()),
+                ]
+                .into(),
+                edges: vec![(2, 0), (2, 1), (0, 1)],
+                treatment: 0,
+                outcome: 1,
+                estimator: AipwAte::new().with_bootstrap_replicates(0),
+                target: None,
+                utility: utility(2.0, 0.5),
+            };
+            let ctx = ExecutionContext::for_tests(101);
+            let mut session = RecalcSession::new();
+            let Ok(first) = execute_with_receipt(&mut session, &request, &ctx) else {
+                return (Vec::new(), false);
+            };
+            request.utility = utility(0.2, 0.5);
+            let Ok(second) = execute_with_receipt(&mut session, &request, &ctx) else {
+                return (Vec::new(), false);
+            };
+            request.target = Some(TargetWeights {
+                weights: confounder.iter().map(|z| if *z > 0.0 { 3.0 } else { 1.0 }).collect(),
+                depends_on: vec![VariableId::from_raw(2)],
+            });
+            let Ok(third) = execute_with_receipt(&mut session, &request, &ctx) else {
+                return (Vec::new(), false);
+            };
+            let values = vec![
+                first.law.ate,
+                first.decision.net_benefit,
+                second.law.ate,
+                second.decision.net_benefit,
+                third.law.ate,
+                third.decision.net_benefit,
+            ];
+            let passed = first.receipt.totals().fold_fits == 10
+                && second.receipt.totals().fold_fits == 0
+                && third.receipt.totals().fold_fits == 0
+                && close(first.law.ate, 2.0)
+                && close(first.decision.net_benefit, 3.5)
+                && first.decision.treat
+                && close(second.law.ate, 2.0)
+                && close(second.decision.net_benefit, -0.1)
+                && !second.decision.treat
+                && close(third.law.ate, 2.25)
+                && close(third.decision.net_benefit, -0.05)
+                && !third.decision.treat;
+            (values, passed)
+        },
+    );
+}
+
+const RETARGET_TEST: &str = "prepared_score_retarget_interval_covers_the_tilted_effect";
+const RETARGET_COV: &str = "cov.prepared_score_retarget.not_applicable.frequentist.analytic_se.l95.prepared_score_retarget_interval_covers_the_tilted_effect.v2_validation_not_applicable";
+
+/// One prepared AIPW study, retargeted to the weights `exp(0.4 z)`.
+///
+/// `z ~ N(0, 1)`, `T ~ Bernoulli(logistic(0.5 z))` and `Y = 1 + z + T (2 + 0.5 z) +
+/// N(0, 1)`. Tilting `N(0, 1)` by `exp(0.4 z)` gives `N(0.4, 1)`, so the target
+/// effect is `2 + 0.5 * 0.4 = 2.2`.
+fn retarget_replicate(seed: u64, n: usize) -> Option<(f64, f64)> {
+    let ctx = ExecutionContext::for_tests(seed);
+    let mut rng = ctx.rng.stream_for(StreamDomain::Test, 0x3310);
+    let (mut t, mut y, mut z, mut weights) =
+        (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
+    for i in 0..n {
+        let zi = standard_normal(&mut rng);
+        let treated = f64::from(rng.next_f64() < 1.0 / (1.0 + (-0.5 * zi).exp()));
+        z[i] = zi;
+        t[i] = treated;
+        y[i] = 1.0 + zi + treated * (2.0 + 0.5 * zi) + standard_normal(&mut rng);
+        weights[i] = (0.4 * zi).exp();
+    }
+    let data = TabularData::from_f64_columns(vec![
+        ("t", t.as_slice()),
+        ("y", y.as_slice()),
+        ("z", z.as_slice()),
+    ])
+    .ok()?;
+    let mut graph = Dag::with_variables(3);
+    for (from, to) in [(2, 0), (2, 1), (0, 1)] {
+        graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).ok()?;
+    }
+    let prepared = Study::tabular(data)
+        .graph(graph)
+        .query(AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1)))
+        .refute(RefuteSuite::None)
+        .estimator(AipwAte::new().with_bootstrap_replicates(0))
+        .build()
+        .ok()?
+        .prepare(&ctx)
+        .ok()?;
+    prepared.estimate_retained(&ctx).ok()?;
+    let result = prepared.retarget(&weights, &[VariableId::from_raw(2)], &ctx).ok()?;
+    let effect = result.estimate().as_effect()?;
+    PublishedScalarUncertainty::select(effect).interval(effect)
+}
+
+#[doc = "antecedent-calibration-group 2292 grid"]
+#[doc = "antecedent-calibration-assay capability:recalculation.prepared_score_retarget prepared_score_retarget.weighted_score_interval cov.prepared_score_retarget.not_applicable.frequentist.analytic_se.l95.prepared_score_retarget_interval_covers_the_tilted_effect.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn prepared_score_retarget_interval_covers_the_tilted_effect() {
+    let n = grid_n(800);
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: RETARGET_TEST,
+            dgp: "logistic_confounded_heterogeneous_effect_target_exp_0_4_z",
+            interval: "analytic_se",
+        },
+        LEVEL,
+    )
+    .measures("capability", "recalculation.prepared_score_retarget")
+    .for_product("prepared_score_retarget.weighted_score_interval");
+    let construction = Construction {
+        query: "PreparedScoreRetarget".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "analytic_se".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: "row_weights.mean".into(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some("capability\trecalculation.prepared_score_retarget".into()),
+    };
+    let returned =
+        map_replicates(n_sim(), |rep| retarget_replicate(grid_seed(0x3310_0000 + rep), n));
+    for interval in returned {
+        match interval {
+            Some(interval) => {
+                tally.bind_validation(
+                    &construction,
+                    ScopeFacts {
+                        row_count: n as u64,
+                        replicates_ok: None,
+                        posterior_draws: None,
+                        unidentified_mass: 0.0,
+                    },
+                    "not_applicable",
+                );
+                tally.record(Some(interval), 2.2);
+            }
+            None => tally.skip(),
+        }
+    }
+    if let Some(id) = tally.record_id() {
+        assert_eq!(id, RETARGET_COV);
+    }
+    tally.assert();
 }

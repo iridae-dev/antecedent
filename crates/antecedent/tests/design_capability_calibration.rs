@@ -1027,3 +1027,179 @@ fn receipt_binds_the_repair_and_the_net_value() {
         &truth,
     );
 }
+
+/// `P(Z <= x)` by a composite Simpson integral of the standard normal density, independent of
+/// the posterior-weight implementation.
+fn normal_probability(x: f64) -> f64 {
+    let panels = 4096;
+    let h = x / f64::from(panels);
+    let density = |z: f64| (-z * z / 2.0).exp() / std::f64::consts::TAU.sqrt();
+    let mut sum = density(0.0) + density(x);
+    for i in 1..panels {
+        sum += if i % 2 == 0 { 2.0 } else { 4.0 } * density(f64::from(i) * h);
+    }
+    0.5 + h * sum / 3.0
+}
+
+#[doc = "antecedent-calibration-group 2303 once"]
+#[doc = "antecedent-calibration-assay capability:design.prior_signal_planning prior_signal_decision_planning.2 cov.prior_signal_decision_planning.not_applicable.frequentist.none.l95.adaptive_rank_selects_the_separated_best_design.v2_validation_not_applicable.separated"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn adaptive_rank_selects_the_separated_best_design() {
+    // Sources A {-1, -1} and B {1, 1} pool into the equally weighted two-point prior on
+    // theta in {-1, 1}. Treat pays theta and stay pays 0, so a Gaussian sample mean of
+    // variance 1/n has EVSI = Phi(sqrt(n)) - 1/2: 0.3413 at n = 1 and 0.4772 at n = 4.
+    // The adaptive paired common-random-number ranker selects n = 4 in at least 95% of
+    // independently seeded rankings, and flags two identical candidates as rank-uncertain
+    // with identical scores.
+    use antecedent_design::{
+        DecisionProblemId, DecisionRegistry, DesignEvaluationContext, DesignObjective,
+        DesignRanker, GaussianMeanSignal, ScoreEvaluation,
+    };
+    use antecedent_prob::{GraphIdentFlag, WeightedGraphSamples};
+    use common::calibration::{grid_seed, map_replicates, n_sim};
+
+    let test = "adaptive_rank_selects_the_separated_best_design";
+    let unit = "design.prior_signal_planning";
+    let draws = 4096_usize;
+    let catalog = PriorCatalog::from_sources(
+        ["A", "B"]
+            .into_iter()
+            .map(|id| {
+                PriorSourceRef::from_meta(
+                    PriorSourceMeta::new(
+                        id,
+                        EstimandFingerprint::new("ate", "t", "y"),
+                        "NonparametricallyIdentified",
+                    )
+                    .with_design(vec![
+                        DesignVariableSummary::new("t", DesignVariableRole::Treatment),
+                        DesignVariableSummary::new("y", DesignVariableRole::Outcome),
+                    ]),
+                )
+            })
+            .collect(),
+    );
+    let target = TargetDesign::new(EstimandFingerprint::new("ate", "t", "y"), ["t", "y"]);
+    let request = PriorSignalRequest {
+        prior_id: "prior-2".into(),
+        sources: vec![
+            prior_source("A", &[-1.0, -1.0], &["obs-a1", "obs-a2"]),
+            prior_source("B", &[1.0, 1.0], &["obs-b1", "obs-b2"]),
+        ],
+        signal: CandidateSignalSource::Native(NativeSignalFamily::GaussianMean {
+            noise_variance: 1.0,
+        }),
+        target_population: "target".into(),
+        transport: None,
+        candidate_observation_ids: vec!["future-1".into()],
+        resolution: 4,
+    };
+    let adapted = compile_prior_signal_adaptation(catalog, target, request, &ctx())
+        .unwrap()
+        .execute(&ctx())
+        .unwrap();
+    let DecisionPrior::Draws(pooled) = &adapted.prior else {
+        panic!("{test}: the adapter emits equally weighted draws");
+    };
+    let mut sorted = pooled.clone();
+    sorted.sort_by(f64::total_cmp);
+    assert_eq!(sorted, vec![-1.0, -1.0, 1.0, 1.0], "{test}: pooled draws");
+    let truths = [1.0_f64, 4.0].map(|n| normal_probability(n.sqrt()) - 0.5);
+    let rank = |sizes: [u64; 2], seed: u64| {
+        let graphs =
+            WeightedGraphSamples::new(vec![1.0], vec![GraphIdentFlag::Identified], vec![0])
+                .unwrap();
+        let registry = DecisionRegistry {
+            problems: vec![Some(DecisionProblem::new(
+                vec![0_usize, 1],
+                Arc::new(AffineUtility::new(vec![0.0, 0.0], vec![0.0, 1.0]).unwrap()),
+                vec![],
+            ))],
+            prior: DecisionPrior::Draws(pooled.clone()),
+            signal: Arc::new(GaussianMeanSignal::new(1.0).unwrap()),
+        };
+        let eval = DesignEvaluationContext {
+            graphs: &graphs,
+            decisions: Some(&registry),
+            effect_width: None,
+            model_loglik: None,
+            query_id_unlock: None,
+            env_id_unlock: None,
+            identified_under_intervention: None,
+            graph_features: None,
+        };
+        let candidates = sizes.map(|n| {
+            CandidateDesign::IncreaseSamplingRate(SamplingPlan {
+                additional_samples: n,
+                cost: DesignCost::zero(),
+                tag: 0,
+            })
+        });
+        DesignRanker::new()
+            .with_config(DesignRankConfig {
+                min_batches: 4,
+                max_batches: u32::try_from(draws / 64).unwrap(),
+                batch_size: 64,
+                rank_uncertainty_threshold: 0.0,
+            })
+            .rank(
+                &DesignObjective::ReduceDecisionRegret { decision: DecisionProblemId::from_raw(0) },
+                &candidates,
+                &eval,
+                &ExecutionContext::for_tests(seed),
+            )
+            .unwrap()
+    };
+    let tie = rank([4, 4], grid_seed(0x3405_7000));
+    assert!(tie.ranked[0].rank_uncertain, "{test}: identical candidates are rank-uncertain");
+    assert!(
+        (tie.ranked[0].score - tie.ranked[1].score).abs() < f64::EPSILON,
+        "{test}: identical candidates share their common random numbers"
+    );
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "two_point_prior_gaussian_mean", interval: "none" },
+        LEVEL,
+    )
+    .labelled("separated")
+    .measures("capability", unit)
+    .for_product("prior_signal_decision_planning.2");
+    let construction = Construction {
+        query: "PriorSignalDecisionPlanning".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    };
+    let runs = map_replicates(n_sim(), |replicate| {
+        let ranked = rank([1, 4], grid_seed(0x3405_0000 + replicate));
+        let top = &ranked.ranked[0];
+        assert_eq!(top.evaluation, ScoreEvaluation::MonteCarlo, "{test}: Monte Carlo scores");
+        assert_eq!(ranked.budget.evaluations, 2 * ranked.budget.samples, "{test}: paired draws");
+        (top.candidate_index, top.score, top.monte_carlo.stderr, top.rank_uncertain)
+    });
+    for (index, score, stderr, uncertain) in &runs {
+        tally.bind_validation(
+            &construction,
+            ScopeFacts {
+                row_count: u64::try_from(draws).unwrap(),
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        let output = [*index as f64, *score, *stderr, flag(*uncertain), truths[1]];
+        tally.record_performance(&output[..], *index == 1);
+    }
+    tally.assert_performance("the_larger_design_has_the_larger_closed_form_evsi");
+}

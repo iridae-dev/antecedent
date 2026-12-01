@@ -583,6 +583,74 @@ fn pooled_random_effects_homogeneous_thirty_studies() {
     );
 }
 
+#[doc = "antecedent-calibration-group 2304 grid"]
+#[doc = "antecedent-calibration-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.historical_strong_hksj_candidates cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.five_studies"]
+#[doc = "antecedent-calibration-assay capability:evidence_ledger.pooled_interval evidence_ledger.pooled_interval.historical_strong_hksj_candidates cov.pooled_effect.no_graph.frequentist.hksj_t.l95.historical_hksj_candidate_covers_the_strong_heterogeneity_mean.v2_validation_not_applicable.fifteen_studies"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn historical_hksj_candidate_covers_the_strong_heterogeneity_mean() {
+    // The unchanged DerSimonian-Laird Hartung-Knapp-Sidik-Jonkman candidate of the closed
+    // historical route, on strongly heterogeneous Gaussian studies (between-study standard
+    // deviation twice the typical study standard error, noise scales 1 to 4). Truth is the
+    // mean of the study effects, 0.5. Nominal 0.95 within 3 MCSE at each grid point.
+    let test = "historical_hksj_candidate_covers_the_strong_heterogeneity_mean";
+    let n = grid_n(STUDY_ROWS);
+    for (studies, label, seed) in
+        [(5, "five_studies", 0x5e50_0000_u64), (15, "fifteen_studies", 0x5e50_0000 + 0x20000)]
+    {
+        let mut tally = CoverageTally::for_record(
+            RecordKey {
+                test,
+                dgp: "strongly_heterogeneous_gaussian_studies_wide_scale_spread",
+                interval: "hksj_t",
+            },
+            LEVEL,
+        )
+        .labelled(label)
+        .measures("capability", "evidence_ledger.pooled_interval")
+        .for_product("evidence_ledger.pooled_interval.historical_strong_hksj_candidates");
+        let replicates = map_replicates(n_sim(), |r| {
+            replicate_with_protocol(Design::STRONG, studies, n, seed, r, 1)
+        });
+        for outcome in replicates {
+            let Some((candidate, _)) = outcome else {
+                tally.skip();
+                continue;
+            };
+            assert_eq!(candidate.method, "hksj_t", "{test}: the historical candidate");
+            let basis = &candidate.basis;
+            let construction = Construction {
+                query: basis.query.to_string(),
+                graph_class: basis.graph_class.to_string(),
+                structure: basis.structure.to_string(),
+                modality: basis.modality.to_string(),
+                inference: basis.inference.to_string(),
+                estimator: basis.estimator.to_string(),
+                interval_method: basis.interval_method.to_string(),
+                se_kind: basis.se_kind.to_string(),
+                dependence: basis.dependence.to_string(),
+                posterior: basis.posterior.to_string(),
+                functional: basis.functional.to_string(),
+                identification: basis.identification.to_string(),
+                reported_level: candidate.level,
+                unit: Some("capability\tevidence_ledger.pooled_interval".into()),
+            };
+            tally.bind_validation(
+                &construction,
+                ScopeFacts {
+                    row_count: basis.row_count,
+                    replicates_ok: None,
+                    posterior_draws: None,
+                    unidentified_mass: 0.0,
+                },
+                "not_applicable",
+            );
+            tally.record(Some((candidate.lower, candidate.upper)), MEAN);
+        }
+        tally.assert();
+    }
+}
+
 /// Point against the constant the existing fixture already asserts.
 fn score_known_point(
     label: &'static str,

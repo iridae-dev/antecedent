@@ -1871,6 +1871,9 @@ name = "bridge_transport_premise_calibration"
 name = "cluster_sampling_assumption_union_calibration"
 
 [[test]]
+name = "resampled_sampling_assumption_union_calibration"
+
+[[test]]
 name = "continuous_chain_transport_calibration"
 
 [[test]]
@@ -2147,6 +2150,30 @@ path = "tests/gcm_capability_calibration.rs"
 [[test]]
 name = "remaining_capability_calibration"
 path = "tests/remaining_capability_calibration.rs"
+
+[[test]]
+name = "retained_sensitivity_capability_calibration"
+path = "tests/retained_sensitivity_capability_calibration.rs"
+
+[[test]]
+name = "discovery_capability_calibration"
+path = "tests/discovery_capability_calibration.rs"
+
+[[test]]
+name = "counterfactual_capability_calibration"
+path = "tests/counterfactual_capability_calibration.rs"
+
+[[test]]
+name = "decision_capability_calibration"
+path = "tests/decision_capability_calibration.rs"
+
+[[test]]
+name = "measurement_capability_calibration"
+path = "tests/measurement_capability_calibration.rs"
+
+[[test]]
+name = "preference_capability_calibration"
+path = "tests/preference_capability_calibration.rs"
 
 [[example]]
 name = "compare_intervention_schedules"

@@ -56,15 +56,16 @@ use antecedent_core::{
     AnomalyAttributionQuery, AnomalyReference, AttributeQuery, AttributeTarget, CausalQuery,
     CausalRng, ChangeAttributionQuery, ChangeEstimator, ChangeMeasure, ExecutionContext,
     InfluenceAllocation, Intervention, InterventionSequence, IntrinsicInfluenceTarget, Lag,
-    NoiseDeclaration, PopulationSelector, SequencedIntervention, SimulateQuery, SimulationTarget,
-    TemporalMaterializationLimits, TemporalPolicy, Value, VariableId,
+    MechanismChangeQuery, MechanismChangeTest, NoiseDeclaration, PopulationSelector,
+    SequencedIntervention, SimulateQuery, SimulationTarget, TemporalMaterializationLimits,
+    TemporalPolicy, Value, VariableId,
 };
 use antecedent_data::{TabularData, TimeSeriesData};
 use antecedent_graph::{Dag, DenseNodeId, TemporalDag, ensure_lagged};
 
 use common::calibration::{
     Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, grid_salt,
-    map_replicates, n_sim, stream_seed,
+    map_replicates, n_sim, stream_seed, unit_uniform,
 };
 use common::reported::{GATE_LEVEL, REPORTED_LEVEL, gate, posterior_pair, scalar_normal_pair};
 
@@ -257,8 +258,9 @@ fn score_runs(
     let mut tallies = level_tallies(test, dgp, interval, labels, unit, product);
     for run in runs {
         for (index, (pair, truth)) in run.iter().enumerate() {
-            let reported = &mut tallies[index * 2];
-            let gated = &mut tallies[index * 2 + 1];
+            let [reported, gated] = &mut tallies[index * 2..index * 2 + 2] else {
+                unreachable!("two tallies per index")
+            };
             reported.bind_validation(built, facts, "not_applicable");
             gated.bind_validation(built, facts, "not_applicable");
             reported.record(pair[0], *truth);
@@ -737,8 +739,9 @@ fn whole_procedure_interval_covers_the_noise_shares() {
     });
     for scored in &runs {
         for (index, truth) in INFLUENCE_TRUTH.iter().enumerate() {
-            let reported = &mut tallies[index * 2];
-            let gated = &mut tallies[index * 2 + 1];
+            let [reported, gated] = &mut tallies[index * 2..index * 2 + 2] else {
+                unreachable!("two tallies per index")
+            };
             let Some(Some((estimate, low, high, stderr, df))) =
                 scored.as_ref().map(|row| row[index])
             else {
@@ -1361,5 +1364,215 @@ fn rollout_posterior_covers_the_held_mean() {
         &runs,
         scope(rows, None, u32::try_from(DRAWS).ok()),
         false,
+    );
+}
+
+/// Benjamini-Hochberg step-up adjusted p-values, written from the definition.
+fn benjamini_hochberg(p: &[f64]) -> Vec<f64> {
+    let m = p.len();
+    let mut order: Vec<usize> = (0..m).collect();
+    order.sort_by(|&a, &b| p[a].total_cmp(&p[b]));
+    let mut adjusted = vec![0.0; m];
+    let mut running = 1.0_f64;
+    for rank in (1..=m).rev() {
+        let index = order[rank - 1];
+        running = running.min(p[index] * m as f64 / rank as f64);
+        adjusted[index] = running;
+    }
+    adjusted
+}
+
+fn mechanism_change_detections(
+    test: &str,
+    data: TabularData,
+    graph: Dag,
+    query: MechanismChangeQuery,
+    method: MechanismChangeTest,
+    inference: InferenceMode,
+    seed: u64,
+) -> Option<Vec<antecedent_attribution::MechanismChangeDetection>> {
+    let study = Study::tabular(data)
+        .graph(graph)
+        .query(CausalQuery::Attribute(AttributeQuery::new(AttributeTarget::MechanismChange {
+            query,
+            test: method,
+        })))
+        .inference(inference)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .map_err(|error| eprintln!("{test}: {error}"))
+        .ok()?;
+    let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+    match result.attribution().map(|payload| payload.outcome.clone()) {
+        Some(AttributionOutcome::MechanismChange(found)) => Some(found),
+        _ => None,
+    }
+}
+
+#[doc = "antecedent-calibration-group 2298 once"]
+#[doc = "antecedent-calibration-assay capability:attribution.mechanism_change_detection attribution.mechanism_change_detection.flag cov.attribute.dag.frequentist.none.l95.detection_flag_matches_the_exact_reference.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn detection_flag_matches_the_exact_reference() {
+    // The frozen reference of `x -> y`, `x -> z` (an intercept shift in `y` only, and a case with
+    // no shift) evaluates the Welch and likelihood-ratio p-values of the cross-fitted residuals
+    // by exact rational least squares and 50-digit arithmetic, independently of the product.
+    let test = "detection_flag_matches_the_exact_reference";
+    let reference: serde_json::Value = serde_json::from_str(include_str!(
+        "../../antecedent-attribution/tests/oracle_data/mechanism_change_detection_reference.json"
+    ))
+    .expect("reference");
+    let floats = |value: &serde_json::Value| -> Vec<f64> {
+        value.as_array().expect("array").iter().map(|x| x.as_f64().expect("number")).collect()
+    };
+    let mut values = Vec::new();
+    let mut passed = true;
+    let mut rows = 0_u64;
+    for name in ["shifted_intercept", "both_unchanged"] {
+        let case = reference["cases"]
+            .as_array()
+            .expect("cases")
+            .iter()
+            .find(|case| case["name"] == name)
+            .expect("reference case");
+        let n_base = usize::try_from(case["n_base"].as_u64().expect("n_base")).expect("rows");
+        let n_comp = usize::try_from(case["n_comp"].as_u64().expect("n_comp")).expect("rows");
+        let n = n_base + n_comp;
+        rows += u64::try_from(n).expect("rows");
+        let data =
+            table(&["x", "y", "z"], &[floats(&case["x"]), floats(&case["y"]), floats(&case["z"])]);
+        for (method, key) in [
+            (MechanismChangeTest::MeanDifference, "mean_diff"),
+            (MechanismChangeTest::LikelihoodRatio, "likelihood_ratio"),
+        ] {
+            let query = MechanismChangeQuery::new(
+                [v(1), v(2)],
+                PopulationSelector::TimeRange { start: 0, end: n_base },
+                PopulationSelector::TimeRange { start: n_base, end: n },
+                0.05,
+                10,
+            );
+            let found = mechanism_change_detections(
+                test,
+                data.clone(),
+                dag(3, &[(0, 1), (0, 2)]),
+                query,
+                method,
+                InferenceMode::Frequentist,
+                3,
+            )
+            .unwrap_or_else(|| panic!("{test}: {name} {key} publishes detections"));
+            assert_eq!(found.len(), 2, "{test}: {name} {key}: one detection per target");
+            let want_raw: Vec<f64> = ["y", "z"]
+                .iter()
+                .map(|target| {
+                    case["targets"][*target][key]["p_value"].as_f64().expect("reference p-value")
+                })
+                .collect();
+            let want_adjusted = benjamini_hochberg(&want_raw);
+            for ((detection, raw), adjusted) in found.iter().zip(&want_raw).zip(&want_adjusted) {
+                let got_adjusted = detection.adjusted_p_value.unwrap_or(f64::NAN);
+                passed &= (detection.p_value - raw).abs() <= 1e-5 * raw.abs().max(1e-300);
+                passed &= (got_adjusted - adjusted).abs() <= 1e-5 * adjusted.abs().max(1e-300);
+                passed &= detection.changed == (*adjusted < 0.05);
+                values.push(detection.p_value);
+                values.push(got_adjusted);
+                values.push(if detection.changed { 1.0 } else { 0.0 });
+            }
+            // The shifted intercept is in `y` only; the unchanged case flags nothing.
+            let want_flags =
+                if name == "shifted_intercept" { [true, false] } else { [false, false] };
+            passed &= found.iter().map(|detection| detection.changed).eq(want_flags);
+        }
+    }
+    assert!(passed, "{test}: {values:?}");
+    exact(
+        "attribution.mechanism_change_detection",
+        "attribution.mechanism_change_detection.flag",
+        test,
+        "Attribute",
+        "Dag",
+        rows,
+        &values,
+        passed,
+    );
+}
+
+/// Prior probability of a change the mechanism-change query declares.
+const CHANGE_PRIOR: f64 = 0.5;
+/// Intercept shift of the target's mechanism when it changes.
+const CHANGE_SHIFT: f64 = 1.0;
+/// Rows of each population of a mechanism-change design.
+const CHANGE_ROWS: usize = 150;
+
+#[doc = "antecedent-calibration-group 2299 grid"]
+#[doc = "antecedent-calibration-assay capability:attribution.mechanism_change_detection attribution.mechanism_change_detection.posterior_probability cov.attribute.dag.bayesian.change_indicator_credible_set.l95.change_posterior_set_covers_the_drawn_indicator.v2_validation_not_applicable.change_indicator"]
+#[doc = "antecedent-calibration-assay capability:attribution.mechanism_change_detection attribution.mechanism_change_detection.posterior_probability cov.attribute.dag.bayesian.change_indicator_credible_set.l90.change_posterior_set_covers_the_drawn_indicator.v2_validation_not_applicable.change_indicator"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn change_posterior_set_covers_the_drawn_indicator() {
+    // The change indicator is drawn from the declared prior, so a posterior that is right about
+    // the law of the data holds the drawn indicator in its smallest credible set (the more
+    // probable value alone once its mass reaches the level, else both) at least as often as the
+    // level. The set is scored as `[0, 1]` when it holds the truth and `[2, 3]` when it misses.
+    let test = "change_posterior_set_covers_the_drawn_indicator";
+    let unit = "attribution.mechanism_change_detection";
+    let interval = "change_indicator_credible_set";
+    let built = construction("Attribute", "Dag", "tabular", "Bayesian", "gcm.fit", interval, unit);
+    let pop = grid_n(CHANGE_ROWS);
+    let facts = scope(2 * pop, None, None);
+    let mut tallies = level_tallies(
+        test,
+        "pair_rows",
+        interval,
+        &["change_indicator"],
+        unit,
+        "attribution.mechanism_change_detection.posterior_probability",
+    );
+    let runs = map_replicates(n_sim(), |replicate| {
+        let seed = replicate_seed(0x6C3D_0010, replicate);
+        let change = unit_uniform(seed) < CHANGE_PRIOR;
+        let shift = if change { CHANGE_SHIFT } else { 0.0 };
+        let data =
+            pair_rows(2 * pop, seed, |index| if index < pop { CENTER } else { CENTER + shift });
+        let query = MechanismChangeQuery::new(
+            [v(1)],
+            PopulationSelector::TimeRange { start: 0, end: pop },
+            PopulationSelector::TimeRange { start: pop, end: 2 * pop },
+            0.05,
+            4,
+        )
+        .with_change_prior(CHANGE_PRIOR);
+        let found = mechanism_change_detections(
+            test,
+            data,
+            pair_dag(),
+            query,
+            MechanismChangeTest::LikelihoodRatio,
+            bayesian(8),
+            seed,
+        )?;
+        let probability = found.first()?.posterior_probability?;
+        Some((change, probability))
+    });
+    for scored in &runs {
+        for (index, level) in [REPORTED_LEVEL, GATE_LEVEL].into_iter().enumerate() {
+            let tally = &mut tallies[index];
+            match scored {
+                None => tally.skip(),
+                Some((change, probability)) => {
+                    let truth_mass = if *change { *probability } else { 1.0 - probability };
+                    let miss = 1.0 - truth_mass >= level;
+                    tally.bind_validation(&built, facts, "not_applicable");
+                    tally.record(Some(if miss { (2.0, 3.0) } else { (0.0, 1.0) }), 1.0);
+                }
+            }
+        }
+    }
+    gate_at_least(
+        &tallies,
+        "change indicator drawn from the declared prior; the credible set is the more probable \
+         value alone or both values, so it holds at least its stated mass",
     );
 }
