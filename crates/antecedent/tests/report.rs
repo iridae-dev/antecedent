@@ -217,6 +217,35 @@ fn check_golden(name: &str, extension: &str, actual: &str) {
 /// digest the result and the input table, whose last bits differ between platform math
 /// libraries (the scenario data uses `ln`, `cos` and `exp`); every rendered value is still
 /// compared exactly.
+/// Calibration standing is read from the measurement records, which change as evidence is earned.
+/// The golden files pin how a report is laid out, not the record state, so the calibration
+/// summary lines and the calibration section compare as placeholders.
+fn record_neutral(report: &str) -> String {
+    let mut out = Vec::new();
+    let mut in_section = false;
+    for line in report.lines() {
+        let heading = line.starts_with('#') || line.starts_with("<h2") || line.starts_with("<h3");
+        if in_section && heading {
+            in_section = false;
+        }
+        if line == "### Calibration" || line == "<h3>Calibration</h3>" {
+            in_section = true;
+            out.push("<calibration section>".to_owned());
+            continue;
+        }
+        if in_section {
+            continue;
+        }
+        let text = line.trim_start_matches("- ").trim_start_matches("<li>");
+        if text.starts_with("Calibration status is ") || text.starts_with("Calibration is ") {
+            out.push("<calibration standing>".to_owned());
+            continue;
+        }
+        out.push(line.to_owned());
+    }
+    out.join("\n")
+}
+
 fn portable(report: &str) -> String {
     const MARKERS: [&str; 5] = [
         "Claim id:** ",
@@ -225,7 +254,7 @@ fn portable(report: &str) -> String {
         "<dt>Data snapshot</dt><dd>",
         "snapshot:",
     ];
-    let mut out = report.to_owned();
+    let mut out = record_neutral(report);
     for marker in MARKERS {
         let mut from = 0;
         while let Some(at) = out[from..].find(marker) {

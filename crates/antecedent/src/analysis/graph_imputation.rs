@@ -1256,7 +1256,10 @@ mod compiled_tests {
             ActionKind, DecisionAction, DecisionContract, DecisionCriterion, StructuralPolicy,
             UtilityExpr,
         };
-        crate::evidence_unit!("capability", "graph_imputation.compiled_decision");
+        crate::evidence_unit!(
+            "capability",
+            crate::support::units_generated::GRAPH_IMPUTATION_COMPILED_DECISION.as_str()
+        );
 
         let ctx = ExecutionContext::for_tests(19);
         let producer = compiled(GraphImputationSupport::TreatmentRootDirectEffect, 3, 40, false);

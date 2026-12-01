@@ -189,7 +189,7 @@ This report restates the contract. It computes no estimate, grants no support, a
 - **design.source:** not\_design\_based
 - **estimator:** temporal.linear.adjustment
 - **identifier:** temporal.backdoor.unfolded
-- **identity:** b13dac8a53a5a2b3d460b675bdb2d71a20f1c8ebd33b1d7c4a556b7191416212
+- **identity:** 033befff0e54595ca10e4f64a34ff7ed0a01946cffbe7aca7780271101b3c2b2
 - **models\[0\].family:** temporal.linear.adjustment
 - **models\[0\].inputs:** t
 - **models\[0\].output:** y

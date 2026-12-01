@@ -19,7 +19,7 @@
 
 ## Claim
 
-- **Claim id:** d67c7881fa67e35bbec56318619e5ebb7abeea9f39cd2153ebe098f919f87124
+- **Claim id:** 601803dd0fcfc806d3fdffbda378e674f45849dd7e015b3aa9ccfa3c6b62022f
 - **Kind:** point
 - **Value:** 1.99436203012
 - **Outcome units:** none
@@ -196,7 +196,7 @@ This report restates the contract. It computes no estimate, grants no support, a
 - **design.source:** quoted
 - **estimator:** bayesian.gcomp
 - **identifier:** backdoor.adjustment
-- **identity:** 586fc0d8518b540a9980687a9795e8f746a8a658ef79be96f6dfe068a0264435
+- **identity:** 00cd0c4e0828314f7392bb3d2cd675673d25c070ff2f29bcd1b5f2d67ed57748
 - **models\[0\].family:** ols.faer
 - **models\[0\].inputs:** t, z
 - **models\[0\].output:** y

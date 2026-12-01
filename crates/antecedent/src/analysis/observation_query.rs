@@ -609,7 +609,10 @@ impl ObservationClaim {
             construction,
             evidence_rows,
         );
-        let record = match resolve_for("observation_query.calibrated_probability", &basis) {
+        let record = match resolve_for(
+            crate::support::units_generated::OBSERVATION_QUERY_CALIBRATED_PROBABILITY.as_str(),
+            &basis,
+        ) {
             Resolution::NoRecord => None,
             Resolution::NotAttesting { record_id, .. } => Some(CoverageRecord {
                 record_id,
@@ -659,7 +662,7 @@ impl ObservationClaim {
             coordinate_id: plan.coordinate.id(),
             record_id: plan.record_id,
             calibration: super::joint_law_composed_basis::slot_for(
-                "observation_query.calibrated_probability",
+                crate::support::units_generated::OBSERVATION_QUERY_CALIBRATED_PROBABILITY.as_str(),
                 &basis,
             ),
             construction: plan.construction,

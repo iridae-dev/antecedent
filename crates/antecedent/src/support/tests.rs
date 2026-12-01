@@ -521,7 +521,11 @@ fn pag_mediation_transport_and_interference_are_supported() {
     }
     let refused = cell("Counterfactual", "Pag", "explicit", "Frequentist", "full");
     assert_eq!(classify(refused), CellStatus::NotSupported);
+    // A release build refuses; a development build runs it and records the would-refuse entry.
+    #[cfg(not(feature = "development"))]
     assert!(refuse_if_not_applicable(refused).is_err());
+    #[cfg(feature = "development")]
+    assert_eq!(refuse_if_not_applicable(refused).unwrap(), CellStatus::NotSupported);
 }
 
 #[test]
@@ -629,7 +633,11 @@ fn path_and_distribution_on_mixed_and_class_graphs_are_supported() {
     // A counterfactual with full PAG validation remains explicitly refused.
     let refused = cell("Counterfactual", "Pag", "explicit", "Frequentist", "full");
     assert_eq!(classify(refused), CellStatus::NotSupported);
+    // A release build refuses; a development build runs it and records the would-refuse entry.
+    #[cfg(not(feature = "development"))]
     assert!(refuse_if_not_applicable(refused).is_err());
+    #[cfg(feature = "development")]
+    assert_eq!(refuse_if_not_applicable(refused).unwrap(), CellStatus::NotSupported);
 }
 
 #[test]

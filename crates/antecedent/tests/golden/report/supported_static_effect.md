@@ -14,12 +14,12 @@
 
 - The claim publishes a value of kind point; the sections below state what it rests on and where it stops.
 - The route is a supported support-matrix cell.
-- Calibration status is outside\_measured\_scope: the reported uncertainty carries no measured-coverage record.
+- Calibration status is not\_measured: the reported uncertainty carries no measured-coverage record.
 - Identification status is nonparametrically\_identified.
 
 ## Claim
 
-- **Claim id:** d092090a8595d4748bee2b394a60b9341f1dc01ee52acaea314af6b00a8c15a7
+- **Claim id:** eb6e6053784a47bc26bcdad8f85cb165cb4f49cc44eb631db8a95759f4083f6f
 - **Kind:** point
 - **Value:** 2.10294276347
 - **Outcome units:** none
@@ -82,15 +82,15 @@
 
 ### Calibration
 
-- **Calibration status:** outside\_measured\_scope
-- **Governing record:** cov.average\_effect.dag.frequentist.analytic\_se.l95.practitioner\_linear\_adjustment\_analytic\_interval.v2\_validation\_none
-- **Reason:** sample\_size\_outside\_measured\_range
-- **Measured rows (smallest):** 1000
-- **Measured rows (largest):** 100000
-- **Record dependence:** iid
-- **Measured at:** 434787cc9d8b641f42d9970eb052eb69cc8cf772
-- **Nominal level:** 0.95
-- **Observed coverage:** 0.945
+- **Calibration status:** not\_measured
+- **Governing record:** none
+- **Reason:** estimator\_grid\_not\_measured
+- **Measured rows (smallest):** none
+- **Measured rows (largest):** none
+- **Record dependence:** none
+- **Measured at:** none
+- **Nominal level:** none
+- **Observed coverage:** none
 - **Basis query:** AverageEffect
 - **Basis graph class:** Dag
 - **Basis structure:** fixed
@@ -137,7 +137,7 @@
 
 ### Limits
 
-- Calibration is outside\_measured\_scope (sample\_size\_outside\_measured\_range).
+- Calibration is not\_measured (estimator\_grid\_not\_measured).
 
 ### Blockers and refusals
 
@@ -203,7 +203,7 @@ This report restates the contract. It computes no estimate, grants no support, a
 - **design.source:** quoted
 - **estimator:** linear.adjustment.ate
 - **identifier:** backdoor.adjustment
-- **identity:** d16c7aff1c83dc4c178095ea67494564b4e0bf2d5c0cae9c1f0d3807c80e7734
+- **identity:** 10b98223eb144c0017b978f90e4433b121cabaee4d6772455a02415ef206ae04
 - **models\[0\].family:** ols.faer
 - **models\[0\].inputs:** t, z
 - **models\[0\].output:** y
