@@ -359,9 +359,7 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
 
     problems = gate_support.raw_native_publication_problems(root)
     cells = load_toml(root / "assurance/support/support_cells.toml").get("cell", [])
-    from support_units import graphless_rows
-
-    graphless = graphless_rows(root)
+    graphless = load_toml(root / "assurance/support/support_graphless.toml").get("support", [])
     records = {
         record["id"]: record
         for record in load_toml(root / "assurance/support/capability_records.toml").get("record", [])

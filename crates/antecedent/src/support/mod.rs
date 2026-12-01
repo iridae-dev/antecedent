@@ -100,7 +100,8 @@ pub use matrix::{
 pub(crate) use matrix::{release_missing_evidence, retarget_permitted};
 
 /// Every compiled route that runs under a capability unit, with that unit: the program families
-/// (`program_families!`) and the other routes outside the support matrix (`ROUTE_UNITS`).
+/// (`program_families!`) and the route-cell and string-carrying routes whose lowering-registry
+/// row names a unit.
 /// Data-free; backs the generated unit lists.
 #[doc(hidden)]
 pub fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static str)> {

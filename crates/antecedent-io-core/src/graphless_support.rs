@@ -1,17 +1,18 @@
 //! Exact graphless design-family support predicate.
 //!
-//! The graphless units and their run-time thresholds are the Rust table [`GRAPHLESS_ROWS`]
-//! (`graphless_rows!`). This module is the single owner of the predicate: the facade's checked
-//! execution and artifact verification both classify through [`classify_graphless`] /
-//! [`graphless_admits`], so the two cannot drift apart.
+//! The support table is generated from `assurance/support/support_graphless.toml` by
+//! `scripts/generate_graphless_support.py`. This module is the single owner of
+//! the predicate: the facade's checked execution and artifact verification
+//! both classify through [`classify_graphless`] / [`graphless_admits`], so the
+//! two cannot drift apart.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-mod claims_generated;
-mod rows;
+#[path = "support_graphless_data.rs"]
+mod data;
 
-#[doc(hidden)]
-pub use rows::{GRAPHLESS_ROWS, GraphlessSupportRow};
+use data::GraphlessSupportRow;
+use data::SUPPORTS;
 
 /// Exact graphless design, method, and inference claim to classify.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -341,7 +342,7 @@ fn supported_in(
     if !status_of(table, key).is_some_and(GraphlessStanding::supported) {
         return None;
     }
-    GRAPHLESS_ROWS.iter().find(|row| row.admits(key, observed))
+    SUPPORTS.iter().find(|row| row.admits(key, observed))
 }
 
 /// Whether some supported row matches `key` and is satisfied by `observed`.
@@ -361,11 +362,10 @@ pub fn classify_graphless(
     observed: GraphlessAssignmentSupport,
 ) -> GraphlessSupportStatus {
     find_support(key, observed).map_or(GraphlessSupportStatus::Refused, |row| {
-        let claim = claims_generated::claim_of(row);
         GraphlessSupportStatus::Supported {
-            limitations: claim.limitations,
-            known_truth_test: claim.known_truth_test,
-            retained_route_test: claim.retained_route_test,
+            limitations: row.limitations,
+            known_truth_test: row.known_truth_test,
+            retained_route_test: row.retained_route_test,
         }
     })
 }

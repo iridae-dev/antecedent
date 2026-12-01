@@ -2,16 +2,15 @@
 """Generate the unit constants of the compiled routes and the direct Python statuses.
 
 Writes crates/antecedent/src/support/units_generated.rs: one `pub(crate) const` per capability
-unit a compiled route runs under, read from the Rust tables that bind routes to units: the
-`unit "..."` of every `program_families!` row and `ROUTE_UNITS` in the lowering registry.
-`unit_of` reads the same tables at run time (`capability_route_units`).
+unit a compiled route runs under, read from the lowering registry execution dispatches through:
+the `unit "..."` of every `program_families!` row, the `in "..."` of every `route_lowerings!`
+row that names a unit, and the units of the string-carrying routes. `unit_of` reads the same
+rows at run time (`capability_route_units`).
 
 Writes assurance/support/generated/capability_units.toml: every capability unit derived from
-code. A unit is the unit of a compiled route above; a raw native product (`raw_products!`); a
-capability owner of assurance/support/compiled_path.toml; or a Rust publication site
-(`support_units.publication_units`: `UnitId::new("…")`, a publication helper called with a unit,
-a `("unit", "antecedent.…")` unit and entry pair). The routes and raw products are checked
-against the Rust tables by crates/antecedent/tests/matrix_recipes.rs.
+code, the units of the compiled routes above and of the raw native products (`raw_products!`).
+The routes and raw products are checked against the Rust tables by
+crates/antecedent/tests/matrix_recipes.rs.
 
 Writes python/antecedent/_direct_status.py: one constant per `[[direct_status]]` row of
 assurance/support/compiled_units.toml, the support verdict a direct (uncompiled) Python result
@@ -35,13 +34,13 @@ REGISTRY = ROOT / "crates/antecedent/src/analysis/lowering/registry.rs"
 RUST = ROOT / "crates/antecedent/src/support/units_generated.rs"
 UNITS = ROOT / "assurance/support/generated/capability_units.toml"
 RAW_NATIVE = ROOT / "crates/antecedent/src/support/raw_native.rs"
-COMPILED_PATH = ROOT / "assurance/support/compiled_path.toml"
 PYTHON = ROOT / "python/antecedent/_direct_status.py"
 _STATUS = re.compile(r"^[a-z][A-Za-z0-9_]*$")
 _RESULT = re.compile(r"^python/antecedent/[\w/]+\.py::[A-Z]\w*$")
 _FAMILY_ROW = re.compile(r'^\s*(\w+) => \w+, unit "([^"]*)";', re.M)
-_ROUTE_UNITS = re.compile(r"pub\(crate\) const ROUTE_UNITS: &\[\(&str, &str\)\] = &\[(.*?)\n\];", re.S)
-_PAIR = re.compile(r'\("(\w+)", "([^"]+)"\)')
+_CELL_ROW = re.compile(r'^\s*(\w+) => \w+ as \w+ in "([^"]+)",', re.M)
+_STRING_ROUTE = re.compile(r'^\s*\("(\w+)", (\w+_UNIT)\),', re.M)
+_UNIT_CONST = re.compile(r'^const (\w+_UNIT): &str = "([^"]+)";', re.M)
 
 
 def const_name(unit: str) -> str:
@@ -49,7 +48,7 @@ def const_name(unit: str) -> str:
 
 
 def route_units(root=ROOT) -> dict[str, str]:
-    """`PlanRoute::as_str` name -> capability unit, from `program_families!` and `ROUTE_UNITS`."""
+    """`PlanRoute::as_str` name -> capability unit, from the lowering registry rows."""
     families = (root / FAMILIES.relative_to(ROOT)).read_text(encoding="utf-8")
     registry = (root / REGISTRY.relative_to(ROOT)).read_text(encoding="utf-8")
     bound: dict[str, str] = {}
@@ -57,10 +56,13 @@ def route_units(root=ROOT) -> dict[str, str]:
         if not unit:
             sys.exit(f"{FAMILIES.name}: program family {route} names no unit")
         bound[route] = unit
-    table = _ROUTE_UNITS.search(registry)
-    if table is None:
-        sys.exit(f"{REGISTRY.name}: ROUTE_UNITS not found")
-    for route, unit in _PAIR.findall(table.group(1)):
+    consts = dict(_UNIT_CONST.findall(registry))
+    rows = _CELL_ROW.findall(registry) + [
+        (route, consts[name]) for route, name in _STRING_ROUTE.findall(registry)
+    ]
+    if not rows:
+        sys.exit(f"{REGISTRY.name}: no route row names a unit")
+    for route, unit in rows:
         if route in bound:
             sys.exit(f"{REGISTRY.name}: {route} is bound twice")
         bound[route] = unit
@@ -73,8 +75,8 @@ def render(routes: dict[str, str]) -> str:
     if len(set(names.values())) != len(units):
         sys.exit("two unit ids map to one constant name")
     lines = [
-        "//! The capability unit constants of the compiled routes, generated from the unit keys of",
-        "//! `program_families!` and `ROUTE_UNITS` (crates/antecedent/src/analysis/lowering) by",
+        "//! The capability unit constants of the compiled routes, generated from the units the",
+        "//! lowering registry rows name (crates/antecedent/src/analysis/lowering) by",
         "//! `scripts/generate_compiled_units.py`. Do not edit.",
         "//",
         "// SPDX-License-Identifier: MIT OR Apache-2.0",
@@ -177,28 +179,9 @@ def raw_product_units(root=ROOT) -> list[str]:
     return sorted(set(re.findall(r'^\s*\w+ => "([^"]+)",', body, re.M)))
 
 
-def compiled_path_owners(routes: dict[str, str], root=ROOT) -> list[str]:
-    """The capability units the owner rows of compiled_path.toml name; an owner naming a
-    compiled route stands for that route's unit."""
-    owners = set()
-    for row in load_toml(root / COMPILED_PATH.relative_to(ROOT)).get("row", []):
-        unit = row.get("unit")
-        if row.get("disposition") != "owner" or not unit:
-            continue
-        if "." in unit:
-            owners.add(unit)
-        elif unit in routes:
-            owners.add(routes[unit])
-    return sorted(owners)
-
-
 def render_units(routes: dict[str, str]) -> str:
-    from support_units import publication_units
-
     raw = raw_product_units()
-    owners = compiled_path_owners(routes)
-    sites = sorted(publication_units(ROOT))
-    units = sorted({*routes.values(), *raw, *owners, *sites})
+    units = sorted({*routes.values(), *raw})
 
     def array(name: str, values: list[str]) -> list[str]:
         return [f"{name} = [", *(f'  "{value}",' for value in values), "]"]
@@ -207,16 +190,12 @@ def render_units(routes: dict[str, str]) -> str:
         "# Generated by scripts/generate_compiled_units.py from code; never edited.",
         "#",
         "# raw_products: the units of raw_products! (crates/antecedent/src/support/raw_native.rs).",
-        "# owners: the capability units the owner rows of assurance/support/compiled_path.toml name.",
-        "# publication_sites: the units a Rust publication site names (scripts/support_units.py).",
-        "# units: every capability unit, the union of the routes and the three lists.",
+        "# units: every capability unit, the units of the routes and the raw products.",
         "# [routes]: each compiled route outside the support matrix and the graphless rows (its",
-        "# PlanRoute::as_str name) with the capability unit it runs under: program_families! and",
-        "# ROUTE_UNITS in crates/antecedent/src/analysis/lowering.",
+        "# PlanRoute::as_str name) with the capability unit its lowering-registry row names",
+        "# (crates/antecedent/src/analysis/lowering).",
         "",
         *array("raw_products", raw),
-        *array("owners", owners),
-        *array("publication_sites", sites),
         *array("units", units),
         "",
         "[routes]",

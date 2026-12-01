@@ -1,7 +1,7 @@
 //! The compiled-route to support-unit binding is current and agrees with the support data.
 //!
 //! Each compiled route outside the support matrix runs under the unit of its
-//! `program_families!` row or its `ROUTE_UNITS` entry; `assurance/support/generated/capability_units.toml`
+//! lowering-registry row; `assurance/support/generated/capability_units.toml`
 //! lists the derived bindings (`[routes]`) and `src/support/units_generated.rs` holds a constant
 //! per bound unit. This reads both as text, and the capability records and the embedded unit
 //! status, so that a unit renamed in one place and not in the others is named here.

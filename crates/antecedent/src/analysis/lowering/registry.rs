@@ -134,7 +134,7 @@ impl GraphPosteriorCell {
 /// brackets followed by the program-family rows.
 macro_rules! route_table {
     (
-        [$($cell:ident => $family:ident as $kind:ident),+ $(,)?]
+        [$($cell:ident => $family:ident as $kind:ident $(in $cell_unit:literal)?),+ $(,)?]
         $($(#[$program_doc:meta])* $program:ident => $program_kind:ident, unit $unit:literal;)+
     ) => {
         /// One compiled route cell: a `RouteInput` variant, or a graph-posterior cell.
@@ -239,6 +239,21 @@ macro_rules! route_table {
                     $(Self::$program => RouteFamily::$program_kind,)+
                 }
             }
+
+            /// The capability unit the route runs under: the unit its lowering-registry row
+            /// names. `None` for a support-matrix cell and a graph-posterior cell, whose unit is
+            /// their support cell.
+            #[must_use]
+            pub(crate) const fn unit(self) -> Option<&'static str> {
+                match self {
+                    $(Self::$cell => cell_unit!($($cell_unit)?),)+
+                    Self::GraphPosterior(_) => None,
+                    Self::CyclicFamily(_) => Some(CYCLIC_FAMILY_UNIT),
+                    Self::Planning(_) => Some(PLANNING_UNIT),
+                    Self::PropagationChain(_) => Some(PROPAGATION_CHAIN_UNIT),
+                    $(Self::$program => Some($unit),)+
+                }
+            }
         }
 
         /// Lower `cx` with the lowering its cell is registered to.
@@ -260,13 +275,42 @@ macro_rules! route_table {
 
         /// Every program family's route name with the capability unit it runs under.
         pub(crate) const PROGRAM_UNITS: &[(&str, &str)] = &[$((stringify!($program), $unit),)+];
+
+        /// Every route outside the support matrix that is not a program family, by its
+        /// `PlanRoute::as_str` name, with the capability unit [`PlanRoute::unit`] names: the
+        /// route cells whose row names a unit and the string-carrying routes.
+        pub(crate) const ROUTE_CELL_UNITS: &[(&str, &str)] = &[
+            $($((stringify!($cell), $cell_unit),)?)+
+            ("CyclicFamily", CYCLIC_FAMILY_UNIT),
+            ("ExperimentPlanning", PLANNING_UNIT),
+            ("PropagationChain", PROPAGATION_CHAIN_UNIT),
+        ];
     };
 }
 
-/// Join the route-cell rows to the program-family table and generate both.
+/// The unit of a route-cell row: the literal its row names, or `None` for a support-matrix cell.
+macro_rules! cell_unit {
+    () => {
+        None
+    };
+    ($unit:literal) => {
+        Some($unit)
+    };
+}
+
+/// The unit a cyclic family runs under.
+const CYCLIC_FAMILY_UNIT: &str = "cyclic.general_systems";
+/// The unit a standalone experiment plan runs under.
+const PLANNING_UNIT: &str = "design.experiment_planning";
+/// The unit a propagation chain runs under.
+const PROPAGATION_CHAIN_UNIT: &str = "composition.propagation_chain";
+
+/// Join the route-cell rows to the program-family table and generate both. A row is
+/// `Cell => lowering as RouteFamily`, followed by `in "unit"` when the cell runs under a
+/// capability unit rather than a support-matrix cell.
 macro_rules! route_lowerings {
-    ($($cell:ident => $family:ident as $kind:ident),+ $(,)?) => {
-        program_families! { route_table [$($cell => $family as $kind),+] }
+    ($($cell:ident => $family:ident as $kind:ident $(in $cell_unit:literal)?),+ $(,)?) => {
+        program_families! { route_table [$($cell => $family as $kind $(in $cell_unit)?),+] }
     };
 }
 
@@ -327,30 +371,16 @@ route_lowerings! {
     HistoryMatch => design_based as DesignBased,
     TemporalDesign => design_based as DesignBased,
     IvBounds => design_based as DesignBased,
-    DiscoverStatic => discovery as Discovery,
-    DiscoverTemporal => discovery as Discovery,
-    GcmAttributeDag => structural as Structural,
-    GcmSimulateDag => structural as Structural,
+    DiscoverStatic => discovery as Discovery in "discovery.structure_posterior",
+    DiscoverTemporal => discovery as Discovery in "discovery.structure_posterior",
+    GcmAttributeDag => structural as Structural in "gcm.attribute.mechanism_refit",
+    GcmSimulateDag => structural as Structural in "gcm.simulate.mechanism_refit",
     AssociationStatic => associational as Associational,
     AssociationTemporal => associational as Associational,
 }
 
-/// The capability unit of every compiled route that is neither a support-matrix cell, a
-/// graphless design route nor a program family (which carries its own unit in
-/// `program_families!`): the string-carrying routes and the discovery and fitted-mechanism
-/// cells, by their `PlanRoute::as_str` name.
-pub(crate) const ROUTE_UNITS: &[(&str, &str)] = &[
-    ("CyclicFamily", "cyclic.general_systems"),
-    ("ExperimentPlanning", "design.experiment_planning"),
-    ("PropagationChain", "composition.propagation_chain"),
-    ("DiscoverStatic", "discovery.structure_posterior"),
-    ("DiscoverTemporal", "discovery.structure_posterior"),
-    ("GcmAttributeDag", "gcm.attribute.mechanism_refit"),
-    ("GcmSimulateDag", "gcm.simulate.mechanism_refit"),
-];
-
 /// Every compiled route that runs under a capability unit, with that unit: the program
-/// families, then [`ROUTE_UNITS`].
+/// families, then the route cells whose row names a unit and the string-carrying routes.
 pub(crate) fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static str)> {
-    PROGRAM_UNITS.iter().chain(ROUTE_UNITS).copied()
+    PROGRAM_UNITS.iter().chain(ROUTE_CELL_UNITS).copied()
 }

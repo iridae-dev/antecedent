@@ -610,9 +610,7 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
 
     prov = Provenance()
     cells = _load(CELLS).get("cell") or []
-    from support_units import graphless_rows
-
-    rows = graphless_rows(ROOT)
+    rows = _load(GRAPHLESS).get("support") or []
     records = _load(RECORDS).get("record") or []
     compiled_publishers = compiled_capability_publishers()
 

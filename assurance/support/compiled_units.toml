@@ -1,7 +1,7 @@
 # Method provenance and direct statuses of the units outside the support matrix.
 #
-# The unit each compiled route runs under is not listed here: it is the `unit "..."` of its
-# `program_families!` row or its `ROUTE_UNITS` entry (crates/antecedent/src/analysis/lowering),
+# The unit each compiled route runs under is not listed here: it is the unit its lowering-registry
+# row names (`program_families!`, `route_lowerings!`, crates/antecedent/src/analysis/lowering),
 # and assurance/support/generated/capability_units.toml lists the derived routes and units.
 
 schema = 1

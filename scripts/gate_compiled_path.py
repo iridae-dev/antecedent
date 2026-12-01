@@ -1089,7 +1089,7 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
         path = root / rel
         return load_toml(path).get(section, []) if path.is_file() else []
 
-    from support_units import capability_routes, graphless_rows
+    from support_units import capability_routes
 
     for route, unit in capability_routes(root).items():
         route_owners[route].add(f"capability:{unit}")
@@ -1099,7 +1099,7 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
     for row in read("assurance/support/supported_routes.toml", "route"):
         if route := row.get("lowering"):
             route_owners[route].add("matrix")
-    for row in graphless_rows(root):
+    for row in read("assurance/support/support_graphless.toml", "support"):
         if route := row.get("route"):
             route_owners[route].add("graphless")
     from unit_index import FINISH, temporal_modality_checks

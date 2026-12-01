@@ -23934,13 +23934,6 @@ path = "crates/antecedent-io-core/src/graphless_support.rs"
 gates = ["inventory", "named"]
 
 [[test]]
-id = "engineering-crates-antecedent-io-core-src-graphless-support-rows-rs"
-crate = "antecedent-io-core"
-cargo_target = "lib"
-path = "crates/antecedent-io-core/src/graphless_support/rows.rs"
-gates = ["inventory", "named"]
-
-[[test]]
 id = "support-ledger-gate"
 crate = "scripts"
 cargo_target = "script"

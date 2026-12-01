@@ -1,5 +1,5 @@
-//! The capability unit constants of the compiled routes, generated from the unit keys of
-//! `program_families!` and `ROUTE_UNITS` (crates/antecedent/src/analysis/lowering) by
+//! The capability unit constants of the compiled routes, generated from the units the
+//! lowering registry rows name (crates/antecedent/src/analysis/lowering) by
 //! `scripts/generate_compiled_units.py`. Do not edit.
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0

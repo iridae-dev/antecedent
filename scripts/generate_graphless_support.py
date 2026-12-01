@@ -1,11 +1,4 @@
-"""Generate the graphless claim table for Rust and the graphless support documentation.
-
-The graphless units, their routes, estimators and run-time thresholds are the Rust table
-`graphless_rows!`; `assurance/support/generated/graphless_units.toml` lists them. Their claims
-(limitations and cited checks) are the rows of `assurance/support/support_graphless.toml`, one per
-unit. This script checks the two agree key for key and writes the claim table the runtime
-publishes with a supported row, and the documentation page of both.
-"""
+"""Generate exact graphless support supports for Rust and documentation."""
 
 from __future__ import annotations
 
@@ -24,13 +17,12 @@ import functools
 import json
 import re
 
-import support_units
 import test_evidence
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, source_url
 
 SOURCE = ROOT / "assurance/support/support_graphless.toml"
-RUST = ROOT / "crates/antecedent-io-core/src/graphless_support/claims_generated.rs"
+RUST = ROOT / "crates/antecedent-io-core/src/support_graphless_data.rs"
 DOC = ROOT / "docs/graphless-support-matrix.md"
 KEYS = ("family", "design", "method", "inference_claim")
 INTEGER_LIMITS = (
@@ -102,17 +94,46 @@ def calibration_simulations() -> set[tuple[str, str]]:
     }
 
 
-def load_claims() -> list[dict]:
-    claims = load_toml(SOURCE)["support"]
+def load_rows() -> list[dict]:
+    rows = load_toml(SOURCE)["support"]
     seen: set[tuple[str, ...]] = set()
-    for row in claims:
+    for row in rows:
         key = tuple(row[field] for field in KEYS)
         if key in seen:
-            raise ValueError(f"duplicate graphless claim key: {key}")
+            raise ValueError(f"duplicate graphless support key: {key}")
         seen.add(key)
-        for field in (*KEYS, "known_truth_test", "retained_route_test", "limitations"):
+        for field in (
+            *KEYS,
+            "assignment_unit",
+            "known_truth_test",
+            "retained_route_test",
+            "limitations",
+        ):
             if not isinstance(row.get(field), str) or not row[field].strip():
                 raise ValueError(f"{key}: missing {field}")
+        if row["assignment_unit"] not in ("unit", "cluster", "sequence"):
+            raise ValueError(f"{key}: unsupported assignment unit")
+        if not any(field in row for field in INTEGER_LIMITS):
+            raise ValueError(f"{key}: missing support threshold")
+        for field in INTEGER_LIMITS:
+            threshold = row.get(field, 0)
+            if type(threshold) is not int or threshold < 0:
+                raise ValueError(f"{key}: invalid {field}")
+        for field in (*FLOAT_LOWER_LIMITS, *FLOAT_UPPER_LIMITS):
+            threshold = row.get(field, 0.0)
+            if type(threshold) not in (float, int) or not 0 <= threshold <= 1_000_000:
+                raise ValueError(f"{key}: invalid {field}")
+        maximum_covariates = row.get("max_covariates", 0)
+        if type(maximum_covariates) is not int or maximum_covariates < 0:
+            raise ValueError(f"{key}: invalid max_covariates")
+        probability = row.get("min_probability", 0.0)
+        if type(probability) not in (float, int) or not 0 <= probability <= 1:
+            raise ValueError(f"{key}: invalid min_probability")
+        if type(row.get("all_reported_intervals", False)) is not bool:
+            raise ValueError(f"{key}: all_reported_intervals must be boolean")
+        for field in BOOLEAN_REQUIREMENTS:
+            if type(row.get(field, False)) is not bool:
+                raise ValueError(f"{key}: {field} must be boolean")
         for evidence in ("known_truth_test", "retained_route_test"):
             _, sep, function = row[evidence].partition("::")
             if not sep or not re.fullmatch(r"[a-zA-Z_][a-zA-Z_0-9]*", function):
@@ -129,70 +150,44 @@ def load_claims() -> list[dict]:
                     f"{key}: known_truth_test {row[evidence]} is a calibration simulation; "
                     "cite a deterministic known-truth check"
                 )
-    return sorted(claims, key=lambda row: tuple(row[field] for field in KEYS))
-
-
-def load_rows(claims: list[dict]) -> list[dict]:
-    """The claim rows joined with the graphless units of the Rust table, which must agree."""
-    seen = {tuple(row[field] for field in KEYS) for row in claims}
-    units = {support_units.graphless_key(unit) for unit in support_units.graphless_units(ROOT)}
-    if not units:
-        raise ValueError(f"{support_units.GRAPHLESS_UNITS} is missing; run the unit generator")
-    if missing := sorted(units - seen):
-        raise ValueError(f"graphless units without a claim row: {missing}")
-    if orphans := sorted(seen - units):
-        raise ValueError(f"graphless claim rows naming no unit of graphless_rows!: {orphans}")
-    return sorted(support_units.graphless_rows(ROOT), key=lambda row: tuple(row[field] for field in KEYS))
+    return sorted(rows, key=lambda row: tuple(row[field] for field in KEYS))
 
 
 def rust(rows: list[dict]) -> str:
+    fields = (*KEYS, "assignment_unit", "known_truth_test", "retained_route_test", "limitations")
     lines = [
-        "//! The claim each graphless unit publishes when it admits a study, generated from",
-        "//! `assurance/support/support_graphless.toml` by `scripts/generate_graphless_support.py`;",
-        "//! do not edit by hand. Sorted by key.",
-        "",
-        "use super::GraphlessSupportRow;",
-        "",
-        "/// The published claim of one graphless unit.",
-        "pub(super) struct GraphlessClaim {",
-        "    family: &'static str,",
-        "    design: &'static str,",
-        "    method: &'static str,",
-        "    inference_claim: &'static str,",
-        "    /// Scope restrictions published with the support.",
-        "    pub(super) limitations: &'static str,",
-        "    /// Known-truth check cited for the row.",
-        "    pub(super) known_truth_test: &'static str,",
-        "    /// Retained result and artifact route check cited for the row.",
-        "    pub(super) retained_route_test: &'static str,",
+        "//! Generated from `assurance/support/support_graphless.toml`; do not edit by hand.",
+        "#[allow(clippy::struct_excessive_bools)] // One flat support row; the requires_* flags are independent gates.",
+        "pub(crate) struct GraphlessSupportRow {",
+        *(f"    pub(crate) {field}: &'static str," for field in fields),
+        *(f"    pub(crate) {field}: usize," for field in INTEGER_LIMITS),
+        *(f"    pub(crate) {field}: f64," for field in (*FLOAT_LOWER_LIMITS, *FLOAT_UPPER_LIMITS)),
+        "    pub(crate) max_covariates: usize,",
+        "    pub(crate) min_probability: f64,",
+        "    pub(crate) all_reported_intervals: bool,",
+        *(f"    pub(crate) {field}: bool," for field in BOOLEAN_REQUIREMENTS),
         "}",
-        "",
-        "const NO_CLAIM: GraphlessClaim = GraphlessClaim {",
-        '    family: "",',
-        '    design: "",',
-        '    method: "",',
-        '    inference_claim: "",',
-        '    limitations: "",',
-        '    known_truth_test: "",',
-        '    retained_route_test: "",',
-        "};",
-        "",
-        "/// The claim of `row`.",
-        "pub(super) fn claim_of(row: &GraphlessSupportRow) -> &'static GraphlessClaim {",
-        "    let sought = (row.family, row.design, row.method, row.inference_claim);",
-        "    CLAIMS",
-        "        .binary_search_by(|claim| {",
-        "            (claim.family, claim.design, claim.method, claim.inference_claim).cmp(&sought)",
-        "        })",
-        "        .map_or(&NO_CLAIM, |index| &CLAIMS[index])",
-        "}",
-        "",
-        "const CLAIMS: &[GraphlessClaim] = &[",
+        "pub(crate) const SUPPORTS: &[GraphlessSupportRow] = &[",
     ]
     for row in rows:
-        lines.append("    GraphlessClaim {")
-        for field in (*KEYS, "limitations", "known_truth_test", "retained_route_test"):
-            lines.append(f"        {field}: {json.dumps(row[field], ensure_ascii=False)},")
+        lines.append("    GraphlessSupportRow {")
+        lines.extend(
+            f"        {field}: {json.dumps(row[field], ensure_ascii=False)}," for field in fields
+        )
+        lines.extend(f"        {field}: {row.get(field, 0)}," for field in INTEGER_LIMITS)
+        lines.extend(
+            f"        {field}: {rust_f64(row.get(field, 0.0))},"
+            for field in (*FLOAT_LOWER_LIMITS, *FLOAT_UPPER_LIMITS)
+        )
+        lines.append(f"        max_covariates: {row.get('max_covariates', 0)},")
+        lines.append(f"        min_probability: {rust_f64(row.get('min_probability', 0.0))},")
+        lines.append(
+            f"        all_reported_intervals: {str(row.get('all_reported_intervals', False)).lower()},"
+        )
+        lines.extend(
+            f"        {field}: {str(row.get(field, False)).lower()},"
+            for field in BOOLEAN_REQUIREMENTS
+        )
         lines.append("    },")
     return "\n".join([*lines, "];", ""])
 
@@ -278,10 +273,8 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
-    claims = load_claims()
-    outputs = [(RUST, lambda: rust(claims)), (DOC, lambda: docs(load_rows(claims)))]
-    for target, render in outputs:
-        expected = render()
+    rows = load_rows()
+    for target, expected in ((RUST, rust(rows)), (DOC, docs(rows))):
         if args.check:
             if not target.exists() or target.read_text(encoding="utf-8") != expected:
                 raise SystemExit(

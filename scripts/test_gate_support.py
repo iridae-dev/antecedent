@@ -822,12 +822,12 @@ class CitationsResolveToTheirDefiningFile(unittest.TestCase):
         source = graphless.citation_source(citation)
         self.assertEqual(source, (simulation["evidence_test"], simulation["evidence_assertion"]))
         self.assertIn(source, graphless.calibration_simulations())
-        row = next(r for r in graphless.load_claims() if r["family"] == "policy_value")
+        row = next(r for r in graphless.load_rows() if r["family"] == "policy_value")
         with (
             patch.object(graphless, "load_toml", return_value={"support": [{**row, "known_truth_test": citation}]}),
             self.assertRaisesRegex(ValueError, "is a calibration simulation"),
         ):
-            graphless.load_claims()
+            graphless.load_rows()
 
 
 if __name__ == "__main__":

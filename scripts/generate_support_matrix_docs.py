@@ -872,13 +872,13 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
     The candidate bit identifies units an admitted compile recipe covers, whatever their
     evidence. Earned status and missing evidence are ledger projections excluded from
     dependency fingerprints."""
+    rows = load("assurance/support/support_graphless.toml").get("support") or []
     graphless = [
         {
-            **dict(zip(("family", "design", "method", "inference_claim"),
-                       unit.ident.split(":"), strict=True)),
+            **{k: row[k] for k in ("family", "design", "method", "inference_claim")},
             **gate_support.derived_status(unit),
         }
-        for unit in result["graphless"]
+        for row, unit in zip(rows, result["graphless"], strict=True)
     ]
     capabilities = [
         {"id": u.ident, **gate_support.derived_status(u)} for u in result["capabilities"]
