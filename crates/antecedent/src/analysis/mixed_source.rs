@@ -8,7 +8,8 @@
 //! evidence under another snapshot, regime or catalog needs a new decision.
 use super::StudyBuilder;
 use super::transport_common::{compile_plans, err, estimate_err, eval_err, evaluate_plans};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::{ExecutionContext, SearchLimits};
 use antecedent_expr::{
     Assignment, ExactDistribution, ExactEvaluationLimits, ExactEvaluationPlan, ExactTransportData,
@@ -158,10 +159,14 @@ impl PreparedMixedSource {
     /// # Errors
     /// Cancellation, a support refusal, or an evaluation refusal.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<MixedSourceResult, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.mixed_source_point")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::MixedSourcePoint,
             "PreparedMixedSource::estimate",
+            rendered_question(
+                "antecedent.transport.mixed_source_point.v1",
+                &[&self.functional, &self.requests, &self.limits, &self.data],
+            ),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         let distributions = evaluate_plans("mixed-source estimate", &self.plans, ctx, |plan| {

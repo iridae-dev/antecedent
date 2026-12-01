@@ -26,7 +26,9 @@ use super::transport_common::{
     GraphFields, assignments, digest, err, law_wires, ordered_laws, rebind_snapshots,
     rebuild_checked_proof, requirements,
 };
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
+use crate::support::unit::UnitId;
 
 const EXACT_LAW: UnitId = UnitId::new("transport.exact_law");
 
@@ -430,10 +432,14 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.fixed_graph.outcome_kernel")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::FixedGraphOutcomeKernelSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity",
+            rendered_question(
+                "antecedent.sensitivity.fixed_graph.outcome_kernel.v1",
+                &[&self.state.identities, spec],
+            ),
         )?;
         publication.finish(antecedent_validate::fixed_graph_mechanism_sensitivity(
             &self.state.diagram,
@@ -458,10 +464,14 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.fixed_graph.treatment_level_kernel")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::FixedGraphTreatmentLevelKernelSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_at_treatment_level",
+            rendered_question(
+                "antecedent.sensitivity.fixed_graph.treatment_level_kernel.v1",
+                &[&self.state.identities, spec, &treatment_level],
+            ),
         )?;
         publication.finish(antecedent_validate::fixed_graph_treatment_level_sensitivity(
             &self.state.diagram,
@@ -487,10 +497,14 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphRootMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.fixed_graph.root_mechanism")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::FixedGraphRootMechanismSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_root_mechanism",
+            rendered_question(
+                "antecedent.sensitivity.fixed_graph.root_mechanism.v1",
+                &[&self.state.identities, spec, &mechanism],
+            ),
         )?;
         publication.finish(antecedent_validate::fixed_graph_root_mechanism_sensitivity(
             &self.state.diagram,
@@ -516,10 +530,14 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphConditionalMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("sensitivity.fixed_graph.conditional_mechanism")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::FixedGraphConditionalMechanismSensitivity,
             "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_conditional_mechanism",
+            rendered_question(
+                "antecedent.sensitivity.fixed_graph.conditional_mechanism.v1",
+                &[&self.state.identities, spec, &mechanism],
+            ),
         )?;
         publication.finish(antecedent_validate::fixed_graph_conditional_mechanism_sensitivity(
             &self.state.diagram,
@@ -582,12 +600,19 @@ impl PreparedStudy<ExactPreparedState> {
     /// # Errors
     /// Support failure, cancellation, or resource exhaustion. No partial result escapes.
     pub fn estimate_retained(&self, ctx: &ExecutionContext) -> Result<ExactStudyResult, IoError> {
-        let publication =
-            begin_publication(Some(ctx), &SupportKey::Unit(EXACT_LAW), "transport.exact_law")
-                .map_err(|error| IoError::Refused {
-                    code: error.code(),
-                    message: error.message().to_owned(),
-                })?;
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::ExactLawTransport,
+            "PreparedStudy<ExactPreparedState>::estimate_retained",
+            rendered_question(
+                "antecedent.transport.exact_law.v1",
+                &[&self.state.identities, &self.state.request, &self.state.limits],
+            ),
+        )
+        .map_err(|error| IoError::Refused {
+            code: error.code(),
+            message: error.message().to_owned(),
+        })?;
         publication.finish(self.evaluate_retained(ctx).map(|mut result| {
             result.publisher = Some(EXACT_LAW);
             result

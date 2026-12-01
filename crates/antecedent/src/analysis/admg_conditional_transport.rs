@@ -9,7 +9,8 @@
 //! binds; the proof is unchanged.
 use super::StudyBuilder;
 use super::transport_common::{compile_plans, estimate_err, evaluate_plans};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::{ExecutionContext, SearchLimits};
 use antecedent_estimate::AdmgConditionalExactPlan;
 use antecedent_expr::{Assignment, ExactDistribution, ExactEvaluationLimits, ExactTransportData};
@@ -189,10 +190,14 @@ impl PreparedAdmgConditionalTransport {
     /// Cancellation, an evaluation refusal, or a zero-mass conditioning event
     /// (`transport_support_failure`).
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<AdmgConditionalResult, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.admg_conditional")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::AdmgConditionalTransport,
             "PreparedAdmgConditionalTransport::estimate",
+            rendered_question(
+                "antecedent.transport.admg_conditional.v1",
+                &[&self.functional, &self.requests, &self.limits, &self.data],
+            ),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         let distributions =
