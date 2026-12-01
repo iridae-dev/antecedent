@@ -3,11 +3,12 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
 
-from recipe_equivalence import compare, load_generated, load_listed, main
+from recipe_equivalence import compare, load_generated, load_listed, load_unit_lists, main
 
 AXES = """
 queries = ["AverageEffect", "PulseEffect"]
@@ -129,6 +130,42 @@ class RecipeEquivalenceTests(unittest.TestCase):
         self.assertEqual(
             report.narrowing, {"family.d": ["AverageEffect/Dag/explicit/Frequentist/none"]}
         )
+
+    def index(self, emitted: dict[str, list[str]] | None = None) -> None:
+        units = [
+            {"kind": "construction", "id": "cell#key"},
+            {"kind": "method", "id": "source::method"},
+        ]
+        (self.root / "assurance").mkdir(exist_ok=True)
+        (self.root / "assurance" / "unit_index.json").write_text(
+            json.dumps({"units": units}), encoding="utf-8"
+        )
+        generated = self.root / "assurance" / "support" / "generated"
+        for kind, ids in (emitted or {}).items():
+            body = "units = [" + ", ".join(json.dumps(i) for i in ids) + "]\n"
+            (generated / f"{kind}_units.toml").write_text(body, encoding="utf-8")
+
+    def test_indexed_kinds_without_a_generator_are_listed_and_not_derived(self) -> None:
+        write(self.root, EQUAL)
+        self.index()
+        units = load_unit_lists(self.root)
+        self.assertEqual(units.only_derived("construction"), [])
+        self.assertEqual(
+            units.only_listed("construction"),
+            ["cell#key (no Rust generator emits construction units)"],
+        )
+        self.assertEqual(
+            units.only_listed("method"), ["source::method (no Rust generator emits method units)"]
+        )
+
+    def test_emitted_indexed_kinds_are_diffed_by_id(self) -> None:
+        write(self.root, EQUAL)
+        self.index({"construction": ["cell#key", "cell#other"], "method": ["source::method"]})
+        units = load_unit_lists(self.root)
+        self.assertEqual(units.only_derived("construction"), ["cell#other"])
+        self.assertEqual(units.only_listed("construction"), [])
+        self.assertEqual(units.only_derived("method"), [])
+        self.assertEqual(units.only_listed("method"), [])
 
 
 if __name__ == "__main__":
