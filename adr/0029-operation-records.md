@@ -82,3 +82,28 @@ machine-readable statement of their inputs or premises anywhere.
   the record states that the binding is to a model, not a translation (`binds = "model"`).
 - The bound artifact loader forms that `acceptance.retained_artifact` covers are described
   through `load_expecting` and `bind_retained_artifact`, not one record each.
+
+## Amendment: operations justified by verification tests
+
+A record that publishes no result is a unit only if the compiler lowers it (ADR 0032).
+The checks of the others belong to operation assurance, and many of them are verification
+tests rather than proofs. An operation record may therefore be justified by the
+verification tests that exercise the operation, as a kind of justification distinct from
+proof checks.
+
+- The record names those tests by selector in `verification_tests`: `unit:<file>::<test fn>`
+  for a Rust `#[test]` and `python:<file>::<test fn>` for a Python test function. The check
+  fails for a selector that names no test, names a kind it does not know, or is listed
+  twice.
+- An operation is described when an assurance record lists it in `operations` or when its
+  record names at least one verification test. A record that has neither is refused.
+- Each selector becomes a generated justification entry of kind `verification_test`. The
+  entry names the test and nothing more: it carries no tool, and no digest binds the
+  operation's item to it. Proof checks keep their own kinds, tools and bindings, and the
+  two sorts of entry are listed side by side, never merged into one "verified" label.
+- The rule that a check must bind the item by digest applies to an operation an assurance
+  record lists. An operation justified by tests alone has `bound_by = []`, and its record
+  states that no proof covers it.
+- Such a record makes no calibration claim and never raises a result's standing. A test
+  that passes shows the operation behaves as the test states in the cases it runs; it
+  discharges no obligation.
