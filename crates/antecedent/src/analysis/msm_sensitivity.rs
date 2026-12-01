@@ -16,7 +16,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::ScientificQuantity;
 use antecedent_core::ExecutionContext;
 use antecedent_io::IoError;
@@ -93,10 +92,14 @@ pub fn published_msm_ate_bounds(
     lambda: f64,
     ctx: &ExecutionContext,
 ) -> Result<antecedent_validate::MsmPoint, antecedent_validate::MsmSensitivityError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("sensitivity.marginal_structural_model")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::MsmBoundsEstimate,
         "msm_ate_bounds_at",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.msm_sensitivity.bounds.v1",
+            &[&strata, &lambda],
+        ),
     )
     .map_err(|error| antecedent_validate::MsmSensitivityError {
         code: error.code(),
