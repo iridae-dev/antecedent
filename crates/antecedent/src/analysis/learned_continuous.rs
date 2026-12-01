@@ -11,9 +11,12 @@
 //! percentile-bootstrap interval for a request of two or more replicates, with the
 //! calibration slot of its exact coverage records.
 use super::StudyBuilder;
+use super::learned_trial::input_identity;
 use super::learned_trial::learned_transport_refusal;
 use super::transport_common::{err, estimate_err};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
+use crate::support::unit::UnitId;
 use antecedent_core::{ExecutionContext, TransportQuery};
 use antecedent_estimate::{
     EstimatorMenu, LearnedContinuousEstimate, LearnedContinuousOptions, TrialAipwInput,
@@ -196,15 +199,32 @@ impl StudyBuilder {
 }
 
 impl PreparedLearnedContinuous {
+    /// The identity of the declared inputs of an estimate under `tag`: the diagram, the
+    /// query, the options, the seed and the exact rows.
+    fn question(&self, tag: &str) -> [u8; 32] {
+        rendered_question(
+            tag,
+            &[
+                &self.diagram,
+                &self.query,
+                &self.options,
+                &self.seed,
+                &self.variable_names,
+                &input_identity(&self.input),
+            ],
+        )
+    }
+
     /// Estimate on the retained rows and frozen seed. The certificate is not re-derived.
     ///
     /// # Errors
     /// Fit, support (`learned_transport.membership_overlap`), budget or cancellation failure.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<LearnedContinuousResult, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(CONTINUOUS_POINT),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::LearnedContinuousTrialPoint,
             CONTINUOUS_POINT.as_str(),
+            self.question("antecedent.learned_continuous_trial_point.v1"),
         )
         .map_err(learned_transport_refusal)?;
         publication.finish(self.fit_artifact(
@@ -264,10 +284,11 @@ impl PreparedLearnedContinuous {
     ) -> Result<LearnedContinuousBootstrapInterval, IoError> {
         antecedent_estimate::refuse_cancelled(ctx, "learned continuous bootstrap interval")
             .map_err(estimate_err)?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(CONTINUOUS_BOOTSTRAP),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::LearnedContinuousTrialBootstrap,
             CONTINUOUS_BOOTSTRAP.as_str(),
+            self.question("antecedent.learned_continuous_trial_bootstrap.v1"),
         )
         .map_err(learned_transport_refusal)?;
         let mut ctx = ctx.clone();
@@ -300,10 +321,11 @@ impl PreparedLearnedContinuous {
     /// with `estimator_inference_mismatch`: this route is the analytic interval, and the
     /// bootstrap interval is [`Self::bootstrap_interval`].
     pub fn interval(&self, ctx: &ExecutionContext) -> Result<LearnedContinuousResult, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(CONTINUOUS_ANALYTIC),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::LearnedContinuousTrialAnalytic,
             CONTINUOUS_ANALYTIC.as_str(),
+            self.question("antecedent.learned_continuous_trial_analytic.v1"),
         )
         .map_err(learned_transport_refusal)?;
         let result = self.fit_artifact(
