@@ -321,6 +321,9 @@ impl CheckedTemporalDesignOperation {
         result.estimate = crate::PrimaryEstimate::NotAnEffect;
         result.treatment = None;
         result.stamp_support(None, row);
+        for unit in &statement_units {
+            result.record_graphless_route(unit);
+        }
         result.extras.statement_units = statement_units;
         if let Some(record) = extras.sampling {
             result.diagnostics.push(Diagnostic::new(

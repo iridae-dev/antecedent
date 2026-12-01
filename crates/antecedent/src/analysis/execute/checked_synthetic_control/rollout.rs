@@ -106,7 +106,7 @@ fn synthetic_rollout_state_support(
         return;
     };
     rollout.supported = true;
-    result.extras.unit = Some(unit);
+    result.set_unit(Some(unit));
     result
         .diagnostics
         .retain(|diagnostic| diagnostic.code.as_ref() != "estimate.quasi.rollout.unsupported");

@@ -325,7 +325,7 @@ impl CheckedInterferenceOperation {
             crate::result::ResultPayload::from_interference(estimated, interference_inference);
         // The exposure-contrast interval's row decides a result the study decided no unit for.
         if result.extras.unit.is_none() {
-            result.extras.unit = row_unit;
+            result.set_unit(row_unit);
         }
         result.posterior = posterior;
         // The Student-t reference law of an arm of few clusters states its support row; the

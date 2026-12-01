@@ -71,7 +71,7 @@ fn local_design_state_support(
         return;
     };
     rollout.supported = true;
-    result.extras.unit = Some(unit);
+    result.set_unit(Some(unit));
     result.diagnostics.retain(|diagnostic| {
         !matches!(
             diagnostic.code.as_ref(),

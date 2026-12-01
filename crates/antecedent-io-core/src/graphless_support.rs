@@ -615,12 +615,106 @@ pub fn graphless_standing_admits(key: GraphlessSupportKey<'_>) -> bool {
     status_of(status_table(), key).is_some_and(GraphlessStanding::supported)
 }
 
-/// The supported route that admits `key` under `observed`, if any.
+/// Code of the diagnostic by which a result records a graphless route it ran under; its
+/// [`ROUTE_FIELD`] holds the route id. A result records one per route it decided an output
+/// under.
+pub const GRAPHLESS_ROUTE_CODE: &str = "estimate.graphless.route";
+
+/// The routes an artifact records: every [`GRAPHLESS_ROUTE_CODE`] diagnostic and the route a
+/// design-posterior statement names. `Err` when a recorded id names no route of the compiler's
+/// route table.
+pub(crate) fn recorded_routes(
+    diagnostics: &[crate::analysis_wire::DiagnosticWire],
+) -> Result<Vec<&'static GraphlessRouteRow>, String> {
+    diagnostics
+        .iter()
+        .filter(|diagnostic| {
+            diagnostic.code == GRAPHLESS_ROUTE_CODE
+                || diagnostic.code == DESIGN_POSTERIOR_ROW_CODE
+        })
+        .filter_map(|diagnostic| {
+            diagnostic.fields.iter().find(|(name, _)| name == ROUTE_FIELD).map(|(_, id)| id)
+        })
+        .map(|id| graphless_route_by_id(id).ok_or_else(|| format!("unknown graphless route {id}")))
+        .collect()
+}
+
+std::thread_local! {
+    /// The routes recorded by the artifact under verification; `None` outside verification and
+    /// for an artifact written before results recorded their routes.
+    static RECORDED: std::cell::RefCell<Option<Vec<&'static GraphlessRouteRow>>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+/// Run `verify` with `routes` as the routes the artifact under verification records. Every
+/// admission inside decides an output through its recorded route; an empty list (an artifact
+/// written before results recorded their routes) verifies by the key its sections state.
+pub(crate) fn with_recorded_routes<T>(
+    routes: Vec<&'static GraphlessRouteRow>,
+    verify: impl FnOnce() -> T,
+) -> T {
+    struct Restore(Option<Vec<&'static GraphlessRouteRow>>);
+    impl Drop for Restore {
+        fn drop(&mut self) {
+            let previous = self.0.take();
+            RECORDED.with(|recorded| *recorded.borrow_mut() = previous);
+        }
+    }
+    let recorded = (!routes.is_empty()).then_some(routes);
+    let _restore = Restore(RECORDED.with(|current| current.replace(recorded)));
+    verify()
+}
+
+/// How an output whose sections state `key` is verified.
+enum StoredRoute {
+    /// The artifact records no route for this output (it predates recorded routes, or ran
+    /// outside verification): the key its sections state is the route, legacy fallback.
+    Legacy,
+    /// The artifact records this output's route, and the sections agree with it.
+    Recorded(&'static GraphlessRouteRow),
+    /// The artifact records a route for this output that the sections do not state.
+    Disagrees,
+}
+
+/// The recorded route of the output `key` names: a recorded route of the same family and
+/// inference claim (one published output). The sections must state exactly that route.
+fn stored_route(key: GraphlessSupportKey<'_>) -> StoredRoute {
+    RECORDED.with(|recorded| {
+        let recorded = recorded.borrow();
+        let Some(routes) = recorded.as_ref() else { return StoredRoute::Legacy };
+        let mut same_output = routes
+            .iter()
+            .filter(|route| route.key.0 == key.family && route.key.3 == key.inference_claim)
+            .peekable();
+        if same_output.peek().is_none() {
+            return StoredRoute::Legacy;
+        }
+        same_output
+            .find(|route| route.support_key() == key)
+            .map_or(StoredRoute::Disagrees, |route| StoredRoute::Recorded(route))
+    })
+}
+
+/// Whether the route the artifact records for the output `key` names, if any, is `key`.
+pub(crate) fn recorded_route_agrees(key: GraphlessSupportKey<'_>) -> bool {
+    !matches!(stored_route(key), StoredRoute::Disagrees)
+}
+
+/// The supported route that admits `key` under `observed`, if any. Under verification the
+/// route is the one the artifact records for this output, and its thresholds come from the
+/// compiler's route table by that id; a recorded route the sections disagree with admits
+/// nothing.
 fn find_support(
     key: GraphlessSupportKey<'_>,
     observed: GraphlessAssignmentSupport,
 ) -> Option<&'static GraphlessRouteRow> {
-    supported_in(status_table(), key, observed)
+    match stored_route(key) {
+        StoredRoute::Legacy => supported_in(status_table(), key, observed),
+        StoredRoute::Recorded(route) => (graphless_standing_admits(route.support_key())
+            && route.thresholds.admits(observed))
+        .then_some(route),
+        StoredRoute::Disagrees => None,
+    }
 }
 
 fn supported_in(
@@ -1366,5 +1460,55 @@ mod status_tests {
         for table in [&missing, &duplicate, &foreign, &malformed] {
             assert!(supported_in(table, key, observed).is_none());
         }
+    }
+}
+
+#[cfg(test)]
+mod recorded_route_tests {
+    use super::{
+        GRAPHLESS_ROUTE_CODE, GraphlessSupportKey, ROUTE_FIELD, StoredRoute, graphless_route,
+        recorded_routes, stored_route, with_recorded_routes,
+    };
+    use crate::analysis_wire::DiagnosticWire;
+
+    const PANEL: GraphlessSupportKey<'static> = GraphlessSupportKey {
+        family: "difference_in_differences",
+        design: "panel_2x2",
+        method: "cluster_change_scores_cr1",
+        inference_claim: "pointwise_95_normal_interval",
+    };
+    const CROSS_SECTION: GraphlessSupportKey<'static> = GraphlessSupportKey {
+        family: "difference_in_differences",
+        design: "repeated_cross_section_2x2",
+        method: "four_cell_cluster_scores_cr1",
+        inference_claim: "pointwise_95_normal_interval",
+    };
+
+    fn recorded(id: &str) -> DiagnosticWire {
+        DiagnosticWire {
+            code: GRAPHLESS_ROUTE_CODE.into(),
+            kind: "scientific".into(),
+            severity: "info".into(),
+            message: String::new(),
+            artifact_id: None,
+            fields: vec![(ROUTE_FIELD.into(), id.into())],
+        }
+    }
+
+    #[test]
+    fn an_output_verifies_through_its_recorded_route_and_refuses_a_disagreeing_one() {
+        let panel = graphless_route(PANEL).unwrap();
+        let routes = recorded_routes(&[recorded(&panel.id())]).unwrap();
+        with_recorded_routes(routes, || {
+            assert!(matches!(stored_route(PANEL), StoredRoute::Recorded(route) if route == panel));
+            // The sections state another route for the same output.
+            assert!(matches!(stored_route(CROSS_SECTION), StoredRoute::Disagrees));
+            // An output with no recorded route verifies by the key its sections state.
+            let band = GraphlessSupportKey { inference_claim: "other_claim", ..PANEL };
+            assert!(matches!(stored_route(band), StoredRoute::Legacy));
+        });
+        // An artifact without recorded routes verifies by its sections' keys.
+        assert!(matches!(stored_route(CROSS_SECTION), StoredRoute::Legacy));
+        assert!(recorded_routes(&[recorded("PanelDid/no:such:route:key")]).is_err());
     }
 }
