@@ -19,7 +19,6 @@ pub use antecedent_validate::data_diagnostics::{
 
 use super::{builder::DataInput, execute::Study, prepared::PreparedStudy};
 use crate::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 thread_local! {
     static BATCH_PROFILES: std::cell::RefCell<Option<std::collections::BTreeMap<String, Arc<DataDiagnosticsReport>>>> = const { std::cell::RefCell::new(None) };
@@ -71,10 +70,14 @@ pub fn diagnose_data(
     context: &DataDiagnosticContext,
     ctx: &ExecutionContext,
 ) -> Result<DataDiagnosticsReport, CausalError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("data.diagnostics")),
+    let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::RetainedDataDiagnostics,
         "antecedent.diagnose_data",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.data_diagnostics.diagnose.v1",
+            &[policy, context, &data.storage().content_digest()],
+        ),
     )?;
     publication.finish(
         antecedent_validate::data_diagnostics::diagnose_data(data, policy, context, ctx)
@@ -337,10 +340,14 @@ impl PreparedStudy {
         policy: &DataDiagnostics,
         ctx: &ExecutionContext,
     ) -> Result<DataDiagnosticsReport, CausalError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("data.diagnostics_prepared")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::PreparedDataDiagnostics,
             "antecedent.PreparedStudy.diagnose_data",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.data_diagnostics.prepared.v1",
+                &[policy],
+            ),
         )?;
         let report = evaluate(self.study(), policy, ctx, false)?;
         if report.snapshot_identity.is_some() {
@@ -366,10 +373,14 @@ impl super::batch::PreparedBatch {
         policy: &DataDiagnostics,
         ctx: &ExecutionContext,
     ) -> Result<Vec<DataDiagnosticsReport>, CausalError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("data.diagnostics_batch")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::BatchDataDiagnostics,
             "antecedent.PreparedBatch.diagnose_data",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.data_diagnostics.batch.v1",
+                &[policy],
+            ),
         )?;
         let _profiles = batch_profiles();
         let reports = self
