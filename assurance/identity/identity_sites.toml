@@ -1,7 +1,7 @@
 # Identity sites: every place a collection is canonicalized into an identity, with its
 # classification and the checks on production code that cover it.
 #
-# Read and checked by assurance/identity/identity_sites.py and bound by the assurance record
+# Read and checked by assurance/identity/site_inventory.py and bound by the assurance record
 # `identity.static_graph_and_law_identities`. A site is `checked` when at least one check
 # runs on the production function: `adversarial:<case id>` (assurance/adversarial/adversarial_campaign.toml),
 # `kani:<harness>` (assurance/proofs/kani) or `assurance:<record id>` (assurance/proof_records.toml).

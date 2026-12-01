@@ -1,6 +1,6 @@
 //! Standing laws of the decision boundary and the evidence obligations, over generated
 //! inputs, against the production functions the standing-site inventory
-//! (`assurance/proofs/standing_sites.toml`) names.
+//! (`assurance/identity/standing_sites.toml`) names.
 //!
 //! The expected outcomes come from the rule proved in `assurance/proofs/Antecedent/Standing.lean`:
 //! standing is never raised without evidence. A support floor never strengthens a
