@@ -99,7 +99,6 @@ machine, are steps of `scripts/gate_release.sh`:
 
 ```bash
 python3 scripts/check_architecture.py   # crate ownership, unsafe policy, and the Python bindings using only the facade
-python3 scripts/check_parity_inventories.py   # every parity inventory: done rows have evidence, exit artifacts exist
 python3 scripts/gate_upstream_names.py
 bash scripts/gate_composition.sh   # composition consuming contract/claim tests resolve to real tests
 bash scripts/gate_transport.sh     # transport stage contracts; every fixture family has a positive and a counterexample
