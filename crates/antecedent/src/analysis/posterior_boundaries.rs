@@ -22,7 +22,9 @@ pub use antecedent_estimate::trajectory_survival::{
     TrajectoryBootstrapIntervals, TrajectoryRows, TrajectorySurvivalContrast,
 };
 
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
+use crate::planner::lowered::ProgramCell;
 use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_estimate::EstimationError;
 
@@ -70,10 +72,14 @@ pub fn trajectory_survival_bootstrap(
     seed: u64,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<TrajectoryBootstrapIntervals, CausalError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(TRAJECTORY_SURVIVAL_UNIT),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::TrajectorySurvivalBootstrap,
         "posterior_boundaries::trajectory_survival_bootstrap",
+        rendered_question(
+            "antecedent.estimate.trajectory_survival_bootstrap.v1",
+            &[&rows, &active, &control, &replicates, &seed],
+        ),
     )?;
     let intervals = antecedent_estimate::trajectory_survival::trajectory_survival_bootstrap(
         rows, active, control, replicates, seed, ctx,
@@ -87,7 +93,7 @@ pub fn trajectory_survival_bootstrap(
         }
         other => data_error(other),
     })?;
-    publication.returned_interval("percentile_bootstrap");
+    publication.returned_interval(ProgramCell::TrajectorySurvivalBootstrap, "percentile_bootstrap");
     Ok(intervals)
 }
 

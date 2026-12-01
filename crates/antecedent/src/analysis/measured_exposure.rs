@@ -31,7 +31,8 @@
 
 use std::sync::Arc;
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::{Assumption, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::measurement::{
@@ -209,28 +210,23 @@ impl StudyBuilder {
             covariates: &covariates,
             covariate_count: request.covariates.len(),
         };
-        let publication = match declaration {
-            ExposureMeasurement::Misclassified { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.exposure_misclassification")),
-                "StudyBuilder::measured_exposure",
+        let cell = match declaration {
+            ExposureMeasurement::Misclassified { .. } => {
+                ProgramCell::ExposureMisclassificationDraws
+            }
+            ExposureMeasurement::Soft { .. } => ProgramCell::SoftExposureDraws,
+            ExposureMeasurement::Detected { .. } => ProgramCell::DetectionDependentPrevalenceDraws,
+            ExposureMeasurement::RepeatCoded { .. } => ProgramCell::RepeatCodedExposureDraws,
+        };
+        let (_, publication) = enter_family(
+            ctx,
+            cell,
+            "StudyBuilder::measured_exposure",
+            rendered_question(
+                "antecedent.measurement.measured_exposure.v1",
+                &[declaration, &request, &outcome, &covariates],
             ),
-            ExposureMeasurement::Soft { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.soft_exposure")),
-                "StudyBuilder::measured_exposure",
-            ),
-            ExposureMeasurement::Detected { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.detection_dependent_prevalence")),
-                "StudyBuilder::measured_exposure",
-            ),
-            ExposureMeasurement::RepeatCoded { .. } => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("measurement.repeat_codings_latent_class")),
-                "StudyBuilder::measured_exposure",
-            ),
-        }
+        )
         .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
         let draws = impute_exposure(declaration, &data, request.draws, request.seed, ctx)?;
         publication.finish(Ok(PreparedMeasuredExposure {
@@ -384,10 +380,14 @@ impl PreparedMeasuredExposure {
         &self,
         analyse: impl FnMut(&TabularData) -> Result<StudyResult, CausalError>,
     ) -> Result<MeasuredExposureEstimate, MeasuredExposureError> {
-        let publication = begin_publication(
-            Some(&self.context),
-            &SupportKey::Unit(UnitId::new("measurement.measured_exposure_effect")),
+        let (_, publication) = enter_family(
+            &self.context,
+            ProgramCell::MeasuredExposureEffect,
             "PreparedMeasuredExposure::estimate",
+            rendered_question(
+                "antecedent.measurement.measured_exposure_effect.v1",
+                &[&self.measurement_statement()],
+            ),
         )
         .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
         publication.finish(self.pool(analyse, true, None, &self.context))
@@ -436,10 +436,14 @@ impl PreparedMeasuredExposure {
         ctx: &ExecutionContext,
         mut analyse: impl FnMut(&TabularData, &AcceptedPosterior) -> Result<StudyResult, CausalError>,
     ) -> Result<MeasuredExposureEstimate, MeasuredExposureError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("measurement.measured_exposure_structure_effect")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::MeasuredExposureStructureEffect,
             "PreparedMeasuredExposure::estimate_over_structures",
+            rendered_question(
+                "antecedent.measurement.measured_exposure_structure_effect.v1",
+                &[&self.measurement_statement(), spec, &variables],
+            ),
         )
         .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
         let tables = self.completed_tables()?;

@@ -23,8 +23,9 @@ pub use antecedent_io::bayesian_posterior_row_artifact::{
     PosteriorRowResultWire, ResidualPriorWire, posterior_row_calibration,
 };
 
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::planner::lowered::ProgramCell;
 
 /// A sealed or consumed Bayesian posterior row.
 #[derive(Clone, Debug)]
@@ -238,10 +239,14 @@ impl crate::PreparedStudy<PosteriorRowPreparedState> {
         &self,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<BayesianPosteriorRow, PosteriorRowArtifactError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("estimate.dose_grid_posterior")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::DoseGridPosteriorRow,
             "PreparedStudy<PosteriorRowPreparedState>::estimate",
+            rendered_question(
+                "antecedent.estimate.dose_grid_posterior.v1",
+                &[&self.state.program.identities()],
+            ),
         )
         .map_err(|error| PosteriorRowArtifactError::Refused {
             code: error.code(),
@@ -257,7 +262,7 @@ impl crate::PreparedStudy<PosteriorRowPreparedState> {
             native_execution: observed.facts,
             execution_context: super::resource_policy::CompiledResourcePolicy::retain(ctx),
         };
-        publication.returned_interval("posterior_quantile");
+        publication.returned_interval(ProgramCell::DoseGridPosteriorRow, "posterior_quantile");
         Ok(result)
     }
     /// Execute the retained operation while preserving facts on failure and cancellation.
