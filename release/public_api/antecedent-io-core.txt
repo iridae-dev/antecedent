@@ -58,6 +58,7 @@
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::conditional_survival_band_key(delayed_entry: bool, incidence: bool, tau: f64, population_weights: [f64; 2], censoring_floor: f64) -> core::option::Option<antecedent_io_core::graphless_support::GraphlessSupportKey<'static>>
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::delayed_entry_incidence_support_profile(event_risk: core::option::Option<usize>, horizon_risk: core::option::Option<usize>, requested: core::option::Option<u32>, completed: core::option::Option<u32>) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::incidence_calibration_functional(query: &antecedent_io_core::query_wire::SurvivalQueryWire, minimum_event_risk_set: core::option::Option<usize>, minimum_horizon_risk_set: core::option::Option<usize>, replicates_requested: core::option::Option<u32>, replicates_ok: core::option::Option<u32>, assignment_counts: core::option::Option<[usize; 2]>) -> core::option::Option<alloc::string::String>
+#[doc(hidden)] pub fn antecedent_io_core::graphless_support::release_admits_snapshot_row(status: &str, candidate: core::option::Option<bool>) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::graphless_support::survival_band_calibration_functional(query: &antecedent_io_core::query_wire::SurvivalQueryWire, assignment_counts: core::option::Option<[usize; 2]>, requested: core::option::Option<u32>, completed: u32, times: &[f64]) -> core::option::Option<alloc::string::String>
 #[doc(hidden)] pub fn antecedent_io_core::identity::canonical_label_order(labels: &[antecedent_io_core::identity::IdentityNodeWire], order: &mut [usize], position: &mut [u32]) -> core::option::Option<()>
 #[doc(hidden)] pub fn antecedent_io_core::identity::canonical_pair(position: &[u32], (a, b): (u32, u32), orient: bool) -> core::option::Option<(u32, u32)>
@@ -16127,6 +16128,7 @@ pub fn <antecedent_io_core::ArtifactManifest>::fn development_entries(&self) -> 
 pub fn <antecedent_io_core::ArtifactManifest>::fn is_development_build(&self) -> bool
 pub fn <antecedent_io_core::ArtifactManifest>::fn refuse_development(&self) -> core::result::Result<(), antecedent_io_core::IoError>
 pub fn <antecedent_io_core::ArtifactManifest>::fn stamp_development(&mut self, entries: &[antecedent_core::support_gate::WouldRefuse])
+pub fn <antecedent_io_core::ArtifactManifest>::fn without_development_stamp(&self) -> alloc::borrow::Cow<'_, Self>
 pub fn <antecedent_io_core::ArtifactReader<R>>::fn index(&self) -> &[antecedent_io_core::SectionIndexEntry]
 pub fn <antecedent_io_core::ArtifactReader<R>>::fn into_encoded_artifact(self) -> core::result::Result<antecedent_io_core::EncodedArtifact, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::ArtifactReader<R>>::fn load_section(&mut self, id: &str) -> core::result::Result<antecedent_io_core::SectionAccess, antecedent_io_core::IoError>

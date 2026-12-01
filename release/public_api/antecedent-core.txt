@@ -10416,6 +10416,7 @@ pub const antecedent_core::reason_details::scientific_bridge::PROPAGATION_OVERFL
 pub const antecedent_core::reason_details::scientific_bridge::PROPAGATION_WORK_LIMIT: &str
 pub const antecedent_core::reason_details::scientific_bridge::PROVENANCE: &str
 pub const antecedent_core::reason_details::scientific_bridge::PROXY_AS_CONSTRUCT: &str
+pub const antecedent_core::reason_details::scientific_bridge::PUBLICATION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::scientific_bridge::QUANTITY_MISMATCH: &str
 pub const antecedent_core::reason_details::scientific_bridge::REGIME_MISMATCH: &str
 pub const antecedent_core::reason_details::scientific_bridge::REPLAY_MISMATCH: &str
