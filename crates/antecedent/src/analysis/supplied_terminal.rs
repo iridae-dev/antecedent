@@ -398,6 +398,15 @@ impl FamilyPublication {
     pub(crate) fn returned(self) {
         let _ = self.finish(Ok::<(), ()>(()));
     }
+
+    /// Record that the entry returned its result with an interval of `method`, under the unit
+    /// of the family `cell` the entry ran as.
+    pub(crate) fn returned_interval(self, cell: ProgramCell, method: &str) {
+        let route = cell.plan_route();
+        let unit = crate::support::unit::UnitId::new(route.unit().unwrap_or(route.as_str()));
+        crate::support::trace_interval(&crate::support::unit::UnitRef::Capability(unit), method);
+        self.returned();
+    }
 }
 
 /// Run an entry as the compiled program of its family `cell`: outside a lowered dispatch the
