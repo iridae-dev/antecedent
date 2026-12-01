@@ -16,7 +16,7 @@
 # Criterion's smoke mode in the benches section of scripts/gate_release.sh; a full timing
 # run is `cargo bench -p <package> --bench <bench>`.
 #
-#   bash scripts/gate_gcm_conformance.sh              # resolve the conformance rows
+#   bash scripts/gate_gcm_conformance.sh              # check the registry contract
 #   bash scripts/gate_gcm_conformance.sh --self-test  # broken registries must fail
 set -euo pipefail
 
@@ -36,8 +36,8 @@ if ! command -v uv >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "== conformance tests resolve to exact tests =="
-python3 scripts/run_evidence_rows.py "$ROOT" "$REGISTRY" conformance gate_gcm_conformance
+echo "== conformance registry contract =="
+python3 scripts/check_gcm_conformance.py
 
 echo "revision: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
 echo "gate_gcm_conformance: ok"

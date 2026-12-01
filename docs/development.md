@@ -462,7 +462,7 @@ exits 1 while any item is flagged and is what CI and the release candidate run. 
 
 ### Measuring
 
-See [calibration runtime and evidence reuse](calibration-runtime.md) for the
+See [calibration runtime and evidence reuse](../assurance/measurement/calibration-runtime.md) for the
 measured runtime audit, scheduling fixes, prefix-extension limits and shared
 resource budgeting.
 
