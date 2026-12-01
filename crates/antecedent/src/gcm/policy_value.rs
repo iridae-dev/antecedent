@@ -220,8 +220,6 @@ impl PreparedPolicy {
         n: usize,
         ctx: &ExecutionContext,
     ) -> Result<PolicyValue, CausalError> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
         if !Arc::ptr_eq(&self.graph, &model.graph)
             || !Arc::ptr_eq(&self.mechanism_slots, &model.mechanisms.slots)
         {
@@ -229,10 +227,14 @@ impl PreparedPolicy {
                 message: "rebind the prepared policy before evaluating it on another fitted model",
             });
         }
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("gcm.prepared_policy_value")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::PreparedPolicyValue,
             "PreparedPolicy::value",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.gcm.prepared_policy_value.v1",
+                &[&outcome, &n],
+            ),
         )?;
         let node = policy_value_request(model, outcome, n)?;
         publication.finish(policy_value_on(
