@@ -596,7 +596,6 @@ use crate::analysis::supplied_terminal::{
 };
 use crate::error::CausalError;
 use crate::planner::lowered::{FunctionalKind, ProgramCell};
-use antecedent_contract::ClaimKind;
 
 compiled_terminal! {
     /// A compiled fit of one typed mechanism from one population's retained data.
@@ -636,7 +635,6 @@ pub fn compile_typed_mechanism_fit(
         question,
         "typed_mechanism_transport::fit_mechanism_polled",
         Reading::Sampling,
-        ClaimKind::Point,
     )?;
     Ok(CompiledTypedMechanismFit { lowered, spec, columns, context, provenance, design_from })
 }
@@ -701,7 +699,6 @@ pub fn compile_typed_mechanism_refit(
         question,
         "typed_mechanism_transport::refit_in_target_polled",
         Reading::Sampling,
-        ClaimKind::Point,
     )?;
     Ok(CompiledTypedMechanismRefit { lowered, source, columns, context, provenance })
 }
@@ -756,7 +753,6 @@ pub fn compile_typed_mechanism_transport(
         question,
         "typed_mechanism_transport::transport_typed",
         Reading::Exact,
-        ClaimKind::Point,
     )?;
     Ok(CompiledTypedMechanismTransport { lowered, request })
 }
@@ -819,7 +815,6 @@ fn compile_typed_contrast(
         question,
         "TransportedTypedModel::mean_contrast",
         reading,
-        ClaimKind::Point,
     )?;
     Ok(CompiledTypedContrast { lowered, composition: composition.clone(), contrast, draws, level })
 }

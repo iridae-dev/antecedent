@@ -140,7 +140,7 @@ _FIT_LATENT_LAW = ('crates/antecedent/src/analysis/latent_soft_intervention.rs',
 
 _LEDGER_PUBLICATION = (_UNIT_BEGIN, _UNIT_FINISH, _LEDGER_COMMIT)
 _FAMILY_ENTER = ('crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family',
-    'c8413ceb77fbc5b99774e043d93cedbdc82f34e3fb135fb30ffb93a714b9cfe3')
+    '3c432efce733a27a08609bb3139e54f8de7c8a8f35726692047a851cbf9b1b20')
 _FAMILY_FINISH = ('crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish',
     '072cc1f4b83421a5fa07277dc65d232c66de3ce19e3906d5bf7dae4c2d095ea7')
 _ADAPTIVE_PUBLICATION = (_FAMILY_ENTER, _FAMILY_FINISH, _ADAPTIVE_REFUSAL)

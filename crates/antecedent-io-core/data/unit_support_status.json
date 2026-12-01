@@ -733,9 +733,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::temporal_design_graphless_facade_truth::multi_arm_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -744,9 +744,9 @@
       "inference_claim": "holm_family_wise_error_control",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -755,9 +755,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::temporal_design_graphless_facade_truth::categorical_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -766,9 +766,9 @@
       "inference_claim": "holm_family_wise_error_control",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -777,9 +777,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::temporal_design_graphless_facade_truth::factorial_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -788,9 +788,9 @@
       "inference_claim": "holm_family_wise_error_control",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -799,9 +799,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::temporal_design_graphless_facade_truth::interference_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -810,9 +810,9 @@
       "inference_claim": "holm_family_wise_error_control",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -821,9 +821,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::temporal_design_graphless_facade_truth::smoothed_dose_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -832,9 +832,9 @@
       "inference_claim": "simultaneous_95_sup_t_band",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::temporal_design_graphless_facade_truth::dose_grid_level_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+        "no provenance: compiled_units.toml declares no method provenance for this unit"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "family": "temporal_design",
@@ -5815,9 +5815,9 @@
       "id": "AnomalyAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/staged_attribution_transport_interference.rs: item not found: fn design_cells_bind_calibration_under_the_harness_key",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_attribution_route_evidence.rs: item not found: fn call",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/staged_attribution/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/staged_attribution_transport_interference.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_attribution_route_evidence.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5846,9 +5846,9 @@
       "id": "AnomalyAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/staged_attribution_transport_interference.rs: item not found: fn design_cells_bind_calibration_under_the_harness_key",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_attribution_route_evidence.rs: item not found: fn call",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/staged_attribution/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/staged_attribution_transport_interference.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_attribution_route_evidence.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5857,8 +5857,8 @@
       "id": "AnomalyAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/class_attribution_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_classes_and_posteriors",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/class_attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/class_attribution_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5867,8 +5867,8 @@
       "id": "AnomalyAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/class_attribution_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_classes_and_posteriors",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/class_attribution_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/class_attribution_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5877,8 +5877,8 @@
       "id": "AnomalyAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/class_attribution_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_classes_and_posteriors",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/class_attribution_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/class_attribution_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5887,9 +5887,9 @@
       "id": "ChangeAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/staged_attribution_transport_interference.rs: item not found: fn design_cells_bind_calibration_under_the_harness_key",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_attribution_route_evidence.rs: item not found: fn call",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/staged_attribution/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/staged_attribution_transport_interference.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_attribution_route_evidence.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5898,9 +5898,9 @@
       "id": "ChangeAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/staged_attribution_transport_interference.rs: item not found: fn design_cells_bind_calibration_under_the_harness_key",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_attribution_route_evidence.rs: item not found: fn call",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/staged_attribution/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/staged_attribution_transport_interference.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_attribution_route_evidence.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5909,8 +5909,8 @@
       "id": "ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/class_attribution_known_truth.rs: item not found: fn a_change_attribution_validation_is_refused_for_classes_and_posteriors",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/class_attribution_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/class_attribution_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5919,8 +5919,8 @@
       "id": "Counterfactual/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_dag_validation_truth.rs: item not found: fn counterfactual_dag_validation_executes_from_the_retained_plan_without_the_builder",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_dag_validation/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_dag_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5929,8 +5929,8 @@
       "id": "Counterfactual/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_dag_validation_truth.rs: item not found: fn counterfactual_dag_validation_executes_from_the_retained_plan_without_the_builder",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_dag_validation/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_dag_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5949,8 +5949,8 @@
       "id": "Counterfactual/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_dag_validation_truth.rs: item not found: fn counterfactual_dag_validation_executes_from_the_retained_plan_without_the_builder",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_dag_validation/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_dag_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -5959,8 +5959,8 @@
       "id": "Counterfactual/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/cross_world_dag_validation_truth.rs: item not found: fn counterfactual_dag_validation_executes_from_the_retained_plan_without_the_builder",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/cross_world_dag_validation/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/cross_world_dag_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6019,6 +6019,7 @@
       "id": "InterventionResponse/Dag/accepted/Frequentist/cheap#weighted_or_dependent_cell_aipw_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/intervention_response/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6028,6 +6029,7 @@
       "id": "InterventionResponse/Dag/accepted/Frequentist/full#weighted_or_dependent_cell_aipw_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/intervention_response/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6037,6 +6039,7 @@
       "id": "InterventionResponse/Dag/accepted/Frequentist/none#weighted_or_dependent_cell_aipw_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/intervention_response/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6046,6 +6049,7 @@
       "id": "InterventionResponse/Dag/explicit/Frequentist/cheap#weighted_or_dependent_cell_aipw_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/intervention_response/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6055,6 +6059,7 @@
       "id": "InterventionResponse/Dag/explicit/Frequentist/full#weighted_or_dependent_cell_aipw_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/intervention_response/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6064,6 +6069,7 @@
       "id": "InterventionResponse/Dag/explicit/Frequentist/none#weighted_or_dependent_cell_aipw_interval",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/intervention_response/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6073,8 +6079,8 @@
       "id": "InterventionResponse/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6083,8 +6089,8 @@
       "id": "InterventionResponse/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6093,9 +6099,9 @@
       "id": "InterventionResponse/TemporalCpdag/accepted/Bayesian/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6104,8 +6110,8 @@
       "id": "InterventionResponse/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6114,8 +6120,8 @@
       "id": "InterventionResponse/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6124,9 +6130,9 @@
       "id": "InterventionResponse/TemporalCpdag/accepted/Frequentist/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6135,8 +6141,8 @@
       "id": "InterventionResponse/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6145,8 +6151,8 @@
       "id": "InterventionResponse/TemporalCpdag/explicit/Bayesian/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6155,9 +6161,9 @@
       "id": "InterventionResponse/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6166,8 +6172,8 @@
       "id": "InterventionResponse/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6176,8 +6182,8 @@
       "id": "InterventionResponse/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6186,9 +6192,9 @@
       "id": "InterventionResponse/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6197,8 +6203,8 @@
       "id": "InterventionResponse/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6207,8 +6213,8 @@
       "id": "InterventionResponse/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6217,8 +6223,8 @@
       "id": "InterventionResponse/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6227,8 +6233,8 @@
       "id": "InterventionResponse/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6237,11 +6243,11 @@
       "id": "InterventionResponse/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6250,11 +6256,11 @@
       "id": "InterventionResponse/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6263,8 +6269,8 @@
       "id": "InterventionResponse/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6273,8 +6279,8 @@
       "id": "InterventionResponse/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6283,6 +6289,7 @@
       "id": "InterventionResponse/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6292,8 +6299,8 @@
       "id": "InterventionResponse/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6302,8 +6309,8 @@
       "id": "InterventionResponse/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6312,8 +6319,8 @@
       "id": "InterventionResponse/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6322,8 +6329,8 @@
       "id": "InterventionResponse/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6332,11 +6339,11 @@
       "id": "InterventionResponse/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6345,11 +6352,11 @@
       "id": "InterventionResponse/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6358,8 +6365,8 @@
       "id": "InterventionResponse/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6368,8 +6375,8 @@
       "id": "InterventionResponse/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6378,6 +6385,7 @@
       "id": "InterventionResponse/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6387,9 +6395,11 @@
       "id": "InterventionResponse/TemporalDag/graph_posterior/Bayesian/cheap#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/class_posterior_ate.rs: item not found: fn class_data",
+        "no independent check: reference_review artifact crates/antecedent/tests/manufacturing_temporal.rs: item not found: fn dbn_posterior_graph_posterior_numeric_pins",
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_posterior.rs: item not found: fn data",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/known_truth_mixtures/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/class_posterior_ate.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/manufacturing_temporal.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6398,9 +6408,11 @@
       "id": "InterventionResponse/TemporalDag/graph_posterior/Bayesian/full#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/class_posterior_ate.rs: item not found: fn class_data",
+        "no independent check: reference_review artifact crates/antecedent/tests/manufacturing_temporal.rs: item not found: fn dbn_posterior_graph_posterior_numeric_pins",
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_posterior.rs: item not found: fn data",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/known_truth_mixtures/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/class_posterior_ate.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/manufacturing_temporal.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6409,9 +6421,11 @@
       "id": "InterventionResponse/TemporalDag/graph_posterior/Bayesian/none#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/class_posterior_ate.rs: item not found: fn class_data",
+        "no independent check: reference_review artifact crates/antecedent/tests/manufacturing_temporal.rs: item not found: fn dbn_posterior_graph_posterior_numeric_pins",
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_posterior.rs: item not found: fn data",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/known_truth_mixtures/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/class_posterior_ate.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/manufacturing_temporal.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6420,8 +6434,8 @@
       "id": "InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6430,8 +6444,8 @@
       "id": "InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6440,9 +6454,9 @@
       "id": "InterventionResponse/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6451,8 +6465,8 @@
       "id": "InterventionResponse/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6461,8 +6475,8 @@
       "id": "InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6471,9 +6485,9 @@
       "id": "InterventionResponse/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6482,8 +6496,8 @@
       "id": "InterventionResponse/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6492,8 +6506,8 @@
       "id": "InterventionResponse/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6502,9 +6516,9 @@
       "id": "InterventionResponse/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6513,8 +6527,8 @@
       "id": "InterventionResponse/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6523,8 +6537,8 @@
       "id": "InterventionResponse/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/intervention_response_class_validation_truth.rs: item not found: fn intervention_response_class_cells_execute_from_the_retained_plan_with_the_builder_dropped",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/intervention_response_class_refuter_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/intervention_response_class_validation_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6533,9 +6547,9 @@
       "id": "InterventionResponse/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6544,8 +6558,8 @@
       "id": "PulseEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6554,8 +6568,8 @@
       "id": "PulseEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6564,8 +6578,8 @@
       "id": "PulseEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6574,8 +6588,8 @@
       "id": "PulseEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6584,8 +6598,8 @@
       "id": "PulseEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6594,8 +6608,8 @@
       "id": "PulseEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6604,8 +6618,8 @@
       "id": "PulseEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6614,8 +6628,8 @@
       "id": "PulseEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6624,8 +6638,8 @@
       "id": "PulseEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6634,8 +6648,8 @@
       "id": "PulseEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6644,8 +6658,8 @@
       "id": "PulseEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6654,8 +6668,8 @@
       "id": "PulseEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6664,6 +6678,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/cheap#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6673,6 +6688,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6682,6 +6698,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6691,6 +6708,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6700,6 +6718,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6709,6 +6728,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6718,6 +6738,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/none#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6727,6 +6748,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/none#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6736,6 +6758,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6745,6 +6768,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/cheap#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6754,6 +6778,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6763,6 +6788,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6772,6 +6798,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6781,6 +6808,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/none#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6790,6 +6818,7 @@
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/none#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6799,6 +6828,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/cheap#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6808,6 +6838,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/cheap#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6817,6 +6848,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6826,6 +6858,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/full#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6835,6 +6868,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/full#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6844,6 +6878,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6853,6 +6888,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/none#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6862,6 +6898,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6871,6 +6908,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_pulse/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6880,6 +6918,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/cheap#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6889,6 +6928,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/cheap#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6898,6 +6938,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/full#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6907,6 +6948,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6916,6 +6958,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6925,6 +6968,7 @@
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -6934,8 +6978,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6944,8 +6988,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6954,8 +6998,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6964,8 +7008,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6974,8 +7018,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6984,8 +7028,8 @@
       "id": "PulseEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -6994,8 +7038,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7004,8 +7048,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7014,8 +7058,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7024,8 +7068,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7034,8 +7078,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7044,8 +7088,8 @@
       "id": "PulseEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7054,8 +7098,8 @@
       "id": "ResponseCurve/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7064,8 +7108,8 @@
       "id": "ResponseCurve/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7074,9 +7118,9 @@
       "id": "ResponseCurve/TemporalCpdag/accepted/Bayesian/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7085,8 +7129,8 @@
       "id": "ResponseCurve/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7095,8 +7139,8 @@
       "id": "ResponseCurve/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7105,9 +7149,9 @@
       "id": "ResponseCurve/TemporalCpdag/accepted/Frequentist/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7116,8 +7160,8 @@
       "id": "ResponseCurve/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7126,8 +7170,8 @@
       "id": "ResponseCurve/TemporalCpdag/explicit/Bayesian/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7136,9 +7180,9 @@
       "id": "ResponseCurve/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7147,8 +7191,8 @@
       "id": "ResponseCurve/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7157,8 +7201,8 @@
       "id": "ResponseCurve/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7167,9 +7211,9 @@
       "id": "ResponseCurve/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7178,8 +7222,8 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7188,8 +7232,8 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7198,8 +7242,8 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7208,8 +7252,8 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7218,8 +7262,8 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7228,8 +7272,8 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7238,11 +7282,11 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7251,11 +7295,11 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7264,11 +7308,11 @@
       "id": "ResponseCurve/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7277,8 +7321,8 @@
       "id": "ResponseCurve/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7287,8 +7331,8 @@
       "id": "ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7297,6 +7341,7 @@
       "id": "ResponseCurve/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7306,8 +7351,8 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7316,8 +7361,8 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7326,8 +7371,8 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7336,8 +7381,8 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7346,8 +7391,8 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7356,8 +7401,8 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7366,11 +7411,11 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7379,11 +7424,11 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7392,11 +7437,11 @@
       "id": "ResponseCurve/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn assert_block_band_diagnostics",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/response_surfaces/reference.py",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/expected.json",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/two_point_curve_average_effect/expected.json",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_facade.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_response_facade.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7405,8 +7450,8 @@
       "id": "ResponseCurve/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7415,8 +7460,8 @@
       "id": "ResponseCurve/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7425,6 +7470,7 @@
       "id": "ResponseCurve/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7434,8 +7480,8 @@
       "id": "ResponseCurve/TemporalDag/graph_posterior/Bayesian/cheap#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7444,8 +7490,8 @@
       "id": "ResponseCurve/TemporalDag/graph_posterior/Bayesian/full#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7454,9 +7500,11 @@
       "id": "ResponseCurve/TemporalDag/graph_posterior/Bayesian/none#joint_horizon_block_weight_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/class_posterior_ate.rs: item not found: fn class_data",
+        "no independent check: reference_review artifact crates/antecedent/tests/manufacturing_temporal.rs: item not found: fn dbn_posterior_graph_posterior_numeric_pins",
+        "no independent check: reference_review artifact crates/antecedent/tests/response_facade.rs: item not found: fn exceedance_level_refutation_refits_the_exceedance_target",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_posterior.rs: item not found: fn data",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/known_truth_mixtures/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/class_posterior_ate.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/manufacturing_temporal.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7465,8 +7513,8 @@
       "id": "ResponseCurve/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7475,8 +7523,8 @@
       "id": "ResponseCurve/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7485,9 +7533,9 @@
       "id": "ResponseCurve/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7496,8 +7544,8 @@
       "id": "ResponseCurve/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7506,8 +7554,8 @@
       "id": "ResponseCurve/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7516,9 +7564,9 @@
       "id": "ResponseCurve/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7527,8 +7575,8 @@
       "id": "ResponseCurve/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7537,8 +7585,8 @@
       "id": "ResponseCurve/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7547,9 +7595,9 @@
       "id": "ResponseCurve/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7558,8 +7606,8 @@
       "id": "ResponseCurve/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7568,8 +7616,8 @@
       "id": "ResponseCurve/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/response_curve_validation_routes_known_truth.rs: item not found: fn response_curve_validation_adjustable_temporal_admg_known_truth",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/curve_refuter_route_states/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7578,9 +7626,9 @@
       "id": "ResponseCurve/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_response_truth/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7589,8 +7637,8 @@
       "id": "SustainedEffect/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7599,8 +7647,8 @@
       "id": "SustainedEffect/TemporalCpdag/accepted/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7609,8 +7657,8 @@
       "id": "SustainedEffect/TemporalCpdag/accepted/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7619,8 +7667,8 @@
       "id": "SustainedEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7629,8 +7677,8 @@
       "id": "SustainedEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7639,8 +7687,8 @@
       "id": "SustainedEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7649,8 +7697,8 @@
       "id": "SustainedEffect/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7659,8 +7707,8 @@
       "id": "SustainedEffect/TemporalCpdag/explicit/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7669,8 +7717,8 @@
       "id": "SustainedEffect/TemporalCpdag/explicit/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7679,8 +7727,8 @@
       "id": "SustainedEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7689,8 +7737,8 @@
       "id": "SustainedEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7699,8 +7747,8 @@
       "id": "SustainedEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7709,6 +7757,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/cheap#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7718,6 +7767,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7727,6 +7777,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7736,6 +7787,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7745,6 +7797,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7754,6 +7807,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7763,6 +7817,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/none#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7772,6 +7827,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/none#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7781,6 +7837,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7790,6 +7847,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/cheap#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7799,6 +7857,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7808,6 +7867,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7817,6 +7877,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7826,6 +7887,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/none#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7835,6 +7897,7 @@
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/none#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7844,6 +7907,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/cheap#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7853,6 +7917,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/cheap#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7862,6 +7927,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7871,6 +7937,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/full#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7880,6 +7947,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/full#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7889,6 +7957,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7898,6 +7967,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/none#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7907,6 +7977,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7916,6 +7987,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/bayesian.rs: item not found: fn conjugate_gaussian",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_sustained/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7925,6 +7997,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/cheap#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7934,6 +8007,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/cheap#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7943,6 +8017,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/full#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7952,6 +8027,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7961,6 +8037,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7970,6 +8047,7 @@
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_response_facade.rs: item not found: fn noisy_pulse_series",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/response/temporal_dose_horizon/reference.py",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
@@ -7979,8 +8057,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7989,8 +8067,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -7999,8 +8077,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8009,8 +8087,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8019,8 +8097,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8029,8 +8107,8 @@
       "id": "SustainedEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8039,8 +8117,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Bayesian/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8049,8 +8127,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Bayesian/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8059,8 +8137,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Bayesian/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_bayesian_envelope.rs: item not found: const N",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/bayesian/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_bayesian_envelope.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8069,8 +8147,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8079,8 +8157,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true
@@ -8089,8 +8167,8 @@
       "id": "SustainedEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class",
       "status": "not_supported",
       "missing_evidence": [
+        "no independent check: reference_review artifact crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs: item not found: fn pag",
         "no independent check: reference_review stale artifact: assurance/verification/conformance/estimate/temporal_class_envelope/reference.py",
-        "no independent check: reference_review stale artifact: crates/antecedent/tests/temporal_class_envelope_numeric_pins.rs",
         "no independent check: reference_review stale fixture inputs, outputs, tolerances or origin metadata"
       ],
       "candidate": true

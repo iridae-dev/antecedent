@@ -34,7 +34,7 @@ _ANALYSIS = "crates/antecedent/src/analysis/"
 _HELPERS = {
     'enter_family': (
         'crates/antecedent/src/analysis/supplied_terminal.rs', None, 'enter_family',
-        'c8413ceb77fbc5b99774e043d93cedbdc82f34e3fb135fb30ffb93a714b9cfe3',
+        '3c432efce733a27a08609bb3139e54f8de7c8a8f35726692047a851cbf9b1b20',
     ),
     'FamilyPublication.finish': (
         'crates/antecedent/src/analysis/supplied_terminal.rs', 'FamilyPublication', 'finish',

@@ -1062,7 +1062,6 @@ pub fn compile_joint_law_propagation(
         question,
         "joint_law_propagation_artifact::JointLawPropagationArtifactWire::seal",
         Reading::Exact,
-        antecedent_contract::ClaimKind::Point,
     )
     .map_err(compile_refusal)?;
     Ok(CompiledJointLawPropagation { lowered, declared, numbers })

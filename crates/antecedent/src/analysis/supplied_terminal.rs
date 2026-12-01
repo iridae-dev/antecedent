@@ -342,7 +342,7 @@ pub(crate) fn rendered_question(tag: &str, parts: &[&dyn fmt::Debug]) -> [u8; 32
 }
 
 /// Seal the program of one entry over declared inputs that reads no data table of the study:
-/// one source, one result, no decision layer.
+/// one source, one point or posterior result, no decision layer.
 ///
 /// # Errors
 /// A physical operator that cannot be declared.
@@ -355,7 +355,6 @@ pub(crate) fn lower_entry(
     question: [u8; 32],
     evaluator: &'static str,
     reading: Reading,
-    claim: ClaimKind,
 ) -> Result<Arc<LoweredProgram>, CausalError> {
     lower(TerminalSpec {
         cell,
@@ -368,7 +367,12 @@ pub(crate) fn lower_entry(
         role: EvidenceRole::ChainSource,
         composition: Composition::Single,
         decision: None,
-        claim: Some(claim),
+        // A posterior reading publishes a mixture over its draws; every other entry a point.
+        claim: Some(if reading == Reading::Posterior {
+            ClaimKind::Mixture
+        } else {
+            ClaimKind::Point
+        }),
     })
 }
 
@@ -397,8 +401,8 @@ impl FamilyPublication {
 }
 
 /// Run an entry as the compiled program of its family `cell`: outside a lowered dispatch the
-/// entry's declared inputs (`question`) are lowered into a program of the family, the context
-/// is scoped to it and the family's support gate is passed; inside a lowered dispatch the
+/// entry's declared inputs (`question`) are lowered into a program of the family and the
+/// family's support gate is passed; inside a lowered dispatch the
 /// entry is one step of the enclosing program and passes its family unit's gate. Returns the
 /// context the entry computes under and its publication.
 ///
@@ -429,14 +433,12 @@ pub(crate) fn enter_family(
         question,
         evaluator,
         Reading::Exact,
-        ClaimKind::Point,
     );
     match lowered {
-        Ok(lowered) => {
-            let scoped = ctx.enter_lowered_dispatch(lowered.identity());
-            crate::analysis::program_handle::gate_named_program(&scoped, lowered.route())
-                .map(|publication| (scoped, FamilyPublication::Program(publication)))
-        }
+        // The entry computes under the caller's context, as it did before it ran as a program:
+        // a step that prepares a study of its own is not a re-entry into this program.
+        Ok(lowered) => crate::analysis::program_handle::gate_named_program(ctx, lowered.route())
+            .map(|publication| (ctx.clone(), FamilyPublication::Program(publication))),
         // The program's operators are constants that always declare; were one to fail, the
         // entry still passes its family unit's gate.
         Err(_) => nested(ctx),

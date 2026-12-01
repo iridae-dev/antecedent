@@ -66,7 +66,7 @@ _ENTRIES = {
             (_PROPAGATION, None, "propagation_cell", 
              "cffab2b641139105ba8e20594fd9121516345314ec8d812cf00bcbfc6c266149"),
             (_PROPAGATION, None, "compile_joint_law_propagation", 
-             "2bbca678a7ee1fff3ef90c487b470f6f6506c792224aac6d6201251882454096"),
+             "026914574ce017704b2685b34253485b8caae61f3d55a576d95543731cfb9503"),
             (_PROPAGATION, "CompiledJointLawPropagation", "execute", 
              "e4cf815172961325f5fd202835faef860893910fd3cb727a42663d7beb20f290"),
             _UNIT_BEGIN, _UNIT_FINISH,

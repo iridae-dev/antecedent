@@ -43,6 +43,16 @@ const FORMS: [(&str, &str); 5] = [
 /// * `derived:K,...`: chosen among exactly the kinds listed, by the reading or target.
 const ROUTES: &[(&str, &str, &str, &str)] = &[
     ("analysis/attached_decision.rs", "lower_parent", "TerminalSpec", "forwarded"),
+    ("analysis/input_decision_programs.rs", "compile_inverse_on_source", "TerminalSpec", "point"),
+    (
+        "analysis/input_decision_programs.rs",
+        "compile_observational_scenarios",
+        "TerminalSpec",
+        "point",
+    ),
+    ("analysis/input_decision_programs.rs", "transported_spec", "TerminalSpec", "decision"),
+    ("analysis/inverse_outcome.rs", "compile_inverse_outcome", "TerminalSpec", "point"),
+    ("analysis/supplied_terminal.rs", "lower_entry", "TerminalSpec", "derived:Mixture,Point"),
     (
         "analysis/bridge_transport_decision.rs",
         "compile_assessed_bridge_posterior_decision",
