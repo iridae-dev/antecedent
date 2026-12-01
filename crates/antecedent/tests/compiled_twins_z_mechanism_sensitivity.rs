@@ -27,14 +27,14 @@ use antecedent_core::{
     VariableId,
 };
 use antecedent_expr::{
-    DiscreteAxis, ExactDiscreteLaw, ExactTransportData,
-    InterventionAssignment as LawIntervention, LawTolerance,
+    DiscreteAxis, ExactDiscreteLaw, ExactTransportData, InterventionAssignment as LawIntervention,
+    LawTolerance,
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
     BoundTransportFunctional, BoundZTransportFunctional, CatalogTransportResult,
-    ClassicalTransportQuery, SidLimits, ZTransportQuery, ZTransportResult, bind_z_transport_catalog,
-    identify_catalog_transport, identify_z_transport,
+    ClassicalTransportQuery, SidLimits, ZTransportQuery, ZTransportResult,
+    bind_z_transport_catalog, identify_catalog_transport, identify_z_transport,
 };
 use antecedent_validate::{
     FixedGraphMechanismSensitivitySpec, JointDeviationSpec, JointFactor, JointFactorBound,
@@ -397,7 +397,8 @@ fn fixed_graph_plan(dependent_parent: bool, threshold: f64) -> FixedGraphInputs 
     else {
         panic!("source intervention identifies the target response");
     };
-    let target_mass: &[f64] = if dependent_parent { &[0.6, 0.15, 0.05, 0.2] } else { &[0.75, 0.25] };
+    let target_mass: &[f64] =
+        if dependent_parent { &[0.6, 0.15, 0.05, 0.2] } else { &[0.75, 0.25] };
     let success: &[f64] = if dependent_parent {
         &[0.1, 0.2, 0.3, 0.6, 0.15, 0.25, 0.4, 0.7]
     } else {
@@ -569,11 +570,7 @@ fn conditional_mechanism_range() -> (f64, f64) {
 fn score_assumption_range(row: &AssumptionRow) {
     use calibration::{CoverageSide, CoverageTally, RecordKey, map_replicates, n_sim};
     let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test: "assumption_range_table",
-            dgp: row.label,
-            interval: "identified_set",
-        },
+        RecordKey { test: "assumption_range_table", dgp: row.label, interval: "identified_set" },
         calibration::REPORTED_LEVEL,
     )
     .labelled(row.label);

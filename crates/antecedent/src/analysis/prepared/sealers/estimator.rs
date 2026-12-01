@@ -135,8 +135,10 @@ mod tests {
     /// The table equals the committed residual list, one row per estimator id.
     #[test]
     fn the_family_table_is_the_committed_residual() {
-        let path =
-            concat!(env!("CARGO_MANIFEST_DIR"), "/../../assurance/support/estimator_route_residual.toml");
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../assurance/support/estimator_route_residual.toml"
+        );
         let text = std::fs::read_to_string(path).expect("the residual list is committed");
         let listed: BTreeSet<String> = text
             .lines()

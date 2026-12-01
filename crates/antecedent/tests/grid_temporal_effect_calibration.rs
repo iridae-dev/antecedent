@@ -202,10 +202,8 @@ const GIVEN_WITHOUT_EXPLICIT_UNVALIDATED: &[Variant] = &[
 ];
 
 /// A given graph with no refuter suite, explicit and accepted.
-const GIVEN_UNVALIDATED: &[Variant] = &[
-    (Structure::Explicit, RefuteSuite::None),
-    (Structure::Accepted, RefuteSuite::None),
-];
+const GIVEN_UNVALIDATED: &[Variant] =
+    &[(Structure::Explicit, RefuteSuite::None), (Structure::Accepted, RefuteSuite::None)];
 
 const ACCEPTED_UNVALIDATED: &[Variant] = &[(Structure::Accepted, RefuteSuite::None)];
 

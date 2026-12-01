@@ -75,7 +75,8 @@ fn render(rows: &BTreeMap<String, Row>) -> String {
 }
 
 fn snapshot_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assurance/support/estimator_validity.toml")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../assurance/support/estimator_validity.toml")
 }
 
 #[test]

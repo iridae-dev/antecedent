@@ -949,14 +949,11 @@ mod choice {
     }
 
     pub(super) fn published_choice_share_interval() -> (f64, f64) {
-        let run = Study::compile_choice_interval(
-            &session(),
-            ChoiceRequest::Posterior { look: 0 },
-            "c",
-        )
-        .unwrap()
-        .execute(&ctx())
-        .expect("choice share interval");
+        let run =
+            Study::compile_choice_interval(&session(), ChoiceRequest::Posterior { look: 0 }, "c")
+                .unwrap()
+                .execute(&ctx())
+                .expect("choice share interval");
         let scalar = &run.measured.report().scalars[0];
         (scalar.lower, scalar.upper)
     }
@@ -1269,7 +1266,9 @@ fn compiled_interval_table() {
     let rows = [
         IntervalRow {
             label: "count_fitted",
-            product: Some("observation_query.calibrated_probability.count_fitted_posterior_interval.1"),
+            product: Some(
+                "observation_query.calibrated_probability.count_fitted_posterior_interval.1",
+            ),
             query: "ObservationConditionalProbability",
             inference: "Bayesian",
             method: "posterior_quantile",

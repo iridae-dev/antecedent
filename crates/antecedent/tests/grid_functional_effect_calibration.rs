@@ -52,8 +52,8 @@ use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSumma
 use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, Pag, TemporalAdmg, TemporalPag};
 use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{
-    Construction, CoverageSide,     CoverageTally, RecordKey, ScopeFacts, gaussian, grid_for, grid_n, map_replicates, n_sim,
-    smoke_budget, stream_seed, uniform,
+    Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_for, grid_n,
+    map_replicates, n_sim, smoke_budget, stream_seed, uniform,
 };
 use common::calibration_bind::constructions;
 use common::reported::REPORTED_LEVEL;
@@ -1234,7 +1234,8 @@ const MED_BASE_N: usize = 2200;
 const MED_NATURAL_DIRECT: f64 = 0.156_25;
 
 /// The generator every mediation design samples.
-const MED_DGP: &str = "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent";
+const MED_DGP: &str =
+    "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent";
 
 /// The directed edges of the `covariate_latent` structure.
 const MED_DIRECTED: [(&str, &str); 6] =
@@ -1952,13 +1953,7 @@ fn cw_point(
     design: &CwDesign,
 ) {
     measure_published_scalar(
-        Cell {
-            test,
-            dgp,
-            interval: "none",
-            estimator: FUNCTIONAL,
-            variants: variants.len(),
-        },
+        Cell { test, dgp, interval: "none", estimator: FUNCTIONAL, variants: variants.len() },
         &Target::new(design.truth),
         |rep, variant| {
             let seed = stream_seed(family, rep);
@@ -1991,13 +1986,7 @@ fn gcm_point(
     study: impl Fn(Variant) -> Study + Sync,
 ) {
     measure_published_scalar(
-        Cell {
-            test,
-            dgp,
-            interval: "none",
-            estimator: "gcm.fit",
-            variants: variants.len(),
-        },
+        Cell { test, dgp, interval: "none", estimator: "gcm.fit", variants: variants.len() },
         &Target::new(truth),
         |rep, variant| {
             let _ = stream_seed(family, rep);
@@ -2009,12 +1998,7 @@ fn gcm_point(
             (study, result)
         },
         |_| vec![[None, None]],
-        ScalarAccuracy {
-            level: 0.95,
-            tolerance,
-            criterion,
-            point: StudyResult::effect,
-        },
+        ScalarAccuracy { level: 0.95, tolerance, criterion, point: StudyResult::effect },
     );
 }
 
@@ -2180,8 +2164,7 @@ fn cpdag_line() -> (TabularData, Structure, antecedent_core::CausalQuery) {
     let pin = cw_class_pin();
     let line = &pin["line"];
     let rows = line["rows"].as_u64().unwrap();
-    let (intercept, slope) =
-        (line["intercept"].as_f64().unwrap(), line["slope"].as_f64().unwrap());
+    let (intercept, slope) = (line["intercept"].as_f64().unwrap(), line["slope"].as_f64().unwrap());
     let x: Vec<f64> = (0..rows).map(|i| i as f64 / 20.0 - 2.0).collect();
     let y: Vec<f64> = x.iter().map(|value| intercept + slope * value).collect();
     let data = TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())]).unwrap();
@@ -2190,7 +2173,12 @@ fn cpdag_line() -> (TabularData, Structure, antecedent_core::CausalQuery) {
     (data, Structure::Cpdag(graph), cw_counterfactual(0, 1))
 }
 
-fn dag_counterfactual(treatment: u32, outcome: u32, active: f64, control: f64) -> antecedent_core::CausalQuery {
+fn dag_counterfactual(
+    treatment: u32,
+    outcome: u32,
+    active: f64,
+    control: f64,
+) -> antecedent_core::CausalQuery {
     antecedent_core::CausalQuery::Counterfactual(
         antecedent_core::CounterfactualQuery::new(
             v(outcome),
@@ -2258,9 +2246,12 @@ fn validation_dag_counterfactual() -> (TabularData, Structure, antecedent_core::
     let mut noise = ValidationNoise(20_241_029);
     let y: Vec<f64> =
         t.iter().zip(&z).map(|(t, z)| 1.0 + 2.0 * t + z + 0.4 * noise.next()).collect();
-    let data =
-        TabularData::from_f64_columns([("z", z.as_slice()), ("t", t.as_slice()), ("y", y.as_slice())])
-            .unwrap();
+    let data = TabularData::from_f64_columns([
+        ("z", z.as_slice()),
+        ("t", t.as_slice()),
+        ("y", y.as_slice()),
+    ])
+    .unwrap();
     (
         data,
         Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
@@ -2279,19 +2270,28 @@ fn gcm_given(
     structure: Structure,
     query: antecedent_core::CausalQuery,
 ) {
-    gcm_point(test, dgp, family, truth, tolerance, "absolute_error_of_the_published_point", variants, |via| {
-        structure
-            .attach(
-                Study::tabular(data.clone())
-                    .query(query.clone())
-                    .inference(InferenceMode::Frequentist)
-                    .refute(via.1)
-                    .bootstrap_replicates(0),
-                via.0,
-            )
-            .build()
-            .unwrap_or_else(|e| panic!("{test} {via:?}: {e}"))
-    });
+    gcm_point(
+        test,
+        dgp,
+        family,
+        truth,
+        tolerance,
+        "absolute_error_of_the_published_point",
+        variants,
+        |via| {
+            structure
+                .attach(
+                    Study::tabular(data.clone())
+                        .query(query.clone())
+                        .inference(InferenceMode::Frequentist)
+                        .refute(via.1)
+                        .bootstrap_replicates(0),
+                    via.0,
+                )
+                .build()
+                .unwrap_or_else(|e| panic!("{test} {via:?}: {e}"))
+        },
+    );
 }
 
 #[doc = "antecedent-calibration-group 1919 grid"]

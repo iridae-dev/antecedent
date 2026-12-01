@@ -380,7 +380,9 @@ fn delayed_entry_difference_bands() {
         false,
         0xD3E3_0000,
         Some("unweighted_survival"),
-        Some("difference_band+entry=delayed+censoring=unweighted+endpoint=survival+tau=4008000000000000"),
+        Some(
+            "difference_band+entry=delayed+censoring=unweighted+endpoint=survival+tau=4008000000000000",
+        ),
     );
     measure_band_labelled(
         "delayed_entry_difference_bands",
@@ -388,7 +390,9 @@ fn delayed_entry_difference_bands() {
         true,
         0xD3E4_0000,
         Some("unweighted_incidence"),
-        Some("difference_band+entry=delayed+censoring=unweighted+endpoint=incidence:1+tau=4008000000000000"),
+        Some(
+            "difference_band+entry=delayed+censoring=unweighted+endpoint=incidence:1+tau=4008000000000000",
+        ),
     );
     measure_band_labelled(
         "delayed_entry_difference_bands",
@@ -396,7 +400,9 @@ fn delayed_entry_difference_bands() {
         false,
         0xD3E5_0000,
         Some("fixed_known_survival"),
-        Some("difference_band+entry=delayed+censoring=fixed_known+endpoint=survival+tau=4008000000000000"),
+        Some(
+            "difference_band+entry=delayed+censoring=fixed_known+endpoint=survival+tau=4008000000000000",
+        ),
     );
     measure_band_labelled(
         "delayed_entry_difference_bands",
@@ -404,7 +410,9 @@ fn delayed_entry_difference_bands() {
         true,
         0xD3E6_0000,
         Some("fixed_known_incidence"),
-        Some("difference_band+entry=delayed+censoring=fixed_known+endpoint=incidence:1+tau=4008000000000000"),
+        Some(
+            "difference_band+entry=delayed+censoring=fixed_known+endpoint=incidence:1+tau=4008000000000000",
+        ),
     );
 }
 
@@ -443,7 +451,9 @@ fn conditional_survival_band(seed: u64) -> Option<((f64, f64), f64, Construction
         .iter()
         .zip(&*band.lower)
         .zip(&*band.upper)
-        .map(|((&time, &lower), &upper)| (lower, upper, fixture::truth(1, time) - fixture::truth(0, time)))
+        .map(|((&time, &lower), &upper)| {
+            (lower, upper, fixture::truth(1, time) - fixture::truth(0, time))
+        })
         .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
     let (construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
     assert_eq!(scope.replicates_ok, Some(fixture::DRAWS));
@@ -477,7 +487,10 @@ fn measure_conditional_band(test: &'static str, label: Option<&'static str>) {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn jointly_conditional_entry_and_censoring_survival_band_coverage() {
-    measure_conditional_band("jointly_conditional_entry_and_censoring_survival_band_coverage", None);
+    measure_conditional_band(
+        "jointly_conditional_entry_and_censoring_survival_band_coverage",
+        None,
+    );
 }
 
 #[doc = "antecedent-calibration-group 1972 grid"]
@@ -562,7 +575,12 @@ fn score_known(
     tally.assert();
 }
 
-fn arm_table(n: usize, events: &[i64], weighted: bool, entry: Option<&[f64]>) -> (TabularData, SurvivalQuery) {
+fn arm_table(
+    n: usize,
+    events: &[i64],
+    weighted: bool,
+    entry: Option<&[f64]>,
+) -> (TabularData, SurvivalQuery) {
     let duration: Vec<f64> = events.iter().map(|&code| if code > 0 { 1.0 } else { 3.0 }).collect();
     let event: Vec<f64> = events.iter().map(|&code| code as f64).collect();
     let treatment: Vec<f64> = (0..2).flat_map(|arm| vec![arm as f64; n]).collect();
@@ -607,11 +625,8 @@ fn arm_table(n: usize, events: &[i64], weighted: bool, entry: Option<&[f64]>) ->
     };
     // The column slices have to outlive `columns`. Rebuild below from owned buffers.
     let _ = columns;
-    let mut names: Vec<(&str, Vec<f64>)> = vec![
-        ("duration", duration),
-        ("event", event),
-        ("treatment", treatment),
-    ];
+    let mut names: Vec<(&str, Vec<f64>)> =
+        vec![("duration", duration), ("event", event), ("treatment", treatment)];
     if let Some(times) = entry_owned {
         query.delayed_entry = Some(VariableId::from_raw(names.len() as u32));
         names.push(("entry", times));
@@ -656,7 +671,13 @@ fn delayed_codes(weighted_ignored: bool) -> (Vec<i64>, Vec<f64>) {
     let mut entry = Vec::new();
     for &[events, early, _] in &composition {
         for i in 0..n {
-            let kind = if i < events { 0 } else if i < events + early { 1 } else { 2 };
+            let kind = if i < events {
+                0
+            } else if i < events + early {
+                1
+            } else {
+                2
+            };
             codes.push(i64::from(kind == 0));
             entry.push(if kind == 2 { 2.0 } else { 0.0 });
         }
@@ -678,7 +699,8 @@ fn scalar_bounds(
     };
     let (prepared, result) = survival_study(data, query, 299, 0x5A17_0001)?;
     let curve = result.survival()?;
-    let bounds = if rmst { curve.rmst_difference_interval } else { curve.difference_at_tau_interval }?;
+    let bounds =
+        if rmst { curve.rmst_difference_interval } else { curve.difference_at_tau_interval }?;
     let (construction, scope) = interval_construction(&prepared, &result, "percentile_bootstrap")?;
     Some(((bounds[0], bounds[1]), construction, scope))
 }
