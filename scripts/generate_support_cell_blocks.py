@@ -3,8 +3,8 @@
 
 One generator, one family table. Every block is a run of `[[cell]]` rows of one shape: a
 query, graph class, structure source, inference mode and validation, one estimator, one
-fixture, one evidence test file and one assertion per row, the limitation text of the cell and the
-calibration lines of `support_calibration`. A family differs only in the axes it spans and the
+fixture, one evidence test file and one assertion per row and the limitation text of the cell.
+A family differs only in the axes it spans and the
 text it states. The blocks and their families:
 
   functional_graph_posterior   path-specific effect, interventional distribution and mediation over
@@ -41,8 +41,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 import re
 import sys
 from pathlib import Path
-
-from support_calibration import calibration_lines
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
@@ -91,7 +89,6 @@ def cell_row(
         f'  {{ estimator = "{estimator}", test = "{test_file}", assertion = "{checked_assertion}" }},\n'
         "]\n"
         f'limitations = "{limitations}"\n'
-        + calibration_lines(cell)
     )
 
 
