@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import json
 import re
 import sys
 import tomllib
@@ -9,7 +10,7 @@ import _repo
 from provenance_links import (  # noqa: E402  # noqa: E402
     ALIAS,
     FAMILY,
-    NOT_AN_ALGORITHM,
+    api_review,
     directory,
     method_review_problems,
     non_algorithm_review_problems,
@@ -200,8 +201,8 @@ for name in sorted(factory_names):
         problems.append(f"CI factory name {name!r} maps to missing provenance record {claim!r}")
 
 # Method review: every record that names the modules it covers names files that exist, and every
-# specification whose child has an implementing module links clean-room provenance and a reviewed
-# public surface (or records why the module implements no algorithm).
+# record a unit, identifier or estimator cites (the generated method-provenance table) is
+# clean-room, and each library module it names has its public surface in a reviewed API snapshot.
 for path in records:
     if path.name == "_template.toml":
         continue
@@ -211,38 +212,24 @@ for path in records:
             problems.append(
                 f"{path.relative_to(root)}: modules names {module}, which does not exist"
             )
-children = {
-    c["id"]: c
-    for c in _repo.load_toml(root / "assurance/verification/method_children/children.toml")["child"]
-}
+table_path = root / "crates/antecedent-io-core/data/method_provenance.json"
+table = json.loads(table_path.read_text(encoding="utf-8")) if table_path.is_file() else {}
+cited = sorted(
+    {stem for role in ("identifier", "estimator", "capability") for links in table.get(role, {}).values() for stem in links}
+)
 review_checked = 0
-for spec in _repo.load_toml(root / "assurance/verification/method_specs/specs.toml")[
-    "spec"
-]:
-    sid = spec["id"]
-    module = children[sid]["module"].split(";")[0].strip().split(" ")[0]
-    if module in ("", "none", "unlisted"):
-        continue  # no implementing module: nothing to link
+for link in cited:
+    if link not in stems:
+        problems.append(f"method provenance cites {link!r}, which does not exist")
+        continue
     review_checked += 1
-    links = spec.get("provenance", [])
-    if not links:
-        problems.append(
-            f"spec {sid}: method links no provenance record and records no reason"
-        )
-    for link in links:
-        if link.startswith("not_applicable:"):
-            if module not in NOT_AN_ALGORITHM:
-                problems.append(
-                    f"spec {sid}: provenance not_applicable for {module}, which is not a listed non-algorithm"
-                )
-        elif link not in stems:
-            problems.append(f"spec {sid}: provenance record {link!r} does not exist")
-        else:
-            linked = _repo.load_toml(directory(root) / f"{link}.toml")
-            if any(linked.get(flag) is not False for flag in required_booleans):
-                problems.append(f"spec {sid}: provenance record {link!r} is not clean-room")
-    if str(spec.get("api_review", "")).startswith("unreviewed") or not spec.get("api_review"):
-        problems.append(f"spec {sid}: public surface of {module} is not in a reviewed API snapshot")
+    linked = _repo.load_toml(directory(root) / f"{link}.toml")
+    if any(linked.get(flag) is not False for flag in required_booleans):
+        problems.append(f"method provenance cites {link!r}, which is not clean-room")
+    for module in linked.get("modules", []):
+        review = api_review(module, root) if module.startswith("crates/") else "not a library surface"
+        if review.startswith("unreviewed"):
+            problems.append(f"{link}: public surface of {module} is not in a reviewed API snapshot")
 
 if review_checked == 0:
     problems.append("no method provenance/API links were inspected")

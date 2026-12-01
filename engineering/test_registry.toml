@@ -21483,6 +21483,13 @@ path = "scripts/test_gate_provenance_nonempty.py"
 gates = ["inventory"]
 
 [[test]]
+id = "audit-inventory-scripts-test-unit-method-evidence-py"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_unit_method_evidence.py"
+gates = ["inventory"]
+
+[[test]]
 id = "installed-wheel-import-script"
 crate = "scripts"
 cargo_target = "script"
