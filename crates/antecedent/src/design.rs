@@ -318,10 +318,14 @@ where
     if active.is_empty() {
         return Ok(incomplete_ranking(&preview.violations));
     }
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("design.contract_bound_ranking")),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::ContractBoundDesignRanking,
         "rank_designs_bound",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.design.contract_bound_ranking.v1",
+            &[&contract.identities, objective, &active, &decision_target],
+        ),
     )?;
     let ranking = rank_designs(ranker, objective, &active, eval, ctx)?;
     let result = remap_ranking(ranking, &index_map, &preview.violations);
@@ -813,10 +817,14 @@ where
     if active.is_empty() {
         return Ok(finish(incomplete_ranking(&preview.violations)));
     }
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("design.repair_bound_ranking")),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::RepairBoundDesignRanking,
         "rank_studies_bound",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.design.repair_bound_ranking.v1",
+            &[objective, &active, &decision_target],
+        ),
     )?;
     let scored = rank_designs(ranker, objective, &active, &derived_eval, ctx)?;
     let result = finish(remap_ranking(scored, &index_map, &preview.violations));
@@ -1474,10 +1482,14 @@ pub mod proposal_receipt {
         arrival: &Arrival,
         ctx: &ExecutionContext,
     ) -> Result<ArrivalVerdict, ProposalReceiptError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("design.proposal_receipt")),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::ProposalReceiptArrival,
             "antecedent.proposals.on_arrival",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.design.proposal_receipt.v1",
+                &[receipt, &candidate, arrival],
+            ),
         )
         .map_err(refused)?;
         publication.finish(antecedent_design::proposal_receipt::on_arrival(

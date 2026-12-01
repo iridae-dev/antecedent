@@ -55,12 +55,13 @@ use antecedent_validate::{ValidationError, mediation_sensitivity_fit};
 
 use super::builder::DataInput;
 use super::prepared::PreparedStudy;
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
+use crate::planner::lowered::ProgramCell;
 use crate::planner::lowered::{LoweredProgram, UncertaintyReading};
 use crate::result::StudyResult;
 use crate::support::DeferredPublications;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Float columns to replace, each with its new values.
 type ColumnReplacements = Vec<(VariableId, Arc<[f64]>)>;
@@ -754,10 +755,14 @@ pub fn refute_prepared_target(
     options: &TargetRefitOptions,
     ctx: &ExecutionContext,
 ) -> Result<TargetRefutationOutcome, CausalError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("validate.target_refutation")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::TargetRefutation,
         "antecedent.refute_prepared_target",
+        rendered_question(
+            "antecedent.validate.target_refutation.v1",
+            &[&result.estimand, &result.estimate, &suite, config, options],
+        ),
     )?;
     let outcome = evaluate_prepared_target(prepared, result, data, suite, config, options, ctx)?;
     if !outcome.run.reports.is_empty() {
@@ -942,10 +947,14 @@ impl PreparedStudy {
         options: &TargetRefitOptions,
         ctx: &ExecutionContext,
     ) -> Result<TargetRefutationOutcome, CausalError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("validate.target_refutation_retained")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::TargetRefutationRetained,
             "antecedent.PreparedStudy.refute_retained_target",
+            rendered_question(
+                "antecedent.validate.target_refutation_retained.v1",
+                &[&result.estimand, &result.estimate, &suite, config, options],
+            ),
         )?;
         let data = match &self.study().data {
             DataInput::Tabular(data) => PreparedTargetData::Tabular(data),

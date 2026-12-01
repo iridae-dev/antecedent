@@ -75,7 +75,8 @@ pub use antecedent_io::cross_world_execution_artifact::{
     CrossWorldExecutionRefusalWire,
 };
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::ExecutionContext;
 
 pub(super) fn support_refusal(error: antecedent_core::NotSupported) -> CrossWorldExecutionError {
@@ -191,10 +192,14 @@ impl CrossWorldExecution {
         request: &FiniteExecutionRequest,
         ctx: &ExecutionContext,
     ) -> Result<FiniteExecutionResult, CrossWorldExecutionError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("cross_world_execution.finite_markovian_scm")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::CrossWorldFiniteScmResume,
             "CrossWorldExecution::resume",
+            rendered_question(
+                "antecedent.cross_world_execution.resume.v1",
+                &[&self.artifact.identity().receipt_digest, request],
+            ),
         )
         .map_err(support_refusal)?;
         publication.finish(self.artifact.executor_mut().execute(request, ctx))
@@ -347,10 +352,14 @@ impl CrossWorldExecution {
         unit_sampling: UnitSampling,
         ctx: &ExecutionContext,
     ) -> Result<WholePathAccount, CrossWorldExecutionError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("cross_world_execution.whole_path_spread")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::CrossWorldWholePathSpread,
             "CrossWorldExecution::whole_path_uncertainty",
+            rendered_question(
+                "antecedent.cross_world_execution.whole_path.v1",
+                &[&self.artifact.identity().receipt_digest, &unit_sampling],
+            ),
         )
         .map_err(support_refusal)?;
         publication.finish(self.derive_path_account(unit_sampling, ctx))

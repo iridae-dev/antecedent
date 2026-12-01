@@ -380,12 +380,14 @@ impl PreparedPredictiveAssessment {
         spec: &PredictiveAssessmentSpec,
         ctx: &ExecutionContext,
     ) -> Result<Self, PredictiveAssessmentRefusal> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("predictive_assessment.sealed_report")),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::PredictiveAssessmentSealedReport,
             "PreparedPredictiveAssessment::assess",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.predictive_assessment.sealed_report.v1",
+                &[spec],
+            ),
         )
         .map_err(|error| {
             PredictiveAssessmentRefusal::new(error.code(), error.detail, error.message())

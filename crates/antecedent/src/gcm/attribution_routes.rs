@@ -305,12 +305,14 @@ pub fn rank_root_causes(
     attribution: &ChangeAttributionResult,
     ctx: &ExecutionContext,
 ) -> Result<Vec<RootCauseRank>, CausalError> {
-    use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("gcm.root_cause_ranking")),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::RootCauseRanking,
         "rank_root_causes",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.gcm.root_cause_ranking.v1",
+            &[attribution],
+        ),
     )?;
     publication.finish(root_cause_rank(attribution, None, None, ctx).map_err(CausalError::from))
 }

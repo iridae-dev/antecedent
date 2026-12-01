@@ -56,6 +56,8 @@ pub use super::mechanism_exports::model_crate::discretized_scm::{
 pub use super::mechanism_exports::model_crate::discretized_scm_artifact::{
     ArtifactRefusal as DiscretizedCompositionArtifactRefusal, DISCRETIZED_SCM_ARTIFACT_VERSION,
 };
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::ExecutionContext;
 
 use antecedent_model::discretized_scm_artifact::{consume_discretized_scm, export_discretized_scm};
@@ -269,12 +271,14 @@ impl PreparedDiscretizedComposition {
         refit: &PreparedMechanismComposition,
         ctx: &ExecutionContext,
     ) -> Result<Self, DiscretizationRefusal> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("model.discretized_linear_gaussian_scm")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::DiscretizedLinearGaussianScm,
             "PreparedDiscretizedComposition::refresh",
+            rendered_question(
+                "antecedent.model.discretized_linear_gaussian_scm.v1",
+                &[&self.bridge.identity_hex(), &self.plan, &self.source_plan_identity, refit],
+            ),
         )
         .map_err(|refusal| super::kernel_programs::discretized_bridge::bridge_support(&refusal))?;
         publication.finish(refit.discretize(&self.plan, ctx))
