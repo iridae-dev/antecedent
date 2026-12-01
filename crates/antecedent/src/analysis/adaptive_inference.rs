@@ -41,7 +41,8 @@ pub use antecedent_contract::adaptive_design::{
 use antecedent_core::ExecutionContext;
 use antecedent_core::support_gate::NotSupported;
 
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 pub use antecedent_io::adaptive_inference_result_artifact::AdaptiveResultSpec as AdaptiveRequest;
 use antecedent_io::adaptive_inference_result_artifact::{
     AdaptiveInferenceResultArtifact, AdaptiveResult, AdaptiveResultError, AdaptiveResultSpec,
@@ -235,21 +236,27 @@ impl AdaptiveInferenceSession {
         self.contract.admit_paradigm(request.paradigm()).map_err(|r| from_external(&r))?;
         match request {
             AdaptiveResultSpec::BayesianPosterior { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("adaptive_inference.bayesian_posterior")),
-                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                let (_, publication) = enter_family(
+                    ctx,
+                    ProgramCell::AdaptiveLiveBayesianPosterior,
+                    "adaptive_inference::publish_result",
+                    rendered_question(
+                        "antecedent.adaptive_live_result.v1",
+                        &[request, &self.contract],
+                    ),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
             }
             AdaptiveResultSpec::PosteriorStopping { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new(
-                        "adaptive_inference.decision_theoretic_stopping",
-                    )),
-                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                let (_, publication) = enter_family(
+                    ctx,
+                    ProgramCell::AdaptiveLiveStopping,
+                    "adaptive_inference::publish_result",
+                    rendered_question(
+                        "antecedent.adaptive_live_result.v1",
+                        &[request, &self.contract],
+                    ),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
@@ -257,30 +264,40 @@ impl AdaptiveInferenceSession {
             AdaptiveResultSpec::AdaptiveWeighting { .. }
                 if self.contract.cell().outcome == OutcomeStructure::RepeatedMeasures =>
             {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new(
-                        "adaptive_inference.repeated_measures_weighting",
-                    )),
-                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                let (_, publication) = enter_family(
+                    ctx,
+                    ProgramCell::AdaptiveLiveRepeatedMeasuresWeighting,
+                    "adaptive_inference::publish_result",
+                    rendered_question(
+                        "antecedent.adaptive_live_result.v1",
+                        &[request, &self.contract],
+                    ),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
             }
             AdaptiveResultSpec::AdaptiveWeighting { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("adaptive_inference.adaptive_weighting")),
-                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                let (_, publication) = enter_family(
+                    ctx,
+                    ProgramCell::AdaptiveLiveWeighting,
+                    "adaptive_inference::publish_result",
+                    rendered_question(
+                        "antecedent.adaptive_live_result.v1",
+                        &[request, &self.contract],
+                    ),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
             }
             AdaptiveResultSpec::ConfidenceSequence { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("adaptive_inference.anytime_valid_sequence")),
-                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                let (_, publication) = enter_family(
+                    ctx,
+                    ProgramCell::AdaptiveLiveConfidenceSequence,
+                    "adaptive_inference::publish_result",
+                    rendered_question(
+                        "antecedent.adaptive_live_result.v1",
+                        &[request, &self.contract],
+                    ),
                 )
                 .map_err(result_support_refusal)?;
                 let result = run()?;
@@ -288,10 +305,14 @@ impl AdaptiveInferenceSession {
                 Ok(result)
             }
             AdaptiveResultSpec::GroupSequential { .. } => {
-                let publication = begin_publication(
-                    Some(ctx),
-                    &SupportKey::Unit(UnitId::new("adaptive_inference.group_sequential")),
-                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                let (_, publication) = enter_family(
+                    ctx,
+                    ProgramCell::AdaptiveLiveGroupSequential,
+                    "adaptive_inference::publish_result",
+                    rendered_question(
+                        "antecedent.adaptive_live_result.v1",
+                        &[request, &self.contract],
+                    ),
                 )
                 .map_err(result_support_refusal)?;
                 publication.finish(run())
