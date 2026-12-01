@@ -246,7 +246,7 @@ def build(tmp: Path) -> None:
         "detail_constants.py",
         "review_items.py",
         "route_behaviour.py",
-        "run_evidence_rows.py",
+        "gate_citations.py",
         "_py_closure.py",
         "_rust_source.py",
         "_source_cache.py",
@@ -471,16 +471,15 @@ def check_required_feature_execution(tmp: Path) -> bool:
         encoding="utf-8",
         newline="\n",
     )
+    resolve = (
+        "import sys; from pathlib import Path; import _repo, gate_citations; "
+        "rows = _repo.load_toml(Path(sys.argv[1]))['capabilities']; "
+        "found = gate_citations.resolve_rows(Path(sys.argv[2]), rows, 'feature-required-selftest'); "
+        "print(*found, sep='\\n'); sys.exit(1 if found else 0)"
+    )
     runner = subprocess.run(
-        [
-            sys.executable,
-            str(tmp / "scripts" / "run_evidence_rows.py"),
-            str(tmp),
-            rows.name,
-            "capabilities",
-            "feature-required-selftest",
-        ],
-        cwd=tmp,
+        [sys.executable, "-c", resolve, str(rows), str(tmp)],
+        cwd=tmp / "scripts",
         env=env,
         capture_output=True,
         text=True,

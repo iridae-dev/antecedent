@@ -1,8 +1,8 @@
 # Conformance registry for programmable interventions, mechanism selection, graph
 # falsification, batch noise replay and intrinsic causal influence.
 #
-# Every row names one test; `scripts/gate_gcm_conformance.sh` resolves each one
-# (`scripts/run_evidence_rows.py --static`) and the test lanes run them: the tree-provider
+# Every row names one test; `scripts/gate_citations.py` resolves each one and the test
+# lanes run them: the tree-provider
 # rows are gated on the `ml-gbdt` and `ml-forest` features and run with the optional-feature
 # step of `bash scripts/test.sh` (`-p antecedent-model --features gaussian-process,ml-full`). `scripts/check_gcm_conformance.py` requires every clause below to have
 # evidence, every cited test to exist, and every benchmark to be registered and to assert its

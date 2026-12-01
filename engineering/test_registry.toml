@@ -21448,10 +21448,10 @@ path = "scripts/test_gate_cyclic_systems.py"
 gates = ["inventory"]
 
 [[test]]
-id = "audit-inventory-scripts-test-gate-capability-override-guard-py"
+id = "gate-citations-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_gate_capability_records_override_guard.py"
+path = "scripts/test_gate_citations.py"
 gates = ["inventory"]
 
 [[test]]

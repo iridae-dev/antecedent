@@ -873,7 +873,8 @@ class Classification(unittest.TestCase):
             0,
         )
         runner = (root / "scripts/test.sh").read_text(encoding="utf-8")
-        self.assertNotIn("subprocess", (root / "scripts/run_evidence_rows.py").read_text(encoding="utf-8"))
+        resolver = (root / "scripts/gate_citations.py").read_text(encoding="utf-8")
+        self.assertNotIn("subprocess", resolver[resolver.index("def resolve_rows("):resolver.index("def matrix_rows(")])
         self.assertNotIn("rust-software-exclusion-filter", runner)
 
     def test_source_declared_assay_is_excluded_from_engineering(self):

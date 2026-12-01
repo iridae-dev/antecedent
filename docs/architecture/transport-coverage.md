@@ -54,7 +54,7 @@ fabricated joint over both sources' interventions stays closed.
 ## Capability records
 
 These rows are records in `assurance/support/capability_records.toml`; each record's
-support rests on the evidence that `scripts/gate_capability_records.sh` checks,
+support rests on the evidence that `scripts/gate_support.py` checks,
 and its stage rows are in `assurance/support/transport_stages.toml`. No row here changes
 any cell above.
 

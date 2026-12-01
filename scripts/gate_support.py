@@ -37,22 +37,26 @@ API and stage routes listed under a record are entry points. They have no suppor
 their own: a route is open only as an entry point of a supported unit, and refuses with
 `not_supported` otherwise. Route counts are never a support count.
 
-The same run checks the sources the units come from: the support axes against the live public
-surface, the n/a and refusal-reason rules, the generated graphless supports, and the transport
-stage registry.
+One static check, source reading only (no cargo, no test execution): every unit is
+well-formed and its evidence is earnable, whatever file its claim lives in. The unit rule
+above runs on every unit without the record ledger (provenance and an independent check,
+reported by unit id); kind-specific rules add to it: axis validity, n/a and refusal-reason
+rules for matrix units and the axes against the live public surface, the generated
+graphless supports, the compiled-unit bindings, the transport stage shape (checked once,
+here), and the capability record contract (scripts/check_prerequisites.py,
+scripts/check_evidence_ledger.py, scripts/check_capability_records.py with static evidence
+resolution). Whether each record is current is a release-candidate check of the evidence
+records, not of this gate. Whether every cited test is compiled and not ignored is
+scripts/gate_citations.py.
 
-    python3 scripts/gate_support.py                    # fail on any unit that violates the rule
-    python3 scripts/gate_support.py --evidence-only    # structural candidate inventory only
-    python3 scripts/gate_support.py --report           # print every violation and the not-supported
-                                                       # breakdown (owed records vs other), exit 0
-    python3 scripts/gate_support.py --cited-tests      # also resolve every cited test through
-                                                       # `cargo test -- --list` (builds, never runs)
-    python3 scripts/gate_support.py --cited-tests --matrix-shard 3   # one eighth of the matrix cells
-    python3 scripts/gate_support.py --transport PATH   # check one transport registry (self-tests)
-    python3 scripts/gate_support.py --self-test        # stubbed listings, no compile
+    python3 scripts/gate_support.py                      # check every unit
+    python3 scripts/gate_support.py --report             # print every violation, exit 0
+    python3 scripts/gate_support.py --transport PATH     # check one transport registry (self-tests)
+    python3 scripts/gate_support.py --self-test          # stubbed listings and the capability
+                                                         # checker's overlay cases (minutes)
 
-The default run is static source reading: no cargo, no test execution. Cited tests are resolved
-as declared, compiled, non-ignored test functions; executing them stays with the evidence runners.
+With ANTECEDENT_RC_RECEIPTS set, the structure mode writes the capability citations it
+resolved to $ANTECEDENT_RC_RECEIPTS/capabilities.toml for `gate_citations.py --release-receipts`.
 """
 
 from __future__ import annotations
@@ -106,7 +110,6 @@ from transport_replay_contract import (  # noqa: E402
 CELLS = "assurance/support/support_cells.toml"
 GRAPHLESS = "assurance/support/support_graphless.toml"
 RECORDS = "assurance/support/capability_records.toml"
-MANIFEST = "assurance/support/capabilities/route_manifest.toml"
 UNIT_INDEX = "assurance/unit_index.json"
 IDS = "crates/antecedent/src/strategy_table/ids.rs"
 
@@ -275,29 +278,6 @@ def parse_estimators(ids_text: str) -> dict[str, dict]:
     return out
 
 
-def route_estimator(route: dict, estimators: dict[str, dict]) -> dict | None:
-    """The estimator a route runs: its own wire id, else the one its notes name."""
-    if route["id"] in estimators:
-        return estimators[route["id"]]
-    for wire_id, info in estimators.items():
-        if re.search(rf"\bestimator {re.escape(wire_id)}\b", route["notes"]):
-            return info
-    return None
-
-
-# Graphless routes that dispatch through an analysis module and execute in an estimate module
-# that owns the provenance record.
-GRAPHLESS_EXECUTING_MODULE = {
-    route: "crates/antecedent-estimate/src/association.rs"
-    for route in (
-        "association.descriptive.static",
-        "association.descriptive.temporal",
-        "bayesian.association.descriptive.static",
-        "bayesian.association.descriptive.temporal",
-    )
-}
-
-
 class Provenance:
     """Which provenance record an implementation id resolves to."""
 
@@ -319,6 +299,16 @@ class Provenance:
 
     def module(self, module: str) -> list[str]:
         return [s for s in provenance_links.records_for(module, ROOT) if s in self.stems]
+
+    def method(self, unit: str) -> dict | None:
+        """The unit's `[[method_provenance]]` row of compiled_units.toml: its method's `records`,
+        or `unavailable` disclosing that it has none."""
+        if not hasattr(self, "_methods"):
+            self._methods = {
+                row["unit"]: row for row in _load(COMPILED_UNITS).get("method_provenance", [])
+                if isinstance(row, dict) and "unit" in row
+            }
+        return self._methods.get(unit)
 
 
 # --------------------------------------------------------------------------- matrix cells
@@ -379,38 +369,18 @@ def graphless_ident(row: dict) -> str:
     return f"{row['family']}:{row['design']}:{row['method']}:{row['inference_claim']}"
 
 
-def graphless_routes(row: dict, manifest: dict) -> list[dict]:
-    """The manifest routes that run this row: by route id, else by the retained test it cites."""
-    prefix = f"graphless.{row['family']}.{row['design']}.{row['method']}"
-    found = [r for r in manifest["route"] if r["id"] == prefix or r["id"].startswith(prefix + ".")]
-    if found:
-        return found
-    cited = {row.get("known_truth_test"), row.get("retained_route_test")} - {None}
-    return [r for r in manifest["route"] if r.get("retained_route_test") in cited]
-
-
-def check_graphless(row: dict, prov: Provenance, manifest: dict, ledger: Ledger | None = None) -> Unit:
+def check_graphless(row: dict, prov: Provenance, ledger: Ledger | None = None) -> Unit:
     unit = Unit("graphless", graphless_ident(row))
-    routes = graphless_routes(row, manifest)
-    if not routes:
-        unit.problems.append("no provenance: the route manifest has no route for this row")
-        unit.recipe.append("the route manifest has no route for this row")
+    declared = prov.method(unit.ident)
+    if declared is None:
+        unit.problems.append("no provenance: compiled_units.toml declares no method provenance for this unit")
+        unit.recipe.append("compiled_units.toml declares no method provenance for this unit")
+    elif not declared.get("records"):
+        unit.problems.append(f"no provenance: {declared.get('unavailable') or 'the method names no record'}")
     else:
-        modules: list[str] = []
-        pairs: list[str] = []
-        for route in routes:
-            modules.append(str(route["owning_module"]).split(" ")[0])
-            if route["id"] in GRAPHLESS_EXECUTING_MODULE:
-                modules.append(GRAPHLESS_EXECUTING_MODULE[route["id"]])
-            info = route_estimator(route, prov.estimators)
-            pairs += list(info["provenance"]) if info else []
-        named = [s for m in modules for s in prov.module(m)] + [
-            p for p in pairs if provenance_links.resolve(p, prov.stems)
-        ]
-        if not named:
-            unit.problems.append(
-                f"no provenance: no provenance record names {', '.join(dict.fromkeys(modules))}"
-            )
+        missing = [r for r in declared["records"] if r not in prov.stems]
+        if missing:
+            unit.problems.append(f"no provenance: no provenance record {', '.join(missing)}")
     # The independent check is `independent_check`; a row that names none falls back to its
     # `known_truth_test`. A registered calibration simulation never satisfies the rule.
     citation = graphless_citation(row)
@@ -679,12 +649,11 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
     cells = _load(CELLS).get("cell") or []
     rows = _load(GRAPHLESS).get("support") or []
     records = _load(RECORDS).get("record") or []
-    manifest = _load(MANIFEST)
     compiled_publishers = compiled_capability_publishers()
 
     fixture_cache = {}
     matrix = [check_cell(c, prov, None, fixture_cache) for c in cells]
-    graphless = [check_graphless(r, prov, manifest, None) for r in rows]
+    graphless = [check_graphless(r, prov, None) for r in rows]
 
     structural: list[str] = []
     aliased: list[tuple[str, int, int]] = []
@@ -772,8 +741,8 @@ def cause(problem: str) -> str:
             return "provenance: the cell names no estimator"
         if "estimator" in problem:
             return "provenance: an estimator has no provenance record"
-        if "route manifest" in problem:
-            return "provenance: no route for the row in the route manifest"
+        if "method provenance" in problem:
+            return "provenance: compiled_units.toml declares no method provenance for the unit"
         if "names this capability" in problem:
             return "provenance: no provenance record names the capability or its modules"
         return "provenance: no provenance record names the implementing module"
@@ -1725,7 +1694,7 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
     for i, row in enumerate(cells, 1):
         if i % 50 == 0:
             print(f"support matrix: checked {i}/{len(cells)} supported cells", flush=True)
-        label = f"assurance/support/support_cells.toml cell #{i}"
+        label = f"matrix unit {cell_ident(row)}"
         for key in required:
             if key not in row:
                 fail.append(f"{label}: missing {key}")
@@ -1752,43 +1721,13 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
             fail.append(f"{label}: evidence_kind is required and must be a known kind")
         if row.get("status") is not None:
             fail.append(f"{label}: status is illegal on a matrix cell")
+        # Provenance, the independent check (known-truth kind, fixture, cited test) and the
+        # fixture's review are the one unit rule (`check_cell`), reported by unit with every
+        # other kind's. Only what is particular to a matrix unit's fixture stays here.
         fixture = row.get("known_truth_fixture")
-        fail.extend(f"{label}: {problem}" for problem in fixture_kind_problems(root, row))
-        if kind in KNOWN_TRUTH_KINDS:
-            if not isinstance(fixture, str) or not fixture.strip():
-                fail.append(f"{label}: {kind} requires known_truth_fixture")
-            elif not (root / fixture).exists():
-                fail.append(f"{label}: known_truth_fixture {fixture!r} does not exist")
-            elif (why := regression_pin_problem(fixture, inf)) is not None:
-                fail.append(f"{label}: {why}")
-            elif not (row.get("evidence_test") and row.get("evidence_assertion")):
-                fail.append(
-                    f"{label}: {kind} requires evidence_test/evidence_assertion whose own "
-                    "function consumes the fixture"
-                )
-        elif kind == "regression_pin":
-            if fixture is not None:
-                fail.append(
-                    f"{label}: regression_pin must not name known_truth_fixture; a frozen "
-                    "output of this library is not truth (name the pin fixture in limitations)"
-                )
-            if not str(row.get("limitations", "")).strip():
-                fail.append(f"{label}: regression_pin requires limitations saying what is pinned")
-            if not (row.get("evidence_test") and row.get("evidence_assertion")):
-                fail.append(f"{label}: regression_pin requires evidence_test/evidence_assertion")
-        elif kind == "internal_cross_check":
-            if fixture is not None:
-                fail.append(
-                    f"{label}: internal_cross_check must not name known_truth_fixture; "
-                    "that would present contextual data as independent truth evidence"
-                )
-            test_rel = row.get("evidence_test")
-            assertion = row.get("evidence_assertion")
-            if not isinstance(test_rel, str) or not test_rel.strip():
-                fail.append(f"{label}: internal_cross_check requires evidence_test")
-            elif not isinstance(assertion, str) or not assertion.strip():
-                fail.append(f"{label}: internal_cross_check requires evidence_assertion")
-        # Every named test must be an executing test function, whatever the kind.
+        if (kind in KNOWN_TRUTH_KINDS and isinstance(fixture, str) and (root / fixture).exists()
+                and (why := regression_pin_problem(fixture, inf)) is not None):
+            fail.append(f"{label}: {why}")
         test_rel = row.get("evidence_test")
         assertion = row.get("evidence_assertion")
         has_test = isinstance(test_rel, str) and bool(test_rel.strip())
@@ -1799,8 +1738,6 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
             check_evidence_test(label, row)
         if resolve and in_shard(i):
             check_checked_execution(label, row)
-        if row.get("staged") is True and not (has_test and has_assertion):
-            fail.append(f"{label}: staged cell needs an executing evidence_test/evidence_assertion")
         key = (q, g, s, inf, v)
         if key in seen:
             fail.append(f"{label}: duplicate cell {key}")
@@ -1814,8 +1751,6 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
         }
         if all(cell.values()) and is_n_a(cell):
             fail.append(f"{label}: cell is n/a under support_n_a.toml; cannot support it")
-        if row.get("evidence_kind") not in KNOWN_TRUTH_KINDS:
-            fail.append(f"{label}: this cell needs an independent known-truth check or external oracle")
 
     # --- counts ------------------------------------------------------------------
     if all_queries and graph_classes and structures and inferences and validations:
@@ -2107,8 +2042,54 @@ def count_main(report: bool, evidence_only: bool = False, ledger: Ledger | None 
     return 0
 
 
-def structure_problems() -> list[str]:
+# Synthetic registries and rule switches belong to the capability checker's self-test only.
+CAPABILITY_OVERRIDES = (
+    "CAPABILITY_TRANSPORT_STAGES", "CAPABILITY_SUPPORT_CELLS", "CAPABILITY_SUPPORT_REFUSAL_REASONS",
+    "CAPABILITY_EXTRA_SOURCES", "CAPABILITY_DISABLE_RULES", "CAPABILITY_SYNTHETIC_EVIDENCE",
+    "CAPABILITY_EVIDENCE_CACHE", "CAPABILITY_STATIC_ONLY",
+)
+
+
+def start_capability_checks(emit: Path | None = None) -> list[tuple[str, subprocess.Popen]]:
+    """Start the capability record checks; they run while the in-process checks read sources.
+
+    The record contract runs with static evidence resolution. With `emit`, every fixture and
+    closed-route refusal the records cite is written there as a [[fixture_evidence]] row."""
+    records = ["--static-evidence"] + (["--emit-evidence", str(emit)] if emit is not None else [])
+    started = []
+    for script, args in (
+        ("check_prerequisites.py", []),
+        ("check_evidence_ledger.py", []),
+        ("check_capability_records.py", records),
+    ):
+        started.append((script, subprocess.Popen(
+            [sys.executable, str(ROOT / "scripts" / script), *args],
+            cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        )))
+    return started
+
+
+def capability_problems(started: list[tuple[str, subprocess.Popen]]) -> list[str]:
+    """The failures the capability record checks report."""
+    found = []
+    for script, proc in started:
+        output, _ = proc.communicate()
+        lines = [line for line in output.splitlines() if line.strip()]
+        if proc.returncode == 0:
+            print(f"{script}: {lines[-1] if lines else 'ok'}")
+            continue
+        failures = [line.strip().removeprefix("- ").removeprefix("FAIL: ")
+                    for line in lines if line.lstrip().startswith(("- ", "FAIL"))]
+        found += [f"{script}: {line}" for line in failures or lines[-20:] or [f"exit {proc.returncode}"]]
+    return found
+
+
+def structure_problems(emit: Path | None = None) -> list[str]:
     """The sources the units come from, read statically."""
+    overrides = [name for name in CAPABILITY_OVERRIDES if os.environ.get(name)]
+    if overrides:
+        return [f"capability records: {name} is not allowed for ordinary checks" for name in overrides]
+    started = start_capability_checks(emit)
     found, summary = matrix_problems()
     print(summary if not found else "support matrix: FAILED")
     found = [f"support matrix: {p}" for p in found]
@@ -2124,44 +2105,20 @@ def structure_problems() -> list[str]:
     if not compiled:
         print("compiled units: bound to existing units, generated table current")
     found += [f"compiled units: {p}" for p in compiled]
-    import gate_unit_claims
-
-    claims = gate_unit_claims.unit_claim_problems()
-    if not claims:
-        print("unit claims: compiler publishers declare ownership and evidence obligations")
-    found += [f"unit claims: {p}" for p in claims]
+    found += [f"capability records: {p}" for p in capability_problems(started)]
     return found
 
 
-def cited_test_problems(shard: str) -> list[str]:
-    """Every cited test resolves to a compiled, non-ignored test (builds test binaries to list
-    them; runs nothing)."""
-    found = []
-    whole = shard in ("all", "0")  # the graphless and transport citations ride with the first shard
-    if whole:
-        cited = graphless_cited()
-        test_evidence.prefetch_rust_listings(cited)
-        print(f"== resolving {len(cited)} graphless evidence citation(s) via cargo test -- --list", flush=True)
-        excluded = (
-            set()
-            if os.environ.get("ANTECEDENT_RUN_CALIBRATION_SIMULATIONS") == "1"
-            else {(r["evidence_test"], r["evidence_assertion"]) for r in test_evidence.registered_calibration_simulations()}
-        )
-        found += graphless_cited_problems(cited, excluded)
-    matrix, summary = matrix_problems(shard, resolve=True)
-    found += [f"support matrix: {p}" for p in matrix]
-    if whole:
-        found += [f"transport stages: {p}" for p in transport_problems(resolve=True)]
-    if not found:
-        print(f"cited support evidence: ok ({summary})")
-    return found
+def self_test() -> int:
+    """The stubbed-listing cases, then the capability checker's overlay cases (minutes)."""
+    graphless_self_test()
+    compiled_units_self_test()
+    return subprocess.run([sys.executable, str(ROOT / "scripts" / "capability_selftest.py")], cwd=ROOT).returncode
 
 
 def main(argv: list[str]) -> int:
     if "--self-test" in argv:
-        graphless_self_test()
-        compiled_units_self_test()
-        return 0
+        return self_test()
     if "--transport" in argv:
         path = Path(argv[argv.index("--transport") + 1])
         found = transport_problems(path)
@@ -2171,46 +2128,11 @@ def main(argv: list[str]) -> int:
         print("Transport stage contracts OK")
         return 0
     report = "--report" in argv
-    evidence_only = "--evidence-only" in argv
-    if "--cited-tests" in argv:
-        shard = argv[argv.index("--matrix-shard") + 1] if "--matrix-shard" in argv else "all"
-        capabilities = []
-        scientific = set()
-        if "--release-receipts" in argv:
-            directory = Path(argv[argv.index("--release-receipts") + 1])
-            test_evidence.release_passes = test_evidence.ReleasePasses(directory)
-            test_evidence.release_passes.collect_python()
-            if shard in ("all", "0"):
-                rows = _repo.load_toml(directory / "capabilities.toml")["fixture_evidence"]
-                capabilities = sorted({(ROOT / row["evidence_test"], row["evidence_assertion"]) for row in rows})
-                scientific = {(ROOT / row["evidence_test"], row["evidence_assertion"])
-                              for row in rows if row["id"].endswith((".truth", ".parity"))}
-        found = cited_test_problems(shard)
-        test_evidence.prefetch_rust_listings(capabilities)
-        for path, name in capabilities:
-            problems = (resolve_rust_test(path, name, scientific=(path, name) in scientific)[1]
-                        if path.suffix == ".rs" else resolve_python_test(path, name))
-            found.extend(f"capability {path}::{name}: {problem}" for problem in problems)
-        if test_evidence.release_passes:
-            for lane, used in test_evidence.release_passes.used.items():
-                print(f"{len(used)} distinct citations resolved from {lane}")
-        for problem in found:
-            print(f"FAIL: {problem}", file=sys.stderr)
-        return 1 if found and not report else 0
-    ledger = None
-    record_status = 0
-    if "--check-scientific" in argv:
-        import scientific_records
-
-        owed, current = scientific_records.classify(ROOT, scientific_records.all_scientific_rows(ROOT))
-        record_status = scientific_records.report_status(ROOT, owed, current, check=True)
-        ledger = Ledger()
-        ledger.set_classification(owed, current)
-        if not record_status and "--write-current" in argv:
-            destination = Path(argv[argv.index("--write-current") + 1])
-            destination.write_text(json.dumps([(r["evidence_test"], r["evidence_assertion"]) for r in current]), encoding="utf-8")
-    status = count_main(report, evidence_only, ledger) or record_status
-    found = structure_problems()
+    if len(argv) != int(report):
+        raise SystemExit("usage: gate_support.py [--report | --transport PATH | --self-test]")
+    receipts = os.environ.get("ANTECEDENT_RC_RECEIPTS")
+    status = count_main(report, evidence_only=True)
+    found = structure_problems(Path(receipts) / "capabilities.toml" if receipts else None)
     for problem in found:
         print(f"FAIL: {problem}")
     return 1 if (status or (found and not report)) else 0

@@ -75,8 +75,8 @@ Every supported cell also executes each of its supported estimators from a
 retained checked operation with no builder alive: its `checked_execution`
 entries in `assurance/support/support_cells.toml` cite, per estimator, the executing
 test that drops its builder, executes the retained plan, and inspects it.
-`scripts/gate_support.py --cited-tests` resolves those citations and
-`scripts/gate_checked_execution.sh` runs them.
+`scripts/gate_citations.py` resolves those citations and
+`scripts/gate_checked_execution.py` checks what they execute.
 
 Interval calibration of the 0 matrix cells: 0 have coverage records; 0 across 0 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 0 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.calibration`).
 

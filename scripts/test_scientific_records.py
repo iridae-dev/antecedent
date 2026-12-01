@@ -614,9 +614,10 @@ class OneScientificEntryPoint(unittest.TestCase):
         return (self.root / relative).read_text(encoding="utf-8")
 
     def test_the_registry_resolver_cannot_execute_or_publish_evidence(self):
-        runner = self.read("scripts/run_evidence_rows.py")
-        self.assertNotIn("subprocess", runner)
-        self.assertNotIn("ANTECEDENT_EVIDENCE_PASSED_OUT", runner)
+        resolver = self.read("scripts/gate_citations.py")
+        static = resolver[resolver.index("def resolve_rows("):resolver.index("def matrix_rows(")]
+        self.assertNotIn("subprocess", static)
+        self.assertNotIn("ANTECEDENT_EVIDENCE_PASSED_OUT", resolver)
         records = self.read("assurance/verification/scientific_records.py")
         recipe = self.read("assurance/nix/evidence-common.nix")
         self.assertIn("CARGO_PROFILE_TEST_OPT_LEVEL=2", recipe)
@@ -668,8 +669,6 @@ class OnlyAndCurrencyGates(unittest.TestCase):
     def test_ci_checks_records_and_executes_neither_lane(self):
         gate = self.read("scripts/gate_release.sh")
         self.assertIn("step python3 scripts/gate_support.py --check-scientific", gate)
-        self.assertIn("scientific_records.report_status(ROOT, owed, current, check=True)",
-                      self.read("scripts/gate_support.py"))
         self.assertIn("step bash assurance/measurement.sh --check", gate)
         self.assertNotIn("test.sh scientific", gate)
         self.assertNotIn("test.sh scientific", self.read("scripts/gate_release_candidate.sh"))

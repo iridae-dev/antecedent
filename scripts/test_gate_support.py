@@ -47,6 +47,9 @@ class FakeProvenance:
     def module(self, module):
         return ["synthetic"]
 
+    def method(self, unit):
+        return {"unit": unit, "records": ["cap.synthetic"]} if unit.startswith("fam:") else None
+
 
 SYNTHETIC_CHECKS = {
     ("tests/truth.py", "cell_truth"),
@@ -84,8 +87,6 @@ class SyntheticEvidence(unittest.TestCase):
         self.cited = ("tests/truth.py", "cell_truth")
         self.row = {"family": "fam", "design": "des", "method": "meth", "inference_claim": "point",
                     "independent_check": "tests/truth.py::row_truth"}
-        self.manifest = {"route": [{"id": "graphless.fam.des.meth",
-                                    "owning_module": "crates/synthetic/src/lib.rs", "notes": ""}]}
         self.record = {"id": "cap.synthetic", "fixtures": [
             {"id": f"fx.{name}", "role": "truth", "evidence_kind": "internal_known_truth",
              "evidence_test": "tests/truth.py", "evidence_assertion": name}
@@ -322,9 +323,9 @@ class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
         self.assertFalse(unit.owed_only)
 
     def test_a_graphless_row_follows_its_record(self):
-        owed = gate_support.check_graphless(self.row, self.prov, self.manifest, FakeLedger())
+        owed = gate_support.check_graphless(self.row, self.prov, FakeLedger())
         current = gate_support.check_graphless(
-            self.row, self.prov, self.manifest, FakeLedger([("tests/truth.py", "row_truth")]),
+            self.row, self.prov, FakeLedger([("tests/truth.py", "row_truth")]),
         )
         self.assertTrue(owed.owed_only, owed.problems)
         self.assertTrue(current.supported, current.problems)
@@ -358,21 +359,22 @@ class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
         self.assertEqual(set(owed), set(gate_support.DERIVED_STATUS_FIELDS))
 
 
-class GraphlessRoutesResolve(unittest.TestCase):
-    """The route manifest and the closed estimator set are code, not evidence."""
+class GraphlessMethodProvenance(unittest.TestCase):
+    """A graphless unit's provenance is the method records compiled_units.toml declares for it."""
 
-    def test_every_graphless_row_resolves_to_its_routes(self):
-        rows = tomllib.loads((gate_support.ROOT / gate_support.GRAPHLESS).read_text(encoding="utf-8"))["support"]
-        manifest = gate_support._load(gate_support.MANIFEST)
-        self.assertNotIn("method", manifest)
-        for row in rows:
-            self.assertTrue(gate_support.graphless_routes(row, manifest), gate_support.graphless_ident(row))
-        estimators = gate_support.parse_estimators(
-            (gate_support.ROOT / gate_support.IDS).read_text(encoding="utf-8"),
-        )
-        route = {"id": "x.route", "notes": "Runs estimator bayesian.gcomp on the model."}
-        self.assertEqual(gate_support.route_estimator(route, estimators), estimators["bayesian.gcomp"])
-        self.assertIsNone(gate_support.route_estimator({"id": "y", "notes": ""}, estimators))
+    def test_declared_records_unavailable_and_missing_declarations(self):
+        row = {"family": "fam", "design": "des", "method": "meth", "inference_claim": "point"}
+        prov = FakeProvenance()
+        self.assertFalse([p for p in gate_support.check_graphless(row, prov).problems
+                          if p.startswith("no provenance")])
+        for declared, expected in (
+            (None, "declares no method provenance"),
+            ({"unit": "u", "unavailable": "no retained record"}, "no retained record"),
+            ({"unit": "u", "records": ["absent.record"]}, "no provenance record absent.record"),
+        ):
+            with self.subTest(expected=expected), patch.object(prov, "method", return_value=declared):
+                problems = gate_support.check_graphless(row, prov).problems
+                self.assertTrue(any(p.startswith("no provenance") and expected in p for p in problems), problems)
 
 
 class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
@@ -562,8 +564,8 @@ class DevelopmentStandingReadsTheRecipeOnly(unittest.TestCase):
         cell = gate_support.check_cell({"estimators": ["no_such_estimator"]}, prov)
         self.assertTrue(cell.recipe)
         row = {"family": "none", "design": "none", "method": "none", "inference_claim": "none"}
-        unit = gate_support.check_graphless(row, prov, {"route": []})
-        self.assertEqual(unit.recipe, ["the route manifest has no route for this row"])
+        unit = gate_support.check_graphless(row, prov)
+        self.assertEqual(unit.recipe, ["compiled_units.toml declares no method provenance for this unit"])
 
 
 def earned(links):
@@ -895,6 +897,70 @@ class CitationsResolveToTheirDefiningFile(unittest.TestCase):
         )
         self.assertEqual(len(found), 1)
         self.assertIn("calibration simulation is excluded", found[0])
+
+
+class TransportRegistryCorruptionsFail(unittest.TestCase):
+    """Each narrow corruption of the committed transport registry, alone, adds a failure."""
+
+    CASES = {
+        "missing counterexample": (
+            r'^id = "transport_budget_refusal\.counterexample"$[\s\S]*?^limits.*$\n', ""),
+        "unknown assertion": (
+            r"exhausted_identification_budget_is_an_error_never_a_negative_witness", "no_such_test"),
+        "counterexample reuses positive": (
+            r"two_population_district_recursion_fails_truth_under_kernel_population_substitution",
+            "three_node_selection_graphs_agree_with_full_experimental_oracle"),
+        "unlabelled evidence class": (
+            r'^evidence_class = "theoretical_witness"', 'evidence_class = "proof"'),
+    }
+
+    def test_each_corruption_adds_a_failure(self):
+        import re
+
+        registry = gate_support.ROOT / "assurance/support/transport_stages.toml"
+        text = registry.read_text(encoding="utf-8")
+        baseline = set(gate_support.transport_problems(registry))
+        with TemporaryDirectory() as tmp:
+            for label, (pattern, replacement) in self.CASES.items():
+                with self.subTest(label=label):
+                    broken = re.sub(pattern, replacement, text, flags=re.M)
+                    self.assertNotEqual(broken, text, f"corruption {label!r} changed nothing")
+                    case = Path(tmp) / "case.toml"
+                    case.write_text(broken, encoding="utf-8")
+                    added = set(gate_support.transport_problems(case)) - baseline
+                    self.assertTrue(added, f"{label!r} passed the transport contract")
+
+
+class CapabilityRecordChecks(unittest.TestCase):
+    def test_prerequisite_and_ledger_checks_fail_on_broken_input(self):
+        import check_evidence_ledger
+        import check_prerequisites
+
+        check_prerequisites.self_test()
+        check_evidence_ledger.self_test()
+
+    def test_ordinary_structure_refuses_synthetic_overrides(self):
+        for name in gate_support.CAPABILITY_OVERRIDES:
+            with self.subTest(name=name), patch.dict("os.environ", {name: "override"}), \
+                    patch.object(gate_support, "start_capability_checks") as started:
+                found = gate_support.structure_problems()
+                self.assertEqual(found, [f"capability records: {name} is not allowed for ordinary checks"])
+                started.assert_not_called()
+
+    def test_a_failing_capability_check_reports_its_failures(self):
+        class Done:
+            def __init__(self, code, out):
+                self.returncode, self.out = code, out
+
+            def communicate(self):
+                return self.out, None
+
+        found = gate_support.capability_problems([
+            ("ok.py", Done(0, "fine\nall checked\n")),
+            ("records.py", Done(1, "Capability record gate FAILED:\n - r: broken [rule]\n")),
+            ("silent.py", Done(2, "")),
+        ])
+        self.assertEqual(found, ["records.py: r: broken [rule]", "silent.py: exit 2"])
 
 
 if __name__ == "__main__":
