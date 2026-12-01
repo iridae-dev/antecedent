@@ -657,3 +657,173 @@ fn independent_studies_trial_bridge_percentile_interval_l95() {
         Some("scientific_bridge.interval.trial_refit_interval"),
     );
 }
+
+/// The same whole-trial experiment as [`score_trial_bootstrap`], reached through
+/// the compiled `trial_bridge_confidence_interval` route that
+/// `scientific_bridge.distribution_bridges` publishes.
+fn score_compiled_trial_bridge(shared: bool, n: usize, seed: u64) -> Option<Scored> {
+    use antecedent::analysis::kernel_programs::bridge_images::{
+        BridgeImageRequest, BridgeImageResult, TrialBridgeExperiment, TrialBridgeReleaseDesign,
+        TrialMeanStudy,
+    };
+    use antecedent_contract::bridge::SourceMappingDependence;
+    let mut noise = gaussian(seed);
+    let mut validation = uniform(seed, 1);
+    let mut external = uniform(seed, 2);
+    let (intercept, slope) = (0.1, 0.9);
+    let pairs = (0..n)
+        .map(|_| {
+            let x = 2. * validation() - 1.;
+            TrialEffectPair {
+                surrogate_effect: x,
+                terminal_effect: intercept + slope * x + 0.35 * noise(),
+            }
+        })
+        .collect();
+    let mut contract = surrogate_contract(pairs);
+    contract.source_value = ValueKind::Bootstrap;
+    contract.target_value = ValueKind::Bootstrap;
+    if let BridgeMapping::TrialLevelLinear(v) = &mut contract.mapping {
+        v.min_r_squared = 0.;
+    }
+    let (study, dependence, mu) = if shared {
+        (
+            TrialMeanStudy::Shared,
+            SourceMappingDependence::SharedTrialMean { evidence: "meta-analysis:fixture".into() },
+            0.,
+        )
+    } else {
+        let observations = (0..n).map(|_| external() - 0.25).collect();
+        (
+            TrialMeanStudy::Independent {
+                study_id: "external".into(),
+                surrogate_effects: observations,
+            },
+            SourceMappingDependence::Independent {
+                evidence: "independently generated external source trials".into(),
+            },
+            0.25,
+        )
+    };
+    contract.source_dependence = Some(dependence);
+    let experiment = TrialBridgeExperiment {
+        contract,
+        study,
+        level: LEVEL,
+        replicates: 399,
+        seed: stream_seed(seed, 10),
+        release_design: Some(if shared {
+            TrialBridgeReleaseDesign::SharedUniformGaussianV1
+        } else {
+            TrialBridgeReleaseDesign::IndependentShiftedUniformV1
+        }),
+    };
+    let ctx = antecedent_core::ExecutionContext::for_tests(seed);
+    let request = BridgeImageRequest::TrialConfidence(Box::new(experiment));
+    let program = antecedent::Study::compile_bridge_image(request.clone(), &ctx).ok()?;
+    // `execute` publishes only inside a design a current coverage record measures, and that
+    // record is the one this assay earns. Before it exists (or after the code changes) the
+    // only refusal allowed is that publication gate; the scored interval is then the same
+    // reconstruction the gate withholds, computed by the route's own evaluator.
+    let result = match program.execute(&ctx) {
+        Ok(result) => result,
+        Err(error)
+            if format!("{error:?}").contains(
+                antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED,
+            ) =>
+        {
+            request.replay_image(&ctx).ok()?
+        }
+        Err(_) => return None,
+    };
+    let BridgeImageResult::TrialConfidence(result) = result else {
+        return None;
+    };
+    let built = result.interval;
+    let key = built.basis.key;
+    Some(Scored {
+        construction: Construction {
+            query: key.query,
+            graph_class: key.graph_class,
+            structure: key.structure,
+            modality: key.modality,
+            inference: key.inference,
+            estimator: key.estimator,
+            interval_method: key.interval_method,
+            se_kind: key.se_kind,
+            dependence: key.dependence,
+            posterior: key.posterior,
+            functional: key.functional,
+            identification: key.identification,
+            reported_level: key.level,
+            unit: None,
+        },
+        scope: ScopeFacts {
+            row_count: built.basis.scope.row_count,
+            replicates_ok: built.basis.scope.replicates_ok,
+            posterior_draws: None,
+            unidentified_mass: 0.,
+        },
+        interval: (built.endpoints[0], built.endpoints[1]),
+        truth: intercept + slope * mu,
+    })
+}
+
+fn run_distribution_bridge(
+    test: &'static str,
+    dgp: &'static str,
+    cov: &str,
+    base: u64,
+    replicate: impl Fn(u64) -> Option<Scored> + Sync,
+) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp, interval: "trial_pairs_percentile_type7" },
+        LEVEL,
+    )
+    .measures("capability", "scientific_bridge.distribution_bridges")
+    .for_product("scientific_bridge.distribution_bridges.trial_refit_interval");
+    let scored = map_replicates(n_sim(), |r| replicate(stream_seed(grid_seed(base), r)));
+    for outcome in scored {
+        match outcome {
+            Some(one) => {
+                tally.bind_validation(&one.construction, one.scope, "not_applicable");
+                tally.record(Some(one.interval), one.truth);
+            }
+            None => tally.skip(),
+        }
+    }
+    if let Some(id) = tally.record_id() {
+        assert_eq!(id, cov);
+    }
+    tally.assert();
+}
+
+#[doc = "antecedent-calibration-group 2296 grid"]
+#[doc = "antecedent-calibration-assay capability:scientific_bridge.distribution_bridges scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_compiled_trial_bridge_interval_l95.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn shared_evidence_compiled_trial_bridge_interval_l95() {
+    let n = grid_n(80);
+    run_distribution_bridge(
+        "shared_evidence_compiled_trial_bridge_interval_l95",
+        "paired_validation_trials_uniform_surrogate_gaussian_terminal_residual_same_sample_mean",
+        "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_compiled_trial_bridge_interval_l95.v2_validation_not_applicable",
+        0x6b14_0000,
+        |seed| score_compiled_trial_bridge(true, n, seed),
+    );
+}
+
+#[doc = "antecedent-calibration-group 2297 grid"]
+#[doc = "antecedent-calibration-assay capability:scientific_bridge.distribution_bridges scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_compiled_trial_bridge_interval_l95.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn independent_studies_compiled_trial_bridge_interval_l95() {
+    let n = grid_n(80);
+    run_distribution_bridge(
+        "independent_studies_compiled_trial_bridge_interval_l95",
+        "validation_trials_uniform_surrogate_gaussian_terminal_residual_independent_shifted_source_mean",
+        "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_compiled_trial_bridge_interval_l95.v2_validation_not_applicable",
+        0x6b24_0000,
+        |seed| score_compiled_trial_bridge(false, n, seed),
+    );
+}

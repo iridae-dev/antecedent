@@ -13,7 +13,7 @@
 #           recheck is one whole run at the recheck count rather than an extension
 
 # Keep published group positions and the family-wise risk budget fixed.
-reserved_group_indices = [1741, 1742, 1743, 1749, 1750]
+reserved_group_indices = [1741, 1742, 1743, 1749, 1750, 2200]
 
 [[group]]
 label = "effect_constancy_calibration: known_gaussian_null_power_and_holm"

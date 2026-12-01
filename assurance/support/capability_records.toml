@@ -3231,7 +3231,7 @@ refusals = [
 ]
 routes = [{ name = "antecedent_io.DistributionArtifact.consume_joint", stage = "consume", status = "supported", claim = "point_only" }, { name = "antecedent.artifacts.JointDistributionArtifact.load", stage = "consume", status = "supported", claim = "point_only" }]
 fixtures = [{ id = "distribution.aligned_joint_draws.enumerated_joint.positive", role = "positive", intent = "Compare means, covariance and nonlinear expectation against an independently enumerated finite joint law.", evidence_test = "crates/antecedent-io-core/src/distribution_artifact.rs", evidence_assertion = "enumerated_joint_values_round_trip_with_independent_expected_identity" }, { id = "distribution.aligned_joint_draws.marginal_pairing.negative", role = "negative", intent = "Reject independent marginals, incompatible coordinates and unsupported masked coordinates before calculation.", evidence_test = "crates/antecedent-io-core/src/distribution_artifact.rs", evidence_assertion = "marginal_draws_and_wrong_semantics_refuse_before_value_evaluation" }, { shared_evidence = true, id = "distribution.aligned_joint_draws.fresh_process_replay.artifact", role = "artifact", intent = "A fresh reader reproduces joint values and refuses a resealed snapshot mutation.", evidence_test = "crates/antecedent-io/tests/distribution_artifact.rs", evidence_assertion = "fresh_process_consumer_recomputes_enumerated_joint_truth" }, { id = "distribution.aligned_joint_draws.python_value.positive", role = "positive", intent = "Python typed quantities, axes, NumPy copy and joint products match the finite truth.", evidence_test = "python/tests/test_joint_distribution_artifact.py", evidence_assertion = "test_typed_numpy_copy_and_round_trip" }, { id = "distribution.aligned_joint_draws.python_marginals.negative", role = "negative", intent = "Python refuses covariance and nonlinear products for independent marginals.", evidence_test = "python/tests/test_joint_distribution_artifact.py", evidence_assertion = "test_independent_marginals_refuse_python_joint_operations" }, { id = "distribution.aligned_joint_draws.python_fresh_process.artifact", role = "artifact", intent = "A separate Python process loads bytes under an independent identity and reproduces joint truth.", evidence_test = "python/tests/test_joint_distribution_artifact.py", evidence_assertion = "test_fresh_python_process_consumes_with_independent_identity" }, { id = "distribution.aligned_joint_draws.enumerated_joint.truth", role = "truth", shared_evidence = true, intent = "A fresh-process consumer rebuilds the enumerated two-point joint law from an independently retained identity and recomputes means 1/2 and 1, covariance 1/2 and E[XY] = 1 to 1e-12.", evidence_test = "crates/antecedent-io/tests/distribution_artifact.rs", evidence_assertion = "fresh_process_consumer_recomputes_enumerated_joint_truth" }]
-inference_outputs = [{ fields = ["covariance/variance/probability from supplied joint law"], method = "weighted aligned finite joint-law arithmetic", implementation_status = "implemented_exact_conditional", boundary = "Distribution meaning/source provenance enforced; supplied sample empirical moments do not authenticate sampling uncertainty or causal identification.", truth_design = "Independently enumerated aligned finite law and marginal-pairing/meaning negative fixtures.", method_source = "crates/antecedent-contract/src/quantity.rs;crates/antecedent-io-core/src/distribution_artifact.rs", nominal_level = "not_applicable", id = "aligned_joint_draws.1", owner = "antecedent-core", operation_or_object = "aligned_joint_draws", public_producers = [], closed_producers = [], independent_consumers = ["antecedent.artifacts.JointDistributionArtifact.load", "antecedent_io.DistributionArtifact.consume_joint", "distribution.aligned_joint_draws.fresh_process_replay.artifact", "distribution.aligned_joint_draws.python_fresh_process.artifact"], truth_fixtures = ["crates/antecedent-io-core/src/distribution_artifact.rs::enumerated_joint_values_round_trip_with_independent_expected_identity", "crates/antecedent-io/tests/distribution_artifact.rs::fresh_process_consumer_recomputes_enumerated_joint_truth", "python/tests/test_joint_distribution_artifact.py::test_independent_marginals_refuse_python_joint_operations", "python/tests/test_joint_distribution_artifact.py::test_fresh_python_process_consumes_with_independent_identity"], acceptance_threshold = "Numerical/semantic verification only at original fixture tolerances; no nominal error-rate threshold or confidence support is applicable to this output.", activation_disposition = "retain_current_point_or_model_conditional_standing_no_new_guarantee", allocation_status = "numeric_or_inherited_scope_requires_no_new_interval_support", role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route.", measurement_design_status = "not_a_new_statistical_coverage_target", truth_grid_allocation = "Independently enumerated aligned finite law and marginal-pairing/meaning negative fixtures.", allocated_coverage_records = [], inherited_coverage_records = [] }, { fields = ["posterior_equal_tailed_interval"], method = "type-7 equal-tailed quantiles of actual unweighted parameter/causal-functional posterior draw coordinates", implementation_status = "implemented_model_conditional", boundary = "Posterior-mass description only. Meaning/coordinate support checks mandatory; sampled posterior quantiles do not imply frequentist coverage or native source authority.", truth_design = "Known Gaussian posterior with analytic quantile truth and finite independent hand-sorted draws; nonposterior meaning and weighted-draw negative cases.", method_source = "crates/antecedent-io-core/src/distribution_artifact.rs", nominal_level = "caller mass", id = "aligned_joint_draws.2", owner = "antecedent-io", operation_or_object = "aligned_joint_draws", public_producers = [], closed_producers = [], independent_consumers = ["antecedent.artifacts.JointDistributionArtifact.load", "antecedent_io.DistributionArtifact.consume_joint", "distribution.aligned_joint_draws.fresh_process_replay.artifact", "distribution.aligned_joint_draws.python_fresh_process.artifact"], truth_fixtures = ["crates/antecedent-io-core/src/distribution_artifact.rs::enumerated_joint_values_round_trip_with_independent_expected_identity", "crates/antecedent-io/tests/distribution_artifact.rs::fresh_process_consumer_recomputes_enumerated_joint_truth", "python/tests/test_joint_distribution_artifact.py::test_independent_marginals_refuse_python_joint_operations", "python/tests/test_joint_distribution_artifact.py::test_fresh_python_process_consumes_with_independent_identity"], acceptance_threshold = "All four standardized tail errors at every meaning/mass/draw count: absolute average bias<.3 quantile MC SE, RMS<1.4 quantile MC SE. All bounded supported artifacts must consume successfully. Weighted/nonposterior and coordinate refusals remain separate original acceptance cases.", activation_disposition = "retain_model_conditional_draw_mass_summary_no_sampling_coverage", allocation_status = "implemented_numerical_precision_harness_not_measured", role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route.", measurement_design_status = "actual_method_specific_design_and_threshold_frozen", truth_grid_allocation = "Independent aligned Z~N(0,1), Q=2+3(.6Z+.8E), independentE~N(0,1); parameter and causal-functional posterior meanings, mass.90/.95, draw counts2048/4096/8192. Actual portable producer and independently bound original consumer, original type7 quantiles; independent analytic Gaussian quantiles and quantile MC asymptotic variance.", allocated_coverage_records = [], inherited_coverage_records = [], measurement_rules = "Ignored final pass/fail precision group, no coverage ID. Does not measure sampling coverage or validate a posterior generating model or provider." }]
+inference_outputs = [{ fields = ["covariance/variance/probability from supplied joint law"], method = "weighted aligned finite joint-law arithmetic", implementation_status = "implemented_exact_conditional", boundary = "Distribution meaning/source provenance enforced; supplied sample empirical moments do not authenticate sampling uncertainty or causal identification.", truth_design = "Independently enumerated aligned finite law and marginal-pairing/meaning negative fixtures.", method_source = "crates/antecedent-contract/src/quantity.rs;crates/antecedent-io-core/src/distribution_artifact.rs", nominal_level = "not_applicable", id = "aligned_joint_draws.1", owner = "antecedent-core", operation_or_object = "aligned_joint_draws", public_producers = ["antecedent_io.DistributionArtifact.consume_joint", "antecedent.artifacts.JointDistributionArtifact.load"], closed_producers = [], independent_consumers = ["antecedent.artifacts.JointDistributionArtifact.load", "antecedent_io.DistributionArtifact.consume_joint", "distribution.aligned_joint_draws.fresh_process_replay.artifact", "distribution.aligned_joint_draws.python_fresh_process.artifact"], truth_fixtures = ["crates/antecedent-io-core/src/distribution_artifact.rs::enumerated_joint_values_round_trip_with_independent_expected_identity", "crates/antecedent-io/tests/distribution_artifact.rs::fresh_process_consumer_recomputes_enumerated_joint_truth", "python/tests/test_joint_distribution_artifact.py::test_independent_marginals_refuse_python_joint_operations", "python/tests/test_joint_distribution_artifact.py::test_fresh_python_process_consumes_with_independent_identity"], acceptance_threshold = "Numerical/semantic verification only at original fixture tolerances; no nominal error-rate threshold or confidence support is applicable to this output.", activation_disposition = "retain_current_point_or_model_conditional_standing_no_new_guarantee", allocation_status = "numeric_or_inherited_scope_requires_no_new_interval_support", role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route.", measurement_design_status = "not_a_new_statistical_coverage_target", truth_grid_allocation = "Independently enumerated aligned finite law and marginal-pairing/meaning negative fixtures.", allocated_coverage_records = [], inherited_coverage_records = [] }, { fields = ["posterior_equal_tailed_interval"], method = "type-7 equal-tailed quantiles of actual unweighted parameter/causal-functional posterior draw coordinates", implementation_status = "implemented_model_conditional", boundary = "Posterior-mass description only. Meaning/coordinate support checks mandatory; sampled posterior quantiles do not imply frequentist coverage or native source authority.", truth_design = "Known Gaussian posterior with analytic quantile truth and finite independent hand-sorted draws; nonposterior meaning and weighted-draw negative cases.", method_source = "crates/antecedent-io-core/src/distribution_artifact.rs", nominal_level = "caller mass", id = "aligned_joint_draws.2", owner = "antecedent-io", operation_or_object = "aligned_joint_draws", public_producers = ["antecedent_io.DistributionArtifact.consume_joint", "antecedent.artifacts.JointDistributionArtifact.load"], closed_producers = [], independent_consumers = ["antecedent.artifacts.JointDistributionArtifact.load", "antecedent_io.DistributionArtifact.consume_joint", "distribution.aligned_joint_draws.fresh_process_replay.artifact", "distribution.aligned_joint_draws.python_fresh_process.artifact"], truth_fixtures = ["crates/antecedent-io-core/src/distribution_artifact.rs::enumerated_joint_values_round_trip_with_independent_expected_identity", "crates/antecedent-io/tests/distribution_artifact.rs::fresh_process_consumer_recomputes_enumerated_joint_truth", "python/tests/test_joint_distribution_artifact.py::test_independent_marginals_refuse_python_joint_operations", "python/tests/test_joint_distribution_artifact.py::test_fresh_python_process_consumes_with_independent_identity"], acceptance_threshold = "All four standardized tail errors at every meaning/mass/draw count: absolute average bias<.3 quantile MC SE, RMS<1.4 quantile MC SE. All bounded supported artifacts must consume successfully. Weighted/nonposterior and coordinate refusals remain separate original acceptance cases.", activation_disposition = "retain_model_conditional_draw_mass_summary_no_sampling_coverage", allocation_status = "implemented_numerical_precision_harness_not_measured", role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route.", measurement_design_status = "actual_method_specific_design_and_threshold_frozen", truth_grid_allocation = "Independent aligned Z~N(0,1), Q=2+3(.6Z+.8E), independentE~N(0,1); parameter and causal-functional posterior meanings, mass.90/.95, draw counts2048/4096/8192. Actual portable producer and independently bound original consumer, original type7 quantiles; independent analytic Gaussian quantiles and quantile MC asymptotic variance.", allocated_coverage_records = [], inherited_coverage_records = [], measurement_rules = "Ignored final pass/fail precision group, no coverage ID. Does not measure sampling coverage or validate a posterior generating model or provider." }]
 diagnostic_measurement_tests = ["crates/antecedent-io/tests/posterior_summary_calibration.rs::posterior_type7_quantile_precision"]
 
 
@@ -3271,6 +3271,7 @@ inference_outputs = [{ fields = ["dense covariance", "posterior mean"], method =
 [[record]]
 id = "external.scientific_providers"
 capability = "external.scientific_providers"
+measured_claim = false
 inference_inventory_disposition = "outputs_listed"
 status = "supported"
 consumer_question = "Can typed external law and posterior provider contracts be consumed under a checked semantic contract?"
@@ -3288,7 +3289,7 @@ prerequisite_records = ["distribution.joint_alignment", "distribution.meanings"]
 prerequisite_reason = "Requires the listed feature contracts and a separately supported scientific producer; registration is not execution."
 identity_inputs = ["scientific quantity coordinates", "population, regime and horizon", "snapshot and causal contract", "provider and exact request", "feature-specific action, signal or evidence identities"]
 wire_changes = ["Allocate external_provider_contract_v1 as additive v1 metadata in the bounded sectioned artifact container (CBOR metadata, separate numerical section when needed): Law/Posterior/Signal/Evidence/Utility kind; provider/object/version IDs; scientific quantities; operation capabilities; support; exact request fingerprint. Unknown major versions refuse; existing wires are never reinterpreted."]
-compatibility = "Existing routes keep their exact scope."
+compatibility = "Existing routes keep their exact scope. Not a measured claim: CallbackDeclaration declares and negotiates provider capabilities; the functionals of a supplied law are computed and scored under distribution.aligned_joint_draws and the decision records."
 search = false
 bounds = { cancellation = true }
 refusals = [
@@ -3334,6 +3335,7 @@ inherited_coverage_records = []
 [[record]]
 id = "external.response_binding"
 capability = "external.response_binding"
+measured_claim = false
 inference_inventory_disposition = "outputs_listed"
 status = "supported"
 consumer_question = "Can checked external result binding be consumed under a checked semantic contract?"
@@ -3351,7 +3353,7 @@ prerequisite_records = ["external.scientific_providers", "distribution.joint_ali
 prerequisite_reason = "Requires the listed feature contracts and a separately supported scientific producer; registration is not execution."
 identity_inputs = ["scientific quantity coordinates", "population, regime and horizon", "snapshot and causal contract", "provider and exact request", "feature-specific action, signal or evidence identities"]
 wire_changes = ["Allocate external_response_binding_v1 as additive v1 metadata in the bounded sectioned artifact container (CBOR metadata, separate numerical section when needed): causal contract digest; provider result ID; estimand and ordered quantity IDs; regime/population/graph/snapshot; support; meaning; trust. Unknown major versions refuse; existing wires are never reinterpreted."]
-compatibility = "Existing routes keep their exact scope."
+compatibility = "Existing routes keep their exact scope. Not a measured claim: ExternalSpec.bind checks the graph, population, regime and grid identities and passes the provider values through unchanged; it computes no value of its own."
 search = false
 bounds = { cancellation = true }
 refusals = [
@@ -6250,6 +6252,7 @@ inherited_coverage_records = []
 [[record]]
 id = "composition.program_binding"
 capability = "composition.program_binding"
+measured_claim = false
 inference_inventory_disposition = "outputs_listed"
 status = "supported"
 consumer_question = "Can an external claim be bound to the actual identified program and request it answers, so that a graph-only identity, an incompatible quantities override, a treatment or outcome substitution, a population mismatch or a dose-grid change is refused?"
@@ -6262,7 +6265,7 @@ evidence_family = "A program with outcome schema:y (mmHg), treatment schema:dose
 provider = "Native check over declared identities; the external result it binds keeps its own trust label and is never upgraded to native by this binding."
 estimand = "binding of an external claim to the identified program and request"
 inference_claim = "point_only"
-inference_notes = "Claim policy (calibration is not_measured): this route computes no estimate, standard error, interval or diagnostic; any such quantity carried by a bound external result stays labelled not_measured. No coverage record is allocated (the registry accepts coverage_records only for a calibrated claim)."
+inference_notes = "Claim policy (calibration is not_measured): this route computes no estimate, standard error, interval or diagnostic; any such quantity carried by a bound external result stays labelled not_measured. No coverage record is allocated (the registry accepts coverage_records only for a calibrated claim). Not a measured claim: the binding checks identities and passes the external values through unchanged."
 owners = ["antecedent-core", "antecedent-io", "antecedent-py", "python/antecedent"]
 prerequisite_records = ["external.response_binding"]
 prerequisite_reason = "Extends the checked external response binding with the full identified program and request; there is no previously executing base for an external claim, and registration is not execution."
@@ -6678,6 +6681,7 @@ inference_outputs = [{ fields = ["inherited source diagnostics/standing"], metho
 [[record]]
 id = "recalculation.receipt"
 capability = "recalculation.receipt"
+measured_claim = false
 inference_inventory_disposition = "outputs_listed"
 status = "supported"
 consumer_question = "Can the receipt of a selective recalculation be exported as a portable, identity-bound artifact that a fresh consumer verifies by recomputing the plan, and that never certifies cache reuse across a process boundary?"
@@ -6690,7 +6694,7 @@ evidence_family = "A receipt of a utility-only change and of a compatible retarg
 provider = "Native implementation; no external provider value is consumed and none is trusted. Counts are the producer's and cannot be re-observed by the consumer."
 estimand = "portable record of a selective-recalculation plan and its counted work"
 inference_claim = "point_only"
-inference_notes = "Claim policy (calibration is not_measured): the artifact makes no estimate and no interval claim; its content is a decided plan, counts and identities. It is a record, not a certificate that a cache exists. No coverage record is allocated (the registry accepts coverage_records only for a calibrated claim)."
+inference_notes = "Claim policy (calibration is not_measured): the artifact makes no estimate and no interval claim; its content is a decided plan, counts and identities. It is a record, not a certificate that a cache exists. No coverage record is allocated (the registry accepts coverage_records only for a calibrated claim). Not a measured claim: the receipt holds a plan, work counts and identities, none of which is a scientific output with a truth to score."
 owners = ["antecedent-io", "antecedent-py", "python/antecedent"]
 prerequisite_records = ["recalculation.selective"]
 prerequisite_reason = "Serializes the plan and counts of the selective recalculation cell and recomputes the plan with its planner; there is no previously executing base, and registration is not execution."
@@ -6861,7 +6865,7 @@ refusals = [
 routes = [{ name = "antecedent.composition_bundle.consume_bundle", stage = "consume", status = "supported", claim = "point_only", covers = ["mean_source_of", "evidence_relationship_bytes", "describe_artifact", "detect_node_kind", "verifier_for", "projection_node_description", "register_standard_verifiers", "mean_decision_bytes", "standard_consumer"] }, { name = "antecedent.composition_bundle.mean_decision", stage = "evaluate", status = "supported", claim = "point_only" }]
 fixtures = [{ id = "composition.verifiers.ledger_study_binding.negative", role = "negative", intent = "Two ledgers with identical pooled means replay with their respective selections. Crossing their study summaries fails the selected node with swapped evidence and prevents the affine decision from replaying.", evidence_test = "crates/antecedent/tests/composition_ledger_decision.rs", evidence_assertion = "ledger_binding_refuses_swapped_study_summaries_even_when_the_mean_is_identical" }, { id = "composition.verifiers.verifiers_joint_decision.positive", role = "positive", intent = "A joint decision verifies every node and reads the hand-computed values risky 2 and safe 3.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_joint_decision_verifies_every_node_and_reads_the_hand_computed_values", shared_evidence = true }, { id = "composition.verifiers.verifiers_external_mean.positive", role = "positive", intent = "An external mean decision is point-only attested, with verification only when the receipt is retained.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_external_mean_decision_is_point_only_attested_with_verification_only_when_retained" }, { id = "composition.verifiers.verifiers_mean_helper.positive", role = "positive", intent = "The mean-decision helper matches direct evaluation and refuses what a mean cannot answer.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_mean_decision_helper_matches_direct_evaluation_and_refuses_what_a_mean_cannot_answer" }, { id = "composition.verifiers.verifiers_changed_mean.negative", role = "negative", intent = "A changed mean value fails the point-only result.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_changed_mean_value_fails_the_point_only_result" }, { id = "composition.verifiers.verifiers_joint_over_mean.negative", role = "negative", intent = "A joint requirement over a mean-only claim fails unsupported_law.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_joint_requirement_over_a_mean_only_claim_fails_unsupported_law" }, { id = "composition.verifiers.verifiers_swapped_quantity.negative", role = "negative", intent = "A swapped quantity fails the dependent result even after the inner artifact is resealed.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_swapped_quantity_fails_the_dependent_result_after_resealing_the_inner_artifact" }, { id = "composition.verifiers.verifiers_other_contract.negative", role = "negative", intent = "A decision over another contract or an unrelated source is refused.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_a_decision_over_other_contract_or_unrelated_source_is_refused" }, { id = "composition.verifiers.verifiers_swapped_snapshot.negative", role = "negative", intent = "A swapped snapshot fails the bound sensitivity node.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_swapped_snapshot_fails_the_bound_sensitivity_node" }, { id = "composition.verifiers.verifiers_swapped_evidence.negative", role = "negative", intent = "Swapped evidence fails the relationship node.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_swapped_evidence_fails_the_relationship_node" }, { id = "composition.verifiers.verifiers_changed_provider.negative", role = "negative", intent = "A changed provider request fails the robust result.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_changed_provider_request_fails_the_robust_result" }, { id = "composition.verifiers.verifiers_registry_coverage.artifact", role = "artifact", intent = "The registry covers every verifiable artifact kind and refuses the rest.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_registry_covers_every_artifact_kind_and_refuses_the_rest" }, { id = "composition.verifiers.verifiers_ranking_replay.artifact", role = "artifact", intent = "A study ranking is replayed and bound to its source digests.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_ranking_is_replayed_and_bound_to_its_source_digests", shared_evidence = true },
   { id = "composition.verifiers.hand_computed_values.truth", role = "truth", intent = "A joint-law decision verifies every node and reads hand-computed utilities 2.0 and 3.0 and the row mean (1+3+2+0)/4.", evidence_test = "crates/antecedent-design/tests/composition_verifiers.rs", evidence_assertion = "verifiers_joint_decision_verifies_every_node_and_reads_the_hand_computed_values", shared_evidence = true }]
-inference_outputs = [{ fields = ["source uncertainty/trust/calibration labels", "downstream mean/decision fields"], method = "original source-bound claim/response propagation and original finite boundary arithmetic", implementation_status = "inherited_only", boundary = "No new inferential output support; source SE/interval/posterior labels must be retained without trust/calibration upgrades. Mean-only callbacks uncertainty=None.", truth_design = "Independent original input artifacts and declared exact truth where available, provider/native mismatch and semantic substitution negatives.", method_source = "original source contract and record numerical/replay fixtures", nominal_level = "not_applicable", id = "composition_verifiers.1", owner = "antecedent-design", operation_or_object = "composition_verifiers", public_producers = [], closed_producers = [], independent_consumers = ["antecedent.composition_bundle.mean_decision", "antecedent.composition_bundle.consume_bundle", "composition.verifiers.verifiers_ranking_replay.artifact", "composition.verifiers.verifiers_registry_coverage.artifact"], truth_fixtures = ["crates/antecedent-design/tests/composition_verifiers.rs::verifiers_mean_decision_helper_matches_direct_evaluation_and_refuses_what_a_mean_cannot_answer"], acceptance_threshold = "Numerical/semantic verification only at original fixture tolerances; no nominal error-rate threshold or confidence support is applicable to this output.", activation_disposition = "retain_current_point_or_model_conditional_standing_no_new_guarantee", allocation_status = "numeric_or_inherited_scope_requires_no_new_interval_support", role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route.", measurement_design_status = "not_a_new_statistical_coverage_target", truth_grid_allocation = "Independent original input artifacts and declared exact truth where available, provider/native mismatch and semantic substitution negatives.", allocated_coverage_records = [], inherited_coverage_records = [] }]
+inference_outputs = [{ fields = ["source uncertainty/trust/calibration labels", "downstream mean/decision fields"], method = "original source-bound claim/response propagation and original finite boundary arithmetic", implementation_status = "inherited_only", boundary = "No new inferential output support; source SE/interval/posterior labels must be retained without trust/calibration upgrades. Mean-only callbacks uncertainty=None.", truth_design = "A bound external mean grid E[Y | do(a)] = 1 + 2a and the affine utility 2y - 1: wait reads a = 0 (utility 1) and treat reads a = 2 (utility 9), worked by hand.", method_source = "crates/antecedent-design/src/composition_verifiers/artifact_inspection.rs (mean_decision_bytes); crates/antecedent/src/analysis/composition.rs", nominal_level = "not_applicable", id = "composition_verifiers.1", owner = "antecedent-design", operation_or_object = "composition_verifiers", public_producers = ["antecedent.composition_bundle.mean_decision"], closed_producers = [], independent_consumers = ["antecedent.composition_bundle.consume_bundle", "composition.verifiers.verifiers_ranking_replay.artifact", "composition.verifiers.verifiers_registry_coverage.artifact"], truth_fixtures = ["crates/antecedent-design/tests/composition_verifiers.rs::verifiers_mean_decision_helper_matches_direct_evaluation_and_refuses_what_a_mean_cannot_answer"], acceptance_threshold = "Affine expected utilities of the bound means agree with the hand values within 1e-12; no nominal error-rate threshold or confidence support is applicable to this output.", activation_disposition = "retain_current_point_or_model_conditional_standing_no_new_guarantee", allocation_status = "numeric_or_inherited_scope_requires_no_new_interval_support", role_allocation_note = "Registered consume/load/verify routes distinguished from producers; fixtures identify independent consumer execution. Nonregistered internal candidate producer stays in method_source rather than claiming a public route.", measurement_design_status = "not_a_new_statistical_coverage_target", truth_grid_allocation = "Independent original input artifacts and declared exact truth where available, provider/native mismatch and semantic substitution negatives.", allocated_coverage_records = [], inherited_coverage_records = [] }]
 
 
 [[record]]
@@ -8405,7 +8409,7 @@ nominal_level = "not_applicable"
 id = "dr_recalculation.2"
 owner = "antecedent"
 operation_or_object = "dr_recalculation"
-public_producers = ["antecedent.recalc_dr.DrSession.execute", "antecedent.recalc_dr.DrSession.export_scores", "antecedent.recalc_dr.DrSession.export_predictor"]
+public_producers = []
 closed_producers = []
 independent_consumers = ["recalculation.doubly_robust.dr.portable.artifact"]
 truth_fixtures = ["crates/antecedent/tests/recalc_dr.rs::dr_existing_score_sources_match_heterogeneous_structural_truth", "crates/antecedent/tests/recalc_dr.rs::dr_first_unchanged_utility_and_weighted_laws_match_known_truth_and_fresh_fits", "python/tests/test_recalc_dr.py::test_dr_cate_predict_named_schema_zero_fits_independent_truth", "crates/antecedent/tests/recalc_dr.rs::dr_receipt_independent_reader_preserves_executed_counts_and_identity"]
@@ -9455,6 +9459,7 @@ shared_refusal_namespaces = [{ namespace = "measured_interval", owner_record = "
 [[record]]
 id = "composition.native_authority"
 capability = "composition.native_authority"
+measured_claim = false
 inference_inventory_disposition = "outputs_listed"
 status = "supported"
 consumer_question = "Can caller-supplied arrays or historical trust labels acquire native execution authority?"
@@ -9472,7 +9477,7 @@ prerequisite_records = ["distribution.joint_alignment"]
 prerequisite_reason = "The original typed finite distribution semantics and independent consumer remain unchanged; this hardens authority at the constructor and consumption boundary."
 identity_inputs = ["quantity semantic IDs", "axis names and order", "population, regime, conditioning and time", "draw alignment", "provider and snapshot", "distribution meaning"]
 wire_changes = ["Planned additive versioned joint-distribution artifact; no existing posterior or bootstrap wire reinterpretation."]
-compatibility = "Existing posterior artifacts retain their meaning; this record supports only the point-only consumption of aligned joint draws and grants no identification or coverage claim. Python and direct PyO3 generic constructors now refuse caller-declared native trust before copying draws. Historical loaded native-labelled artifacts retain their old metadata but confer no native execution authority at composition."
+compatibility = "Existing posterior artifacts retain their meaning; this record supports only the point-only consumption of aligned joint draws and grants no identification or coverage claim. Python and direct PyO3 generic constructors now refuse caller-declared native trust before copying draws. Historical loaded native-labelled artifacts retain their old metadata but confer no native execution authority at composition. Not a measured claim: DecisionInput.from_distribution only admits or refuses a source by its execution authority; the joint-law arithmetic it guards belongs to distribution.joint_alignment and distribution.aligned_joint_draws."
 search = false
 bounds = { cancellation = true, max_draws = 100000, max_coordinates = 1024 }
 refusals = [
@@ -10178,6 +10183,7 @@ surface_internal = [{ name = "record_physical", why = "Hidden cross-crate observ
 [[record]]
 id = "inference.measured_scalar"
 capability = "inference.measured_scalar"
+measured_claim = false
 delegated_interval_fields = [{ name = "interval", source = "python/antecedent/_measured_inference.py", class = "MeasuredScalar", method_records = ["transport.joint_bayesian", "transport.learned_joint", "identify.binary_nested_markov", "identify.binary_nested_markov_fisher", "recovery.sampled_observation", "temporal.dependent_interval", "recalculation.temporal"], authority_fixture = "inference.measured_scalar.measured_forgery.negative", why = "Read-only projection of endpoints already authorized by the opaque original native method carrier; every delegated method retains its own scalar evidence and attestation gates. This carrier computes no interval and supplies no universal numerical guarantee." }]
 inference_inventory_disposition = "outputs_listed"
 status = "supported"
@@ -10196,7 +10202,7 @@ prerequisite_records = ["transport.joint_bayesian", "transport.learned_joint", "
 prerequisite_reason = "Each numerical scalar requires its own method record. Prerequisites are one-way: numerical methods never depend on the generic carrier capability record."
 identity_inputs = ["route", "candidate digest", "premises digest", "data digest", "level", "ordered scalar names", "report seal", "actual method basis and current calibration record"]
 wire_changes = ["Additive measured outer envelope retains original source bytes unchanged; old candidate artifacts remain not_measured."]
-compatibility = "Candidate source consumers preserve their historical standing. Only a newly verified factory/replay envelope can grant measured scalar authority; generic JointDistribution and Contract.evaluate authority are separate."
+compatibility = "Candidate source consumers preserve their historical standing. Only a newly verified factory/replay envelope can grant measured scalar authority; generic JointDistribution and Contract.evaluate authority are separate. Not a measured claim: the envelope carries endpoints computed by the seven prerequisite method records and replays them; it computes no scalar of its own, and each method keeps its own performance evidence."
 search = false
 bounds = { cancellation = true, max_bytes = 67108864 }
 refusals = [
@@ -17386,7 +17392,7 @@ implementation_status = "unimplemented_closed"
 owner = "antecedent-contract"
 operation_or_object = "crates/antecedent-contract/src/joint_law_rule.rs"
 public_producers = []
-closed_producers = ["antecedent.joint_law_propagation.PropagationClaim.interval", "antecedent.joint_law_propagation.PropagationClaim.posterior"]
+closed_producers = []
 independent_consumers = ["joint_law.composed_interval.no_interval_in_artifact.artifact"]
 method_source = "crates/antecedent-contract/src/joint_law_rule.rs"
 truth_design = "No truth is claimed; design decision recorded below."
@@ -22679,6 +22685,22 @@ fixtures = [
   { id = "recalculation.prepared_score_retarget.binding.artifact", role = "artifact", intent = "Independent replay and target-binding evidence is owed for the transformed interval." },
 ]
 
+[[record.inference_outputs]]
+id = "prepared_score_retarget.weighted_score_interval"
+fields = ["StudyResult effect", "StudyResult analytic SE", "published normal interval"]
+method = "Weighted mean of the retained AIPW row contrast scores, normalized by the observed weight total, with the plug-in weighted influence variance of the retained score table and a normal 95% interval."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent::analysis::prepared::PreparedStudy::retarget"
+public_producers = []
+closed_producers = ["antecedent.PreparedStudy.retarget.frozen_scores"]
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/prepared/retarget.rs"
+truth_design = "IID z ~ N(0, 1), T ~ Bernoulli(logistic(0.5 z)), Y = 1 + z + T (2 + 0.5 z) + N(0, 1), target weights exp(0.4 z): the tilted target is N(0.4, 1), so the target effect is 2 + 0.5 * 0.4 = 2.2."
+truth_fixtures = []
+nominal_level = "0.95"
+acceptance_threshold = "Coverage of the target effect at nominal 0.95 within the registered MCSE band at each grid point."
+
 [[record]]
 id = "recalculation.prepared_adjusted"
 capability = "recalculation.prepared_adjusted"
@@ -25899,6 +25921,21 @@ fixtures = [
   { id = "composition.sampling_assumption_union.stratified_cluster.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
 ]
 
+[[record.inference_outputs]]
+id = "sampling_assumption_union.stratified_cluster.joint_set_endpoints"
+fields = ["SamplingAssumptionUnionResult.union_lower", "SamplingAssumptionUnionResult.union_upper"]
+method = "Whole-chain stratified cluster bootstrap; each endpoint of the assumption envelope takes a two-sided basic bootstrap bound at the Bonferroni level, so the pair jointly covers the identified set."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent::analysis::sampling_assumption_union::CompiledStratifiedClusterSamplingAssumptionUnion"
+public_producers = []
+closed_producers = ["antecedent.analysis.sampling_assumption_union.CompiledStratifiedClusterSamplingAssumptionUnion.execute"]
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/sampling_assumption_union.rs"
+truth_design = "Two strata of independent two-row Gaussian clusters with stratum means 0.5 and 1.5 at equal size, plus a fixed bias range [0, 1]; the true set is [1, 2]."
+truth_fixtures = []
+nominal_level = "0.95"
+acceptance_threshold = "Joint coverage of both identified-set endpoints at nominal 0.95 within the registered MCSE band at each grid point (bonferroni_basic_stratified_cluster_bootstrap)."
 
 [[record]]
 id = "composition.sampling_assumption_union.stratified_moving_block"
@@ -25930,6 +25967,21 @@ fixtures = [
   { id = "composition.sampling_assumption_union.stratified_moving_block.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
 ]
 
+[[record.inference_outputs]]
+id = "sampling_assumption_union.stratified_moving_block.joint_set_endpoints"
+fields = ["SamplingAssumptionUnionResult.union_lower", "SamplingAssumptionUnionResult.union_upper"]
+method = "Whole-chain stratified moving block bootstrap; each endpoint of the assumption envelope takes a two-sided basic bootstrap bound at the Bonferroni level, so the pair jointly covers the identified set."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent::analysis::sampling_assumption_union::CompiledStratifiedMovingBlockSamplingAssumptionUnion"
+public_producers = []
+closed_producers = ["antecedent.analysis.sampling_assumption_union.CompiledStratifiedMovingBlockSamplingAssumptionUnion.execute"]
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/sampling_assumption_union.rs"
+truth_design = "Two interleaved stationary AR(1) series (rho 0.3, unit marginal SD) with means 0.5 and 1.5 at equal length, plus a fixed bias range [0, 1]; the true set is [1, 2]."
+truth_fixtures = []
+nominal_level = "0.95"
+acceptance_threshold = "Joint coverage of both identified-set endpoints at nominal 0.95 within the registered MCSE band at each grid point (bonferroni_basic_stratified_moving_block_bootstrap)."
 
 [[record]]
 id = "composition.sampling_assumption_union.panel_block"
@@ -25960,6 +26012,22 @@ fixtures = [
   { id = "composition.sampling_assumption_union.panel_block.invalid_group.negative", role = "negative", intent = "Reject an incompatible declaration or independently retained identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
   { id = "composition.sampling_assumption_union.panel_block.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
 ]
+
+[[record.inference_outputs]]
+id = "sampling_assumption_union.panel_block.joint_set_endpoints"
+fields = ["SamplingAssumptionUnionResult.union_lower", "SamplingAssumptionUnionResult.union_upper"]
+method = "Whole-chain panel block bootstrap; each endpoint of the assumption envelope takes a two-sided basic bootstrap bound at the Bonferroni level, so the pair jointly covers the identified set."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent::analysis::sampling_assumption_union::CompiledPanelBlockSamplingAssumptionUnion"
+public_producers = []
+closed_producers = ["antecedent.analysis.sampling_assumption_union.CompiledPanelBlockSamplingAssumptionUnion.execute"]
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/sampling_assumption_union.rs"
+truth_design = "Ten interleaved panels, each a stationary AR(1) series (rho 0.3, unit marginal SD) about mean 1 plus an independent panel shift with SD 0.3, plus a fixed bias range [0, 1]; the true set is [1, 2]."
+truth_fixtures = []
+nominal_level = "0.95"
+acceptance_threshold = "Joint coverage of both identified-set endpoints at nominal 0.95 within the registered MCSE band at each grid point (bonferroni_basic_panel_block_bootstrap)."
 
 [[record]]
 id = "composition.propagation_chain"

@@ -1871,6 +1871,9 @@ name = "bridge_transport_premise_calibration"
 name = "cluster_sampling_assumption_union_calibration"
 
 [[test]]
+name = "resampled_sampling_assumption_union_calibration"
+
+[[test]]
 name = "continuous_chain_transport_calibration"
 
 [[test]]
