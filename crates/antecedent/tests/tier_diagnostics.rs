@@ -167,14 +167,18 @@ fn an_evalue_refuter_value_embeds_an_interval_endpoint_and_is_not_a_point_value(
     let ctx = ExecutionContext::for_tests(41);
     // A tiered study refuses the Cheap refuter suite (no supported scalar-refuter state), so a
     // refuter-mirrored E-value is constructed on an executed result the way the mirror sets it.
-    let refusal = codetermined_study(&data, RefuteSuite::Cheap)
-        .build()
-        .expect_err("the Cheap suite is not supported on a tiered study");
-    assert!(
-        refusal.to_string().starts_with("not_applicable:")
-            && refusal.to_string().contains("no supported scalar-refuter state"),
-        "{refusal}"
-    );
+    // A release build refuses it as not supported; a development build runs it.
+    let cheap = codetermined_study(&data, RefuteSuite::Cheap).build();
+    if cfg!(feature = "development") {
+        assert!(cheap.is_ok(), "a development build runs a not-supported suite");
+    } else {
+        let refusal = cheap.expect_err("the Cheap suite is not supported on a tiered study");
+        assert!(
+            refusal.to_string().starts_with("not_supported")
+                && refusal.to_string().contains("no refuter state is built"),
+            "{refusal}"
+        );
+    }
     let mut result =
         codetermined_study(&data, RefuteSuite::None).build().unwrap().run(&ctx).unwrap();
     let effect = result.estimate_mut().as_effect_mut().expect("an effect estimate");

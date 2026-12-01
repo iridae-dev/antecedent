@@ -1410,7 +1410,12 @@ mod suite_support_tests {
             (RefuteSuite::None, RefuteSuite::Full),
             &ExecutionContext::for_tests(0),
         );
-        // The suite is not applicable to this graph class, so every build refuses it.
-        assert!(matches!(refused, Err(CausalError::Support { .. })), "{refused:?}");
+        // The suite is not supported on this graph class: a release build refuses it and a
+        // development build runs it as not supported.
+        if cfg!(feature = "development") {
+            assert!(matches!(refused, Ok(Some(CellStatus::NotSupported))), "{refused:?}");
+        } else {
+            assert!(matches!(refused, Err(CausalError::Support { .. })), "{refused:?}");
+        }
     }
 }
