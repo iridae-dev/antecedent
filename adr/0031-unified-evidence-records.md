@@ -115,3 +115,7 @@ A flagged pass is cleared by the cheapest sufficient step:
 - Results state which unit produced them and that unit's calibration state.
 - The six attachment mechanisms, cell `calibration` lists, `calibration_routes.toml` and
   the per-unit claim files are removed.
+
+## Amendment: what the gates check
+
+The migration baseline, its resolutions and the claim-file differential are removed. A matrix unit's calibration reason is derived from its interval declaration and linked coverage records and is never declared on the claim. The gates check record currency and closure only; the checks a unit's claim must satisfy are verification's, applied when a record is earned.

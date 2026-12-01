@@ -123,3 +123,9 @@ verified kernel functions no lowered program contains.
 - Removing the deprecated wrappers in 4.0 is a breaking change to the facade and
   the Python package, announced from 3.1 by the compiler and interpreter
   warnings.
+
+## Amendment: the bypass gate and the retired catalogs
+
+`gate_compiled_path.py --audit-rust` is part of the bypass gate. It classifies each public Rust signature by its body, using the witness recorded in `compiled_path.toml`, not by name. A signature whose classification is owed, a compiler route no owner serves, or an unresolved execution fails the gate.
+
+The method catalogs and the route manifest are retired. A unit's method provenance is its own record plus the `[[method_provenance]]` entries of `compiled_units.toml`; routes are listed only by `supported_routes.toml` and `compiled_units.toml`.
