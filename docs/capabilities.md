@@ -182,7 +182,7 @@ Do not edit this block by hand.
 | TransportQuery | 0 | 90 | 90 |
 | InterferenceQuery | 0 | 90 | 90 |
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3478 (scientific evidence owed only 3314, other 164).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3611 (scientific evidence owed only 616, other 2995).**
 
 The table covers the 0 supported matrix cells. The headline also counts graphless rows, capabilities outside the matrix, and constructions.
 
@@ -238,7 +238,7 @@ the record still attests the current code.
 
 ### `exact_dag_posterior_is_enumeration`
 
-Supported by `parity/bayesian.toml`.
+Supported by `assurance/verification/provenance/discovery.structure_posterior.toml`.
 
 ```text
 * exact DAG posterior;
@@ -246,7 +246,7 @@ Supported by `parity/bayesian.toml`.
 
 ### `kennedy_dr_is_a_least_squares_construction`
 
-Supported by `parity/estimate.toml`.
+Supported by `assurance/verification/provenance/estimate.response.kennedy_dr.toml`.
 
 ```text
 a local-quadratic of the doubly robust pseudo-outcome) and needs finite
