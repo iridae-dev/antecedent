@@ -105,10 +105,14 @@ impl CategoricalTreatment {
         rows: &CategoricalRowsRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("estimate.categorical_treatment")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::CategoricalTreatmentDeclared,
             "CategoricalTreatment::evaluate_declared",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.categorical_treatment.declared.v1",
+                &[request, rows],
+            ),
         )
         .map_err(|error| {
             CategoricalTreatmentArtifactError::refused(
