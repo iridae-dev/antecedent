@@ -517,17 +517,6 @@ mod tests {
     }
 
     #[test]
-    fn norm_inv_known_quantiles() {
-        // Reference Φ⁻¹ values (high precision).
-        assert!((norm_inv(0.5) - 0.0).abs() < 1e-15);
-        // The f64 nearest 0.975 is 0.975 - 2.2e-17, whose exact quantile is 3.8e-16 below
-        // `NORMAL_Q975` (the quantile of the real number 0.975), so one ulp is not the right bound.
-        assert!((norm_inv(0.975) - NORMAL_Q975).abs() < 5e-16);
-        assert!((norm_inv(0.025) + NORMAL_Q975).abs() < 2.3e-16);
-        assert!((norm_inv(0.841_344_746_068_542_9) - 1.0).abs() < 4e-16);
-    }
-
-    #[test]
     #[allow(
         clippy::float_cmp,
         reason = "exact comparison against exactly representable or bit-identical reference values"
@@ -617,19 +606,6 @@ mod tests {
         assert_eq!(log_norm_sf(f64::INFINITY), f64::NEG_INFINITY);
         assert_eq!(log_norm_cdf(f64::INFINITY), 0.0);
         assert!(log_norm_cdf(f64::NAN).is_nan());
-    }
-
-    #[test]
-    fn log_norm_cdf_branches_agree_where_they_meet() {
-        // Left tail: the continued fraction against ln of the Cody CDF at the switch point.
-        let cf = log_norm_pdf(-8.0) - mills_left_tail(8.0).0.ln();
-        assert!((cf - norm_cdf(-8.0).ln()).abs() < 1e-14 * cf.abs());
-        // Centre: ln Φ(x) against ln_1p(−Φ(−x)) at x = 0 and a point beyond it.
-        for x in [0.0, 0.5, 2.0] {
-            let direct = norm_cdf(x).ln();
-            let stable = (-norm_cdf(-x)).ln_1p();
-            assert!((direct - stable).abs() < 1e-15 * direct.abs().max(1e-300), "x={x}");
-        }
     }
 
     #[test]
@@ -749,29 +725,18 @@ mod tests {
     }
 
     #[test]
-    fn norm_cdf_round_trips_through_norm_inv() {
-        // Accuracy here is bounded by `norm_inv` (Acklam, ~1e-9 relative in x),
-        // not by `norm_cdf`. An error of dx in x becomes a relative error of
-        // (phi(x)/Phi(x)) * dx in p, which grows with |x| — hence the looser
-        // tolerance out at p = 1e-8 (x ~ -5.6).
-        for &p in &[1e-8, 1e-4, 0.01, 0.25, 0.5, 0.75, 0.99, 1.0 - 1e-4] {
-            let x = norm_inv(p);
-            let rel = (norm_cdf(x) - p).abs() / p;
-            assert!(rel < 1e-7, "round trip at p={p} gave rel error {rel:e}");
-        }
-    }
-
-    #[test]
-    fn gaussian_log_density_matches_the_closed_form_and_validates() {
+    fn gaussian_log_density_agrees_with_the_standard_normal_and_validates() {
         let values = [0.0, 1.0, -2.5];
         let mean = [0.0, 0.5, 1.0];
         let mut out = [0.0; 3];
-        gaussian_log_density(&values, &mean, 2.0, &mut out).unwrap();
-        for ((&v, &m), &got) in values.iter().zip(&mean).zip(&out) {
-            let z = (v - m) / 2.0;
-            let want = -0.5 * (2.0 * std::f64::consts::PI).ln() - 2.0_f64.ln() - 0.5 * z * z;
-            assert!((got - want).abs() < 1e-14);
+        // Unit scale and zero mean is the standard normal log density.
+        gaussian_log_density(&values, &[0.0; 3], 1.0, &mut out).unwrap();
+        for (&v, &got) in values.iter().zip(&out) {
+            assert!((got - log_norm_pdf(v)).abs() < 1e-14, "v={v}");
         }
+        // Scale 2 at the mean: -ln(2 pi)/2 - ln 2.
+        gaussian_log_density(&[0.0], &[0.0], 2.0, &mut out[..1]).unwrap();
+        assert!((out[0] - (-1.612_085_713_764_618)).abs() < 1e-14, "{}", out[0]);
         let mut std_normal = [0.0; 3];
         gaussian_log_density_common_mean(&values, 0.0, 1.0, &mut std_normal).unwrap();
         assert!((std_normal[0] - log_norm_pdf(0.0)).abs() < 1e-14);

@@ -135,7 +135,7 @@ fn a_summary_row_outside_the_data_is_refused() {
     let mut bad = spec(2.0);
     bad.summary_rows = vec![200];
     let error = prepared.treatment_score_posterior(&table(), &bad).unwrap_err();
-    assert!(error.to_string().contains("a summary row is outside the prepared data"), "{error}");
+    assert!(matches!(error.peeled(), antecedent::CausalError::Unsupported { .. }), "{error}");
     // The last valid row (199) is accepted: the bound is on the row count, not off by one.
     let mut edge = spec(2.0);
     edge.summary_rows = vec![199];
@@ -143,19 +143,17 @@ fn a_summary_row_outside_the_data_is_refused() {
 }
 
 #[test]
-fn a_bayesian_weighting_estimator_is_the_typed_boundary_with_its_next_attempt() {
+fn a_bayesian_weighting_estimator_is_the_typed_route_not_supported_boundary() {
     let error = builder()
         .estimator(EstimatorId::PropensityWeighting)
         .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(2000)))
         .build()
         .unwrap_err();
-    let text = error.to_string();
-    assert!(text.contains("route_not_supported"), "{text}");
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
     assert!(
-        text.contains(antecedent_core::reason_details::penalized_propensity::EFFECT_POSTERIOR),
-        "{text}"
+        error
+            .to_string()
+            .contains(antecedent_core::reason_details::penalized_propensity::EFFECT_POSTERIOR),
+        "{error}"
     );
-    assert!(text.contains("ancillary"), "{text}");
-    assert!(text.contains("Next attempt"), "{text}");
-    assert!(text.contains("Bayesian g-computation"), "{text}");
 }

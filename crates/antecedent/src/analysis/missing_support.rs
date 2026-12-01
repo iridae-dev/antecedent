@@ -443,15 +443,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_registry_parses_and_every_kind_has_its_index() {
+    fn the_registry_parses_indexes_every_kind_and_refuses_malformed_registries() {
         assert!(!missing_support_table().is_empty());
         for (index, kind) in ALL_QUERY_KINDS.into_iter().enumerate() {
             assert_eq!(query_kind_index(kind), index);
         }
-    }
-
-    #[test]
-    fn malformed_registries_are_refused() {
         assert!(parse_registry("schema = 2\n").is_err());
         let row = "schema = 1\n[[route]]\nquery = \"AverageEffect\"\nmodality = \"tabular\"\n\
                    inference = [\"frequentist\"]\nfamily = \"static\"\ndefault = \"complete_case\"\n\

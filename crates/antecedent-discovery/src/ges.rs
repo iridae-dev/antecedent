@@ -1713,6 +1713,50 @@ mod tests {
     }
 
     #[test]
+    fn pdag_to_dag_extends_each_pdag_consistently() {
+        // (label, directed edges, undirected edges, expected directed extension)
+        // A `None` extension means any acyclic orientation of every edge.
+        #[allow(clippy::type_complexity, reason = "a table of PDAG shapes")]
+        let cases: [(&str, Vec<(u32, u32)>, Vec<(u32, u32)>, Option<Vec<(u32, u32)>>); 3] = [
+            // PDAG `0 -> 2 -- 1` (no 0--1): the weakened undirected-only clique test would
+            // accept 2 as a sink and invent the v-structure `0 -> 2 <- 1`. With parents in the
+            // clique, the unique consistent extension is the chain `0 -> 2 -> 1`.
+            (
+                "a sink whose parents miss an undirected neighbour is not a sink",
+                vec![(0, 2)],
+                vec![(1, 2)],
+                Some(vec![(0, 2), (2, 1)]),
+            ),
+            ("a directed chain", vec![(0, 1), (1, 2)], vec![], Some(vec![(0, 1), (1, 2)])),
+            // Dor-Tarsi orients into successive sinks; every undirected edge becomes directed.
+            ("an undirected clique", vec![], vec![(0, 1), (1, 2), (0, 2)], None),
+        ];
+        for (label, directed, undirected, expected) in cases {
+            let mut pdag = Cpdag::with_variables(3);
+            let node = DenseNodeId::from_raw;
+            for &(from, to) in &directed {
+                pdag.insert_directed(node(from), node(to)).unwrap();
+            }
+            for &(a, b) in &undirected {
+                pdag.insert_undirected(node(a), node(b)).unwrap();
+            }
+            let dag = pdag_to_dag(&pdag).unwrap_or_else(|_| panic!("{label}: no extension"));
+            let mut got: Vec<(u32, u32)> = dag
+                .edges()
+                .map(|e| {
+                    let (p, c) = e.parent_child().unwrap_or_else(|| panic!("{label}: undirected"));
+                    (p.raw(), c.raw())
+                })
+                .collect();
+            got.sort_unstable();
+            assert_eq!(got.len(), directed.len() + undirected.len(), "{label}");
+            if let Some(expected) = expected {
+                assert_eq!(got, expected, "{label}");
+            }
+        }
+    }
+
+    #[test]
     fn graph_conversion_retains_declared_orientations() {
         let mut graph = Cpdag::with_variables(3);
         let a = DenseNodeId::from_raw(0);
@@ -1811,10 +1855,6 @@ mod tests {
             .collect()
     }
 
-    // The tests below assert what the knowledge guarantees for whatever skeleton the score
-    // search finds: a tier or a forbidden direction fixes the direction of every adjacent pair
-    // it covers, and a required link is an edge that is never oriented against the statement.
-
     #[test]
     fn tiers_orient_every_present_edge_from_the_earlier_tier_to_the_later() {
         let tier = |ids: &[u32]| -> Arc<[VariableId]> {
@@ -1880,6 +1920,97 @@ mod tests {
         let mut capped = Ges::new().constraints;
         capped.max_parents = Some(0);
         assert!(ges_chain_under(capped).edges().is_empty());
+
+        let (data, vars) = gaussian_chain_data(50);
+        let mut unknown = Ges::new().constraints;
+        unknown.forbidden = Arc::from([contemp(0, 9)]);
+        let mut ws = DiscoveryWorkspace::default();
+        let error = Ges::new()
+            .with_constraints(unknown)
+            .run(&data, &vars, &mut ws, &ExecutionContext::for_tests(1))
+            .unwrap_err();
+        assert!(matches!(
+            error,
+            DiscoveryError::Knowledge(crate::constraints::KnowledgeFault::UnknownVariable(_))
+        ));
+    }
+
+    // The tests below assert what the knowledge guarantees for whatever skeleton the score
+    // search finds: a tier or a forbidden direction fixes the direction of every adjacent pair
+    // it covers, and a required link is an edge that is never oriented against the statement.
+
+    #[test]
+    #[allow(clippy::type_complexity, reason = "a case table of checkers")]
+    fn knowledge_orients_every_covered_edge_and_never_against_a_required_link() {
+        let tier = |ids: &[u32]| -> Arc<[VariableId]> {
+            ids.iter().copied().map(VariableId::from_raw).collect()
+        };
+        let with = |edit: &dyn Fn(&mut DiscoveryConstraints)| {
+            let mut constraints = Ges::new().constraints;
+            edit(&mut constraints);
+            ges_chain_under(constraints)
+        };
+        let cases: [(&str, Cpdag, fn(&Cpdag, &str)); 4] = [
+            (
+                "tiers earlier to later",
+                with(&|c| c.tiers = Arc::from([tier(&[0]), tier(&[1]), tier(&[2])])),
+                |g, label| {
+                    let edges = orientations(g);
+                    assert!(!edges.is_empty(), "{label}");
+                    for (lo, hi, direction) in edges {
+                        assert_eq!(direction, Some((lo, hi)), "{label}: edge {lo}-{hi}");
+                    }
+                },
+            ),
+            (
+                "tiers later to earlier",
+                with(&|c| c.tiers = Arc::from([tier(&[2]), tier(&[1]), tier(&[0])])),
+                |g, label| {
+                    let edges = orientations(g);
+                    assert!(!edges.is_empty(), "{label}");
+                    for (lo, hi, direction) in edges {
+                        assert_eq!(direction, Some((hi, lo)), "{label}: edge {lo}-{hi}");
+                    }
+                },
+            ),
+            (
+                "forbidden direction",
+                with(&|c| c.forbidden = Arc::from([contemp(1, 0), contemp(2, 1)])),
+                |g, label| {
+                    assert_ne!(parent_child(g, 0, 1), Some((1, 0)), "{label}");
+                    assert_ne!(parent_child(g, 1, 2), Some((2, 1)), "{label}");
+                    // Neither pair is left undirected: the single allowed direction is fixed.
+                    for (lo, hi, direction) in orientations(g) {
+                        if (lo, hi) == (0, 1) || (lo, hi) == (1, 2) {
+                            assert_eq!(direction, Some((lo, hi)), "{label}: edge {lo}-{hi}");
+                        }
+                    }
+                },
+            ),
+            ("required link", with(&|c| c.required = Arc::from([contemp(2, 1)])), |g, label| {
+                assert!(g.has_edge(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)), "{label}");
+                assert_ne!(parent_child(g, 1, 2), Some((1, 2)), "{label}");
+            }),
+        ];
+        for (label, graph, check) in cases {
+            check(&graph, label);
+        }
+    }
+
+    #[test]
+    fn a_parent_limit_restricts_the_search_without_refusing_it_and_unknown_variables_are_refused() {
+        // The middle variable of the chain has two undirected neighbours in the class, more
+        // than a limit of one: the subsets larger than the limit cannot be accepted, so the
+        // search is complete over the subsets that can, and it still finds the chain. Every
+        // insertion scores at least the new parent, so a limit of zero admits no edge.
+        let node = DenseNodeId::from_raw;
+        for (limit, expected) in [(1, [true, true, false]), (0, [false, false, false])] {
+            let mut limited = Ges::new().constraints;
+            limited.max_parents = Some(limit);
+            let graph = ges_chain_under(limited);
+            let got = [(0, 1), (1, 2), (0, 2)].map(|(a, b)| graph.has_edge(node(a), node(b)));
+            assert_eq!(got, expected, "max_parents {limit}");
+        }
 
         let (data, vars) = gaussian_chain_data(50);
         let mut unknown = Ges::new().constraints;

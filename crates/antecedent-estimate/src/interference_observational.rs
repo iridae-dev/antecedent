@@ -429,38 +429,30 @@ mod tests {
     }
 
     #[test]
-    fn impossible_marginal_probabilities_are_refused() {
-        let data = TabularData::from_f64_columns([("y", &[0.0, 0.0, 6.0, 6.0][..])]).unwrap();
-        let network = NetworkData::try_new(data, vec![]).unwrap();
-        let spec = ObservationalExposureSpec {
-            assignment: &[false, false, true, true],
-            clusters: &[0, 0, 1, 1],
-            exposure: &ExposureMapping::NeighborCount,
-            from: ExposureLevel { own: 0.0, neighbors: 0.0 },
-            to: ExposureLevel { own: 1.0, neighbors: 1.0 },
-            propensity_from: &[0.7; 4],
-            propensity_to: &[0.7; 4],
-            propensity_provenance: ExposurePropensityProvenance::Known,
-        };
-        let error =
-            estimate_observational_exposure(&network, VariableId::from_raw(0), &spec).unwrap_err();
-        assert!(error.to_string().contains("summing above one"));
-    }
-
-    #[test]
-    fn observed_exposure_refuses_cross_cluster_network() {
-        let data = TabularData::from_f64_columns([("y", &[0.0, 0.0, 6.0, 6.0][..])]).unwrap();
-        let network = NetworkData::try_new(data, vec![NetworkEdge::new(0, 2, 1.0)]).unwrap();
-        let spec = ObservationalExposureSpec {
-            assignment: &[false, false, true, true],
-            clusters: &[0, 0, 1, 1],
-            exposure: &ExposureMapping::NeighborCount,
-            from: ExposureLevel { own: 0.0, neighbors: 0.0 },
-            to: ExposureLevel { own: 1.0, neighbors: 1.0 },
-            propensity_from: &[0.5; 4],
-            propensity_to: &[0.5; 4],
-            propensity_provenance: ExposurePropensityProvenance::Known,
-        };
-        assert!(estimate_observational_exposure(&network, VariableId::from_raw(0), &spec).is_err());
+    fn impossible_marginals_and_cross_cluster_networks_are_refused() {
+        // (case, edges, propensity, expected message fragment).
+        let cases: Vec<(&str, Vec<NetworkEdge>, f64, Option<&str>)> = vec![
+            ("impossible marginal probabilities", vec![], 0.7, Some("summing above one")),
+            ("cross-cluster network", vec![NetworkEdge::new(0, 2, 1.0)], 0.5, None),
+        ];
+        for (case, edges, propensity, fragment) in cases {
+            let data = TabularData::from_f64_columns([("y", &[0.0, 0.0, 6.0, 6.0][..])]).unwrap();
+            let network = NetworkData::try_new(data, edges).unwrap();
+            let spec = ObservationalExposureSpec {
+                assignment: &[false, false, true, true],
+                clusters: &[0, 0, 1, 1],
+                exposure: &ExposureMapping::NeighborCount,
+                from: ExposureLevel { own: 0.0, neighbors: 0.0 },
+                to: ExposureLevel { own: 1.0, neighbors: 1.0 },
+                propensity_from: &[propensity; 4],
+                propensity_to: &[propensity; 4],
+                propensity_provenance: ExposurePropensityProvenance::Known,
+            };
+            let error = estimate_observational_exposure(&network, VariableId::from_raw(0), &spec)
+                .expect_err(case);
+            if let Some(fragment) = fragment {
+                assert!(error.to_string().contains(fragment), "{case}: {error}");
+            }
+        }
     }
 }

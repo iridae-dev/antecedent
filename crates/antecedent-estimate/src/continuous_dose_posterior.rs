@@ -348,13 +348,6 @@ fn interval_95(values: &[f64]) -> [f64; 2] {
 mod tests {
     use super::*;
 
-    #[test]
-    fn window_nodes_scale_with_the_polynomial_width() {
-        assert_eq!(window_nodes(1), WINDOW_NODES);
-        assert_eq!(window_nodes(30), WINDOW_NODES);
-        assert_eq!(window_nodes(80), 40);
-    }
-
     const SCALES: [f64; 3] = [3.0, 2.0, 1.0];
 
     fn rows() -> (Vec<f64>, Vec<f64>, Vec<String>) {

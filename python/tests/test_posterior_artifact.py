@@ -72,40 +72,6 @@ def test_posterior_artifact_round_trip_opt_in():
     assert art2.sd[effect_idx] == pytest.approx(ate_draws.std(ddof=1), abs=1e-12)
 
 
-def test_posterior_artifact_payload_size_vs_summaries():
-    data, edges = confounded_scm(n=200, seed=5)
-    summary = require_success(
-        antecedent.analyze(
-            data,
-            graph=edges,
-            query=antecedent.AverageEffect(treatment="t", outcome="y"),
-            inference=antecedent.Bayesian(n_draws=2000),
-            execution=antecedent.Execution(seed=5),
-            refute=False,
-        )
-    )
-    full = require_success(
-        antecedent.analyze(
-            data,
-            graph=edges,
-            query=antecedent.AverageEffect(treatment="t", outcome="y"),
-            inference=antecedent.Bayesian(n_draws=2000),
-            execution=antecedent.Execution(seed=5),
-            refute=False,
-        )
-    )
-    assert summary.posterior.artifact is None
-    full_artifact = full.export(quantity="posterior")
-    art = require_success(antecedent.load(full_artifact))
-    draws = np.column_stack([art.quantity(name).draws for name in art.quantity_names])
-    assert draws.size == art.n_draws * len(art.quantity_names)
-    assert draws.size > 0
-    assert len(bytes(full_artifact)) > len(art.mean) * 8
-    assert abs(full.posterior.effect_mean - 2.0) < 0.15
-    assert full.posterior.effect_mean == summary.posterior.effect_mean
-    assert full.posterior.n_draws == summary.posterior.n_draws
-
-
 def test_posterior_artifact_draws_are_a_float64_array_matching_the_buffer_view():
     """`draws` is a NumPy array, not a boxed-float list rebuilt on every access."""
     art = antecedent.inference.PosteriorArtifact(

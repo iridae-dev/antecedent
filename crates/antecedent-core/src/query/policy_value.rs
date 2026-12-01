@@ -477,46 +477,37 @@ mod tests {
     }
 
     #[test]
-    fn accepts_aligned_held_out_contract() {
-        // Acceptance baseline for the refusal tests that mutate this query.
-        assert!(valid().validate().is_ok());
-    }
-
-    #[test]
-    fn uplift_bins_require_coverage_and_disjoint_training() {
-        let mut query = valid();
-        query.uplift_bin_count = 1;
-        query.uplift_bins = Arc::from([0, 0]);
-        query.uplift_training_subject_ids = Arc::from([Arc::<str>::from("training")]);
-        assert!(query.validate().is_ok());
-        query.uplift_bins = Arc::from([0, 1]);
-        assert!(query.validate().is_err());
-        query.uplift_bin_count = 2;
-        assert!(query.validate().is_err());
-        query.uplift_bin_count = 1;
-        query.uplift_bins = Arc::from([0, 0]);
-        query.uplift_training_subject_ids = Arc::from([Arc::<str>::from("a")]);
-        assert!(query.validate().is_err());
-    }
-
-    #[test]
-    fn refuses_bad_ownership_and_zero_propensity() {
-        let mut query = valid();
-        query.disjoint_training_subjects = false;
-        assert!(query.validate().is_err());
-        query = valid();
-        query.propensity = Arc::from([0.0]);
-        assert!(query.validate().is_err());
-    }
-
-    #[test]
-    fn ipw_requires_no_nuisance_ownership_but_refuses_partial_predictions() {
-        let mut query = valid();
-        query.mu0 = Arc::from([]);
-        query.mu1 = Arc::from([]);
-        query.disjoint_training_subjects = false;
-        assert!(query.validate().is_ok());
-        query.mu0 = Arc::from([1.0, 1.0]);
-        assert!(query.validate().is_err());
+    fn policy_value_validation_refuses_bad_uplift_ownership_propensity_and_partial_predictions() {
+        let uplift = |bins: [usize; 2], count: usize, training: &str| {
+            let mut query = valid();
+            query.uplift_bin_count = count;
+            query.uplift_bins = Arc::from(bins);
+            query.uplift_training_subject_ids = Arc::from([Arc::<str>::from(training)]);
+            query
+        };
+        let mut shared_ownership = valid();
+        shared_ownership.disjoint_training_subjects = false;
+        let mut zero_propensity = valid();
+        zero_propensity.propensity = Arc::from([0.0]);
+        let mut ipw_without_nuisance = valid();
+        ipw_without_nuisance.mu0 = Arc::from([]);
+        ipw_without_nuisance.mu1 = Arc::from([]);
+        ipw_without_nuisance.disjoint_training_subjects = false;
+        let mut ipw_partial = ipw_without_nuisance.clone();
+        ipw_partial.mu0 = Arc::from([1.0, 1.0]);
+        let cases = [
+            ("aligned held-out contract with covered uplift bins", valid(), true),
+            ("uplift bins covered and training disjoint", uplift([0, 0], 1, "training"), true),
+            ("uplift bin outside the declared count", uplift([0, 1], 1, "training"), false),
+            ("uplift bins declared beyond those used", uplift([0, 1], 2, "training"), false),
+            ("uplift training subject overlaps evaluation", uplift([0, 0], 1, "a"), false),
+            ("training ownership not disjoint", shared_ownership, false),
+            ("zero propensity", zero_propensity, false),
+            ("ipw needs no nuisance ownership", ipw_without_nuisance, true),
+            ("ipw with partial predictions", ipw_partial, false),
+        ];
+        for (case, query, accepted) in cases {
+            assert_eq!(query.validate().is_ok(), accepted, "{case}");
+        }
     }
 }

@@ -1219,9 +1219,10 @@ mod product_feature_tests {
     use antecedent_core::{ValueExpr, VariableId};
     use antecedent_model::program::NodeProgram;
 
-    /// The direct product returns the compiled program's bits, including every refusal.
+    /// The direct product returns the compiled program's bits, including every refusal, and
+    /// only a product of two channel variables takes the direct path.
     #[test]
-    fn product_feature_matches_the_column_program_bit_for_bit() {
+    fn product_feature_matches_the_column_program_and_other_features_keep_it() {
         let axis: Vec<_> = (0..3).map(VariableId::from_raw).collect();
         let expression = ValueExpr::var(axis[2]).mul(ValueExpr::var(axis[0]));
         let columns = product_columns(&axis, &expression).expect("a channel product");
@@ -1242,11 +1243,8 @@ mod product_feature_tests {
             let executed = program.evaluate_columns(row, None).unwrap_or(f64::NAN);
             assert_eq!(direct.to_bits(), executed.to_bits(), "row {row:?}");
         }
-    }
 
-    /// Only a product of two channel variables takes the direct path.
-    #[test]
-    fn other_features_keep_the_column_program() {
+        // Other features keep the column program.
         let axis: Vec<_> = (0..2).map(VariableId::from_raw).collect();
         let outside = ValueExpr::var(axis[0]).mul(ValueExpr::var(VariableId::from_raw(7)));
         let sum = ValueExpr::var(axis[0]).add(ValueExpr::var(axis[1]));

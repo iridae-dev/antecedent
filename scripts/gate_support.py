@@ -130,6 +130,9 @@ class Unit:
     problems: list[str] = field(default_factory=list)
     # Ledger selectors of the cited scientific checks whose record is owed.
     owed: list[str] = field(default_factory=list)
+    # Why no admitted compile recipe covers the unit. These are also problems, but they are
+    # the only ones a development build reads: evidence never enters them.
+    recipe: list[str] = field(default_factory=list)
 
     @property
     def supported(self) -> bool:
@@ -329,7 +332,10 @@ def check_cell(cell: dict, prov: Provenance, ledger: Ledger | None = None,
     estimators = cell.get("estimators") or []
     if not estimators:
         unit.problems.append("no provenance: the cell names no estimator")
+        unit.recipe.append("the cell names no estimator")
     for est in estimators:
+        if est not in prov.estimators:
+            unit.recipe.append(f"estimator {est!r} is not a closed EstimatorId")
         why = prov.estimator(est)
         if why:
             unit.problems.append(f"no provenance: {why}")
@@ -388,6 +394,7 @@ def check_graphless(row: dict, prov: Provenance, manifest: dict, ledger: Ledger 
     routes = graphless_routes(row, manifest)
     if not routes:
         unit.problems.append("no provenance: the route manifest has no route for this row")
+        unit.recipe.append("the route manifest has no route for this row")
     else:
         modules: list[str] = []
         pairs: list[str] = []
@@ -719,10 +726,11 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
             if check:
                 unit.problems.append(f"no independent check: {check[0]}")
         capabilities.append(unit)
-    parent_problems = {unit.ident: unit.problems for unit in matrix}
+    parents = {unit.ident: unit for unit in matrix}
     constructions = [
-        Unit(kind, ident, [*parent_problems[ident.partition("#")[0]],
-                          *([unit_index.CONSTRUCTION_CHECK_OWED] if check is None else [])])
+        Unit(kind, ident, [*parents[ident.partition("#")[0]].problems,
+                          *([unit_index.CONSTRUCTION_CHECK_OWED] if check is None else [])],
+             recipe=list(parents[ident.partition("#")[0]].recipe))
         for (kind, ident), check in sorted(unit_index.construction_units(sources).items())
     ]
     result = {

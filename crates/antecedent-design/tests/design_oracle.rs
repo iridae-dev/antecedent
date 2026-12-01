@@ -11,12 +11,15 @@ use antecedent_design::{
 use antecedent_prob::{GraphIdentFlag, WeightedGraphSamples};
 use serde_json::Value;
 
-const EIG_FIXTURE: &str =
-    include_str!("../../../conformance/design/expected_information_gain/expected.json");
-const DECISION_FIXTURE: &str =
-    include_str!("../../../conformance/design/decision_ranking/expected.json");
-const RANKING_FIXTURE: &str =
-    include_str!("../../../conformance/design/candidate_ranking/expected.json");
+const EIG_FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/design/expected_information_gain/expected.json"
+);
+const DECISION_FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/design/decision_ranking/expected.json"
+);
+const RANKING_FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/design/candidate_ranking/expected.json"
+);
 
 struct ProductUtility;
 

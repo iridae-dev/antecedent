@@ -73,14 +73,6 @@ fn the_gap_is_raw_minus_adjusted_and_carries_no_interval() {
 }
 
 #[test]
-fn a_gap_is_zero_when_the_adjusted_estimate_equals_the_raw_contrast() {
-    let (y, t) = two_arms();
-    let comparison =
-        compare_raw_adjusted(&y, &t, AdjustedEstimate::mean_difference(4.0, None), &ctx()).unwrap();
-    close(comparison.gap, 0.0, "gap");
-}
-
-#[test]
 fn an_adjusted_estimate_of_another_coding_or_population_is_not_compared() {
     let (y, t) = two_arms();
     for (adjusted, code, detail) in [
@@ -178,14 +170,6 @@ fn log_risk_ratio_and_its_delta_method_variance_match_the_hand_computation() {
     };
     close(covariance[0], 0.1125, "variance");
     close(transform.se(0).unwrap(), 0.1125_f64.sqrt(), "se");
-}
-
-#[test]
-fn a_transform_evaluates_every_declared_scale_without_a_count_cap() {
-    let pair = MeanPair::new(0.4, 0.2, None);
-    let scales = [ReportingScale::MeanDifference; 5];
-    let transform = transform_mean_pair(&pair, &scales).unwrap();
-    assert_eq!(transform.contrasts.len(), 5);
 }
 
 #[test]
@@ -408,4 +392,20 @@ fn a_transformed_interval_is_the_hand_delta_method_wald_interval_and_attribution
         ),
         "{message}"
     );
+}
+
+#[test]
+fn a_transform_evaluates_every_declared_scale_without_a_count_cap() {
+    let pair = MeanPair::new(0.4, 0.2, None);
+    let scales = [ReportingScale::MeanDifference; 5];
+    let transform = transform_mean_pair(&pair, &scales).unwrap();
+    assert_eq!(transform.contrasts.len(), 5);
+}
+
+#[test]
+fn a_gap_is_zero_when_the_adjusted_estimate_equals_the_raw_contrast() {
+    let (y, t) = two_arms();
+    let comparison =
+        compare_raw_adjusted(&y, &t, AdjustedEstimate::mean_difference(4.0, None), &ctx()).unwrap();
+    close(comparison.gap, 0.0, "gap");
 }

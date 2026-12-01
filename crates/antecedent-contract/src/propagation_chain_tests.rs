@@ -103,46 +103,99 @@ fn a_chain_of_four_stages_is_supported_with_exact_dependents() {
 }
 
 #[test]
-fn an_independent_pool_of_overlapping_evidence_is_refused_and_names_the_covariance_route() {
-    let sources = vec![
-        draws("a", LawMeaning::Sampling, vec![factor(SharedFactorKind::Row, "rows-1")]),
-        draws("b", LawMeaning::Sampling, vec![factor(SharedFactorKind::Row, "rows-1")]),
-    ];
-    let pooled = |class| {
-        chain(
-            sources.clone(),
-            vec![stage("pool", StageKind::Pooling, class, &["a", "b"])],
-            ChainReading::Spread,
-        )
-    };
-    let refusal =
-        check_propagation_chain(&pooled(OperatorClass::IndependentPool)).expect_err("refused");
-    assert_eq!(refusal.code(), "evidence_double_counted");
-    assert_eq!(
-        refusal.detail(),
-        antecedent_core::reason_details::propagation_chain::POOL_SHARES_EVIDENCE
-    );
-    assert_eq!(refusal.next_attempt(), POOL_WITH_JOINT_COVARIANCE);
-    assert!(refusal.to_string().contains("next attempt"));
-    // The dependent pool is the supported route and records what it shares.
-    let plan = check_propagation_chain(&pooled(OperatorClass::DependentPool)).expect("supported");
-    let dependence = plan.stage("pool").unwrap().dependence.clone().expect("dependence");
-    assert_eq!(dependence.status, DependenceStatus::Dependent);
-    assert_eq!(dependence.shared, vec!["row:rows-1"]);
-}
-
-#[test]
-fn two_inputs_built_from_one_source_share_it_without_a_declared_factor() {
-    let sources = vec![draws("a", LawMeaning::Sampling, Vec::new())];
-    let stages = vec![
-        stage("double", StageKind::DerivedQuantity, OperatorClass::Affine, &["a"]),
-        stage("shifted", StageKind::DerivedQuantity, OperatorClass::Affine, &["a"]),
-        stage("pool", StageKind::Pooling, OperatorClass::IndependentPool, &["double", "shifted"]),
-    ];
-    let refusal = check_propagation_chain(&chain(sources, stages, ChainReading::Spread))
-        .expect_err("refused");
-    assert_eq!(refusal.code(), "evidence_double_counted");
-    assert_eq!(refusal.stage(), Some("pool"));
+fn an_independent_pool_over_shared_evidence_is_refused_as_double_counted() {
+    {
+        // an independent pool of overlapping evidence is refused and names the covariance route
+        let sources = vec![
+            draws("a", LawMeaning::Sampling, vec![factor(SharedFactorKind::Row, "rows-1")]),
+            draws("b", LawMeaning::Sampling, vec![factor(SharedFactorKind::Row, "rows-1")]),
+        ];
+        let pooled = |class| {
+            chain(
+                sources.clone(),
+                vec![stage("pool", StageKind::Pooling, class, &["a", "b"])],
+                ChainReading::Spread,
+            )
+        };
+        let refusal =
+            check_propagation_chain(&pooled(OperatorClass::IndependentPool)).expect_err("refused");
+        assert_eq!(refusal.code(), "evidence_double_counted");
+        assert_eq!(
+            refusal.detail(),
+            antecedent_core::reason_details::propagation_chain::POOL_SHARES_EVIDENCE
+        );
+        assert_eq!(refusal.next_attempt(), POOL_WITH_JOINT_COVARIANCE);
+        assert!(refusal.to_string().contains("next attempt"));
+        // The dependent pool is the supported route and records what it shares.
+        let plan =
+            check_propagation_chain(&pooled(OperatorClass::DependentPool)).expect("supported");
+        let dependence = plan.stage("pool").unwrap().dependence.clone().expect("dependence");
+        assert_eq!(dependence.status, DependenceStatus::Dependent);
+        assert_eq!(dependence.shared, vec!["row:rows-1"]);
+    }
+    {
+        // two inputs built from one source share it without a declared factor
+        let sources = vec![draws("a", LawMeaning::Sampling, Vec::new())];
+        let stages = vec![
+            stage("double", StageKind::DerivedQuantity, OperatorClass::Affine, &["a"]),
+            stage("shifted", StageKind::DerivedQuantity, OperatorClass::Affine, &["a"]),
+            stage(
+                "pool",
+                StageKind::Pooling,
+                OperatorClass::IndependentPool,
+                &["double", "shifted"],
+            ),
+        ];
+        let refusal = check_propagation_chain(&chain(sources, stages, ChainReading::Spread))
+            .expect_err("refused");
+        assert_eq!(refusal.code(), "evidence_double_counted");
+        assert_eq!(refusal.stage(), Some("pool"));
+    }
+    {
+        // a shared prior or model is shared evidence
+        for kind in
+            [SharedFactorKind::Prior, SharedFactorKind::Model, SharedFactorKind::Disturbance]
+        {
+            let sources = vec![
+                draws("a", LawMeaning::Posterior, vec![factor(kind, "shared")]),
+                draws("b", LawMeaning::Posterior, vec![factor(kind, "shared")]),
+            ];
+            let stages = vec![stage(
+                "pool",
+                StageKind::Pooling,
+                OperatorClass::IndependentPool,
+                &["a", "b"],
+            )];
+            let refusal = check_propagation_chain(&chain(sources, stages, ChainReading::Spread))
+                .expect_err("refused");
+            assert_eq!(refusal.code(), "evidence_double_counted", "{kind:?}");
+        }
+    }
+    {
+        // a stage bringing a shared factor makes its dependents overlap
+        // Two measurement mappings calibrated on the same sample share it through the stage.
+        let sources = vec![
+            draws("a", LawMeaning::Sampling, vec![factor(SharedFactorKind::Row, "rows-1")]),
+            draws("b", LawMeaning::Sampling, vec![factor(SharedFactorKind::Row, "rows-2")]),
+        ];
+        let mut first =
+            stage("map-a", StageKind::MeasurementMapping, OperatorClass::Affine, &["a"]);
+        first.own_factors.push(factor(SharedFactorKind::Row, "calibration"));
+        let mut second =
+            stage("map-b", StageKind::MeasurementMapping, OperatorClass::Affine, &["b"]);
+        second.own_factors.push(factor(SharedFactorKind::Row, "calibration"));
+        let stages = vec![
+            first,
+            second,
+            stage("pool", StageKind::Pooling, OperatorClass::IndependentPool, &["map-a", "map-b"]),
+        ];
+        let refusal = check_propagation_chain(&chain(sources, stages, ChainReading::Spread))
+            .expect_err("refused");
+        assert_eq!(
+            refusal.detail(),
+            antecedent_core::reason_details::propagation_chain::POOL_SHARES_EVIDENCE
+        );
+    }
 }
 
 #[test]
@@ -158,45 +211,6 @@ fn an_independent_pool_of_distinct_evidence_is_supported() {
     assert_eq!(
         plan.stage("pool").unwrap().dependence.as_ref().unwrap().status,
         DependenceStatus::Independent
-    );
-}
-
-#[test]
-fn a_shared_prior_or_model_is_shared_evidence() {
-    for kind in [SharedFactorKind::Prior, SharedFactorKind::Model, SharedFactorKind::Disturbance] {
-        let sources = vec![
-            draws("a", LawMeaning::Posterior, vec![factor(kind, "shared")]),
-            draws("b", LawMeaning::Posterior, vec![factor(kind, "shared")]),
-        ];
-        let stages =
-            vec![stage("pool", StageKind::Pooling, OperatorClass::IndependentPool, &["a", "b"])];
-        let refusal = check_propagation_chain(&chain(sources, stages, ChainReading::Spread))
-            .expect_err("refused");
-        assert_eq!(refusal.code(), "evidence_double_counted", "{kind:?}");
-    }
-}
-
-#[test]
-fn a_stage_bringing_a_shared_factor_makes_its_dependents_overlap() {
-    // Two measurement mappings calibrated on the same sample share it through the stage.
-    let sources = vec![
-        draws("a", LawMeaning::Sampling, vec![factor(SharedFactorKind::Row, "rows-1")]),
-        draws("b", LawMeaning::Sampling, vec![factor(SharedFactorKind::Row, "rows-2")]),
-    ];
-    let mut first = stage("map-a", StageKind::MeasurementMapping, OperatorClass::Affine, &["a"]);
-    first.own_factors.push(factor(SharedFactorKind::Row, "calibration"));
-    let mut second = stage("map-b", StageKind::MeasurementMapping, OperatorClass::Affine, &["b"]);
-    second.own_factors.push(factor(SharedFactorKind::Row, "calibration"));
-    let stages = vec![
-        first,
-        second,
-        stage("pool", StageKind::Pooling, OperatorClass::IndependentPool, &["map-a", "map-b"]),
-    ];
-    let refusal = check_propagation_chain(&chain(sources, stages, ChainReading::Spread))
-        .expect_err("refused");
-    assert_eq!(
-        refusal.detail(),
-        antecedent_core::reason_details::propagation_chain::POOL_SHARES_EVIDENCE
     );
 }
 

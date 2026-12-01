@@ -284,7 +284,7 @@ fn known_truth_dbn_posterior(
 )]
 fn assert_manufacturing_dbn_known_truth_mixture(policy: TemporalPolicy, suite: RefuteSuite) {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_effect"];
@@ -411,7 +411,7 @@ fn manufacturing_dbn_posterior_bayesian_envelope() {
 #[test]
 fn manufacturing_dbn_posterior_frequentist_shared_block_bootstrap() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_effect"];
@@ -495,7 +495,7 @@ fn manufacturing_dbn_posterior_frequentist_shared_block_bootstrap() {
 #[test]
 fn manufacturing_dbn_posterior_frequentist_cheap_and_full_mix_atom_refuters() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_effect"];
@@ -558,7 +558,7 @@ fn manufacturing_dbn_posterior_bayesian_sustained_multistep_envelope() {
 #[test]
 fn manufacturing_dbn_posterior_multistep_sustained_supports_cheap_without_collapse() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_effect"];
@@ -708,7 +708,7 @@ fn known_truth_dbn_mediation_posterior(pin: &serde_json::Value, weights: &[f64])
 
 fn assert_dbn_mediation_known_truth_mixture(suite: RefuteSuite) {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -803,7 +803,7 @@ fn manufacturing_dbn_posterior_bayesian_mediation_envelope() {
 )]
 fn manufacturing_dbn_posterior_frequentist_mediation_envelope() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -932,7 +932,7 @@ fn manufacturing_dbn_posterior_frequentist_mediation_envelope() {
 #[test]
 fn manufacturing_dbn_posterior_frequentist_mediation_withholds_se_without_replicates() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -969,7 +969,7 @@ fn manufacturing_dbn_posterior_frequentist_mediation_withholds_se_without_replic
 #[test]
 fn manufacturing_dbn_posterior_frequentist_mediation_cheap_and_full_mix_atom_refuters() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -1039,7 +1039,7 @@ fn manufacturing_dbn_posterior_frequentist_mediation_cheap_and_full_mix_atom_ref
 )]
 fn manufacturing_dbn_posterior_frequentist_mediation_mixes_atoms_in_one_replicate() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -1136,7 +1136,7 @@ fn manufacturing_dbn_posterior_frequentist_mediation_mixes_atoms_in_one_replicat
 #[test]
 fn manufacturing_dbn_posterior_frequentist_mediation_refuses_multi_horizon() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -1165,7 +1165,7 @@ fn manufacturing_dbn_posterior_frequentist_mediation_refuses_multi_horizon() {
 #[test]
 fn manufacturing_dbn_posterior_mediation_retains_multiple_horizons() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -1200,7 +1200,7 @@ fn manufacturing_dbn_posterior_mediation_retains_multiple_horizons() {
 #[test]
 fn manufacturing_dbn_posterior_bayesian_mediation_estimation_failure_is_not_unidentified_mass() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -1351,7 +1351,7 @@ fn run_explicit_temporal_response(
 #[test]
 fn dbn_posterior_response_curve_matches_identified_atom() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let temporal = &pin["temporal_effect"];
@@ -1433,7 +1433,7 @@ fn dbn_posterior_response_curve_matches_identified_atom() {
 #[test]
 fn dbn_posterior_intervention_response_matches_identified_atom() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let temporal = &pin["temporal_effect"];
@@ -1501,7 +1501,7 @@ fn dbn_posterior_graph_posterior_numeric_pins() {
 #[test]
 fn dbn_posterior_intervention_response_cheap_and_full_mix_atom_refuters() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let temporal = &pin["temporal_effect"];
@@ -1811,7 +1811,7 @@ fn incomplete_temporal_pag_does_not_certify_invisible_effect() {
 #[test]
 fn manufacturing_pressure_defect_bayesian() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/manufacturing/temporal_pressure_defect/expected.json"
+        "../../../assurance/verification/conformance/manufacturing/temporal_pressure_defect/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(expected["n"].as_u64().unwrap()).unwrap();
@@ -1931,7 +1931,7 @@ fn discovered_temporal_pag_records_its_algorithm() {
 
 fn dose_horizon_series() -> (TimeSeriesData, TemporalDag) {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_dose_horizon/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_dose_horizon/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(fixture["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -2223,7 +2223,7 @@ fn assert_full_suite_data_subset_refuter_ran(result: &antecedent::result::StudyR
 #[test]
 fn dose_horizon_pulse_and_sustained_none_all_structures() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_dose_horizon/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_dose_horizon/expected.json"
     ))
     .unwrap();
     let atol = fixture["tolerance"]["atol"].as_f64().unwrap();

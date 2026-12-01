@@ -1027,58 +1027,70 @@ mod response_shape_tests {
     }
 
     #[test]
-    fn agreeing_estimands_publish_the_weighted_mean() {
-        let (weighted, values) = two_atoms();
-        let mix = mix_responses_under_policy(
-            &weighted,
-            &values,
-            StructuralAggregationPolicy::SameEstimandWeightedMean,
-            (IdentificationStatus::NonparametricallyIdentified, PosteriorMassSummary::default()),
-        )
-        .unwrap();
-        assert_eq!(mix.status, IdentificationStatus::NonparametricallyIdentified);
-        assert_eq!(mix.conditional, Some(ResponseValue::Scalar(3.0)));
-        assert_eq!(
-            mix.estimate,
-            ResponseIdentification::PointIdentified(ResponseValue::Scalar(3.0))
-        );
-    }
+    fn the_aggregation_policy_decides_the_status_and_publication_of_two_atoms() {
+        // agreeing estimands publish the weighted mean
+        {
+            let (weighted, values) = two_atoms();
+            let mix = mix_responses_under_policy(
+                &weighted,
+                &values,
+                StructuralAggregationPolicy::SameEstimandWeightedMean,
+                (
+                    IdentificationStatus::NonparametricallyIdentified,
+                    PosteriorMassSummary::default(),
+                ),
+            )
+            .unwrap();
+            assert_eq!(mix.status, IdentificationStatus::NonparametricallyIdentified);
+            assert_eq!(mix.conditional, Some(ResponseValue::Scalar(3.0)));
+            assert_eq!(
+                mix.estimate,
+                ResponseIdentification::PointIdentified(ResponseValue::Scalar(3.0))
+            );
+        }
 
-    #[test]
-    fn disagreeing_estimands_withhold_the_mean_and_publish_per_atom_values() {
-        let (weighted, values) = two_atoms();
-        let mix = mix_responses_under_policy(
-            &weighted,
-            &values,
-            StructuralAggregationPolicy::GraphDependentAtoms,
-            (IdentificationStatus::NonparametricallyIdentified, PosteriorMassSummary::default()),
-        )
-        .unwrap();
-        assert_eq!(mix.status, IdentificationStatus::GraphDependent);
-        assert!(mix.conditional.is_none());
-        let ResponseIdentification::GraphDependent(per_atom) = &mix.estimate else {
-            panic!("a disagreeing mixture must publish per-atom values");
-        };
-        assert_eq!(per_atom.len(), 2);
-        let set = mix.structural_set.expect("the atoms' range is still reported");
-        assert_eq!((set.lower[0], set.upper[0]), (2.0, 4.0));
-    }
+        // disagreeing estimands withhold the mean and publish per-atom values
+        {
+            let (weighted, values) = two_atoms();
+            let mix = mix_responses_under_policy(
+                &weighted,
+                &values,
+                StructuralAggregationPolicy::GraphDependentAtoms,
+                (
+                    IdentificationStatus::NonparametricallyIdentified,
+                    PosteriorMassSummary::default(),
+                ),
+            )
+            .unwrap();
+            assert_eq!(mix.status, IdentificationStatus::GraphDependent);
+            assert!(mix.conditional.is_none());
+            let ResponseIdentification::GraphDependent(per_atom) = &mix.estimate else {
+                panic!("a disagreeing mixture must publish per-atom values");
+            };
+            assert_eq!(per_atom.len(), 2);
+            let set = mix.structural_set.expect("the atoms' range is still reported");
+            assert_eq!((set.lower[0], set.upper[0]), (2.0, 4.0));
+        }
 
-    #[test]
-    fn a_shared_set_identified_estimand_is_demoted_and_published_as_a_set() {
-        let (weighted, values) = two_atoms();
-        let mix = mix_responses_under_policy(
-            &weighted,
-            &values,
-            StructuralAggregationPolicy::IdentifiedSetEnvelope,
-            (IdentificationStatus::NonparametricallyIdentified, PosteriorMassSummary::default()),
-        )
-        .unwrap();
-        assert_eq!(mix.status, IdentificationStatus::PartiallyIdentified);
-        assert!(mix.conditional.is_none());
-        assert!(matches!(
-            mix.estimate,
-            ResponseIdentification::PartiallyIdentified(ResponseValue::Envelope(_))
-        ));
+        // a shared set-identified estimand is demoted and published as a set
+        {
+            let (weighted, values) = two_atoms();
+            let mix = mix_responses_under_policy(
+                &weighted,
+                &values,
+                StructuralAggregationPolicy::IdentifiedSetEnvelope,
+                (
+                    IdentificationStatus::NonparametricallyIdentified,
+                    PosteriorMassSummary::default(),
+                ),
+            )
+            .unwrap();
+            assert_eq!(mix.status, IdentificationStatus::PartiallyIdentified);
+            assert!(mix.conditional.is_none());
+            assert!(matches!(
+                mix.estimate,
+                ResponseIdentification::PartiallyIdentified(ResponseValue::Envelope(_))
+            ));
+        }
     }
 }

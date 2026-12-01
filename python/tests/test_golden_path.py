@@ -411,10 +411,6 @@ def test_response_curve_on_a_binary_treatment_is_a_coded_refusal(graph: Any) -> 
             )
         )
     assert caught.value.reason_code == "treatment_support_too_discrete"
-    message = str(caught.value)
-    assert "takes 2 distinct values" in message
-    assert "AverageEffect" in message and "InterventionResponse" in message
-    assert "backend error" not in message
 
 
 def _autoregressive(seed: int, n: int = 1000) -> dict[str, np.ndarray]:
@@ -437,24 +433,21 @@ AUTOREGRESSIVE_DAG = [("t", 1, "t", 0), ("z", 1, "t", 0), ("z", 2, "y", 0), ("t"
 PARENT_ADJUSTMENT = "temporal.parent_adjustment"
 
 
-@pytest.mark.parametrize(
-    "options",
-    [
+@pytest.fixture(
+    scope="module",
+    params=[
         {"graph": AUTOREGRESSIVE_DAG},
         {"discovery": ant.discovery.PCMCI(max_lag=2, alpha=0.01)},
     ],
     ids=["explicit", "pcmci"],
 )
-def test_autoregressive_treatment_pulse_is_identified_by_parent_adjustment(
-    options: dict[str, Any],
-) -> None:
+def autoregressive_pulse(request: pytest.FixtureRequest) -> dict[str, Any]:
     """An autoregressive treatment edge, which PCMCI finds on most real series,
     makes the treatment's ancestry unbounded, so unfolding cannot certify. The
     single-step pulse is identified by adjusting for the treatment's own parents
-    ``{t[t-2], z[t-2]}``: the five lines recover the known effect, and the report
-    and the loaded contract name the ``temporal.parent_adjustment`` derivation."""
+    ``{t[t-2], z[t-2]}``; this runs it live, rebound to fresh data, and loaded."""
     query = ant.PulseEffect("t", "y", treatment_lag=1, horizon_steps=1)
-    options = dict(options)
+    options = dict(request.param)
     method = options.pop("discovery", None)
     if method is not None:
         accepted = ant.discovery.discover(_autoregressive(1), method=method, accept_discovered=True)
@@ -464,22 +457,35 @@ def test_autoregressive_treatment_pulse_is_identified_by_parent_adjustment(
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         result = require_success(ant.analyze(_autoregressive(1), query=query, **options))
-        study = result.study
-        updated = require_success(ant.estimate(ant.rebind(study, data=_autoregressive(2))))
+        updated = require_success(ant.estimate(ant.rebind(result.study, data=_autoregressive(2))))
         report = result.inspect().to_dict()
         artifact = result.export()
         loaded = require_success(ant.load(artifact, expected=artifact.expectation))
+    return {
+        "result": result,
+        "updated": updated,
+        "report": report,
+        "loaded": loaded,
+        "loaded_report": loaded.inspect().to_dict(),
+    }
 
-    for answer in (result.answer, updated.answer):
+
+def test_autoregressive_treatment_pulse_recovers_the_known_effect_live_and_rebound(
+    autoregressive_pulse: dict[str, Any],
+) -> None:
+    for answer in (autoregressive_pulse["result"].answer, autoregressive_pulse["updated"].answer):
         assert answer.kind == "point"
         assert answer.value == pytest.approx(0.8, abs=0.08)
-    # The default refutations make the loaded body unreplayable: recognized, withheld.
-    assert_refutation_replay_withheld(loaded)
 
-    identification = report["identification"]["payload"]
+
+def test_autoregressive_treatment_pulse_is_identified_by_parent_adjustment(
+    autoregressive_pulse: dict[str, Any],
+) -> None:
+    result = autoregressive_pulse["result"]
+    report = autoregressive_pulse["report"]
     # The inspection payload reports the native reasoning slot's wire spelling, the same
     # live and loaded; the typed identification view keeps the CamelCase verdict.
-    assert identification["status"] == "nonparametrically_identified"
+    assert report["identification"]["payload"]["status"] == "nonparametrically_identified"
     assert result.identification.status == "NonparametricallyIdentified"
     assert result.identification.adjustment_set == tuple(["t", "z"])
     (case,) = report["assumptions"]["payload"]["certificate"]["cases"]
@@ -488,11 +494,13 @@ def test_autoregressive_treatment_pulse_is_identified_by_parent_adjustment(
         ("t", -2),
         ("z", -2),
     ]
-    product = loaded.inspect().to_dict()["contract"]["identification_product"]
-    assert product["derivation_rules"][0] == PARENT_ADJUSTMENT
-    assert len(product["estimands"][0]["adjustment_set"]) == 2
-    loaded_report = loaded.inspect().to_dict()
-    assert loaded_report["identification_product_id"] == report["identification_product_id"]
+
+
+def test_autoregressive_treatment_pulse_reports_adjustment_nodes_by_name_live_and_loaded(
+    autoregressive_pulse: dict[str, Any],
+) -> None:
+    report = autoregressive_pulse["report"]
+    loaded_report = autoregressive_pulse["loaded_report"]
     # The unfolded adjustment nodes are reported by variable name (with their
     # offsets), never as unfolded node ids, live and loaded.
     for view in (report, loaded_report):
@@ -502,6 +510,21 @@ def test_autoregressive_treatment_pulse_is_identified_by_parent_adjustment(
             ("t", -2),
             ("z", -2),
         ]
+
+
+def test_autoregressive_treatment_pulse_loaded_contract_names_the_parent_adjustment(
+    autoregressive_pulse: dict[str, Any],
+) -> None:
+    loaded = autoregressive_pulse["loaded"]
+    # The default refutations make the loaded body unreplayable: recognized, withheld.
+    assert_refutation_replay_withheld(loaded)
+    product = loaded.inspect().to_dict()["contract"]["identification_product"]
+    assert product["derivation_rules"][0] == PARENT_ADJUSTMENT
+    assert len(product["estimands"][0]["adjustment_set"]) == 2
+    assert (
+        autoregressive_pulse["loaded_report"]["identification_product_id"]
+        == autoregressive_pulse["report"]["identification_product_id"]
+    )
 
 
 def test_sustained_effect_on_an_autoregressive_treatment_still_refuses() -> None:

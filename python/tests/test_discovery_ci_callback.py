@@ -26,24 +26,26 @@ def _counting_ci(calls):
     return ci
 
 
-def test_run_forwards_callable_ci_to_native():
-    calls = {"n": 0}
-    result = PC(alpha=0.05, fdr=False, ci=_counting_ci(calls), max_cond_size=1).run(
+def _run_directly(ci):
+    return PC(alpha=0.05, fdr=False, ci=ci, max_cond_size=1).run(
         _data(), execution=Execution(seed=1)
     )
-    assert result.ci_name == "python.callback"
-    assert calls["n"] > 0
-    assert result.graph_edges == []
 
 
-def test_dispatcher_preserves_callable_ci():
-    calls = {"n": 0}
+def _run_through_dispatcher(ci):
     result, algorithm_id = run_static_discovery(
         _data(),
-        PC(alpha=0.05, fdr=False, ci=_counting_ci(calls), max_cond_size=1),
+        PC(alpha=0.05, fdr=False, ci=ci, max_cond_size=1),
         execution=Execution(seed=1),
     )
     assert algorithm_id == "pc"
+    return result
+
+
+@pytest.mark.parametrize("entry_point", [_run_directly, _run_through_dispatcher])
+def test_callable_ci_reaches_the_native_search_through_each_entry_point(entry_point):
+    calls = {"n": 0}
+    result = entry_point(_counting_ci(calls))
     assert result.ci_name == "python.callback"
     assert calls["n"] > 0
     assert result.graph_edges == []
@@ -72,7 +74,7 @@ def test_string_ci_is_unaffected_on_both_paths():
         _data(), PC(alpha=0.05, fdr=False, max_cond_size=1), execution=Execution(seed=1)
     )
     assert result.ci_name == "parcorr"
-    assert result.graph_edges, "the supplied independent callback must change the discovered graph"
+    assert result.graph_edges, "the default test finds the x-y dependence"
 
 
 @pytest.mark.parametrize(

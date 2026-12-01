@@ -83,6 +83,11 @@ fn snapshot_path() -> PathBuf {
 fn estimator_validity_matches_the_snapshot() {
     let rows = rows();
     assert!(!rows.is_empty(), "the support matrix has no supported cell");
+    // A development build admits cells a release build refuses, so the inventory it derives is
+    // not the committed one.
+    if cfg!(feature = "development") {
+        return;
+    }
     let rendered = render(&rows);
     let path = snapshot_path();
     if std::env::var_os("UPDATE_ESTIMATOR_VALIDITY").is_some_and(|value| value == "1") {

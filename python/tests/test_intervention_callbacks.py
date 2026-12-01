@@ -85,39 +85,40 @@ def test_draws_are_deterministic_per_seed_and_vary_across_seeds(gcm):
     assert not np.array_equal(first, other)
 
 
-@pytest.mark.parametrize(
-    "function",
-    [
-        lambda x: x[:-1],
-        lambda x: np.stack([x, x]),
-        lambda x: float(x.mean()),
-        lambda x: np.array(["a"] * len(x)),
-        lambda x: np.array([None] * len(x), dtype=object),
-        lambda x: x.astype(complex),
-    ],
-    ids=["short", "two-dimensional", "scalar", "string", "object", "complex"],
-)
-def test_an_output_of_the_wrong_shape_or_dtype_is_refused(gcm, function):
-    message = _refusal("policy_callback_output_invalid", _assign_y(function), gcm)
-    assert "f" in message
-
-
-@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
-def test_a_non_finite_output_is_refused_not_propagated(gcm, bad):
+def _with_bad_row(bad):
     def function(x):
         out = 2.0 * x
         out[7] = bad
         return out
 
-    message = _refusal("policy_callback_output_invalid", _assign_y(function), gcm)
-    assert "row 7" in message
+    return function
 
 
-def test_the_declared_range_and_levels_bind_the_output(gcm):
-    message = _refusal(
-        "policy_callback_output_invalid", _assign_y(lambda x: x, lower=-0.1, upper=0.1), gcm
-    )
-    assert "range" in message
+@pytest.mark.parametrize(
+    ("function", "declaration", "fragment"),
+    [
+        pytest.param(lambda x: x[:-1], {}, "f", id="short"),
+        pytest.param(lambda x: np.stack([x, x]), {}, "f", id="two-dimensional"),
+        pytest.param(lambda x: float(x.mean()), {}, "f", id="scalar"),
+        pytest.param(lambda x: np.array(["a"] * len(x)), {}, "f", id="string"),
+        pytest.param(lambda x: np.array([None] * len(x), dtype=object), {}, "f", id="object"),
+        pytest.param(lambda x: x.astype(complex), {}, "f", id="complex"),
+        pytest.param(_with_bad_row(np.nan), {}, "row 7", id="nan"),
+        pytest.param(_with_bad_row(np.inf), {}, "row 7", id="inf"),
+        pytest.param(_with_bad_row(-np.inf), {}, "row 7", id="negative-inf"),
+        pytest.param(lambda x: x, {"lower": -0.1, "upper": 0.1}, "range", id="outside-range"),
+        pytest.param(
+            lambda x: (x > 0).astype(float) * 2.0, {"levels": [0.0, 1.0]}, None, id="outside-levels"
+        ),
+    ],
+)
+def test_an_invalid_callback_output_is_refused_not_propagated(gcm, function, declaration, fragment):
+    message = _refusal("policy_callback_output_invalid", _assign_y(function, **declaration), gcm)
+    if fragment is not None:
+        assert fragment in message
+
+
+def test_output_within_the_declared_range_and_levels_is_accepted(gcm):
     inside = sample_do(
         gcm,
         [_assign_y(np.tanh, lower=-1.0, upper=1.0)],
@@ -125,11 +126,6 @@ def test_the_declared_range_and_levels_bind_the_output(gcm):
         execution=antecedent.Execution(seed=2),
     )
     assert np.abs(_column(inside, gcm, "y")).max() <= 1.0
-    _refusal(
-        "policy_callback_output_invalid",
-        _assign_y(lambda x: (x > 0).astype(float) * 2.0, levels=[0.0, 1.0]),
-        gcm,
-    )
     ok = sample_do(
         gcm,
         [_assign_y(lambda x: (x > 0).astype(int), levels=[0, 1])],

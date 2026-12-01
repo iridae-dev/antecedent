@@ -202,7 +202,7 @@ mod tests {
     }
 
     #[test]
-    fn coordinate_grammar_and_large_validation_counts_preserve_correction() {
+    fn validation_correction_scales_contrasts_shifts_means_and_refuses_blind_or_empty_counts() {
         let names: Vec<String> = ["contrast:active-control_mean", "mean:custom", "treated_mean"]
             .map(str::to_owned)
             .to_vec();
@@ -219,10 +219,31 @@ mod tests {
             true_negative: 80,
             false_positive: 20,
         };
-        let mut result = summary();
-        correct_sampling(&mut result, &names, &[0], counts).unwrap();
-        assert!((result.estimate[0] - 0.18 / 0.7).abs() < 1e-12);
-        assert!((result.estimate[1] - (0.5 - 0.2) / 0.7).abs() < 1e-12);
+        // The contrast coordinate scales by the Youden index; a mean coordinate also shifts by
+        // the false-positive rate, whichever spelling of the coordinate grammar names them.
+        let spellings: [(&str, Vec<String>); 2] = [
+            ("grammar names", names.clone()),
+            (
+                "effect and mean names",
+                ["excursion_effect", "treated_mean", "control_mean"].map(str::to_owned).to_vec(),
+            ),
+        ];
+        for (case, coordinates) in &spellings {
+            let mut corrected = summary();
+            let youden = correct_sampling(&mut corrected, coordinates, &[0], counts).unwrap();
+            assert!((youden - 0.7).abs() < 1e-12, "{case}");
+            assert!((corrected.estimate[0] - 0.18 / 0.7).abs() < 1e-12, "{case}");
+            assert!((corrected.estimate[1] - (0.5 - 0.2) / 0.7).abs() < 1e-12, "{case}");
+            assert!(corrected.standard_error[0] > 0.02 / 0.7, "{case}");
+        }
+        // A validation sample that is blind to the condition cannot correct anything.
+        let blind = ValidationCounts {
+            true_positive: 50,
+            false_negative: 50,
+            true_negative: 52,
+            false_positive: 48,
+        };
+        assert!(correct_sampling(&mut summary(), &names, &[0], blind).is_err());
         let huge = ValidationCounts {
             true_positive: u64::MAX,
             false_negative: 1,
@@ -238,30 +259,5 @@ mod tests {
         let b = correct_posterior(original, &["contrast:active-control".to_owned()], counts, &ctx)
             .unwrap();
         assert_eq!(a.draws, b.draws);
-    }
-
-    #[test]
-    fn contrasts_scale_and_means_shift_by_the_validation_rates() {
-        let names: Vec<String> =
-            ["excursion_effect", "treated_mean", "control_mean"].map(str::to_owned).to_vec();
-        let counts = ValidationCounts {
-            true_positive: 90,
-            false_negative: 10,
-            true_negative: 80,
-            false_positive: 20,
-        };
-        let mut corrected = summary();
-        let youden = correct_sampling(&mut corrected, &names, &[0], counts).unwrap();
-        assert!((youden - 0.7).abs() < 1e-12);
-        assert!((corrected.estimate[0] - 0.18 / 0.7).abs() < 1e-12);
-        assert!((corrected.estimate[1] - (0.5 - 0.2) / 0.7).abs() < 1e-12);
-        assert!(corrected.standard_error[0] > 0.02 / 0.7);
-        let blind = ValidationCounts {
-            true_positive: 50,
-            false_negative: 50,
-            true_negative: 52,
-            false_positive: 48,
-        };
-        assert!(correct_sampling(&mut summary(), &names, &[0], blind).is_err());
     }
 }

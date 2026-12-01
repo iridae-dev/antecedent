@@ -19,6 +19,10 @@ class PythonFixtureTest(unittest.TestCase):
             self.assertTrue((root / ".git").is_dir())
 
     def test_inspector_checks_interpreter_graph_and_extension(self):
+        store_python = "/nix/store/fake/python"  # synthetic store-shaped path; Path.resolve is patched to return it
+        source = "/nix/store/" + "1" * 32 + "-source"
+        good_hash = "sha256-" + "A" * 43 + "="
+        graph = {"roots": [0], "units": [{"name": fixture.MODULE, "target_kind": ["cdylib"], "mode": "build"}]}
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             output = root / "store-output"
@@ -27,31 +31,28 @@ class PythonFixtureTest(unittest.TestCase):
             python_bin = root / "python3.13"
             python_bin.write_text("fixture", encoding="utf-8")
             (output / "bin/python3.13").symlink_to(python_bin)
-            source = "/nix/store/" + "1" * 32 + "-source"
-            good_hash = "sha256-" + "A" * 43 + "="
+
+            def write_python_config(version):
+                config = {"executable": store_python, "implementation": "cpython", "version": version}
+                (output / "python-config.json").write_text(json.dumps(config), encoding="utf-8")
+
             (output / "source-root").write_text(source + "\n", encoding="utf-8")
             (output / "rustc-version").write_text('release: 1.97.1\ncommit-hash: 8bab26f4f68e0e26f0bb7960be334d5b520ea452\n', encoding="utf-8")
             (output / "cargo-version").write_text("cargo 1.97.0 (fixture)\n", encoding="utf-8")
-            (output / "python-config.json").write_text(json.dumps({"executable": str(python_bin), "implementation": "cpython", "version": "3.13.14"}), encoding="utf-8")
             (output / "lib/nix_python_boundary.so").write_bytes(b"fixture extension")
             (output / "cargo-metadata.json").write_text("{}", encoding="utf-8")
             (output / "cargo-unit-graph.json").write_text("{}", encoding="utf-8")
-            graph = {"roots": [0], "units": [{"name": fixture.MODULE, "target_kind": ["cdylib"], "mode": "build"}]}
             with (
                 patch.object(fixture, "STORE_ITEM", re.compile(r".*")),
                 patch.object(fixture, "compiler_units", return_value=graph),
                 patch.object(fixture, "_run", return_value=good_hash),
-                patch.object(fixture.Path, "resolve", return_value=Path("/nix/store/fake/python")),
+                patch.object(fixture.Path, "resolve", return_value=Path(store_python)),
             ):
-                # Test the Nix-path check using a synthetic store-shaped path.
-                data = json.loads((output / "python-config.json").read_text(encoding="utf-8"))
-                data["executable"] = "/nix/store/fake/python"
-                (output / "python-config.json").write_text(json.dumps(data), encoding="utf-8")
+                write_python_config("3.13.14")
                 identity = fixture.inspect_output(output, source, good_hash)
                 self.assertEqual(identity["python"]["version"], "3.13.14")
                 self.assertEqual(identity["compiler_units"], 1)
-                data["version"] = "3.12.0"
-                (output / "python-config.json").write_text(json.dumps(data), encoding="utf-8")
+                write_python_config("3.12.0")
                 with self.assertRaisesRegex(ValueError, "pinned Python"):
                     fixture.inspect_output(output, source, good_hash)
 

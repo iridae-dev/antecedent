@@ -51,10 +51,10 @@ class SnapshotTest(unittest.TestCase):
     def test_committed_evidence_outputs_stay_out_of_the_build_source(self):
         outputs = ["assurance/verification/records.toml", "assurance/passes.json",
                    "assurance/evidence_objects/ab.txt", "scripts/earn.py"]
-        for rel in outputs + ["assurance/measurement/records.toml"]:
+        for rel in outputs + ["assurance/measurement/records.toml", "assurance/verification/kept.toml"]:
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.root / rel).write_text("x\n", encoding="utf-8")
-        self.git("add", "parity", "scripts")
+        self.git("add", "assurance", "scripts")
         self.git("commit", "-qm", "records")
         result = materialize_committed_source(self.root, self.destination)
         verify_committed_snapshot(self.root, self.destination, result["commit"])
@@ -72,7 +72,7 @@ class SnapshotTest(unittest.TestCase):
 
     def test_only_exact_run_output_bytes_can_be_allowed(self):
         ledger = self.root / "assurance/verification/records.toml"
-        ledger.parent.mkdir()
+        ledger.parent.mkdir(parents=True)
         ledger.write_text("run output", encoding="utf-8")
         allowed = {"assurance/verification/records.toml": hashlib.sha256(ledger.read_bytes()).hexdigest()}
         result = materialize_committed_source(self.root, self.destination, allowed_outputs=allowed)

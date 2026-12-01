@@ -27,6 +27,7 @@ import random
 
 import antecedent
 import numpy as np
+import pytest
 from antecedent.outcomes import require_success
 
 from _scm import confounded_scm
@@ -117,55 +118,6 @@ def test_static_nested_sections_mirror_flat_fields():
     assert raw.posterior.artifact == raw.posterior_artifact
 
 
-def test_static_posterior_section_mirrors_flat_fields_when_bayesian():
-    data, edges = confounded_scm(n=300, seed=7)
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=edges,
-            query=antecedent.AverageEffect(treatment="t", outcome="y"),
-            inference=antecedent.Bayesian(n_draws=256),
-            refute=False,
-            execution=antecedent.Execution(seed=2),
-        )
-    )
-    raw = result._raw
-
-    assert raw.posterior.effect_mean == raw.posterior_effect_mean
-    assert raw.posterior.effect_sd == raw.posterior_effect_sd
-    assert raw.posterior.q025 == raw.posterior_q025
-    assert raw.posterior.q975 == raw.posterior_q975
-    assert raw.posterior.n_draws == raw.posterior_n_draws
-    assert raw.posterior.p_below_zero == raw.posterior_p_below_zero
-    assert raw.posterior.backend == raw.posterior_backend
-    assert raw.posterior.unidentified_mass == raw.posterior_unidentified_mass
-    assert raw.posterior.n_draws is not None
-    assert raw.posterior.n_draws > 0
-
-
-def test_static_validation_nothing_ran_is_false_not_true():
-    data, edges = confounded_scm(n=300, seed=7)
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=edges,
-            query=antecedent.AverageEffect(treatment="t", outcome="y"),
-            refute=False,
-            inference=antecedent.Frequentist(bootstrap=0),
-            execution=antecedent.Execution(seed=3),
-        )
-    )
-    raw = result._raw
-    assert raw.validation.ran is False
-    assert raw.validation.passed is False
-    assert raw.validation.count == 0
-    # And the section agrees with the flat scalars it mirrors.
-    assert raw.refutation_ran is False
-    assert raw.refutation_passed is False
-    assert raw.validation.ran == raw.refutation_ran
-    assert raw.validation.passed == raw.refutation_passed
-
-
 # --- Temporal (AnalysisResult) --------------------------------------------------
 
 
@@ -232,37 +184,29 @@ def test_temporal_nested_sections_mirror_flat_fields():
     assert raw.performance.stage_timings == []
 
 
-def test_temporal_validation_nothing_ran_is_false_not_true():
-    data = _pulse_series()
-    result = require_success(
+def _analyze_path(path: str, seed: int, **options):
+    if path == "static":
+        data, edges = confounded_scm(n=300, seed=7)
+        query = antecedent.AverageEffect(treatment="t", outcome="y")
+    else:
+        data = _pulse_series()
+        edges = [("pressure", 1, "defect", 0)]
+        query = antecedent.PulseEffect(**_PULSE_QUERY_KWARGS)
+    return require_success(
         antecedent.analyze(
             data,
-            graph=[("pressure", 1, "defect", 0)],
-            query=antecedent.PulseEffect(**_PULSE_QUERY_KWARGS),
+            graph=edges,
+            query=query,
             refute=False,
-            inference=antecedent.Frequentist(bootstrap=0),
-            execution=antecedent.Execution(seed=5),
+            execution=antecedent.Execution(seed=seed),
+            **options,
         )
     )
-    raw = result._raw
-    assert raw.validation.ran is False
-    assert raw.validation.passed is False
-    assert raw.validation.count == 0
 
 
-def test_temporal_posterior_section_mirrors_flat_fields_when_bayesian():
-    data = _pulse_series()
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=[("pressure", 1, "defect", 0)],
-            query=antecedent.PulseEffect(**_PULSE_QUERY_KWARGS),
-            inference=antecedent.Bayesian(n_draws=256),
-            refute=False,
-            execution=antecedent.Execution(seed=6),
-        )
-    )
-    raw = result._raw
+@pytest.mark.parametrize(("path", "seed"), [("static", 2), ("temporal", 6)])
+def test_posterior_section_mirrors_flat_fields_when_bayesian(path, seed):
+    raw = _analyze_path(path, seed, inference=antecedent.Bayesian(n_draws=256))._raw
 
     assert raw.posterior.effect_mean == raw.posterior_effect_mean
     assert raw.posterior.effect_sd == raw.posterior_effect_sd
@@ -274,7 +218,22 @@ def test_temporal_posterior_section_mirrors_flat_fields_when_bayesian():
     assert raw.posterior.unidentified_mass == raw.posterior_unidentified_mass
     assert raw.posterior.n_draws is not None
     assert raw.posterior.n_draws > 0
-    # Temporal `posterior_artifact` is always `None` (never requested/populated
-    # on the temporal path) — the section must mirror that, not fabricate bytes.
-    assert raw.posterior.artifact is None
-    assert raw.posterior_artifact is None
+    if path == "temporal":
+        # Temporal `posterior_artifact` is always `None` (never requested/populated
+        # on the temporal path) — the section must mirror that, not fabricate bytes.
+        assert raw.posterior.artifact is None
+        assert raw.posterior_artifact is None
+
+
+@pytest.mark.parametrize(("path", "seed"), [("static", 3), ("temporal", 5)])
+def test_validation_nothing_ran_is_false_not_true(path, seed):
+    raw = _analyze_path(path, seed, inference=antecedent.Frequentist(bootstrap=0))._raw
+    assert raw.validation.ran is False
+    assert raw.validation.passed is False
+    assert raw.validation.count == 0
+    if path == "static":
+        # And the section agrees with the flat scalars it mirrors.
+        assert raw.refutation_ran is False
+        assert raw.refutation_passed is False
+        assert raw.validation.ran == raw.refutation_ran
+        assert raw.validation.passed == raw.refutation_passed

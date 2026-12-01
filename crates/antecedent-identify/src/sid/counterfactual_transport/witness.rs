@@ -1287,4 +1287,68 @@ mod tests {
         assert_eq!(charge_simulations(&mut meter, u64::MAX), Ok(false));
         assert_eq!(meter.charged, 0);
     }
+
+    #[test]
+    fn simulations_are_charged_one_operation_per_block_and_a_stop_or_saturated_count_is_handled() {
+        let block = SIMULATIONS_PER_OPERATION;
+        let mut counter = meter(10);
+        // A partial block, and zero simulations, still cost one operation.
+        assert_eq!(charge_simulations(&mut counter, 1), Ok(true));
+        assert_eq!(charge_simulations(&mut counter, 0), Ok(true));
+        assert_eq!(counter.charged, 2);
+        // Two and a bit blocks cost three.
+        assert_eq!(charge_simulations(&mut counter, 2 * block + 1), Ok(true));
+        assert_eq!(counter.charged, 5);
+        // Each attempt may no longer run the whole budget: the shared remainder shrinks, and
+        // an attempt it cannot pay for is refused with nothing charged.
+        assert_eq!(charge_simulations(&mut counter, 6 * block), Ok(false));
+        assert_eq!((counter.charged, counter.remaining), (5, 5));
+        assert_eq!(charge_simulations(&mut counter, 5 * block), Ok(true));
+        assert_eq!(counter.remaining, 0);
+        assert_eq!(charge_simulations(&mut counter, 1), Ok(false));
+
+        // A stop while charging is propagated.
+        let mut stopping =
+            Counting { remaining: 100, charged: 0, stop_after: Some(3), leased: Vec::new() };
+        assert_eq!(
+            charge_simulations(&mut stopping, 10 * SIMULATIONS_PER_OPERATION),
+            Err(SearchStop::Cancelled)
+        );
+        assert_eq!(stopping.charged, 3);
+
+        // A saturated simulation count is never affordable.
+        let mut roomy = meter(1_000);
+        assert_eq!(charge_simulations(&mut roomy, u64::MAX), Ok(false));
+        assert_eq!(roomy.charged, 0);
+    }
+
+    #[test]
+    fn a_payer_charges_the_quoted_operations_and_a_stop_surfaces_as_stopped() {
+        let block = SIMULATIONS_PER_OPERATION;
+        let mut counter = meter(100);
+        let mut payer = Payer { meter: &mut counter, owed: 0 };
+        // One simulation at a time: nothing is charged until a block is owed.
+        for _ in 0..block - 1 {
+            payer.simulations(1).unwrap();
+        }
+        assert_eq!(payer.meter.operations_remaining(), 100);
+        payer.simulations(1).unwrap();
+        payer.simulations(2 * block + 1).unwrap();
+        // The partial block is paid when the enumeration settles: ceil(3 blocks + 1) = 4.
+        payer.settle().unwrap();
+        payer.settle().unwrap();
+        assert_eq!(counter.charged, 4);
+
+        // A stop while paying a verification surfaces as `Stopped`.
+        let mut stopping =
+            Counting { remaining: 100, charged: 0, stop_after: Some(2), leased: Vec::new() };
+        let mut payer = Payer { meter: &mut stopping, owed: 0 };
+        let failure = payer
+            .simulations(5 * SIMULATIONS_PER_OPERATION)
+            .map_err(VerifyFailure::Stopped)
+            .unwrap_err();
+        assert_eq!(failure, VerifyFailure::Stopped(SearchStop::Cancelled));
+        assert_eq!(stopping.charged, 2);
+        assert_eq!(VerifyFailure::from("bad"), VerifyFailure::Invalid("bad".to_owned()));
+    }
 }

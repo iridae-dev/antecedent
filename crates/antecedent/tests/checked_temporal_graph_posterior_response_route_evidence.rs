@@ -157,7 +157,7 @@ fn intervention_response() -> ResponseQuery {
 
 fn class_level(kind: &str) -> Vec<f64> {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_posterior_response_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_posterior_response_truth/expected.json"
     ))
     .unwrap();
     truth["horizon_1"]["level"][kind]
@@ -231,7 +231,7 @@ fn class_shifted_level(kind: &str, shift: f64) -> Vec<f64> {
 
 fn fixtures() -> Vec<Fixture> {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let temporal = &pin["temporal_effect"];

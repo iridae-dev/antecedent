@@ -174,12 +174,7 @@ pub fn longitudinal_joint_means(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
-    fn gformula_retains_treatment_affected_history_and_rejects_missing_joint_support() {
+    fn gformula_fixture() -> (Vec<LongitudinalEpisode>, LongitudinalJointDesign) {
         let mut episodes = Vec::new();
         // P(L1=1|A0=0)=1/4, P(L1=1|A0=1)=3/4. Y=2A0+3A1+4L1+A0*A1.
         for a in 0..2 {
@@ -208,6 +203,16 @@ mod tests {
             consistency: "joint arm versions fixed".into(),
             sampling_population: "independent episodes in source population".into(),
         };
+        (episodes, design)
+    }
+
+    #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    )]
+    fn gformula_retains_treatment_affected_history() {
+        let (episodes, design) = gformula_fixture();
         let fit = longitudinal_joint_means(
             &design,
             &episodes,
@@ -216,6 +221,11 @@ mod tests {
         .unwrap();
         assert_eq!(fit.means, vec![1.0, 5.0, 4.0, 9.0]);
         assert_eq!(fit.contrast(&[1.0, -1.0, -1.0, 1.0]).unwrap().0, 1.0);
+    }
+
+    #[test]
+    fn gformula_refuses_a_missing_premise_and_missing_joint_support() {
+        let (mut episodes, design) = gformula_fixture();
         let mut invalid = design.clone();
         invalid.sequential_exchangeability.clear();
         assert!(

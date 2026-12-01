@@ -37,9 +37,10 @@ fn index_of(edges: &[&str]) -> BTreeMap<String, u32> {
 
 #[test]
 fn id_hedge_fixture_every_case_status_and_hedge_certificate_match() {
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/identify/id_hedge/expected.json"))
-            .unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/identify/id_hedge/expected.json"
+    ))
+    .unwrap();
     let cases = fixture["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 3);
     let id = IdIdentifier::new();
@@ -90,7 +91,7 @@ fn id_hedge_fixture_every_case_status_and_hedge_certificate_match() {
 #[test]
 fn efficient_adjustment_fixture_every_case_reports_the_stored_optimal_set() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/identify/efficient_adjustment/expected.json"
+        "../../../assurance/verification/conformance/identify/efficient_adjustment/expected.json"
     ))
     .unwrap();
     let cases = fixture["cases"].as_array().unwrap();

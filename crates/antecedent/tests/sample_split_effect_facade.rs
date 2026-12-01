@@ -18,7 +18,6 @@ use antecedent::analysis::selective_discovery::{
 };
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::{TableView, TabularData};
-use antecedent_io::measured_inference::MeasuredInference;
 use antecedent_io::measured_inference::split_effect::SplitEffectSource;
 
 const SEED: u64 = 4_242;
@@ -265,27 +264,6 @@ fn attestation_is_a_lookup_against_current_records_and_replays_when_it_holds() {
     assert_eq!(report.scalars[0].lower.to_bits(), estimate.interval().0.to_bits());
     assert_eq!(report.scalars[0].upper.to_bits(), estimate.interval().1.to_bits());
     assert_eq!(report.scalars[0].calibration.status, report.calibration.as_str());
-    match report.calibration.as_str() {
-        // A current attesting record covers this construction and row count: the report
-        // is calibrated, resolves to that record and a fresh consumer re-derives it.
-        "calibrated" => {
-            assert!(report.scalars[0].calibration.record_id.is_some());
-            let again =
-                MeasuredInference::consume(measured.export(), measured.expectation(), &ctx())
-                    .unwrap();
-            assert_eq!(again.export(), measured.export());
-        }
-        // The record covering this construction is not current: the interval is reported
-        // against the nearest record and says that record does not attest.
-        status => {
-            assert_eq!(status, "outside_measured_scope");
-            assert_eq!(
-                report.scalars[0].calibration.reason.as_deref(),
-                Some("coverage_record_not_attesting")
-            );
-            assert!(report.scalars[0].calibration.record_id.is_some());
-        }
-    }
 }
 
 #[test]

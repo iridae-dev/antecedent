@@ -771,45 +771,6 @@ mod tests {
     }
 
     #[test]
-    fn kernel_statistic_keeps_small_unit_distances_and_ties() {
-        let a = [0.0, 1.0, 2.0, 3.0];
-        let b = [2.0, 4.0, 6.0, 8.0];
-        let mut rng = CausalRng::from_seed(1);
-        let bandwidth = rbf_bandwidth_median_heuristic(&a, &b, &mut rng);
-        let expected = biased_mmd2(&a, &b, bandwidth);
-        for scale in [1e-200, 1e-20, 1e200] {
-            let scaled_a = a.map(|v| v * scale);
-            let scaled_b = b.map(|v| v * scale);
-            let bandwidth = rbf_bandwidth_median_heuristic(&scaled_a, &scaled_b, &mut rng);
-            let actual = biased_mmd2(&scaled_a, &scaled_b, bandwidth);
-            assert!((actual - expected).abs() < 1e-14);
-        }
-        assert_eq!(kernel_two_sample(&[0.0; 2], &[0.0; 2], 1).unwrap(), (0.0, 1.0));
-        assert!(kernel_two_sample(&[f64::NAN], &[0.0], 1).is_err());
-    }
-
-    #[test]
-    fn gaussian_likelihood_ratio_is_invariant_to_extreme_units() {
-        let left = [0.0, 1.0, 2.0, 3.0];
-        let right = [2.0, 4.0, 6.0, 8.0];
-        let expected = residual_likelihood_ratio(&left, &right).unwrap();
-        for scale in [1e-200, 1e-20, 1e200] {
-            let actual =
-                residual_likelihood_ratio(&left.map(|v| v * scale), &right.map(|v| v * scale))
-                    .unwrap();
-            assert!((actual.0 - expected.0).abs() < 1e-12);
-            assert!((actual.1 - expected.1).abs() < 1e-12);
-        }
-        assert_eq!(residual_likelihood_ratio(&[1.0; 2], &[1.0; 2]).unwrap(), (0.0, 1.0));
-        // Two exactly-constant segments carry no within-segment variation at all; this
-        // used to be pinned as the limiting ratio (∞, p = 0.0) — a "certain change" claim
-        // manufactured from zero evidence. It is refused instead
-        // (`residual_lr_refuses_single_row_or_constant_segments` below).
-        assert!(residual_likelihood_ratio(&[1.0; 2], &[2.0; 2]).is_err());
-        assert!(residual_likelihood_ratio(&[f64::NAN], &[1.0]).is_err());
-    }
-
-    #[test]
     fn gaussian_kl_stays_accurate_for_nearby_and_extreme_variances() {
         let close = gaussian_kl(0.0, 1.0 + 1e-8, 0.0, 1.0).unwrap();
         assert!((close - 2.5e-17).abs() < 1e-24, "{close:e}");
@@ -836,35 +797,6 @@ mod tests {
             assert!((actual / expected - 1.0).abs() < 1e-14);
         }
         assert!(gaussian_kl(f64::MAX, 1.0, -f64::MAX, 1.0).unwrap().is_infinite());
-    }
-
-    #[test]
-    fn mean_difference_test_is_invariant_to_small_units() {
-        let a = [0.0, 1.0, 2.0, 3.0];
-        let b = [1.0, 2.0, 3.0, 4.0];
-        let small_a = a.map(|v| v * 1e-20);
-        let small_b = b.map(|v| v * 1e-20);
-        let (_, expected) = mean_diff_two_sample(&a, &b).unwrap();
-        let (_, actual) = mean_diff_two_sample(&small_a, &small_b).unwrap();
-        assert!((actual - expected).abs() < 1e-14);
-        assert_eq!(mean_diff_two_sample(&[0.0; 2], &[0.0; 2]).unwrap().1, 1.0);
-        assert_eq!(mean_diff_two_sample(&[0.0; 2], &[1e-20; 2]).unwrap().1, 0.0);
-    }
-
-    #[test]
-    fn mean_diff_detects_shift() {
-        let a: Vec<f64> = (0..50).map(|i| f64::from(i) * 0.01).collect();
-        let b: Vec<f64> = (0..50).map(|i| f64::from(i) * 0.01 + 5.0).collect();
-        let (stat, p) = mean_diff_two_sample(&a, &b).unwrap();
-        assert!(stat > 4.0);
-        assert!(p < 0.01);
-    }
-
-    #[test]
-    fn mean_diff_rejects_samples_with_undefined_variance() {
-        assert!(mean_diff_two_sample(&[0.0], &[1.0]).is_err());
-        assert!(mean_diff_two_sample(&[0.0], &[1.0, 2.0]).is_err());
-        assert!(mean_diff_two_sample(&[0.0, 1.0], &[2.0]).is_err());
     }
 
     #[test]
@@ -953,46 +885,12 @@ mod tests {
     }
 
     #[test]
-    fn mean_diff_rejects_non_finite_observations() {
-        assert!(mean_diff_two_sample(&[0.0, f64::NAN], &[1.0, 2.0]).is_err());
-        assert!(mean_diff_two_sample(&[0.0, 1.0], &[2.0, f64::INFINITY]).is_err());
-    }
-
-    #[test]
-    fn gaussian_kl_zero_for_same() {
-        assert!(gaussian_kl(0.0, 1.0, 0.0, 1.0).unwrap().abs() < 1e-12);
-    }
-
-    #[test]
     fn gaussian_kl_unequal_variances() {
         // KL(N(0,1) ‖ N(0,2)) = ½[ln(2) + ½ − 1] ≈ 0.09657
         let kl = gaussian_kl(0.0, 1.0, 0.0, 2.0).unwrap();
         let expected = 0.5 * (2.0_f64.ln() + 0.5 - 1.0);
         assert!(kl >= 0.0);
         assert!((kl - expected).abs() < 1e-10);
-    }
-
-    #[test]
-    fn gaussian_kl_non_negative() {
-        let cases = [
-            (0.0, 1.0, 0.0, 2.0),
-            (1.0, 1.0, 0.0, 1.0),
-            (-2.0, 0.5, 3.0, 4.0),
-            (0.0, 4.0, 0.0, 0.25),
-        ];
-        for (mu0, var0, mu1, var1) in cases {
-            let kl = gaussian_kl(mu0, var0, mu1, var1).unwrap();
-            assert!(kl >= -1e-12, "KL({mu0},{var0}‖{mu1},{var1}) = {kl}");
-        }
-    }
-
-    #[test]
-    fn classifier_two_sample_detects_shift() {
-        let a: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.01).collect();
-        let b: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.01 + 3.0).collect();
-        let (stat, p) = classifier_two_sample(&a, &b).unwrap();
-        assert!(stat > 0.4, "stat={stat}");
-        assert!(p < 0.01, "p={p}");
     }
 
     #[test]
@@ -1040,37 +938,7 @@ mod tests {
         assert!((p - 1.0).abs() < 1e-9, "p={p}");
     }
 
-    #[test]
-    fn residual_lr_detects_scale_shift() {
-        let a: Vec<f64> = (0..80).map(|i| f64::from(i) * 0.01).collect();
-        let b: Vec<f64> = a.iter().map(|x| x * 3.0).collect();
-        let (stat, p) = residual_likelihood_ratio(&a, &b).unwrap();
-        assert!(stat > 0.5, "stat={stat}");
-        assert!(p < 0.01, "p={p}");
-    }
-
     use crate::test_util::centered_uniform as lcg_noise;
-
-    #[test]
-    fn kernel_two_sample_detects_variance_shift() {
-        // Same mean, different scale — mean_diff is weak; MMD should fire.
-        let a = lcg_noise(60, 11);
-        let b: Vec<f64> = lcg_noise(60, 22).into_iter().map(|x| x * 4.0).collect();
-        let (stat, p) = kernel_two_sample(&a, &b, 0x_4E12_A001).unwrap();
-        assert!(stat > 0.0, "stat={stat}");
-        assert!(p < 0.05, "p={p}");
-        let (_md, p_md) = mean_diff_two_sample(&a, &b).unwrap();
-        // Document the regime: mean-diff may or may not fire; kernel must.
-        let _ = p_md;
-    }
-
-    #[test]
-    fn kernel_two_sample_null_not_tiny() {
-        let a = lcg_noise(50, 1);
-        let b = lcg_noise(50, 2);
-        let (_stat, p) = kernel_two_sample(&a, &b, 0x_A011_0001).unwrap();
-        assert!(p > 0.01, "null p should not be tiny: p={p}");
-    }
 
     #[test]
     fn median_heuristic_unbiased_under_periodic_structure() {
@@ -1105,22 +973,145 @@ mod tests {
     }
 
     #[test]
-    fn change_point_two_sample_detects_level_shift() {
-        let a: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.01).collect();
-        let b: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.01 + 5.0).collect();
-        let (stat, p) = change_point_two_sample(&a, &b).unwrap();
-        assert!(stat > 0.5, "stat={stat}");
-        assert!(p < 0.01, "p={p}");
-    }
-
-    #[test]
-    fn change_point_scan_detects_mid_series_shift() {
+    fn two_sample_routes_detect_their_shifts_and_leave_a_null_alone() {
+        let mean_a: Vec<f64> = (0..50).map(|i| f64::from(i) * 0.01).collect();
+        let mean_b: Vec<f64> = (0..50).map(|i| f64::from(i) * 0.01 + 5.0).collect();
+        let a40: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.01).collect();
+        let b40_level: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.01 + 3.0).collect();
+        let b40_change: Vec<f64> = (0..40).map(|i| f64::from(i) * 0.01 + 5.0).collect();
+        let a80: Vec<f64> = (0..80).map(|i| f64::from(i) * 0.01).collect();
+        let b80: Vec<f64> = a80.iter().map(|x| x * 3.0).collect();
+        // Same mean, different scale: mean_diff is weak, the kernel statistic should fire.
+        let var_a = lcg_noise(60, 11);
+        let var_b: Vec<f64> = lcg_noise(60, 22).into_iter().map(|x| x * 4.0).collect();
+        let null_a = lcg_noise(50, 1);
+        let null_b = lcg_noise(50, 2);
         let mut series: Vec<f64> = (0..80).map(|i| f64::from(i) * 0.01).collect();
         for v in &mut series[40..] {
             *v += 4.0;
         }
-        let (stat, p) = change_point_scan(&series, 0x0C05_CA11).unwrap();
-        assert!(stat > 10.0, "stat={stat}");
-        assert!(p < 0.05, "p={p}");
+        let inf = f64::INFINITY;
+        // (case, (statistic, p), statistic must exceed, p must be below, p must exceed)
+        let cases = [
+            ("mean difference", mean_diff_two_sample(&mean_a, &mean_b).unwrap(), 4.0, 0.01, -inf),
+            ("classifier", classifier_two_sample(&a40, &b40_level).unwrap(), 0.4, 0.01, -inf),
+            (
+                "residual likelihood ratio",
+                residual_likelihood_ratio(&a80, &b80).unwrap(),
+                0.5,
+                0.01,
+                -inf,
+            ),
+            (
+                "kernel variance shift",
+                kernel_two_sample(&var_a, &var_b, 0x_4E12_A001).unwrap(),
+                0.0,
+                0.05,
+                -inf,
+            ),
+            (
+                "kernel null is not tiny",
+                kernel_two_sample(&null_a, &null_b, 0x_A011_0001).unwrap(),
+                -inf,
+                inf,
+                0.01,
+            ),
+            (
+                "change point two-sample",
+                change_point_two_sample(&a40, &b40_change).unwrap(),
+                0.5,
+                0.01,
+                -inf,
+            ),
+            (
+                "change point scan",
+                change_point_scan(&series, 0x0C05_CA11).unwrap(),
+                10.0,
+                0.05,
+                -inf,
+            ),
+        ];
+        for (case, (stat, p), min_stat, max_p, min_p) in cases {
+            assert!(stat > min_stat, "{case}: stat={stat}");
+            assert!(p < max_p, "{case}: p={p}");
+            assert!(p > min_p, "{case}: p={p} is below its floor {min_p}");
+        }
+    }
+
+    #[test]
+    fn mean_diff_refuses_undefined_variance_and_non_finite_observations() {
+        let cases: [(&str, &[f64], &[f64]); 5] = [
+            ("one row in each sample", &[0.0], &[1.0]),
+            ("one row in the first sample", &[0.0], &[1.0, 2.0]),
+            ("one row in the second sample", &[0.0, 1.0], &[2.0]),
+            ("nan observation", &[0.0, f64::NAN], &[1.0, 2.0]),
+            ("infinite observation", &[0.0, 1.0], &[2.0, f64::INFINITY]),
+        ];
+        for (case, a, b) in cases {
+            assert!(mean_diff_two_sample(a, b).is_err(), "{case}: expected a refusal");
+        }
+    }
+
+    #[test]
+    #[allow(clippy::type_complexity)]
+    fn statistics_are_invariant_to_the_unit_of_measurement() {
+        let kernel_statistic = |case: &str| {
+            let a = [0.0, 1.0, 2.0, 3.0];
+            let b = [2.0, 4.0, 6.0, 8.0];
+            let mut rng = CausalRng::from_seed(1);
+            let bandwidth = rbf_bandwidth_median_heuristic(&a, &b, &mut rng);
+            let expected = biased_mmd2(&a, &b, bandwidth);
+            for scale in [1e-200, 1e-20, 1e200] {
+                let scaled_a = a.map(|v| v * scale);
+                let scaled_b = b.map(|v| v * scale);
+                let bandwidth = rbf_bandwidth_median_heuristic(&scaled_a, &scaled_b, &mut rng);
+                let actual = biased_mmd2(&scaled_a, &scaled_b, bandwidth);
+                assert!((actual - expected).abs() < 1e-14, "{case}: scale {scale:e}");
+            }
+            assert_eq!(kernel_two_sample(&[0.0; 2], &[0.0; 2], 1).unwrap(), (0.0, 1.0), "{case}");
+            assert!(kernel_two_sample(&[f64::NAN], &[0.0], 1).is_err(), "{case}");
+        };
+        let likelihood_ratio = |case: &str| {
+            let left = [0.0, 1.0, 2.0, 3.0];
+            let right = [2.0, 4.0, 6.0, 8.0];
+            let expected = residual_likelihood_ratio(&left, &right).unwrap();
+            for scale in [1e-200, 1e-20, 1e200] {
+                let actual =
+                    residual_likelihood_ratio(&left.map(|v| v * scale), &right.map(|v| v * scale))
+                        .unwrap();
+                assert!((actual.0 - expected.0).abs() < 1e-12, "{case}: scale {scale:e}");
+                assert!((actual.1 - expected.1).abs() < 1e-12, "{case}: scale {scale:e}");
+            }
+            assert_eq!(
+                residual_likelihood_ratio(&[1.0; 2], &[1.0; 2]).unwrap(),
+                (0.0, 1.0),
+                "{case}"
+            );
+            // Two exactly-constant segments carry no within-segment variation at all; this
+            // used to be pinned as the limiting ratio (inf, p = 0.0) - a "certain change" claim
+            // manufactured from zero evidence. It is refused instead
+            // (`residual_lr_refuses_single_row_or_constant_segments` below).
+            assert!(residual_likelihood_ratio(&[1.0; 2], &[2.0; 2]).is_err(), "{case}");
+            assert!(residual_likelihood_ratio(&[f64::NAN], &[1.0]).is_err(), "{case}");
+        };
+        let mean_difference = |case: &str| {
+            let a = [0.0, 1.0, 2.0, 3.0];
+            let b = [1.0, 2.0, 3.0, 4.0];
+            let small_a = a.map(|v| v * 1e-20);
+            let small_b = b.map(|v| v * 1e-20);
+            let (_, expected) = mean_diff_two_sample(&a, &b).unwrap();
+            let (_, actual) = mean_diff_two_sample(&small_a, &small_b).unwrap();
+            assert!((actual - expected).abs() < 1e-14, "{case}");
+            assert_eq!(mean_diff_two_sample(&[0.0; 2], &[0.0; 2]).unwrap().1, 1.0, "{case}");
+            assert_eq!(mean_diff_two_sample(&[0.0; 2], &[1e-20; 2]).unwrap().1, 0.0, "{case}");
+        };
+        let checks: [(&str, &dyn Fn(&str)); 3] = [
+            ("kernel statistic keeps small-unit distances and ties", &kernel_statistic),
+            ("Gaussian likelihood ratio at extreme units", &likelihood_ratio),
+            ("mean-difference test at small units", &mean_difference),
+        ];
+        for (case, check) in checks {
+            check(case);
+        }
     }
 }

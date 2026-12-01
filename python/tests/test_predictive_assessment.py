@@ -151,12 +151,6 @@ def test_gaussian_scores_equal_the_closed_forms(mean: float, sd: float, y: float
     assert pa.score_case("log_score", law, y) == pytest.approx(log_gaussian(mean, sd, y), abs=TOL)
 
 
-def test_the_gaussian_crps_at_the_centre_is_the_textbook_constant() -> None:
-    assert pa.score_case("crps", pa.Gaussian(0.0, 1.0), 0.0) == pytest.approx(
-        (math.sqrt(2.0) - 1.0) / math.sqrt(math.pi), abs=TOL
-    )
-
-
 def test_bernoulli_brier_log_and_crps_equal_the_hand_values() -> None:
     law = pa.Bernoulli(0.7)
     assert pa.score_case("brier", law, 1) == pytest.approx(0.09, abs=TOL)

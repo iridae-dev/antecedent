@@ -1952,6 +1952,88 @@ mod tests {
         );
     }
 
+    #[test]
+    fn cpdag_pag_and_admg_masks_roundtrip() {
+        // CPDAG: undirected and directed edges.
+        let mut g = Cpdag::with_variables(3);
+        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        g.insert_undirected(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+        let mask = adjacency_mask_from_cpdag(&g).unwrap();
+        assert!(!mask_is_dag(&mask, 3), "cpdag");
+        let back = cpdag_from_adjacency_mask(&mask, 3).unwrap();
+        assert_eq!(back.edges().len(), g.edges().len(), "cpdag");
+        assert!(
+            back.edge_between(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2))
+                .is_some_and(antecedent_graph::MarkedEdge::is_undirected),
+            "cpdag"
+        );
+
+        // PAG: directed and bidirected edges.
+        let mut g = Pag::with_variables(3);
+        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        g.insert_bidirected(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+        let (adj, marks) = adjacency_masks_from_pag(&g).unwrap();
+        let back = pag_from_adjacency_mask(adj, marks, 3).unwrap();
+        assert!(
+            back.edge_between(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))
+                .is_some_and(antecedent_graph::MarkedEdge::is_dag_directed),
+            "pag"
+        );
+        assert!(
+            back.edge_between(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2))
+                .is_some_and(antecedent_graph::MarkedEdge::is_bidirected),
+            "pag"
+        );
+
+        // ADMG: directed and bidirected edges.
+        let mut g = Admg::with_variables(3);
+        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+        g.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
+        let mask = adjacency_mask_from_admg(&g).unwrap();
+        assert!(!mask_is_dag(&mask, 3), "admg: bidirected both-bits must not look like a DAG");
+        assert!(
+            dag_from_adjacency_mask(&mask, 3).is_err(),
+            "admg: bidirected packing is not a Dag"
+        );
+        let back = admg_from_adjacency_mask(&mask, 3).unwrap();
+        assert!(back.has_bidirected(), "admg");
+        assert!(back.children(DenseNodeId::from_raw(0)).contains(&DenseNodeId::from_raw(1)));
+        assert!(back.children(DenseNodeId::from_raw(1)).contains(&DenseNodeId::from_raw(2)));
+        assert!(
+            back.bidirected_neighbors(DenseNodeId::from_raw(0)).contains(&DenseNodeId::from_raw(2))
+        );
+    }
+
+    /// An edge with a tail at both ends is a real adjacency. Packing used to drop it and return
+    /// `Ok`, so the mask round-trip deleted the edge. A conflict endpoint is likewise unsupported.
+    #[test]
+    fn pag_mask_refuses_unsupported_edge_endpoints() {
+        let node = DenseNodeId::from_raw;
+        let cases = [
+            ("tail-tail", antecedent_graph::MarkedEdge::undirected(node(0), node(1))),
+            (
+                "conflict",
+                antecedent_graph::MarkedEdge {
+                    a: node(0),
+                    b: node(1),
+                    at_a: Endpoint::Conflict,
+                    at_b: Endpoint::Arrow,
+                    middle: antecedent_graph::MiddleMark::Empty,
+                },
+            ),
+        ];
+        for (expected_text, edge) in cases {
+            let mut g = Pag::with_variables(2);
+            g.insert_marked(edge).unwrap();
+            let err = adjacency_masks_from_pag(&g).unwrap_err();
+            assert!(
+                matches!(err, DiscoveryError::Unsupported { message } if message.contains(expected_text)),
+                "{expected_text}: {err}"
+            );
+        }
+    }
+
     /// A two-state trace of `n_draws` draws with marginal `p` that changes value at random
     /// (geometric run lengths), from a fixed seed.
     fn blinking(n_draws: usize, p: f64, mut state: u64) -> Vec<f64> {
@@ -2107,6 +2189,125 @@ mod tests {
         assert_eq!(d.ess_bulk_min, None);
     }
 
+    /// Chains that change their indicator freely but at different marginals disagree, however
+    /// well each chain mixes; R-hat of a binary trace with this much within-chain variance is
+    /// mild. A chain that never changes an indicator the others change cannot be judged, and
+    /// the pooled marginal is far from 0 or 1: publication is blocked. An edge no chain ever
+    /// includes, or that only a handful of draws include, is settled at the pooled count and
+    /// does not block. Chains whose log targets sit at different levels have not found the same
+    /// region.
+    #[test]
+    #[allow(clippy::type_complexity, reason = "a case table of checkers")]
+    fn the_chain_agreement_gate_judges_marginals_flips_rare_edges_and_log_target_levels() {
+        let blink = |p: f64, seed: u64| blinking(4000, p, seed);
+        let same_scores = || -> Vec<Vec<f64>> { (0..4).map(|c| blink(0.5, 91 + c)).collect() };
+        let same_marginal: Vec<Vec<f64>> = (0..4).map(|c| blink(0.3, 11 + c)).collect();
+        let different_marginals: Vec<Vec<f64>> =
+            [0.30, 0.30, 0.30, 0.60].iter().zip(0u64..).map(|(&p, c)| blink(p, 5 + c)).collect();
+        let mut never_flips: Vec<Vec<f64>> = (0..3).map(|c| blink(0.3, 21 + c)).collect();
+        never_flips.push(vec![0.0; 4000]);
+        let mut rare_edge: Vec<Vec<f64>> = vec![vec![0.0; 4000]; 4];
+        for d in 0..3 {
+            rare_edge[1][100 + d] = 1.0;
+        }
+        let shifted_scores: Vec<Vec<f64>> = (0..4)
+            .map(|c| blink(0.5, 91 + c).iter().map(|v| v + 3.0 * (c % 2) as f64).collect())
+            .collect();
+
+        let cases: [(&str, &Vec<Vec<f64>>, Vec<Vec<f64>>, fn(&ChainAgreement) -> bool, bool); 5] = [
+            (
+                "chains drawing one marginal agree",
+                &same_marginal,
+                same_scores(),
+                ChainAgreement::agrees,
+                true,
+            ),
+            (
+                "chains with different marginals are refused",
+                &different_marginals,
+                same_scores(),
+                ChainAgreement::deviation_ok,
+                false,
+            ),
+            (
+                "a chain that never flips a contested edge blocks publication",
+                &never_flips,
+                same_scores(),
+                ChainAgreement::resolved,
+                false,
+            ),
+            (
+                "a rare edge does not block publication",
+                &rare_edge,
+                same_scores(),
+                ChainAgreement::resolved,
+                true,
+            ),
+            (
+                "chains at different log target levels are refused",
+                &same_marginal,
+                shifted_scores,
+                ChainAgreement::score_ok,
+                false,
+            ),
+        ];
+        for (label, chains, scores, verdict, expected) in cases {
+            let a = agreement_of(chains, &scores);
+            assert_eq!(verdict(&a), expected, "{label}: {a:?}");
+        }
+    }
+
+    /// Per-edge diagnostics of `graph_chain_summary`:
+    /// - Two chains, each constant but at a different value, are the clearest non-convergence
+    ///   there is: R-hat must stay infinite instead of being replaced by the largest finite
+    ///   R-hat of some other indicator.
+    /// - The MCSE of an indicator is `sqrt(p(1-p)/ESS)`; a constant indicator has none.
+    /// - Per-edge R-hat and ESS follow the summary: constant indicators report a perfect score
+    ///   and the well-mixed one a finite pair.
+    #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "an indicator that never varies has an MCSE of exactly zero by construction"
+    )]
+    fn chain_summary_reports_infinite_rhat_mcse_and_per_edge_scores() {
+        let (n_chains, n_params) = (2usize, 2usize);
+        let traces_of = |n_draws: usize, value: &dyn Fn(usize, usize) -> [f64; 2]| {
+            let mut traces = vec![0.0; n_chains * n_draws * n_params];
+            for c in 0..n_chains {
+                for d in 0..n_draws {
+                    let at = (c * n_draws + d) * n_params;
+                    traces[at..at + n_params].copy_from_slice(&value(c, d));
+                }
+            }
+            traces
+        };
+        let mixed = |c: usize, d: usize| f64::from(u8::from((d * 7 + c * 3) % 5 < 2));
+
+        // Param 0: chain 0 stuck at 0, chain 1 stuck at 1. Param 1: a well-mixed alternating
+        // indicator in both chains.
+        let n_draws = 40;
+        let traces = traces_of(n_draws, &|c, d| [c as f64, ((d + c) % 2) as f64]);
+        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        assert!(s.rhat_max.is_infinite(), "rhat_max={}", s.rhat_max);
+
+        // Param 0 constant at one: no Monte-Carlo error; param 1 varies.
+        let n_draws = 64;
+        let traces = traces_of(n_draws, &|c, d| [1.0, mixed(c, d)]);
+        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        assert_eq!(s.mcse[0], 0.0);
+        assert!(s.mcse[1] > 0.0 && s.mcse[1] < 0.5, "mcse={}", s.mcse[1]);
+
+        // Param 0 constant at zero: a perfect score; param 1 a finite pair.
+        let traces = traces_of(n_draws, &|c, d| [0.0, mixed(c, d)]);
+        let s = graph_chain_summary(&traces, n_chains, n_draws, n_params);
+        assert_eq!(s.rhat[0].to_bits(), 1.0_f64.to_bits());
+        assert_eq!(s.ess_bulk[0].to_bits(), ((n_chains * n_draws) as f64).to_bits());
+        assert!(s.rhat[1].is_finite() && s.rhat[1] < 1.2, "rhat={}", s.rhat[1]);
+        assert!(s.ess_bulk[1] > 0.0, "ess={}", s.ess_bulk[1]);
+        assert!((s.rhat_max - s.rhat[1]).abs() < 1e-12);
+        assert!((s.ess_bulk_min - s.ess_bulk[1]).abs() < 1e-12);
+    }
+
     /// The packing has no node limit but the `u32` edge bit index; the message is the caller's.
     #[test]
     fn adjacency_is_limited_only_by_the_edge_bit_index() {
@@ -2167,6 +2368,88 @@ mod tests {
             super::dag_from_adjacency_mask(0, 17).is_err(),
             "the legacy u64 adapter still rejects wider graphs"
         );
+    }
+
+    /// Wide masks (nine or more nodes, past word 0): edge bits round-trip and the DAG test sees
+    /// them; a posterior over seventeen variables keeps every edge; and wide masks key by
+    /// digest, so distinct ones keep distinct keys and repeats share one.
+    #[test]
+    fn wide_masks_detect_cycles_parents_and_keys_beyond_one_word() {
+        {
+            let n = 16;
+            let mut chain = AdjacencyMask::EMPTY;
+            for i in 0..n - 1 {
+                chain = set_edge(&chain, n, i, i + 1, true);
+            }
+            assert!(mask_is_dag(&chain, n));
+            assert_eq!(chain.to_word(), None);
+            assert_eq!(parents_of(&chain, n, 15), vec![14]);
+            assert!(has_edge(&chain, n, 14, 15) && !has_edge(&chain, n, 15, 14));
+            let cyclic = set_edge(&chain, n, 15, 0, true);
+            assert!(!mask_is_dag(&cyclic, n));
+            let dag = dag_from_adjacency_mask(&chain, n).unwrap();
+            assert_eq!(dag.edges().count(), 15);
+            assert_eq!(
+                dag.topological_order().unwrap().first().map(|id| id.raw()),
+                Some(0),
+                "an acyclic chain still receives a topological order"
+            );
+            let err = dag_from_adjacency_mask(&cyclic, n).unwrap_err();
+            let text = err.to_string();
+            assert!(text.contains("is not a DAG"), "{text}");
+            assert!(text.contains("condensation"), "{text}");
+            assert!(text.contains("not passed to Dag::insert_directed"), "{text}");
+            assert!(
+                super::dag_from_adjacency_mask(0, 17).is_err(),
+                "the legacy u64 adapter still rejects wider graphs"
+            );
+        }
+        {
+            let n = 17;
+            let chain =
+                (0..n - 1).fold(AdjacencyMask::EMPTY, |mask, i| set_edge(mask, n, i, i + 1, true));
+            let posterior = GraphPosterior::from_atoms(
+                n,
+                vec![1.0],
+                vec![chain.clone()],
+                vec![0.0; n * n],
+                vec![0.0; n * n],
+                SamplingSummary {
+                    ess: 1.0,
+                    diagnostics: InferenceDiagnostics::analytic("test"),
+                    rejected_invalid: 0,
+                },
+            )
+            .unwrap();
+            assert_eq!(posterior.atoms()[0], chain);
+            let dag = dag_from_adjacency_mask(&posterior.atoms()[0], n).unwrap();
+            assert_eq!(dag.node_count(), n);
+            assert_eq!(dag.edges().count(), n - 1);
+            assert_eq!(parents_of(&posterior.atoms()[0], n, 16), vec![15]);
+        }
+        {
+            let n = 12;
+            let a = set_edge(AdjacencyMask::EMPTY, n, 0, 11, true);
+            let b = set_edge(AdjacencyMask::EMPTY, n, 11, 0, true);
+            let sampling = SamplingSummary {
+                ess: 2.0,
+                diagnostics: InferenceDiagnostics::analytic("test"),
+                rejected_invalid: 0,
+            };
+            let post = GraphPosterior::from_atoms(
+                n,
+                vec![0.25, 0.25, 0.5],
+                vec![a.clone(), b, a.clone()],
+                vec![0.0; n * n],
+                vec![0.0; n * n],
+                sampling,
+            )
+            .unwrap();
+            assert_ne!(post.graph_keys()[0], post.graph_keys()[1]);
+            assert_eq!(post.graph_keys()[0], post.graph_keys()[2]);
+            assert_eq!(post.atoms()[0], a);
+            assert!(post.adjacency_words().is_none(), "a wide atom has no single-word packing");
+        }
     }
 
     #[test]

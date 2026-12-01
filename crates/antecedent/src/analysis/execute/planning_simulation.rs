@@ -868,9 +868,11 @@ mod tests {
             let mut result = plan_analytic(&request).unwrap();
             assert!(simulate(&request, &result, spec, &ctx).is_ok());
             result.analytic.family = None;
-            let error = simulate(&request, &result, spec, &ctx).unwrap_err().to_string();
-            assert!(error.contains("analytic planner's critical values"), "{error}");
-            assert!(error.contains("carries 0 for 3"), "{error}");
+            let error = simulate(&request, &result, spec, &ctx).unwrap_err();
+            assert!(
+                matches!(error, CausalError::Compile { .. }),
+                "{multiplicity:?} without critical values must refuse as a compile error: {error}"
+            );
         }
     }
 

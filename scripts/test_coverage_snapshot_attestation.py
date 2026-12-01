@@ -33,29 +33,37 @@ class GeneratedWriteTests(unittest.TestCase):
         os.utime(path, ns=(1_000_000_000, 1_000_000_000))
         return path.stat().st_mtime_ns
 
-    def test_identical_utf8_preserves_mtime_and_character_count(self):
-        content = "known truth: α\n"
-        self.destination.write_bytes(content.encode("utf-8"))
-        before = self.pin_mtime(self.destination)
-        self.assertEqual(write_generated(self.destination, content), len(content))
-        self.assertEqual(self.destination.stat().st_mtime_ns, before)
-        self.assertEqual(self.destination.read_bytes(), content.encode("utf-8"))
-
-    def test_changed_content_is_written(self):
-        self.destination.write_text("old\n", encoding="utf-8")
-        before = self.pin_mtime(self.destination)
-        self.assertEqual(write_generated(self.destination, "new\n"), 4)
-        self.assertEqual(self.destination.read_bytes(), b"new\n")
-        self.assertNotEqual(self.destination.stat().st_mtime_ns, before)
-
-    def test_missing_output_is_created(self):
-        write_generated(str(self.destination), "α\n")
-        self.assertEqual(self.destination.read_bytes(), "α\n".encode())
-
-    def test_line_ending_differences_are_not_treated_as_identical(self):
-        self.destination.write_bytes(b"value\r\n")
-        write_generated(self.destination, "value\n")
-        self.assertEqual(self.destination.read_bytes(), b"value\n")
+    def test_write_generated_writes_only_when_the_bytes_differ(self):
+        # (name, existing bytes or None, new content, destination passed as a str, written length,
+        #  expected final bytes, mtime: "kept", "changed" or None when unchecked)
+        cases = [
+            (
+                "identical utf-8 preserves mtime and character count",
+                "known truth: α\n".encode("utf-8"), "known truth: α\n", False, len("known truth: α\n"),
+                "known truth: α\n".encode("utf-8"), "kept",
+            ),
+            ("changed content is written", b"old\n", "new\n", False, 4, b"new\n", "changed"),
+            ("a missing output is created", None, "α\n", True, None, "α\n".encode(), None),
+            (
+                "line ending differences are not treated as identical",
+                b"value\r\n", "value\n", False, None, b"value\n", None,
+            ),
+        ]
+        for name, existing, content, as_str, length, final, mtime in cases:
+            with self.subTest(name):
+                self.destination.unlink(missing_ok=True)
+                before = None
+                if existing is not None:
+                    self.destination.write_bytes(existing)
+                    before = self.pin_mtime(self.destination)
+                written = write_generated(str(self.destination) if as_str else self.destination, content)
+                if length is not None:
+                    self.assertEqual(written, length, name)
+                self.assertEqual(self.destination.read_bytes(), final, name)
+                if mtime == "kept":
+                    self.assertEqual(self.destination.stat().st_mtime_ns, before, name)
+                elif mtime == "changed":
+                    self.assertNotEqual(self.destination.stat().st_mtime_ns, before, name)
 
     def test_snapshot_format_is_deterministic_and_unchanged_mtime_is_preserved(self):
         snapshot = Path(self.temp.name) / "nested" / "snapshot.json"
@@ -74,17 +82,15 @@ class GeneratedWriteTests(unittest.TestCase):
 class SnapshotAttestationTests(unittest.TestCase):
     """The snapshot's attesting ids are the live `current` set and nothing cached."""
 
-    def test_live_current_set_is_the_only_authority(self):
-        with patch.object(calibration_status, "current_ids", return_value=["cov.current"]):
-            self.assertEqual(generator.attesting_record_ids(), ["cov.current"])
-
-    def test_empty_live_set_attests_nothing(self):
-        with patch.object(calibration_status, "current_ids", return_value=[]):
-            self.assertEqual(generator.attesting_record_ids(), [])
-
-    def test_unreadable_tree_attests_nothing(self):
-        with patch.object(calibration_status, "current_ids", side_effect=OSError("no cargo")):
-            self.assertEqual(generator.attesting_record_ids(), [])
+    def test_attesting_ids_come_only_from_the_live_current_set(self):
+        cases = [
+            ("live current set is the only authority", {"return_value": ["cov.current"]}, ["cov.current"]),
+            ("an empty live set attests nothing", {"return_value": []}, []),
+            ("an unreadable tree attests nothing", {"side_effect": OSError("no cargo")}, []),
+        ]
+        for name, behaviour, expected in cases:
+            with self.subTest(name), patch.object(calibration_status, "current_ids", **behaviour):
+                self.assertEqual(generator.attesting_record_ids(), expected, name)
 
 
 if __name__ == "__main__":

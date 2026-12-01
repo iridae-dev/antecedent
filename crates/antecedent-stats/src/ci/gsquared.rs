@@ -452,112 +452,77 @@ impl ConditionalIndependenceTest for RegressionCi {
 mod tests {
     use super::*;
 
+    /// G² is a test statistic; `g ± z·sqrt(2·df)` is not an interval for any parameter (under
+    /// dependence the centre is `df + λ` and the variance `2(df + 2λ)`), so none is reported
+    /// even though the default confidence method requests one.
     #[test]
-    fn gsq_independent_high_p() {
+    fn gsq_separates_independent_from_dependent_tables_and_reports_no_interval() {
         let n = 400usize;
-        let x: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
-        let y: Vec<f64> = (0..n).map(|i| ((i / 2) % 2) as f64).collect();
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::default(),
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(1);
-        let out = GSquared::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-        assert!(out.results[0].p_value > 0.01, "p={}", out.results[0].p_value);
+        // (case, Y equals X, run seed)
+        for (case, dependent, seed) in [("independent", false, 1u64), ("dependent", true, 2)] {
+            let x: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
+            let y: Vec<f64> =
+                if dependent { x.clone() } else { (0..n).map(|i| ((i / 2) % 2) as f64).collect() };
+            let cols: [&[f64]; 2] = [&x, &y];
+            let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
+            let req = CiBatchRequest {
+                columns: &cols,
+                queries: &queries,
+                z_flat: &[],
+                significance: SignificanceMethod::Analytic,
+                confidence: ConfidenceMethod::default(),
+            };
+            let mut ws = CiWorkspace::default();
+            let ctx = ExecutionContext::for_tests(seed);
+            let out = GSquared::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
+            let p = out.results[0].p_value;
+            if dependent {
+                assert!(p < 1e-6, "{case}: p={p}");
+            } else {
+                assert!(p > 0.01, "{case}: p={p}");
+            }
+            assert!(
+                out.results[0].ci.is_none(),
+                "{case}: G² has no parameter to put an interval on"
+            );
+        }
     }
 
     #[test]
-    fn gsq_dependent_low_p() {
-        let n = 400usize;
-        let x: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
-        let y: Vec<f64> = x.clone();
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::default(),
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(2);
-        let out = GSquared::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-        assert!(out.results[0].p_value < 1e-6);
-        assert!(out.results[0].ci.is_none(), "G² has no parameter to put an interval on");
-    }
-
-    #[test]
-    fn chi2_sf_pins_known_values() {
-        assert!((chi2_sf(3.841_459, 1.0) - 0.05).abs() < 1e-5);
-        assert!((chi2_sf(5.991_465, 2.0) - 0.05).abs() < 1e-5);
-        assert!((chi2_sf(10.0, 1.0) - 0.001_565).abs() < 1e-5);
-    }
-
-    #[test]
-    fn constant_strata_contribute_zero_dof() {
-        // Z has two strata; in each stratum X is constant, so per-stratum dof is 0.
-        // Flooring that to df=1 and returning p=1 would be a silent independence claim;
-        // refuse with a sparse-table disclosure instead.
-        let n = 80usize;
-        let z: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
-        let x = z.clone(); // constant within each Z stratum
-        let y: Vec<f64> = (0..n).map(|i| ((i / 2) % 2) as f64).collect();
-        let cols: [&[f64]; 3] = [&x, &y, &z];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 1 }];
-        let z_flat = [2usize];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &z_flat,
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::default(),
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(3);
-        let err = GSquared::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap_err();
-        let msg = err.to_string();
-        assert!(
-            msg.contains("sparse") || msg.contains("degrees of freedom"),
-            "expected sparse/zero-df refusal, got {msg}"
-        );
-    }
-
-    #[test]
-    fn gsq_refuses_sparse_conditional_table() {
-        // Many conditioning levels, small n: each stratum is a tiny 2×2 with E ≪ 5.
-        // An unguarded χ² reference is anti-conservative under the null; the guarded
-        // path must refuse rather than accept or reject independence.
-        // Per Z-level: two rows with (X,Y) = (0,0) and (1,1) so both margins vary and E = 0.5.
-        let n = 40usize;
+    fn gsq_refuses_tables_without_a_reliable_chi_square_reference() {
+        // Constant strata: Z has two strata and X is constant within each, so per-stratum dof is
+        // 0. Flooring that to df=1 and returning p=1 would be a silent independence claim.
+        let n_const = 80usize;
+        let z_const: Vec<f64> = (0..n_const).map(|i| (i % 2) as f64).collect();
+        let x_const = z_const.clone();
+        let y_const: Vec<f64> = (0..n_const).map(|i| ((i / 2) % 2) as f64).collect();
+        // Sparse table: many conditioning levels, small n, so each stratum is a tiny 2x2 with
+        // E << 5. Per Z-level: two rows with (X,Y) = (0,0) and (1,1) so both margins vary, E = 0.5.
+        let n_sparse = 40usize;
         let z_levels = 20usize;
-        let x: Vec<f64> = (0..n).map(|i| if i < z_levels { 0.0 } else { 1.0 }).collect();
-        let y: Vec<f64> = (0..n).map(|i| if i < z_levels { 0.0 } else { 1.0 }).collect();
-        let z: Vec<f64> = (0..n).map(|i| (i % z_levels) as f64).collect();
-        let cols: [&[f64]; 3] = [&x, &y, &z];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 1 }];
-        let z_flat = [2usize];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &z_flat,
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::default(),
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(5);
-        let err = GSquared::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap_err();
-        let msg = err.to_string();
-        assert!(
-            msg.contains("sparse") && msg.contains("expected"),
-            "expected sparse-table expected-count refusal, got {msg}"
-        );
+        let x_sparse: Vec<f64> =
+            (0..n_sparse).map(|i| if i < z_levels { 0.0 } else { 1.0 }).collect();
+        let y_sparse = x_sparse.clone();
+        let z_sparse: Vec<f64> = (0..n_sparse).map(|i| (i % z_levels) as f64).collect();
+        let cases: [(&str, [&[f64]; 3], u64); 2] = [
+            ("constant strata have zero dof", [&x_const[..], &y_const[..], &z_const[..]], 3),
+            ("sparse conditional table", [&x_sparse[..], &y_sparse[..], &z_sparse[..]], 5),
+        ];
+        for (case, cols, seed) in cases {
+            let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 1 }];
+            let z_flat = [2usize];
+            let req = CiBatchRequest {
+                columns: &cols,
+                queries: &queries,
+                z_flat: &z_flat,
+                significance: SignificanceMethod::Analytic,
+                confidence: ConfidenceMethod::default(),
+            };
+            let mut ws = CiWorkspace::default();
+            let ctx = ExecutionContext::for_tests(seed);
+            let err = GSquared::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap_err();
+            assert!(matches!(err, StatsError::Unsupported { .. }), "{case}: {err:?}");
+        }
     }
 
     #[test]
@@ -576,10 +541,9 @@ mod tests {
         let mut ws = CiWorkspace::default();
         let ctx = ExecutionContext::for_tests(6);
         let err = GSquared::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap_err();
-        let msg = err.to_string();
         assert!(
-            msg.contains("finite") || msg.contains("non-finite"),
-            "expected non-finite refusal, got {msg}"
+            matches!(err, StatsError::Shape { .. }),
+            "expected non-finite refusal, got {err:?}"
         );
     }
 
@@ -647,30 +611,8 @@ mod tests {
         assert_eq!(ws.contingency_y_codes.capacity(), y_cap);
     }
 
-    /// G² is a test statistic; `g ± z·sqrt(2·df)` is not an interval for any parameter (under
-    /// dependence the centre is `df + λ` and the variance `2(df + 2λ)`), so none is reported.
-    #[test]
-    fn gsq_reports_no_interval_even_when_requested() {
-        let n = 400usize;
-        let x: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
-        let y: Vec<f64> = (0..n).map(|i| ((i / 2) % 2) as f64).collect();
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::Analytic { level: 0.95 },
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(8);
-        let out = GSquared::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-        assert!(out.results[0].ci.is_none());
-    }
-
     /// A block-preserving request with a conditioning set is refused through the shared
-    /// policy (its message names the tests that do honour it), and `block_size = 1` runs.
+    /// policy, and `block_size = 1` runs.
     #[test]
     fn gsq_block_request_with_conditioning_set_is_refused_by_shared_policy() {
         let n = 240usize;
@@ -690,9 +632,7 @@ mod tests {
         let mut ws = CiWorkspace::default();
         let ctx = ExecutionContext::for_tests(9);
         let err = GSquared::new().test_batch_adhoc(&req_for(8), &mut ws, &ctx).unwrap_err();
-        let msg = err.to_string();
-        assert!(msg.contains("block-preserving") && msg.contains("ParCorr"), "{msg}");
-        assert!(!msg.contains("  "), "message carries stray continuation whitespace: {msg}");
+        assert!(matches!(err, StatsError::Unsupported { .. }), "{err:?}");
         assert!(GSquared::new().test_batch_adhoc(&req_for(1), &mut ws, &ctx).is_ok());
     }
 

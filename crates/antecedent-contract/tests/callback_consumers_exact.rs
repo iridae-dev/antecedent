@@ -189,39 +189,43 @@ fn every_defect_is_reported_in_the_fixed_order() {
 /// callback offers no law or draws (a mean-only callback carries no uncertainty), in that order.
 #[test]
 fn operations_connect_exactly_when_the_callback_offers_them() {
+    type Details = &'static [&'static str];
+    use CallbackOperation as Cb;
     use ContractOperation as Op;
-    let offers: Vec<(Vec<CallbackOperation>, Vec<Op>)> = vec![
-        (vec![CallbackOperation::Mean], vec![Op::Mean]),
-        (vec![CallbackOperation::Sample], vec![Op::Draws]),
-        (vec![CallbackOperation::Cdf], vec![Op::Law]),
-        (vec![CallbackOperation::Quantile], vec![Op::Law]),
-        (vec![CallbackOperation::Mean, CallbackOperation::Sample], vec![Op::Mean, Op::Draws]),
-        (vec![CallbackOperation::Cdf, CallbackOperation::Quantile], vec![Op::Law]),
+    use antecedent_core::reason_details::interface_contract::{
+        OPERATION_UNAVAILABLE as UNAVAILABLE, UNCERTAINTY_MEANING_MISSING as MISSING,
+    };
+    // The consumer asks for each of these in turn; the expected refusal details are listed in the
+    // same order (an empty list connects).
+    let wanted = [Op::Mean, Op::Draws, Op::Law, Op::JointDraws];
+    let none: Details = &[];
+    let unavailable: Details = &[UNAVAILABLE];
+    let unavailable_and_missing: Details = &[UNAVAILABLE, MISSING];
+    let offers: Vec<(Vec<Cb>, [Details; 4])> = vec![
+        // A mean-only callback carries no uncertainty, so a consumer stating a meaning is refused twice.
+        (
+            vec![Cb::Mean],
+            [none, unavailable_and_missing, unavailable_and_missing, unavailable_and_missing],
+        ),
+        (vec![Cb::Sample], [unavailable, none, unavailable, unavailable]),
+        (vec![Cb::Cdf], [unavailable, unavailable, none, unavailable]),
+        (vec![Cb::Quantile], [unavailable, unavailable, none, unavailable]),
+        (vec![Cb::Mean, Cb::Sample], [none, none, unavailable, unavailable]),
+        (vec![Cb::Cdf, Cb::Quantile], [unavailable, unavailable, none, unavailable]),
     ];
-    for (declared, offered) in offers {
+    for (declared, expected) in offers {
         let producer = callback(SupportDomain::Real, &declared);
-        let carries_uncertainty = offered.contains(&Op::Draws) || offered.contains(&Op::Law);
-        for wanted in [Op::Mean, Op::Draws, Op::Law, Op::JointDraws] {
+        for (wanted, expected) in wanted.into_iter().zip(expected) {
             let mut asked = need();
             asked.operations = vec![wanted];
-            let states_meaning = wanted != Op::Mean;
-            if !states_meaning {
+            if wanted == Op::Mean {
                 asked.uncertainty = None;
             }
-            let mut expected = Vec::new();
-            if !offered.contains(&wanted) {
-                expected.push(
-                    antecedent_core::reason_details::interface_contract::OPERATION_UNAVAILABLE
-                        .to_owned(),
-                );
-            }
-            if states_meaning && !carries_uncertainty {
-                expected.push(
-                    antecedent_core::reason_details::interface_contract::UNCERTAINTY_MEANING_MISSING
-                        .to_owned(),
-                );
-            }
-            let expected = if expected.is_empty() { Ok(()) } else { Err(expected) };
+            let expected = if expected.is_empty() {
+                Ok(())
+            } else {
+                Err(expected.iter().map(|detail| (*detail).to_owned()).collect::<Vec<_>>())
+            };
             assert_eq!(details(&producer, &asked), expected, "{declared:?} / {wanted:?}");
         }
     }

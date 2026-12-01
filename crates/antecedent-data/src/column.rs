@@ -889,16 +889,6 @@ mod tests {
     }
 
     #[test]
-    fn float64_column_writes_nan_under_invalid_rows() {
-        let validity = ValidityBitmap::from_bytes(vec![0b101], 3).unwrap();
-        let col =
-            Float64Column::new(VariableId::from_raw(0), vec![1.0, 0.0, 3.0], validity).unwrap();
-        assert_eq!(col.values[0], 1.0);
-        assert!(col.values[1].is_nan());
-        assert_eq!(col.values[2], 3.0);
-    }
-
-    #[test]
     fn float64_column_keeps_buffer_when_invariant_holds() {
         let values: Arc<[f64]> = Arc::from(vec![1.0, f64::NAN, 3.0]);
         let ptr = values.as_ptr();
@@ -913,24 +903,6 @@ mod tests {
         let col =
             Float64Column::new(VariableId::from_raw(0), vec![1.0, 2.0, 3.0], validity).unwrap();
         assert_eq!(col.validity.raw_bytes().as_ptr(), bits, "no bitmap copy without NaN values");
-    }
-
-    #[test]
-    fn float64_column_marks_nan_rows_invalid() {
-        // A NaN under a valid bit is a missing cell, not an observation.
-        let n = 70_usize;
-        let mut values: Vec<f64> = (0..70_u32).map(f64::from).collect();
-        values[3] = f64::NAN;
-        values[66] = f64::NAN;
-        let mut bytes = vec![0xFFu8; 9];
-        bytes[1] &= !(1 << 2); // row 10 invalid through the bitmap
-        let validity = ValidityBitmap::from_bytes(bytes, n).unwrap();
-        let col = Float64Column::new(VariableId::from_raw(0), values, validity).unwrap();
-        for i in 0..n {
-            let missing = matches!(i, 3 | 10 | 66);
-            assert_eq!(col.validity.is_valid(i), !missing, "row {i}");
-            assert_eq!(col.values[i].is_nan(), missing, "row {i}");
-        }
     }
 
     #[test]

@@ -110,5 +110,11 @@ mod tests {
         let m = MultiEnvironmentData::try_new(Arc::from([a, b])).unwrap();
         assert_eq!(m.env_count(), 2);
         assert_eq!(m.environment(1).unwrap().row_count(), 20);
+
+        let narrow = float_series(10, 1);
+        let wide = float_series(10, 2);
+        let error = MultiEnvironmentData::try_new(Arc::from([narrow, wide]))
+            .expect_err("environments with different schemas are refused");
+        assert!(matches!(error, DataError::Mismatch { what: "environment schemas" }), "{error:?}");
     }
 }

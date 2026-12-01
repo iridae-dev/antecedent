@@ -448,6 +448,61 @@ fn supported_staggered_rollout_interval_round_trips_and_refuses_forgery() {
 }
 
 #[test]
+fn every_measured_rollout_estimator_states_its_row_on_the_simple_aggregate() {
+    let panel = staggered(11, 50);
+    // Every measured estimator, comparison and scheme states its row on the simple aggregate.
+    for (estimator, comparison, scheme) in [
+        (
+            RolloutDidEstimator::CallawaySantAnna,
+            DidComparisonGroup::NeverTreated,
+            DidResamplingScheme::ClusterBootstrap,
+        ),
+        (
+            RolloutDidEstimator::SunAbraham,
+            DidComparisonGroup::NeverTreated,
+            DidResamplingScheme::ClusterMultiplier,
+        ),
+        (
+            RolloutDidEstimator::Imputation,
+            DidComparisonGroup::NotYetTreated,
+            DidResamplingScheme::ClusterMultiplier,
+        ),
+    ] {
+        let query = staggered_query(&panel, estimator, comparison, DidAggregation::Simple)
+            .with_resampling(scheme, 199);
+        let (_, result, _) = fit_panel(&panel.0, query, None, 3);
+        assert!(section_supported(&result), "{estimator:?}");
+    }
+}
+
+#[test]
+fn a_rollout_below_the_row_or_with_another_aggregation_or_no_resample_states_no_support() {
+    let panel = staggered(11, 50);
+    let declared = |aggregation| {
+        staggered_query(
+            &panel,
+            RolloutDidEstimator::CallawaySantAnna,
+            DidComparisonGroup::NotYetTreated,
+            aggregation,
+        )
+    };
+    // Below the row, another aggregation and no resample run and state no support.
+    let small = staggered(12, 20);
+    let query = staggered_query(
+        &small,
+        RolloutDidEstimator::CallawaySantAnna,
+        DidComparisonGroup::NotYetTreated,
+        DidAggregation::Simple,
+    )
+    .with_resampling(DidResamplingScheme::ClusterMultiplier, 199);
+    assert!(!section_supported(&fit_panel(&small.0, query, None, 3).1));
+    let dynamic = declared(DidAggregation::Dynamic)
+        .with_resampling(DidResamplingScheme::ClusterMultiplier, 199);
+    assert!(!section_supported(&fit_panel(&panel.0, dynamic, None, 3).1));
+    assert!(!section_supported(&fit_panel(&panel.0, declared(DidAggregation::Simple), None, 3).1));
+}
+
+#[test]
 fn supported_staggered_rollout_posterior_round_trips_and_refuses_forgery() {
     let label = "staggered rollout posterior";
     let panel = staggered(21, 50);

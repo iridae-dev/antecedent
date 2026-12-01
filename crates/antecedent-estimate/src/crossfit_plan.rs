@@ -233,27 +233,41 @@ mod tests {
     use super::*;
 
     #[test]
-    fn planner_refusals_keep_their_estimator_variants_and_messages() {
-        let few = crossfit_fold_plan(&[0, 0], &[1u64, 2], 1, 5).unwrap_err();
-        assert!(matches!(few, EstimationError::Unsupported { .. }), "{few:?}");
-        assert!(few.to_string().contains("cross-fitting requires at least two folds"), "{few}");
-        let misaligned = crossfit_fold_plan(&[0, 0, 0], &[1u64, 2], 2, 5).unwrap_err();
-        assert!(misaligned.to_string().contains("strata and unit ids must align"), "{misaligned}");
-        let few_units = crossfit_fold_plan(&[0, 0, 0], &[1u64, 1, 2], 3, 5).unwrap_err();
-        assert!(few_units.to_string().contains("distinct units"), "{few_units}");
-    }
+    fn fold_plan_refusals_keep_their_estimator_variants_and_carry_the_callers_wording() {
+        use antecedent_data::DataError;
 
-    #[test]
-    fn shared_ids_are_length_and_range_checked_with_the_callers_wording() {
+        // Planner refusals: a fold count below two is unsupported; shape problems are data errors.
+        let few = crossfit_fold_plan(&[0, 0], &[1u64, 2], 1, 5).unwrap_err();
+        assert!(matches!(few, EstimationError::Unsupported { .. }), "fold count: {few:?}");
+        let misaligned = crossfit_fold_plan(&[0, 0, 0], &[1u64, 2], 2, 5).unwrap_err();
+        assert!(
+            matches!(misaligned, EstimationError::Data(DataError::InvalidArgument { .. })),
+            "misaligned strata and units: {misaligned:?}"
+        );
+        let few_units = crossfit_fold_plan(&[0, 0, 0], &[1u64, 1, 2], 3, 5).unwrap_err();
+        assert!(
+            matches!(few_units, EstimationError::Data(DataError::InvalidArgument { .. })),
+            "fewer distinct units than folds: {few_units:?}"
+        );
+
+        // Shared fold ids: each failure carries the caller's own wording in a data error.
         let errors = FoldIdErrors { length: "len", units: "units", range: "range" };
         let short = CrossfitPlan::derive(3, 2, FoldSource::Shared(&[0, 1]), &errors).unwrap_err();
-        assert!(short.to_string().contains("len"), "{short}");
         let high = CrossfitPlan::derive(3, 2, FoldSource::Shared(&[0, 1, 2]), &errors).unwrap_err();
-        assert!(high.to_string().contains("range"), "{high}");
         let bad_units =
             CrossfitPlan::derive(3, 2, FoldSource::Clustered { units: &[1, 2], seed: 0 }, &errors)
                 .unwrap_err();
-        assert!(bad_units.to_string().contains("units"), "{bad_units}");
+        for (case, error, wording) in
+            [("length", short, "len"), ("range", high, "range"), ("units", bad_units, "units")]
+        {
+            assert!(
+                matches!(
+                    &error,
+                    EstimationError::Data(DataError::InvalidArgument { message }) if message == wording
+                ),
+                "{case}: {error:?}"
+            );
+        }
     }
 
     #[test]
@@ -313,7 +327,15 @@ mod tests {
                 },
                 |fold, valid| {
                     if fold == 0 {
-                        std::thread::sleep(std::time::Duration::from_millis(80));
+                        // Hold the first result until the producers have filled the window; the
+                        // deadline only keeps a serial fallback from hanging the test.
+                        let deadline =
+                            std::time::Instant::now() + std::time::Duration::from_secs(5);
+                        while live.load(Ordering::SeqCst) < 3
+                            && std::time::Instant::now() < deadline
+                        {
+                            std::thread::yield_now();
+                        }
                     }
                     assert!(valid.iter().all(|&i| i % 12 == fold));
                     order.push(fold);

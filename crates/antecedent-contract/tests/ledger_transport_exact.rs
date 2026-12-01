@@ -69,21 +69,49 @@ fn expect_refusal(error: &LedgerError, code: &str, detail: &str) {
     assert_eq!(error.detail, detail, "{error}");
 }
 
-/// Disjoint native and transported rows combine; the result counts 30 + 60 = 90 slots and 90
-/// distinct observations with none repeated, and carries exactly one transport identity, the
-/// digest of the declared identity.
+/// Disjoint native and transported rows combine (30 + 60 = 90 slots, 90 distinct observations,
+/// one transport identity: the digest of the declared identity); a transported claim that
+/// shares ten native rows is the same evidence counted twice and is refused.
 #[test]
-fn disjoint_transport_counts_hand_rows_and_reports_the_declared_identity() {
-    let mut ledger = EvidenceLedger::new();
-    let cohort = native(&mut ledger, "target_cohort", 0..30);
-    let claim = transported(&mut ledger, "effect_from_trials", 100..160, "target");
-    let result = ledger.combine(transport_request("transport", claim, cohort)).expect("disjoint");
-    let record = ledger.result(result).expect("record");
-    assert_eq!(record.mass.sources, 2);
-    assert_eq!(record.mass.declared_slots, 90);
-    assert_eq!(record.mass.distinct_observations, 90);
-    assert_eq!(record.mass.repeated_slots, 0);
-    assert_eq!(record.transport_identities, vec![identity("target").digest()]);
+fn transported_rows_combine_with_native_rows_only_when_disjoint() {
+    {
+        // disjoint transport counts hand rows and reports the declared identity
+        let mut ledger = EvidenceLedger::new();
+        let cohort = native(&mut ledger, "target_cohort", 0..30);
+        let claim = transported(&mut ledger, "effect_from_trials", 100..160, "target");
+        let result =
+            ledger.combine(transport_request("transport", claim, cohort)).expect("disjoint");
+        let record = ledger.result(result).expect("record");
+        assert_eq!(record.mass.sources, 2);
+        assert_eq!(record.mass.declared_slots, 90);
+        assert_eq!(record.mass.distinct_observations, 90);
+        assert_eq!(record.mass.repeated_slots, 0);
+        assert_eq!(record.transport_identities, vec![identity("target").digest()]);
+    }
+    {
+        // a transported claim that reuses ten native rows is refused
+        let mut ledger = EvidenceLedger::new();
+        let cohort = native(&mut ledger, "target_cohort", 0..30);
+        let claim = transported(&mut ledger, "claim_from_target_rows", 20..50, "target");
+        let error = ledger
+            .combine(transport_request("transport", claim, cohort))
+            .expect_err("ten rows are shared");
+        expect_refusal(
+            &error,
+            "evidence_double_counted",
+            antecedent_core::reason_details::evidence_ledger::NATIVE_AND_TRANSPORTED,
+        );
+
+        // Moving the transported rows to 30..60 removes the overlap and the same request is accepted.
+        let mut ledger = EvidenceLedger::new();
+        let cohort = native(&mut ledger, "target_cohort", 0..30);
+        let claim = transported(&mut ledger, "claim_from_other_rows", 30..60, "target");
+        let result =
+            ledger.combine(transport_request("transport", claim, cohort)).expect("disjoint");
+        let record = ledger.result(result).expect("record");
+        assert_eq!(record.mass.distinct_observations, 60);
+        assert_eq!(record.mass.repeated_slots, 0);
+    }
 }
 
 /// The reported identity is a function of the declared content: another target population is
@@ -99,32 +127,6 @@ fn the_reported_identity_follows_the_declared_content() {
         fewer.digest(),
         "the declared assumptions are part of it"
     );
-}
-
-/// A transported claim fitted on rows 20..50 shares rows 20..30 with a native cohort of rows
-/// 0..30: the ten shared rows make it the same evidence counted twice, whatever else is declared.
-#[test]
-fn a_transported_claim_that_reuses_ten_native_rows_is_refused() {
-    let mut ledger = EvidenceLedger::new();
-    let cohort = native(&mut ledger, "target_cohort", 0..30);
-    let claim = transported(&mut ledger, "claim_from_target_rows", 20..50, "target");
-    let error = ledger
-        .combine(transport_request("transport", claim, cohort))
-        .expect_err("ten rows are shared");
-    expect_refusal(
-        &error,
-        "evidence_double_counted",
-        antecedent_core::reason_details::evidence_ledger::NATIVE_AND_TRANSPORTED,
-    );
-
-    // Moving the transported rows to 30..60 removes the overlap and the same request is accepted.
-    let mut ledger = EvidenceLedger::new();
-    let cohort = native(&mut ledger, "target_cohort", 0..30);
-    let claim = transported(&mut ledger, "claim_from_other_rows", 30..60, "target");
-    let result = ledger.combine(transport_request("transport", claim, cohort)).expect("disjoint");
-    let record = ledger.result(result).expect("record");
-    assert_eq!(record.mass.distinct_observations, 60);
-    assert_eq!(record.mass.repeated_slots, 0);
 }
 
 /// A source without a transport identity cannot fill the transported slot, and a transported

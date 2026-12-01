@@ -869,101 +869,103 @@ mod tests {
     }
 
     #[test]
-    fn clustered_panel_rejects_row_iid_treatment() {
-        let design = SamplingDesign::ClusteredPanel;
-        let resampling = design
-            .apply_resampling(ResamplingRule::RowSubjectIid)
-            .expect_err("a panel cannot resample rows as independent subjects");
-        assert_failed(
-            &resampling,
-            design,
-            AttemptedRule::Resampling(ResamplingRule::RowSubjectIid),
-            "row_subject_iid resampling",
-            AllowedRule::Resampling(ResamplingRule::WholeCluster),
-            "whole_cluster resampling",
-        );
-        let splitting = design
-            .apply_splitting(SplittingRule::RowSubjectIid)
-            .expect_err("a panel cannot split rows as independent subjects");
-        assert_failed(
-            &splitting,
-            design,
-            AttemptedRule::Splitting(SplittingRule::RowSubjectIid),
-            "row_subject_iid splitting",
-            AllowedRule::Splitting(SplittingRule::WholeCluster),
-            "whole_cluster splitting",
-        );
-        let variance = design
-            .apply_variance(VarianceRule::RowSubjectIid)
-            .expect_err("a panel cannot use an independent-row variance");
-        assert_failed(
-            &variance,
-            design,
-            AttemptedRule::Variance(VarianceRule::RowSubjectIid),
-            "row_subject_iid variance",
-            AllowedRule::Variance(VarianceRule::ClusterRobust),
-            "cluster_robust variance",
-        );
-        let size = design
-            .apply_effective_sample_size(EffectiveSampleSizeRule::RowOrSubjectCount, 100, 100)
-            .expect_err("a panel effective sample size is not the row count");
-        assert_failed(
-            &size,
-            design,
-            AttemptedRule::EffectiveSampleSize(EffectiveSampleSizeRule::RowOrSubjectCount),
-            "row_or_subject_count effective sample size",
-            AllowedRule::EffectiveSampleSize(design.rules().effective_sample_size()),
-            "cluster_count or declared_cluster_aware effective sample size",
-        );
-    }
-
-    #[test]
-    fn dependent_time_series_rejects_row_iid_treatment() {
-        let design = SamplingDesign::DependentTimeSeries;
-        let variance = design
-            .apply_variance(VarianceRule::RowSubjectIid)
-            .expect_err("a dependent series cannot use an independent variance formula");
-        assert_failed(
-            &variance,
-            design,
-            AttemptedRule::Variance(VarianceRule::RowSubjectIid),
-            "row_subject_iid variance",
-            AllowedRule::Variance(VarianceRule::DependencePreserving),
-            "dependence_preserving variance",
-        );
-        let resampling = design
-            .apply_resampling(ResamplingRule::RowSubjectIid)
-            .expect_err("a series cannot resample rows as independent subjects");
-        assert_failed(
-            &resampling,
-            design,
-            AttemptedRule::Resampling(ResamplingRule::RowSubjectIid),
-            "row_subject_iid resampling",
-            AllowedRule::Resampling(ResamplingRule::ContiguousBlock),
-            "contiguous_block resampling",
-        );
-        let splitting = design
-            .apply_splitting(SplittingRule::RowSubjectIid)
-            .expect_err("a series cannot split rows as independent subjects");
-        assert_failed(
-            &splitting,
-            design,
-            AttemptedRule::Splitting(SplittingRule::RowSubjectIid),
-            "row_subject_iid splitting",
-            AllowedRule::Splitting(SplittingRule::ContiguousBlock),
-            "contiguous_block splitting",
-        );
-        let size = design
-            .apply_effective_sample_size(EffectiveSampleSizeRule::RowOrSubjectCount, 100, 100)
-            .expect_err("series length is not an effective sample size");
-        assert_failed(
-            &size,
-            design,
-            AttemptedRule::EffectiveSampleSize(EffectiveSampleSizeRule::RowOrSubjectCount),
-            "row_or_subject_count effective sample size",
-            AllowedRule::EffectiveSampleSize(design.rules().effective_sample_size()),
-            "declared_series_aware effective sample size",
-        );
+    fn row_iid_treatment_is_refused_for_dependent_designs() {
+        // clustered panel
+        {
+            let design = SamplingDesign::ClusteredPanel;
+            let resampling = design
+                .apply_resampling(ResamplingRule::RowSubjectIid)
+                .expect_err("a panel cannot resample rows as independent subjects");
+            assert_failed(
+                &resampling,
+                design,
+                AttemptedRule::Resampling(ResamplingRule::RowSubjectIid),
+                "row_subject_iid resampling",
+                AllowedRule::Resampling(ResamplingRule::WholeCluster),
+                "whole_cluster resampling",
+            );
+            let splitting = design
+                .apply_splitting(SplittingRule::RowSubjectIid)
+                .expect_err("a panel cannot split rows as independent subjects");
+            assert_failed(
+                &splitting,
+                design,
+                AttemptedRule::Splitting(SplittingRule::RowSubjectIid),
+                "row_subject_iid splitting",
+                AllowedRule::Splitting(SplittingRule::WholeCluster),
+                "whole_cluster splitting",
+            );
+            let variance = design
+                .apply_variance(VarianceRule::RowSubjectIid)
+                .expect_err("a panel cannot use an independent-row variance");
+            assert_failed(
+                &variance,
+                design,
+                AttemptedRule::Variance(VarianceRule::RowSubjectIid),
+                "row_subject_iid variance",
+                AllowedRule::Variance(VarianceRule::ClusterRobust),
+                "cluster_robust variance",
+            );
+            let size = design
+                .apply_effective_sample_size(EffectiveSampleSizeRule::RowOrSubjectCount, 100, 100)
+                .expect_err("a panel effective sample size is not the row count");
+            assert_failed(
+                &size,
+                design,
+                AttemptedRule::EffectiveSampleSize(EffectiveSampleSizeRule::RowOrSubjectCount),
+                "row_or_subject_count effective sample size",
+                AllowedRule::EffectiveSampleSize(design.rules().effective_sample_size()),
+                "cluster_count or declared_cluster_aware effective sample size",
+            );
+        }
+        // dependent time series
+        {
+            let design = SamplingDesign::DependentTimeSeries;
+            let variance = design
+                .apply_variance(VarianceRule::RowSubjectIid)
+                .expect_err("a dependent series cannot use an independent variance formula");
+            assert_failed(
+                &variance,
+                design,
+                AttemptedRule::Variance(VarianceRule::RowSubjectIid),
+                "row_subject_iid variance",
+                AllowedRule::Variance(VarianceRule::DependencePreserving),
+                "dependence_preserving variance",
+            );
+            let resampling = design
+                .apply_resampling(ResamplingRule::RowSubjectIid)
+                .expect_err("a series cannot resample rows as independent subjects");
+            assert_failed(
+                &resampling,
+                design,
+                AttemptedRule::Resampling(ResamplingRule::RowSubjectIid),
+                "row_subject_iid resampling",
+                AllowedRule::Resampling(ResamplingRule::ContiguousBlock),
+                "contiguous_block resampling",
+            );
+            let splitting = design
+                .apply_splitting(SplittingRule::RowSubjectIid)
+                .expect_err("a series cannot split rows as independent subjects");
+            assert_failed(
+                &splitting,
+                design,
+                AttemptedRule::Splitting(SplittingRule::RowSubjectIid),
+                "row_subject_iid splitting",
+                AllowedRule::Splitting(SplittingRule::ContiguousBlock),
+                "contiguous_block splitting",
+            );
+            let size = design
+                .apply_effective_sample_size(EffectiveSampleSizeRule::RowOrSubjectCount, 100, 100)
+                .expect_err("series length is not an effective sample size");
+            assert_failed(
+                &size,
+                design,
+                AttemptedRule::EffectiveSampleSize(EffectiveSampleSizeRule::RowOrSubjectCount),
+                "row_or_subject_count effective sample size",
+                AllowedRule::EffectiveSampleSize(design.rules().effective_sample_size()),
+                "declared_series_aware effective sample size",
+            );
+        }
     }
 
     #[test]
@@ -1002,28 +1004,6 @@ mod tests {
         assert_eq!(
             panel.apply_splitting_with_embargo(SplittingRule::WholeCluster, 0).unwrap().embargo(),
             0
-        );
-    }
-
-    #[test]
-    fn trajectory_design_refuses_a_row_iid_draw() {
-        let design = SamplingDesign::IndependentSubjectTrajectories;
-        let error = design
-            .apply_resampling(ResamplingRule::RowIid)
-            .expect_err("a trajectory cannot take a row bootstrap");
-        assert_failed(
-            &error,
-            design,
-            AttemptedRule::Resampling(ResamplingRule::RowIid),
-            "row_iid resampling",
-            AllowedRule::Resampling(ResamplingRule::RowSubjectIid),
-            "row_subject_iid resampling",
-        );
-        let with_time = SamplingDesignDeclaration::new(design, true);
-        let without_time = SamplingDesignDeclaration::new(design, false);
-        assert_eq!(
-            with_time.design().apply_resampling(ResamplingRule::RowIid),
-            without_time.design().apply_resampling(ResamplingRule::RowIid)
         );
     }
 

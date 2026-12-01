@@ -585,47 +585,56 @@ mod tests {
     }
 
     #[test]
-    fn a_lagged_cause_with_data_support_takes_the_posterior_mass() {
-        // y_t = 0.8 x_{t-1} + noise: the template with the lagged edge beats the one without.
-        let mut noise = Normals(11);
-        let len = 3000;
-        let x: Vec<f64> = (0..len).map(|_| noise.normal()).collect();
-        let y: Vec<f64> = (0..len)
-            .map(|t| if t == 0 { 0.0 } else { 0.8 * x[t - 1] } + 0.5 * noise.normal())
-            .collect();
-        let data = series(&[x, y]);
-        let lagged = with_lagged_edge(0u64, 2, 1, 0, 1, true).unwrap();
-        let with_edge = TemporalAdmgAtom { lagged_directed: lagged, ..atom(AdjacencyMask::EMPTY) };
-        let without = atom(AdjacencyMask::EMPTY);
-        let ctx = ExecutionContext::for_tests(2);
-        let posterior = TemporalAdmgPosterior::new(1)
-            .run(&data, &variables(2), &[with_edge, without], None, &ctx)
-            .unwrap();
-        assert!(posterior.weights()[0] > 0.999, "{:?}", posterior.weights());
-        // The lagged marginal of x(t-1) -> y(t) is the mass of the first template.
-        let marginals = posterior.lagged_edge_marginals().unwrap();
-        assert!((marginals[1] - posterior.weights()[0]).abs() < 1e-12);
-    }
-
-    #[test]
-    fn a_lagged_latent_confounder_edge_scores_as_the_lagged_directed_edge() {
-        let mut noise = Normals(13);
-        let len = 2000;
-        let x: Vec<f64> = (0..len).map(|_| noise.normal()).collect();
-        let y: Vec<f64> = (0..len)
-            .map(|t| if t == 0 { 0.0 } else { 0.7 * x[t - 1] } + 0.5 * noise.normal())
-            .collect();
-        let data = series(&[x, y]);
-        let bit = with_lagged_edge(0u64, 2, 1, 0, 1, true).unwrap();
-        let directed =
-            TemporalAdmgAtom { lagged_directed: bit.clone(), ..atom(AdjacencyMask::EMPTY) };
-        let confounded = TemporalAdmgAtom { lagged_bidirected: bit, ..atom(AdjacencyMask::EMPTY) };
-        let ctx = ExecutionContext::for_tests(3);
-        let posterior = TemporalAdmgPosterior::new(1)
-            .run(&data, &variables(2), &[directed, confounded.clone()], None, &ctx)
-            .unwrap();
-        assert!((posterior.weights()[0] - posterior.weights()[1]).abs() < 1e-9);
-        assert_eq!(posterior.temporal_admg_atom(1).unwrap(), confounded);
+    fn lagged_atoms_are_scored_on_a_simulated_lagged_series() {
+        let cases: [(&str, fn()); 2] = [
+            ("a lagged cause with data support takes the posterior mass", || {
+                // y_t = 0.8 x_{t-1} + noise: the template with the lagged edge beats the one
+                // without.
+                let mut noise = Normals(11);
+                let len = 3000;
+                let x: Vec<f64> = (0..len).map(|_| noise.normal()).collect();
+                let y: Vec<f64> = (0..len)
+                    .map(|t| if t == 0 { 0.0 } else { 0.8 * x[t - 1] } + 0.5 * noise.normal())
+                    .collect();
+                let data = series(&[x, y]);
+                let lagged = with_lagged_edge(0u64, 2, 1, 0, 1, true).unwrap();
+                let with_edge =
+                    TemporalAdmgAtom { lagged_directed: lagged, ..atom(AdjacencyMask::EMPTY) };
+                let without = atom(AdjacencyMask::EMPTY);
+                let ctx = ExecutionContext::for_tests(2);
+                let posterior = TemporalAdmgPosterior::new(1)
+                    .run(&data, &variables(2), &[with_edge, without], None, &ctx)
+                    .unwrap();
+                assert!(posterior.weights()[0] > 0.999, "{:?}", posterior.weights());
+                // The lagged marginal of x(t-1) -> y(t) is the mass of the first template.
+                let marginals = posterior.lagged_edge_marginals().unwrap();
+                assert!((marginals[1] - posterior.weights()[0]).abs() < 1e-12);
+            }),
+            ("a lagged latent confounder edge scores as the lagged directed edge", || {
+                let mut noise = Normals(13);
+                let len = 2000;
+                let x: Vec<f64> = (0..len).map(|_| noise.normal()).collect();
+                let y: Vec<f64> = (0..len)
+                    .map(|t| if t == 0 { 0.0 } else { 0.7 * x[t - 1] } + 0.5 * noise.normal())
+                    .collect();
+                let data = series(&[x, y]);
+                let bit = with_lagged_edge(0u64, 2, 1, 0, 1, true).unwrap();
+                let directed =
+                    TemporalAdmgAtom { lagged_directed: bit.clone(), ..atom(AdjacencyMask::EMPTY) };
+                let confounded =
+                    TemporalAdmgAtom { lagged_bidirected: bit, ..atom(AdjacencyMask::EMPTY) };
+                let ctx = ExecutionContext::for_tests(3);
+                let posterior = TemporalAdmgPosterior::new(1)
+                    .run(&data, &variables(2), &[directed, confounded.clone()], None, &ctx)
+                    .unwrap();
+                assert!((posterior.weights()[0] - posterior.weights()[1]).abs() < 1e-9);
+                assert_eq!(posterior.temporal_admg_atom(1).unwrap(), confounded);
+            }),
+        ];
+        for (case, run_case) in cases {
+            eprintln!("case: {case}");
+            run_case();
+        }
     }
 
     #[test]

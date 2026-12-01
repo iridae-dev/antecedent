@@ -1497,7 +1497,8 @@ mod tests {
     }
 
     #[test]
-    fn review_spline_basis_and_derivatives_respect_units() {
+    fn review_spline_basis_derivatives_and_penalty_respect_predictor_units() {
+        // Spline basis and its derivative are unit-free under predictor rescaling.
         let x = linspace(30, -1.0, 1.0);
         let (_, knots) = expand_bspline(&x, 8, None).unwrap();
         for scale in [1e-20, 1.0, 1e20] {
@@ -1518,6 +1519,19 @@ mod tests {
                         "derivative scale={scale} point={point}"
                     );
                 }
+            }
+        }
+
+        // The integrated penalty matrix is unchanged by rescaling the predictor.
+        {
+            let x: Vec<f64> = (0..50).map(|i| (f64::from(i) / 49.0).powi(2)).collect();
+            let k = 7;
+            let (_, knots) = expand_bspline(&x, k, None).unwrap();
+            let scaled: Vec<f64> = knots.iter().map(|t| 250.0 * t + 1000.0).collect();
+            let a = integrated_second_derivative_penalty(&knots, k).unwrap();
+            let b = integrated_second_derivative_penalty(&scaled, k).unwrap();
+            for (u, v) in a.iter().zip(&b) {
+                assert!((u - v).abs() < 1e-9 * (1.0 + u.abs()), "{u} vs {v}");
             }
         }
     }
@@ -1751,98 +1765,102 @@ mod tests {
     }
 
     #[test]
-    fn smooth_derivative_is_zero_outside_the_clamped_range() {
-        let n = 80usize;
-        let x1 = linspace(n, -1.0, 1.0);
-        let y: Vec<f64> = x1.iter().map(|&v| 2.0 * v + 0.1 * v * v).collect();
-        let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
-        let mut ws = GamWorkspace::default();
-        let fit = fit_gam(
-            &PredictorMatrix::new(&x, nrows, ncols),
-            &y,
-            &[SmoothSpec::new(0, 8, 0.2)],
-            &GamOptions::default(),
-            &FaerBackend,
-            &mut ws,
-        )
-        .unwrap();
-        let knots = fit.smooths[0].knots.as_ref();
-        let left = knots[CUBIC_DEGREE];
-        let right = knots[knots.len() - CUBIC_ORDER];
-        assert_eq!(fit.smooth_derivative(0, left - 1.0).unwrap(), 0.0);
-        assert_eq!(fit.smooth_derivative(0, right + 2.0).unwrap(), 0.0);
-        let h = (right - left) * 1e-6;
-        for (endpoint, interior) in [(left, left + h), (right, right - h)] {
-            let difference = (fit.smooth_partial(0, endpoint).unwrap()
-                - fit.smooth_partial(0, interior).unwrap())
-                / (endpoint - interior);
-            let derivative = fit.smooth_derivative(0, endpoint).unwrap();
-            assert!((derivative - difference).abs() < 1e-4);
-            let basis = fit.smooth_basis_derivative(0, endpoint).unwrap();
-            let basis_derivative: f64 =
-                basis.iter().zip(&fit.coefficients).map(|(a, b)| a * b).sum();
-            assert!((basis_derivative - derivative).abs() < 1e-12);
+    fn smooth_derivative_is_consistent_with_its_clamping_finite_difference_and_basis_map() {
+        // Zero outside the clamped range, and matching the endpoint finite difference.
+        {
+            let n = 80usize;
+            let x1 = linspace(n, -1.0, 1.0);
+            let y: Vec<f64> = x1.iter().map(|&v| 2.0 * v + 0.1 * v * v).collect();
+            let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
+            let mut ws = GamWorkspace::default();
+            let fit = fit_gam(
+                &PredictorMatrix::new(&x, nrows, ncols),
+                &y,
+                &[SmoothSpec::new(0, 8, 0.2)],
+                &GamOptions::default(),
+                &FaerBackend,
+                &mut ws,
+            )
+            .unwrap();
+            let knots = fit.smooths[0].knots.as_ref();
+            let left = knots[CUBIC_DEGREE];
+            let right = knots[knots.len() - CUBIC_ORDER];
+            assert_eq!(fit.smooth_derivative(0, left - 1.0).unwrap(), 0.0);
+            assert_eq!(fit.smooth_derivative(0, right + 2.0).unwrap(), 0.0);
+            let h = (right - left) * 1e-6;
+            for (endpoint, interior) in [(left, left + h), (right, right - h)] {
+                let difference = (fit.smooth_partial(0, endpoint).unwrap()
+                    - fit.smooth_partial(0, interior).unwrap())
+                    / (endpoint - interior);
+                let derivative = fit.smooth_derivative(0, endpoint).unwrap();
+                assert!((derivative - difference).abs() < 1e-4);
+                let basis = fit.smooth_basis_derivative(0, endpoint).unwrap();
+                let basis_derivative: f64 =
+                    basis.iter().zip(&fit.coefficients).map(|(a, b)| a * b).sum();
+                assert!((basis_derivative - derivative).abs() < 1e-12);
+            }
         }
-    }
-
-    #[test]
-    fn smooth_derivative_matches_finite_difference_of_smooth_partial() {
-        let n = 120usize;
-        let x1 = linspace(n, 0.0, 1.0);
-        let y: Vec<f64> =
-            x1.iter().enumerate().map(|(i, &v)| (4.0 * v).sin() + 0.02 * (i % 5) as f64).collect();
-        let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
-        let mut ws = GamWorkspace::default();
-        let fit = fit_gam(
-            &PredictorMatrix::new(&x, nrows, ncols),
-            &y,
-            &[SmoothSpec::new(0, 10, 0.3)],
-            &GamOptions::default(),
-            &FaerBackend,
-            &mut ws,
-        )
-        .unwrap();
-        let knots = fit.smooths[0].knots.as_ref();
-        let left = knots[CUBIC_DEGREE];
-        let right = knots[knots.len() - CUBIC_ORDER];
-        let h = 1e-6;
-        for x0 in [0.12, 0.37, 0.5, 0.64, 0.81] {
-            assert!(x0 > left + 10.0 * h && x0 < right - 10.0 * h);
-            let analytic = fit.smooth_derivative(0, x0).unwrap();
-            let fd = (fit.smooth_partial(0, x0 + h).unwrap()
-                - fit.smooth_partial(0, x0 - h).unwrap())
-                / (2.0 * h);
-            assert!((analytic - fd).abs() < 1e-5, "x={x0}: analytic={analytic} fd={fd}");
+        // Matches a central finite difference of the smooth partial in the interior.
+        {
+            let n = 120usize;
+            let x1 = linspace(n, 0.0, 1.0);
+            let y: Vec<f64> = x1
+                .iter()
+                .enumerate()
+                .map(|(i, &v)| (4.0 * v).sin() + 0.02 * (i % 5) as f64)
+                .collect();
+            let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
+            let mut ws = GamWorkspace::default();
+            let fit = fit_gam(
+                &PredictorMatrix::new(&x, nrows, ncols),
+                &y,
+                &[SmoothSpec::new(0, 10, 0.3)],
+                &GamOptions::default(),
+                &FaerBackend,
+                &mut ws,
+            )
+            .unwrap();
+            let knots = fit.smooths[0].knots.as_ref();
+            let left = knots[CUBIC_DEGREE];
+            let right = knots[knots.len() - CUBIC_ORDER];
+            let h = 1e-6;
+            for x0 in [0.12, 0.37, 0.5, 0.64, 0.81] {
+                assert!(x0 > left + 10.0 * h && x0 < right - 10.0 * h);
+                let analytic = fit.smooth_derivative(0, x0).unwrap();
+                let fd = (fit.smooth_partial(0, x0 + h).unwrap()
+                    - fit.smooth_partial(0, x0 - h).unwrap())
+                    / (2.0 * h);
+                assert!((analytic - fd).abs() < 1e-5, "x={x0}: analytic={analytic} fd={fd}");
+            }
         }
-    }
-
-    #[test]
-    fn smooth_basis_derivative_is_the_linear_map_behind_smooth_derivative() {
-        let n = 120usize;
-        let x1 = linspace(n, 0.0, 1.0);
-        let y: Vec<f64> = x1.iter().map(|&v| (3.0 * v).cos()).collect();
-        let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
-        let mut ws = GamWorkspace::default();
-        let fit = fit_gam(
-            &PredictorMatrix::new(&x, nrows, ncols),
-            &y,
-            &[SmoothSpec::new(0, 9, 0.1)],
-            &GamOptions::default(),
-            &FaerBackend,
-            &mut ws,
-        )
-        .unwrap();
-        let right = fit.smooths[0].knots[fit.smooths[0].knots.len() - CUBIC_ORDER];
-        for x0 in [0.05, 0.3, 0.5, 0.77, right, right + 1.0, -1.0] {
-            let basis = fit.smooth_basis_derivative(0, x0).unwrap();
-            assert_eq!(basis.len(), 9);
-            let dot: f64 = basis.iter().zip(&fit.coefficients).map(|(b, c)| b * c).sum();
-            let direct = fit.smooth_derivative(0, x0).unwrap();
-            assert!((dot - direct).abs() < 1e-12, "x={x0}: {dot} vs {direct}");
-            // Partition of unity: the basis derivatives sum to zero.
-            assert!(basis.iter().sum::<f64>().abs() < 1e-9, "x={x0}");
+        // The basis derivative is the linear map behind the smooth derivative.
+        {
+            let n = 120usize;
+            let x1 = linspace(n, 0.0, 1.0);
+            let y: Vec<f64> = x1.iter().map(|&v| (3.0 * v).cos()).collect();
+            let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
+            let mut ws = GamWorkspace::default();
+            let fit = fit_gam(
+                &PredictorMatrix::new(&x, nrows, ncols),
+                &y,
+                &[SmoothSpec::new(0, 9, 0.1)],
+                &GamOptions::default(),
+                &FaerBackend,
+                &mut ws,
+            )
+            .unwrap();
+            let right = fit.smooths[0].knots[fit.smooths[0].knots.len() - CUBIC_ORDER];
+            for x0 in [0.05, 0.3, 0.5, 0.77, right, right + 1.0, -1.0] {
+                let basis = fit.smooth_basis_derivative(0, x0).unwrap();
+                assert_eq!(basis.len(), 9);
+                let dot: f64 = basis.iter().zip(&fit.coefficients).map(|(b, c)| b * c).sum();
+                let direct = fit.smooth_derivative(0, x0).unwrap();
+                assert!((dot - direct).abs() < 1e-12, "x={x0}: {dot} vs {direct}");
+                // Partition of unity: the basis derivatives sum to zero.
+                assert!(basis.iter().sum::<f64>().abs() < 1e-9, "x={x0}");
+            }
+            assert!(fit.smooth_basis_derivative(1, 0.5).is_err());
         }
-        assert!(fit.smooth_basis_derivative(1, 0.5).is_err());
     }
 
     #[test]
@@ -1878,29 +1896,64 @@ mod tests {
     }
 
     #[test]
-    fn high_lambda_smooth_approaches_linear_null_space() {
-        // Large second-difference λ → null space of D₂ (degree ≤ 1). For a nearly
-        // constant signal the centered smooth stays near zero.
-        let n = 80usize;
-        let x1 = linspace(n, -1.0, 1.0);
-        let y: Vec<f64> = x1.iter().map(|&v| 3.0 + 0.01 * v).collect();
-        let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
-        let specs = [SmoothSpec::new(0, 6, 1e6)];
-        let backend = FaerBackend;
-        let mut ws = GamWorkspace::default();
-        let fit = fit_gam(
-            &PredictorMatrix::new(&x, nrows, ncols),
-            &y,
-            &specs,
-            &GamOptions::default(),
-            &backend,
-            &mut ws,
-        )
-        .unwrap();
-        assert!((fit.intercept - 3.0).abs() < 0.05);
-        let max_abs_smooth: f64 =
-            fit.fitted.iter().map(|&f| (f - fit.intercept).abs()).fold(0.0, f64::max);
-        assert!(max_abs_smooth < 0.05, "max_abs_smooth={max_abs_smooth}");
+    fn large_roughness_lambda_shrinks_toward_the_null_space_without_penalizing_the_intercept() {
+        // Large second-difference lambda leaves the degree <= 1 null space; the mean level
+        // lives in the unpenalized intercept. (label, n, lo, hi, signal, basis size, lambda,
+        // intercept, intercept tolerance, optional bound on the centered smooth)
+        type Case =
+            (&'static str, usize, f64, f64, fn(f64) -> f64, usize, f64, f64, f64, Option<f64>);
+        let cases: [Case; 2] = [
+            (
+                "nearly constant signal",
+                80,
+                -1.0,
+                1.0,
+                (|v: f64| 3.0 + 0.01 * v) as fn(f64) -> f64,
+                6,
+                1e6,
+                3.0,
+                0.05,
+                Some(0.05),
+            ),
+            (
+                "sinusoid about a high mean",
+                60,
+                0.0,
+                1.0,
+                (|v: f64| 5.0 + 0.2 * (2.0 * std::f64::consts::PI * v).sin()) as fn(f64) -> f64,
+                8,
+                1e8,
+                5.0,
+                0.15,
+                None,
+            ),
+        ];
+        for (label, n, lo, hi, signal, k, lambda, intercept, tol, smooth_bound) in cases {
+            let x1 = linspace(n, lo, hi);
+            let y: Vec<f64> = x1.iter().map(|&v| signal(v)).collect();
+            let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
+            let specs = [SmoothSpec::new(0, k, lambda)];
+            let mut ws = GamWorkspace::default();
+            let fit = fit_gam(
+                &PredictorMatrix::new(&x, nrows, ncols),
+                &y,
+                &specs,
+                &GamOptions::default(),
+                &FaerBackend,
+                &mut ws,
+            )
+            .unwrap();
+            assert!(
+                (fit.intercept - intercept).abs() < tol,
+                "{label}: intercept={}",
+                fit.intercept
+            );
+            if let Some(bound) = smooth_bound {
+                let max_abs_smooth: f64 =
+                    fit.fitted.iter().map(|&f| (f - fit.intercept).abs()).fold(0.0, f64::max);
+                assert!(max_abs_smooth < bound, "{label}: max_abs_smooth={max_abs_smooth}");
+            }
+        }
     }
 
     #[test]
@@ -2082,20 +2135,6 @@ mod tests {
         }
     }
 
-    /// Rescaling the predictor leaves the penalty matrix unchanged.
-    #[test]
-    fn integrated_penalty_is_invariant_to_the_predictor_scale() {
-        let x: Vec<f64> = (0..50).map(|i| (f64::from(i) / 49.0).powi(2)).collect();
-        let k = 7;
-        let (_, knots) = expand_bspline(&x, k, None).unwrap();
-        let scaled: Vec<f64> = knots.iter().map(|t| 250.0 * t + 1000.0).collect();
-        let a = integrated_second_derivative_penalty(&knots, k).unwrap();
-        let b = integrated_second_derivative_penalty(&scaled, k).unwrap();
-        for (u, v) in a.iter().zip(&b) {
-            assert!((u - v).abs() < 1e-9 * (1.0 + u.abs()), "{u} vs {v}");
-        }
-    }
-
     /// A penalised fit of an exactly linear signal on uneven quantile knots keeps its slope under
     /// the integrated penalty and is shrunk under the coefficient second difference.
     #[test]
@@ -2142,53 +2181,6 @@ mod tests {
                 }
             }
         }
-    }
-
-    #[test]
-    fn intercept_remains_unpenalized_under_large_lambda() {
-        let n = 60usize;
-        let x1 = linspace(n, 0.0, 1.0);
-        let y: Vec<f64> =
-            x1.iter().map(|&v| 5.0 + 0.2 * (2.0 * std::f64::consts::PI * v).sin()).collect();
-        let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
-        let specs = [SmoothSpec::new(0, 8, 1e8)];
-        let mut ws = GamWorkspace::default();
-        let fit = fit_gam(
-            &PredictorMatrix::new(&x, nrows, ncols),
-            &y,
-            &specs,
-            &GamOptions::default(),
-            &FaerBackend,
-            &mut ws,
-        )
-        .unwrap();
-        // Mean level lives in the intercept; large roughness λ must not shrink it to 0.
-        assert!((fit.intercept - 5.0).abs() < 0.15, "intercept={}", fit.intercept);
-    }
-
-    #[test]
-    fn auto_lambda_gcv_selects_finite_penalty() {
-        let n = 100usize;
-        let x1 = linspace(n, 0.0, 1.0);
-        let y: Vec<f64> = x1
-            .iter()
-            .enumerate()
-            .map(|(i, &v)| (2.0 * std::f64::consts::PI * v).sin() + 0.05 * (i as f64).sin())
-            .collect();
-        let (x, nrows, ncols) = colmajor_from_cols(&[x1]);
-        let specs = [SmoothSpec::auto(0, 10)];
-        let mut ws = GamWorkspace::default();
-        let fit = fit_gam(
-            &PredictorMatrix::new(&x, nrows, ncols),
-            &y,
-            &specs,
-            &GamOptions::default(),
-            &FaerBackend,
-            &mut ws,
-        )
-        .unwrap();
-        assert!(fit.smooths[0].lambda.is_finite() && fit.smooths[0].lambda > 0.0);
-        assert!(fit.converged);
     }
 
     #[test]

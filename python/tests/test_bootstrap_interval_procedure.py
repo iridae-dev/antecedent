@@ -86,13 +86,22 @@ def test_never_met_tolerances_reproduce_the_fixed_count_and_early_stop_on_a_wave
     assert sum(wave["attempted"] for wave in stopped["waves"]) == stopped["attempted"]
 
 
-def test_a_bad_request_is_refused_with_the_offending_key():
-    with pytest.raises(ValueError, match="bootstrap_interval"):
-        _run("linear.adjustment.ate", {"level": 1.5})
-    with pytest.raises(ValueError, match="unknown estimator_config\\['bootstrap_interval'\\]"):
-        _run("linear.adjustment.ate", {"width": 3})
-
-
-def test_an_estimator_whose_bootstrap_is_not_the_wave_procedure_refuses_the_key():
-    with pytest.raises(ValueError, match="bootstrap_interval"):
-        _run("propensity.matching", NEVER)
+@pytest.mark.parametrize(
+    ("estimator", "interval", "match"),
+    [
+        ("linear.adjustment.ate", {"level": 1.5}, "bootstrap_interval"),
+        (
+            "linear.adjustment.ate",
+            {"width": 3},
+            "unknown estimator_config\\['bootstrap_interval'\\]",
+        ),
+        # An estimator whose bootstrap is not the wave procedure refuses the key.
+        ("propensity.matching", NEVER, "bootstrap_interval"),
+    ],
+    ids=["level-out-of-range", "unknown-key", "estimator-without-wave-procedure"],
+)
+def test_a_bad_bootstrap_interval_request_is_refused_with_the_offending_key(
+    estimator, interval, match
+):
+    with pytest.raises(ValueError, match=match):
+        _run(estimator, interval)

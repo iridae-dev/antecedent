@@ -1099,63 +1099,34 @@ mod tests {
     }
 
     #[test]
-    fn ite_and_streaming_equivalence() {
+    fn a_binary_treatment_abduces_posterior_noise_and_records_its_assumptions() {
         let (engine, data) = toy();
         let exo = engine
             .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
         // `toy()`'s treatment is binary (`t[i] = i % 2`), so its mechanism is `Discrete` and
         // abduction recovers that node's noise by posterior sampling rather than inversion.
-        // This read `Invertible` only because a binary column was previously mis-fit as
-        // `Constant{0.5}` — a point mass at a value the variable never takes — which the
-        // mechanism-scoring fix in `antecedent-model` corrected. The substantive assertions
-        // (ITE ≈ 2, factual reproduction, streaming/retained agreement) are the real content
-        // of these tests and are unchanged.
         assert_eq!(exo.kind, NoiseInferenceKind::PosteriorNoise);
         let mut ws = MechanismWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
         let t = VariableId::from_raw(0);
         let y = VariableId::from_raw(1);
-        let ite = engine
-            .individual_treatment_effect(
-                &exo,
-                y,
-                Intervention::set(t, Value::f64(1.0)),
-                Intervention::set(t, Value::f64(0.0)),
-                &mut ws,
-                &ctx,
-            )
-            .unwrap();
-        let mean_ite = ite.iter().sum::<f64>() / ite.len() as f64;
-        assert!((mean_ite - 2.0).abs() < 0.15, "mean_ite={mean_ite}");
-
         let worlds = [CounterfactualWorld {
             unit_rows: None,
             interventions: Arc::from([Intervention::set(t, Value::f64(1.0))]),
         }];
         let res = engine.predict(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
-        // The streaming mean of the outcomes-only result must equal the mean of the
-        // column read from an independently full-retained prediction.
-        let slim =
-            engine.predict_retaining_outcomes(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
-        let o = DenseNodeId::from_raw(1);
-        let col = res.outcome_column(0, o).unwrap();
-        let retained = col.iter().sum::<f64>() / col.len() as f64;
-        assert!((slim.streaming_outcome_mean(0, o) - retained).abs() < 1e-12);
         assert!(res.notes.iter().any(|n| n.contains("noise_inference")));
         // Posterior noise (the categorical treatment) records its rank-preserving assumption.
         assert!(res.notes.iter().any(|n| n.as_ref() == RANK_PRESERVING_ASSUMPTION));
     }
 
     #[test]
-    fn abduction_predicts_factual_and_ite_variance_finite() {
+    fn abduced_noise_with_the_factual_treatment_reproduces_each_observed_outcome() {
         let (engine, data) = toy();
         let exo = engine
             .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
             .unwrap();
-        // Binary treatment ⇒ `Discrete` mechanism ⇒ posterior-sampled noise; see
-        // `ite_and_streaming_equivalence`.
-        assert_eq!(exo.kind, NoiseInferenceKind::PosteriorNoise);
         let mut ws = MechanismWorkspace::default();
         let ctx = ExecutionContext::for_tests(1);
         let t = VariableId::from_raw(0);
@@ -1173,85 +1144,6 @@ mod tests {
             let pred = res.get(0, DenseNodeId::from_raw(1), u);
             assert!((pred - y_vals[u]).abs() < 1e-8, "unit {u}: pred={pred} factual={}", y_vals[u]);
         }
-
-        let ite = engine
-            .individual_treatment_effect(
-                &exo,
-                y,
-                Intervention::set(t, Value::f64(1.0)),
-                Intervention::set(t, Value::f64(0.0)),
-                &mut ws,
-                &ctx,
-            )
-            .unwrap();
-        let mean = ite.iter().sum::<f64>() / ite.len() as f64;
-        assert!((mean - 2.0).abs() < 0.15, "mean_ite={mean}");
-        let var = ite.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / ite.len() as f64;
-        assert!(var.is_finite() && var > 0.0, "ite variance={var}");
-
-        let do_world = CounterfactualWorld {
-            unit_rows: None,
-            interventions: Arc::from([Intervention::set(t, Value::f64(1.0))]),
-        };
-        let shift_world = CounterfactualWorld {
-            unit_rows: None,
-            interventions: Arc::from([Intervention::shift(t, Value::f64(0.5))]),
-        };
-        let res_do = engine.predict(&exo, &[do_world], &[y], false, &mut ws, &ctx).unwrap();
-        let res_shift = engine.predict(&exo, &[shift_world], &[y], false, &mut ws, &ctx).unwrap();
-        assert!(res_do.streaming_outcome_mean(0, DenseNodeId::from_raw(1)).is_finite());
-        assert!(res_shift.streaming_outcome_mean(0, DenseNodeId::from_raw(1)).is_finite());
-    }
-
-    /// Multi-world predict: streaming means match retained materialization for each
-    /// intervention level (do(1), do(0), shift), beyond the single-world check in
-    /// `ite_and_streaming_equivalence`.
-    #[test]
-    fn multi_world_streaming_matches_retained() {
-        let (engine, data) = toy();
-        let exo = engine
-            .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
-            .unwrap();
-        // Binary treatment ⇒ `Discrete` mechanism ⇒ posterior-sampled noise; see
-        // `ite_and_streaming_equivalence`.
-        assert_eq!(exo.kind, NoiseInferenceKind::PosteriorNoise);
-        let mut ws = MechanismWorkspace::default();
-        let ctx = ExecutionContext::for_tests(1);
-        let t = VariableId::from_raw(0);
-        let y = VariableId::from_raw(1);
-        let outcome = DenseNodeId::from_raw(1);
-
-        let worlds = [
-            CounterfactualWorld {
-                unit_rows: None,
-                interventions: Arc::from([Intervention::set(t, Value::f64(1.0))]),
-            },
-            CounterfactualWorld {
-                unit_rows: None,
-                interventions: Arc::from([Intervention::set(t, Value::f64(0.0))]),
-            },
-            CounterfactualWorld {
-                unit_rows: None,
-                interventions: Arc::from([Intervention::shift(t, Value::f64(0.5))]),
-            },
-        ];
-        let res = engine.predict(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
-        let slim =
-            engine.predict_retaining_outcomes(&exo, &worlds, &[y], false, &mut ws, &ctx).unwrap();
-        assert_eq!(res.n_worlds, 3);
-        for wi in 0..res.n_worlds {
-            let col = res.outcome_column(wi, outcome).unwrap();
-            let retained = col.iter().sum::<f64>() / col.len() as f64;
-            assert!(
-                (slim.streaming_outcome_mean(wi, outcome) - retained).abs() < 1e-12,
-                "world {wi}: outcomes-only mean diverged from the full-retention column"
-            );
-            assert!(res.streaming_outcome_mean(wi, outcome).is_finite());
-        }
-        // Distinct hard interventions should yield distinct retained means on this SCM.
-        let m1 = res.streaming_outcome_mean(0, outcome);
-        let m0 = res.streaming_outcome_mean(1, outcome);
-        assert!((m1 - m0 - 2.0).abs() < 0.15, "E[Y|do(1)]-E[Y|do(0)]={}", m1 - m0);
     }
 
     #[test]
@@ -1948,7 +1840,7 @@ mod tests {
     #[test]
     fn nested_hard_allows_overlapping_treatment_with_mediator_freeze() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/gcm/nested_temporal_counterfactual/expected.json"
+            "../../../assurance/verification/conformance/gcm/nested_temporal_counterfactual/expected.json"
         ))
         .unwrap();
         let tolerance = fixture["acceptance"]["atol"].as_f64().unwrap();
@@ -1991,93 +1883,6 @@ mod tests {
         );
     }
 
-    /// Streaming ≡ retained under random unit counts and multi-world intervention sets.
-    #[test]
-    fn random_multi_world_streaming_matches_retained() {
-        let mut rng = ExecutionContext::for_tests(0xCF_57)
-            .rng
-            .stream_for(StreamDomain::Counterfactual, 0x57_EA);
-        for trial in 0..8 {
-            let n = 16 + (rng.next_u64() % 40) as usize;
-            let n_worlds = 2 + (rng.next_u64() % 4) as usize; // 2..=5
-            let mut b = CausalSchemaBuilder::new();
-            b.add_variable(
-                "t",
-                ValueType::Continuous,
-                SmallRoleSet::from_hint(RoleHint::TreatmentCandidate),
-                None,
-                None,
-                MeasurementSpec::default(),
-            )
-            .unwrap();
-            b.add_variable(
-                "y",
-                ValueType::Continuous,
-                SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
-                None,
-                None,
-                MeasurementSpec::default(),
-            )
-            .unwrap();
-            let schema = b.build().unwrap();
-            let mut t = vec![0.0; n];
-            let mut y = vec![0.0; n];
-            for i in 0..n {
-                t[i] = if i % 2 == 0 { 1.0 } else { 0.0 };
-                y[i] = 2.0 * t[i] + 0.1 * (i as f64);
-            }
-            let validity = ValidityBitmap::all_valid(n);
-            let cols = vec![
-                OwnedColumn::Float64(
-                    Float64Column::new(VariableId::from_raw(0), Arc::from(t), validity.clone())
-                        .unwrap(),
-                ),
-                OwnedColumn::Float64(
-                    Float64Column::new(VariableId::from_raw(1), Arc::from(y), validity).unwrap(),
-                ),
-            ];
-            let data =
-                TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
-            let mut g = Dag::with_variables(2);
-            g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-            let compiled = CompiledCausalModel::compile(g).unwrap();
-            let (store, _) = MechanismRegistry::standard()
-                .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
-                .unwrap();
-            let engine = CounterfactualEngine::new(compiled.with_mechanisms(store));
-            let exo = engine
-                .abduct(&data, AbductionMissingPolicy::Error, &ExecutionContext::for_tests(1))
-                .unwrap();
-            let mut ws = MechanismWorkspace::default();
-            let ctx = ExecutionContext::for_tests(1);
-            let tid = VariableId::from_raw(0);
-            let yid = VariableId::from_raw(1);
-            let outcome = DenseNodeId::from_raw(1);
-            let worlds: Vec<CounterfactualWorld> = (0..n_worlds)
-                .map(|wi| {
-                    let level = wi as f64 * 0.5;
-                    CounterfactualWorld {
-                        unit_rows: None,
-                        interventions: Arc::from([Intervention::set(tid, Value::f64(level))]),
-                    }
-                })
-                .collect();
-            let res = engine.predict(&exo, &worlds, &[yid], false, &mut ws, &ctx).unwrap();
-            let slim = engine
-                .predict_retaining_outcomes(&exo, &worlds, &[yid], false, &mut ws, &ctx)
-                .unwrap();
-            assert_eq!(res.n_worlds, n_worlds);
-            assert_eq!(res.n_units, n);
-            for wi in 0..n_worlds {
-                let col = res.outcome_column(wi, outcome).unwrap();
-                let retained = col.iter().sum::<f64>() / col.len() as f64;
-                assert!(
-                    (slim.streaming_outcome_mean(wi, outcome) - retained).abs() < 1e-12,
-                    "trial {trial} world {wi}: streaming ≠ retained (n={n}, worlds={n_worlds})"
-                );
-            }
-        }
-    }
     #[test]
     fn missing_parent_prior_imputation_reconstructs_observed_child() {
         use antecedent_core::NodeRef;

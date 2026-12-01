@@ -455,74 +455,70 @@ mod tests {
     }
 
     #[test]
-    fn align_to_grid_last_event_in_bin() {
-        let mut b = CausalSchemaBuilder::new();
-        b.add_variable(
-            "mark",
-            ValueType::Continuous,
-            SmallRoleSet::from_hint(RoleHint::Context),
-            None,
-            None,
-            MeasurementSpec::default(),
-        )
-        .unwrap();
-        let schema = b.build().unwrap();
-        // Events at 0, 5, 15 with marks 1, 2, 3 → bins of 10ns: [0,10), [10,20]
-        // bin0 last=5→2.0, bin1 last=15→3.0
-        let col = Float64Column::new(
-            VariableId::from_raw(0),
-            Arc::<[f64]>::from(vec![1.0, 2.0, 3.0]),
-            ValidityBitmap::all_valid(3),
-        )
-        .unwrap();
-        let storage =
-            OwnedColumnarStorage::try_new(schema, vec![OwnedColumn::Float64(col)], None, None)
-                .unwrap();
-        let data = EventData::try_new(storage, Arc::<[i64]>::from(vec![0, 5, 15])).unwrap();
-        let series = data.align_to_grid(10).unwrap();
-        assert_eq!(series.row_count(), 2);
-        assert_eq!(series.time_index().regularity, SamplingRegularity::Regular { interval_ns: 10 });
-        let ColumnView::Float64(c) = series.column(VariableId::from_raw(0)).unwrap() else {
-            panic!("expected float");
-        };
-        assert!((c.values.as_slice()[0] - 2.0).abs() < f64::EPSILON);
-        assert!((c.values.as_slice()[1] - 3.0).abs() < f64::EPSILON);
-        assert!(c.validity.is_valid(0) && c.validity.is_valid(1));
-    }
-
-    #[test]
-    fn align_to_grid_marks_empty_bins_invalid() {
-        let mut b = CausalSchemaBuilder::new();
-        b.add_variable(
-            "mark",
-            ValueType::Continuous,
-            SmallRoleSet::from_hint(RoleHint::Context),
-            None,
-            None,
-            MeasurementSpec::default(),
-        )
-        .unwrap();
-        let schema = b.build().unwrap();
-        // Events at 0 and 20 with Δ=10 → bins [0,10), [10,20), [20,30): middle empty
-        let col = Float64Column::new(
-            VariableId::from_raw(0),
-            Arc::<[f64]>::from(vec![1.0, 9.0]),
-            ValidityBitmap::all_valid(2),
-        )
-        .unwrap();
-        let storage =
-            OwnedColumnarStorage::try_new(schema, vec![OwnedColumn::Float64(col)], None, None)
-                .unwrap();
-        let data = EventData::try_new(storage, Arc::<[i64]>::from(vec![0, 20])).unwrap();
-        let series = data.align_to_grid(10).unwrap();
-        assert_eq!(series.row_count(), 3);
-        let ColumnView::Float64(c) = series.column(VariableId::from_raw(0)).unwrap() else {
-            panic!("expected float");
-        };
-        assert!(c.validity.is_valid(0));
-        assert!(!c.validity.is_valid(1));
-        assert!(c.validity.is_valid(2));
-        assert!((c.values.as_slice()[2] - 9.0).abs() < f64::EPSILON);
+    fn align_to_grid_keeps_the_last_event_per_bin_and_marks_empty_bins_invalid() {
+        // (case, marks, event times, expected validity per bin, expected value where asserted)
+        // Interval 10 ns: [0,10), [10,20), [20,30)
+        let cases = [
+            (
+                "last event in bin",
+                vec![1.0, 2.0, 3.0],
+                vec![0, 5, 15],
+                vec![true, true],
+                vec![Some(2.0), Some(3.0)],
+            ),
+            (
+                "empty middle bin",
+                vec![1.0, 9.0],
+                vec![0, 20],
+                vec![true, false, true],
+                vec![None, None, Some(9.0)],
+            ),
+        ];
+        for (case, marks, times, valid, values) in cases {
+            let n = marks.len();
+            let mut b = CausalSchemaBuilder::new();
+            b.add_variable(
+                "mark",
+                ValueType::Continuous,
+                SmallRoleSet::from_hint(RoleHint::Context),
+                None,
+                None,
+                MeasurementSpec::default(),
+            )
+            .unwrap();
+            let schema = b.build().unwrap();
+            let col = Float64Column::new(
+                VariableId::from_raw(0),
+                Arc::<[f64]>::from(marks),
+                ValidityBitmap::all_valid(n),
+            )
+            .unwrap();
+            let storage =
+                OwnedColumnarStorage::try_new(schema, vec![OwnedColumn::Float64(col)], None, None)
+                    .unwrap();
+            let data = EventData::try_new(storage, Arc::<[i64]>::from(times)).unwrap();
+            let series = data.align_to_grid(10).unwrap();
+            assert_eq!(series.row_count(), valid.len(), "{case}: bin count");
+            assert_eq!(
+                series.time_index().regularity,
+                SamplingRegularity::Regular { interval_ns: 10 },
+                "{case}: regularity"
+            );
+            let ColumnView::Float64(c) = series.column(VariableId::from_raw(0)).unwrap() else {
+                panic!("{case}: expected float");
+            };
+            for (i, expected) in valid.iter().enumerate() {
+                assert_eq!(c.validity.is_valid(i), *expected, "{case}: validity of bin {i}");
+            }
+            for (i, expected) in values.iter().enumerate() {
+                if let Some(value) = expected {
+                    assert!(
+                        (c.values.as_slice()[i] - value).abs() < f64::EPSILON,
+                        "{case}: value of bin {i}"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
@@ -533,7 +529,10 @@ mod tests {
         let data = EventData::try_new(one_col(2), Arc::<[i64]>::from(vec![0, 20_000_000])).unwrap();
         let tight = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, 1_000));
         let refused = data.align_to_grid_in(10, &tight).unwrap_err();
-        assert!(refused.to_string().contains("memory budget"), "{refused}");
+        assert!(
+            matches!(refused, DataError::BudgetRefused { bytes, .. } if bytes > 1_000),
+            "{refused:?}"
+        );
         assert_eq!(tight.admission().available().bytes(), 1_000, "a refusal holds nothing");
 
         let roomy =

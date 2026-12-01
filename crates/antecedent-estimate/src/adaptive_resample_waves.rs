@@ -826,7 +826,8 @@ mod tests {
     }
 
     #[test]
-    fn cancellation_between_waves_returns_whole_waves_or_refuses() {
+    fn cancellation_timing_across_waves_keeps_whole_waves_or_refuses() {
+        // Case: cancel between waves.
         let ctx = ExecutionContext::for_tests(47);
         let token = ctx.cancellation.clone();
         // Cancel on the last replicate of the second wave: that wave completes, the next never starts.
@@ -852,6 +853,53 @@ mod tests {
             Ok(Some(rng.next_f64()))
         });
         assert!(matches!(result, Err(WaveError::Cancelled { completed_waves: 2, attempted: 20 })));
+
+        // Case: cancel inside a wave discards that wave.
+        {
+            let ctx = ExecutionContext::for_tests(53);
+            let token = ctx.cancellation.clone();
+            let run = run_adaptive_waves(&rule(10, 100), &ctx, 0, |id, rng| {
+                if id == 25 {
+                    token.cancel();
+                }
+                Ok(Some(rng.next_f64()))
+            })
+            .unwrap();
+            assert_eq!(run.stop, StopReason::Cancelled);
+            assert_eq!((run.attempted, run.waves.len(), run.successes.len()), (20, 2, 20));
+            // The kept replicates equal the same replicates of an uncancelled run.
+            let clean = run_adaptive_waves(
+                &rule(10, 100),
+                &ExecutionContext::for_tests(53),
+                0,
+                |_, rng| Ok(Some(rng.next_f64())),
+            )
+            .unwrap();
+            bits_eq(&run.successes, &clean.successes[..20]);
+
+            // A cancellation error raised by the estimator is a cancellation, not a failure.
+            let ctx = ExecutionContext::for_tests(53);
+            let run = run_adaptive_waves(&rule(10, 100), &ctx, 0, |id, rng| {
+                if id == 12 {
+                    Err(EstimationError::Data(DataError::Cancelled))
+                } else {
+                    Ok(Some(rng.next_f64()))
+                }
+            })
+            .unwrap();
+            assert_eq!((run.stop, run.attempted, run.failed), (StopReason::Cancelled, 10, 0));
+        }
+
+        // Case: a token cancelled before the start runs no wave.
+        {
+            let ctx = ExecutionContext::for_tests(59);
+            ctx.cancellation.cancel();
+            let run =
+                run_adaptive_waves(&rule(10, 100), &ctx, 0, |_, rng| Ok(Some(rng.next_f64())))
+                    .unwrap();
+            assert_eq!((run.stop, run.attempted, run.waves.len()), (StopReason::Cancelled, 0, 0));
+            assert!(run.se.is_none() && run.interval.is_none());
+        }
     }
 
     #[test]
@@ -865,50 +913,6 @@ mod tests {
                 antecedent_core::execution::AdmissionError::ExceedsRemainder { .. }
             ))
         ));
-    }
-
-    #[test]
-    fn cancellation_inside_a_wave_discards_that_wave() {
-        let ctx = ExecutionContext::for_tests(53);
-        let token = ctx.cancellation.clone();
-        let run = run_adaptive_waves(&rule(10, 100), &ctx, 0, |id, rng| {
-            if id == 25 {
-                token.cancel();
-            }
-            Ok(Some(rng.next_f64()))
-        })
-        .unwrap();
-        assert_eq!(run.stop, StopReason::Cancelled);
-        assert_eq!((run.attempted, run.waves.len(), run.successes.len()), (20, 2, 20));
-        // The kept replicates equal the same replicates of an uncancelled run.
-        let clean =
-            run_adaptive_waves(&rule(10, 100), &ExecutionContext::for_tests(53), 0, |_, rng| {
-                Ok(Some(rng.next_f64()))
-            })
-            .unwrap();
-        bits_eq(&run.successes, &clean.successes[..20]);
-
-        // A cancellation error raised by the estimator is a cancellation, not a failure.
-        let ctx = ExecutionContext::for_tests(53);
-        let run = run_adaptive_waves(&rule(10, 100), &ctx, 0, |id, rng| {
-            if id == 12 {
-                Err(EstimationError::Data(DataError::Cancelled))
-            } else {
-                Ok(Some(rng.next_f64()))
-            }
-        })
-        .unwrap();
-        assert_eq!((run.stop, run.attempted, run.failed), (StopReason::Cancelled, 10, 0));
-    }
-
-    #[test]
-    fn a_token_cancelled_before_the_start_runs_no_wave() {
-        let ctx = ExecutionContext::for_tests(59);
-        ctx.cancellation.cancel();
-        let run =
-            run_adaptive_waves(&rule(10, 100), &ctx, 0, |_, rng| Ok(Some(rng.next_f64()))).unwrap();
-        assert_eq!((run.stop, run.attempted, run.waves.len()), (StopReason::Cancelled, 0, 0));
-        assert!(run.se.is_none() && run.interval.is_none());
     }
 
     #[test]
@@ -1144,14 +1148,9 @@ mod tests {
         assert_eq!(cancelled.replicates_ok, 1);
     }
 
-    #[test]
-    fn regression_slope_procedure_fits_resamples_stops_and_reports_the_interval() {
-        use crate::bootstrap_wave::fill_worker_replicate;
-        use crate::statistical_transport::percentile_interval;
-
-        let ctx = ExecutionContext::for_tests(83);
-        let n = 200;
-        let x = normal_sample(&ctx, n, 1.0);
+    /// Regression fixture: `y = 1 + 2x + noise` on `n` rows, and the analytic slope SE of its fit.
+    fn slope_fixture(ctx: &ExecutionContext, n: usize) -> (Vec<f64>, Vec<f64>, f64, f64) {
+        let x = normal_sample(ctx, n, 1.0);
         let noise = {
             let mut rng = ctx.rng.stream(0xBEEF);
             (0..n)
@@ -1174,12 +1173,28 @@ mod tests {
                 / (n as f64 - 2.0)
         };
         let analytic_se = (residual_variance / sxx).sqrt();
+        (x, y, fitted, analytic_se)
+    }
 
-        let evaluations = std::sync::atomic::AtomicU32::new(0);
+    fn slope_tolerant_rule() -> WaveStoppingRule {
         let mut adaptive = rule(50, 4000);
         adaptive.min_replicates = 100;
         adaptive.se_rel_tol = Some(0.05);
         adaptive.half_width_rel_tol = Some(0.25);
+        adaptive
+    }
+
+    #[test]
+    fn regression_slope_procedure_stops_and_reports_the_percentile_interval_of_its_refits() {
+        use crate::bootstrap_wave::fill_worker_replicate;
+        use crate::statistical_transport::percentile_interval;
+
+        let ctx = ExecutionContext::for_tests(83);
+        let n = 200;
+        let (x, y, fitted, _) = slope_fixture(&ctx, n);
+
+        let evaluations = std::sync::atomic::AtomicU32::new(0);
+        let adaptive = slope_tolerant_rule();
         let run = run_adaptive_waves(&adaptive, &ctx, 9, |id, _| {
             evaluations.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let mut rows = Vec::new();
@@ -1198,10 +1213,6 @@ mod tests {
         let (lower, upper) = run.interval.expect("interval");
         assert_eq!((lower, upper), percentile_interval(&run.successes, 0.95).unwrap());
         assert!(lower < fitted && fitted < upper, "{lower} {fitted} {upper}");
-        let se = run.se.unwrap();
-        assert!((se / analytic_se - 1.0).abs() < 0.25, "bootstrap {se} vs analytic {analytic_se}");
-        let half_width = (upper - lower) / 2.0;
-        assert!((half_width / (1.96 * analytic_se) - 1.0).abs() < 0.3, "{half_width}");
         assert!(run.se_rel_mc_error.unwrap() <= 0.05);
         assert!(run.half_width_rel_mc_error.unwrap() <= 0.25);
         // The interval at the stop is the percentile interval of the replicates drawn so far,
@@ -1214,6 +1225,27 @@ mod tests {
         .unwrap();
         bits_eq(&run.successes, &never.successes);
         assert_eq!(run.interval, never.interval);
+    }
+
+    #[test]
+    fn regression_slope_bootstrap_se_and_half_width_match_the_analytic_slope_error() {
+        use crate::bootstrap_wave::fill_worker_replicate;
+
+        let ctx = ExecutionContext::for_tests(83);
+        let n = 200;
+        let (x, y, _, analytic_se) = slope_fixture(&ctx, n);
+        let adaptive = slope_tolerant_rule();
+        let run = run_adaptive_waves(&adaptive, &ctx, 9, |id, _| {
+            let mut rows = Vec::new();
+            fill_worker_replicate(n, id, &ctx, 9, &mut rows).unwrap();
+            Ok(Some(slope(&x, &y, &rows)))
+        })
+        .unwrap();
+        let (lower, upper) = run.interval.expect("interval");
+        let se = run.se.unwrap();
+        assert!((se / analytic_se - 1.0).abs() < 0.25, "bootstrap {se} vs analytic {analytic_se}");
+        let half_width = (upper - lower) / 2.0;
+        assert!((half_width / (1.96 * analytic_se) - 1.0).abs() < 0.3, "{half_width}");
     }
 
     #[test]
@@ -1264,7 +1296,23 @@ mod tests {
         assert!(lower < upper && ((upper - lower) / 2.0 / (1.96 * analytic) - 1.0).abs() < 0.4);
         assert!(run.se_rel_mc_error.unwrap() <= 0.05);
         assert!(run.half_width_rel_mc_error.unwrap() <= 0.25);
-        // Estimator errors abort; an unreachable tolerance runs the whole request.
+    }
+
+    #[test]
+    fn production_interval_bootstrap_aborts_on_estimator_error_and_runs_whole_when_tolerance_unreachable()
+     {
+        use crate::util::bootstrap_interval_with_scratch;
+
+        let ctx = ExecutionContext::for_tests(91);
+        let data = normal_sample(&ctx, 60, 1.0);
+        let n = data.len();
+        let mean_of =
+            |rows: &[usize]| rows.iter().map(|&i| data[i]).sum::<f64>() / rows.len() as f64;
+        let mut tolerant = rule(50, 4000);
+        tolerant.min_replicates = 100;
+        tolerant.se_rel_tol = Some(0.05);
+        tolerant.half_width_rel_tol = Some(0.25);
+        // Estimator errors abort.
         let aborted = bootstrap_interval_with_scratch(
             &tolerant,
             &ctx,
@@ -1274,6 +1322,7 @@ mod tests {
             |(), _| Err(EstimationError::data_msg("estimator refused")),
         );
         assert!(aborted.is_err());
+        // An unreachable tolerance runs the whole request.
         let mut never = rule(25, 100);
         never.se_rel_tol = Some(1e-9);
         let full = bootstrap_interval_with_scratch(

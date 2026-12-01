@@ -797,66 +797,10 @@ mod tests {
     }
 
     #[test]
-    fn validates_bernoulli_trial_metadata() {
-        assert!(query().validate().is_ok());
-        let mut invalid = query();
-        invalid.assignment_probabilities = Arc::from([0.0, 0.5, 0.5, 0.5]);
-        assert!(invalid.validate().is_err());
-    }
-
-    #[test]
     fn fixed_cuped_requires_distinct_covariate_and_finite_coefficient() {
         assert!(query().with_fixed_cuped(VariableId::from_raw(1), 2.0).validate().is_ok());
         assert!(query().with_fixed_cuped(VariableId::from_raw(0), 2.0).validate().is_err());
         assert!(query().with_fixed_cuped(VariableId::from_raw(1), f64::NAN).validate().is_err());
-    }
-
-    #[test]
-    fn switchback_rejects_reused_period_and_single_sequence() {
-        let mut query = RandomizedEffectQuery::with_design(
-            RandomizationDesign::Switchback {
-                periods: ["p0", "p1", "p0", "p1"].map(Arc::<str>::from).into(),
-            },
-            VariableId::from_raw(0),
-            [true, false, true, false],
-            [0.5; 4],
-            ["s0", "s0", "s1", "s1"].map(Arc::<str>::from),
-            ["r0", "r1", "r2", "r3"].map(Arc::<str>::from),
-            ("off", "on"),
-        );
-        assert!(query.validate().is_ok());
-        query.assignment_units = ["s0", "s0", "s0", "s0"].map(Arc::<str>::from).into();
-        assert!(query.validate().is_err());
-        query.assignment_units = ["s0", "s0", "s1", "s1"].map(Arc::<str>::from).into();
-        query.design = RandomizationDesign::Switchback {
-            periods: ["p0", "p0", "p0", "p1"].map(Arc::<str>::from).into(),
-        };
-        assert!(query.validate().is_err());
-        query.design = RandomizationDesign::Switchback {
-            periods: ["p0", "p1", "p0", "p1"].map(Arc::<str>::from).into(),
-        };
-        query.realized_assignment = [true, true, false, false].into();
-        assert!(
-            query.validate().is_ok(),
-            "global arm support suffices when one sequence happens to realize one arm"
-        );
-    }
-
-    #[test]
-    fn switchback_with_one_period_never_switches_back_and_is_refused() {
-        let query = RandomizedEffectQuery::with_design(
-            RandomizationDesign::Switchback { periods: ["p0"; 4].map(Arc::<str>::from).into() },
-            VariableId::from_raw(0),
-            [true, false, true, false],
-            [0.5; 4],
-            ["s0", "s1", "s2", "s3"].map(Arc::<str>::from),
-            ["r0", "r1", "r2", "r3"].map(Arc::<str>::from),
-            ("off", "on"),
-        );
-        assert_eq!(
-            query.validate(),
-            Err(QueryError::RandomizedEffectRefused(RandomizedEffectFault::SwitchbackSinglePeriod))
-        );
     }
 
     #[test]
@@ -895,18 +839,58 @@ mod tests {
         assert!(base.with_exact_randomization_test().validate().is_err());
     }
 
-    #[test]
-    fn rejects_repeated_units_and_one_observed_arm() {
-        let mut repeated = query();
-        repeated.assignment_units = Arc::from(["a", "a", "c", "d"].map(Arc::<str>::from));
-        assert!(repeated.validate().is_err());
-        let mut one_arm = query();
-        one_arm.realized_assignment = Arc::from([true; 4]);
-        assert!(one_arm.validate().is_err());
+    fn switchback(
+        periods: [&str; 4],
+        units: [&str; 4],
+        realized: [bool; 4],
+    ) -> RandomizedEffectQuery {
+        RandomizedEffectQuery::with_design(
+            RandomizationDesign::Switchback { periods: periods.map(Arc::<str>::from).into() },
+            VariableId::from_raw(0),
+            realized,
+            [0.5; 4],
+            units.map(Arc::<str>::from),
+            ["r0", "r1", "r2", "r3"].map(Arc::<str>::from),
+            ("off", "on"),
+        )
     }
 
     #[test]
-    fn validates_complete_and_blocked_assignment_metadata() {
+    fn switchback_validation_accepts_global_arm_support_and_refuses_degenerate_designs() {
+        let alternating = ["p0", "p1", "p0", "p1"];
+        let two_sequences = ["s0", "s0", "s1", "s1"];
+        let mixed = [true, false, true, false];
+        let cases = [
+            ("valid switchback", switchback(alternating, two_sequences, mixed), true),
+            ("single sequence", switchback(alternating, ["s0", "s0", "s0", "s0"], mixed), false),
+            ("reused period", switchback(["p0", "p0", "p0", "p1"], two_sequences, mixed), false),
+            (
+                // Global arm support suffices when one sequence happens to realize one arm.
+                "one arm per sequence",
+                switchback(alternating, two_sequences, [true, true, false, false]),
+                true,
+            ),
+        ];
+        for (case, query, accepted) in cases {
+            assert_eq!(query.validate().is_ok(), accepted, "{case}");
+        }
+        let single_period = switchback(["p0"; 4], ["s0", "s1", "s2", "s3"], mixed);
+        assert_eq!(
+            single_period.validate(),
+            Err(QueryError::RandomizedEffectRefused(RandomizedEffectFault::SwitchbackSinglePeriod)),
+            "a single-period switchback never switches back"
+        );
+    }
+
+    #[test]
+    fn assignment_metadata_validation_accepts_aligned_designs_and_refuses_degenerate_ones() {
+        let mut zero_probability = query();
+        zero_probability.assignment_probabilities = Arc::from([0.0, 0.5, 0.5, 0.5]);
+        let mut repeated_unit = query();
+        repeated_unit.assignment_units = Arc::from(["a", "a", "c", "d"].map(Arc::<str>::from));
+        let mut one_arm = query();
+        one_arm.realized_assignment = Arc::from([true; 4]);
+
         let units: Vec<Arc<str>> = (0..8).map(|i| Arc::from(format!("u{i}"))).collect();
         let complete = RandomizedEffectQuery::with_design(
             RandomizationDesign::Complete { treated_units: 4 },
@@ -917,8 +901,6 @@ mod tests {
             units.clone(),
             ("control", "treated"),
         );
-        assert!(complete.validate().is_ok());
-
         let blocks: Vec<Arc<str>> =
             ["north", "north", "north", "north", "south", "south", "south", "south"]
                 .map(Arc::from)
@@ -935,11 +917,21 @@ mod tests {
             units,
             ("control", "treated"),
         );
-        assert!(stratified.validate().is_ok());
-
-        let mut degenerate = stratified;
+        let mut degenerate = stratified.clone();
         degenerate.assignment_probabilities =
             Arc::from([0.25, 0.25, 0.25, 0.25, 0.5, 0.5, 0.5, 0.5]);
-        assert!(degenerate.validate().is_err());
+
+        let cases = [
+            ("bernoulli trial metadata", query(), true),
+            ("zero assignment probability", zero_probability, false),
+            ("repeated assignment unit", repeated_unit, false),
+            ("one observed arm", one_arm, false),
+            ("complete randomization", complete, true),
+            ("stratified blocks", stratified, true),
+            ("degenerate stratified probabilities", degenerate, false),
+        ];
+        for (case, query, accepted) in cases {
+            assert_eq!(query.validate().is_ok(), accepted, "{case}");
+        }
     }
 }

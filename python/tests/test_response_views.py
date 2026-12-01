@@ -27,79 +27,127 @@ def _ident() -> IdentificationView:
     )
 
 
-def test_response_view_rejects_empty_and_nonfinite_geometry():
-    with pytest.raises(CausalValueError, match="must not be empty"):
-        ResponseView([], ["y"], [[0.0]], [[1.0]])
-    with pytest.raises(CausalValueError, match="same number of rows"):
-        ResponseView(["a"], ["y"], [[0.0]], [[1.0], [2.0]])
-    with pytest.raises(CausalValueError, match="at least one value per treatment"):
-        ResponseView(["a"], ["y"], [[]], [[1.0]])
-    with pytest.raises(CausalValueError, match="one value per treatment"):
-        ResponseView(["a", "b"], ["y"], [[0.0]], [[1.0]])
-    with pytest.raises(CausalValueError, match="points must be finite"):
-        ResponseView(["a"], ["y"], [[float("nan")]], [[1.0]])
-    with pytest.raises(CausalValueError, match="one value per outcome"):
-        ResponseView(["a"], ["y", "v"], [[0.0]], [[1.0]])
-    with pytest.raises(CausalValueError, match="values must be finite"):
-        ResponseView(["a"], ["y"], [[0.0]], [[float("inf")]])
+_NAN = float("nan")
+_INF = float("inf")
+
+
+@pytest.mark.parametrize(
+    ("args", "match"),
+    [
+        pytest.param(([], ["y"], [[0.0]], [[1.0]]), "must not be empty", id="empty_treatments"),
+        pytest.param(
+            (["a"], ["y"], [[0.0]], [[1.0], [2.0]]), "same number of rows", id="row_mismatch"
+        ),
+        pytest.param(
+            (["a"], ["y"], [[]], [[1.0]]), "at least one value per treatment", id="empty_point"
+        ),
+        pytest.param(
+            (["a", "b"], ["y"], [[0.0]], [[1.0]]), "one value per treatment", id="short_point"
+        ),
+        pytest.param(
+            (["a"], ["y"], [[_NAN]], [[1.0]]), "points must be finite", id="nonfinite_point"
+        ),
+        pytest.param(
+            (["a"], ["y", "v"], [[0.0]], [[1.0]]), "one value per outcome", id="short_value"
+        ),
+        pytest.param(
+            (["a"], ["y"], [[0.0]], [[_INF]]), "values must be finite", id="nonfinite_value"
+        ),
+    ],
+)
+def test_response_view_rejects_empty_and_nonfinite_geometry(args, match):
+    with pytest.raises(CausalValueError, match=match):
+        ResponseView(*args)
+
+
+def test_response_view_repr_counts_points():
     view = ResponseView(["a"], ["y"], [[0.0], [1.0]], [[2.0], [3.0]])
     assert "2 points" in repr(view)
 
 
-def test_envelope_and_support_and_uncertainty_guards():
-    with pytest.raises(CausalValueError, match="same number of rows"):
-        ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0]], [], 1.0, 0.0, 1)
-    with pytest.raises(CausalValueError, match="identified_mass"):
-        ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 1.5, -0.5, 1)
-    with pytest.raises(CausalValueError, match="unidentified_mass"):
-        ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 0.4, 1.2, 1)
-    with pytest.raises(CausalValueError, match="sum to one"):
-        ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 0.4, 0.4, 1)
-    with pytest.raises(CausalValueError, match="unevaluable_mass"):
-        ResponseEnvelopeView(
-            ["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 0.6, 0.0, 1, unevaluable_mass=1.5
-        )
-    split = ResponseEnvelopeView(
-        ["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 0.6, 0.0, 2, unevaluable_mass=0.4
-    )
-    assert split.unevaluable_mass == 0.4 and split.unidentified_mass == 0.0
-    with pytest.raises(CausalValueError, match="subsampled_out_mass"):
-        ResponseEnvelopeView(
-            ["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 0.6, 0.0, 1, subsampled_out_mass=-0.1
-        )
-    subsampled = ResponseEnvelopeView(
-        ["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 0.5, 0.1, 3, subsampled_out_mass=0.4
-    )
-    assert subsampled.subsampled_out_mass == 0.4 and subsampled.unidentified_mass == 0.1
-    with pytest.raises(CausalValueError, match="completion"):
-        ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 1.0, 0.0, 0)
-    with pytest.raises(CausalValueError, match="examined completions"):
-        ResponseEnvelopeView(
-            ["a"],
-            ["y"],
-            [[0.0]],
-            [[0.0]],
-            [[1.0]],
-            1.0,
-            0.0,
-            1,
-            enumeration_capped=True,
-        )
-    with pytest.raises(CausalValueError, match="one value per outcome"):
-        ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0, 1.0]], [[1.0]], 1.0, 0.0, 1)
-    with pytest.raises(CausalValueError, match="must not exceed"):
-        ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[2.0]], [[1.0]], 1.0, 0.0, 1)
-    envelope = ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 0.7, 0.3, 2)
-    assert len(envelope) == 1
+_ENV = (["a"], ["y"], [[0.0]], [[0.0]], [[1.0]])
+_ENVELOPE_REJECTIONS = {
+    "row_mismatch": (
+        lambda: ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0]], [], 1.0, 0.0, 1),
+        "same number of rows",
+    ),
+    "identified_mass": (lambda: ResponseEnvelopeView(*_ENV, 1.5, -0.5, 1), "identified_mass"),
+    "unidentified_mass": (lambda: ResponseEnvelopeView(*_ENV, 0.4, 1.2, 1), "unidentified_mass"),
+    "masses_not_one": (lambda: ResponseEnvelopeView(*_ENV, 0.4, 0.4, 1), "sum to one"),
+    "unevaluable_mass": (
+        lambda: ResponseEnvelopeView(*_ENV, 0.6, 0.0, 1, unevaluable_mass=1.5),
+        "unevaluable_mass",
+    ),
+    "subsampled_out_mass": (
+        lambda: ResponseEnvelopeView(*_ENV, 0.6, 0.0, 1, subsampled_out_mass=-0.1),
+        "subsampled_out_mass",
+    ),
+    "no_completion": (lambda: ResponseEnvelopeView(*_ENV, 1.0, 0.0, 0), "completion"),
+    "capped_without_examined": (
+        lambda: ResponseEnvelopeView(*_ENV, 1.0, 0.0, 1, enumeration_capped=True),
+        "examined completions",
+    ),
+    "short_bound": (
+        lambda: ResponseEnvelopeView(
+            ["a"], ["y"], [[0.0]], [[0.0, 1.0]], [[1.0]], 1.0, 0.0, 1
+        ),
+        "one value per outcome",
+    ),
+    "lower_above_upper": (
+        lambda: ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[2.0]], [[1.0]], 1.0, 0.0, 1),
+        "must not exceed",
+    ),
+    "invalid_completion": (
+        lambda: ResponseEnvelopeView(*_ENV, 1.0, 0.0, 1, 2),
+        "invalid PAG completion",
+    ),
+}
 
-    with pytest.raises(CausalValueError, match="unknown support status"):
-        SupportReport("maybe", {"a": (0.0, 1.0)})
-    with pytest.raises(CausalValueError, match="unknown support status"):
-        SupportReport("supported", {"a": (0.0, 1.0)}, point_status=["maybe"])
-    with pytest.raises(CausalValueError, match="invalid support query region"):
-        SupportReport("supported", {"": (0.0, 1.0)})
-    with pytest.raises(CausalValueError, match="invalid support query region"):
-        SupportReport("supported", {"a": (1.0, 0.0)})
+
+@pytest.mark.parametrize(
+    ("build", "match"), list(_ENVELOPE_REJECTIONS.values()), ids=list(_ENVELOPE_REJECTIONS)
+)
+def test_response_envelope_rejects_inconsistent_masses_and_bounds(build, match):
+    with pytest.raises(CausalValueError, match=match):
+        build()
+
+
+def test_response_envelope_keeps_split_masses():
+    split = ResponseEnvelopeView(*_ENV, 0.6, 0.0, 2, unevaluable_mass=0.4)
+    assert split.unevaluable_mass == 0.4 and split.unidentified_mass == 0.0
+    subsampled = ResponseEnvelopeView(*_ENV, 0.5, 0.1, 3, subsampled_out_mass=0.4)
+    assert subsampled.subsampled_out_mass == 0.4 and subsampled.unidentified_mass == 0.1
+    assert len(ResponseEnvelopeView(*_ENV, 0.7, 0.3, 2)) == 1
+
+
+_SUPPORT_REJECTIONS = {
+    "unknown_status": (lambda: SupportReport("maybe", {"a": (0.0, 1.0)}), "unknown support status"),
+    "unknown_point_status": (
+        lambda: SupportReport("supported", {"a": (0.0, 1.0)}, point_status=["maybe"]),
+        "unknown support status",
+    ),
+    "empty_region_name": (
+        lambda: SupportReport("supported", {"": (0.0, 1.0)}),
+        "invalid support query region",
+    ),
+    "reversed_region": (
+        lambda: SupportReport("supported", {"a": (1.0, 0.0)}),
+        "invalid support query region",
+    ),
+    "blank_diagnostic_name": (lambda: SupportDiagnostic("  ", [1.0], "x"), "non-empty string"),
+    "nonfinite_diagnostic": (lambda: SupportDiagnostic("ess", [_NAN], "x"), "must be finite"),
+}
+
+
+@pytest.mark.parametrize(
+    ("build", "match"), list(_SUPPORT_REJECTIONS.values()), ids=list(_SUPPORT_REJECTIONS)
+)
+def test_support_report_and_diagnostic_guards(build, match):
+    with pytest.raises(CausalValueError, match=match):
+        build()
+
+
+def test_support_report_truthiness_follows_its_status():
     supported = SupportReport(
         "supported",
         {"a": (0.0, 1.0)},
@@ -108,39 +156,55 @@ def test_envelope_and_support_and_uncertainty_guards():
     assert supported
     assert "cells=2" in repr(supported)
     assert not SupportReport("extrapolative", {"a": (0.0, 1.0)})
-    with pytest.raises(CausalValueError, match="non-empty string"):
-        SupportDiagnostic("  ", [1.0], "x")
-    with pytest.raises(CausalValueError, match="must be finite"):
-        SupportDiagnostic("ess", [float("nan")], "x")
 
-    with pytest.raises(CausalValueError, match="unknown uncertainty kind"):
-        ResponseUncertainty("bootstrap")
-    with pytest.raises(CausalValueError, match="both be provided"):
-        ResponseUncertainty("pointwise", lower=[[0.0]])
-    with pytest.raises(CausalValueError, match="same number of rows"):
-        ResponseUncertainty("pointwise", lower=[[0.0]], upper=[[0.0], [1.0]])
-    with pytest.raises(CausalValueError, match="strictly between"):
-        ResponseUncertainty("pointwise", lower=[[0.0]], upper=[[1.0]], level=1.0)
-    with pytest.raises(CausalValueError, match="cannot carry"):
-        ResponseUncertainty("none", standard_error=0.1)
-    with pytest.raises(CausalValueError, match="non-negative"):
-        ResponseUncertainty("pointwise", lower=[[0.0]], upper=[[1.0]], standard_error=-1.0)
-    with pytest.raises(CausalValueError, match="at least 1"):
-        ResponseUncertainty("pointwise", lower=[[0.0]], upper=[[1.0]], replicates=0)
-    with pytest.raises(CausalValueError, match="invalid PAG completion"):
-        ResponseEnvelopeView(["a"], ["y"], [[0.0]], [[0.0]], [[1.0]], 1.0, 0.0, 1, 2)
-    band = ResponseUncertainty("pointwise", lower=[[0.0]], upper=[[1.0]], level=0.9)
+
+_BAND = {"lower": [[0.0]], "upper": [[1.0]]}
+_UNCERTAINTY_REJECTIONS = {
+    "unknown_kind": (lambda: ResponseUncertainty("bootstrap"), "unknown uncertainty kind"),
+    "one_bound": (lambda: ResponseUncertainty("pointwise", lower=[[0.0]]), "both be provided"),
+    "row_mismatch": (
+        lambda: ResponseUncertainty("pointwise", lower=[[0.0]], upper=[[0.0], [1.0]]),
+        "same number of rows",
+    ),
+    "level_one": (lambda: ResponseUncertainty("pointwise", **_BAND, level=1.0), "strictly between"),
+    "none_with_standard_error": (
+        lambda: ResponseUncertainty("none", standard_error=0.1),
+        "cannot carry",
+    ),
+    "negative_standard_error": (
+        lambda: ResponseUncertainty("pointwise", **_BAND, standard_error=-1.0),
+        "non-negative",
+    ),
+    "zero_replicates": (
+        lambda: ResponseUncertainty("pointwise", **_BAND, replicates=0),
+        "at least 1",
+    ),
+    "unknown_interpretation": (
+        lambda: ResponseUncertainty("pointwise", **_BAND, interpretation="bootstrap"),
+        "unknown interval interpretation",
+    ),
+    "none_with_interpretation": (
+        lambda: ResponseUncertainty("none", interpretation="credible"),
+        "carries no interval",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("build", "match"), list(_UNCERTAINTY_REJECTIONS.values()), ids=list(_UNCERTAINTY_REJECTIONS)
+)
+def test_response_uncertainty_guards(build, match):
+    with pytest.raises(CausalValueError, match=match):
+        build()
+
+
+def test_response_uncertainty_reports_its_level_and_interpretation():
+    band = ResponseUncertainty("pointwise", **_BAND, level=0.9)
     assert "level=90.0%" in repr(band)
     assert band.interpretation is None
     for interpretation in ("confidence", "credible"):
-        tagged = ResponseUncertainty(
-            "pointwise", lower=[[0.0]], upper=[[1.0]], interpretation=interpretation
-        )
+        tagged = ResponseUncertainty("pointwise", **_BAND, interpretation=interpretation)
         assert tagged.interpretation == interpretation
-    with pytest.raises(CausalValueError, match="unknown interval interpretation"):
-        ResponseUncertainty("pointwise", lower=[[0.0]], upper=[[1.0]], interpretation="bootstrap")
-    with pytest.raises(CausalValueError, match="carries no interval"):
-        ResponseUncertainty("none", interpretation="credible")
 
 
 def test_validation_and_causal_response_repr_branches():
@@ -189,21 +253,30 @@ def test_validation_and_causal_response_repr_branches():
     assert "structured" in repr(no_curve)
 
 
-@pytest.mark.parametrize("standard_error", [float("nan"), float("inf")])
-def test_uncertainty_rejects_nonfinite_standard_error(standard_error: float) -> None:
-    with pytest.raises(ValueError, match="finite"):
-        ResponseUncertainty("pointwise", standard_error=standard_error)
-
-
 @pytest.mark.parametrize(
-    ("lower", "upper"),
-    [([[0.0, 1.0]], [[2.0]]), ([[2.0]], [[1.0]]), ([[float("nan")]], [[1.0]])],
+    ("kwargs", "match"),
+    [
+        pytest.param({"standard_error": _NAN}, "finite", id="nan_standard_error"),
+        pytest.param({"standard_error": _INF}, "finite", id="inf_standard_error"),
+        pytest.param(
+            {"lower": [[0.0, 1.0]], "upper": [[2.0]]}, "same width|ordered and cannot contain NaN",
+            id="bounds_width",
+        ),
+        pytest.param(
+            {"lower": [[2.0]], "upper": [[1.0]]}, "same width|ordered and cannot contain NaN",
+            id="bounds_reversed",
+        ),
+        pytest.param(
+            {"lower": [[_NAN]], "upper": [[1.0]]}, "same width|ordered and cannot contain NaN",
+            id="bounds_nan",
+        ),
+    ],
 )
-def test_uncertainty_rejects_malformed_bounds(
-    lower: list[list[float]], upper: list[list[float]]
+def test_uncertainty_rejects_nonfinite_standard_error_and_malformed_bounds(
+    kwargs: dict, match: str
 ) -> None:
-    with pytest.raises(ValueError, match="same width|ordered and cannot contain NaN"):
-        ResponseUncertainty("pointwise", lower=lower, upper=upper)
+    with pytest.raises(ValueError, match=match):
+        ResponseUncertainty("pointwise", **kwargs)
 
 
 def test_identified_set_keeps_unbounded_intervals() -> None:

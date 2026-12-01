@@ -19,11 +19,11 @@ use antecedent_estimate::joint_panel::{
 use std::sync::Arc;
 
 const RANDOMIZED: &str =
-    include_str!("../../conformance/response/joint_panel/randomized_interaction.csv");
+    include_str!("../../assurance/verification/conformance/response/joint_panel/randomized_interaction.csv");
 const WHOLE_PROGRAM: &str =
-    include_str!("../../conformance/response/joint_panel/whole_program_interaction.csv");
+    include_str!("../../assurance/verification/conformance/response/joint_panel/whole_program_interaction.csv");
 const CONFOUNDED: &str =
-    include_str!("../../conformance/response/joint_panel/confounded_interaction.csv");
+    include_str!("../../assurance/verification/conformance/response/joint_panel/confounded_interaction.csv");
 
 pub fn columns() -> JointPanelColumns {
     JointPanelColumns {

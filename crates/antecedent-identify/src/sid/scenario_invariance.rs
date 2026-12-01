@@ -769,4 +769,36 @@ mod tests {
         let lines = text(&body(forging)).lines().filter(|l| l.starts_with("source=")).count();
         assert_eq!(lines, 1);
     }
+
+    #[test]
+    fn canonical_text_keeps_one_line_per_field_whatever_an_obligation_or_population_name_says() {
+        // An obligation cannot forge another line.
+        let forged = text(&undecided(&["a\nobligation=b"]));
+        assert_ne!(forged, text(&undecided(&["a", "b"])));
+        // One obligation, one line.
+        assert_eq!(forged.lines().filter(|l| l.starts_with("obligation=")).count(), 1);
+
+        // A population name cannot forge a field.
+        let item = |population: &str, rule: &'static str| SourceInvariance {
+            population: Arc::from(population),
+            variables: Vec::new(),
+            conditioned_on: Vec::new(),
+            do_set: Vec::new(),
+            regime: None,
+            invariant_mechanisms: Vec::new(),
+            district_selection_targets: Vec::new(),
+            rule,
+        };
+        let body = |invariance| InvarianceBody::Identified {
+            rules: Vec::new(),
+            invariances: vec![invariance],
+            target_factors: Vec::new(),
+            conditional: None,
+        };
+        let forging = item("p;vars=;cond=;do=;regime=none;district_sel=;rule=r\nsource=q", "s");
+        let plain = item("p", "s");
+        assert_ne!(text(&body(forging.clone())), text(&body(plain)));
+        let lines = text(&body(forging)).lines().filter(|l| l.starts_with("source=")).count();
+        assert_eq!(lines, 1);
+    }
 }

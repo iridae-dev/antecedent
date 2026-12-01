@@ -35,16 +35,6 @@ def test_the_public_fields_stay_ordered_and_pairs():
     assert public == ["ordered", "pairs"]
     assert ClassPrior((0.25, 0.75)) == ClassPrior(ordered=(0.25, 0.75))
     assert repr(ClassPrior(pairs=((1, 1.0),))) == "ClassPrior(ordered=None, pairs=((1, 1.0),))"
-    with pytest.raises(ValueError, match="^ClassPrior requires exactly one of ordered or pairs$"):
-        ClassPrior()
-    with pytest.raises(ValueError, match="^ClassPrior requires exactly one of ordered or pairs$"):
-        ClassPrior(ordered=(1.0,), pairs=((1, 1.0),))
-    with pytest.raises(ValueError, match="^ClassPrior masses must be finite and nonnegative$"):
-        ClassPrior(ordered=(-1.0,))
-    with pytest.raises(ValueError, match="^ClassPrior keys must be unique"):
-        ClassPrior(pairs=((1, 1.0), (1, 2.0)))
-    with pytest.raises(ValueError, match="^ClassPrior total mass must be strictly positive$"):
-        ClassPrior(ordered=(0.0,))
 
 
 def test_a_uniform_measure_names_its_assumption():
@@ -54,31 +44,65 @@ def test_a_uniform_measure_names_its_assumption():
     assert (prior.ordered, prior.pairs) == (None, None)
     assert repr(prior) == f"ClassPrior.uniform({UNIFORM!r})"
     assert prior != ClassPrior.uniform("assumption.other")
-    with pytest.raises(ValueError, match="assumption must name"):
-        ClassPrior.uniform("  ")
-    with pytest.raises(ValueError, match="names its assumption"):
-        ClassPrior(_uniform=True)
-    with pytest.raises(ValueError, match="takes no ordered or pairs"):
-        ClassPrior(pairs=((1, 1.0),), _uniform=True, _assumption=UNIFORM)
     keyed = ClassPrior.from_pairs([(1, 1.0)]).with_assumption(UNIFORM)
     assert keyed._assumption == UNIFORM
     assert keyed.pairs == ((1, 1.0),)
 
 
-def test_exact_limit_and_sample_are_validated():
+def test_exact_limit_and_sample_are_recorded():
     prior = ClassPrior.uniform(UNIFORM).exact_limit(4).sample(25, seed=7)
     assert prior._exact_limit == 4
     assert prior._sampling == (25, 7)
     assert repr(prior) == f"ClassPrior.uniform({UNIFORM!r}).exact_limit(4).sample(25, seed=7)"
-    with pytest.raises(ValueError, match="exact limit"):
-        ClassPrior.uniform(UNIFORM).exact_limit(0)
-    with pytest.raises(ValueError, match="at least one member"):
-        ClassPrior.uniform(UNIFORM).sample(0, seed=1)
-    with pytest.raises(ValueError, match="seed must be"):
-        ClassPrior.uniform(UNIFORM).sample(5, seed=-1)
-    # Keyed masses need every member's key, so only a uniform measure is sampled.
-    with pytest.raises(ValueError, match="only a uniform"):
-        ClassPrior.from_pairs([(3, 1.0)]).sample(5, seed=1)
+
+
+@pytest.mark.parametrize(
+    ("construct", "message"),
+    [
+        (lambda: ClassPrior(), "^ClassPrior requires exactly one of ordered or pairs$"),
+        (
+            lambda: ClassPrior(ordered=(1.0,), pairs=((1, 1.0),)),
+            "^ClassPrior requires exactly one of ordered or pairs$",
+        ),
+        (
+            lambda: ClassPrior(ordered=(-1.0,)),
+            "^ClassPrior masses must be finite and nonnegative$",
+        ),
+        (lambda: ClassPrior(pairs=((1, 1.0), (1, 2.0))), "^ClassPrior keys must be unique"),
+        (
+            lambda: ClassPrior(ordered=(0.0,)),
+            "^ClassPrior total mass must be strictly positive$",
+        ),
+        (lambda: ClassPrior.uniform("  "), "assumption must name"),
+        (lambda: ClassPrior(_uniform=True), "names its assumption"),
+        (
+            lambda: ClassPrior(pairs=((1, 1.0),), _uniform=True, _assumption=UNIFORM),
+            "takes no ordered or pairs",
+        ),
+        (lambda: ClassPrior.uniform(UNIFORM).exact_limit(0), "exact limit"),
+        (lambda: ClassPrior.uniform(UNIFORM).sample(0, seed=1), "at least one member"),
+        (lambda: ClassPrior.uniform(UNIFORM).sample(5, seed=-1), "seed must be"),
+        # Keyed masses need every member's key, so only a uniform measure is sampled.
+        (lambda: ClassPrior.from_pairs([(3, 1.0)]).sample(5, seed=1), "only a uniform"),
+    ],
+    ids=[
+        "neither-ordered-nor-pairs",
+        "both-ordered-and-pairs",
+        "negative-mass",
+        "duplicate-keys",
+        "zero-total-mass",
+        "blank-assumption",
+        "uniform-without-assumption",
+        "uniform-with-masses",
+        "zero-exact-limit",
+        "empty-sample",
+        "negative-seed",
+        "sampled-keyed-masses",
+    ],
+)
+def test_class_prior_construction_refuses_invalid_declarations(construct, message):
+    with pytest.raises(ValueError, match=message):
+        construct()
 
 
 def test_a_temporal_class_refuses_a_member_measure():

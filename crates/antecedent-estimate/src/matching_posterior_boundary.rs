@@ -78,20 +78,36 @@ mod tests {
     }
 
     #[test]
-    fn the_static_refusal_names_the_premise_and_the_next_attempt() {
-        let message = text(MatchingPosteriorRequest::Static);
-        assert!(message.contains("no likelihood"), "{message}");
-        assert!(message.contains("a prior is not a sampling weight"), "{message}");
-        assert!(message.contains("not smooth in the empirical measure"), "{message}");
-        assert!(message.contains("next attempt: declare a Bayesian outcome model"), "{message}");
-        assert!(message.contains("covariates or a propensity score"), "{message}");
-    }
-
-    #[test]
-    fn the_history_refusal_keeps_its_own_setting_and_next_attempt() {
-        let message = text(MatchingPosteriorRequest::WithinPeriodHistory);
-        assert!(message.contains("matched within calendar periods"), "{message}");
-        assert!(message.contains("pre-treatment history and calendar period"), "{message}");
-        assert!(!message.contains("covariates or a propensity score"), "{message}");
+    fn each_matching_refusal_names_its_premise_setting_and_next_attempt() {
+        // (case, request, fragments the refusal carries, fragments it must not carry).
+        let cases: [(&str, MatchingPosteriorRequest, &[&str], &[&str]); 2] = [
+            (
+                "static",
+                MatchingPosteriorRequest::Static,
+                &[
+                    "no likelihood",
+                    "a prior is not a sampling weight",
+                    "not smooth in the empirical measure",
+                    "next attempt: declare a Bayesian outcome model",
+                    "covariates or a propensity score",
+                ],
+                &[],
+            ),
+            (
+                "history",
+                MatchingPosteriorRequest::WithinPeriodHistory,
+                &["matched within calendar periods", "pre-treatment history and calendar period"],
+                &["covariates or a propensity score"],
+            ),
+        ];
+        for (case, request, present, absent) in cases {
+            let message = text(request);
+            for fragment in present {
+                assert!(message.contains(fragment), "{case}: {message}");
+            }
+            for fragment in absent {
+                assert!(!message.contains(fragment), "{case}: {message}");
+            }
+        }
     }
 }

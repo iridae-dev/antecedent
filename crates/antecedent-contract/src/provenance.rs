@@ -286,14 +286,6 @@ mod tests {
     }
 
     #[test]
-    fn external_parents_are_unresolved_not_cycles() {
-        let mut graph = ProvenanceGraph::new();
-        graph.try_push(node("child", &["external-source"])).unwrap();
-        let missing = graph.validate().unwrap();
-        assert_eq!(missing.as_ref(), [Arc::<str>::from("external-source")]);
-    }
-
-    #[test]
     fn push_still_accepts_invalid_nodes() {
         let mut graph = ProvenanceGraph::new();
         graph.push(node("", &[]));

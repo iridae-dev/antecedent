@@ -361,4 +361,36 @@ mod tests {
         });
         assert_eq!(stopped, Err(SearchStop::Operations));
     }
+
+    #[test]
+    fn ancestral_subsets_enumerate_prefixes_match_the_closure_predicate_and_stop_on_a_charge() {
+        // A chain's ancestral subsets are its prefixes.
+        let chain = problem(3, &[(0, 1), (1, 2)]);
+        let mut visited = 0usize;
+        let subsets = ancestral_subsets(&chain, 0b111, &mut |_| {
+            visited += 1;
+            Ok(())
+        })
+        .unwrap();
+        assert_eq!(subsets, vec![0b011, 0b001]);
+        // The empty set, the two prefixes and the whole mask are the leaves visited.
+        assert_eq!(visited, 4);
+
+        // A diamond's ancestral subsets are exactly the masks the closure predicate accepts.
+        let diamond = problem(4, &[(0, 1), (0, 2), (1, 3), (2, 3)]);
+        let full = diamond.full_mask();
+        let expected: Vec<u32> =
+            (1..full).rev().filter(|&sub| ancestral_in(&diamond, full, sub)).collect();
+        let subsets = ancestral_subsets(&diamond, full, &mut |_| Ok(())).unwrap();
+        assert_eq!(subsets, expected);
+        let mut left = 2usize;
+        let stopped = ancestral_subsets(&diamond, full, &mut |_| {
+            if left == 0 {
+                return Err(SearchStop::Operations);
+            }
+            left -= 1;
+            Ok(())
+        });
+        assert_eq!(stopped, Err(SearchStop::Operations));
+    }
 }

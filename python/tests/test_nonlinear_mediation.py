@@ -182,24 +182,6 @@ def test_mediation_reports_integration_error_and_refuses_above_tolerance() -> No
     assert lenient.natural_indirect == pytest.approx(nie, abs=1e-8)
 
 
-@pytest.mark.parametrize(
-    "flag",
-    [
-        "unmeasured_treatment_outcome_confounding",
-        "unmeasured_treatment_mediator_confounding",
-        "unmeasured_mediator_outcome_confounding",
-    ],
-)
-def test_mediation_confounding_flags_refuse(flag: str) -> None:
-    premises = dataclasses.replace(IGNORABLE, **{flag: True})
-    with pytest.raises(MediationRefusal) as caught:
-        run(grid(scm()), premises=premises)
-    assert caught.value.detail == reason_details.nonlinear_mediation.CONFOUNDING
-    assert caught.value.reason_code == "effect_not_identified"
-    assert isinstance(caught.value, CausalUnsupportedError)
-    assert_registered_refusal(caught.value)
-
-
 def test_mediation_treatment_induced_confounder_and_cross_world_refuse() -> None:
     induced = MediationPremises(treatment_induced_confounders=("L",), cross_world_independence=True)
     with pytest.raises(MediationRefusal) as caught:
@@ -229,19 +211,34 @@ def test_mediation_interventional_estimand_is_not_supported() -> None:
         run(grid(scm()), estimand="interventional_effects")
 
 
-def test_mediation_weak_overlap_refuses() -> None:
-    # alpha = 6: the control mediator law sits far outside the treated arm's mediator range.
-    with pytest.raises(MediationRefusal) as caught:
-        run(grid(scm(alpha=6.0)))
-    assert caught.value.detail == reason_details.nonlinear_mediation.OVERLAP
-    # An unpopulated treated arm is the same refusal on counts.
+def _small_treated_arm() -> dict[str, np.ndarray]:
     full = grid(scm())
     keep = np.ones(len(full["treatment"]), dtype=bool)
     keep[np.flatnonzero(full["treatment"] > 0.5)[3:]] = False
-    small = {name: column[keep] for name, column in full.items()}
-    with pytest.raises(MediationRefusal) as caught:
-        run(small)
-    assert caught.value.detail == reason_details.nonlinear_mediation.OVERLAP
+    return {name: column[keep] for name, column in full.items()}
+
+
+def test_mediation_confounding_and_weak_overlap_premises_refuse() -> None:
+    confounding = (
+        "unmeasured_treatment_outcome_confounding",
+        "unmeasured_treatment_mediator_confounding",
+        "unmeasured_mediator_outcome_confounding",
+    )
+    for flag in confounding:
+        premises = dataclasses.replace(IGNORABLE, **{flag: True})
+        with pytest.raises(MediationRefusal) as caught:
+            run(grid(scm()), premises=premises)
+        assert caught.value.detail == reason_details.nonlinear_mediation.CONFOUNDING, flag
+        assert caught.value.reason_code == "effect_not_identified", flag
+        assert isinstance(caught.value, CausalUnsupportedError), flag
+        assert_registered_refusal(caught.value)
+    # alpha = 6: the control mediator law sits far outside the treated arm's mediator range;
+    # an unpopulated treated arm is the same refusal on counts.
+    weak = (("far control law", grid(scm(alpha=6.0))), ("small arm", _small_treated_arm()))
+    for label, data in weak:
+        with pytest.raises(MediationRefusal) as caught:
+            run(data)
+        assert caught.value.detail == reason_details.nonlinear_mediation.OVERLAP, label
 
 
 def test_mediation_bootstrap_is_seeded_not_measured_and_has_no_interval() -> None:

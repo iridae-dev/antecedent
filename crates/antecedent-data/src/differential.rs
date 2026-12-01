@@ -300,65 +300,42 @@ fn empty_and_tail_chunks_address_the_parent_source() {
 }
 
 #[test]
-fn row_order_changes_snapshot_identity() {
+fn each_snapshot_field_changes_the_contract_and_only_row_order_changes_the_selection() {
     let stored = tabular(columns(&[("x", &[1.0, 2.0, f64::NAN])]));
     let reversed = tabular(columns(&[("x", &[f64::NAN, 2.0, 1.0])]));
-    assert_ne!(stored.contract(), reversed.contract());
     assert_eq!(selected(&stored).as_slice(), &[true, true, false]);
     assert_eq!(selected(&reversed).as_slice(), &[false, true, true]);
-
     let labeled = stored.clone().with_cohort(CohortOrder::Labeled(Arc::from("arrival")));
-    assert_ne!(stored.contract(), labeled.contract());
-    assert_eq!(stored.contract().full_digest(), labeled.contract().full_digest());
-    assert_eq!(selected(&stored), selected(&labeled));
-}
 
-#[test]
-fn unit_labels_change_snapshot_identity() {
-    let stored = tabular(columns(&[("x", &[1.0, 2.0])]));
-    let kilograms = stored.clone().with_unit("kg");
-    let pounds = stored.with_unit("lb");
-    assert_ne!(kilograms.contract(), pounds.contract());
-    assert_eq!(kilograms.contract().full_digest(), pounds.contract().full_digest());
-    assert_eq!(selected(&kilograms), selected(&pounds));
+    let units = tabular(columns(&[("x", &[1.0, 2.0])]));
+    let kilograms = units.clone().with_unit("kg");
+    let pounds = units.with_unit("lb");
     assert_eq!(kilograms.contract(), kilograms.clone().with_unit("kg").contract());
+
+    // (case, left, right, whether the full digest is unchanged, whether the selection is unchanged)
+    let cases = [
+        ("row order", &stored, &reversed, None, false),
+        ("cohort label", &stored, &labeled, Some(true), true),
+        ("unit label", &kilograms, &pounds, Some(true), true),
+    ];
+    for (case, left, right, same_digest, same_selection) in cases {
+        assert_ne!(left.contract(), right.contract(), "{case}: contract");
+        if let Some(same) = same_digest {
+            assert_eq!(
+                left.contract().full_digest() == right.contract().full_digest(),
+                same,
+                "{case}: full digest"
+            );
+        }
+        assert_eq!(selected(left) == selected(right), same_selection, "{case}: selection");
+    }
 }
 
-#[test]
-fn panel_and_environment_boundaries_change_identity() {
-    let left = series(&[1.0, f64::NAN]);
-    let right = series(&[3.0, 4.0]);
-    let panel = PanelData::try_new(Arc::from([
-        PanelUnit { unit_id: 0, series: left.clone() },
-        PanelUnit { unit_id: 1, series: right.clone() },
-    ]))
-    .unwrap();
-    let environments =
-        MultiEnvironmentData::try_new(Arc::from([left.clone(), right.clone()])).unwrap();
+fn boundary_series() -> (TimeSeriesData, TimeSeriesData) {
+    (series(&[1.0, f64::NAN]), series(&[3.0, 4.0]))
+}
 
-    let panel_left = named(&panel.unit(0).unwrap().series, SourceModality::Panel, "u0");
-    assert_same_science(&panel_left, &named(&left, SourceModality::Panel, "u0"));
-    assert_eq!(selected(&panel_left).as_slice(), &[true, false]);
-
-    let env_left =
-        named(environments.environment(0).unwrap(), SourceModality::MultiEnvironment, "e0");
-    assert_ne!(panel_left.contract(), env_left.contract());
-    assert_eq!(panel_left.contract().full_digest(), env_left.contract().full_digest());
-    assert_eq!(selected(&panel_left), selected(&env_left));
-
-    let swapped = PanelData::try_new(Arc::from([
-        PanelUnit { unit_id: 0, series: right.clone() },
-        PanelUnit { unit_id: 1, series: left.clone() },
-    ]))
-    .unwrap();
-    let swapped_left = named(&swapped.unit(0).unwrap().series, SourceModality::Panel, "u0");
-    assert_ne!(panel_left.contract(), swapped_left.contract());
-    assert_ne!(selected(&panel_left), selected(&swapped_left));
-
-    let shifted = named(&series(&[1.0]), SourceModality::Panel, "u0");
-    assert_ne!(panel_left.contract(), shifted.contract());
-    assert_eq!(selected(&shifted).as_slice(), &[true]);
-
+fn pooled_units() -> (OwnedSource, OwnedSource) {
     let pooled = OwnedSource::from_storage(
         columns(&[("x", &[1.0, f64::NAN, 3.0, 4.0])]),
         SourceModality::Panel,
@@ -370,6 +347,56 @@ fn panel_and_environment_boundaries_change_identity() {
             SplitSpan { label: Arc::from("u1"), rows: 2..4 },
         ])
         .unwrap();
+    (pooled, at_two)
+}
+
+#[test]
+fn panel_unit_matches_its_series_and_the_modality_changes_identity_not_science() {
+    let (left, right) = boundary_series();
+    let panel = PanelData::try_new(Arc::from([
+        PanelUnit { unit_id: 0, series: left.clone() },
+        PanelUnit { unit_id: 1, series: right.clone() },
+    ]))
+    .unwrap();
+    let environments = MultiEnvironmentData::try_new(Arc::from([left.clone(), right])).unwrap();
+
+    let panel_left = named(&panel.unit(0).unwrap().series, SourceModality::Panel, "u0");
+    assert_same_science(&panel_left, &named(&left, SourceModality::Panel, "u0"));
+    assert_eq!(selected(&panel_left).as_slice(), &[true, false]);
+
+    let env_left =
+        named(environments.environment(0).unwrap(), SourceModality::MultiEnvironment, "e0");
+    assert_ne!(panel_left.contract(), env_left.contract());
+    assert_eq!(panel_left.contract().full_digest(), env_left.contract().full_digest());
+    assert_eq!(selected(&panel_left), selected(&env_left));
+}
+
+#[test]
+fn swapped_panel_units_and_a_shorter_unit_change_the_contract() {
+    let (left, right) = boundary_series();
+    let panel = PanelData::try_new(Arc::from([
+        PanelUnit { unit_id: 0, series: left.clone() },
+        PanelUnit { unit_id: 1, series: right.clone() },
+    ]))
+    .unwrap();
+    let swapped = PanelData::try_new(Arc::from([
+        PanelUnit { unit_id: 0, series: right },
+        PanelUnit { unit_id: 1, series: left },
+    ]))
+    .unwrap();
+    let panel_left = named(&panel.unit(0).unwrap().series, SourceModality::Panel, "u0");
+    let swapped_left = named(&swapped.unit(0).unwrap().series, SourceModality::Panel, "u0");
+    assert_ne!(panel_left.contract(), swapped_left.contract());
+    assert_ne!(selected(&panel_left), selected(&swapped_left));
+
+    let shifted = named(&series(&[1.0]), SourceModality::Panel, "u0");
+    assert_ne!(panel_left.contract(), shifted.contract());
+    assert_eq!(selected(&shifted).as_slice(), &[true]);
+}
+
+#[test]
+fn split_boundaries_and_modality_change_the_contract_not_the_digest_or_selection() {
+    let (pooled, at_two) = pooled_units();
     let at_one = pooled
         .clone()
         .with_splits(vec![
@@ -388,18 +415,31 @@ fn panel_and_environment_boundaries_change_identity() {
     assert_eq!(at_two.contract().full_digest(), at_one.contract().full_digest());
     assert_eq!(at_two.contract().full_digest(), as_environments.contract().full_digest());
     assert_eq!(selected(&at_two), selected(&at_one));
+}
 
+#[test]
+fn pooled_selection_and_the_unit_chunk_follow_the_per_unit_sources() {
+    let (left, right) = boundary_series();
+    let (pooled, at_two) = pooled_units();
+    let unit_left = named(&left, SourceModality::Panel, "u0");
+    let unit_right = named(&right, SourceModality::Panel, "u1");
     let keep = selected(&pooled);
-    assert_eq!(&keep[0..2], selected(&panel_left).as_slice());
-    assert_eq!(&keep[2..4], selected(&named(&right, SourceModality::Panel, "u1")).as_slice());
-    assert_ne!(&keep[0..1], selected(&panel_left).as_slice());
+    assert_eq!(&keep[0..2], selected(&unit_left).as_slice());
+    assert_eq!(&keep[2..4], selected(&unit_right).as_slice());
+    assert_ne!(&keep[0..1], selected(&unit_left).as_slice());
 
     let tail = at_two.chunk(2, 4).unwrap();
-    let unit_right = named(&right, SourceModality::Panel, "u1");
     assert_eq!(tail.parent(), pooled.contract().full_digest().unwrap());
     assert_ne!(tail.parent(), unit_right.contract().full_digest().unwrap());
     assert_eq!(&keep[tail.rows()], selected(&unit_right).as_slice());
+}
 
+#[test]
+fn an_empty_environment_selects_no_rows_and_has_its_own_digest() {
+    let (left, right) = boundary_series();
+    let environments = MultiEnvironmentData::try_new(Arc::from([left, right.clone()])).unwrap();
+    let env_left =
+        named(environments.environment(0).unwrap(), SourceModality::MultiEnvironment, "e0");
     let empty_env = named(
         MultiEnvironmentData::try_new(Arc::from([series(&[]), right]))
             .unwrap()

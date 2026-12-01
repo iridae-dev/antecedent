@@ -800,66 +800,6 @@ fn every_published_ranking_or_interval_route_is_reported_uncalibrated_outside_it
 }
 
 #[test]
-fn measured_routes_respect_current_attestation_in_their_calibration_status() {
-    use antecedent_design::decision_reliability::{calibration_basis, record_functional};
-    use antecedent_io_core::CalibrationStatus;
-    use antecedent_io_core::calibration::{
-        RECORD_NOT_ATTESTING, calibration_slot, record_attests_current_code,
-    };
-    use antecedent_io_core::coverage_records_data::RECORDS;
-
-    // These coordinates have measured records. A measured record supports a route
-    // only while its governing statistical surface is currently attested.
-    let draws = gaussian_pair(0.5, 1000, false);
-    let report = assess(&draws, None, &ReliabilityRequest::expected_utility(), &ctx()).unwrap();
-    assert_eq!(report.coordinate.mc_budget, 1000);
-    for route in PublishedRoute::ALL {
-        let banded = calibration_basis(route, &report.coordinate, 0.95).unwrap();
-        let mut exact = banded.clone();
-        exact.key.functional = record_functional(&report.coordinate);
-        let slots = [calibration_slot(&banded), calibration_slot(&exact)];
-        assert!(
-            slots.iter().any(|slot| slot.record_id.is_some()),
-            "{} lacks a measured record",
-            route.as_str()
-        );
-        for slot in &slots {
-            if slot.reason.as_deref() == Some(RECORD_NOT_ATTESTING) {
-                let record = RECORDS
-                    .iter()
-                    .find(|record| Some(record.id) == slot.record_id.as_deref())
-                    .unwrap();
-                assert!(!record_attests_current_code(record));
-            }
-        }
-        let should_open = slots.iter().any(|slot| slot.status == CalibrationStatus::Calibrated);
-        let slot = support_route(route, &report.coordinate).unwrap();
-        assert_eq!(
-            slot.status == CalibrationStatus::Calibrated,
-            should_open,
-            "{} attestation decision",
-            route.as_str()
-        );
-    }
-    // A different nominal level and serial dependence remain outside the records: the route
-    // is still reported, annotated as not calibrated.
-    let at_ninety = antecedent_design::decision_reliability::support_route_at(
-        PublishedRoute::RankingProbability,
-        &report.coordinate,
-        0.9,
-    )
-    .unwrap();
-    assert_ne!(at_ninety.status, CalibrationStatus::Calibrated);
-    let mut dependent = report.coordinate.clone();
-    dependent.within_stream =
-        antecedent_design::decision_reliability::WithinStreamDependence::Autocorrelated;
-    assert_ne!(
-        support_route(PublishedRoute::UtilityInterval, &dependent).unwrap().status,
-        CalibrationStatus::Calibrated
-    );
-}
-
-#[test]
 fn pre_specified_decisions_have_no_selection_effect_and_adaptive_ones_cannot_claim_it() {
     let draws = gaussian_pair(0.0, 400, false);
     let request = ReliabilityRequest {

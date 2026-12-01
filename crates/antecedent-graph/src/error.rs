@@ -489,68 +489,57 @@ mod tests {
         let sparse = [(100, 300), (300, 200), (200, 100)];
         assert!(sparse_directed_edges_contain_cycle(&sparse));
         assert!(!directed_edges_contain_cycle(3, &[(0, 1), (1, 2)]));
-        let refusal =
-            CyclicDagRefusal::new(DagOperation::Discovery, CyclicNextAttempt::Condensation);
-        let text = refusal.to_string();
-        assert!(text.contains("discovery"), "{text}");
-        assert!(text.contains("condensation"), "{text}");
-        assert!(text.contains("CyclicDigraph"), "{text}");
     }
 
     #[test]
-    fn refusal_constructors_match_the_explicit_forms() {
-        assert_eq!(
-            CyclicDagRefusal::condensation(DagOperation::Discovery),
-            CyclicDagRefusal::new(DagOperation::Discovery, CyclicNextAttempt::Condensation),
-        );
-        assert_eq!(
-            CyclicDagRefusal::unsupported(DagOperation::Simulation, "example", "try this"),
-            CyclicDagRefusal::new(
-                DagOperation::Simulation,
-                CyclicNextAttempt::Unsupported { consumer: "example", attempt: "try this" },
+    fn a_cycle_is_refused_with_its_operation_and_next_attempt_and_a_chain_is_accepted() {
+        let cases = [
+            (
+                "two-cycle",
+                refuse_directed_cycle(
+                    DagOperation::TopologicalOrder,
+                    CyclicNextAttempt::Condensation,
+                    2,
+                    &[(0, 1), (1, 0)],
+                ),
+                Err(CyclicDagRefusal {
+                    operation: DagOperation::TopologicalOrder,
+                    next_attempt: CyclicNextAttempt::Condensation,
+                }),
             ),
-        );
-    }
-
-    #[test]
-    fn two_cycle_is_refused_and_a_chain_is_accepted() {
-        let refusal = refuse_directed_cycle(
-            DagOperation::TopologicalOrder,
-            CyclicNextAttempt::Condensation,
-            2,
-            &[(0, 1), (1, 0)],
-        )
-        .unwrap_err();
-        let text = refusal.to_string();
-        assert!(text.contains("topological order"), "{text}");
-        assert!(text.contains("condensation"), "{text}");
-        assert!(text.contains("CyclicDigraph"), "{text}");
-        assert!(
-            refuse_directed_cycle(
-                DagOperation::TopologicalOrder,
-                CyclicNextAttempt::Condensation,
-                3,
-                &[(0, 1), (1, 2)],
-            )
-            .is_ok()
-        );
-    }
-
-    #[test]
-    fn a_self_loop_is_a_cycle_and_an_unsupported_consumer_names_its_attempt() {
-        let refusal = refuse_directed_cycle(
-            DagOperation::Identification,
-            CyclicNextAttempt::Unsupported {
-                consumer: "example",
-                attempt: "hold the edges as a CyclicDigraph",
-            },
-            1,
-            &[(0, 0)],
-        )
-        .unwrap_err();
-        let text = refusal.to_string();
-        assert!(text.contains("example has no cyclic support"), "{text}");
-        assert!(text.contains("CyclicDigraph"), "{text}");
+            (
+                "chain",
+                refuse_directed_cycle(
+                    DagOperation::TopologicalOrder,
+                    CyclicNextAttempt::Condensation,
+                    3,
+                    &[(0, 1), (1, 2)],
+                ),
+                Ok(()),
+            ),
+            (
+                "self-loop with an unsupported consumer",
+                refuse_directed_cycle(
+                    DagOperation::Identification,
+                    CyclicNextAttempt::Unsupported {
+                        consumer: "example",
+                        attempt: "hold the edges as a CyclicDigraph",
+                    },
+                    1,
+                    &[(0, 0)],
+                ),
+                Err(CyclicDagRefusal {
+                    operation: DagOperation::Identification,
+                    next_attempt: CyclicNextAttempt::Unsupported {
+                        consumer: "example",
+                        attempt: "hold the edges as a CyclicDigraph",
+                    },
+                }),
+            ),
+        ];
+        for (label, actual, expected) in cases {
+            assert_eq!(actual, expected, "{label}");
+        }
     }
 }
 

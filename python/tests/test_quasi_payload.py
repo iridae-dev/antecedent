@@ -19,15 +19,21 @@ def _data(subjects):
     }
 
 
-@pytest.mark.parametrize("missing", [None, np.nan, pd.NA])
-def test_missing_subject_id_refused(missing):
-    subjects = np.array(["a", missing, "b", "b"], dtype=object)
+@pytest.mark.parametrize(
+    "subjects",
+    [
+        np.array(["a", None, "b", "b"], dtype=object),
+        np.array(["a", np.nan, "b", "b"], dtype=object),
+        np.array(["a", pd.NA, "b", "b"], dtype=object),
+        np.array(["a", "a", "b", "b"], dtype=object),
+    ],
+    ids=["none", "nan", "pd_na", "all_present"],
+)
+def test_an_absent_subject_id_is_refused_and_present_ids_are_kept(subjects):
     query = PanelDifferenceInDifferences("y", "id", "group", "after")
-    with pytest.raises(CausalValueError, match="missing identifier"):
-        _panel_did_payload(_data(subjects), query)
-
-
-def test_present_subject_ids_are_kept():
-    query = PanelDifferenceInDifferences("y", "id", "group", "after")
-    _, _, design = _panel_did_payload(_data(np.array(["a", "a", "b", "b"], dtype=object)), query)
-    assert design["subjects"] == ("a", "a", "b", "b")
+    if all(isinstance(subject, str) for subject in subjects):
+        _, _, design = _panel_did_payload(_data(subjects), query)
+        assert design["subjects"] == ("a", "a", "b", "b")
+    else:
+        with pytest.raises(CausalValueError, match="missing identifier"):
+            _panel_did_payload(_data(subjects), query)

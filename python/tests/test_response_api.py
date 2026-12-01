@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import dataclasses
 import math
 
 import antecedent
 import numpy as np
 import pytest
-from antecedent import interference, intervention, observation
+from antecedent import intervention
 from antecedent.errors import CausalUnsupportedError, CausalValueError
 from antecedent.outcomes import require_success
 from antecedent.results import (
@@ -19,7 +18,6 @@ from antecedent.results import (
     SupportDiagnostic,
     SupportReport,
 )
-from antecedent.transport import advanced as transport
 
 from _repo_text import REPO_ROOT
 
@@ -55,59 +53,30 @@ def test_response_query_validation_and_repr():
         antecedent.DirectionalDerivative(["a", "b"], ["y"], at=[0.0, 0.0], direction=[0.0, 0.0])
 
 
-def test_stage_specs_are_frozen_and_keep_assumptions_separate():
-    intervention_spec = intervention.Set("dose", 1.0)
-    assert intervention_spec.variable == "dose"
-    with pytest.raises(dataclasses.FrozenInstanceError, match="cannot assign to field 'value'"):
-        intervention_spec.value = 2.0  # type: ignore[misc]
-
-    mechanism = observation.RightCensored("event_time", "time", "censor_time", "event")
-    assumption = observation.IndependentGiven(["age", "group"])
-    assert mechanism.censoring == "censor_time"
-    assert assumption.variables == ["age", "group"]
-    with pytest.raises(dataclasses.FrozenInstanceError, match="cannot assign to field 'latent'"):
-        mechanism.latent = "changed"  # type: ignore[misc]
-
-    diagram = transport.SelectionDiagram("trial", "target", ["age"])
-    query = transport.TransportQuery(antecedent.AverageEffect("a", "y"), diagram)
-    assert query.diagram.source == "trial"
-    assert list(query.diagram.selections) == ["age"]
-
-    exposure = interference.NeighborFraction()
-    interference_query = interference.InterferenceQuery(
-        interference.BernoulliAssignment(0.5),
-        exposure,
-        interference.ExposureContrast(
-            "y",
-            interference.ExposureLevel(0.0, 0.0),
-            interference.ExposureLevel(0.0, 1.0),
-        ),
-    )
-    assert type(interference_query.exposure) is interference.NeighborFraction
-
-
-def test_response_result_views_validate_shape_and_report_orthogonal_axes():
-    response = ResponseView(
-        treatments=["a"],
-        outcomes=["y"],
-        points=[[0.0], [1.0]],
-        values=[[2.0], [3.0]],
-    )
-    support = SupportReport(
+def _support() -> SupportReport:
+    return SupportReport(
         "extrapolative",
         {"a": (0.0, 1.0)},
         diagnostics=[SupportDiagnostic("local_ess", [18.0], "below the configured threshold")],
         warnings=["upper grid point depends on extrapolation"],
     )
+
+
+def test_response_result_view_repr_reports_support_and_uncertainty():
     uncertainty = ResponseUncertainty(
         "pointwise", lower=[[1.5], [2.4]], upper=[[2.5], [3.6]], level=0.95
     )
     result = CausalResponseView(
         estimand=antecedent.ResponseCurve("a", "y", grid=[0.0, 1.0]),
-        response=response,
+        response=ResponseView(
+            treatments=["a"],
+            outcomes=["y"],
+            points=[[0.0], [1.0]],
+            values=[[2.0], [3.0]],
+        ),
         estimate=None,
         uncertainty=uncertainty,
-        support=support,
+        support=_support(),
         identification=IdentificationView(
             status="NonparametricallyIdentified",
             method="response.backdoor",
@@ -116,8 +85,14 @@ def test_response_result_views_validate_shape_and_report_orthogonal_axes():
             derivation_step_count=0,
         ),
     )
-    assert len(response) == 2
-    assert not support
+    assert len(result.response) == 2
+    assert "extrapolative" in repr(result)
+    assert "warnings=1" in repr(result)
+    assert "95.0%" in repr(uncertainty)
+
+
+def test_an_extrapolative_support_report_is_falsy_and_keeps_per_point_status():
+    assert not _support()
     mixed = SupportReport(
         "extrapolative",
         {"a": (0.0, 1.0)},
@@ -125,12 +100,11 @@ def test_response_result_views_validate_shape_and_report_orthogonal_axes():
     )
     assert mixed.point_status == ("supported", "outside_empirical_support")
     assert "cells=2" in repr(mixed)
+
+
+def test_response_result_views_refuse_malformed_shapes_and_statuses():
     with pytest.raises(CausalValueError, match="unknown support status"):
         SupportReport("supported", {"a": (0.0, 1.0)}, point_status=("nope",))
-    assert "extrapolative" in repr(result)
-    assert "warnings=1" in repr(result)
-    assert "95.0%" in repr(uncertainty)
-
     with pytest.raises(CausalValueError, match="same number of rows"):
         ResponseView(["a"], ["y"], [[0.0]], [])
     with pytest.raises(CausalValueError, match="both be provided"):
@@ -536,20 +510,6 @@ def test_response_row_diagnostics_export_is_opt_in():
     assert len(pseudo.values) == n
     assert len(influence.values) == len(grid) * n
     assert "grid_len=3" in influence.detail
-
-
-def test_response_honors_explicit_threads():
-    result = require_success(
-        antecedent.analyze(
-            {"a": np.arange(30.0), "y": np.arange(30.0) * 0.5},
-            query=antecedent.ResponseCurve("a", "y", grid=[1.0, 2.0]),
-            graph=[("a", "y")],
-            execution=antecedent.Execution(threads=2),
-            inference=antecedent.Frequentist(bootstrap=0),
-            refute="none",
-        )
-    )
-    assert result.study is not None
 
 
 def test_response_admg_intervention_cheap_runs_plugin_level():

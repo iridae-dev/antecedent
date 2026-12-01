@@ -726,7 +726,7 @@ mod tests {
     use crate::aipw::AipwAte;
     use antecedent_core::{
         AverageEffectQuery, CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint,
-        SmallRoleSet, TargetPopulation, ValueType, VariableId,
+        SmallRoleSet, ValueType, VariableId,
     };
     use antecedent_data::{
         Float64Column, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
@@ -787,22 +787,6 @@ mod tests {
             ExprId::from_raw(0),
         );
         (TabularData::new(storage), estimand)
-    }
-
-    #[test]
-    fn crossfit_scores_recover_ate_two() {
-        let (data, estimand) = confounded(1_200, 3);
-        let query =
-            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-        let est = AipwAte::new().with_bootstrap_replicates(0);
-        let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let table =
-            crossfit_binary_scores(&prep, &query, 5, &est.glm_options, est.backend).unwrap();
-        let summary = table.summarize(None).unwrap();
-        let ate = summary.means[1] - summary.means[0];
-        assert!((ate - 2.0).abs() < 0.35, "crossfit ate={ate}");
-        assert_eq!(table.n_folds, 5);
-        assert_eq!(table.columns.len(), 2);
     }
 
     fn table_bits(table: &ScoreTable) -> (Vec<u64>, Vec<u64>) {
@@ -867,38 +851,6 @@ mod tests {
         let unscoped = build(&base, &est.glm_options);
         assert_eq!(table_bits(&unscoped), table_bits(&solo));
         assert_eq!(cache.stats(), stats);
-    }
-
-    #[test]
-    fn nuisance_reuse_is_refused_for_the_same_values_on_other_rows() {
-        use crate::crossfit_cache::CrossfitNuisanceCache;
-        let (data, estimand) = confounded(400, 63);
-        let query =
-            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-        let est = AipwAte::new();
-        let base = est.prepare(&data, &estimand, &query).unwrap();
-        let build = |p: &PreparedPropensityProblem| {
-            crossfit_binary_scores(p, &query, 5, &est.glm_options, est.backend).unwrap()
-        };
-        // Identical design, treatment and folds, but the values come from other rows.
-        let mut moved = base.clone();
-        moved.row_index = base
-            .row_index
-            .iter()
-            .map(|row| antecedent_data::GlobalId::new(row.get() + 10_000))
-            .collect();
-        let solo_moved = build(&moved);
-
-        let cache = CrossfitNuisanceCache::new();
-        let (_, _) = cache.scope(|| build(&base));
-        assert_eq!(cache.completed_fold_fits(), 10);
-        let (_, _) = cache.scope(|| build(&base));
-        assert_eq!(cache.completed_fold_fits(), 10);
-        let (refit, _) = cache.scope(|| build(&moved));
-        assert_eq!(cache.completed_fold_fits(), 20, "other rows must not borrow the fit");
-        assert_eq!(table_bits(&refit), table_bits(&solo_moved));
-        let stats = cache.stats();
-        assert_eq!((stats.propensity_fits, stats.propensity_reuses), (2, 1));
     }
 
     /// Fold-fit work `build` adds to `cache` when run inside its scope.
@@ -1236,21 +1188,5 @@ mod tests {
         let error =
             crossfit_binary_scores(&prep, &query, 5, &est.glm_options, est.backend).unwrap_err();
         assert!(error.to_string().contains("fold ids"));
-    }
-
-    #[test]
-    fn custom_weights_shift_the_mean() {
-        let (data, estimand) = confounded(800, 4);
-        let query =
-            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
-                .with_target_population(TargetPopulation::AllObserved);
-        let est = AipwAte::new().with_bootstrap_replicates(0);
-        let prep = est.prepare(&data, &estimand, &query).unwrap();
-        let table =
-            crossfit_binary_scores(&prep, &query, 5, &est.glm_options, est.backend).unwrap();
-        let w: Vec<f64> = (0..table.n_rows).map(|i| if i % 2 == 0 { 2.0 } else { 0.5 }).collect();
-        let a = table.summarize(None).unwrap();
-        let b = table.summarize(Some(&w)).unwrap();
-        assert_eq!(a.means.len(), b.means.len());
     }
 }

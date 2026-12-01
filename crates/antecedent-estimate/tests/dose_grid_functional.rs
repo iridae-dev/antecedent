@@ -260,37 +260,6 @@ fn claims_are_separate_typed_fields_and_band_is_not_supported() {
 }
 
 #[test]
-fn derivative_without_derivative_claim_is_refused() {
-    let (dose, outcome) = design(0.1);
-    // A pointwise level claim does not support a derivative.
-    let refused = estimate_dose_grid_functional(&request(
-        &dose,
-        &outcome,
-        &GRID,
-        DoseFunctional::Derivative,
-        claims(true, false),
-    ));
-    assert!(refused.is_err());
-    assert_eq!(
-        reason(&refused.unwrap_err()),
-        antecedent_core::reason_details::dose_grid::DERIVATIVE_WITHOUT_CLAIM
-    );
-    // A derivative claim does not support a level.
-    let refused = estimate_dose_grid_functional(&request(
-        &dose,
-        &outcome,
-        &GRID,
-        DoseFunctional::Level,
-        claims(false, true),
-    ));
-    assert!(refused.is_err());
-    assert_eq!(
-        reason(&refused.unwrap_err()),
-        antecedent_core::reason_details::dose_grid::LEVEL_WITHOUT_CLAIM
-    );
-}
-
-#[test]
 fn dose_outside_support_is_labelled_and_refused() {
     let (dose, outcome) = design(0.1);
     let points = [1.0, 5.0];
@@ -351,31 +320,41 @@ fn support_report_uses_the_same_local_ess_floor_as_estimation() {
 }
 
 #[test]
-fn bandwidth_outside_declared_range_is_refused() {
+fn dose_grid_request_refusals_carry_their_reason_code() {
+    use antecedent_core::reason_details::dose_grid as detail;
     let (dose, outcome) = design(0.1);
+    let level = || request(&dose, &outcome, &GRID, DoseFunctional::Level, claims(true, false));
+    let mut cases: Vec<(String, DoseGridRequest<'_>, &str)> = vec![
+        // A pointwise level claim does not support a derivative.
+        (
+            "derivative under a level-only claim".into(),
+            request(&dose, &outcome, &GRID, DoseFunctional::Derivative, claims(true, false)),
+            detail::DERIVATIVE_WITHOUT_CLAIM,
+        ),
+        // A derivative claim does not support a level.
+        (
+            "level under a derivative-only claim".into(),
+            request(&dose, &outcome, &GRID, DoseFunctional::Level, claims(false, true)),
+            detail::LEVEL_WITHOUT_CLAIM,
+        ),
+    ];
     for bandwidth in [0.05, 2.0] {
-        let mut asked = request(&dose, &outcome, &GRID, DoseFunctional::Level, claims(true, false));
+        let mut asked = level();
         asked.bandwidth = bandwidth;
-        let refused = estimate_dose_grid_functional(&asked);
-        assert!(refused.is_err());
-        assert_eq!(
-            reason(&refused.unwrap_err()),
-            antecedent_core::reason_details::dose_grid::BANDWIDTH_OUTSIDE_RANGE
-        );
+        cases.push((
+            format!("bandwidth {bandwidth} outside the declared range"),
+            asked,
+            detail::BANDWIDTH_OUTSIDE_RANGE,
+        ));
     }
-}
-
-#[test]
-fn observational_dose_is_not_certified() {
-    let (dose, outcome) = design(0.1);
-    let mut asked = request(&dose, &outcome, &GRID, DoseFunctional::Level, claims(true, false));
-    asked.design = DoseDesign::Observational;
-    let refused = estimate_dose_grid_functional(&asked);
-    assert!(refused.is_err());
-    assert_eq!(
-        reason(&refused.unwrap_err()),
-        antecedent_core::reason_details::dose_grid::GRAPH_NOT_CERTIFIED
-    );
+    let mut observational = level();
+    observational.design = DoseDesign::Observational;
+    cases.push(("observational dose design".into(), observational, detail::GRAPH_NOT_CERTIFIED));
+    for (label, asked, expected) in cases {
+        let error = estimate_dose_grid_functional(&asked)
+            .expect_err(&format!("{label}: the request was not refused"));
+        assert_eq!(reason(&error), expected, "{label}");
+    }
 }
 
 #[test]
@@ -397,7 +376,7 @@ fn numerical_error_is_measured_and_negligible() {
 fn exact_quadratic_scope_derives_zero_bias_without_claiming_sampling_calibration() {
     use antecedent_estimate::dose_grid_functional::estimate_dose_grid_quadratic_mean;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/transport/quadratic_dose/expected.json"
+        "../../../assurance/verification/conformance/transport/quadratic_dose/expected.json"
     ))
     .unwrap();
     let coefficients = oracle["conditional_mean_coefficients"].as_array().unwrap();
@@ -460,6 +439,69 @@ fn a_missing_dose_or_outcome_is_refused_instead_of_the_row_being_dropped() {
             claims(true, false),
         ))
         .expect_err("a row with a missing value was used");
-        assert!(error.to_string().contains("finite"), "{column}: {error}");
+        assert_eq!(
+            reason(&error),
+            antecedent_core::reason_details::dose_grid::INVALID_REQUEST,
+            "{column}"
+        );
+    }
+}
+
+#[test]
+fn observational_dose_is_not_certified() {
+    let (dose, outcome) = design(0.1);
+    let mut asked = request(&dose, &outcome, &GRID, DoseFunctional::Level, claims(true, false));
+    asked.design = DoseDesign::Observational;
+    let refused = estimate_dose_grid_functional(&asked);
+    assert!(refused.is_err());
+    assert_eq!(
+        reason(&refused.unwrap_err()),
+        antecedent_core::reason_details::dose_grid::GRAPH_NOT_CERTIFIED
+    );
+}
+
+#[test]
+fn derivative_without_derivative_claim_is_refused() {
+    let (dose, outcome) = design(0.1);
+    // A pointwise level claim does not support a derivative.
+    let refused = estimate_dose_grid_functional(&request(
+        &dose,
+        &outcome,
+        &GRID,
+        DoseFunctional::Derivative,
+        claims(true, false),
+    ));
+    assert!(refused.is_err());
+    assert_eq!(
+        reason(&refused.unwrap_err()),
+        antecedent_core::reason_details::dose_grid::DERIVATIVE_WITHOUT_CLAIM
+    );
+    // A derivative claim does not support a level.
+    let refused = estimate_dose_grid_functional(&request(
+        &dose,
+        &outcome,
+        &GRID,
+        DoseFunctional::Level,
+        claims(false, true),
+    ));
+    assert!(refused.is_err());
+    assert_eq!(
+        reason(&refused.unwrap_err()),
+        antecedent_core::reason_details::dose_grid::LEVEL_WITHOUT_CLAIM
+    );
+}
+
+#[test]
+fn bandwidth_outside_declared_range_is_refused() {
+    let (dose, outcome) = design(0.1);
+    for bandwidth in [0.05, 2.0] {
+        let mut asked = request(&dose, &outcome, &GRID, DoseFunctional::Level, claims(true, false));
+        asked.bandwidth = bandwidth;
+        let refused = estimate_dose_grid_functional(&asked);
+        assert!(refused.is_err());
+        assert_eq!(
+            reason(&refused.unwrap_err()),
+            antecedent_core::reason_details::dose_grid::BANDWIDTH_OUTSIDE_RANGE
+        );
     }
 }

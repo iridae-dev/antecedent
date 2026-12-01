@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from antecedent import _native
 from antecedent import adaptive_policy as ap
-from antecedent.errors import CausalValueError
+from antecedent.errors import CausalResourceError
 
 from test_adaptive_policy import TreatmentSource
 
@@ -40,55 +40,80 @@ def test_valid_configuration_runs():
     assert json.loads(_search(_config()))["families"]
 
 
-@pytest.mark.parametrize(
-    "overrides",
-    [
-        {"held_out": True},
-        {"standing": 3},
-        {"objective": 1},
-        {"polish": "yes"},
-        {"max_evaluations": "5000"},
-        {"population": 24.5},
-        {"seed": -1},
-        {"baseline": -1},
-        {"spread_tolerance": "tight"},
-    ],
-)
-def test_wrong_json_type_refused(overrides):
-    with pytest.raises(CausalValueError, match="field"):
-        _search(_config(**overrides))
+def _search_with(**overrides):
+    return lambda: _search(_config(**overrides))
 
 
-@pytest.mark.parametrize(
-    "feature",
-    [
-        {"variable": 0, "lag": 1.0, "range": [-4.0, 4.0]},
-        {"variable": 0, "lag": -1, "range": [-4.0, 4.0]},
-        {"variable": 0, "lag": "1", "range": [-4.0, 4.0]},
-        {"variable": -1, "lag": 0, "range": [-4.0, 4.0]},
-        {"variable": 0.5, "lag": 0, "range": [-4.0, 4.0]},
-    ],
-)
-def test_feature_members_must_be_exact(feature):
-    config = _config()
-    config["families"][0]["features"] = [feature]
-    with pytest.raises(CausalValueError, match="field"):
-        _search(config)
+def _search_with_feature(feature):
+    def run():
+        config = _config()
+        config["families"][0]["features"] = [feature]
+        return _search(config)
+
+    return run
 
 
-def test_chance_bound_probability_type_is_checked():
-    config = _config(
-        constraints={"cumulative_cost": {"bound": 5.0, "max_violation_probability": "0.1"}}
-    )
-    with pytest.raises(ValueError, match="max_violation_probability"):
-        _search(config)
-
-
-def test_negative_variable_index_refused():
+def _search_with_negative_variable_index():
     feature = ap.Feature(variable=-1, range=(-4.0, 4.0))
     family = ap.Threshold("threshold", action_bounds=(0.0, 1.0), features=[feature], feature=0)
-    with pytest.raises(ValueError, match="variable"):
-        ap.search([family], TreatmentSource(), max_evaluations=30)
+    return ap.search([family], TreatmentSource(), max_evaluations=30)
+
+
+_RANGE = [-4.0, 4.0]
+
+
+@pytest.mark.parametrize(
+    ("call", "match"),
+    [
+        pytest.param(_search_with(held_out=True), "field", id="held_out-bool"),
+        pytest.param(_search_with(standing=3), "field", id="standing-int"),
+        pytest.param(_search_with(objective=1), "field", id="objective-int"),
+        pytest.param(_search_with(polish="yes"), "field", id="polish-str"),
+        pytest.param(_search_with(max_evaluations="5000"), "field", id="max_evaluations-str"),
+        pytest.param(_search_with(population=24.5), "field", id="population-float"),
+        pytest.param(_search_with(seed=-1), "field", id="seed-negative"),
+        pytest.param(_search_with(baseline=-1), "field", id="baseline-negative"),
+        pytest.param(_search_with(spread_tolerance="tight"), "field", id="spread_tolerance-str"),
+        pytest.param(
+            _search_with_feature({"variable": 0, "lag": 1.0, "range": _RANGE}),
+            "field",
+            id="feature-lag-float",
+        ),
+        pytest.param(
+            _search_with_feature({"variable": 0, "lag": -1, "range": _RANGE}),
+            "field",
+            id="feature-lag-negative",
+        ),
+        pytest.param(
+            _search_with_feature({"variable": 0, "lag": "1", "range": _RANGE}),
+            "field",
+            id="feature-lag-str",
+        ),
+        pytest.param(
+            _search_with_feature({"variable": -1, "lag": 0, "range": _RANGE}),
+            "field",
+            id="feature-variable-negative",
+        ),
+        pytest.param(
+            _search_with_feature({"variable": 0.5, "lag": 0, "range": _RANGE}),
+            "field",
+            id="feature-variable-float",
+        ),
+        pytest.param(
+            _search_with(
+                constraints={"cumulative_cost": {"bound": 5.0, "max_violation_probability": "0.1"}}
+            ),
+            "max_violation_probability",
+            id="chance-bound-probability-str",
+        ),
+        pytest.param(
+            _search_with_negative_variable_index, "variable", id="negative-variable-index"
+        ),
+    ],
+)
+def test_wrongly_typed_or_out_of_range_members_are_refused(call, match):
+    with pytest.raises(ValueError, match=match):
+        call()
 
 
 def test_rows_over_bound_refused():
@@ -109,5 +134,5 @@ def test_rows_over_bound_refused():
         held_out_rows=10,
         initial_state={"demand": 30.0},
     )
-    with pytest.raises(Exception, match="rows"):
+    with pytest.raises(CausalResourceError):
         ap.search_model(fitted, [family], model, max_evaluations=10)

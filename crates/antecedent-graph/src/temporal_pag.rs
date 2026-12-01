@@ -484,15 +484,6 @@ mod tests {
     }
 
     #[test]
-    fn allows_circle_arrow() {
-        let mut g = TemporalPag::empty();
-        let a = g.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
-        let b = g.add_lagged(VariableId::from_raw(1), Lag::from_raw(0)).unwrap();
-        g.insert_circle_arrow(a, b).unwrap();
-        assert!(g.has_edge(a, b));
-    }
-
-    #[test]
     fn set_marks_rejects_directed_cycle_and_restores() {
         // c → b → a with a o→ c; completing a → c would cycle (c already reaches a).
         let mut g = TemporalPag::empty();

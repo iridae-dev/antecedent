@@ -8,31 +8,53 @@ from antecedent._data import as_columns, to_f64
 from antecedent.errors import CausalTypeError, CausalValueError
 
 
-def test_object_dtype_names_column_and_suggests_encoding() -> None:
-    data = {"x": np.array([1.0, 2.0]), "city": np.array(["a", "b"], dtype=object)}
-    with pytest.raises(CausalTypeError, match=r"city") as excinfo:
-        as_columns(data)
+def _object_dtype_frame() -> None:
+    as_columns({"x": np.array([1.0, 2.0]), "city": np.array(["a", "b"], dtype=object)})
+
+
+def _wide_column_frame() -> None:
+    as_columns({"ok": np.array([1.0, 2.0]), "wide": np.array([[1.0, 2.0], [3.0, 4.0]])})
+
+
+def _mismatched_lengths_frame() -> None:
+    as_columns({"a": np.array([1.0, 2.0, 3.0]), "b": np.array([1.0, 2.0])})
+
+
+def _object_column_to_f64() -> None:
+    to_f64(np.array(["x", "y"], dtype=object), name="label")
+
+
+@pytest.mark.parametrize(
+    ("call", "error", "names", "any_of", "absent"),
+    [
+        (
+            _object_dtype_frame,
+            CausalTypeError,
+            ["city"],
+            ["categor", "one-hot", "exclude"],
+            ["object-dtype columns are not supported"],
+        ),
+        (_wide_column_frame, CausalValueError, ["wide", "shape"], [], []),
+        (
+            _mismatched_lengths_frame,
+            ValueError,
+            ["column length mismatch", "a=3", "b=2"],
+            [],
+            [],
+        ),
+        (_object_column_to_f64, CausalTypeError, ["label"], [], []),
+    ],
+    ids=["object_dtype", "shape", "length_mismatch", "to_f64_object"],
+)
+def test_ingest_errors_name_the_column_and_suggest_a_next_step(
+    call, error, names, any_of, absent
+) -> None:
+    with pytest.raises(error) as excinfo:
+        call()
     msg = str(excinfo.value)
-    assert "object-dtype columns are not supported" not in msg
-    assert "categor" in msg or "one-hot" in msg or "exclude" in msg
-
-
-def test_shape_error_names_column() -> None:
-    data = {"ok": np.array([1.0, 2.0]), "wide": np.array([[1.0, 2.0], [3.0, 4.0]])}
-    with pytest.raises(CausalValueError, match=r"wide") as excinfo:
-        as_columns(data)
-    assert "shape" in str(excinfo.value)
-
-
-def test_length_mismatch_names_columns_and_lengths() -> None:
-    data = {"a": np.array([1.0, 2.0, 3.0]), "b": np.array([1.0, 2.0])}
-    with pytest.raises(ValueError, match=r"column length mismatch") as excinfo:
-        as_columns(data)
-    msg = str(excinfo.value)
-    assert msg != "column length mismatch"
-    assert "a=3" in msg and "b=2" in msg
-
-
-def test_to_f64_rejects_object_before_cast() -> None:
-    with pytest.raises(CausalTypeError, match=r"label"):
-        to_f64(np.array(["x", "y"], dtype=object), name="label")
+    for name in names:
+        assert name in msg, name
+    if any_of:
+        assert any(hint in msg for hint in any_of), msg
+    for forbidden in absent:
+        assert forbidden not in msg, forbidden

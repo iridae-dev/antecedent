@@ -198,7 +198,7 @@ def test_refusal_retains_description_without_changing_exception_type():
     json.dumps(report.to_dict())
 
 
-def test_load_verified_execution_and_forward_uncontracted_body():
+def _exported_result():
     result = require_success(
         ant.analyze(
             sample(),
@@ -208,7 +208,11 @@ def test_load_verified_execution_and_forward_uncontracted_body():
             refute="none",
         )
     )
-    encoded = bytes(result.export())
+    return result, bytes(result.export())
+
+
+def test_load_with_replay_verifies_the_answer_and_identities():
+    result, encoded = _exported_result()
     loaded = require_success(ant.load(encoded, replay=True))
     assert loaded.acceptance.replayed
     assert loaded.answer.value == result.effect
@@ -223,12 +227,21 @@ def test_load_verified_execution_and_forward_uncontracted_body():
         == result.inspect().uncertainty.payload["components"]
     )
     assert bytes(loaded.export()) == encoded
-    with pytest.raises(ant.errors.CausalUnsupportedError, match="original execution"):
+
+
+def test_loaded_result_forwards_its_body_but_refuses_a_foreign_execution_or_study():
+    _, encoded = _exported_result()
+    loaded = require_success(ant.load(encoded, replay=True))
+    with pytest.raises(ant.errors.CausalUnsupportedError):
         loaded.export(source_data=sample())
     json.dumps(loaded.inspect().to_dict(), allow_nan=False)
-    with pytest.raises(ant.errors.CausalUnsupportedError, match="not_executed"):
+    with pytest.raises(ant.errors.CausalUnsupportedError):
         _ = loaded.study
 
+
+def test_loading_a_body_only_artifact_is_unverified_and_forwarded_unchanged():
+    _, encoded = _exported_result()
+    loaded = require_success(ant.load(encoded, replay=True))
     body_only = ant.artifacts.dumps(
         "analysis_result",
         loaded.decoded_artifact.to_dict()["payload"],

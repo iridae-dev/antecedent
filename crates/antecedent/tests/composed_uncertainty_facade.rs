@@ -560,7 +560,7 @@ fn a_transported_composition_equals_the_independent_moment_truth() {
     use antecedent_io::joint_law_propagation_artifact::{PropagationRequestWire, float_bits};
 
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/composition/transported_composition/expected.json"
+        "../../../assurance/verification/conformance/composition/transported_composition/expected.json"
     ))
     .unwrap();
     let relative = pin["tolerance"]["relative"].as_f64().unwrap();

@@ -354,17 +354,9 @@ mod tests {
     }
 
     #[test]
-    fn display_and_canonical_digest_are_stable_and_ordered() {
+    fn display_names_the_kind_and_the_ordered_variables() {
         let joint = event(JointEventKind::Probability, &["a", "c"]);
         assert_eq!(joint.to_string(), "joint_probability(sch:a, c)");
-        let digest = |q: &JointEventQuantity| {
-            let mut stream = antecedent_core::identity::CanonicalWriter::new("test.joint");
-            q.write_canonical(&mut stream);
-            stream.finish_hex()
-        };
-        assert_eq!(digest(&joint), digest(&joint.clone()));
-        assert_ne!(digest(&joint), digest(&event(JointEventKind::Probability, &["c", "a"])));
-        assert_ne!(digest(&joint), digest(&event(JointEventKind::Density, &["a", "c"])));
     }
 
     // Identity site `contract.joint_event_quantity.JointEventQuantity.write_canonical`

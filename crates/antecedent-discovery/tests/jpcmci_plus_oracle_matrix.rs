@@ -29,8 +29,9 @@ use serde_json::Value as JsonValue;
 type LinkKey = (String, u32, String);
 
 fn fixture() -> JsonValue {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/discovery/jpcmci_plus_matrix/expected.json");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../assurance/verification/conformance/discovery/jpcmci_plus_matrix/expected.json",
+    );
     serde_json::from_str(&fs::read_to_string(path).expect("J-PCMCI+ fixture"))
         .expect("parse J-PCMCI+ fixture")
 }
@@ -181,7 +182,7 @@ fn jpcmci_plus_fixture_records_retained_harness_and_historical_pins() {
     for name in ["reference.py", "reference.py.lock"] {
         assert!(
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../conformance/discovery/jpcmci_plus_matrix")
+                .join("../../assurance/verification/conformance/discovery/jpcmci_plus_matrix")
                 .join(name)
                 .is_file()
         );

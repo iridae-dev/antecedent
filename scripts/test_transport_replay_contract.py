@@ -22,8 +22,9 @@ class ReplayContractTests(unittest.TestCase):
     def test_actual_detached_source_replay_is_accepted(self):
         self.assertEqual(replay_body_problems(self.body, ASSERTION, "joint_bayesian_transport"), [])
 
-    def test_missing_or_fake_lifecycle_evidence_refuses(self):
+    def test_mutated_replay_body_is_refused(self):
         mutations = [
+            # Missing or fake lifecycle evidence.
             ("del source_inputs", "del unrelated_builder"),
             ("del measured", "del unrelated_handle"),
             ("tr.joint_bayesian_transport", "tr.unsupported_factory"),
@@ -35,6 +36,15 @@ class ReplayContractTests(unittest.TestCase):
             ('data_digest="0" * 64', "level=0.9"),
             ("loaded.source_artifact()", "payload"),
             ("subprocess.check_output", "fake.check_output"),
+            # An uncalled helper proof and a changed capture.
+            (
+                "loaded = independent_replay(payload, identity, original, tmp_path)",
+                "loaded = fake_replay(payload, identity, original, tmp_path)",
+            ),
+            ("measured.inspect()", "fake.inspect()"),
+            ("bytes(measured.export())", "bytes(unrelated.export())"),
+            # A similarly named but unused proof outside the actual helper is insufficient.
+            ("def independent_replay(", "def unused_replay("),
         ]
         for before, after in mutations:
             with self.subTest(before=before):
@@ -43,24 +53,6 @@ class ReplayContractTests(unittest.TestCase):
                 self.assertTrue(
                     replay_body_problems(mutated, ASSERTION, "joint_bayesian_transport")
                 )
-
-    def test_uncalled_helper_proof_and_changed_capture_refuse(self):
-        for before, after in [
-            (
-                "loaded = independent_replay(payload, identity, original, tmp_path)",
-                "loaded = fake_replay(payload, identity, original, tmp_path)",
-            ),
-            ("measured.inspect()", "fake.inspect()"),
-            ("bytes(measured.export())", "bytes(unrelated.export())"),
-        ]:
-            with self.subTest(before=before):
-                mutated = self.body.replace(before, after)
-                self.assertTrue(
-                    replay_body_problems(mutated, ASSERTION, "joint_bayesian_transport")
-                )
-        # A similarly named but unused proof outside the actual helper is insufficient.
-        mutated = self.body.replace("def independent_replay(", "def unused_replay(")
-        self.assertTrue(replay_body_problems(mutated, ASSERTION, "joint_bayesian_transport"))
 
     def test_sole_shared_citation_does_not_prove_distinct_routes(self):
         first = {

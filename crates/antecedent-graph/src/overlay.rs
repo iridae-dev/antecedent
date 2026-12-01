@@ -192,60 +192,51 @@ mod tests {
     }
 
     #[test]
-    fn do_intervention_view_matches_materialize() {
+    fn intervention_overlays_hide_the_right_edges_in_the_view_and_its_materialization() {
         let g = chain3();
-        let t = DenseNodeId::from_raw(1);
-        let overlay = GraphOverlay::do_intervention(g.node_count(), &[t]);
-        let view = g.view(&overlay);
-        let mut parents = Vec::new();
-        view.parents_into(t, &mut parents);
-        assert!(parents.is_empty());
-        let mut children = Vec::new();
-        view.children_into(DenseNodeId::from_raw(0), &mut children);
-        assert!(children.is_empty());
-        view.children_into(t, &mut children);
-        assert_eq!(children, vec![DenseNodeId::from_raw(2)]);
+        let (n0, t, n2) =
+            (DenseNodeId::from_raw(0), DenseNodeId::from_raw(1), DenseNodeId::from_raw(2));
+        // (label, overlay, parents of t, children of 0, children of t)
+        let cases = [
+            (
+                "do(t) drops the edges into t",
+                GraphOverlay::do_intervention(g.node_count(), &[t]),
+                vec![],
+                vec![],
+                vec![n2],
+            ),
+            (
+                "remove_outgoing(t) drops the edges out of t",
+                GraphOverlay::remove_outgoing(g.node_count(), &[t]),
+                vec![n0],
+                vec![t],
+                vec![],
+            ),
+        ];
+        for (label, overlay, parents_of_t, children_of_0, children_of_t) in cases {
+            let view = g.view(&overlay);
+            let mut parents = Vec::new();
+            view.parents_into(t, &mut parents);
+            assert_eq!(parents, parents_of_t, "{label}: parents of t");
+            let mut children = Vec::new();
+            view.children_into(n0, &mut children);
+            assert_eq!(children, children_of_0, "{label}: children of 0");
+            view.children_into(t, &mut children);
+            assert_eq!(children, children_of_t, "{label}: children of t");
 
-        let m = view.materialize().unwrap();
-        assert!(m.parents(t).is_empty());
-        assert!(m.children(DenseNodeId::from_raw(0)).is_empty());
-        assert_eq!(m.children(t).len(), 1);
-    }
-
-    #[test]
-    fn remove_outgoing_hides_treatment_children() {
-        let g = chain3();
-        let t = DenseNodeId::from_raw(1);
-        let overlay = GraphOverlay::remove_outgoing(g.node_count(), &[t]);
-        let view = g.view(&overlay);
-        let mut children = Vec::new();
-        view.children_into(t, &mut children);
-        assert!(children.is_empty());
-        let mut parents = Vec::new();
-        view.parents_into(t, &mut parents);
-        assert_eq!(parents, vec![DenseNodeId::from_raw(0)]);
-    }
-
-    #[test]
-    fn view_dsep_matches_materialized_mutilate() {
-        // A → T → Y with confounder A → Y; do(T) blocks A→T.
-        let mut g = Dag::with_variables(3);
-        let a = DenseNodeId::from_raw(0);
-        let t = DenseNodeId::from_raw(1);
-        let y = DenseNodeId::from_raw(2);
-        g.insert_directed(a, t).unwrap();
-        g.insert_directed(t, y).unwrap();
-        g.insert_directed(a, y).unwrap();
-
-        let overlay = GraphOverlay::do_intervention(g.node_count(), &[t]);
-        let view = g.view(&overlay);
-        let materialized = view.materialize().unwrap();
-        let mut ws = DSeparationWorkspace::default();
-        let view_sep = view.is_d_separated(t, y, &[a], &mut ws).unwrap();
-        let mat_sep = materialized.is_d_separated(t, y, &[a], &mut ws).unwrap();
-        assert_eq!(view_sep, mat_sep);
-        // Under do(T), path T→Y remains; A does not separate T from Y.
-        assert!(!view_sep);
+            let m = view.materialize().unwrap();
+            assert_eq!(m.parents(t).to_vec(), parents_of_t, "{label}: materialized parents of t");
+            assert_eq!(
+                m.children(n0).to_vec(),
+                children_of_0,
+                "{label}: materialized children of 0"
+            );
+            assert_eq!(
+                m.children(t).to_vec(),
+                children_of_t,
+                "{label}: materialized children of t"
+            );
+        }
     }
 
     /// Overlay d-sep agrees with `Dag::mutilate` on random multi-treatment graphs.

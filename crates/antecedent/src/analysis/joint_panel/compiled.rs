@@ -65,7 +65,7 @@ pub(crate) fn unit(route: JointPanelRoute) -> UnitId {
 
 /// Whether the unit gating `route` is supported in this build's derived status.
 #[must_use]
-pub(crate) fn release_supported(route: JointPanelRoute) -> bool {
+pub(crate) fn unit_supported(route: JointPanelRoute) -> bool {
     decide(&SupportKey::Unit(unit(route))).status == CellStatus::Supported
 }
 
@@ -73,7 +73,7 @@ pub(crate) fn release_supported(route: JointPanelRoute) -> bool {
 /// exactly when the route's unit is. It does not enter the program identity.
 #[must_use]
 pub(crate) fn support_status(route: JointPanelRoute) -> CellStatus {
-    if release_supported(route) { CellStatus::Supported } else { CellStatus::NotSupported }
+    if unit_supported(route) { CellStatus::Supported } else { CellStatus::NotSupported }
 }
 
 /// Pass the release support gate of `route` with the dispatch-scoped context. A release
@@ -174,14 +174,14 @@ pub(crate) fn enter(
 mod tests {
     use antecedent_core::{ExecutionContext, SemanticDigest};
 
-    use super::{Entry, release_supported, unit};
+    use super::{Entry, unit, unit_supported};
     use crate::planner::lowered::JointPanelRoute;
 
     #[test]
     fn every_route_gates_on_a_supported_capability_unit() {
         for route in JointPanelRoute::ALL {
             let cell = route.cell().as_str();
-            assert!(release_supported(route), "{cell} gates on {}", unit(route).as_str());
+            assert!(unit_supported(route), "{cell} gates on {}", unit(route).as_str());
         }
     }
 

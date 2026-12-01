@@ -569,3 +569,29 @@ fn each_compiled_program_names_its_route_and_reports_its_unit() {
     assert!(weighted.compose_with_weighted_target_transport(&ctx).is_ok());
     assert!(sensitivity.sensitivity(&ctx).is_ok());
 }
+
+#[test]
+fn equal_beta_power_prior_declarations_share_a_program_identity_and_a_different_discount_does_not()
+{
+    let ctx = ctx();
+    let beta = Study::compile_beta_power_prior_composition(
+        BetaHyperparameters { alpha: 1.0, beta: 1.0 },
+        vec![(30, 100, 0.5)],
+        &ctx,
+    )
+    .unwrap();
+    let again = Study::compile_beta_power_prior_composition(
+        BetaHyperparameters { alpha: 1.0, beta: 1.0 },
+        vec![(30, 100, 0.5)],
+        &ctx,
+    )
+    .unwrap();
+    let other = Study::compile_beta_power_prior_composition(
+        BetaHyperparameters { alpha: 1.0, beta: 1.0 },
+        vec![(30, 100, 0.25)],
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(beta.lowered().identity(), again.lowered().identity());
+    assert_ne!(beta.lowered().identity(), other.lowered().identity());
+}

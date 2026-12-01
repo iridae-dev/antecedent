@@ -220,20 +220,17 @@ mod tests {
     use super::*;
 
     #[test]
-    fn bayesian_temporal_class_operation_rejects_frequentist_mode() {
+    fn bayesian_temporal_class_operation_refuses_frequentist_mode_and_placebo_suite() {
         let error = checked_settings(&InferenceMode::Frequentist, RefuteSuite::None).unwrap_err();
         let records = error.route_diagnostics();
-        assert_eq!(records.len(), 1, "{error}");
-        assert!(records[0].is_unsupported_inference(), "{error}");
-    }
+        assert_eq!(records.len(), 1, "frequentist mode: {error}");
+        assert!(records[0].is_unsupported_inference(), "frequentist mode: {error}");
 
-    #[test]
-    fn bayesian_temporal_class_operation_rejects_placebo_suite() {
         let error = checked_settings(
             &InferenceMode::Bayesian(BayesianConfig::conjugate()),
             RefuteSuite::PlaceboAndRcc,
         )
         .unwrap_err();
-        assert!(matches!(error, CausalError::Unsupported { .. }));
+        assert!(matches!(error, CausalError::Unsupported { .. }), "placebo suite: {error:?}");
     }
 }

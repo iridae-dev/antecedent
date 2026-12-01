@@ -227,79 +227,56 @@ const fn coercion_message(source: EvidencePort, request: DecisionRequest) -> &'s
 mod tests {
     use super::*;
 
+    #[allow(clippy::type_complexity)]
     #[test]
-    fn confidence_region_cannot_become_a_parameter_posterior() {
-        let region = EvidencePort::ConfidenceRegion;
-        let request = DecisionRequest::ParameterPosterior;
-        let err = region.try_coerce(request).unwrap_err();
-
-        assert_eq!(err.source_port, region);
-        assert_eq!(err.request, request);
-        assert_eq!(err.legal_ports, &[EvidencePort::ParameterPosterior]);
-        assert_eq!(
-            err.refusal(),
+    fn a_port_of_the_wrong_meaning_cannot_carry_a_decision_request() {
+        const SAME_MESSAGE: &str = "this evidence port cannot carry the decision request";
+        // (case, source port, request, legal ports, detail, another port that also refuses)
+        let cases: [(&str, EvidencePort, DecisionRequest, &[EvidencePort], &str, EvidencePort); 2] = [
             (
-                "distribution_meaning_mismatch",
-                "evidence_ports.coercion",
+                "confidence region as parameter posterior",
+                EvidencePort::ConfidenceRegion,
+                DecisionRequest::ParameterPosterior,
+                &[EvidencePort::ParameterPosterior],
                 "a confidence interval or confidence region is not a parameter posterior",
-            )
-        );
-        assert!(antecedent_core::reason_code::is_runtime_refusal(err.code));
-        assert_eq!(region.uncertainty_axis(), Some(UncertaintyAxis::Sampling));
-        assert_ne!(region.uncertainty_axis(), EvidencePort::ParameterPosterior.uncertainty_axis());
-
-        let legal = err.legal_ports[0];
-        assert_eq!(legal.try_coerce(request), Ok(legal));
-        assert_eq!(legal, EvidencePort::ParameterPosterior);
-        assert_ne!(err.source_port, legal);
-
-        let sampling = EvidencePort::SamplingLaw.try_coerce(request).unwrap_err();
-        assert_eq!(sampling.legal_ports, err.legal_ports);
-        assert_eq!(sampling.message, "this evidence port cannot carry the decision request");
-    }
-
-    #[test]
-    fn parameter_draws_cannot_become_individual_outcome_risk() {
-        let draws = EvidencePort::ParameterPosterior;
-        let request = DecisionRequest::IndividualOutcomeRisk;
-        let err = draws.try_coerce(request).unwrap_err();
-
-        assert_eq!(err.source_port, draws);
-        assert_eq!(err.request, request);
-        assert_eq!(
-            err.legal_ports,
-            &[EvidencePort::PredictiveLaw, EvidencePort::InterventionalLaw]
-        );
-        assert_eq!(
-            err.refusal(),
+                EvidencePort::SamplingLaw,
+            ),
             (
-                "distribution_meaning_mismatch",
-                "evidence_ports.coercion",
+                "parameter draws as individual outcome risk",
+                EvidencePort::ParameterPosterior,
+                DecisionRequest::IndividualOutcomeRisk,
+                &[EvidencePort::PredictiveLaw, EvidencePort::InterventionalLaw],
                 "parameter draws are not individual outcome risk",
-            )
+                EvidencePort::Mean,
+            ),
+        ];
+        for (case, source, request, legal, detail, other) in cases {
+            let err = source.try_coerce(request).unwrap_err();
+            assert_eq!(err.source_port, source, "{case}");
+            assert_eq!(err.request, request, "{case}");
+            assert_eq!(err.legal_ports, legal, "{case}");
+            assert_eq!(
+                err.refusal(),
+                ("distribution_meaning_mismatch", "evidence_ports.coercion", detail),
+                "{case}"
+            );
+            assert!(antecedent_core::reason_code::is_runtime_refusal(err.code), "{case}");
+            assert!(err.legal_ports.iter().all(|port| *port != err.source_port), "{case}");
+            for port in err.legal_ports {
+                assert_eq!(port.try_coerce(request), Ok(*port), "{case}");
+            }
+            let refused = other.try_coerce(request).unwrap_err();
+            assert_eq!(refused.legal_ports, legal, "{case}");
+            assert_eq!(refused.message, SAME_MESSAGE, "{case}");
+        }
+        assert_eq!(
+            EvidencePort::ParameterPosterior.try_coerce(DecisionRequest::ParameterPosterior),
+            Ok(EvidencePort::ParameterPosterior)
         );
-        assert!(antecedent_core::reason_code::is_runtime_refusal(err.code));
-        assert!(err.legal_ports.iter().all(|port| *port != err.source_port));
-
-        let predictive = err.legal_ports[0];
-        let interventional = err.legal_ports[1];
-        assert_eq!(predictive.try_coerce(request), Ok(predictive));
-        assert_eq!(interventional.try_coerce(request), Ok(interventional));
-        assert_eq!(predictive.uncertainty_axis(), Some(UncertaintyAxis::Predictive));
-        assert_eq!(interventional.uncertainty_axis(), Some(UncertaintyAxis::Predictive));
-        assert_ne!(EvidencePort::PredictiveLaw, EvidencePort::InterventionalLaw);
-
-        let posterior = draws.try_coerce(DecisionRequest::ParameterPosterior);
-        assert_eq!(posterior, Ok(EvidencePort::ParameterPosterior));
-
-        let mean = EvidencePort::Mean.try_coerce(request).unwrap_err();
-        assert_eq!(mean.legal_ports, err.legal_ports);
-        assert_eq!(mean.message, "this evidence port cannot carry the decision request");
     }
 
     #[test]
-    fn ports_name_envelope_axes_without_replacing_them() {
-        assert_eq!(EvidencePort::ALL.len(), 10);
+    fn port_names_round_trip_and_are_not_envelope_axis_names() {
         for port in EvidencePort::ALL {
             assert_eq!(EvidencePort::from_name(port.as_str()), Some(port));
         }
@@ -307,10 +284,17 @@ mod tests {
         assert_eq!(EvidencePort::from_name("sampling"), None);
         assert_eq!(EvidencePort::from_name("predictive"), None);
         assert_eq!(EvidencePort::from_name(UncertaintyAxis::Identification.as_str()), None);
+    }
 
+    #[test]
+    fn ports_carry_envelope_axes_without_replacing_them() {
         assert_eq!(EvidencePort::Mean.uncertainty_axis(), None);
         assert_eq!(EvidencePort::Likelihood.uncertainty_axis(), None);
         assert_eq!(EvidencePort::Scenario.uncertainty_axis(), None);
+        assert_eq!(
+            EvidencePort::ConfidenceRegion.uncertainty_axis(),
+            Some(UncertaintyAxis::Sampling)
+        );
         assert_eq!(
             EvidencePort::CovarianceInfluence.uncertainty_axis(),
             Some(UncertaintyAxis::Sampling)
@@ -319,6 +303,18 @@ mod tests {
             EvidencePort::IdentifiedSet.uncertainty_axis(),
             Some(UncertaintyAxis::Identification)
         );
+        assert_eq!(
+            EvidencePort::PredictiveLaw.uncertainty_axis(),
+            Some(UncertaintyAxis::Predictive)
+        );
+        assert_eq!(
+            EvidencePort::InterventionalLaw.uncertainty_axis(),
+            Some(UncertaintyAxis::Predictive)
+        );
+    }
+
+    #[test]
+    fn decision_requests_name_their_legal_ports() {
         assert_eq!(
             DecisionRequest::ParameterPosterior.legal_ports(),
             &[EvidencePort::ParameterPosterior]

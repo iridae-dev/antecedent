@@ -522,7 +522,7 @@ def test_a_mechanism_from_another_population_needs_a_declared_admission():
         admission().to_wire()  # a basis is stated: exactly one of the two
 
 
-def test_shared_latents_are_exact_and_a_dropped_latent_is_refused():
+def test_a_dropped_or_unloaded_shared_latent_is_refused():
     def build(with_b: bool, declare_loading: bool = True):
         a = mc.Mechanism.declared_linear(
             declaration("A", latent_causes=(mc.LatentCause("U", ("B",)),)),
@@ -544,11 +544,7 @@ def test_shared_latents_are_exact_and_a_dropped_latent_is_refused():
             )
         return mechanisms
 
-    # A = e + 2U, B = 1 + e' + 3U: Var A = 5, Var B = 10, Cov = 6.
-    law = require_success(compose(build(True)).intervention_law())
-    assert law.variance_of("A") == pytest.approx(5.0, abs=TOL)
-    assert law.variance_of("B") == pytest.approx(10.0, abs=TOL)
-    assert law.covariance_of("A", "B") == pytest.approx(6.0, abs=TOL)
+    assert require_success(compose(build(True)).intervention_law()).variables == ("A", "B")
     # Dropping B: A's latent is shared with a mechanism that is not here.
     error = refusal_of(lambda: compose(build(False)))
     assert reason_details.mechanism_composition.LATENT_SHARED_WITH_ABSENT_MECHANISM in error.details

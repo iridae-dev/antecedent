@@ -295,21 +295,6 @@ print(json.dumps([consumed.value("band", key) for key in (
     assert json.loads(printed.stdout) == pytest.approx([3.0, band.lower[-1], max(band.upper)])
 
 
-def test_fitted_censoring_arrays_cannot_enter_delayed_entry_incidence_support() -> None:
-    with pytest.raises(CausalValueError, match="known_censoring must be KnownCensoringSurvival"):
-        CompetingRisksOutcome(
-            "duration",
-            "cause",
-            "treated",
-            target_cause=1,
-            tau=3.0,
-            randomized=True,
-            delayed_entry="entry",
-            observation_assumption=IndependentGiven(()),
-            known_censoring=_data()[["g0", "g1", "g15", "g2", "g3"]].to_numpy(),
-        )
-
-
 def test_conditional_censoring_refits_the_pre_entry_population_in_a_bundle() -> None:
     # Exact finite product law shared with the Rust fixture.
     events = ((((2, 1), (3, 2)), ((1, 1), (2, 1))), (((1, 1), (2, 1)), ((2, 2), (4, 2))))
@@ -414,18 +399,34 @@ print(json.dumps(consumed.value("fit", "horizon_lower_95")))
     assert overlap.value.detail == reason_details.survival.CONDITIONAL_OBSERVATION_SUPPORT
 
 
-def test_combined_entry_fixed_g_refuses_conditional_entry_and_bad_g() -> None:
-    with pytest.raises(CausalValueError, match="conditional delayed entry"):
-        SurvivalOutcome(
-            "duration",
-            "event",
-            "treated",
-            3.0,
-            randomized=True,
-            delayed_entry="entry",
-            known_censoring=_g(),
-            observation_assumption=IndependentGiven(("baseline",)),
-        )
+def _fitted_censoring_arrays() -> None:
+    CompetingRisksOutcome(
+        "duration",
+        "cause",
+        "treated",
+        target_cause=1,
+        tau=3.0,
+        randomized=True,
+        delayed_entry="entry",
+        observation_assumption=IndependentGiven(()),
+        known_censoring=_data()[["g0", "g1", "g15", "g2", "g3"]].to_numpy(),
+    )
+
+
+def _conditional_entry_with_fixed_g() -> None:
+    SurvivalOutcome(
+        "duration",
+        "event",
+        "treated",
+        3.0,
+        randomized=True,
+        delayed_entry="entry",
+        known_censoring=_g(),
+        observation_assumption=IndependentGiven(("baseline",)),
+    )
+
+
+def _fixed_g_with_a_zero_censoring_survival() -> None:
     data = _data()
     data.loc[data["cause"] == 2, "event"] = 1
     data.loc[0, "g2"] = 0.0
@@ -439,12 +440,31 @@ def test_combined_entry_fixed_g_refuses_conditional_entry_and_bad_g() -> None:
         known_censoring=_g(),
         observation_assumption=IndependentGiven(()),
     )
-    with pytest.raises(Exception, match="positivity|censoring survival"):
-        require_success(
-            ant.analyze(
-                data,
-                query=query,
-                inference=ant.Frequentist(bootstrap=299),
-                execution=ant.Execution(seed=297),
-            )
+    require_success(
+        ant.analyze(
+            data,
+            query=query,
+            inference=ant.Frequentist(bootstrap=299),
+            execution=ant.Execution(seed=297),
         )
+    )
+
+
+@pytest.mark.parametrize(
+    ("trigger", "error", "message"),
+    [
+        (
+            _fitted_censoring_arrays,
+            CausalValueError,
+            "known_censoring must be KnownCensoringSurvival",
+        ),
+        (_conditional_entry_with_fixed_g, CausalValueError, "conditional delayed entry"),
+        (_fixed_g_with_a_zero_censoring_survival, Exception, "positivity|censoring survival"),
+    ],
+    ids=["fitted-censoring-arrays", "conditional-entry-fixed-g", "zero-censoring-survival"],
+)
+def test_combined_entry_refuses_fitted_arrays_conditional_entry_and_bad_g(
+    trigger, error, message
+) -> None:
+    with pytest.raises(error, match=message):
+        trigger()

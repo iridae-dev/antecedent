@@ -10,7 +10,7 @@ use antecedent_graph::{Dag, DenseNodeId};
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_robust_ate/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_robust_ate/expected.json"
     ))
     .unwrap()
 }

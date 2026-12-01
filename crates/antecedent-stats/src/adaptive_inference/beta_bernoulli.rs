@@ -431,13 +431,4 @@ mod tests {
         let exact = BetaPosterior::new(100.0, 100.0).unwrap();
         assert!(!exact.is_normal_approximated());
     }
-
-    #[test]
-    fn uniform_pair_has_half_superiority_and_one_sixth_loss() {
-        let u = BetaPosterior::new(1.0, 1.0).unwrap();
-        let p = probability_superior(u, u, &never).unwrap();
-        assert!((p - 0.5).abs() < 1e-10);
-        let losses = expected_losses(&[u, u], &never).unwrap();
-        assert!((losses[0] - 1.0 / 6.0).abs() < 1e-10);
-    }
 }

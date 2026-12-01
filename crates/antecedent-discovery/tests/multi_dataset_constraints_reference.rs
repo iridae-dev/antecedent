@@ -21,8 +21,8 @@ use antecedent_data::{
 };
 use antecedent_discovery::LaggedLink;
 use antecedent_discovery::{
-    ContextKind, CrossEnvLinkAssumption, DiscoveryConstraints, DiscoveryWorkspace, JpcmciNodeRole,
-    JpcmciPlus, MultiDatasetConstraints, TemporalConstraints,
+    ContextKind, CrossEnvLinkAssumption, DiscoveryConstraints, DiscoveryError, DiscoveryWorkspace,
+    JpcmciNodeRole, JpcmciPlus, MultiDatasetConstraints, TemporalConstraints,
 };
 use serde_json::Value;
 
@@ -163,12 +163,18 @@ fn declarations_the_pooled_search_does_not_read_are_refused_by_the_search() {
         let error =
             run(MultiDatasetConstraints { cross_env, ..MultiDatasetConstraints::default() })
                 .expect_err("a cross-environment link assumption is not read by the search");
-        assert!(error.to_string().contains("cross-environment"), "{error}");
+        assert!(
+            matches!(&error, DiscoveryError::Unsupported { message } if message.contains("cross-environment")),
+            "{cross_env:?}: {error:?}"
+        );
     }
     let error = run(MultiDatasetConstraints {
         pool_lagged_ci: false,
         ..MultiDatasetConstraints::default()
     })
     .expect_err("pooling cannot be switched off");
-    assert!(error.to_string().contains("pool_lagged_ci"), "{error}");
+    assert!(
+        matches!(&error, DiscoveryError::Unsupported { message } if message.contains("pool_lagged_ci")),
+        "pool_lagged_ci: {error:?}"
+    );
 }

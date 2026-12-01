@@ -541,28 +541,6 @@ mod tests {
 
     use super::*;
     #[test]
-    fn dispersed_starts_differ_by_chain_and_still_recover_moments() {
-        let options =
-            MetropolisOptions { chains: 4, warmup: 400, draws: 3000, proposal_scale: 1.0 };
-        let run = || {
-            sample_metropolis_dispersed(
-                &[0.0],
-                4.0,
-                options,
-                &ExecutionContext::for_tests(42),
-                |x| -0.5 * x[0].powi(2),
-            )
-            .unwrap()
-        };
-        let a = run();
-        assert_eq!(a.samples, run().samples);
-        let mean = a.samples.iter().sum::<f64>() / a.samples.len() as f64;
-        assert!(mean.abs() < 0.15);
-        let firsts: Vec<f64> = (0..4).map(|c| a.samples[c * options.draws]).collect();
-        assert!(firsts.windows(2).any(|w| w[0].to_bits() != w[1].to_bits()));
-    }
-
-    #[test]
     fn dispersed_chains_are_bit_identical_for_any_thread_budget() {
         use antecedent_core::{NonZeroThreadCount, Parallelism};
         let options = MetropolisOptions { chains: 4, warmup: 200, draws: 500, proposal_scale: 1.0 };
@@ -591,23 +569,48 @@ mod tests {
     }
 
     #[test]
-    fn normal_target_replays_and_recovers_moments() {
-        let options =
-            MetropolisOptions { chains: 4, warmup: 200, draws: 3000, proposal_scale: 1.0 };
-        let run = || {
-            sample_metropolis(&[0.0], options, &ExecutionContext::for_tests(42), |x| {
-                -0.5 * x[0].powi(2)
-            })
-            .unwrap()
-        };
-        let a = run();
-        let b = run();
-        assert_eq!(a.samples, b.samples);
-        let mean = a.samples.iter().sum::<f64>() / a.samples.len() as f64;
-        let variance =
-            a.samples.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / a.samples.len() as f64;
-        assert!(mean.abs() < 0.1 && (variance - 1.0).abs() < 0.12);
-        assert!(a.accepted.iter().all(|&v| v > 0 && v < options.draws));
+    fn metropolis_samplers_replay_and_recover_normal_moments() {
+        // Standard start: replays bit-for-bit and recovers the normal moments.
+        {
+            let options =
+                MetropolisOptions { chains: 4, warmup: 200, draws: 3000, proposal_scale: 1.0 };
+            let run = || {
+                sample_metropolis(&[0.0], options, &ExecutionContext::for_tests(42), |x| {
+                    -0.5 * x[0].powi(2)
+                })
+                .unwrap()
+            };
+            let a = run();
+            let b = run();
+            assert_eq!(a.samples, b.samples);
+            let mean = a.samples.iter().sum::<f64>() / a.samples.len() as f64;
+            let variance =
+                a.samples.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / a.samples.len() as f64;
+            assert!(mean.abs() < 0.1 && (variance - 1.0).abs() < 0.12);
+            assert!(a.accepted.iter().all(|&v| v > 0 && v < options.draws));
+        }
+
+        // Dispersed starts: chains begin apart, replay bit-for-bit, and recover the mean.
+        {
+            let options =
+                MetropolisOptions { chains: 4, warmup: 400, draws: 3000, proposal_scale: 1.0 };
+            let run = || {
+                sample_metropolis_dispersed(
+                    &[0.0],
+                    4.0,
+                    options,
+                    &ExecutionContext::for_tests(42),
+                    |x| -0.5 * x[0].powi(2),
+                )
+                .unwrap()
+            };
+            let a = run();
+            assert_eq!(a.samples, run().samples);
+            let mean = a.samples.iter().sum::<f64>() / a.samples.len() as f64;
+            assert!(mean.abs() < 0.15);
+            let firsts: Vec<f64> = (0..4).map(|c| a.samples[c * options.draws]).collect();
+            assert!(firsts.windows(2).any(|w| w[0].to_bits() != w[1].to_bits()));
+        }
     }
 
     fn moments(samples: &[f64], p: usize, coordinate: usize) -> (f64, f64) {

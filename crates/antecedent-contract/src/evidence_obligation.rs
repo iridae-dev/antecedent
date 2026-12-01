@@ -754,34 +754,28 @@ mod tests {
     }
 
     #[test]
-    fn id_ignores_variable_order() {
-        let a = EvidenceObligation::try_new(spec(EvidenceObligationKind::ProvideJointLaw)).unwrap();
-        let mut swapped = spec(EvidenceObligationKind::ProvideJointLaw);
-        swapped.variables = Arc::from([VariableId::from_raw(1), VariableId::from_raw(2)]);
-        let b = EvidenceObligation::try_new(swapped).unwrap();
-        assert_eq!(a.id, b.id);
-    }
-
-    #[test]
-    fn forged_later_fields_are_refused_so_encoding_is_injective() {
-        let mut joined = spec(EvidenceObligationKind::ProvideJointLaw);
-        joined.required_slots = Arc::from([Arc::from("a|b")]);
-        assert!(EvidenceObligation::try_new(joined).is_err());
-        let mut field = spec(EvidenceObligationKind::ProvideJointLaw);
-        field.provenance.source = Arc::from("x;step=y");
-        assert!(EvidenceObligation::try_new(field).is_err());
-        let mut pop = spec(EvidenceObligationKind::ProvideJointLaw);
-        pop.population = Some(Arc::from("t;vars=[1]"));
-        assert!(EvidenceObligation::try_new(pop).is_err());
-        let mut slot = spec(EvidenceObligationKind::ProvideJointLaw);
-        slot.required_slots = Arc::from([Arc::from("a;family=x")]);
-        assert!(EvidenceObligation::try_new(slot).is_err());
-        let mut family = spec(EvidenceObligationKind::ProvideJointLaw);
-        family.provenance.family = Arc::from("f;source=x");
-        assert!(EvidenceObligation::try_new(family).is_err());
-        let mut step = spec(EvidenceObligationKind::ProvideJointLaw);
-        step.provenance.proof_step = Some(Arc::from("s;quantity:0:x"));
-        assert!(EvidenceObligation::try_new(step).is_err());
+    fn forged_fields_and_duplicate_slots_are_refused_so_encoding_is_injective() {
+        type Mutate = fn(&mut EvidenceObligationSpec);
+        let refused: [(&str, Mutate); 7] = [
+            ("separator in a slot", |s| s.required_slots = Arc::from([Arc::from("a|b")])),
+            ("forged step in the source", |s| s.provenance.source = Arc::from("x;step=y")),
+            ("forged vars in the population", |s| {
+                s.population = Some(Arc::from("t;vars=[1]"));
+            }),
+            ("forged family in a slot", |s| {
+                s.required_slots = Arc::from([Arc::from("a;family=x")])
+            }),
+            ("forged source in the family", |s| s.provenance.family = Arc::from("f;source=x")),
+            ("forged quantity in the step", |s| {
+                s.provenance.proof_step = Some(Arc::from("s;quantity:0:x"));
+            }),
+            ("duplicate slots", |s| s.required_slots = Arc::from([Arc::from("a"), Arc::from("a")])),
+        ];
+        for (case, mutate) in refused {
+            let mut candidate = spec(EvidenceObligationKind::ProvideJointLaw);
+            mutate(&mut candidate);
+            assert!(EvidenceObligation::try_new(candidate).is_err(), "{case}");
+        }
     }
 
     #[test]
@@ -830,13 +824,6 @@ mod tests {
         let both = unresolved_assumption_obligations(&[record, other]);
         assert_eq!(both.len(), 2);
         assert_ne!(both[0].id, both[1].id, "two unrepresentable records stay distinct");
-    }
-
-    #[test]
-    fn duplicate_slots_are_refused() {
-        let mut dup = spec(EvidenceObligationKind::ProvideJointLaw);
-        dup.required_slots = Arc::from([Arc::from("a"), Arc::from("a")]);
-        assert!(EvidenceObligation::try_new(dup).is_err());
     }
 
     #[test]

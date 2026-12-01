@@ -67,15 +67,26 @@ def _body(source: str, name: str) -> str:
     return rest[: end.start()] if end else rest
 
 
-def test_the_hidden_seam_is_gone():
-    assert "preference_decision::bridge" not in _source()
+# (rule, subject, entry): a name the native sources must not contain, or a native that must call
+# its family's compile entry.
+_LINT = (
+    [("absent", "preference_decision::bridge", None)]
+    + [("absent", kernel, None) for kernel in KERNELS]
+    + [("routed", native, entry) for native, entry in sorted(ROUTED.items())]
+)
 
 
-@pytest.mark.parametrize("kernel", KERNELS)
-def test_no_native_reaches_a_kernel_directly(kernel):
-    assert kernel not in _source(), f"{kernel} is reached without its compiled family"
-
-
-@pytest.mark.parametrize(("native", "entry"), sorted(ROUTED.items()))
-def test_each_deciding_or_learning_native_runs_its_family(native, entry):
-    assert re.search(rf"\b{entry}\(", _body(_source(), native)), f"{native} does not call {entry}"
+@pytest.mark.parametrize(
+    ("rule", "subject", "entry"),
+    _LINT,
+    ids=[f"{rule}-{subject}" for rule, subject, _ in _LINT],
+)
+def test_natives_run_through_their_compiled_family_and_reach_no_kernel_or_hidden_seam(
+    rule, subject, entry
+):
+    if rule == "absent":
+        assert subject not in _source(), f"{subject} is reached without its compiled family"
+    else:
+        assert re.search(rf"\b{entry}\(", _body(_source(), subject)), (
+            f"{subject} does not call {entry}"
+        )

@@ -325,40 +325,47 @@ mod tests {
         (graph, a, b)
     }
     #[test]
-    fn future_circle_arrow_retains_only_latent_completion() {
-        let (mut graph, past, present) = pair();
-        graph.insert_circle_arrow(present, past).unwrap();
-        let mut sampler = TemporalPagCompletionSampler::new(graph, 1).unwrap();
-        let completion = sampler.next().expect("valid latent completion");
-        let edge = completion.graph.edge_between(present, past).unwrap();
-        assert_eq!((edge.at_a, edge.at_b), (Endpoint::Arrow, Endpoint::Arrow));
-        assert!(sampler.next().is_none());
-        assert!(!sampler.hit_cap());
-    }
-    #[test]
-    fn circle_arrow_retains_latent_completion() {
-        let (mut graph, a, b) = pair();
-        graph.insert_circle_arrow(a, b).unwrap();
-        let completions: Vec<_> = TemporalPagCompletionSampler::new(graph, 8).unwrap().collect();
-        assert_eq!(completions.len(), 2);
-        assert!(
-            completions.iter().any(|c| c.graph.edge_between(a, b).unwrap().at_a == Endpoint::Arrow)
-        );
-    }
-    #[test]
-    fn bidirected_template_is_retained() {
-        let (mut graph, a, b) = pair();
-        graph
+    fn templates_retain_exactly_their_latent_completions() {
+        let (mut future_circle_arrow, past, present) = pair();
+        future_circle_arrow.insert_circle_arrow(present, past).unwrap();
+
+        let (mut circle_arrow, a, b) = pair();
+        circle_arrow.insert_circle_arrow(a, b).unwrap();
+
+        let (mut bidirected, c, d) = pair();
+        bidirected
             .insert_marked(MarkedEdge {
-                a,
-                b,
+                a: c,
+                b: d,
                 at_a: Endpoint::Arrow,
                 at_b: Endpoint::Arrow,
                 middle: MiddleMark::Empty,
             })
             .unwrap();
-        assert_eq!(TemporalPagCompletionSampler::new(graph, 8).unwrap().count(), 1);
+
+        // (label, template, edge endpoints, retention cap, completions retained)
+        let cases = [
+            // The future-to-past refinements are rejected; only the latent completion stays.
+            ("future circle-arrow", future_circle_arrow, (present, past), 1, 1),
+            ("circle-arrow", circle_arrow, (a, b), 8, 2),
+            ("bidirected template", bidirected, (c, d), 8, 1),
+        ];
+        for (label, graph, (x, y), cap, expected) in cases {
+            let mut sampler = TemporalPagCompletionSampler::new(graph, cap).unwrap();
+            let completions: Vec<_> = sampler.by_ref().collect();
+            assert_eq!(completions.len(), expected, "{label}");
+            assert!(
+                completions.iter().any(|c| {
+                    let edge = c.graph.edge_between(x, y).unwrap();
+                    (edge.at_a, edge.at_b) == (Endpoint::Arrow, Endpoint::Arrow)
+                }),
+                "{label}: the latent completion is retained"
+            );
+            assert!(sampler.next().is_none(), "{label}");
+            assert!(!sampler.hit_cap(), "{label}");
+        }
     }
+
     #[test]
     fn future_to_past_refinements_do_not_consume_retention_cap() {
         let (mut graph, a, b) = pair();

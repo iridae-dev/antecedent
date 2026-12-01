@@ -161,7 +161,7 @@ fn vector_joint_wald_matches_closed_form_quadratic() {
 }
 
 #[test]
-fn vector_wald_test_over_declared_contrasts() {
+fn vector_wald_test_over_a_declared_contrast_matches_the_closed_form() {
     let fit = fit_vector_treatment(&base_input(), &options(VectorCovariance::ModelBased, vec![]))
         .unwrap();
     let diff = contrast("diff", &[("t1", 1.0), ("t2", -1.0)]);
@@ -170,6 +170,13 @@ fn vector_wald_test_over_declared_contrasts() {
     close(one.statistic, 4.0 / (24.0 * S), "contrast Wald");
     assert_eq!(one.degrees_of_freedom, 1);
     close(one.p_value, erfc((one.statistic / 2.0).sqrt()), "contrast Wald p");
+}
+
+#[test]
+fn vector_wald_test_refuses_degenerate_and_empty_contrast_sets() {
+    let fit = fit_vector_treatment(&base_input(), &options(VectorCovariance::ModelBased, vec![]))
+        .unwrap();
+    let diff = contrast("diff", &[("t1", 1.0), ("t2", -1.0)]);
     // Two proportional contrasts make the restriction covariance singular.
     let negated = contrast("neg", &[("t1", -1.0), ("t2", 1.0)]);
     let (code, message) = refusal(fit.wald_test(&[diff, negated]).unwrap_err());
@@ -300,56 +307,47 @@ fn vector_treatment_order_permutes_the_covariance_consistently() {
 }
 
 #[test]
-fn vector_refuses_different_adjustment_sets() {
-    let mut input = base_input();
-    input.adjustment = vec![NamedColumn::new("z", vec![0.0, 1.0, 2.0, 0.0, 1.0, 3.0])];
-    input.treatments[0].adjustment_set = vec!["z".into()];
+fn vector_refuses_inputs_whose_adjustment_sets_snapshots_or_row_counts_differ() {
+    use antecedent_core::reason_details::vector_treatment as detail;
     // t2 was declared against an empty set while the shared block holds `z`.
-    let (code, message) = refusal(
-        fit_vector_treatment(&input, &options(VectorCovariance::ModelBased, vec![])).unwrap_err(),
-    );
-    assert_eq!(code, "route_not_supported");
-    assert!(
-        message
-            .contains(antecedent_core::reason_details::vector_treatment::ADJUSTMENT_SET_MISMATCH),
-        "{message}"
-    );
-    assert!(message.contains("`t2`"), "{message}");
+    let mut shared_block = base_input();
+    shared_block.adjustment = vec![NamedColumn::new("z", vec![0.0, 1.0, 2.0, 0.0, 1.0, 3.0])];
+    shared_block.treatments[0].adjustment_set = vec!["z".into()];
     // A treatment that names an adjustment column the shared block does not hold also refuses.
-    let mut other = base_input();
-    other.treatments[1].adjustment_set = vec!["w".into()];
-    let (_, message) = refusal(
-        fit_vector_treatment(&other, &options(VectorCovariance::ModelBased, vec![])).unwrap_err(),
-    );
-    assert!(
-        message
-            .contains(antecedent_core::reason_details::vector_treatment::ADJUSTMENT_SET_MISMATCH),
-        "{message}"
-    );
-}
-
-#[test]
-fn vector_refuses_different_row_snapshots_and_row_counts() {
-    let mut input = base_input();
-    input.treatments[1].row_snapshot = "other".into();
-    let (code, message) = refusal(
-        fit_vector_treatment(&input, &options(VectorCovariance::ModelBased, vec![])).unwrap_err(),
-    );
-    assert_eq!(code, "route_not_supported");
-    assert!(
-        message.contains(antecedent_core::reason_details::vector_treatment::ROW_SNAPSHOT_MISMATCH),
-        "{message}"
-    );
+    let mut unheld_column = base_input();
+    unheld_column.treatments[1].adjustment_set = vec!["w".into()];
+    let mut other_snapshot = base_input();
+    other_snapshot.treatments[1].row_snapshot = "other".into();
     let mut short = base_input();
     short.treatments[1].values.to_mut().pop();
-    let (code, message) = refusal(
-        fit_vector_treatment(&short, &options(VectorCovariance::ModelBased, vec![])).unwrap_err(),
-    );
-    assert_eq!(code, "route_not_supported");
-    assert!(
-        message.contains(antecedent_core::reason_details::vector_treatment::ROW_COUNT_MISMATCH),
-        "{message}"
-    );
+    // (case, input, expected detail, treatment the message must name)
+    let cases = [
+        (
+            "adjustment set differs from the shared block",
+            shared_block,
+            detail::ADJUSTMENT_SET_MISMATCH,
+            Some("`t2`"),
+        ),
+        (
+            "adjustment column the block does not hold",
+            unheld_column,
+            detail::ADJUSTMENT_SET_MISMATCH,
+            None,
+        ),
+        ("row snapshot differs", other_snapshot, detail::ROW_SNAPSHOT_MISMATCH, None),
+        ("row count differs", short, detail::ROW_COUNT_MISMATCH, None),
+    ];
+    for (case, input, expected_detail, named) in cases {
+        let (code, message) = refusal(
+            fit_vector_treatment(&input, &options(VectorCovariance::ModelBased, vec![]))
+                .unwrap_err(),
+        );
+        assert_eq!(code, "route_not_supported", "{case}");
+        assert!(message.contains(expected_detail), "{case}: {message}");
+        if let Some(named) = named {
+            assert!(message.contains(named), "{case}: {message}");
+        }
+    }
 }
 
 #[test]
@@ -397,47 +395,15 @@ fn vector_refuses_constant_collinear_and_rank_deficient_designs() {
 }
 
 #[test]
+#[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
 fn vector_refuses_malformed_requests() {
-    let run = |input: &VectorTreatmentInput, contrasts: Vec<Contrast>| {
-        refusal(
-            fit_vector_treatment(input, &options(VectorCovariance::ModelBased, contrasts))
-                .unwrap_err(),
-        )
-    };
+    use antecedent_core::reason_details::vector_treatment as detail;
     let mut single = base_input();
     single.treatments.pop();
-    let (code, message) = run(&single, vec![]);
-    assert_eq!(code, "invalid_argument");
-    assert!(
-        message.contains(antecedent_core::reason_details::vector_treatment::TOO_FEW_TREATMENTS),
-        "{message}"
-    );
-
     let mut duplicate = base_input();
     duplicate.treatments[1].name = "t1".into();
-    let (_, message) = run(&duplicate, vec![]);
-    assert!(
-        message.contains(antecedent_core::reason_details::vector_treatment::DUPLICATE_NAME),
-        "{message}"
-    );
-
     let mut non_finite = base_input();
     non_finite.outcome.to_mut()[0] = f64::NAN;
-    let (_, message) = run(&non_finite, vec![]);
-    assert!(
-        message.contains(antecedent_core::reason_details::vector_treatment::NON_FINITE_VALUE),
-        "{message}"
-    );
-
-    let unknown = vec![contrast("bad", &[("t1", 1.0), ("nope", -1.0)])];
-    let (_, message) = run(&base_input(), unknown);
-    assert!(
-        message.contains(
-            antecedent_core::reason_details::vector_treatment::UNKNOWN_CONTRAST_COEFFICIENT
-        ),
-        "{message}"
-    );
-
     // Three rows cannot support an intercept plus two treatments and a residual degree of freedom.
     let tiny = VectorTreatmentInput {
         outcome: vec![1.0, 2.0, 4.0].into(),
@@ -445,9 +411,112 @@ fn vector_refuses_malformed_requests() {
         adjustment: vec![],
         treatments: vec![treatment("t1", &[1.0, 0.0, 1.0]), treatment("t2", &[0.0, 1.0, 1.0])],
     };
-    let (_, message) = run(&tiny, vec![]);
+    // (case, input, contrasts, expected code when pinned, expected detail)
+    let cases: Vec<(&str, VectorTreatmentInput, Vec<Contrast>, Option<&str>, &str)> = vec![
+        (
+            "a single treatment",
+            single,
+            vec![],
+            Some("invalid_argument"),
+            detail::TOO_FEW_TREATMENTS,
+        ),
+        ("a duplicate treatment name", duplicate, vec![], None, detail::DUPLICATE_NAME),
+        ("a non-finite outcome", non_finite, vec![], None, detail::NON_FINITE_VALUE),
+        (
+            "a contrast on an unknown coefficient",
+            base_input(),
+            vec![contrast("bad", &[("t1", 1.0), ("nope", -1.0)])],
+            None,
+            detail::UNKNOWN_CONTRAST_COEFFICIENT,
+        ),
+        ("too few rows", tiny, vec![], None, detail::TOO_FEW_ROWS),
+    ];
+    for (case, input, contrasts, expected_code, expected_detail) in cases {
+        let (code, message) = refusal(
+            fit_vector_treatment(&input, &options(VectorCovariance::ModelBased, contrasts))
+                .unwrap_err(),
+        );
+        if let Some(expected_code) = expected_code {
+            assert_eq!(code, expected_code, "{case}");
+        }
+        assert!(message.contains(expected_detail), "{case}: {message}");
+    }
+}
+
+#[test]
+fn vector_wald_test_over_declared_contrasts() {
+    let fit = fit_vector_treatment(&base_input(), &options(VectorCovariance::ModelBased, vec![]))
+        .unwrap();
+    let diff = contrast("diff", &[("t1", 1.0), ("t2", -1.0)]);
+    let one = fit.wald_test(std::slice::from_ref(&diff)).unwrap();
+    // One restriction: (b1 - b2)^2 / (24 s); chi-square df 1 survival is erfc(sqrt(x / 2)).
+    close(one.statistic, 4.0 / (24.0 * S), "contrast Wald");
+    assert_eq!(one.degrees_of_freedom, 1);
+    close(one.p_value, erfc((one.statistic / 2.0).sqrt()), "contrast Wald p");
+    // Two proportional contrasts make the restriction covariance singular.
+    let negated = contrast("neg", &[("t1", -1.0), ("t2", 1.0)]);
+    let (code, message) = refusal(fit.wald_test(&[diff, negated]).unwrap_err());
+    assert_eq!(code, "invalid_argument");
     assert!(
-        message.contains(antecedent_core::reason_details::vector_treatment::TOO_FEW_ROWS),
+        message.contains(antecedent_core::reason_details::vector_treatment::DEGENERATE_COVARIANCE),
+        "{message}"
+    );
+    let (_, empty) = refusal(fit.wald_test(&[]).unwrap_err());
+    assert!(
+        empty.contains(antecedent_core::reason_details::vector_treatment::EMPTY_CONTRAST),
+        "{empty}"
+    );
+}
+
+#[test]
+fn vector_refuses_different_row_snapshots_and_row_counts() {
+    let mut input = base_input();
+    input.treatments[1].row_snapshot = "other".into();
+    let (code, message) = refusal(
+        fit_vector_treatment(&input, &options(VectorCovariance::ModelBased, vec![])).unwrap_err(),
+    );
+    assert_eq!(code, "route_not_supported");
+    assert!(
+        message.contains(antecedent_core::reason_details::vector_treatment::ROW_SNAPSHOT_MISMATCH),
+        "{message}"
+    );
+    let mut short = base_input();
+    short.treatments[1].values.to_mut().pop();
+    let (code, message) = refusal(
+        fit_vector_treatment(&short, &options(VectorCovariance::ModelBased, vec![])).unwrap_err(),
+    );
+    assert_eq!(code, "route_not_supported");
+    assert!(
+        message.contains(antecedent_core::reason_details::vector_treatment::ROW_COUNT_MISMATCH),
+        "{message}"
+    );
+}
+
+#[test]
+fn vector_refuses_different_adjustment_sets() {
+    let mut input = base_input();
+    input.adjustment = vec![NamedColumn::new("z", vec![0.0, 1.0, 2.0, 0.0, 1.0, 3.0])];
+    input.treatments[0].adjustment_set = vec!["z".into()];
+    // t2 was declared against an empty set while the shared block holds `z`.
+    let (code, message) = refusal(
+        fit_vector_treatment(&input, &options(VectorCovariance::ModelBased, vec![])).unwrap_err(),
+    );
+    assert_eq!(code, "route_not_supported");
+    assert!(
+        message
+            .contains(antecedent_core::reason_details::vector_treatment::ADJUSTMENT_SET_MISMATCH),
+        "{message}"
+    );
+    assert!(message.contains("`t2`"), "{message}");
+    // A treatment that names an adjustment column the shared block does not hold also refuses.
+    let mut other = base_input();
+    other.treatments[1].adjustment_set = vec!["w".into()];
+    let (_, message) = refusal(
+        fit_vector_treatment(&other, &options(VectorCovariance::ModelBased, vec![])).unwrap_err(),
+    );
+    assert!(
+        message
+            .contains(antecedent_core::reason_details::vector_treatment::ADJUSTMENT_SET_MISMATCH),
         "{message}"
     );
 }

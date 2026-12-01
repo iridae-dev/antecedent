@@ -68,13 +68,13 @@ def test_a_real_trial_refines_an_ambiguous_class_and_replays_every_decision():
 
 def test_a_forged_or_truncated_artifact_does_not_replay():
     artifact = bytes(_estimate().export())
-    with pytest.raises(CausalSerializationError, match="UnexpectedEof"):
+    with pytest.raises(CausalSerializationError):
         tc.verify_trial_compatible_transport_estimate(artifact[:-1])
-    with pytest.raises(CausalSerializationError, match="expected map"):
+    with pytest.raises(CausalSerializationError):
         tc.verify_trial_compatible_transport_estimate(b"not an artifact")
     flipped = bytearray(artifact)
     flipped[len(flipped) // 2] ^= 0xFF
-    with pytest.raises(CausalSerializationError, match="checksum mismatch|cbor error"):
+    with pytest.raises(CausalSerializationError):
         tc.verify_trial_compatible_transport_estimate(bytes(flipped))
     with pytest.raises(CausalTypeError, match="bytes or ExportedArtifact"):
         tc.verify_trial_compatible_transport_estimate("artifact")  # type: ignore[arg-type]

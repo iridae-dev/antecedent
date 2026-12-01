@@ -96,7 +96,7 @@ fn expand_contingency(pin: &serde_json::Value) -> TabularData {
 #[test]
 fn functional_bayesian_path_distribution_and_admg() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/functional_validation/expected.json"
+        "../../../assurance/verification/conformance/estimate/functional_validation/expected.json"
     ))
     .unwrap();
     let ctx = ExecutionContext::for_tests(18);
@@ -155,7 +155,7 @@ fn functional_bayesian_path_distribution_and_admg() {
     }
 
     let admg_pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let data = expand_contingency(&admg_pin);
@@ -165,8 +165,12 @@ fn functional_bayesian_path_distribution_and_admg() {
     // Dag + general.id must execute the functional evaluator (not bayesian.gcomp).
     // On the observed chain the ID functional is the g-formula, not the ADMG
     // front-door (0.282); pin against the Frequentist functional on the same pair.
-    let _ = include_str!("../../../conformance/estimate/frontdoor/expected.json");
-    let _ = include_str!("../../../conformance/identify/general_id_frontdoor/expected.json");
+    let _ = include_str!(
+        "../../../assurance/verification/conformance/estimate/frontdoor/expected.json"
+    );
+    let _ = include_str!(
+        "../../../assurance/verification/conformance/identify/general_id_frontdoor/expected.json"
+    );
     let mut dag = Dag::with_variables(3);
     dag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
     dag.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
@@ -214,7 +218,7 @@ fn functional_bayesian_path_distribution_and_admg() {
 )]
 fn admg_frontdoor_bayesian_all_structures_and_validation() {
     let admg_pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let truth = admg_pin["frequentist"]["expected_ate"].as_f64().unwrap();
@@ -280,11 +284,17 @@ fn admg_frontdoor_bayesian_all_structures_and_validation() {
     reason = "one scenario kept in one body: the fixture, the run and the pinned assertions for distribution bayesian known truth"
 )]
 fn distribution_bayesian_known_truth() {
-    let _ = include_str!("../../../conformance/estimate/interventional_distribution/expected.json");
-    let _ = include_str!("../../../conformance/context/path_specific_natural/expected.json");
-    let _ = include_str!("../../../conformance/identify/general_id_frontdoor/expected.json");
+    let _ = include_str!(
+        "../../../assurance/verification/conformance/estimate/interventional_distribution/expected.json"
+    );
+    let _ = include_str!(
+        "../../../assurance/verification/conformance/context/path_specific_natural/expected.json"
+    );
+    let _ = include_str!(
+        "../../../assurance/verification/conformance/identify/general_id_frontdoor/expected.json"
+    );
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/functional_validation/expected.json"
+        "../../../assurance/verification/conformance/estimate/functional_validation/expected.json"
     ))
     .unwrap();
     let mut t = Vec::new();
@@ -412,7 +422,7 @@ fn distribution_bayesian_known_truth() {
 #[test]
 fn mediation_and_counterfactual_bayesian_pins() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let (data, dag) = mediation_scm();
@@ -506,7 +516,7 @@ fn mediation_and_counterfactual_bayesian_pins() {
 #[test]
 fn accepted_counterfactual_matches_explicit_bayesian() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let (data, dag) = mediation_scm();
@@ -563,7 +573,7 @@ fn accepted_counterfactual_matches_explicit_bayesian() {
 )]
 fn derivative_bayesian_pins() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/staged_derivatives/expected.json"
+        "../../../assurance/verification/conformance/response/staged_derivatives/expected.json"
     ))
     .unwrap();
     let tolerance = pin["tolerance"].as_f64().unwrap();
@@ -770,7 +780,9 @@ fn mixture_data(n: usize) -> TabularData {
 
 #[test]
 fn conditional_graph_posterior_retains_unidentified_mass() {
-    let _ = include_str!("../../../conformance/bayesian/known_truth_mixtures/expected.json");
+    let _ = include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    );
     let data = mixture_data(160);
     let inner = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
         .with_effect_modifiers([VariableId::from_raw(2)]);
@@ -806,7 +818,7 @@ fn conditional_graph_posterior_retains_unidentified_mass() {
         "graph mixtures must retain component priors"
     );
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let unidentified = pin["static_average_effect"]["expected_unidentified_mass"].as_f64().unwrap();
@@ -913,11 +925,11 @@ fn transfer_without_mapping_fails_closed() {
 )]
 fn static_mediation_named_prior_hydrates_only_the_outcome_treatment_slope() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/static_mediation_prior_transfer/expected.json"
+        "../../../assurance/verification/conformance/bayesian/static_mediation_prior_transfer/expected.json"
     ))
     .unwrap();
     let kinds: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let (data, dag) = mediation_scm();
@@ -1097,11 +1109,12 @@ fn bayesian_does_not_rewrite_functional_estimators() {
 )]
 fn static_effect_and_response_prior_transfer() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/static_effect_prior_transfer/expected.json"
+        "../../../assurance/verification/conformance/bayesian/static_effect_prior_transfer/expected.json"
     ))
     .unwrap();
-    let _ =
-        include_str!("../../../conformance/bayesian/static_response_prior_transfer/expected.json");
+    let _ = include_str!(
+        "../../../assurance/verification/conformance/bayesian/static_response_prior_transfer/expected.json"
+    );
     let n = usize::try_from(pin["n"].as_u64().unwrap()).unwrap();
     let mut t = Vec::with_capacity(n);
     let mut y = Vec::with_capacity(n);
@@ -1314,11 +1327,12 @@ fn static_effect_and_response_prior_transfer() {
 #[test]
 fn class_envelope_prior_transfer_is_per_completion() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cpdag_ate_envelope/expected.json"
+        "../../../assurance/verification/conformance/estimate/cpdag_ate_envelope/expected.json"
     ))
     .unwrap();
-    let _ =
-        include_str!("../../../conformance/bayesian/static_effect_prior_transfer/expected.json");
+    let _ = include_str!(
+        "../../../assurance/verification/conformance/bayesian/static_effect_prior_transfer/expected.json"
+    );
     let columns: Vec<&str> =
         pin["columns"].as_array().unwrap().iter().map(|v| v.as_str().unwrap()).collect();
     let mut values: Vec<Vec<f64>> = vec![Vec::new(); columns.len()];

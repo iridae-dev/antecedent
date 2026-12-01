@@ -1179,6 +1179,74 @@ mod tests {
         assert!(parents.contains(&(sys_parent, Lag::from_raw(1))), "system parents must remain");
     }
 
+    #[test]
+    fn replace_exogenous_parents_drops_rejected_context_and_dummy_parents() {
+        let sys = VariableId::from_raw(0);
+
+        // A rejected context: MCI kept only the contemporaneous context -> system link.
+        let ctx_v = VariableId::from_raw(1);
+        let sys_parent = VariableId::from_raw(2);
+        let constraints = DiscoveryConstraints {
+            multi_dataset: MultiDatasetConstraints {
+                context_variables: Arc::from([ctx_v]),
+                context_kinds: Arc::from([(ctx_v, ContextKind::Time)]),
+                ..MultiDatasetConstraints::default()
+            },
+            ..DiscoveryConstraints::default()
+        };
+        let mut lagged_parents = vec![(
+            sys,
+            vec![
+                (ctx_v, Lag::from_raw(1)),
+                (sys_parent, Lag::from_raw(1)),
+                (ctx_v, Lag::CONTEMPORANEOUS),
+            ],
+        )];
+        let survivors = HashMap::from([(sys, vec![(ctx_v, Lag::CONTEMPORANEOUS)])]);
+        replace_exogenous_parents(&mut lagged_parents, &survivors, &constraints, |r| {
+            r.is_observed_context()
+        });
+        let parents = &lagged_parents[0].1;
+        assert!(
+            parents.contains(&(ctx_v, Lag::CONTEMPORANEOUS)),
+            "survivor context parent must remain"
+        );
+        assert!(
+            !parents.contains(&(ctx_v, Lag::from_raw(1))),
+            "MCI-rejected lagged context must leave conditioner set"
+        );
+        assert!(
+            parents.contains(&(sys_parent, Lag::from_raw(1))),
+            "system lagged parents must be untouched"
+        );
+
+        // A rejected dummy: the dummy link is rejected by MCI, so there are no survivors.
+        let dummy = VariableId::from_raw(10);
+        let sys_parent = VariableId::from_raw(1);
+        let constraints = DiscoveryConstraints {
+            multi_dataset: MultiDatasetConstraints {
+                space_dummy_variables: Arc::from([dummy]),
+                ..MultiDatasetConstraints::default()
+            },
+            ..DiscoveryConstraints::default()
+        };
+        let mut lagged_parents =
+            vec![(sys, vec![(dummy, Lag::CONTEMPORANEOUS), (sys_parent, Lag::from_raw(1))])];
+        let survivors = HashMap::new();
+        replace_exogenous_parents(
+            &mut lagged_parents,
+            &survivors,
+            &constraints,
+            super::super::constraints::JpcmciNodeRole::is_dummy,
+        );
+        let parents = &lagged_parents[0].1;
+        assert!(
+            !parents.iter().any(|&(s, _)| s == dummy),
+            "rejected dummy parent must be stripped"
+        );
+        assert!(parents.contains(&(sys_parent, Lag::from_raw(1))), "system parents must remain");
+    }
+
     /// Smooth time context drives X only contemporaneously; lagged C→X is PC1-plausible
     /// (autocorrelated C) but MCI-rejected given `C_t`. Must not reappear in the CPDAG.
     fn toy_env_time_context_contemp_only(n: usize, seed: f64, env_shift: f64) -> TimeSeriesData {

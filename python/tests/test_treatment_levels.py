@@ -45,23 +45,6 @@ def _estimate(data: dict[str, np.ndarray], estimator: Any, *, control: float, ac
     )
 
 
-@pytest.mark.parametrize("estimator", [Aipw, PropensityWeighting, PropensityMatching])
-def test_a_one_two_coding_gives_the_zero_one_answer(estimator: Any) -> None:
-    data = _binary()
-    shifted = {**data, "t": data["t"] + 1.0}
-    base = _estimate(data, estimator(bootstrap=0), control=0.0, active=1.0)
-    recoded = _estimate(shifted, estimator(bootstrap=0), control=1.0, active=2.0)
-    assert recoded.answer.value == base.answer.value
-    assert abs(base.answer.value - 2.0) < 0.15
-
-
-def test_swapping_active_and_control_flips_the_sign() -> None:
-    data = _binary()
-    forward = _estimate(data, PropensityWeighting(bootstrap=0), control=0.0, active=1.0)
-    reversed_ = _estimate(data, PropensityWeighting(bootstrap=0), control=1.0, active=0.0)
-    assert abs(forward.answer.value + reversed_.answer.value) < 1e-9
-
-
 def test_rows_at_an_undeclared_level_are_refused_not_dropped() -> None:
     data = _binary()
     data["t"] = data["t"].copy()

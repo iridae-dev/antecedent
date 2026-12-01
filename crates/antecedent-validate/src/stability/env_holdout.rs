@@ -138,9 +138,18 @@ mod tests {
         let schema = b.build().unwrap();
         let mut x = vec![0.0; n];
         let mut y = vec![0.0; n];
+        // Both series carry their own noise: a noise-free system leaves the lagged tests
+        // collinear, so no link has a defined partial correlation.
+        let mut state = (seed.to_bits()) ^ 0x9E37_79B9_7F4A_7C15;
+        let mut noise = || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            (state >> 11) as f64 / (1u64 << 53) as f64 - 0.5
+        };
         for t in 1..n {
-            x[t] = 0.4 * x[t - 1] + ((t as f64) * 0.02 + seed).sin() * 0.1;
-            y[t] = 0.75 * x[t - 1] + 0.2 * y[t - 1];
+            x[t] = 0.4 * x[t - 1] + 0.5 * noise();
+            y[t] = 0.75 * x[t - 1] + 0.2 * y[t - 1] + 0.3 * noise();
         }
         let cols = vec![
             OwnedColumn::Float64(
@@ -196,6 +205,44 @@ mod tests {
         if !train.is_empty() {
             assert!((0.0..=1.0).contains(&report.shared_frequency));
         }
+    }
+
+    #[test]
+    fn env_holdout_finds_the_shared_lagged_link_in_both_environment_sets() {
+        let multi =
+            MultiEnvironmentData::try_new([shared_lag_env(180, 0.0), shared_lag_env(180, 1.0)])
+                .unwrap();
+        let split = EnvHoldoutSplit::try_prefix(2, 1).unwrap();
+        let constraints = DiscoveryConstraints {
+            temporal: TemporalConstraints { max_lag: Lag::from_raw(1), min_lag: Lag::from_raw(1) },
+            max_cond_size: 1,
+            alpha: 0.15,
+            ..Default::default()
+        };
+        let hold = EnvironmentHoldout::new(
+            JpcmciPlus::new().with_fdr(false).with_constraints(constraints),
+            split,
+        );
+        let mut ws = DiscoveryWorkspace::default();
+        let ctx = ExecutionContext::for_tests(4);
+        let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
+        let report = hold.run(&multi, &vars, &mut ws, &ctx).unwrap();
+        // Both environments share the generating lag, x(t-1) -> y(t), so the link is found on
+        // the discovery side and on the held-out side, and the two agree on it.
+        let known = LaggedLink {
+            source: VariableId::from_raw(0),
+            source_lag: Lag::from_raw(1),
+            target: VariableId::from_raw(1),
+            target_lag: Lag::CONTEMPORANEOUS,
+        };
+        assert!(report.discovery_links.contains(&known), "{:?}", report.discovery_links);
+        assert!(report.holdout_links.contains(&known), "{:?}", report.holdout_links);
+        assert!(
+            report.shared_frequency > 0.0 && report.shared_frequency <= 1.0,
+            "shared_frequency {}",
+            report.shared_frequency
+        );
+        assert!(report.jaccard > 0.0 && report.jaccard <= 1.0, "jaccard {}", report.jaccard);
     }
 
     #[test]

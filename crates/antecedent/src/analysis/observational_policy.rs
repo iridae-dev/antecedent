@@ -952,7 +952,10 @@ impl CompiledObservationalPolicy {
                 unidentified_mass: 0.0,
             },
         };
-        let slot = capability_interval_slot("estimate.observational_policy_value", &basis);
+        let slot = capability_interval_slot(
+            units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE.as_str(),
+            &basis,
+        );
         let interval = HeldOutPolicyValueInterval {
             lower: report.value - Z * report.se,
             upper: report.value + Z * report.se,
@@ -982,6 +985,7 @@ impl CompiledObservationalPolicy {
         publication.finish(self.cross_fitted_value_with_readout(ctx, PolicyReadout::Live))
     }
 
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
     fn cross_fitted_value_with_readout(
         &self,
         ctx: &ExecutionContext,

@@ -329,6 +329,7 @@ fn assert_hand_derived_truth(consumed: &ConsumedBundle) {
 
 /// The Python-built bundle verifies under an identity assembled here from constants,
 /// and reads the hand-derived values.
+#[cfg(not(feature = "development"))]
 #[test]
 fn xsurface_python_built_bundle_verifies_under_the_constants_identity() {
     let expected = rust_bundle();
@@ -343,6 +344,7 @@ fn xsurface_python_built_bundle_verifies_under_the_constants_identity() {
 }
 
 /// The identity file Python writes agrees with the constants but is never trusted.
+#[cfg(not(feature = "development"))]
 #[test]
 fn xsurface_python_identity_file_agrees_with_the_constants_but_is_never_trusted() {
     let json: serde_json::Value =

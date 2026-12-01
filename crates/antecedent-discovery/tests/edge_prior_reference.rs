@@ -384,6 +384,61 @@ fn invalid_per_edge_priors_and_soft_tiers_are_refused() {
 }
 
 #[test]
+fn soft_tier_odds_factors_are_log_penalties_and_invalid_priors_and_soft_tiers_are_refused() {
+    let n = 3;
+    let data = chain_with_chord(n, 60, 2);
+    let v = vars(n);
+    let ctx = ExecutionContext::for_tests(1);
+    let run = |prior: &GraphPrior| exact_dag_marginals(&data, &v, prior, FAMILY, &ctx);
+    let with = |edges: Vec<(VariableId, VariableId, f64)>| {
+        GraphPrior::uniform().with_edge_priors(EdgePriors::new(edges))
+    };
+    let stranger = VariableId::from_raw(99);
+    for bad in [0.0, 1.0, -0.1, 1.5, f64::NAN] {
+        assert!(run(&with(vec![(v[0], v[1], bad)])).is_err(), "p = {bad}");
+        assert!(
+            run(&GraphPrior::uniform().with_edge_priors(
+                EdgePriors::new(Vec::<(VariableId, VariableId, f64)>::new()).with_default(bad)
+            ))
+            .is_err(),
+            "default = {bad}"
+        );
+    }
+    assert!(run(&with(vec![(v[0], stranger, 0.3)])).is_err(), "unknown target");
+    assert!(run(&with(vec![(stranger, v[0], 0.3)])).is_err(), "unknown source");
+    assert!(run(&with(vec![(v[1], v[1], 0.3)])).is_err(), "self edge");
+    assert!(run(&with(vec![(v[0], v[1], 0.3), (v[0], v[1], 0.4)])).is_err(), "repeated edge");
+
+    // An edge the hard constraints forbid cannot carry a prior probability.
+    let forbidding = DiscoveryConstraints {
+        tiers: tiers(&v, &[&[0], &[1], &[2]]),
+        ..GraphPrior::uniform().constraints
+    };
+    let contradicting = with(vec![(v[2], v[0], 0.3)]).with_constraints(forbidding.clone());
+    assert!(run(&contradicting).is_err(), "edge against a hard tier");
+    assert!(run(&with(vec![(v[0], v[2], 0.3)]).with_constraints(forbidding)).is_ok());
+
+    let soft = |penalty: f64| {
+        GraphPrior::uniform()
+            .with_soft_tiers(SoftTiers::with_log_penalty(tiers(&v, &[&[0], &[1, 2]]), penalty))
+    };
+    for bad in [-1.0, f64::NAN, f64::INFINITY] {
+        assert!(run(&soft(bad)).is_err(), "penalty = {bad}");
+    }
+    let outsider: Arc<[VariableId]> = Arc::from(vec![stranger]);
+    let unknown =
+        GraphPrior::uniform().with_soft_tiers(SoftTiers::with_log_penalty(vec![outsider], 1.0));
+    assert!(run(&unknown).is_err(), "soft tier naming an unknown variable");
+    assert!(run(&soft(0.0)).is_ok());
+
+    // An odds factor is a log penalty of minus its log; a factor of 1 or 0 is refused.
+    let by_factor = SoftTiers::with_odds_factor(tiers(&v, &[&[0], &[1, 2]]), 0.25).unwrap();
+    assert!((by_factor.log_penalty - 4.0_f64.ln()).abs() < 1e-15);
+    assert!(SoftTiers::with_odds_factor(tiers(&v, &[&[0], &[1, 2]]), 1.0).is_err());
+    assert!(SoftTiers::with_odds_factor(tiers(&v, &[&[0], &[1, 2]]), 0.0).is_err());
+}
+
+#[test]
 fn a_prior_without_per_edge_factors_prints_as_it_always_did() {
     // The Debug text of the prior is hashed into the configuration digest of a discovery query.
     for prior in [GraphPrior::uniform(), GraphPrior::bernoulli_edges(0.2).unwrap()] {

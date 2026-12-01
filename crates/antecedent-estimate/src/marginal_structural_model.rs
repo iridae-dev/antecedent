@@ -235,17 +235,18 @@ fn matmul(a: &[Vec<f64>], b: &[Vec<f64>]) -> Vec<Vec<f64>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    const ADDITIVE_TREATMENT: [bool; 16] = [
+        false, false, false, true, true, false, true, true, false, false, false, true, true, false,
+        true, true,
+    ];
+    const ADDITIVE_OUTCOME: [f64; 8] = [1.0, 4.0, 3.0, 6.0, 1.0, 4.0, 3.0, 6.0];
+
     #[test]
-    fn exact_additive_truth_and_refusals() {
-        let a = [
-            false, false, false, true, true, false, true, true, false, false, false, true, true,
-            false, true, true,
-        ];
-        let y = [1.0, 4.0, 3.0, 6.0, 1.0, 4.0, 3.0, 6.0];
+    fn exact_additive_truth() {
         let result = fit_binary_msm(
-            &y,
+            &ADDITIVE_OUTCOME,
             &SubjectHistories {
-                treatment: &a,
+                treatment: &ADDITIVE_TREATMENT,
                 treatment_probability: &[0.5; 16],
                 outcome_observed: &[true; 8],
                 censoring_probability: &[1.0; 16],
@@ -260,12 +261,33 @@ mod tests {
         assert!((result.period_effects[1] - 3.0).abs() < 1e-12);
         assert_eq!(result.observed_subjects, 8);
         assert!(result.standard_errors.iter().all(|v| v.is_finite()));
+    }
+
+    #[test]
+    fn a_small_sample_publishes_no_pointwise_interval() {
+        let result = fit_binary_msm(
+            &ADDITIVE_OUTCOME,
+            &SubjectHistories {
+                treatment: &ADDITIVE_TREATMENT,
+                treatment_probability: &[0.5; 16],
+                outcome_observed: &[true; 8],
+                censoring_probability: &[1.0; 16],
+                periods: 2,
+                minimum_probability: 0.01,
+            },
+            &[0.5; 2],
+        )
+        .unwrap();
         assert!(pointwise_intervals_95(&result, 8).is_none());
+    }
+
+    #[test]
+    fn zero_treatment_or_censoring_probability_is_refused() {
         assert!(
             fit_binary_msm(
-                &y,
+                &ADDITIVE_OUTCOME,
                 &SubjectHistories {
-                    treatment: &a,
+                    treatment: &ADDITIVE_TREATMENT,
                     treatment_probability: &[0.0; 16],
                     outcome_observed: &[true; 8],
                     censoring_probability: &[1.0; 16],
@@ -279,9 +301,9 @@ mod tests {
         );
         assert!(
             fit_binary_msm(
-                &y,
+                &ADDITIVE_OUTCOME,
                 &SubjectHistories {
-                    treatment: &a,
+                    treatment: &ADDITIVE_TREATMENT,
                     treatment_probability: &[0.5; 16],
                     outcome_observed: &[true; 8],
                     censoring_probability: &[0.0; 16],

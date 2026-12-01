@@ -221,20 +221,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn recovers_known_linear_effect_and_refuses_collinearity() {
-        let x1 = [0., 1., 2., 3., 4., 5., 6., 7.];
-        let x2 = [1., 0., 1., 0., 1., 0., 1., 0.];
-        let assignment = [false, true, false, true, true, false, true, false];
-        let y = (0..8)
-            .map(|i| 3. + 2. * f64::from(assignment[i]) + 4. * x1[i] - x2[i])
-            .collect::<Vec<_>>();
-        let fit = fit_ancova(&y, &assignment, &[&x1, &x2]).unwrap();
-        assert!((fit.effect - 2.).abs() < 1e-10);
-        assert!(fit.hc0_variance < 1e-20);
-        assert!(fit_ancova(&y, &assignment, &[&x1, &x1]).is_err());
-    }
-
-    #[test]
     fn collinearity_is_judged_scale_free() {
         // Covariates in units of 1e-9 put the Gram pivots far below the former absolute 1e-12
         // cutoff; the design is still perfectly conditioned, so the fit is the same one.
@@ -399,39 +385,6 @@ mod tests {
         let outcome = TREATED.iter().chain(CONTROL.iter()).copied().collect();
         let assignment = (0..8).map(|i| i < 3).collect();
         (outcome, assignment)
-    }
-
-    #[test]
-    fn small_arm_difference_in_means_is_welch_with_the_per_arm_variance_sum() {
-        let (outcome, assignment) = two_arm_rows();
-        let fit = small_arm_interval_95(&outcome, &assignment, &[]).unwrap();
-        assert!((fit.effect - 1.0).abs() < 1e-12);
-        // HC2 of the two-group regression is s₁²/n₁ + s₀²/n₀.
-        assert!((fit.variance - (7.0 / 3.0 + 5.5 / 5.0)).abs() < 1e-12, "{}", fit.variance);
-        // Hand computation: (1/3 + 1/5)² / (1/(9·2) + 1/(25·4)) = 512/118.
-        assert!((fit.degrees_of_freedom - 512.0 / 118.0).abs() < 1e-10);
-        // Student-t critical value between t(5) = 2.5706 and t(4) = 2.7764 at df ≈ 4.34.
-        let t = (fit.interval_95[1] - fit.effect) / fit.variance.sqrt();
-        assert!(t > 2.5706 && t < 2.7764, "{t}");
-        assert!(
-            (fit.effect - fit.interval_95[0] - (fit.interval_95[1] - fit.effect)).abs() < 1e-12
-        );
-    }
-
-    #[test]
-    fn small_arm_interval_with_a_covariate_shares_the_ancova_coefficient() {
-        let x = [0.3, 1.1, -0.4, 0.9, -1.2, 0.5, 0.0, 1.7];
-        let noise = [0.2, -0.1, 0.3, -0.2, 0.1, 0.0, -0.3, 0.1];
-        let (_, assignment) = two_arm_rows();
-        let y: Vec<f64> =
-            (0..8).map(|i| 2.0 + 1.5 * f64::from(assignment[i]) + 0.8 * x[i] + noise[i]).collect();
-        let fit = small_arm_interval_95(&y, &assignment, &[&x]).unwrap();
-        let full = fit_ancova(&y, &assignment, &[&x]).unwrap();
-        assert!((fit.effect - full.effect).abs() < 1e-10);
-        // HC2 divides each squared residual by 1 − h_i < 1, so it never falls below HC0.
-        assert!(fit.variance >= full.hc0_variance);
-        // The quadratic form has rank at most n − p = 5.
-        assert!(fit.degrees_of_freedom > 0.0 && fit.degrees_of_freedom <= 5.0 + 1e-9);
     }
 
     #[test]

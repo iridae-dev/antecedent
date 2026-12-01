@@ -996,7 +996,7 @@ fn dirichlet_table_redraw_agrees_with_the_count_fitted_posterior_and_labels_its_
     // each table realization; a ratio of posterior-mean tables is a different
     // target. No product sampler or graph evaluator supplies these moments.
     let independent: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/composition/dirichlet_conditioning/expected.json"
+        "../../../assurance/verification/conformance/composition/dirichlet_conditioning/expected.json"
     ))
     .unwrap();
     let expected = &independent["outputs"]["condition_s1"];

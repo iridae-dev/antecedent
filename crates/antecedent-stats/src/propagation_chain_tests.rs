@@ -291,11 +291,69 @@ fn an_enclosure_refuses_a_divisor_reaching_zero_and_a_pool() {
 }
 
 #[test]
-fn a_stage_that_leaves_its_domain_is_refused() {
-    let stages = vec![unary(0, UnaryFn::Log)];
-    let refusal =
-        evaluate_columns(&[vec![1.0, -1.0, 2.0]], &stages, &token()).expect_err("refused");
-    assert!(matches!(refusal, ChainError::Domain(_)));
+fn a_stage_leaving_its_domain_a_thin_denominator_or_a_required_range_is_refused_never_clipped() {
+    // A stage that leaves its domain is refused.
+    {
+        let stages = vec![unary(0, UnaryFn::Log)];
+        let refusal =
+            evaluate_columns(&[vec![1.0, -1.0, 2.0]], &stages, &token()).expect_err("refused");
+        assert!(matches!(refusal, ChainError::Domain(_)));
+    }
+    // A denominator that can be zero is refused, never a silent ratio.
+    {
+        let observed = vec![0.3, 0.31, 0.32, 0.3];
+        let specificity = vec![0.8, 0.8, 0.8, 0.8];
+        // The Youden index crosses zero on some rows.
+        let crossing = vec![0.9, 0.1, 0.9, 0.1];
+        let refusal = evaluate_columns(
+            &[observed.clone(), crossing, specificity.clone()],
+            &correction_stage(0.0),
+            &token(),
+        )
+        .expect_err("a denominator that crosses zero");
+        assert!(matches!(refusal, ChainError::Denominator(_)));
+        // A denominator draw that is exactly zero is refused too.
+        let touching = vec![0.9, 0.2, 0.9, 0.9];
+        let refusal = evaluate_columns(
+            &[observed.clone(), touching, specificity.clone()],
+            &correction_stage(0.0),
+            &token(),
+        )
+        .expect_err("a zero denominator draw");
+        assert!(matches!(refusal, ChainError::Denominator(_)));
+        // A denominator bounded only by a declared magnitude: 0.1 is below the declared 0.2.
+        let thin = vec![0.9, 0.3, 0.9, 0.9];
+        let refusal = evaluate_columns(
+            &[observed.clone(), thin, specificity.clone()],
+            &correction_stage(0.2),
+            &token(),
+        )
+        .expect_err("a denominator closer to zero than declared");
+        assert!(matches!(refusal, ChainError::Denominator(_)));
+        // A negative denominator that stays negative is determined.
+        let negative = vec![0.1, 0.1, 0.1, 0.1];
+        let stages = vec![StageSpec {
+            inputs: vec![0, 1, 2],
+            op: StageOp::Expression(vec![
+                ExprTerm::Input(0),
+                ExprTerm::Input(1),
+                ExprTerm::Input(2),
+                ExprTerm::Add,
+                ExprTerm::Constant(-1.0),
+                ExprTerm::Add,
+                ExprTerm::Divide { min_magnitude: 0.0 },
+            ]),
+        }];
+        assert!(evaluate_columns(&[observed, negative, specificity], &stages, &token()).is_ok());
+    }
+    // A value outside the required range is refused, not clipped.
+    {
+        // A recorded prevalence above the sensitivity corrects to more than one.
+        let sources = [vec![0.95, 0.31], vec![0.9, 0.9], vec![0.8, 0.8]];
+        let refusal = evaluate_columns(&sources, &correction_stage(0.0), &token())
+            .expect_err("a corrected rate above one");
+        assert!(matches!(refusal, ChainError::Domain(_)));
+    }
 }
 
 #[test]
@@ -329,24 +387,72 @@ fn malformed_chains_are_refused_before_any_number() {
 }
 
 #[test]
-fn canonical_tags_are_distinct_per_operator() {
-    let digest = |op: &StageOp| {
-        let mut writer = CanonicalWriter::new("test");
-        op.encode(&mut writer);
-        writer.finish()
-    };
-    let ops = [
-        StageOp::Pool { dependent: false },
-        StageOp::Pool { dependent: true },
-        StageOp::Binary(Combine::Sum),
-        StageOp::Binary(Combine::Product),
-        StageOp::Unary(UnaryFn::Exp),
-        StageOp::Unary(UnaryFn::Log),
-    ];
-    for (i, a) in ops.iter().enumerate() {
-        for b in ops.iter().skip(i + 1) {
-            assert_ne!(digest(a), digest(b));
+fn canonical_tags_are_distinct_per_operator_and_the_expression_tags_are_appended_and_pinned() {
+    // Operator tags are pairwise distinct.
+    {
+        let digest = |op: &StageOp| {
+            let mut writer = CanonicalWriter::new("test");
+            op.encode(&mut writer);
+            writer.finish()
+        };
+        let ops = [
+            StageOp::Pool { dependent: false },
+            StageOp::Pool { dependent: true },
+            StageOp::Binary(Combine::Sum),
+            StageOp::Binary(Combine::Product),
+            StageOp::Unary(UnaryFn::Exp),
+            StageOp::Unary(UnaryFn::Log),
+        ];
+        for (i, a) in ops.iter().enumerate() {
+            for b in ops.iter().skip(i + 1) {
+                assert_ne!(digest(a), digest(b));
+            }
         }
+    }
+    // The expression tags are appended after the existing operators and pinned.
+    {
+        let digest = |encode: &dyn Fn(&mut CanonicalWriter)| {
+            let mut writer = CanonicalWriter::new("test");
+            encode(&mut writer);
+            writer.finish()
+        };
+        let expression = StageOp::Expression(vec![
+            ExprTerm::Input(1),
+            ExprTerm::Constant(2.0),
+            ExprTerm::Add,
+            ExprTerm::Subtract,
+            ExprTerm::Multiply,
+            ExprTerm::Divide { min_magnitude: 0.5 },
+            ExprTerm::RequireRange { low: 0.0, high: 1.0 },
+        ]);
+        let pinned = digest(&|writer: &mut CanonicalWriter| {
+            writer.word(7).word(7);
+            writer.word(1).word(1);
+            writer.word(2).real(2.0);
+            writer.word(3);
+            writer.word(4);
+            writer.word(5);
+            writer.word(6).real(0.5);
+            writer.word(7).real(0.0).real(1.0);
+        });
+        assert_eq!(digest(&|writer: &mut CanonicalWriter| expression.encode(writer)), pinned);
+        // The tags of the operators that existed before are unchanged.
+        assert_eq!(
+            digest(&|writer: &mut CanonicalWriter| StageOp::Binary(Combine::Ratio).encode(writer)),
+            digest(&|writer: &mut CanonicalWriter| {
+                writer.word(4).word(4);
+            })
+        );
+        assert_eq!(
+            digest(&|writer: &mut CanonicalWriter| StageOp::Pool { dependent: true }.encode(writer)),
+            digest(&|writer: &mut CanonicalWriter| {
+                writer.word(3).word(1);
+            })
+        );
+        assert_ne!(
+            digest(&|writer: &mut CanonicalWriter| expression.encode(writer)),
+            digest(&|writer: &mut CanonicalWriter| StageOp::Binary(Combine::Ratio).encode(writer))
+        );
     }
 }
 
@@ -422,63 +528,6 @@ fn an_expression_ratio_is_the_formula_row_by_row_on_the_joint_draws() {
     // 0.31 recorded at sensitivity 0.9 and specificity 0.8 is 11/70 latent.
     let summary = summarize(column, None).expect("summary");
     near(summary.mean, 11.0 / 70.0, 4e-3);
-}
-
-#[test]
-fn a_denominator_that_can_be_zero_is_refused_never_a_silent_ratio() {
-    let observed = vec![0.3, 0.31, 0.32, 0.3];
-    let specificity = vec![0.8, 0.8, 0.8, 0.8];
-    // The Youden index crosses zero on some rows.
-    let crossing = vec![0.9, 0.1, 0.9, 0.1];
-    let refusal = evaluate_columns(
-        &[observed.clone(), crossing, specificity.clone()],
-        &correction_stage(0.0),
-        &token(),
-    )
-    .expect_err("a denominator that crosses zero");
-    assert!(matches!(refusal, ChainError::Denominator(_)));
-    // A denominator draw that is exactly zero is refused too.
-    let touching = vec![0.9, 0.2, 0.9, 0.9];
-    let refusal = evaluate_columns(
-        &[observed.clone(), touching, specificity.clone()],
-        &correction_stage(0.0),
-        &token(),
-    )
-    .expect_err("a zero denominator draw");
-    assert!(matches!(refusal, ChainError::Denominator(_)));
-    // A denominator bounded only by a declared magnitude: 0.1 is below the declared 0.2.
-    let thin = vec![0.9, 0.3, 0.9, 0.9];
-    let refusal = evaluate_columns(
-        &[observed.clone(), thin, specificity.clone()],
-        &correction_stage(0.2),
-        &token(),
-    )
-    .expect_err("a denominator closer to zero than declared");
-    assert!(matches!(refusal, ChainError::Denominator(_)));
-    // A negative denominator that stays negative is determined.
-    let negative = vec![0.1, 0.1, 0.1, 0.1];
-    let stages = vec![StageSpec {
-        inputs: vec![0, 1, 2],
-        op: StageOp::Expression(vec![
-            ExprTerm::Input(0),
-            ExprTerm::Input(1),
-            ExprTerm::Input(2),
-            ExprTerm::Add,
-            ExprTerm::Constant(-1.0),
-            ExprTerm::Add,
-            ExprTerm::Divide { min_magnitude: 0.0 },
-        ]),
-    }];
-    assert!(evaluate_columns(&[observed, negative, specificity], &stages, &token()).is_ok());
-}
-
-#[test]
-fn a_value_outside_the_required_range_is_refused_not_clipped() {
-    // A recorded prevalence above the sensitivity corrects to more than one.
-    let sources = [vec![0.95, 0.31], vec![0.9, 0.9], vec![0.8, 0.8]];
-    let refusal = evaluate_columns(&sources, &correction_stage(0.0), &token())
-        .expect_err("a corrected rate above one");
-    assert!(matches!(refusal, ChainError::Domain(_)));
 }
 
 #[test]
@@ -591,50 +640,4 @@ fn an_expression_encloses_under_every_coupling_and_refuses_a_divisor_reaching_ze
         evaluate_enclosures(&reaching, &correction_stage(0.0)),
         Err(ChainError::EnclosureUnbounded(_))
     ));
-}
-
-#[test]
-fn expression_canonical_tags_are_appended_and_pinned() {
-    let digest = |encode: &dyn Fn(&mut CanonicalWriter)| {
-        let mut writer = CanonicalWriter::new("test");
-        encode(&mut writer);
-        writer.finish()
-    };
-    let expression = StageOp::Expression(vec![
-        ExprTerm::Input(1),
-        ExprTerm::Constant(2.0),
-        ExprTerm::Add,
-        ExprTerm::Subtract,
-        ExprTerm::Multiply,
-        ExprTerm::Divide { min_magnitude: 0.5 },
-        ExprTerm::RequireRange { low: 0.0, high: 1.0 },
-    ]);
-    let pinned = digest(&|writer: &mut CanonicalWriter| {
-        writer.word(7).word(7);
-        writer.word(1).word(1);
-        writer.word(2).real(2.0);
-        writer.word(3);
-        writer.word(4);
-        writer.word(5);
-        writer.word(6).real(0.5);
-        writer.word(7).real(0.0).real(1.0);
-    });
-    assert_eq!(digest(&|writer: &mut CanonicalWriter| expression.encode(writer)), pinned);
-    // The tags of the operators that existed before are unchanged.
-    assert_eq!(
-        digest(&|writer: &mut CanonicalWriter| StageOp::Binary(Combine::Ratio).encode(writer)),
-        digest(&|writer: &mut CanonicalWriter| {
-            writer.word(4).word(4);
-        })
-    );
-    assert_eq!(
-        digest(&|writer: &mut CanonicalWriter| StageOp::Pool { dependent: true }.encode(writer)),
-        digest(&|writer: &mut CanonicalWriter| {
-            writer.word(3).word(1);
-        })
-    );
-    assert_ne!(
-        digest(&|writer: &mut CanonicalWriter| expression.encode(writer)),
-        digest(&|writer: &mut CanonicalWriter| StageOp::Binary(Combine::Ratio).encode(writer))
-    );
 }

@@ -175,15 +175,21 @@ def _survival_query() -> RegimeSurvivalContrast:
     )
 
 
-def test_regime_survival_reports_its_bootstrap_standard_error() -> None:
+@pytest.mark.parametrize("bayesian", [False, True], ids=["bootstrap", "posterior"])
+def test_regime_survival_labels_its_standard_error_by_inference(bayesian: bool) -> None:
+    inference = (
+        antecedent.Bayesian(n_draws=200) if bayesian else antecedent.Frequentist(bootstrap=99)
+    )
     result = require_success(
-        antecedent.analyze(
-            _survival_table(),
-            query=_survival_query(),
-            inference=antecedent.Frequentist(bootstrap=99),
-        )
+        antecedent.analyze(_survival_table(), query=_survival_query(), inference=inference)
     )
     design = result.temporal_design
+    if bayesian:
+        assert design.draws == 200
+        assert design.bootstrap_standard_error is None
+        assert design.posterior_standard_deviation == design.standard_error
+        assert "posterior standard deviation" in result.claim()
+        return
     assert design.design == "regime_survival"
     assert design.replicates is not None and design.replicates[0] >= 90
     assert design.bootstrap_standard_error == design.standard_error
@@ -191,19 +197,6 @@ def test_regime_survival_reports_its_bootstrap_standard_error() -> None:
     assert design.posterior_standard_deviation is None
     assert "whole-procedure bootstrap standard error" in result.claim()
     assert require_success(antecedent.load(bytes(result.export()))).temporal_design == design
-
-
-def test_bayesian_regime_survival_reports_its_posterior_standard_deviation() -> None:
-    result = require_success(
-        antecedent.analyze(
-            _survival_table(), query=_survival_query(), inference=antecedent.Bayesian(n_draws=200)
-        )
-    )
-    design = result.temporal_design
-    assert design.draws == 200
-    assert design.bootstrap_standard_error is None
-    assert design.posterior_standard_deviation == design.standard_error
-    assert "posterior standard deviation" in result.claim()
 
 
 def test_every_design_query_compiles_to_its_design() -> None:
@@ -279,14 +272,6 @@ def test_query_options_validate_and_misclassification_needs_a_binary_outcome() -
     assert caught.value.reason_code == "invalid_argument"
 
 
-def test_a_graph_or_refutation_is_not_applicable() -> None:
-    with pytest.raises(CausalUnsupportedError) as caught:
-        require_success(
-            antecedent.analyze(_two_arm_table(units=40), query=_two_arm_query(), refute="cheap")
-        )
-    assert caught.value.reason_code == "option_not_applicable"
-
-
 def _observational_table(units: int = 300, periods: int = 4, seed: int = 21) -> dict[str, list]:
     """A decision-time covariate drives both the treatment and the outcome; the effect is 1."""
     rng = np.random.default_rng(seed)
@@ -327,13 +312,18 @@ def test_observational_excursion_removes_decision_time_confounding() -> None:
     assert abs(posterior.estimate[0] - 1.0) < 4.0 * posterior.standard_error[0] + 0.05
 
 
-def test_observational_excursion_needs_history_and_replicates() -> None:
+def test_temporal_design_options_refuse_with_their_codes() -> None:
+    with pytest.raises(CausalUnsupportedError) as not_applicable:
+        require_success(
+            antecedent.analyze(_two_arm_table(units=40), query=_two_arm_query(), refute="cheap")
+        )
+    assert not_applicable.value.reason_code == "option_not_applicable"
     with pytest.raises(CausalValueError):
         ObservationalExcursion("y", "unit", "period", treatment="a", history=())
     query = ObservationalExcursion("y", "unit", "period", treatment="a", history=("x",))
-    with pytest.raises(CausalError) as caught:
+    with pytest.raises(CausalError) as missing:
         require_success(antecedent.analyze(_observational_table(units=40), query=query))
-    assert caught.value.reason_code == "required_option_missing"
+    assert missing.value.reason_code == "required_option_missing"
 
 
 def _regime_table(units: int = 1500, seed: int = 31) -> dict[str, list]:
@@ -391,7 +381,7 @@ def test_observational_regime_recovers_the_whole_path_contrast_under_feedback() 
     assert require_success(antecedent.load(bytes(result.export()))).temporal_design == design
 
 
-def test_observational_regime_estimators_agree_and_posterior_is_seeded() -> None:
+def test_observational_regime_estimators_agree_with_the_truth() -> None:
     table = _regime_table(units=800)
     estimates = {
         method: require_success(
@@ -403,22 +393,22 @@ def test_observational_regime_estimators_agree_and_posterior_is_seeded() -> None
     }
     assert abs(estimates["g_formula"] - 4.2) < 0.6
     assert abs(estimates["doubly_robust"] - 4.2) < 0.8
-    first = require_success(
-        antecedent.analyze(
-            table,
-            query=_regime_query("g_formula"),
-            inference=antecedent.Bayesian(n_draws=100),
-            execution=antecedent.Execution(seed=4),
-        )
-    ).temporal_design
-    second = require_success(
-        antecedent.analyze(
-            table,
-            query=_regime_query("g_formula"),
-            inference=antecedent.Bayesian(n_draws=100),
-            execution=antecedent.Execution(seed=4),
-        )
-    ).temporal_design
+
+
+def test_observational_regime_posterior_is_seeded() -> None:
+    table = _regime_table(units=800)
+
+    def posterior():
+        return require_success(
+            antecedent.analyze(
+                table,
+                query=_regime_query("g_formula"),
+                inference=antecedent.Bayesian(n_draws=100),
+                execution=antecedent.Execution(seed=4),
+            )
+        ).temporal_design
+
+    first, second = posterior(), posterior()
     assert first == second
     assert first.draws == 100
     assert abs(first.estimate[0] - 4.2) < 4.0 * first.standard_error[0] + 0.2

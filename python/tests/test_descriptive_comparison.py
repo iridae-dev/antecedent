@@ -67,10 +67,6 @@ def test_the_raw_contrast_and_the_gap_match_the_hand_computation():
     )
 
 
-def test_a_gap_is_zero_when_the_adjusted_estimate_equals_the_raw_contrast():
-    assert compare(adjusted=4.0).gap == 0.0
-
-
 def test_another_estimand_coding_or_population_is_refused_not_compared():
     for options, code, detail in (
         ({"active": 2.0}, "route_not_supported", "estimand_coding_mismatch"),

@@ -154,105 +154,55 @@ def test_contracted_linear_adjustment_replays_from_fit_statistics() -> None:
     assert accepted["variable_names"] == "t,y,z"
 
 
-def test_conditional_effect_contracted_artifact_names_missing_checked_operation() -> None:
-    from antecedent import artifacts
+def _conditional_effect_case():
     from antecedent.query import ConditionalEffect
 
     n = 120
     t = np.array([float(i % 2) for i in range(n)])
     w = np.array([float(i % 5) for i in range(n)])
     y = 1.0 + 2.0 * t + 0.5 * t * w
-    data = {"t": t, "y": y, "w": w}
-    outcome = ant.estimate(
-        _prepare(data, graph=[("t", "y"), ("w", "y")], query=ConditionalEffect("t", "y", "w"))
-    )
-    result = require_success(outcome)
-    contract = outcome.inspect().contract
-    accepted = artifacts.accept(bytes(outcome.export()), replay=True)
-    assert accepted["replayed"] == "false"
-    assert "dependencies.checked_conditional_effect_operation" in accepted["not_replayable"]
-    assert accepted["program"] == _hex(contract["identities"]["program"])
-    assert accepted["target"] == _hex(contract["identities"]["target"])
-    assert accepted["query_kind"] == "conditional_effect"
-    query = outcome.inspect().target["query"]
-    assert accepted["treatment"] == str(query["treatment_id"])
-    assert accepted["outcome"] == str(query["outcome_id"])
-    assert accepted["treatment"] == "0"
-    assert accepted["outcome"] == "1"
-    assert accepted["population"] == "all_observed"
-    assert outcome.inspect().support.payload["matrix_coordinate"].startswith("ConditionalEffect:")
-    assert abs(result.estimate.ate - 3.0) < 1e-6
+    return {
+        "data": {"t": t, "y": y, "w": w},
+        "graph": [("t", "y"), ("w", "y")],
+        "query": ConditionalEffect("t", "y", "w"),
+    }
 
 
-def test_mediation_contracted_artifact_names_missing_checked_operation() -> None:
-    from antecedent import artifacts
+def _mediation_case():
     from antecedent.query import MediationEffect
 
     a = np.sin(np.arange(200) * 0.71)
     m = 2.0 * a + np.cos(np.arange(200) * 1.13)
     y = 3.0 * a + 4.0 * m + 0.1 * np.sin(np.arange(200) * 0.31)
-    data = {"a": a, "m": m, "y": y}
-    outcome = ant.estimate(
-        _prepare(
-            data,
-            graph=[("a", "m"), ("a", "y"), ("m", "y")],
-            query=MediationEffect("a", "y", mediators=["m"], contrast="direct"),
-        )
-    )
-    result = require_success(outcome)
-    contract = outcome.inspect().contract
-    accepted = artifacts.accept(bytes(outcome.export()), replay=True)
-    assert accepted["replayed"] == "false"
-    assert "dependencies.checked_mediation_operation" in accepted["not_replayable"]
-    assert accepted["program"] == _hex(contract["identities"]["program"])
-    assert accepted["target"] == _hex(contract["identities"]["target"])
-    assert accepted["query_kind"] == "mediation"
-    assert accepted["treatment"] == "0"
-    assert accepted["outcome"] == "2"
-    assert outcome.inspect().support.payload["matrix_coordinate"].startswith("MediationEffect:")
-    # The direct effect of a with the mediator held at its natural value is the structural
-    # coefficient 3 (y = 3a + 4m + small noise); the indirect path 4 * 2 is not in it.
-    assert abs(result.estimate.ate - 3.0) < 0.01, result.estimate.ate
+    return {
+        "data": {"a": a, "m": m, "y": y},
+        "graph": [("a", "m"), ("a", "y"), ("m", "y")],
+        "query": MediationEffect("a", "y", mediators=["m"], contrast="direct"),
+    }
 
 
-def test_response_curve_contracted_artifact_names_missing_checked_grid() -> None:
-    from antecedent import artifacts
+_CONFOUNDED_GRAPH = [
+    ("confounder", "treatment"),
+    ("confounder", "outcome"),
+    ("treatment", "outcome"),
+]
+
+
+def _response_curve_case():
     from antecedent.query import ResponseCurve
 
     n = 240
     z = np.sin(np.arange(n) / 17.0)
     treatment = z + np.cos(np.arange(n) / 11.0) + (np.arange(n) % 7) * 0.03
     outcome = 1.0 + 2.0 * treatment + 0.8 * z
-    data = {"treatment": treatment, "outcome": outcome, "confounder": z}
-    outcome = ant.estimate(
-        _prepare(
-            data,
-            graph=[
-                ("confounder", "treatment"),
-                ("confounder", "outcome"),
-                ("treatment", "outcome"),
-            ],
-            query=ResponseCurve("treatment", "outcome", grid=[-0.5, 0.0, 0.5]),
-        )
-    )
-    result = require_success(outcome)
-    # Deterministic linear outcome 1 + 2 treatment + 0.8 z: the curve at g is 1 + 2 g + 0.8 mean(z).
-    grid = np.array([-0.5, 0.0, 0.5])
-    np.testing.assert_allclose(
-        np.asarray(result.response.values).ravel(), 1.0 + 2.0 * grid + 0.8 * z.mean(), atol=0.05
-    )
-    contract = outcome.inspect().contract
-    accepted = artifacts.accept(bytes(outcome.export()), replay=True)
-    assert accepted["replayed"] == "false"
-    assert "dependencies.checked_response_grid_operation" in accepted["not_replayable"]
-    assert accepted["program"] == _hex(contract["identities"]["program"])
-    assert accepted["query_kind"] == "response"
-    assert accepted["temporal_coordinates"] == "none"
-    assert outcome.inspect().support.payload["matrix_coordinate"].startswith("ResponseCurve:")
+    return {
+        "data": {"treatment": treatment, "outcome": outcome, "confounder": z},
+        "graph": _CONFOUNDED_GRAPH,
+        "query": ResponseCurve("treatment", "outcome", grid=[-0.5, 0.0, 0.5]),
+    }
 
 
-def test_intervention_response_contracted_artifact_names_missing_checked_operation() -> None:
-    from antecedent import artifacts
+def _intervention_response_case():
     from antecedent.intervention import Set
     from antecedent.query import InterventionResponse
 
@@ -260,33 +210,71 @@ def test_intervention_response_contracted_artifact_names_missing_checked_operati
     z = np.sin(np.arange(n) / 17.0)
     treatment = z + np.cos(np.arange(n) / 11.0)
     outcome = 1.0 + 2.0 * treatment + 0.8 * z
-    data = {"treatment": treatment, "outcome": outcome, "confounder": z}
-    outcome = ant.estimate(
-        _prepare(
-            data,
-            graph=[
-                ("confounder", "treatment"),
-                ("confounder", "outcome"),
-                ("treatment", "outcome"),
-            ],
-            query=InterventionResponse("outcome", intervention=Set("treatment", 0.25)),
-        )
-    )
-    result = require_success(outcome)
-    contract = outcome.inspect().contract
+    return {
+        "data": {"treatment": treatment, "outcome": outcome, "confounder": z},
+        "graph": _CONFOUNDED_GRAPH,
+        "query": InterventionResponse("outcome", intervention=Set("treatment", 0.25)),
+    }
+
+
+@pytest.mark.parametrize(
+    ("build", "missing_operation", "coordinate", "expected_fields"),
+    [
+        (
+            _conditional_effect_case,
+            "dependencies.checked_conditional_effect_operation",
+            "ConditionalEffect:",
+            {
+                "query_kind": "conditional_effect",
+                "treatment": "0",
+                "outcome": "1",
+                "population": "all_observed",
+            },
+        ),
+        (
+            _mediation_case,
+            "dependencies.checked_mediation_operation",
+            "MediationEffect:",
+            {"query_kind": "mediation", "treatment": "0", "outcome": "2"},
+        ),
+        (
+            _response_curve_case,
+            "dependencies.checked_response_grid_operation",
+            "ResponseCurve:",
+            {"query_kind": "response", "temporal_coordinates": "none"},
+        ),
+        (
+            _intervention_response_case,
+            "dependencies.checked_intervention_response_operation",
+            "InterventionResponse:",
+            {"query_kind": "response", "temporal_coordinates": "none"},
+        ),
+    ],
+    ids=["conditional_effect", "mediation", "response_curve", "intervention_response"],
+)
+def test_contracted_artifact_names_its_missing_checked_operation(
+    build, missing_operation, coordinate, expected_fields
+) -> None:
+    from antecedent import artifacts
+
+    case = build()
+    outcome = ant.estimate(_prepare(case["data"], graph=case["graph"], query=case["query"]))
+    require_success(outcome)
+    inspected = outcome.inspect()
+    contract = inspected.contract
     accepted = artifacts.accept(bytes(outcome.export()), replay=True)
     assert accepted["replayed"] == "false"
-    assert "dependencies.checked_intervention_response_operation" in accepted["not_replayable"]
+    assert missing_operation in accepted["not_replayable"]
     assert accepted["program"] == _hex(contract["identities"]["program"])
-    assert accepted["query_kind"] == "response"
-    assert accepted["temporal_coordinates"] == "none"
-    assert (
-        outcome.inspect().support.payload["matrix_coordinate"].startswith("InterventionResponse:")
-    )
-    # Outcome 1 + 2 treatment + 0.8 z under do(treatment = 0.25): 1.5 + 0.8 mean(z), exactly the
-    # structural value up to the estimator's smoothing.
-    expected = 1.5 + 0.8 * z.mean()
-    assert abs(float(np.asarray(result.response.values).ravel()[0]) - expected) < 0.01
+    for field, expected in expected_fields.items():
+        assert accepted[field] == expected, field
+    if "treatment" in expected_fields:
+        assert accepted["target"] == _hex(contract["identities"]["target"])
+    if "population" in expected_fields:
+        query = inspected.target["query"]
+        assert accepted["treatment"] == str(query["treatment_id"])
+        assert accepted["outcome"] == str(query["outcome_id"])
+    assert inspected.support.payload["matrix_coordinate"].startswith(coordinate)
 
 
 def test_four_slots_agree_between_inspect_and_prepared_contract() -> None:

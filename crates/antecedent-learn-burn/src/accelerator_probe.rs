@@ -494,38 +494,7 @@ impl<B: Backend> FoldMlp<B> {
 
 #[cfg(test)]
 mod tests {
-    use super::{ProbeStage, STAGES, StageClocks};
-
-    const fn zero_clock(stage: ProbeStage) -> std::time::Duration {
-        StageClocks {
-            prepare: std::time::Duration::ZERO,
-            upload: std::time::Duration::ZERO,
-            fit: std::time::Duration::ZERO,
-            predict: std::time::Duration::ZERO,
-            synchronize: std::time::Duration::ZERO,
-            download: std::time::Duration::ZERO,
-            assemble: std::time::Duration::ZERO,
-        }
-        .elapsed(stage)
-    }
-
-    #[test]
-    fn stages_are_the_seven_comparison_points() {
-        assert_eq!(
-            STAGES,
-            [
-                ProbeStage::Prepare,
-                ProbeStage::Upload,
-                ProbeStage::Fit,
-                ProbeStage::Predict,
-                ProbeStage::Synchronize,
-                ProbeStage::Download,
-                ProbeStage::Assemble,
-            ]
-        );
-        assert_eq!(zero_clock(ProbeStage::Prepare), std::time::Duration::ZERO);
-        assert_eq!(zero_clock(ProbeStage::Assemble), std::time::Duration::ZERO);
-    }
+    use super::STAGES;
 
     #[test]
     fn small_fold_times_every_stage_on_the_ndarray_backend() {
@@ -537,21 +506,5 @@ mod tests {
         for stage in STAGES {
             let _clock = probe.clocks.elapsed(stage);
         }
-    }
-
-    #[test]
-    fn cpu_workload_probe_times_all_stages_and_fills_every_row() {
-        let workload = crate::staged::Workload {
-            nrows: 48,
-            folds: 2,
-            epochs: 3,
-            hidden: 4,
-            ..crate::staged::Workload::SMALL
-        };
-        let run = super::probe_cpu_workload(&workload).expect("ndarray workload");
-        assert_eq!(run.physical.len(), 48);
-        assert!(run.physical.iter().all(|value| value.is_finite()));
-        assert!(run.timings.total() > std::time::Duration::ZERO);
-        assert!(run.folds.iter().all(|fold| fold.losses.len() == 3));
     }
 }

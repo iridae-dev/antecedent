@@ -426,22 +426,7 @@ fn failed_later_column_cannot_advance_or_publish_a_corrupt_scan() {
 }
 
 #[test]
-fn materialize_refuses_a_file_that_grew_after_its_quote() {
-    let scratch = Scratch::new("changed-rows");
-    let path = scratch.path("numbers.parquet");
-    write_parquet(&path, &numeric_batch(2, 0.0), 2);
-    let table = TableFile::open(&path).unwrap();
-    let plan = table.plan_columns(&["x", "y"], ReadOptions::with_chunk_rows(3)).unwrap();
-    assert_eq!(table.quote(&plan).unwrap().unwrap().rows(), GlobalId::new(2));
-    write_parquet(&path, &numeric_batch(3, 0.0), 3);
-    assert!(matches!(table.materialize(&plan, &ctx()), Err(FileSourceError::SourceChanged { .. })));
-    // A shorter replacement is refused the same way.
-    write_parquet(&path, &numeric_batch(1, 0.0), 1);
-    assert!(matches!(table.materialize(&plan, &ctx()), Err(FileSourceError::SourceChanged { .. })));
-}
-
-#[test]
-fn a_file_rewritten_after_open_is_refused_at_reader_and_at_rewind() {
+fn a_file_rewritten_after_open_or_after_its_quote_is_refused_as_source_changed() {
     for (label, write) in [
         ("drift-parquet", write_parquet as fn(&Path, &RecordBatch, usize)),
         ("drift-ipc", write_ipc_file as fn(&Path, &RecordBatch, usize)),
@@ -470,6 +455,23 @@ fn a_file_rewritten_after_open_is_refused_at_reader_and_at_rewind() {
         let refused = table.reader(&plan, &ctx()).unwrap_err();
         assert!(matches!(refused, FileSourceError::SourceChanged { .. }), "{refused}");
     }
+    // Materializing a parquet file that grew or shrank after its quote is refused the same way.
+    let scratch = Scratch::new("changed-rows");
+    let path = scratch.path("numbers.parquet");
+    write_parquet(&path, &numeric_batch(2, 0.0), 2);
+    let table = TableFile::open(&path).unwrap();
+    let plan = table.plan_columns(&["x", "y"], ReadOptions::with_chunk_rows(3)).unwrap();
+    assert_eq!(table.quote(&plan).unwrap().unwrap().rows(), GlobalId::new(2));
+    write_parquet(&path, &numeric_batch(3, 0.0), 3);
+    assert!(
+        matches!(table.materialize(&plan, &ctx()), Err(FileSourceError::SourceChanged { .. })),
+        "materialize after the file grew"
+    );
+    write_parquet(&path, &numeric_batch(1, 0.0), 1);
+    assert!(
+        matches!(table.materialize(&plan, &ctx()), Err(FileSourceError::SourceChanged { .. })),
+        "materialize after the file shrank"
+    );
 }
 
 #[test]

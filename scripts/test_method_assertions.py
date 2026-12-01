@@ -34,7 +34,7 @@ class MethodAssertions(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory, patch.object(methods, "claim_rows", return_value=[]):
             root, source = self.fixture(directory)
             provenance = root / "assurance/verification/provenance/square.toml"
-            provenance.parent.mkdir()
+            provenance.parent.mkdir(parents=True)
             declaration = {"feature_id": "square"}
             parts = [
                 'feature_id = "square"',
@@ -132,10 +132,10 @@ class MethodAssertions(unittest.TestCase):
                 '#[test]\nfn first() { let values = shared(); assert!(!values.is_empty()); }\n'
                 '#[test]\nfn second() { let values = load_expected_json(&second_dir()); assert!(values.is_object()); }\n'
                 '#[test]\nfn directory_only() { let path = conformance_dir("second"); assert!(path.is_dir()); }\n'
-                '#[test]\nfn load_path() { let path = PathBuf::new().join("../../conformance/second/expected.json"); let data = std::fs::read_to_string(path); assert!(data.is_ok()); }\n'
-                '#[test]\nfn unused_path() { let path = PathBuf::new().join("../../conformance/second/expected.json"); assert!(path.is_file()); }\n'
+                '#[test]\nfn load_path() { let path = PathBuf::new().join("../../assurance/verification/conformance/second/expected.json"); let data = std::fs::read_to_string(path); assert!(data.is_ok()); }\n'
+                '#[test]\nfn unused_path() { let path = PathBuf::new().join("../../assurance/verification/conformance/second/expected.json"); assert!(path.is_file()); }\n'
                 'fn shared() -> &\'static str { FIRST_FIXTURE }\n'
-                'const FIRST_FIXTURE: &str = include_str!("../../../conformance/first/expected.json");\n'
+                'const FIRST_FIXTURE: &str = include_str!("../../../assurance/verification/conformance/first/expected.json");\n'
                 'fn second_dir() -> PathBuf { conformance_dir("second") }\n'
             )
             for name in ("first", "second"):

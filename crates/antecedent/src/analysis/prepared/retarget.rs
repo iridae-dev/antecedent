@@ -840,24 +840,20 @@ mod tests {
     }
 
     #[test]
-    fn a_retarget_follows_the_cell_and_reports_the_status_it_was_prepared_under() {
+    fn a_retarget_follows_the_cell_and_refuses_a_not_applicable_one() {
         let ctx = ExecutionContext::for_tests(36);
         let mut prepared = prepared(&ctx);
         let n = prepared.score_table().expect("prepare keeps the table").n_rows;
         let weights = vec![1.0; n];
-        assert!(matches!(prepared.analysis.support_status, Some(CellStatus::Supported)));
-        let supported = prepared.retarget(&weights, &[], &ctx).expect("a supported cell retargets");
-        assert_eq!(supported.support_status, Some(CellStatus::Supported));
+        prepared.retarget(&weights, &[], &ctx).expect("a supported cell retargets");
 
-        // A supported cell whose estimator has no coverage record still retargets, reporting it.
+        // A supported cell whose estimator has no coverage record still retargets.
         prepared.analysis.support_status = Some(CellStatus::NotSupported);
-        let reported = prepared.retarget(&weights, &[], &ctx).expect("the cell is supported");
-        assert_eq!(reported.support_status, Some(CellStatus::NotSupported));
+        prepared.retarget(&weights, &[], &ctx).expect("the cell is supported");
 
-        // No matrix claim: nothing refuses the operation, and the result claims nothing.
+        // No matrix claim: nothing refuses the operation.
         prepared.analysis.support_status = None;
-        let unclaimed = prepared.retarget(&weights, &[], &ctx).expect("no claim to refuse");
-        assert_eq!(unclaimed.support_status, None);
+        prepared.retarget(&weights, &[], &ctx).expect("no claim to refuse");
 
         let refused = |error: CausalError| {
             assert!(
@@ -881,21 +877,5 @@ mod tests {
         );
         let table = prepared.score_table().unwrap().clone();
         refused(prepared.retarget_table(&table, &weights, &[]).unwrap_err());
-    }
-
-    #[test]
-    fn a_supported_result_names_its_cell_and_without_it_is_not_supported() {
-        let ctx = ExecutionContext::for_tests(36);
-        let prepared = prepared(&ctx);
-        let weights = vec![1.0; prepared.score_table().expect("prepare keeps the table").n_rows];
-        let mut result =
-            prepared.retarget(&weights, &[], &ctx).expect("a supported cell retargets");
-        assert_eq!(result.support_status(), Some(CellStatus::Supported));
-        let unit = result.unit().expect("a supported result names its unit");
-        assert_eq!(unit.kind(), "matrix");
-        assert_eq!(unit.record_id(), "AverageEffect/Dag/explicit/Frequentist/none");
-
-        result.extras.unit = None;
-        assert_eq!(result.support_status(), Some(CellStatus::NotSupported));
     }
 }

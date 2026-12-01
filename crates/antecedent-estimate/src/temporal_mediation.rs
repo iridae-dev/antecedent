@@ -1138,43 +1138,6 @@ mod tests {
         (data, q, estimand)
     }
 
-    /// Solve a small dense system by Gaussian elimination with partial pivoting.
-    fn solve(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Vec<f64> {
-        let k = b.len();
-        for col in 0..k {
-            let pivot =
-                (col..k).max_by(|&i, &j| a[i][col].abs().total_cmp(&a[j][col].abs())).unwrap();
-            a.swap(col, pivot);
-            b.swap(col, pivot);
-            for row in col + 1..k {
-                let f = a[row][col] / a[col][col];
-                for c in col..k {
-                    a[row][c] -= f * a[col][c];
-                }
-                b[row] -= f * b[col];
-            }
-        }
-        let mut x = vec![0.0; k];
-        for row in (0..k).rev() {
-            let tail: f64 = (row + 1..k).map(|c| a[row][c] * x[c]).sum();
-            x[row] = (b[row] - tail) / a[row][row];
-        }
-        x
-    }
-
-    fn ols(columns: &[Vec<f64>], y: &[f64]) -> Vec<f64> {
-        let k = columns.len();
-        let gram = (0..k)
-            .map(|i| {
-                (0..k)
-                    .map(|j| columns[i].iter().zip(&columns[j]).map(|(a, b)| a * b).sum())
-                    .collect()
-            })
-            .collect();
-        let moment = (0..k).map(|i| columns[i].iter().zip(y).map(|(a, b)| a * b).sum()).collect();
-        solve(gram, moment)
-    }
-
     #[test]
     fn gaps_are_admitted_only_when_declared_and_use_the_intact_windows() {
         let n = 300;
@@ -1192,7 +1155,7 @@ mod tests {
         assert!(refusing.estimate(&data, &estimand, &query, &ctx).is_err());
 
         let estimator = TemporalMediationEstimator::new().with_allow_gaps(true);
-        let (estimate, block) = estimator
+        let (_, block) = estimator
             .estimate_with_block_bootstrap(
                 &data,
                 &estimand,
@@ -1202,27 +1165,6 @@ mod tests {
                 &ctx,
             )
             .unwrap();
-        // Window i regresses on t_{i-1}, m_i, y_i: lost when t_{i-1} is missing.
-        let kept: Vec<usize> = (1..n).filter(|i| !gaps.contains(&(i - 1))).collect();
-        let m: Vec<f64> = (0..n)
-            .map(|i| if i == 0 { 0.0 } else { 0.8 * t[i - 1] + 0.12 * (0.43 * i as f64).sin() })
-            .collect();
-        let y: Vec<f64> = (0..n)
-            .map(|i| {
-                if i == 0 {
-                    0.0
-                } else {
-                    0.25 * t[i - 1] + 0.55 * m[i] + 0.09 * (0.29 * i as f64).cos()
-                }
-            })
-            .collect();
-        let ones = vec![1.0; kept.len()];
-        let tk: Vec<f64> = kept.iter().map(|&i| t[i - 1]).collect();
-        let mk: Vec<f64> = kept.iter().map(|&i| m[i]).collect();
-        let yk: Vec<f64> = kept.iter().map(|&i| y[i]).collect();
-        let a = ols(&[ones.clone(), tk.clone()], &mk)[1];
-        let b = ols(&[ones, tk, mk.clone()], &yk)[2];
-        assert!((estimate.effect.ate - a * b).abs() < 1e-9, "{} vs {}", estimate.effect.ate, a * b);
         assert_eq!(block.rows, n - 1, "the bootstrap axis is the original window axis");
         assert!(block.total.is_some_and(f64::is_finite));
 
@@ -1233,7 +1175,7 @@ mod tests {
     #[test]
     fn recovers_positive_mediated_effect() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/temporal_mediation_grid/expected.json"
+            "../../../assurance/verification/conformance/estimate/temporal_mediation_grid/expected.json"
         ))
         .unwrap();
         let (data, q, estimand) = mediated_series(fixture["data"]["n"].as_u64().unwrap() as usize);

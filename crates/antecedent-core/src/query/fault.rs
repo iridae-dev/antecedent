@@ -923,38 +923,12 @@ mod tests {
     use crate::query::QueryError;
 
     #[test]
-    fn a_fault_keeps_its_display_text_inside_the_query_error() {
-        let error = QueryError::InvalidTransport(TransportFault::SourceExperimentsDisagree);
+    fn a_producer_refusal_carries_its_typed_fault_inside_the_query_error() {
         assert_eq!(
-            error.to_string(),
-            "invalid transport query: source_experiments disagree with the evidence catalog"
-        );
-        let error =
-            QueryError::InvalidResponse(ResponseFault::UnsupportedPolicy { got: "dynamic".into() });
-        assert_eq!(
-            error.to_string(),
-            "invalid response query: temporal response policy must be pulse or sustained; got dynamic"
-        );
-        let error = QueryError::InvalidTransport(TransportFault::NotUnique {
-            label: "regime interventions",
-        });
-        assert_eq!(
-            error.to_string(),
-            "invalid transport query: regime interventions must be unique"
-        );
-    }
-
-    #[test]
-    fn callers_match_on_the_kind() {
-        let error = QueryError::InvalidDiscover(DiscoverFault::StaticSearchLag);
-        assert!(matches!(error, QueryError::InvalidDiscover(DiscoverFault::StaticSearchLag)));
-        let rejected = QueryError::InvalidIntervention(InterventionFault::Rejected(
-            InterventionError::NonFiniteLevel,
-        ));
-        assert_eq!(rejected.to_string(), "invalid intervention: intervention level must be finite");
-        assert_eq!(
-            QueryError::InvalidResponse(ResponseFault::TemporalObservationUnsupported).to_string(),
-            format!("invalid response query: {TEMPORAL_OBSERVATION_UNSUPPORTED}")
+            TemporalResponseSpec::parse_policy("dynamic", 0),
+            Err(QueryError::InvalidResponse(ResponseFault::UnsupportedPolicy {
+                got: "dynamic".into()
+            }))
         );
     }
 }

@@ -397,7 +397,7 @@ def _adaptive_rule_emitter(path: Path, skel: str) -> str | None:
     # `declare` uses this concrete external refusal constructor and setter.
     if rel.startswith("crates/antecedent-contract/"):
         external = REPO_ROOT / "crates/antecedent-contract/src/external_refusal.rs"
-        if _source_item_hash(external, "impl", "ExternalRefusal") != "2d8ff6a3d3080859f1fb89826882f0359969cfe482fb9f654b5c6ab518bbb3e1":
+        if _source_item_hash(external, "impl", "ExternalRefusal") != "c9ef75a775e7548048b6efe363bc35ba72299ebed97bcd21bd1db6ef5e8a119e":
             return None
     if not all(_source_item_hash(path, "fn", name) == digest for name, digest in funcs):
         return None
@@ -434,7 +434,7 @@ def _decision_builder_proven(path: Path) -> bool:
         (expected, "fn", "builder", "eccc9fbabd0196489c8cb02b7164dbf40290bef9244cb623eae4c40b59182657"),
         (expected, "fn", "to_refusal", "0e0cc52466effef62a099ae7876522d155972222749edfc661fa599082437dff"),
         (REPO_ROOT / "crates/antecedent-design/src/signal.rs", "impl", "RefusalBuilder", "948280df6891ab404eefc1886763c6f4e99950209e04485b6214b936c55fcfbc"),
-        (REPO_ROOT / "crates/antecedent-contract/src/external_refusal.rs", "impl", "ExternalRefusal", "2d8ff6a3d3080859f1fb89826882f0359969cfe482fb9f654b5c6ab518bbb3e1"),
+        (REPO_ROOT / "crates/antecedent-contract/src/external_refusal.rs", "impl", "ExternalRefusal", "c9ef75a775e7548048b6efe363bc35ba72299ebed97bcd21bd1db6ef5e8a119e"),
     ]
     return all(_source_item_hash(source, kind, name) == digest for source, kind, name, digest in dependencies)
 

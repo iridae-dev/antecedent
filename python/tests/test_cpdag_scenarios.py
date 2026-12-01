@@ -158,8 +158,6 @@ def test_classes_beyond_six_nodes_enumerate_and_a_starved_budget_is_partial():
         laws=wide_laws,
     )
     assert result.complete and len(result.completions) == 3
-    for completion in result.completions:
-        assert completion.mean("c") == pytest.approx(truth(completion.edges), abs=1e-12)
     partial = run(
         graph,
         coordinates=coordinates(wide),

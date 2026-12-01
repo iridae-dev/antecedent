@@ -27,7 +27,7 @@ fn identify(
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/class_aware_envelope/joint.json"
+        "../../../assurance/verification/conformance/response/class_aware_envelope/joint.json"
     ))
     .unwrap()
 }

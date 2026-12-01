@@ -69,7 +69,7 @@ def test_prepared_repr_does_not_read_request_or_run_solver(monkeypatch):
     assert prepared.inspect()["preparation_evaluations"] == 0
 
 
-def test_live_common_inspection_retains_actual_contract_and_loaded_has_no_study():
+def test_live_common_inspection_retains_the_actual_contract():
     prepared = _worlds()
     expected = prepared.contract()
     outcome = prepared.execute()
@@ -89,6 +89,13 @@ def test_live_common_inspection_retains_actual_contract_and_loaded_has_no_study(
     assert outcome.distribution is None
     assert outcome.identities["target_id"] == expected["identities"]["target"]
     assert outcome.provenance["native_contract"]["request_identity"] == outcome.value.identity
+
+
+def test_a_loaded_family_artifact_has_no_study_and_keeps_the_contract_summary():
+    prepared = _worlds()
+    expected = prepared.contract()
+    outcome = prepared.execute()
+    report = outcome.inspect()
     value = require_success(outcome)
     loaded = consume_family_artifact(bytes(value.export()), expected_identity=value.identity)
     assert loaded.study is None
@@ -100,7 +107,7 @@ def test_live_common_inspection_retains_actual_contract_and_loaded_has_no_study(
     assert loaded.inspect().details["contract"]["identities"] == expected["identities"]
 
 
-def test_system_live_study_and_native_scientific_metadata():
+def test_system_live_study_and_loaded_artifact_without_study():
     prepared = EquilibriumModel((Equation("A", 0.0, (0.0,), "identity"),), (1.0,)).prepare(
         [[]], [[0.0]]
     )
@@ -111,12 +118,18 @@ def test_system_live_study_and_native_scientific_metadata():
     loaded = consume_artifact(bytes(value.export()), expected_identity=value.identity)
     assert loaded.study is None
     assert loaded.value.to_dict() == value.to_dict()
+
+
+def test_bipartite_inspection_retains_native_assumptions():
     graph = BipartiteCausalGraph(3, (2,), ((0, 2), (0, 1)))
     native = require_success(graph.b_separation(0, 1, [2]).execute())
     assumptions = native.to_dict()["answer"]["result"]["assumptions"]
     assert "unique" in assumptions.lower()
     inspection = Outcome(value=native).inspect()
     assert inspection.assumptions.payload["assumptions"] == assumptions
+
+
+def test_discovery_inspection_retains_native_diagnostics():
     discovery = require_success(
         CyclicGraph(3, ((0, 1), (1, 2), (2, 1)))
         .oracle_discovery(simple_scm=True, sigma_faithful=True)
@@ -126,7 +139,7 @@ def test_system_live_study_and_native_scientific_metadata():
     assert Outcome(value=discovery).inspect().diagnostics == tuple(diagnostics)
 
 
-def test_typed_world_read_models_preserve_law_and_declared_evidence_coordinates():
+def test_typed_world_read_model_is_immutable_and_inspects_its_law():
     prepared = _worlds()
     worlds = prepared.interventions()
     assert worlds.study is prepared
@@ -143,6 +156,11 @@ def test_typed_world_read_models_preserve_law_and_declared_evidence_coordinates(
     assert isinstance(world.mean("B"), float)
     assert Outcome(value=world).answer.kind == "structured"
     assert Outcome(value=world).distribution is None
+
+
+def test_typed_world_evidence_preserves_declared_coordinates():
+    prepared = _worlds()
+    world = prepared.interventions().value[7]
     evidence_outcome = prepared.evidence(
         EvidenceSchema(
             "bench",

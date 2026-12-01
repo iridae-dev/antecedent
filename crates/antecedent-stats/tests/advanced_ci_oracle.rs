@@ -19,7 +19,7 @@ use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/discovery/advanced_ci/expected.json");
+        .join("../../assurance/verification/conformance/discovery/advanced_ci/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("advanced CI fixture"))
         .expect("parse advanced CI fixture")
 }
@@ -141,7 +141,10 @@ fn advanced_ci_fixture_has_pinned_reproducible_provenance() {
     let fixture = fixture();
     let oracle = &fixture["oracle"];
     assert_eq!(oracle["generator_retained"], true, "the generator must be retained");
-    assert_eq!(oracle["generator"], "assurance/verification/conformance/discovery/advanced_ci/reference.py");
+    assert_eq!(
+        oracle["generator"],
+        "assurance/verification/conformance/discovery/advanced_ci/reference.py"
+    );
     assert_eq!(
         fixture["historical_oracle"]["generation_location"],
         "temporary external harness; not retained",

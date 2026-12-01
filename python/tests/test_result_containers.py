@@ -50,7 +50,14 @@ def test_identification_view_bool_is_an_exact_status_lookup():
 # --- ValidationView -----------------------------------------------------
 
 
-def test_validation_view_len_iter_getitem():
+def _validation_view(*reports):
+    passed = all(r.passed for r in reports)
+    return ValidationView(
+        passed=passed, ran=bool(reports), count=len(reports), reports=list(reports)
+    )
+
+
+def test_validation_view_container_behaviours():
     reports = [_refutation("placebo", True), _refutation("bootstrap", False)]
     view = ValidationView(passed=False, ran=True, count=2, reports=reports)
 
@@ -59,36 +66,28 @@ def test_validation_view_len_iter_getitem():
     assert view[0] is reports[0]
     assert view[-1] is reports[1]
     assert view["bootstrap"] is reports[1]
-
-
-def test_validation_view_getitem_missing_key_raises_keyerror():
-    view = ValidationView(passed=True, ran=True, count=1, reports=[_refutation("placebo", True)])
-    with pytest.raises(KeyError, match="does_not_exist"):
-        view["does_not_exist"]
-
-
-def test_validation_view_getitem_out_of_range_raises_indexerror():
-    view = ValidationView(passed=True, ran=True, count=1, reports=[_refutation("placebo", True)])
-    with pytest.raises(IndexError, match="tuple index out of range"):
-        view[5]
-
-
-def test_validation_view_empty_is_falsy_length():
-    view = ValidationView(passed=False, ran=False, count=0)
-    assert len(view) == 0
-    assert list(view) == []
-
-
-def test_validation_view_failed_property():
-    reports = [_refutation("placebo", True), _refutation("bootstrap", False)]
-    view = ValidationView(passed=False, ran=True, count=2, reports=reports)
     assert view.failed == [reports[1]]
 
+    empty = ValidationView(passed=False, ran=False, count=0)
+    assert len(empty) == 0
+    assert list(empty) == []
 
-def test_validation_view_failed_property_all_passed():
-    reports = [_refutation("placebo", True), _refutation("bootstrap", True)]
-    view = ValidationView(passed=True, ran=True, count=2, reports=reports)
-    assert view.failed == []
+    all_passed = _validation_view(_refutation("placebo", True), _refutation("bootstrap", True))
+    assert all_passed.failed == []
+
+
+@pytest.mark.parametrize(
+    ("key", "error", "match"),
+    [
+        ("does_not_exist", KeyError, "does_not_exist"),
+        (5, IndexError, "tuple index out of range"),
+    ],
+    ids=["missing-key", "out-of-range"],
+)
+def test_validation_view_getitem_error_types(key, error, match):
+    view = ValidationView(passed=True, ran=True, count=1, reports=[_refutation("placebo", True)])
+    with pytest.raises(error, match=match):
+        view[key]
 
 
 def test_validation_view_to_columns():
@@ -153,7 +152,7 @@ def test_posterior_view_array_decodes_real_artifact():
 # --- PosteriorView.interval -----------------------------------------------------
 
 
-def test_posterior_view_interval_default_and_explicit_95():
+def test_posterior_view_interval_levels_and_missing_quantiles():
     view = PosteriorView(
         effect_mean=1.0,
         effect_sd=0.1,
@@ -165,24 +164,10 @@ def test_posterior_view_interval_default_and_explicit_95():
     )
     assert view.interval() == (0.8, 1.2)
     assert view.interval(level=0.95) == (0.8, 1.2)
-
-
-def test_posterior_view_interval_other_level_raises_value_error():
-    view = PosteriorView(
-        effect_mean=1.0,
-        effect_sd=0.1,
-        q025=0.8,
-        q975=1.2,
-        n_draws=5,
-        p_below_zero=0.1,
-        backend="x",
-    )
     with pytest.raises(ValueError, match="0.95"):
         view.interval(level=0.90)
 
-
-def test_posterior_view_interval_missing_quantiles_raises():
-    view = PosteriorView(
+    missing = PosteriorView(
         effect_mean=None,
         effect_sd=None,
         q025=None,
@@ -192,4 +177,4 @@ def test_posterior_view_interval_missing_quantiles_raises():
         backend=None,
     )
     with pytest.raises(ValueError, match="no scalar-effect quantiles"):
-        view.interval()
+        missing.interval()

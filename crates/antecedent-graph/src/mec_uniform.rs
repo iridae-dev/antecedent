@@ -845,36 +845,48 @@ mod tests {
     }
 
     #[test]
-    fn a_four_cycle_is_not_chordal() {
-        let cycle = undirected(4, &[(0, 1), (1, 2), (2, 3), (0, 3)]);
-        assert_eq!(mec_size(&cycle), Err(MecUniformError::NotChordal));
-    }
+    fn mec_size_refuses_non_chordal_and_non_essential_graphs_and_counts_an_essential_one() {
+        let id = DenseNodeId::from_raw;
+        let four_cycle = undirected(4, &[(0, 1), (1, 2), (2, 3), (0, 3)]);
 
-    #[test]
-    fn a_flag_is_not_an_essential_graph() {
-        let mut g = undirected(3, &[(1, 2)]);
-        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        assert_eq!(mec_size(&g), Err(MecUniformError::NotEssential));
-    }
+        // A flag: `a -> b` with `b - c` is not an essential graph.
+        let mut flag = undirected(3, &[(1, 2)]);
+        flag.insert_directed(id(0), id(1)).unwrap();
 
-    #[test]
-    fn a_directed_edge_inside_an_undirected_component_is_refused() {
         // `a -> b` with `a - c - b`: the path component counts three orientations, one of
         // which closes a cycle through `a -> b`, and misses `a -> c <- b`.
         let mut inside = undirected(3, &[(0, 2), (2, 1)]);
-        inside.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        assert_eq!(mec_size(&inside), Err(MecUniformError::NotEssential));
+        inside.insert_directed(id(0), id(1)).unwrap();
+
         // `a -> b -> c` with `c - a`: the directed edges between the components `{a, c}` and
         // `{b}` form a cycle.
         let mut cycle = undirected(3, &[(0, 2)]);
-        cycle.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        cycle.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-        assert_eq!(mec_size(&cycle), Err(MecUniformError::NotEssential));
+        cycle.insert_directed(id(0), id(1)).unwrap();
+        cycle.insert_directed(id(1), id(2)).unwrap();
+
         // A compelled edge into a clique it fully touches is an essential graph's.
         let mut essential = undirected(3, &[(1, 2)]);
-        essential.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        essential.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
-        assert_eq!(mec_size(&essential), Ok(2));
+        essential.insert_directed(id(0), id(1)).unwrap();
+        essential.insert_directed(id(0), id(2)).unwrap();
+
+        let cases = [
+            ("a four-cycle is not chordal", four_cycle, Err(MecUniformError::NotChordal)),
+            ("a flag is not an essential graph", flag, Err(MecUniformError::NotEssential)),
+            (
+                "a directed edge inside an undirected component",
+                inside,
+                Err(MecUniformError::NotEssential),
+            ),
+            (
+                "directed edges between components form a cycle",
+                cycle,
+                Err(MecUniformError::NotEssential),
+            ),
+            ("a compelled edge into a clique", essential, Ok(2)),
+        ];
+        for (label, graph, expected) in cases {
+            assert_eq!(mec_size(&graph), expected, "{label}");
+        }
     }
 
     #[test]

@@ -25,7 +25,7 @@ def _run(data, graph, query):
     )
 
 
-def test_conditional_constant_modifier_stays_finite_or_refuses():
+def test_conditional_constant_modifier_recovers_the_slope():
     n = 120
     t = np.tile([0.0, 1.0], n // 2)
     w = np.ones(n)
@@ -40,7 +40,7 @@ def test_conditional_constant_modifier_stays_finite_or_refuses():
     assert result.ate == pytest.approx(2.0, abs=0.05)
 
 
-def test_conditional_complete_case_missingness_does_not_crash():
+def test_conditional_effect_over_missing_outcome_rows_uses_the_complete_cases():
     n = 160
     t = np.tile([0.0, 1.0], n // 2).astype(np.float64)
     w = np.linspace(-1.0, 1.0, n)
@@ -53,37 +53,46 @@ def test_conditional_complete_case_missingness_does_not_crash():
     assert result.ate == pytest.approx(2.0, abs=0.05)
 
 
-def test_mediation_constant_mediator_refuses_or_stays_finite():
+def _constant_mediator():
     n = 200
     t = np.tile([0.0, 1.0], n // 2)
     m = np.ones(n)
     y = 0.2 * np.r_[0, t[:-1]] + np.linspace(-0.05, 0.05, n)
     data = {"t": t, "m": m, "y": y}
     graph = [("t", 1, "m", 0), ("t", 1, "y", 0), ("m", 0, "y", 0)]
-    # A constant mediator column is collinear with the intercept: the design is rank deficient
-    # (rank 2 of 3 columns) and the route refuses with that code rather than returning a number.
-    with pytest.raises(ac.errors.CausalEstimateError) as caught:
-        _run(data, graph, ac.TemporalMediationEffect("t", "m", "y"))
-    assert caught.value.reason_code == "design_rank_deficient"
-    assert "rank=2 ncols=3" in str(caught.value)
+    # A constant mediator column is collinear with the intercept: the design is rank deficient.
+    return data, graph, ac.TemporalMediationEffect("t", "m", "y"), "design_rank_deficient"
 
 
-def test_response_tiny_sample_refuses_or_stays_finite():
+def _tiny_response_sample():
     t = np.array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0])
     y = 2.0 * t
-    # Six complete rows are below the continuous-response floor of twenty.
-    with pytest.raises(ac.errors.CausalEstimateError) as caught:
-        _run({"t": t, "y": y}, [("t", "y")], ac.ResponseCurve("t", "y", grid=[0.0, 1.0]))
-    assert "at least 20 complete rows" in str(caught.value)
+    # Six complete rows are below the continuous-response floor of twenty rows.
+    return {"t": t, "y": y}, [("t", "y")], ac.ResponseCurve("t", "y", grid=[0.0, 1.0]), None
 
 
-def test_sequential_short_series_refuses_or_stays_finite():
+def _short_sequential_series():
     n = 12
     t = np.linspace(0.0, 1.0, n)
     y = np.r_[0.0, 2.0 * t[:-1]]
     graph = [("t", 1, "y", 0), ("t", 2, "y", 0)]
-    # Twelve points of a linear ramp make the two lagged treatments collinear: the design is
-    # rank deficient and the route says so.
+    # Twelve points of a linear ramp make the two lagged treatments collinear.
+    return (
+        {"t": t, "y": y},
+        graph,
+        ac.SustainedEffect("t", "y", window=(-2, -1)),
+        ("design_rank_deficient"),
+    )
+
+
+@pytest.mark.parametrize(
+    "case",
+    [_constant_mediator, _tiny_response_sample, _short_sequential_series],
+    ids=["constant-mediator", "tiny-response-sample", "short-sequential-series"],
+)
+def test_degenerate_designs_are_refused_with_an_estimate_error(case):
+    data, graph, query, reason_code = case()
     with pytest.raises(ac.errors.CausalEstimateError) as caught:
-        _run({"t": t, "y": y}, graph, ac.SustainedEffect("t", "y", window=(-2, -1)))
-    assert caught.value.reason_code == "design_rank_deficient"
+        _run(data, graph, query)
+    if reason_code is not None:
+        assert caught.value.reason_code == reason_code

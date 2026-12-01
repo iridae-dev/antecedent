@@ -154,19 +154,7 @@ mod tests {
         let err: GlobalIndexError =
             ChunkIndex::try_from(id).expect_err("one past u32::MAX is outside a chunk");
         assert_eq!(err.id(), id);
-        let message = err.to_string();
-        assert!(message.contains(err.next_attempt()));
-        assert!(message.contains("A u32 backend feature flag is not that attempt"));
-    }
-
-    #[test]
-    fn global_id_is_not_silently_truncated() {
-        let raw = u64::from(u32::MAX) + 1;
-        let id = GlobalId::new(raw);
-        assert_eq!(id.get(), raw);
-        assert!(u32::try_from(id.get()).is_err());
-        let err = id.to_chunk_index().expect_err("conversion must refuse");
-        assert_eq!(err.id().get(), raw);
-        assert_ne!(err.id().get(), u64::from(u32::MAX));
+        assert_eq!(err, GlobalIndexError { id });
+        assert_eq!(err.id().get(), u64::from(u32::MAX) + 1, "the id is kept, not truncated");
     }
 }

@@ -241,20 +241,30 @@ def test_identification_view_fails_closed_with_no_native_stage():
 # --- catalog-search error must not read as "identified" --------------------
 
 
-def test_catalog_search_failure_is_reported_incomplete_not_identified():
+@pytest.mark.parametrize(
+    "error",
+    [
+        pytest.param(CausalResourceError("transport.identification_budget"), id="budget_refusal"),
+        pytest.param(
+            RuntimeError("a genuine bug, not a budget/cancellation refusal"), id="unrecognized"
+        ),
+    ],
+)
+def test_catalog_search_failure_is_incomplete_only_when_a_budget_refusal(monkeypatch, error):
     from antecedent.transport import _day1
 
     def _boom(*_args, **_kwargs):
-        raise CausalResourceError("transport.identification_budget")
+        raise error
 
-    original = _day1.inspect_catalog
-    _day1.inspect_catalog = _boom
-    try:
-        ident = identify(graph=_graph(), query=_ate())
-    finally:
-        _day1.inspect_catalog = original
+    monkeypatch.setattr(_day1, "inspect_catalog", _boom)
 
-    report = ident.inspect()
+    if not isinstance(error, CausalResourceError):
+        # An unrecognized error is a bug, never a status: it must propagate.
+        with pytest.raises(RuntimeError, match="genuine bug"):
+            identify(graph=_graph(), query=_ate())
+        return
+
+    report = identify(graph=_graph(), query=_ate()).inspect()
     # Before the fix this silently became support.available=True,
     # summary="not_estimated", reason=None -- a stalled search read as "no
     # evidence is missing". It must instead be reported as unknown, and the
@@ -262,21 +272,6 @@ def test_catalog_search_failure_is_reported_incomplete_not_identified():
     assert report.support.available is False
     assert report.support.reason == "catalog_search_incomplete"
     assert "did not finish" in report.support.payload["detail"]
-
-
-def test_catalog_search_unrecognized_error_propagates():
-    from antecedent.transport import _day1
-
-    def _boom(*_args, **_kwargs):
-        raise RuntimeError("a genuine bug, not a budget/cancellation refusal")
-
-    original = _day1.inspect_catalog
-    _day1.inspect_catalog = _boom
-    try:
-        with pytest.raises(RuntimeError, match="genuine bug"):
-            identify(graph=_graph(), query=_ate())
-    finally:
-        _day1.inspect_catalog = original
 
 
 # --- export/load must verify through the native consumer -------------------

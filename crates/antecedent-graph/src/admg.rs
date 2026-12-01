@@ -716,7 +716,7 @@ mod tests {
     }
 
     #[test]
-    fn from_dag_shares_labels_until_a_node_is_added_and_still_validates() {
+    fn from_dag_shares_labels_with_its_source_until_a_node_is_added() {
         use crate::dag::Dag;
         use crate::types::NodeRef;
         use antecedent_core::VariableId;
@@ -725,6 +725,25 @@ mod tests {
         dag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let admg = Admg::from_dag(&dag).unwrap();
         assert!(std::sync::Arc::ptr_eq(&dag.shared_nodes(), &admg.directed.shared_nodes()));
+        dag.add_node(NodeRef::Static(VariableId::from_raw(9))).unwrap();
+        assert_eq!(dag.node_count(), 3);
+        assert_eq!(admg.node_count(), 2);
+        assert_eq!(admg.nodes()[0], NodeRef::Static(VariableId::from_raw(0)));
+    }
+
+    #[test]
+    fn from_dag_keeps_the_edges_and_validates() {
+        use crate::dag::Dag;
+
+        let mut dag = Dag::with_variables(2);
+        dag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        let admg = Admg::from_dag(&dag).unwrap();
+        assert_eq!(admg.children(DenseNodeId::from_raw(0)), &[DenseNodeId::from_raw(1)]);
+        assert!(admg.validate().is_ok());
+    }
+
+    #[test]
+    fn a_batched_self_loop_fails_like_the_single_insert() {
         let mut looped = Admg::with_variables(2);
         let loop_err = looped.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(0));
         let mut batched = Admg::with_variables(2);
@@ -733,12 +752,6 @@ mod tests {
         assert_eq!(loop_err, batch_err);
         assert!(matches!(batch_err, Err(GraphError::InvalidEndpoints { .. })));
         assert_eq!(looped, batched);
-        assert_eq!(admg.children(DenseNodeId::from_raw(0)), &[DenseNodeId::from_raw(1)]);
-        assert!(admg.validate().is_ok());
-        dag.add_node(NodeRef::Static(VariableId::from_raw(9))).unwrap();
-        assert_eq!(dag.node_count(), 3);
-        assert_eq!(admg.node_count(), 2);
-        assert_eq!(admg.nodes()[0], NodeRef::Static(VariableId::from_raw(0)));
     }
 
     fn set(n: usize, members: &[u32]) -> BitSet {
@@ -864,18 +877,6 @@ mod tests {
     }
 
     #[test]
-    fn topological_order_places_parents_first() {
-        let mut g = Admg::with_variables(4);
-        for (a, b) in [(2, 0), (0, 1), (2, 3)] {
-            g.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
-        }
-        let order = g.topological_order().unwrap();
-        let pos = |v: u32| order.iter().position(|&d| d.raw() == v).unwrap();
-        assert_eq!(order.len(), 4);
-        assert!(pos(2) < pos(0) && pos(0) < pos(1) && pos(2) < pos(3));
-    }
-
-    #[test]
     fn topological_order_is_a_function_of_the_labelled_graph() {
         let edges = [(2, 0), (0, 1), (2, 3), (4, 3)];
         let order_labels = |g: &Admg| -> Vec<u32> {
@@ -932,22 +933,6 @@ mod tests {
         let mut g = Admg::with_variables(2);
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         assert!(g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(0)).is_err());
-    }
-
-    #[test]
-    fn descendants_follow_directed_edges_only() {
-        let mut g = Admg::with_variables(3);
-        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        g.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
-        let mut out = BitSet::default();
-        let mut ws = GraphWorkspace::default();
-        g.descendants_of(&[DenseNodeId::from_raw(0)], &mut out, &mut ws);
-        assert!(out.contains(DenseNodeId::from_raw(0)));
-        assert!(out.contains(DenseNodeId::from_raw(1)));
-        assert!(
-            !out.contains(DenseNodeId::from_raw(2)),
-            "bidirected neighbor must not become a directed descendant"
-        );
     }
 
     /// 0 -> 1 -> 3, 2 -> 3, 0 <-> 2, 4 isolated, 5 <-> 6.

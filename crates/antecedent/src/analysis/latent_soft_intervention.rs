@@ -268,7 +268,8 @@ pub struct LatentSoftInterventionDiscovery {
     pub variables: Vec<String>,
     /// Scope of the evidence for the reported versions.
     pub evidence: VersionEvidence,
-    /// Whether the release support registry attests the route.
+    /// Whether a release build supports the route: its compile recipe is admitted and its
+    /// records are current. A development build can run the route while this is false.
     pub release_supported: bool,
     /// This route's evidence refusal message when previewed in a development build.
     pub would_refuse: Option<String>,

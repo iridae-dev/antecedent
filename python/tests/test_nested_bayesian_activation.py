@@ -76,9 +76,7 @@ def test_nested_bayesian_named_prior_is_immutable_and_has_domain_errors():
         assert caught.value.reason_code == "invalid_argument"
 
 
-def test_nested_bayesian_public_original_posterior_matches_conjugate_reference_and_fresh_consumer(
-    tmp_path,
-):
+def test_nested_bayesian_candidate_cannot_be_constructed_or_mutated():
     result = produce()
     assert isinstance(result, NestedMarkovPosteriorCandidate)
     with pytest.raises(CausalTypeError):
@@ -92,13 +90,17 @@ def test_nested_bayesian_public_original_posterior_matches_conjugate_reference_a
     for array in (result.samples, result.covariance):
         with pytest.raises(ValueError, match="WRITEABLE"):
             array.setflags(write=True)
+    assert not result.samples.flags.writeable and not result.covariance.flags.writeable
+
+
+def test_nested_bayesian_original_posterior_matches_the_conjugate_reference():
+    result = produce()
     assert result.calibration == "not_measured"
     assert result.inference == "posterior_candidate_withheld_calibration_not_measured"
     assert result.identification == "nonparametrically_identified"
     assert result.coordinate_order[:11] == result.prior.coordinates
     assert result.samples.shape == (4, 4096, 14)
     assert result.covariance.shape == (14, 14)
-    assert not result.samples.flags.writeable and not result.covariance.flags.writeable
     for k, shape in enumerate((9, 5, 5)):
         assert result.parameter_mean[k] == pytest.approx(0.5, abs=0.012)
         assert result.covariance[k, k] == pytest.approx(1 / (4 * (2 * shape + 1)), abs=0.002)
@@ -116,8 +118,7 @@ def test_nested_bayesian_public_original_posterior_matches_conjugate_reference_a
         max(d.rank_rhat, d.folded_rhat) <= 1.01 and min(d.bulk_ess, d.tail_ess) >= 400
         for d in result.diagnostics
     )
-    payload = result.to_dict()
-    assert payload["options"] == {
+    assert result.to_dict()["options"] == {
         "chains": 4,
         "warmup": 2048,
         "draws": 4096,
@@ -125,6 +126,11 @@ def test_nested_bayesian_public_original_posterior_matches_conjugate_reference_a
         "seed": 817,
         "credible_mass": 0.95,
     }
+
+
+def test_nested_bayesian_original_posterior_is_consumed_by_a_fresh_process(tmp_path):
+    result = produce()
+    payload = result.to_dict()
     artifact = tmp_path / "continuous-verma.cbor"
     artifact.write_bytes(bytes(result.export()))
     code = """

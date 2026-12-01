@@ -173,21 +173,31 @@ assert bytes(loaded.export()) == data
     assert child.returncode == 0, child.stderr
 
 
-@pytest.mark.parametrize("retention", [None, True, 12, []])
-def test_period_export_rejects_nonstring_retention_before_native_export(retention):
-    session = started(invariant=True)
-    session._native = object()  # Any attempted native export would raise AttributeError.
-    with pytest.raises(CausalTypeError, match="retention"):
-        session.export(retention=retention)
-
-
-@pytest.mark.parametrize("retention", ["", "summary_only", "rows", "Full"])
-def test_period_export_rejects_unknown_retention_without_changing_session(retention):
+@pytest.mark.parametrize(
+    ("retention", "error"),
+    [(value, CausalTypeError) for value in (None, True, 12, [])]
+    + [(value, CausalValueError) for value in ("", "summary_only", "rows", "Full")],
+    ids=[
+        "none",
+        "bool",
+        "int",
+        "list",
+        "empty-string",
+        "underscore-spelling",
+        "unknown-word",
+        "wrong-case",
+    ],
+)
+def test_period_export_refuses_an_invalid_retention_without_changing_the_session(retention, error):
     session = started(invariant=True)
     before = session.least_squares
-    with pytest.raises(CausalValueError, match="retention"):
+    if error is CausalTypeError:
+        # A non-string value is refused before any native export is attempted.
+        session._native = object()  # Any attempted native export would raise AttributeError.
+    with pytest.raises(error, match="retention"):
         session.export(retention=retention)
-    assert session.least_squares == before
+    if error is CausalValueError:
+        assert session.least_squares == before
 
 
 def test_period_summary_row_counts_are_readonly_and_inspect_without_native_work(monkeypatch):
@@ -200,23 +210,25 @@ def test_period_summary_row_counts_are_readonly_and_inspect_without_native_work(
     monkeypatch.setattr(PeriodRefreshSummary, "_payload", forbid_native_payload)
     assert counts.to_dict() == {"rows": 4, "live_rows": 4, "effective_n": 4}
     assert counts.inspect().details == counts.to_dict()
-    assert len(repr(counts)) < 160
-    assert "effective_n" in repr(counts)
     with pytest.raises(FrozenInstanceError):
         counts.rows = 100
     with pytest.raises(AttributeError):
         summary.row_counts = counts
 
 
-def test_singular_period_fit_exports_a_summary_without_inventing_coefficients():
+def _singular_period_session():
     # Every lagged regressor is [1, 2]: three observations cannot identify two coefficients.
-    session = PeriodRefresh.start(
+    return PeriodRefresh.start(
         [2.0, 2.0, 2.0, 2.0],
         series_id="v",
         lags=1,
         prior=PeriodPrior.isotropic(2, variance=1.0, shape=3.0, rate=2.0),
         window=period_window(0, 4, "flat"),
     )
+
+
+def test_singular_period_fit_exports_a_summary_without_inventing_coefficients():
+    session = _singular_period_session()
     loaded = ac.load(session.export(retention="summary-only"))
     summary = require_success(loaded)
     assert loaded.acceptance.replayed
@@ -225,8 +237,19 @@ def test_singular_period_fit_exports_a_summary_without_inventing_coefficients():
     assert summary.row_counts == PeriodRowCounts(rows=3, live_rows=3, effective_n=3)
     assert summary.beta is None
     assert summary.residual_variance is None
-    # A proper prior still yields a posterior; the full ledger promises an identified LS fit.
-    posterior = session.posterior
+    assert session.least_squares.n == 3
+    assert session.least_squares.beta is None
+    assert session.least_squares.residual_variance is None
+    assert session.events[0].snapshot_id == "flat"
+    assert session.events[0].outcome == "start"
+    assert len(session.prior_digest) == 64
+    # The full ledger promises an identified LS fit, so a singular one is refused.
+    with pytest.raises(TemporalExtensionRefusal, match="least-squares fit is singular"):
+        session.export()
+
+
+def test_singular_period_fit_still_has_the_proper_prior_posterior():
+    posterior = _singular_period_session().posterior
     assert posterior.n == 3
     # With X rows [1, 2], y=2 and prior precision I, the posterior mean
     # solves [[4, 6], [6, 13]] beta = [6, 12], giving [3/8, 3/4].
@@ -234,14 +257,6 @@ def test_singular_period_fit_exports_a_summary_without_inventing_coefficients():
     assert posterior.precision == pytest.approx([4.0, 6.0, 6.0, 13.0], abs=1e-12)
     assert posterior.shape == 4.5
     assert posterior.rate == pytest.approx(2.375, abs=1e-12)
-    assert session.least_squares.n == 3
-    assert session.least_squares.beta is None
-    assert session.least_squares.residual_variance is None
-    assert session.events[0].snapshot_id == "flat"
-    assert session.events[0].outcome == "start"
-    assert len(session.prior_digest) == 64
-    with pytest.raises(TemporalExtensionRefusal, match="least-squares fit is singular"):
-        session.export()
 
 
 def test_exactly_identified_period_fit_has_coefficients_without_residual_degrees_of_freedom():
@@ -262,13 +277,6 @@ def test_exactly_identified_period_fit_has_coefficients_without_residual_degrees
     ledger = require_success(ac.load(session.export()))
     assert ledger.least_squares.beta == pytest.approx([0.0, 2.0], abs=1e-12)
     assert ledger.least_squares.residual_variance is None
-
-
-def test_period_row_counts_are_exported_from_the_transport_domain():
-    from antecedent.transport import advanced
-
-    assert advanced.PeriodRowCounts is PeriodRowCounts
-    assert "PeriodRowCounts" in advanced.__all__
 
 
 def test_live_period_properties_request_only_their_native_read_model():
@@ -383,8 +391,6 @@ def test_period_frame_inspection_is_bounded_and_requires_independent_consumption
     assert not inspected.acceptance.identity_bound
     assert not inspected.acceptance.replayable
     assert not inspected.acceptance.resumable
-    assert len(repr(inspected.metadata)) < 160
-    assert len(repr(inspected)) < 400
     assert "snap_1" not in repr(inspected)
     assert bytes(inspected.export()) == data
 

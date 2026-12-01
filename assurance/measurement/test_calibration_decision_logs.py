@@ -187,48 +187,71 @@ class DecisionLogTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "confirmation"):
             self.audit([confirmation])
 
-    def test_recordless_recheck_successor_and_final_compatibility_required(self):
-        log = self.write(record=False, covered=300)
-        with self.assertRaisesRegex(ValueError, "final recordless"):
-            self.audit([log])
-        log.write_text(
-            log.read_text(encoding="utf-8")
-            + "calibration-recheck reason\ncalibration-recheck-test test\n",
-            encoding="utf-8",
-        )
-        with self.assertRaisesRegex(ValueError, "successor"):
-            self.audit([log])
-        successor = self.write(
-            "suite__test.p0.recheck.log", planned=2000, covered=1900, record=False
-        )
-        self.audit([log, successor])
-
-    def test_qualified_test_recheck_request_cannot_disappear(self):
-        log = self.write(record=False)
-        log.write_text(
-            log.read_text(encoding="utf-8").replace(
-                '"test": "test"', '"test": "module::tests::test"'
+    def test_a_recheck_request_needs_a_matching_successor(self):
+        def recordless_final_and_successor():
+            log = self.write(record=False, covered=300)
+            with self.assertRaisesRegex(ValueError, "final recordless"):
+                self.audit([log])
+            log.write_text(
+                log.read_text(encoding="utf-8")
+                + "calibration-recheck reason\ncalibration-recheck-test test\n",
+                encoding="utf-8",
             )
-            + "calibration-recheck reason\ncalibration-recheck-test module::tests::test\n",
-            encoding="utf-8",
-        )
-        side = log.with_suffix(".tallies.jsonl")
-        side.write_text(
-            side.read_text(encoding="utf-8").replace("test::tally@", "module::tests::test::tally@"),
-            encoding="utf-8",
-        )
-        with self.assertRaisesRegex(ValueError, "successor"):
-            self.audit([log])
+            with self.assertRaisesRegex(ValueError, "successor"):
+                self.audit([log])
+            successor = self.write(
+                "suite__test.p0.recheck.log", planned=2000, covered=1900, record=False
+            )
+            self.audit([log, successor])
 
-    def test_successor_must_belong_to_same_group_and_can_arrive_first(self):
-        first = self.write(record=False)
-        first.write_text(first.read_text(encoding="utf-8") + "calibration-recheck reason\n", encoding="utf-8")
-        other = self.write("other__test.p0.recheck.log", planned=2000, covered=1900, record=False)
-        self.roster.append({"index": 2, "label": "other: test", "grid": True})
-        with self.assertRaisesRegex(ValueError, "successor"):
-            self.audit([other, first])
-        successor = self.write("suite__test.p0.recheck.log", planned=2000, covered=1900, record=False)
-        self.assertEqual(len(self.audit([successor, first])), 2)
+        def qualified_test_request_cannot_disappear():
+            log = self.write(record=False)
+            log.write_text(
+                log.read_text(encoding="utf-8").replace(
+                    '"test": "test"', '"test": "module::tests::test"'
+                )
+                + "calibration-recheck reason\ncalibration-recheck-test module::tests::test\n",
+                encoding="utf-8",
+            )
+            side = log.with_suffix(".tallies.jsonl")
+            side.write_text(
+                side.read_text(encoding="utf-8").replace(
+                    "test::tally@", "module::tests::test::tally@"
+                ),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(ValueError, "successor"):
+                self.audit([log])
+
+        def successor_in_the_same_group_may_arrive_first():
+            first = self.write(record=False)
+            first.write_text(
+                first.read_text(encoding="utf-8") + "calibration-recheck reason\n",
+                encoding="utf-8",
+            )
+            other = self.write(
+                "other__test.p0.recheck.log", planned=2000, covered=1900, record=False
+            )
+            self.roster.append({"index": 2, "label": "other: test", "grid": True})
+            with self.assertRaisesRegex(ValueError, "successor"):
+                self.audit([other, first])
+            successor = self.write(
+                "suite__test.p0.recheck.log", planned=2000, covered=1900, record=False
+            )
+            self.assertEqual(len(self.audit([successor, first])), 2)
+
+        scenarios = [
+            ("recordless final decision and successor", recordless_final_and_successor),
+            ("qualified test request cannot disappear", qualified_test_request_cannot_disappear),
+            ("successor in the same group may arrive first", successor_in_the_same_group_may_arrive_first),
+        ]
+        for name, scenario in scenarios:
+            with self.subTest(name):
+                # Each scenario writes its own logs; start from a clean directory.
+                for stale in self.root.iterdir():
+                    stale.unlink()
+                self.roster[:] = [{"index": 1, "label": "suite: test", "grid": True}]
+                scenario()
 
     def test_named_boundary_is_separate_from_coverage_family(self):
         nominal = self.write()

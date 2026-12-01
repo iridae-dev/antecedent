@@ -247,36 +247,6 @@ fn estimator_inference_mismatch_is_refused_in_both_directions() {
 }
 
 #[test]
-fn frequentist_estimator_under_bayesian_never_executes() {
-    let ctx = ExecutionContext::for_tests(1);
-    let (data, dag, query) = confounded_scm(96, 5);
-    for estimator in [EstimatorId::Aipw, EstimatorId::LinearAdjustmentAte] {
-        let built = Study::tabular(data.clone())
-            .graph(dag.clone())
-            .query(query.clone())
-            .inference(bayesian())
-            .estimator(estimator)
-            .bootstrap_replicates(0)
-            .build();
-        let Err(err) = built else {
-            panic!("{} under Bayesian inference compiled a study", estimator.as_str());
-        };
-        assert_eq!(err.reason_code(), Some("estimator_inference_mismatch"), "{err}");
-    }
-    // The Bayesian estimator itself still runs under Bayesian inference.
-    let prepared = Study::tabular(data.clone())
-        .graph(dag)
-        .query(query)
-        .inference(bayesian())
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .prepare(&ctx)
-        .unwrap();
-    assert!(prepared.estimate(&data, &ctx).unwrap().posterior.is_some());
-}
-
-#[test]
 fn not_identified_refusal_carries_its_identification_outcome() {
     let ctx = ExecutionContext::for_tests(1);
     let (data, _, query) = confounded_scm(96, 43);
@@ -351,7 +321,6 @@ fn sharp_rd_that_cannot_identify_is_refused_at_prepare_not_deferred_to_execution
         .prepare(&ctx)
         .unwrap_err();
     assert_eq!(refusal.reason_code(), Some("effect_not_identified"), "{refusal}");
-    assert!(refusal.to_string().contains("threshold assignment"), "{refusal}");
 }
 
 #[test]

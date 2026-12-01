@@ -124,6 +124,32 @@ fn cross_fitted_policy_slot_is_its_basis_read_against_the_records() {
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
 }
 
+#[test]
+fn held_out_and_cross_fitted_policy_slots_are_their_basis_read_against_the_records() {
+    // Held out.
+    let ctx = ExecutionContext::for_tests(41);
+    let plan = compile_observational_policy(policy_request(41, 600, "held_out"), &ctx)
+        .expect("a graph-checked held-out policy");
+    let candidate = plan.held_out_value_candidate(&ctx).expect("a held-out candidate");
+    assert_eq!(candidate.basis.key.query, "held_out_learned_policy_value");
+    assert_eq!(candidate.basis.key.interval_method, "held_out_policy_score_wald_v1");
+    assert!(
+        candidate.basis.key.functional.starts_with("held_out_policy_value.known_row_assignment.")
+    );
+    assert_eq!(candidate.basis.scope.row_count, candidate.report.evaluation_rows);
+    assert_route_slot(&candidate.slot, &candidate.basis);
+    assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str(), "held out");
+
+    // Cross-fitted.
+    let ctx = ExecutionContext::for_tests(43);
+    let plan = compile_observational_policy(policy_request(43, 600, "cross_fitted_learning"), &ctx)
+        .expect("a graph-checked cross-fitted policy");
+    let candidate = plan.cross_fitted_value_candidate(&ctx).expect("a cross-fitted candidate");
+    assert_eq!(candidate.basis.key.interval_method, "cross_fitted_policy_score_wald_v1");
+    assert_route_slot(&candidate.slot, &candidate.basis);
+    assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str(), "cross-fitted");
+}
+
 // -- fitted dependent measurement -----------------------------------------------------
 
 fn quantity(variable: &str) -> ScientificQuantity {

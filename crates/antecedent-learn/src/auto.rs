@@ -371,30 +371,43 @@ mod audit_tests {
     }
 
     #[test]
-    fn large_n_still_compares_a_parametric_challenger() {
+    fn the_candidate_pool_follows_sample_size_and_design_width() {
         let parametric = LearnerSpec::Ridge(RidgeSpec { lambda: 1.0 });
-        let gbdt = LearnerSpec::GradientBoostedTrees(GbtSpec::default());
-        let candidates = auto_candidates(5_000, 3, PredictionTask::Regression, parametric, gbdt);
-        assert!(candidates.iter().any(|spec| matches!(spec, LearnerSpec::Ridge(_))));
-        #[cfg(feature = "ml-gbdt")]
-        assert!(candidates.iter().any(|spec| matches!(spec, LearnerSpec::GradientBoostedTrees(_))));
+        // (case, n, p, gbdt, elastic net expected in the pool; None when not asserted)
+        let cases = [
+            ("large n", 5_000, 3, LearnerSpec::GradientBoostedTrees(GbtSpec::default()), None),
+            ("wide design", 20, 40, LearnerSpec::GradientBoostedTrees(SHALLOW_GBT), Some(true)),
+            ("tall design", 30, 3, LearnerSpec::GradientBoostedTrees(SHALLOW_GBT), Some(false)),
+        ];
+        for (case, n, p, gbdt, elastic_net) in cases {
+            let candidates = auto_candidates(n, p, PredictionTask::Regression, parametric, gbdt);
+            if case == "large n" {
+                assert!(
+                    candidates.iter().any(|spec| matches!(spec, LearnerSpec::Ridge(_))),
+                    "{case}: a parametric challenger stays in the pool"
+                );
+                #[cfg(feature = "ml-gbdt")]
+                assert!(
+                    candidates
+                        .iter()
+                        .any(|spec| matches!(spec, LearnerSpec::GradientBoostedTrees(_))),
+                    "{case}: the tree candidate stays in the pool"
+                );
+            }
+            if let Some(expected) = elastic_net {
+                assert_eq!(
+                    candidates.iter().any(|spec| matches!(spec, LearnerSpec::ElasticNet(_))),
+                    expected,
+                    "{case}: elastic net inclusion"
+                );
+            }
+        }
     }
 
-    #[test]
-    fn wide_designs_include_elastic_net() {
-        let parametric = LearnerSpec::Ridge(RidgeSpec { lambda: 1.0 });
-        let gbdt = LearnerSpec::GradientBoostedTrees(SHALLOW_GBT);
-        let wide = auto_candidates(20, 40, PredictionTask::Regression, parametric, gbdt);
-        assert!(wide.iter().any(|spec| matches!(spec, LearnerSpec::ElasticNet(_))));
-        let tall = auto_candidates(30, 3, PredictionTask::Regression, parametric, gbdt);
-        assert!(!tall.iter().any(|spec| matches!(spec, LearnerSpec::ElasticNet(_))));
-    }
-
+    /// XOR-like nonlinear outcome behind an exact-ones intercept column, so restrained Auto
+    /// prefers GBDT over ridge.
     #[cfg(feature = "ml-gbdt")]
-    #[test]
-    fn auto_tree_winner_strips_the_same_intercept_as_explicit_gbt() {
-        // XOR-like nonlinear outcome so restrained Auto prefers GBDT over ridge.
-        let n = 80usize;
+    fn xor_design_with_intercept(n: usize) -> (Vec<f64>, Vec<f64>) {
         let mut x = vec![0.0; n * 3];
         let mut y = vec![0.0; n];
         for i in 0..n {
@@ -405,6 +418,14 @@ mod audit_tests {
             x[2 * n + i] = b;
             y[i] = a * b;
         }
+        (x, y)
+    }
+
+    #[cfg(feature = "ml-gbdt")]
+    #[test]
+    fn an_auto_tree_winner_strips_the_intercept_like_explicit_gbt_for_fit_and_resolve() {
+        let n = 80usize;
+        let (x, y) = xor_design_with_intercept(n);
         let view = DesignView::from_column_major(&x, n, 3).unwrap();
         let ctx = ExecutionContext::for_tests(9);
         let auto = AutoLearner(PredictionTask::Regression)
@@ -436,23 +457,8 @@ mod audit_tests {
         portable.predict(view, &mut pp, &ctx).unwrap();
         let portable_mae = (0..n).map(|i| (pa[i] - pp[i]).abs()).sum::<f64>() / n as f64;
         assert!(portable_mae < 1e-12, "portable Auto tree must retain its intercept schema");
-    }
 
-    #[cfg(feature = "ml-gbdt")]
-    #[test]
-    fn resolved_auto_tree_factory_keeps_its_intercept_contract() {
-        let n = 80usize;
-        let mut x = vec![0.0; n * 3];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let a = if i % 2 == 0 { 1.0 } else { -1.0 };
-            let b = if (i / 2) % 2 == 0 { 1.0 } else { -1.0 };
-            x[i] = 1.0;
-            x[n + i] = a;
-            x[2 * n + i] = b;
-            y[i] = a * b;
-        }
-        let view = DesignView::from_column_major(&x, n, 3).unwrap();
+        // The resolved factory keeps the same intercept contract as the direct fit.
         let ctx = ExecutionContext::for_tests(10);
         let (factory, diagnostics) =
             resolve_auto(PredictionTask::Regression, view, TargetView::new(&y), &ctx).unwrap();
@@ -460,26 +466,19 @@ mod audit_tests {
         let fitted = factory.fit(view, TargetView::new(&y), None, &ctx).unwrap();
         let mut actual = vec![0.0; n];
         fitted.predict(view, &mut actual, &ctx).unwrap();
-        let expected =
-            resolve_for(LearnerSpec::GradientBoostedTrees(SHALLOW_GBT), PredictionTask::Regression)
-                .unwrap()
-                .fit(
-                    DesignView::from_column_major(&x[n..], n, 2).unwrap(),
-                    TargetView::new(&y),
-                    None,
-                    &ctx,
-                )
-                .unwrap();
-        let mut expected_predictions = vec![0.0; n];
-        expected
+        let mut explicit_predictions = vec![0.0; n];
+        explicit
             .predict(
                 DesignView::from_column_major(&x[n..], n, 2).unwrap(),
-                &mut expected_predictions,
+                &mut explicit_predictions,
                 &ctx,
             )
             .unwrap();
-        let mae =
-            (0..n).map(|i| (actual[i] - expected_predictions[i]).abs()).sum::<f64>() / n as f64;
-        assert!(mae < 0.15, "resolved Auto tree must fit the intercept-free design; mae={mae}");
+        let resolved_mae =
+            (0..n).map(|i| (actual[i] - explicit_predictions[i]).abs()).sum::<f64>() / n as f64;
+        assert!(
+            resolved_mae < 0.15,
+            "resolved Auto tree must fit the intercept-free design; mae={resolved_mae}"
+        );
     }
 }

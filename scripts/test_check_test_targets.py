@@ -25,75 +25,79 @@ MANIFEST = '[package]\nname = "demo"\nautotests = false\n\n[[test]]\nname = "sui
 
 
 class TestTargetChecks(unittest.TestCase):
-    def test_comments_literals_and_disabled_modules_do_not_register_orphans(self) -> None:
-        for declaration in (
-            '// #[path = "orphan.rs"] mod orphan;\n',
-            'const DECOY: &str = r#"#[path = "orphan.rs"] mod orphan;"#;\n',
-            '#[cfg(any())]\n#[path = "orphan.rs"] mod orphan;\n',
-        ):
-            with self.subTest(declaration=declaration), tempfile.TemporaryDirectory() as tmp:
-                crate = crate_with(Path(tmp), {"suite_01.rs": declaration, "orphan.rs": ""}, MANIFEST)
-                self.assertEqual(check.orphans_of(crate), ["demo/tests/orphan.rs"])
-
-    def test_an_unregistered_suite_and_its_includes_are_orphans(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            crate = crate_with(
-                Path(tmp),
+    def test_orphan_detection_follows_only_real_includes(self) -> None:
+        include_outer = '#[path = "outer.rs"]\nmod outer;\n'
+        orphan_of = {
+            "comment": '// #[path = "orphan.rs"] mod orphan;\n',
+            "string literal": 'const DECOY: &str = r#"#[path = "orphan.rs"] mod orphan;"#;\n',
+            "disabled module": '#[cfg(any())]\n#[path = "orphan.rs"] mod orphan;\n',
+        }
+        # (name, files in tests/, manifest, extra files relative to the crate, expected orphans)
+        cases = [
+            *(
+                (
+                    f"a {kind} does not register an orphan",
+                    {"suite_01.rs": declaration, "orphan.rs": ""},
+                    MANIFEST,
+                    {},
+                    ["demo/tests/orphan.rs"],
+                )
+                for kind, declaration in orphan_of.items()
+            ),
+            (
+                "an unregistered suite and its includes are orphans",
                 {
                     "suite_01.rs": "",
                     "suite_02.rs": '#[path = "hidden.rs"]\nmod hidden;\n',
                     "hidden.rs": "",
                 },
                 MANIFEST,
-            )
-            self.assertEqual(
-                check.orphans_of(crate), ["demo/tests/hidden.rs", "demo/tests/suite_02.rs"]
-            )
-
-    def test_a_file_included_through_another_included_file_is_compiled(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            crate = crate_with(
-                Path(tmp),
+                {},
+                ["demo/tests/hidden.rs", "demo/tests/suite_02.rs"],
+            ),
+            (
+                "a file included through another included file is compiled",
                 {
-                    "suite_01.rs": '#[path = "outer.rs"]\nmod outer;\n',
+                    "suite_01.rs": include_outer,
                     "outer.rs": '#[path = "inner.rs"]\nmod inner;\n',
                     "inner.rs": "",
                 },
                 MANIFEST,
-            )
-            self.assertEqual(check.orphans_of(crate), [])
-
-    def test_a_file_no_target_includes_is_an_orphan(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            crate = crate_with(
-                Path(tmp),
-                {
-                    "suite_01.rs": '#[path = "outer.rs"]\nmod outer;\n',
-                    "outer.rs": "",
-                    "lonely.rs": "",
-                },
+                {},
+                [],
+            ),
+            (
+                "a file no target includes is an orphan",
+                {"suite_01.rs": include_outer, "outer.rs": "", "lonely.rs": ""},
                 MANIFEST,
-            )
-            self.assertEqual(check.orphans_of(crate), ["demo/tests/lonely.rs"])
-
-    def test_an_include_that_leaves_the_tests_directory_resolves_from_the_includer(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            crate = crate_with(
-                Path(tmp),
+                {},
+                ["demo/tests/lonely.rs"],
+            ),
+            (
+                "an include that leaves the tests directory resolves from the includer",
                 {
-                    "suite_01.rs": '#[path = "outer.rs"]\nmod outer;\n',
+                    "suite_01.rs": include_outer,
                     "outer.rs": '#[path = "../shared/fixture.rs"]\nmod f;\n',
                 },
                 MANIFEST,
-            )
-            (crate / "shared").mkdir()
-            (crate / "shared" / "fixture.rs").write_text("", encoding="utf-8")
-            self.assertEqual(check.orphans_of(crate), [])
-
-    def test_a_crate_with_automatic_tests_is_not_checked(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            crate = crate_with(Path(tmp), {"lonely.rs": ""}, '[package]\nname = "demo"\n')
-            self.assertEqual(check.orphans_of(crate), [])
+                {"shared/fixture.rs": ""},
+                [],
+            ),
+            (
+                "a crate with automatic tests is not checked",
+                {"lonely.rs": ""},
+                '[package]\nname = "demo"\n',
+                {},
+                [],
+            ),
+        ]
+        for name, files, manifest, extra, expected in cases:
+            with self.subTest(name), tempfile.TemporaryDirectory() as tmp:
+                crate = crate_with(Path(tmp), files, manifest)
+                for relative, text in extra.items():
+                    (crate / relative).parent.mkdir(parents=True, exist_ok=True)
+                    (crate / relative).write_text(text, encoding="utf-8")
+                self.assertEqual(check.orphans_of(crate), expected, name)
 
     def test_the_repository_has_no_orphans(self) -> None:
         self.assertEqual(check.main(), 0)

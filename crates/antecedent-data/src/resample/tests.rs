@@ -106,23 +106,42 @@ fn row_map_gathers_validity_mask_and_weights() {
 #[test]
 fn bayesian_bootstrap_weights_sum_to_n() {
     let mut rng = CausalRng::from_seed(99);
-    let mut w = Vec::new();
-    fill_resample_weights(ResamplingPlan::BayesianBootstrap, 50, &mut rng, &mut w).unwrap();
-    assert_eq!(w.len(), 50);
-    let sum: f64 = w.iter().sum();
-    assert!((sum - 50.0).abs() < 1e-9);
-    assert!(w.iter().all(|&x| x > 0.0));
+    let mut single = Vec::new();
+    fill_resample_weights(ResamplingPlan::BayesianBootstrap, 50, &mut rng, &mut single).unwrap();
+    let ctx = ExecutionContext::for_tests(7);
+    let (batch_n, batch_rows) = (15usize, 4usize);
+    let mut batch = vec![0.0; batch_n * batch_rows];
+    fill_resample_weight_batch(
+        ResamplingPlan::BayesianBootstrap,
+        batch_n,
+        batch_rows,
+        &ctx,
+        0xBEEF_u64,
+        &mut batch,
+    )
+    .unwrap();
+    let mut rows: Vec<(String, usize, &[f64])> =
+        vec![("single draw".to_owned(), 50, single.as_slice())];
+    for r in 0..batch_rows {
+        rows.push((format!("batch row {r}"), batch_n, &batch[r * batch_n..(r + 1) * batch_n]));
+    }
+    for (case, n, row) in rows {
+        assert_eq!(row.len(), n, "{case}: length");
+        let sum: f64 = row.iter().sum();
+        assert!((sum - n as f64).abs() < 1e-9, "{case}: sum {sum}");
+        assert!(row.iter().all(|&x| x > 0.0), "{case}: weights are positive");
+    }
 }
 
 #[test]
 fn bayesian_bootstrap_rejects_index_fill() {
     let mut rng = CausalRng::from_seed(1);
     let mut idx = Vec::new();
-    assert_eq!(
-        fill_resample_indexes(ResamplingPlan::BayesianBootstrap, 10, &mut rng, &mut idx)
-            .unwrap_err()
-            .to_string(),
-        "invalid argument: BayesianBootstrap index draws is not supported: BayesianBootstrap yields weights; use fill_resample_weights"
+    let error = fill_resample_indexes(ResamplingPlan::BayesianBootstrap, 10, &mut rng, &mut idx)
+        .unwrap_err();
+    assert!(
+        matches!(error, DataError::Unsupported { operation: "BayesianBootstrap index draws", .. }),
+        "{error:?}"
     );
 }
 
@@ -132,9 +151,13 @@ fn iid_plans_are_refused_on_time_series_without_opt_in() {
     let mut idx = Vec::new();
     for plan in [ResamplingPlan::IidBootstrap, ResamplingPlan::BayesianBootstrap] {
         let mut rng = CausalRng::from_seed(3);
-        assert_eq!(
-            resample_timeseries(&data, plan, &mut rng, &mut idx).unwrap_err().to_string(),
-            "invalid argument: IID bootstrap of time-series data is not supported: it ignores serial dependence; use a block plan or pass TemporalRandomPolicy::Allow"
+        let error = resample_timeseries(&data, plan, &mut rng, &mut idx).unwrap_err();
+        assert!(
+            matches!(
+                error,
+                DataError::Unsupported { operation: "IID bootstrap of time-series data", .. }
+            ),
+            "{plan:?}: {error:?}"
         );
         let out = resample_timeseries_with_policy(
             &data,
@@ -190,18 +213,6 @@ fn cluster_index_bootstrap_emits_whole_clusters_and_permutation_stays_within() {
             ]
         );
     }
-}
-
-#[test]
-fn moving_block_preserves_length() {
-    let data = float_series(100, 1);
-    let mut rng = CausalRng::from_seed(1);
-    let mut idx = Vec::new();
-    let out =
-        resample_timeseries(&data, ResamplingPlan::MovingBlock { length: 10 }, &mut rng, &mut idx)
-            .unwrap();
-    assert_eq!(out.row_count(), 100);
-    assert_eq!(idx.len(), 100);
 }
 
 /// A moving-block bootstrap of 100 rows in blocks of 10 must be ten runs of ten
@@ -284,42 +295,6 @@ fn permutation_full_is_bijection() {
 }
 
 #[test]
-fn cluster_bootstrap_keeps_members_contiguous_from_same_cluster() {
-    let n = 12usize;
-    let clusters: Vec<u32> = (0..n as u32).map(|i| i / 3).collect();
-    let mut rng = CausalRng::from_seed(5);
-    let mut idx = Vec::new();
-    fill_resample_indexes_grouped(
-        ResamplingPlan::ClusterBootstrap { cluster: VariableId::from_raw(0) },
-        n,
-        Some(&clusters),
-        &mut rng,
-        &mut idx,
-    )
-    .unwrap();
-    assert_eq!(idx.len(), n);
-    // Every index must come from some original cluster; consecutive triples
-    // from the same draw share a cluster id when length allows.
-    for &i in &idx {
-        assert!(i.get() < u64::try_from(n).expect("n"));
-    }
-}
-
-#[test]
-fn stationary_block_preserves_length() {
-    let mut rng = CausalRng::from_seed(2);
-    let mut idx = Vec::new();
-    fill_resample_indexes(
-        ResamplingPlan::StationaryBlock { expected_length: 5.0 },
-        80,
-        &mut rng,
-        &mut idx,
-    )
-    .unwrap();
-    assert_eq!(idx.len(), 80);
-}
-
-#[test]
 fn stationary_block_lengths_are_geometric_with_the_requested_mean() {
     // A block continues with probability 1 - p, so the share of adjacent draws that
     // continue a block is 1 - p plus the 1/n chance a fresh block starts at the next row.
@@ -333,6 +308,7 @@ fn stationary_block_lengths_are_geometric_with_the_requested_mean() {
         &mut idx,
     )
     .unwrap();
+    assert_eq!(idx.len(), n);
     let continued = idx
         .windows(2)
         .filter(|w| w[1].get() == (w[0].get() + 1) % u64::try_from(n).expect("n"))
@@ -383,23 +359,9 @@ fn index_batch_shape_and_strict_determinism() {
 }
 
 #[test]
-fn weight_batch_rows_sum_to_n() {
-    let ctx = ExecutionContext::for_tests(7);
-    let n = 15usize;
-    let b = 4usize;
-    let mut out = vec![0.0; n * b];
-    fill_resample_weight_batch(ResamplingPlan::BayesianBootstrap, n, b, &ctx, 0xBEEF_u64, &mut out)
-        .unwrap();
-    for r in 0..b {
-        let sum: f64 = out[r * n..(r + 1) * n].iter().sum();
-        assert!((sum - n as f64).abs() < 1e-9);
-    }
-}
-#[test]
 fn unequal_cluster_bootstrap_draws_g_whole_clusters_without_conditioning_on_rows() {
     let plan = ResamplingPlan::ClusterBootstrap { cluster: VariableId::from_raw(0) };
     let ids = [0, 1, 1, 1];
-    let context = ExecutionContext::for_tests(42);
     let mut rng = CausalRng::from_seed(11);
     let mut rows = Vec::new();
     let mut lengths = [0usize; 3];
@@ -422,12 +384,19 @@ fn unequal_cluster_bootstrap_draws_g_whole_clusters_without_conditioning_on_rows
     for (count, target) in lengths.into_iter().zip([0.25, 0.5, 0.25]) {
         assert!((count as f64 / 4000.0 - target).abs() < 0.04);
     }
+}
+
+#[test]
+fn unequal_clusters_are_refused_by_the_fixed_width_batch() {
+    let plan = ResamplingPlan::ClusterBootstrap { cluster: VariableId::from_raw(0) };
+    let ids = [0, 1, 1, 1];
+    let context = ExecutionContext::for_tests(42);
     let mut fixed = vec![GlobalId::new(0); 8];
-    assert_eq!(
-        fill_resample_index_batch(plan, 4, 2, Some(&ids), &context, 11, &mut fixed)
-            .unwrap_err()
-            .to_string(),
-        "invalid argument: fixed-width batch output is not supported: unequal cluster sizes cannot be represented"
+    let error =
+        fill_resample_index_batch(plan, 4, 2, Some(&ids), &context, 11, &mut fixed).unwrap_err();
+    assert!(
+        matches!(error, DataError::Unsupported { operation: "fixed-width batch output", .. }),
+        "{error:?}"
     );
 }
 
@@ -470,32 +439,6 @@ fn unequal_cluster_timeseries_updates_length_and_gathers_metadata() {
     }
     assert!(saw_variable_length);
 }
-#[test]
-fn batch_dimension_overflow_is_an_error_before_allocation() {
-    let context = ExecutionContext::for_tests(1);
-    let index_error = fill_resample_index_batch(
-        ResamplingPlan::IidBootstrap,
-        usize::MAX,
-        2,
-        None,
-        &context,
-        0,
-        &mut [],
-    )
-    .unwrap_err();
-    let weight_error = fill_resample_weight_batch(
-        ResamplingPlan::BayesianBootstrap,
-        usize::MAX,
-        2,
-        &context,
-        0,
-        &mut [],
-    )
-    .unwrap_err();
-    for error in [index_error, weight_error] {
-        assert!(matches!(error, DataError::Overflow { .. }), "{error:?}");
-    }
-}
 
 #[test]
 fn resample_workers_stay_within_the_pool() {
@@ -528,79 +471,77 @@ fn resample_workers_stay_within_the_pool() {
 }
 
 #[test]
-fn resample_scratch_above_the_admission_pool_is_refused_before_work() {
-    let n = 4usize;
-    let replicates = 2usize;
-    let bytes = u64::try_from(n * size_of::<GlobalId>()).unwrap();
-    let ctx = ExecutionContext::for_tests(1)
-        .with_admission(antecedent_core::execution::AdmissionPool::fixed(1, bytes - 1));
-    let mut out = vec![GlobalId::new(9); n * replicates];
-    let error = fill_resample_index_batch(
-        ResamplingPlan::IidBootstrap,
-        n,
-        replicates,
-        None,
-        &ctx,
-        0,
-        &mut out,
-    )
-    .unwrap_err();
-    assert!(
-        matches!(error, DataError::BudgetRefused { what: "resample scratch", .. }),
-        "{error:?}"
-    );
-    assert!(out.iter().all(|id| id.get() == 9));
-    assert_eq!(ctx.memory_limit_bytes(), Some(bytes - 1));
-}
-
-#[test]
-fn resample_scratch_overflow_is_refused_before_allocation() {
-    let ctx = ExecutionContext::for_tests(1);
-    let width = size_of::<u64>();
-    let n = (usize::MAX / width) + 1;
-    assert_eq!(n.wrapping_mul(width), 0);
-    let calls = AtomicUsize::new(0);
-    let mut out = [0u64; 0];
-    let error = fill_replicate_rows(&ctx, n, 1, &mut out, |_, _| {
-        calls.fetch_add(1, Ordering::SeqCst);
-        Ok(())
-    })
-    .unwrap_err();
-    assert_eq!(calls.load(Ordering::SeqCst), 0);
-    assert!(matches!(error, DataError::Overflow { .. }), "{error:?}");
-    assert!(ctx.memory_limit_bytes().is_none());
-}
-
-#[test]
-fn resample_scratch_products_use_checked_arithmetic() {
+fn resample_dimension_overflow_is_refused_before_any_allocation_or_work() {
     let width = size_of::<u64>();
     let calls = AtomicUsize::new(0);
     let fill = |_: usize, _: &mut Vec<u64>| {
         calls.fetch_add(1, Ordering::SeqCst);
         Ok(())
     };
-    // One buffer fits in u64 but two workers' product does not.
-    let ctx = ExecutionContext::production(1, 2);
-    let n = usize::MAX / width;
-    let error = fill_replicate_rows(&ctx, n, 2, &mut [0u64; 0], fill).unwrap_err();
-    assert!(matches!(error, DataError::Overflow { .. }), "{error:?}");
-    // A single buffer whose byte count overflows `usize`.
+    let production = ExecutionContext::production(1, 2);
     let serial = ExecutionContext::for_tests(1);
-    let error = fill_replicate_rows(&serial, usize::MAX, 1, &mut [0u64; 0], fill).unwrap_err();
-    assert!(matches!(error, DataError::Overflow { .. }), "{error:?}");
-    // The index path refuses an `n` whose replicate matrix overflows.
-    let index_error = fill_resample_index_batch(
-        ResamplingPlan::IidBootstrap,
-        usize::MAX / 2 + 1,
-        2,
-        None,
-        &serial,
-        0,
-        &mut [],
-    )
-    .unwrap_err();
-    assert!(matches!(index_error, DataError::Overflow { .. }), "{index_error:?}");
+    // A scratch whose byte count wraps to zero must not be taken as an empty scratch.
+    let wrapping = (usize::MAX / width) + 1;
+    assert_eq!(wrapping.wrapping_mul(width), 0);
+    let errors = [
+        (
+            "index batch dimensions",
+            fill_resample_index_batch(
+                ResamplingPlan::IidBootstrap,
+                usize::MAX,
+                2,
+                None,
+                &serial,
+                0,
+                &mut [],
+            )
+            .unwrap_err(),
+        ),
+        (
+            "weight batch dimensions",
+            fill_resample_weight_batch(
+                ResamplingPlan::BayesianBootstrap,
+                usize::MAX,
+                2,
+                &serial,
+                0,
+                &mut [],
+            )
+            .unwrap_err(),
+        ),
+        (
+            "scratch bytes wrap to zero",
+            fill_replicate_rows(&serial, wrapping, 1, &mut [0u64; 0], fill).unwrap_err(),
+        ),
+        // One buffer fits in u64 but two workers' product does not.
+        (
+            "two workers' scratch product",
+            fill_replicate_rows(&production, usize::MAX / width, 2, &mut [0u64; 0], fill)
+                .unwrap_err(),
+        ),
+        (
+            "one buffer's byte count overflows usize",
+            fill_replicate_rows(&serial, usize::MAX, 1, &mut [0u64; 0], fill).unwrap_err(),
+        ),
+        (
+            "index replicate matrix",
+            fill_resample_index_batch(
+                ResamplingPlan::IidBootstrap,
+                usize::MAX / 2 + 1,
+                2,
+                None,
+                &serial,
+                0,
+                &mut [],
+            )
+            .unwrap_err(),
+        ),
+    ];
+    for (case, error) in errors {
+        assert!(matches!(error, DataError::Overflow { .. }), "{case}: {error:?}");
+    }
     assert_eq!(calls.load(Ordering::SeqCst), 0);
+    assert!(serial.memory_limit_bytes().is_none());
 }
 
 #[test]
@@ -642,8 +583,43 @@ fn a_concurrent_resample_finds_the_pool_held_and_stays_on_its_caller() {
     assert_eq!(shared.available().bytes(), 1 << 20);
 }
 
-#[test]
-fn resample_refuses_when_the_pool_cannot_fund_scratch() {
+/// What a refusal of resample scratch left behind.
+struct ScratchRefusal {
+    error: DataError,
+    output_untouched: bool,
+    work_calls: usize,
+    memory_limit: Option<u64>,
+    expected_limit: u64,
+    pool_restored: bool,
+}
+
+fn refused_index_batch_scratch() -> ScratchRefusal {
+    let n = 4usize;
+    let replicates = 2usize;
+    let bytes = u64::try_from(n * size_of::<GlobalId>()).unwrap();
+    let ctx = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, bytes - 1));
+    let mut out = vec![GlobalId::new(9); n * replicates];
+    let error = fill_resample_index_batch(
+        ResamplingPlan::IidBootstrap,
+        n,
+        replicates,
+        None,
+        &ctx,
+        0,
+        &mut out,
+    )
+    .unwrap_err();
+    ScratchRefusal {
+        error,
+        output_untouched: out.iter().all(|id| id.get() == 9),
+        work_calls: 0,
+        memory_limit: ctx.memory_limit_bytes(),
+        expected_limit: bytes - 1,
+        pool_restored: true,
+    }
+}
+
+fn refused_parallel_replicate_scratch() -> ScratchRefusal {
     let n = 4usize;
     let replicates = 8usize;
     let bytes = u64::try_from(n * 2 * size_of::<u64>()).unwrap();
@@ -656,15 +632,35 @@ fn resample_refuses_when_the_pool_cannot_fund_scratch() {
         Ok(())
     })
     .unwrap_err();
-    assert_eq!(calls.load(Ordering::SeqCst), 0);
-    assert!(
-        matches!(error, DataError::BudgetRefused { what: "resample scratch", .. }),
-        "{error:?}"
-    );
-    assert!(out.iter().all(|value| *value == 7));
-    assert_eq!(shared.available().threads(), 2);
-    assert_eq!(shared.available().bytes(), bytes - 1);
-    assert_eq!(ctx.memory_limit_bytes(), Some(bytes - 1));
+    ScratchRefusal {
+        error,
+        output_untouched: out.iter().all(|value| *value == 7),
+        work_calls: calls.load(Ordering::SeqCst),
+        memory_limit: ctx.memory_limit_bytes(),
+        expected_limit: bytes - 1,
+        pool_restored: shared.available().threads() == 2 && shared.available().bytes() == bytes - 1,
+    }
+}
+
+#[allow(clippy::type_complexity)]
+#[test]
+fn a_pool_that_cannot_fund_scratch_refuses_before_work() {
+    let cases: [(&str, fn() -> ScratchRefusal); 2] = [
+        ("index batch", refused_index_batch_scratch),
+        ("parallel replicate rows", refused_parallel_replicate_scratch),
+    ];
+    for (case, run) in cases {
+        let refusal = run();
+        assert!(
+            matches!(refusal.error, DataError::BudgetRefused { what: "resample scratch", .. }),
+            "{case}: {:?}",
+            refusal.error
+        );
+        assert!(refusal.output_untouched, "{case}: output must stay untouched");
+        assert_eq!(refusal.work_calls, 0, "{case}: no work before the refusal");
+        assert_eq!(refusal.memory_limit, Some(refusal.expected_limit), "{case}: memory limit");
+        assert!(refusal.pool_restored, "{case}: a refusal holds nothing");
+    }
 }
 
 #[test]
@@ -703,7 +699,12 @@ fn cancelled_batches_return_before_mutating_output() {
 }
 
 /// One reused buffer, filled per replicate, matches the replicate-major batch row.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "each argument is a distinct input of the one plan under test"
+)]
 fn assert_reused_indexes_match_batch(
+    case: &str,
     plan: ResamplingPlan,
     n: usize,
     replicates: usize,
@@ -734,54 +735,69 @@ fn assert_reused_indexes_match_batch(
         )
         .unwrap();
         let start = replicate * n;
-        assert_eq!(reused.as_slice(), &batch[start..start + n]);
+        assert_eq!(reused.as_slice(), &batch[start..start + n], "{case}: replicate {replicate}");
         if replicate == 0 {
             held = reused.capacity();
         } else {
-            assert_eq!(reused.capacity(), held);
+            assert_eq!(reused.capacity(), held, "{case}: buffer is reused");
         }
     }
 }
 
 #[test]
-fn bounded_iid_indexes_match_the_batch() {
-    assert_reused_indexes_match_batch(ResamplingPlan::IidBootstrap, 20, 8, None, 42, 0xDEAD, 1);
-    assert_reused_indexes_match_batch(ResamplingPlan::IidBootstrap, 20, 8, None, 42, 0xDEAD, 4);
-}
-
-#[test]
-fn bounded_block_indexes_match_the_batch() {
-    let plans = [
-        ResamplingPlan::MovingBlock { length: 3 },
-        ResamplingPlan::CircularBlock { length: 4 },
-        ResamplingPlan::StationaryBlock { expected_length: 2.5 },
+fn bounded_indexes_match_the_batch_for_every_index_plan() {
+    let within_ids = [0u32, 0, 1, 1, 1];
+    let equal_ids = [0u32, 0, 1, 1, 2, 2];
+    // (case, plan, n, replicates, cluster ids, seed, stream base, threads)
+    let cases = [
+        ("iid, one thread", ResamplingPlan::IidBootstrap, 20, 8, None, 42, 0xDEAD, 1),
+        ("iid, four threads", ResamplingPlan::IidBootstrap, 20, 8, None, 42, 0xDEAD, 4),
+        ("moving block", ResamplingPlan::MovingBlock { length: 3 }, 24, 6, None, 5, 0xB10C, 1),
+        ("circular block", ResamplingPlan::CircularBlock { length: 4 }, 24, 6, None, 5, 0xB10C, 1),
+        (
+            "stationary block",
+            ResamplingPlan::StationaryBlock { expected_length: 2.5 },
+            24,
+            6,
+            None,
+            5,
+            0xB10C,
+            1,
+        ),
+        (
+            "full permutation",
+            ResamplingPlan::Permutation(PermutationScheme::Full),
+            16,
+            5,
+            None,
+            3,
+            0x5EED,
+            1,
+        ),
+        (
+            "within-cluster permutation",
+            ResamplingPlan::Permutation(PermutationScheme::WithinCluster),
+            5,
+            7,
+            Some(&within_ids[..]),
+            3,
+            0x5EED,
+            1,
+        ),
+        (
+            "equal-size cluster bootstrap",
+            ResamplingPlan::ClusterBootstrap { cluster: VariableId::from_raw(0) },
+            equal_ids.len(),
+            9,
+            Some(&equal_ids[..]),
+            11,
+            0xC1,
+            1,
+        ),
     ];
-    for plan in plans {
-        assert_reused_indexes_match_batch(plan, 24, 6, None, 5, 0xB10C, 1);
+    for (case, plan, n, replicates, ids, seed, base, threads) in cases {
+        assert_reused_indexes_match_batch(case, plan, n, replicates, ids, seed, base, threads);
     }
-}
-
-#[test]
-fn bounded_permutation_indexes_match_the_batch() {
-    assert_reused_indexes_match_batch(
-        ResamplingPlan::Permutation(PermutationScheme::Full),
-        16,
-        5,
-        None,
-        3,
-        0x5EED,
-        1,
-    );
-    let ids = [0u32, 0, 1, 1, 1];
-    assert_reused_indexes_match_batch(
-        ResamplingPlan::Permutation(PermutationScheme::WithinCluster),
-        5,
-        7,
-        Some(&ids),
-        3,
-        0x5EED,
-        1,
-    );
 }
 
 #[test]
@@ -823,13 +839,6 @@ fn bounded_bayesian_weights_match_the_batch() {
             assert_eq!(reused.capacity(), held);
         }
     }
-}
-
-#[test]
-fn bounded_equal_cluster_indexes_match_the_batch() {
-    let ids = [0u32, 0, 1, 1, 2, 2];
-    let plan = ResamplingPlan::ClusterBootstrap { cluster: VariableId::from_raw(0) };
-    assert_reused_indexes_match_batch(plan, ids.len(), 9, Some(&ids), 11, 0xC1, 1);
 }
 
 #[test]
@@ -899,6 +908,15 @@ fn a_dependent_series_refuses_an_iid_plan_as_a_dependent_resampling_check() {
 
 #[test]
 fn trajectory_design_refuses_a_row_bootstrap() {
+    let refused_as_trajectory_failure = |error: &DataError| {
+        matches!(
+            error,
+            DataError::SamplingDesign(SamplingDesignError::FailedAttempt {
+                design: DeclaredSamplingDesign::IndependentSubjectTrajectories,
+                ..
+            })
+        )
+    };
     for time_column in [false, true] {
         let mut rng = CausalRng::from_seed(9);
         let mut out = vec![GlobalId::new(7)];
@@ -912,10 +930,7 @@ fn trajectory_design_refuses_a_row_bootstrap() {
             &mut out,
         )
         .expect_err("a trajectory cannot take a row bootstrap");
-        let message = error.to_string();
-        assert!(message.contains("independent_subject_trajectories"), "{message}");
-        assert!(message.contains("row_iid"), "{message}");
-        assert!(message.contains("row_subject_iid"), "{message}");
+        assert!(refused_as_trajectory_failure(&error), "time column {time_column}: {error:?}");
         assert_eq!(out, vec![GlobalId::new(7)]);
         let planned = fill_declared_plan(
             declaration(DeclaredSamplingDesign::IndependentSubjectTrajectories, time_column),
@@ -926,80 +941,62 @@ fn trajectory_design_refuses_a_row_bootstrap() {
             &mut Vec::new(),
         )
         .expect_err("a row plan is not a whole trajectory");
-        let planned = planned.to_string();
-        assert!(planned.contains("row_iid"), "{planned}");
-        assert!(planned.contains("row_subject_iid"), "{planned}");
+        assert!(refused_as_trajectory_failure(&planned), "time column {time_column}: {planned:?}");
     }
 }
 
-#[test]
-fn trajectory_design_resamples_whole_trajectories() {
-    let labels = [0_u32, 0, 1, 1, 1, 2];
-    let members: [Vec<u64>; 3] = [vec![0, 1], vec![2, 3, 4], vec![5]];
-    let mut drawn = Vec::new();
-    fill_declared_resample(
-        declaration(DeclaredSamplingDesign::IndependentSubjectTrajectories, false),
-        labels.len(),
-        Some(&labels),
-        1,
-        0,
-        &mut CausalRng::from_seed(5),
-        &mut drawn,
-    )
-    .expect("a trajectory resamples whole subjects");
+/// Every drawn row run is exactly one whole member group, and every group is drawn once.
+fn assert_draw_is_whole_members(case: &str, drawn: &[GlobalId], members: &[Vec<u64>]) {
     let flat: Vec<u64> = drawn.iter().map(|id| id.get()).collect();
     let mut cursor = 0usize;
     let mut draws = 0usize;
     while cursor < flat.len() {
         let matched = members.iter().find(|member| flat[cursor..].starts_with(member));
         let Some(member) = matched else {
-            panic!("a trajectory row was split from its subject at {cursor}: {flat:?}");
+            panic!("{case}: a row was split from its group at {cursor}: {flat:?}");
         };
         cursor += member.len();
         draws += 1;
     }
-    assert_eq!(draws, members.len());
+    assert_eq!(draws, members.len(), "{case}: one draw per group");
 }
 
 #[test]
-fn panel_design_draws_whole_clusters() {
+fn trajectory_and_panel_designs_draw_whole_groups() {
     let labels = [0_u32, 0, 1, 1, 1, 2];
-    let members: [Vec<u64>; 3] = [vec![0, 1], vec![2, 3, 4], vec![5]];
-    let mut with_time = Vec::new();
-    let mut without_time = Vec::new();
-    fill_declared_resample(
-        declaration(DeclaredSamplingDesign::ClusteredPanel, true),
-        labels.len(),
-        Some(&labels),
-        1,
-        0,
-        &mut CausalRng::from_seed(5),
-        &mut with_time,
-    )
-    .expect("a panel draws clusters");
-    fill_declared_resample(
-        declaration(DeclaredSamplingDesign::ClusteredPanel, false),
-        labels.len(),
-        Some(&labels),
-        1,
-        0,
-        &mut CausalRng::from_seed(5),
-        &mut without_time,
-    )
-    .expect("a time column does not change the panel draw");
-    assert_eq!(with_time, without_time);
-    let flat: Vec<u64> = with_time.iter().map(|id| id.get()).collect();
-    let mut cursor = 0usize;
-    let mut draws = 0usize;
-    while cursor < flat.len() {
-        let matched = members.iter().find(|member| flat[cursor..].starts_with(member));
-        let Some(member) = matched else {
-            panic!("a panel row was split from its cluster at {cursor}: {flat:?}");
-        };
-        cursor += member.len();
-        draws += 1;
+    let members: Vec<Vec<u64>> = vec![vec![0, 1], vec![2, 3, 4], vec![5]];
+    // (case, design, time-column settings that must give the same draw)
+    let cases: [(&str, DeclaredSamplingDesign, &[bool]); 2] = [
+        ("trajectory", DeclaredSamplingDesign::IndependentSubjectTrajectories, &[false]),
+        ("panel", DeclaredSamplingDesign::ClusteredPanel, &[true, false]),
+    ];
+    for (case, design, time_columns) in cases {
+        let mut draws = Vec::new();
+        for &time_column in time_columns {
+            let mut drawn = Vec::new();
+            fill_declared_resample(
+                declaration(design, time_column),
+                labels.len(),
+                Some(&labels),
+                1,
+                0,
+                &mut CausalRng::from_seed(5),
+                &mut drawn,
+            )
+            .expect("a whole-group design resamples whole groups");
+            assert_draw_is_whole_members(case, &drawn, &members);
+            draws.push(drawn);
+        }
+        assert!(
+            draws.windows(2).all(|pair| pair[0] == pair[1]),
+            "{case}: a time column does not change the draw"
+        );
     }
-    assert_eq!(draws, members.len());
+}
+
+#[test]
+fn a_clustered_panel_refuses_a_row_bootstrap_and_an_embargo() {
+    let labels = [0_u32, 0, 1, 1, 1, 2];
     let row = fill_declared_plan(
         declaration(DeclaredSamplingDesign::ClusteredPanel, false),
         ResamplingPlan::IidBootstrap,
@@ -1009,9 +1006,16 @@ fn panel_design_draws_whole_clusters() {
         &mut Vec::new(),
     )
     .expect_err("a panel refuses a row bootstrap");
-    let row = row.to_string();
-    assert!(row.contains("row_iid"), "{row}");
-    assert!(row.contains("whole_cluster"), "{row}");
+    assert!(
+        matches!(
+            row,
+            DataError::SamplingDesign(SamplingDesignError::FailedAttempt {
+                design: DeclaredSamplingDesign::ClusteredPanel,
+                ..
+            })
+        ),
+        "{row:?}"
+    );
     let embargoed = fill_declared_resample(
         declaration(DeclaredSamplingDesign::ClusteredPanel, true),
         labels.len(),
@@ -1022,11 +1026,17 @@ fn panel_design_draws_whole_clusters() {
         &mut Vec::new(),
     )
     .expect_err("a panel has no block boundary for an embargo");
-    assert!(embargoed.to_string().contains("embargo"), "{embargoed}");
+    assert!(
+        matches!(
+            embargoed,
+            DataError::SamplingDesign(SamplingDesignError::EmbargoNotApplicable { .. })
+        ),
+        "{embargoed:?}"
+    );
 }
 
 #[test]
-fn series_design_draws_a_contiguous_block_and_honors_the_embargo() {
+fn series_design_draws_the_same_contiguous_block_as_a_moving_block() {
     let n = 10usize;
     let length = 3usize;
     let mut block = Vec::new();
@@ -1049,11 +1059,22 @@ fn series_design_draws_a_contiguous_block_and_honors_the_embargo() {
     )
     .expect("moving block");
     assert_eq!(block, moving);
+}
+
+#[test]
+fn a_series_design_binds_the_embargo_it_is_given() {
     let embargo = 2u32;
     let bound = DeclaredSamplingDesign::DependentTimeSeries
         .apply_splitting_with_embargo(SplittingRule::ContiguousBlock, embargo)
         .expect("a series takes an embargo");
     assert_eq!(bound.embargo(), embargo);
+}
+
+#[test]
+fn an_embargoed_series_draw_stays_inside_the_margins_in_contiguous_blocks() {
+    let n = 10usize;
+    let length = 3usize;
+    let embargo = 2u32;
     let mut with_time = Vec::new();
     let mut without_time = Vec::new();
     fill_declared_resample(

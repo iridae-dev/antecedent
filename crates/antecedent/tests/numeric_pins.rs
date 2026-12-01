@@ -434,7 +434,7 @@ fn retarget_weighted_overlap_is_a_positivity_refusal() {
 #[test]
 fn variance_only_exceedance_covers_and_mean_misses() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/exceedance_variance/expected.json"
+        "../../../assurance/verification/conformance/estimate/exceedance_variance/expected.json"
     ))
     .unwrap();
     let mean_tol = pin["mean_tolerance"].as_f64().unwrap();
@@ -933,7 +933,7 @@ fn retarget_hot_path_10k_by_500_is_bounded() {
 #[test]
 fn joint_response_honors_requested_cell_and_retarget() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cell_aipw_interaction/expected.json"
+        "../../../assurance/verification/conformance/estimate/cell_aipw_interaction/expected.json"
     ))
     .unwrap();
     let truth = pin["true_effect"].as_f64().unwrap();
@@ -1001,7 +1001,7 @@ fn prepared_grid_uses_new_data_and_joint_covariance_roundtrips() {
 #[test]
 fn kernel_target_population_coverage_over_seed_grid() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/retarget_kernel/expected.json"
+        "../../../assurance/verification/conformance/estimate/retarget_kernel/expected.json"
     ))
     .unwrap();
     let truth = pin["true_effect"].as_f64().unwrap();
@@ -2857,7 +2857,7 @@ fn quantile_treatment_effect_inverts_aipw_cdf() {
 #[test]
 fn pag_route_refuses_the_front_door_admg() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let columns: Vec<&str> =

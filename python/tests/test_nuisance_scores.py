@@ -4,13 +4,10 @@ The fixture is the two-cell propensity: 100 rows at ``z = 0`` with 30 treated an
 ``z = 1`` with 60 treated. References are Newton modes of the logistic model under the stated
 Gaussian prior and the score moments of a large Laplace sample drawn here with numpy. The product
 is a posterior of a nuisance, never of an effect; it is unsupported with calibration not_measured,
-and its artifact is refit on load in this process and in a fresh one.
+and its artifact is refit on load.
 """
 
 from __future__ import annotations
-
-import subprocess
-import sys
 
 import antecedent
 import numpy as np
@@ -89,30 +86,6 @@ def test_the_product_matches_newton_and_a_laplace_sample() -> None:
     assert product.support == "unsupported" and product.calibration == "not_measured"
     assert not product.supported and not product.calibration_measured
     assert "nuisance" in product.explain()
-
-
-def test_the_artifact_is_refit_on_load_here_and_in_a_fresh_process() -> None:
-    product = require_success(
-        prepared().treatment_score_posterior(summary_rows=[0, 150], draws=500)
-    )
-    loaded = nuisance_scores.load_artifact(bytes(product.export()))
-    assert dict(loaded.values) == dict(product.values)
-    assert loaded.request_digest == product.request_digest
-    code = (
-        "import sys, json\n"
-        "from antecedent import nuisance_scores\n"
-        "p = nuisance_scores.load_artifact(sys.stdin.buffer.read())\n"
-        "print(json.dumps(dict(p.values)))\n"
-    )
-    done = subprocess.run(
-        [sys.executable, "-c", code],
-        input=bytes(product.export()),
-        capture_output=True,
-        check=True,
-    )
-    import json
-
-    assert json.loads(done.stdout) == dict(product.values)
 
 
 def test_an_edited_or_truncated_artifact_is_refused() -> None:

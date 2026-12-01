@@ -1101,49 +1101,70 @@ mod tests {
     }
 
     #[test]
-    fn a_declared_feedback_mechanism_publishes_the_finite_horizon_rollout() {
-        let pulse = published_finite_horizon(TemporalPolicy::pulse(-1));
-        assert_eq!(pulse.to_bits(), 1.0f64.to_bits());
-        let sustained = published_finite_horizon(TemporalPolicy::sustained(-1, -1));
-        assert_eq!(sustained.to_bits(), 1.0f64.to_bits());
+    fn a_declared_feedback_mechanism_publishes_the_finite_horizon_rollout_its_dynamics_set() {
+        // a declared feedback mechanism publishes the finite-horizon rollout
+        {
+            let pulse = published_finite_horizon(TemporalPolicy::pulse(-1));
+            assert_eq!(pulse.to_bits(), 1.0f64.to_bits());
+            let sustained = published_finite_horizon(TemporalPolicy::sustained(-1, -1));
+            assert_eq!(sustained.to_bits(), 1.0f64.to_bits());
+        }
+
+        // the declared dynamics set the published rollout
+        {
+            let declared = FeedbackDeclaration { input_gain: 3.0, level: 2.0, ..declaration() };
+            let (result, ..) = run_declared(TemporalPolicy::pulse(-1), Some(declared));
+            let antecedent_core::ResponseIdentification::PointIdentified(
+                antecedent_core::ResponseValue::Scalar(level),
+            ) = &result.response().unwrap().estimate
+            else {
+                panic!("delayed feedback published a dose-by-horizon fit");
+            };
+            assert_eq!(level.to_bits(), 6.0f64.to_bits());
+        }
     }
 
     #[test]
-    fn the_declared_dynamics_set_the_published_rollout() {
-        let declared = FeedbackDeclaration { input_gain: 3.0, level: 2.0, ..declaration() };
-        let (result, ..) = run_declared(TemporalPolicy::pulse(-1), Some(declared));
-        let antecedent_core::ResponseIdentification::PointIdentified(
-            antecedent_core::ResponseValue::Scalar(level),
-        ) = &result.response().unwrap().estimate
-        else {
-            panic!("delayed feedback published a dose-by-horizon fit");
-        };
-        assert_eq!(level.to_bits(), 6.0f64.to_bits());
-    }
+    fn a_declaration_decides_whether_the_finite_horizon_rollout_or_the_fitted_surface_is_published()
+    {
+        // without a declaration the fitted surface is published
+        {
+            let (result, ..) = run_declared(TemporalPolicy::pulse(-1), None);
+            assert_ne!(
+                result.response().unwrap().provenance_id.as_ref(),
+                "model.delayed_feedback.finite_horizon"
+            );
+            assert!(matches!(
+                result.response().unwrap().estimate,
+                antecedent_core::ResponseIdentification::PointIdentified(
+                    antecedent_core::ResponseValue::Surface { .. }
+                )
+            ));
+        }
 
-    #[test]
-    fn without_a_declaration_the_fitted_surface_is_published() {
-        let (result, ..) = run_declared(TemporalPolicy::pulse(-1), None);
-        assert_ne!(
-            result.response().unwrap().provenance_id.as_ref(),
-            "model.delayed_feedback.finite_horizon"
-        );
-        assert!(matches!(
-            result.response().unwrap().estimate,
-            antecedent_core::ResponseIdentification::PointIdentified(
-                antecedent_core::ResponseValue::Surface { .. }
-            )
-        ));
-    }
+        // an unstable declared autoregression still publishes the finite horizon
+        {
+            let declared = FeedbackDeclaration { autoregression: 1.5, ..declaration() };
+            let (result, ..) = run_declared(TemporalPolicy::pulse(-1), Some(declared));
+            assert_eq!(
+                result.response().unwrap().provenance_id.as_ref(),
+                "model.delayed_feedback.finite_horizon"
+            );
+        }
 
-    #[test]
-    fn an_unstable_declared_autoregression_still_publishes_the_finite_horizon() {
-        let declared = FeedbackDeclaration { autoregression: 1.5, ..declaration() };
-        let (result, ..) = run_declared(TemporalPolicy::pulse(-1), Some(declared));
-        assert_eq!(
-            result.response().unwrap().provenance_id.as_ref(),
-            "model.delayed_feedback.finite_horizon"
-        );
+        // a named initial law is the law the frame binds
+        {
+            // The declaration carries its own law, so the frame cannot bind another.
+            let named = FeedbackDeclaration {
+                initial_law: InitialLaw::named("other").unwrap(),
+                ..declaration()
+            };
+            let (result, ..) = run_declared(TemporalPolicy::pulse(-1), Some(named));
+            assert_eq!(
+                result.response().unwrap().provenance_id.as_ref(),
+                "model.delayed_feedback.finite_horizon"
+            );
+        }
     }
 
     #[test]
@@ -1157,20 +1178,6 @@ mod tests {
         ] {
             assert!(spec.clone().with_feedback(declared).is_err());
         }
-    }
-
-    #[test]
-    fn a_named_initial_law_is_the_law_the_frame_binds() {
-        // The declaration carries its own law, so the frame cannot bind another.
-        let named = FeedbackDeclaration {
-            initial_law: InitialLaw::named("other").unwrap(),
-            ..declaration()
-        };
-        let (result, ..) = run_declared(TemporalPolicy::pulse(-1), Some(named));
-        assert_eq!(
-            result.response().unwrap().provenance_id.as_ref(),
-            "model.delayed_feedback.finite_horizon"
-        );
     }
 
     #[test]

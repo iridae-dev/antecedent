@@ -198,7 +198,7 @@ mod tests {
         }
     }
     #[test]
-    fn simultaneous_bands_respect_small_units_and_reject_nonfinite_inputs() {
+    fn simultaneous_bands_respect_small_units() {
         let scale = 1e-18;
         let influences = [0.1, -0.2, 0.3, -0.1];
         let scaled: Vec<_> = influences.iter().map(|v| v * scale).collect();
@@ -211,25 +211,6 @@ mod tests {
         );
         assert!((a.0[0] - b.0[0] / scale).abs() < 1e-12);
         assert!((a.1[0] - b.1[0] / scale).abs() < 1e-12);
-        assert!(
-            simultaneous_multiplier_band(&[1.0], &influences, 4, &[0.0], 0.95, 200, 4).is_err()
-        );
-        assert!(
-            simultaneous_multiplier_band(&[f64::MAX], &influences, 4, &[f64::MAX], 0.95, 200, 4)
-                .is_err()
-        );
-        assert!(
-            simultaneous_multiplier_band(
-                &[1.0],
-                &[f64::NAN, 0.0, 0.0, 0.0],
-                4,
-                &[0.2],
-                0.95,
-                200,
-                4
-            )
-            .is_err()
-        );
         let draws: Vec<f64> = (0..120).map(|i| 1.0 + (f64::from(i) - 60.0) / 100.0).collect();
         let scaled_draws: Vec<f64> = draws.iter().map(|v| v * scale).collect();
         let unbounded = endpoints(
@@ -260,6 +241,30 @@ mod tests {
         );
         assert!((a.0[0] - b.0[0] / scale).abs() < 1e-12);
         assert!((a.1[0] - b.1[0] / scale).abs() < 1e-12);
+    }
+
+    #[test]
+    fn simultaneous_bands_reject_zero_scale_and_nonfinite_inputs() {
+        let influences = [0.1, -0.2, 0.3, -0.1];
+        assert!(
+            simultaneous_multiplier_band(&[1.0], &influences, 4, &[0.0], 0.95, 200, 4).is_err()
+        );
+        assert!(
+            simultaneous_multiplier_band(&[f64::MAX], &influences, 4, &[f64::MAX], 0.95, 200, 4)
+                .is_err()
+        );
+        assert!(
+            simultaneous_multiplier_band(
+                &[1.0],
+                &[f64::NAN, 0.0, 0.0, 0.0],
+                4,
+                &[0.2],
+                0.95,
+                200,
+                4
+            )
+            .is_err()
+        );
         assert!(
             simultaneous_posterior_band(&[1.0], &[vec![1.0; 120]], &[0.5], &[1.5], &[0.0], 0.95)
                 .is_err()

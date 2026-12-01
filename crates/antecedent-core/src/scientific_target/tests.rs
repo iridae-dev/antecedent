@@ -140,59 +140,150 @@ fn digest_ne(left: &ScientificTarget, right: &ScientificTarget) {
     assert_ne!(left.identity(), right.identity());
 }
 
-/// `PulseEffect` and `SustainedEffect` both use `temporal.linear.adjustment`.
+/// Each temporal-target field, varied alone, changes the target digest.
+#[allow(clippy::too_many_lines)]
 #[test]
-fn pulse_effect_differs_from_sustained_effect() {
-    let pulse = pulse_contrast();
-    let sustained = temporal_contrast(
-        TemporalPolicy::sustained(0, 1),
-        1,
-        HistoryWindow::planner_default(),
-        TargetPopulation::AllObserved,
-        Conditioning::unconditional(),
-        InitialLaw::named("observed_origin").unwrap(),
-    );
-    digest_ne(&pulse, &sustained);
-}
-
-/// `TemporalPolicy::is_single_step` is true for both a pulse and `Sustained { from: 0, until: 0 }`.
-#[test]
-fn single_step_sustained_differs_from_pulse() {
-    let pulse = pulse_contrast();
-    let sustained = temporal_contrast(
-        TemporalPolicy::sustained(0, 0),
-        1,
-        HistoryWindow::planner_default(),
-        TargetPopulation::AllObserved,
-        Conditioning::unconditional(),
-        InitialLaw::named("observed_origin").unwrap(),
-    );
-    digest_ne(&pulse, &sustained);
-}
-
-/// `TemporalConditionalPulse` and `ConditionalEffect` (`conditional.linear.adjustment`).
-#[test]
-fn conditional_pulse_differs_from_static_conditional_effect() {
-    let modifiers = Conditioning::on([vid(2)]);
-    let pulse = temporal_contrast(
-        TemporalPolicy::pulse(0),
-        1,
-        HistoryWindow::planner_default(),
-        TargetPopulation::AllObserved,
-        modifiers.clone(),
-        InitialLaw::named("observed_origin").unwrap(),
-    );
-    let static_conditional = static_contrast(TargetPopulation::AllObserved, modifiers);
-    digest_ne(&pulse, &static_conditional);
-}
-
-/// Horizon 1 does not make a pulse into `AverageEffect`.
-#[test]
-fn horizon_one_pulse_differs_from_static_average_effect() {
-    digest_ne(
-        &pulse_contrast(),
-        &static_contrast(TargetPopulation::AllObserved, Conditioning::unconditional()),
-    );
+fn each_temporal_target_field_changes_the_digest() {
+    let origin = || InitialLaw::named("observed_origin").unwrap();
+    let default_history = HistoryWindow::planner_default;
+    let cases: Vec<(&str, ScientificTarget, ScientificTarget)> = vec![
+        (
+            "pulse vs sustained effect (temporal.linear.adjustment)",
+            pulse_contrast(),
+            temporal_contrast(
+                TemporalPolicy::sustained(0, 1),
+                1,
+                default_history(),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                origin(),
+            ),
+        ),
+        (
+            "single-step sustained vs pulse",
+            pulse_contrast(),
+            temporal_contrast(
+                TemporalPolicy::sustained(0, 0),
+                1,
+                default_history(),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                origin(),
+            ),
+        ),
+        (
+            "conditional pulse vs static conditional effect",
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                1,
+                default_history(),
+                TargetPopulation::AllObserved,
+                Conditioning::on([vid(2)]),
+                origin(),
+            ),
+            static_contrast(TargetPopulation::AllObserved, Conditioning::on([vid(2)])),
+        ),
+        (
+            "horizon-one pulse vs static average effect",
+            pulse_contrast(),
+            static_contrast(TargetPopulation::AllObserved, Conditioning::unconditional()),
+        ),
+        (
+            "population",
+            pulse_contrast(),
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                1,
+                default_history(),
+                TargetPopulation::Treated,
+                Conditioning::unconditional(),
+                origin(),
+            ),
+        ),
+        (
+            "horizon",
+            pulse_contrast(),
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                2,
+                default_history(),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                origin(),
+            ),
+        ),
+        (
+            "history: default vs explicit zero lag",
+            pulse_contrast(),
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                1,
+                HistoryWindow::max_lag(0),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                origin(),
+            ),
+        ),
+        (
+            "history: default vs one lag",
+            pulse_contrast(),
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                1,
+                HistoryWindow::max_lag(1),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                origin(),
+            ),
+        ),
+        (
+            "history: zero lag vs one lag",
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                1,
+                HistoryWindow::max_lag(0),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                origin(),
+            ),
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                1,
+                HistoryWindow::max_lag(1),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                origin(),
+            ),
+        ),
+        (
+            "initial law: origin vs equilibrium",
+            pulse_contrast(),
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                1,
+                default_history(),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                InitialLaw::named("equilibrium").unwrap(),
+            ),
+        ),
+        (
+            "initial law: origin vs contemporaneous observed",
+            pulse_contrast(),
+            temporal_contrast(
+                TemporalPolicy::pulse(0),
+                1,
+                default_history(),
+                TargetPopulation::AllObserved,
+                Conditioning::unconditional(),
+                InitialLaw::contemporaneous_observed(),
+            ),
+        ),
+    ];
+    for (name, left, right) in &cases {
+        assert_ne!(left, right, "{name}: targets must differ");
+        assert_ne!(left.identity(), right.identity(), "{name}: digests must differ");
+    }
 }
 
 #[test]
@@ -207,81 +298,6 @@ fn inference_label_does_not_change_identity() {
     frequentist.hash(&mut left);
     bayesian.hash(&mut right);
     assert_eq!(left.finish(), right.finish());
-}
-
-#[test]
-fn population_changes_digest() {
-    let all = pulse_contrast();
-    let treated = temporal_contrast(
-        TemporalPolicy::pulse(0),
-        1,
-        HistoryWindow::planner_default(),
-        TargetPopulation::Treated,
-        Conditioning::unconditional(),
-        InitialLaw::named("observed_origin").unwrap(),
-    );
-    digest_ne(&all, &treated);
-}
-
-#[test]
-fn horizon_changes_digest() {
-    let one = pulse_contrast();
-    let two = temporal_contrast(
-        TemporalPolicy::pulse(0),
-        2,
-        HistoryWindow::planner_default(),
-        TargetPopulation::AllObserved,
-        Conditioning::unconditional(),
-        InitialLaw::named("observed_origin").unwrap(),
-    );
-    digest_ne(&one, &two);
-}
-
-#[test]
-fn history_changes_digest() {
-    let default_history = pulse_contrast();
-    let explicit_zero = temporal_contrast(
-        TemporalPolicy::pulse(0),
-        1,
-        HistoryWindow::max_lag(0),
-        TargetPopulation::AllObserved,
-        Conditioning::unconditional(),
-        InitialLaw::named("observed_origin").unwrap(),
-    );
-    let one_lag = temporal_contrast(
-        TemporalPolicy::pulse(0),
-        1,
-        HistoryWindow::max_lag(1),
-        TargetPopulation::AllObserved,
-        Conditioning::unconditional(),
-        InitialLaw::named("observed_origin").unwrap(),
-    );
-    digest_ne(&default_history, &explicit_zero);
-    digest_ne(&default_history, &one_lag);
-    digest_ne(&explicit_zero, &one_lag);
-}
-
-#[test]
-fn initial_law_changes_digest() {
-    let origin = pulse_contrast();
-    let equilibrium = temporal_contrast(
-        TemporalPolicy::pulse(0),
-        1,
-        HistoryWindow::planner_default(),
-        TargetPopulation::AllObserved,
-        Conditioning::unconditional(),
-        InitialLaw::named("equilibrium").unwrap(),
-    );
-    let contemporaneous = temporal_contrast(
-        TemporalPolicy::pulse(0),
-        1,
-        HistoryWindow::planner_default(),
-        TargetPopulation::AllObserved,
-        Conditioning::unconditional(),
-        InitialLaw::contemporaneous_observed(),
-    );
-    digest_ne(&origin, &equilibrium);
-    digest_ne(&origin, &contemporaneous);
 }
 
 #[test]
@@ -374,17 +390,20 @@ fn interaction_world(id: u32, reference: bool, a_level: f64, b_level: f64) -> In
     .unwrap()
 }
 
-#[test]
-fn interaction_uses_explicit_reference_world() {
-    let worlds = WorldCollection::new([
-        interaction_world(0, true, 0.0, 0.0),
+fn four_interaction_worlds(reference_marked: bool) -> WorldCollection {
+    WorldCollection::new([
+        interaction_world(0, reference_marked, 0.0, 0.0),
         interaction_world(1, false, 1.0, 0.0),
         interaction_world(2, false, 0.0, 1.0),
         interaction_world(3, false, 1.0, 1.0),
     ])
-    .unwrap();
+    .unwrap()
+}
+
+#[test]
+fn interaction_terms_follow_the_explicit_reference_world() {
     let contrast = InterventionContrast::interaction(
-        worlds,
+        four_interaction_worlds(true),
         world_id(3),
         world_id(1),
         world_id(2),
@@ -401,15 +420,12 @@ fn interaction_uses_explicit_reference_world() {
         ]
     );
     assert!(matches!(contrast.form(), ContrastForm::Interaction { .. }));
-    let unmarked = WorldCollection::new([
-        interaction_world(0, false, 0.0, 0.0),
-        interaction_world(1, false, 1.0, 0.0),
-        interaction_world(2, false, 0.0, 1.0),
-        interaction_world(3, false, 1.0, 1.0),
-    ])
-    .unwrap();
+}
+
+#[test]
+fn interaction_refuses_an_unmarked_reference_world() {
     let err = InterventionContrast::interaction(
-        unmarked,
+        four_interaction_worlds(false),
         world_id(3),
         world_id(1),
         world_id(2),
@@ -417,7 +433,10 @@ fn interaction_uses_explicit_reference_world() {
     )
     .unwrap_err();
     assert_eq!(err, ScientificTargetError::ReferenceNotMarked { id: world_id(0) });
+}
 
+#[test]
+fn difference_refuses_a_baseline_that_is_not_the_reference() {
     let difference_worlds = WorldCollection::new([
         interaction_world(0, true, 0.0, 0.0),
         interaction_world(1, false, 1.0, 0.0),
@@ -429,12 +448,11 @@ fn interaction_uses_explicit_reference_world() {
     assert_eq!(err, ScientificTargetError::ReferenceIsNotBaseline { id: world_id(1) });
 }
 
-#[test]
-fn dose_time_surface_is_a_grid_not_a_contrast() {
+/// Four pulse worlds over dose {0, 1} x horizon {1, 2}, with world 0 the reference.
+fn dose_time_worlds() -> (WorldBinding, Vec<InterventionWorld>) {
     let shared = binding(TargetPopulation::AllObserved, Conditioning::unconditional());
     let law = InitialLaw::named("observed_origin").unwrap();
     let mut built = Vec::new();
-    let mut cells = Vec::new();
     for (dose_index, level) in [0.0_f64, 1.0].into_iter().enumerate() {
         for (horizon_index, horizon) in [1_u32, 2].into_iter().enumerate() {
             let id = world_id(u32::try_from(dose_index * 2 + horizon_index).unwrap());
@@ -445,10 +463,16 @@ fn dose_time_surface_is_a_grid_not_a_contrast() {
             built.push(
                 InterventionWorld::new(id, action, id.raw() == 0, shared.clone(), time).unwrap(),
             );
-            cells.push(id);
         }
     }
-    let worlds = WorldCollection::new(built.clone()).unwrap();
+    (shared, built)
+}
+
+#[test]
+fn dose_time_surface_has_its_own_identity_apart_from_a_world_bundle() {
+    let (_, built) = dose_time_worlds();
+    let cells: Vec<ScientificWorldId> = built.iter().map(InterventionWorld::id).collect();
+    let worlds = WorldCollection::new(built).unwrap();
     let surface = DoseTimeSurface::new(worlds.clone(), vid(0), [0.0, 1.0], [1, 2], cells).unwrap();
     assert_eq!(surface.horizons(), &[1, 2]);
     assert_eq!(surface.cells().len(), 4);
@@ -456,12 +480,16 @@ fn dose_time_surface_is_a_grid_not_a_contrast() {
     assert!(matches!(surface_target.form(), TargetForm::DoseTime(_)));
     let bundle = target(TargetForm::Worlds(worlds), model(GraphFamily::Dag));
     digest_ne(&surface_target, &bundle);
+}
 
+#[test]
+fn dose_time_corners_are_not_a_contrast_over_incompatible_times() {
+    let (shared, built) = dose_time_worlds();
     let reference = InterventionWorld::new(
         built[0].id(),
         built[0].action().clone(),
         true,
-        shared.clone(),
+        shared,
         built[0].time().clone(),
     )
     .unwrap();
@@ -469,7 +497,11 @@ fn dose_time_surface_is_a_grid_not_a_contrast() {
     let err = InterventionContrast::difference(corners, world_id(3), world_id(0), world_id(0))
         .unwrap_err();
     assert_eq!(err, ScientificTargetError::IncompatibleTime);
+}
 
+#[test]
+fn dose_time_surface_refuses_an_incomplete_grid() {
+    let (_, built) = dose_time_worlds();
     let short = WorldCollection::new(built[..3].to_vec()).unwrap();
     let err = DoseTimeSurface::new(
         short,
@@ -523,7 +555,6 @@ fn mediation_requires_cross_world_premises_and_is_not_a_contrast() {
     .unwrap();
     let contrast = static_contrast(TargetPopulation::AllObserved, Conditioning::unconditional());
     digest_ne(&target(TargetForm::Mediation(mediated), model(GraphFamily::Dag)), &contrast);
-    assert!(matches!(contrast.form(), TargetForm::Contrast(_)));
 }
 
 /// `MediationEffect` and `TemporalMediationEffect`.
@@ -556,7 +587,7 @@ fn temporal_mediation_differs_from_static_mediation() {
 }
 
 #[test]
-fn model_assumptions_change_digest() {
+fn graph_family_and_assumptions_change_the_digest() {
     let dag = pulse_contrast();
     let admg = ScientificTarget::new(
         dag.form().clone(),
@@ -580,6 +611,27 @@ fn model_assumptions_change_digest() {
         InferenceSelection::Bayesian,
     );
     digest_ne(&dag, &with_prior);
+
+    let clamp = || {
+        WorldAction::structural([super::StructuralAction::hard_clamp(vid(0), 1.0).unwrap()])
+            .unwrap()
+    };
+    let graph_target = |graph: GraphFamily| {
+        target(
+            TargetForm::World(
+                InterventionWorld::new(
+                    world_id(0),
+                    clamp(),
+                    false,
+                    binding(TargetPopulation::AllObserved, Conditioning::unconditional()),
+                    TimeFrame::equilibrium(),
+                )
+                .unwrap(),
+            ),
+            model(graph),
+        )
+    };
+    digest_ne(&graph_target(GraphFamily::Cyclic), &graph_target(GraphFamily::Unspecified));
 }
 
 fn interaction_of(
@@ -826,6 +878,11 @@ fn schedule_must_lie_within_the_horizon() {
     ));
     pulse_world(0, 1).unwrap();
     pulse_world(-1, 1).unwrap();
+    // a negative pulse inside the horizon is a legitimate target; one step earlier is not
+    assert!(matches!(
+        pulse_world(-2, 1),
+        Err(ScientificTargetError::PolicyOutsideHorizon { horizon_steps: 1, .. })
+    ));
 
     let window = |until: i32| {
         InterventionWorld::new(
@@ -866,15 +923,6 @@ fn schedule_must_lie_within_the_horizon() {
     temporal(0).unwrap();
     assert!(matches!(temporal(7), Err(ScientificTargetError::PolicyOutsideHorizon { .. })));
     assert!(matches!(temporal(-3), Err(ScientificTargetError::PolicyOutsideHorizon { .. })));
-}
-
-#[test]
-fn a_negative_pulse_inside_the_horizon_is_a_legitimate_target() {
-    pulse_world(-1, 1).unwrap();
-    assert!(matches!(
-        pulse_world(-2, 1),
-        Err(ScientificTargetError::PolicyOutsideHorizon { horizon_steps: 1, .. })
-    ));
 }
 
 #[test]
@@ -958,37 +1006,6 @@ fn assumption_identity_is_a_canonical_set() {
     );
 }
 
-#[test]
-fn contrast_identity_ignores_world_labels() {
-    let relabelled = {
-        let time = TimeFrame::static_decision();
-        let shared = binding(TargetPopulation::AllObserved, Conditioning::unconditional());
-        let reference = InterventionWorld::new(
-            world_id(40),
-            WorldAction::at_decision([set_level(vid(0), 0.0)]).unwrap(),
-            true,
-            shared.clone(),
-            time.clone(),
-        )
-        .unwrap();
-        let active = InterventionWorld::new(
-            world_id(9),
-            WorldAction::at_decision([set_level(vid(0), 1.0)]).unwrap(),
-            false,
-            shared,
-            time,
-        )
-        .unwrap();
-        let worlds = WorldCollection::new([reference, active]).unwrap();
-        let contrast =
-            InterventionContrast::difference(worlds, world_id(9), world_id(40), world_id(40))
-                .unwrap();
-        target(TargetForm::Contrast(contrast), model(GraphFamily::Dag))
-    };
-    let original = static_contrast(TargetPopulation::AllObserved, Conditioning::unconditional());
-    assert_eq!(relabelled.identity(), original.identity());
-}
-
 fn static_world(id: u32, reference: bool, level: f64) -> InterventionWorld {
     InterventionWorld::new(
         world_id(id),
@@ -1025,7 +1042,7 @@ fn dose_surface(id_base: u32, high: f64, mark_first: bool) -> ScientificTarget {
 }
 
 #[test]
-fn world_id_and_reference_flag_do_not_change_content_identity() {
+fn world_labels_and_reference_flags_do_not_change_content_identity() {
     let assumptions = model(GraphFamily::Dag);
     let world = |id: u32, reference: bool, level: f64| {
         target(TargetForm::World(static_world(id, reference, level)), assumptions.clone())
@@ -1055,6 +1072,38 @@ fn world_id_and_reference_flag_do_not_change_content_identity() {
     assert_ne!(surface, relabelled_surface);
     assert_eq!(surface.identity(), relabelled_surface.identity());
     assert_ne!(surface.identity(), dose_surface(0, 2.0, true).identity());
+
+    // a relabelled contrast keeps the identity of the static helper contrast
+    {
+        let relabelled = {
+            let time = TimeFrame::static_decision();
+            let shared = binding(TargetPopulation::AllObserved, Conditioning::unconditional());
+            let reference = InterventionWorld::new(
+                world_id(40),
+                WorldAction::at_decision([set_level(vid(0), 0.0)]).unwrap(),
+                true,
+                shared.clone(),
+                time.clone(),
+            )
+            .unwrap();
+            let active = InterventionWorld::new(
+                world_id(9),
+                WorldAction::at_decision([set_level(vid(0), 1.0)]).unwrap(),
+                false,
+                shared,
+                time,
+            )
+            .unwrap();
+            let worlds = WorldCollection::new([reference, active]).unwrap();
+            let contrast =
+                InterventionContrast::difference(worlds, world_id(9), world_id(40), world_id(40))
+                    .unwrap();
+            target(TargetForm::Contrast(contrast), model(GraphFamily::Dag))
+        };
+        let original =
+            static_contrast(TargetPopulation::AllObserved, Conditioning::unconditional());
+        assert_eq!(relabelled.identity(), original.identity());
+    }
 }
 
 #[test]
@@ -1076,19 +1125,6 @@ fn negative_zero_level_is_the_same_world_as_zero() {
     assert_eq!(positive.identity(), negative.identity());
 }
 
-#[test]
-fn contrast_form_is_not_mediation() {
-    let contrast = static_contrast(TargetPopulation::AllObserved, Conditioning::unconditional());
-    let TargetForm::Contrast(contrast) = contrast.form() else {
-        panic!("static helper builds a contrast");
-    };
-    let label = match contrast.form() {
-        ContrastForm::Linear => "linear",
-        ContrastForm::Difference { .. } => "difference",
-        ContrastForm::Interaction { .. } => "interaction",
-    };
-    assert_eq!(label, "difference");
-}
 fn three_factor_linear(id_offset: u32, reverse: bool) -> ScientificTarget {
     let binding = WorldBinding::new(
         TargetPopulation::AllObserved,
@@ -1294,76 +1330,69 @@ mod feedback_vocabulary {
     }
 
     #[test]
-    fn clamp_mechanism_shock_and_initial_state_are_distinct_worlds() {
-        let continuous =
-            || TimeFrame::continuous_time(2.0, InitialLaw::named("x0").unwrap()).unwrap();
-        let clamp =
-            cyclic_target(one(StructuralAction::hard_clamp(vid(0), 1.0).unwrap()), continuous());
-        let mechanism = cyclic_target(
-            one(StructuralAction::replace_mechanism(vid(0), "constant", &[1.0]).unwrap()),
-            continuous(),
-        );
-        let shock = cyclic_target(
-            one(StructuralAction::additive_shock(vid(0), 1.0).unwrap()),
-            continuous(),
-        );
-        let initial = cyclic_target(
-            one(StructuralAction::initial_state(vid(0), "x0", 1.0).unwrap()),
-            continuous(),
-        );
-        let targets = [&clamp, &mechanism, &shock, &initial];
-        for (index, left) in targets.iter().enumerate() {
-            for right in &targets[index + 1..] {
-                digest_ne(left, right);
+    fn structural_action_and_time_frame_variants_have_distinct_digests() {
+        // clamp, mechanism, shock and initial state are distinct worlds
+        {
+            let continuous =
+                || TimeFrame::continuous_time(2.0, InitialLaw::named("x0").unwrap()).unwrap();
+            let clamp = cyclic_target(
+                one(StructuralAction::hard_clamp(vid(0), 1.0).unwrap()),
+                continuous(),
+            );
+            let mechanism = cyclic_target(
+                one(StructuralAction::replace_mechanism(vid(0), "constant", &[1.0]).unwrap()),
+                continuous(),
+            );
+            let shock = cyclic_target(
+                one(StructuralAction::additive_shock(vid(0), 1.0).unwrap()),
+                continuous(),
+            );
+            let initial = cyclic_target(
+                one(StructuralAction::initial_state(vid(0), "x0", 1.0).unwrap()),
+                continuous(),
+            );
+            let targets = [&clamp, &mechanism, &shock, &initial];
+            for (index, left) in targets.iter().enumerate() {
+                for right in &targets[index + 1..] {
+                    digest_ne(left, right);
+                }
             }
         }
-    }
-
-    #[test]
-    fn equilibrium_stationary_continuous_and_static_frames_differ() {
-        let clamp = || one(StructuralAction::hard_clamp(vid(0), 1.0).unwrap());
-        let equilibrium = cyclic_target(clamp(), TimeFrame::equilibrium());
-        let stationary = cyclic_target(clamp(), TimeFrame::stationary());
-        let continuous = cyclic_target(
-            clamp(),
-            TimeFrame::continuous_time(1.0, InitialLaw::contemporaneous_observed()).unwrap(),
-        );
-        let longer = cyclic_target(
-            clamp(),
-            TimeFrame::continuous_time(2.0, InitialLaw::contemporaneous_observed()).unwrap(),
-        );
-        digest_ne(&equilibrium, &stationary);
-        digest_ne(&equilibrium, &continuous);
-        digest_ne(&continuous, &longer);
-        let acyclic = target(
-            TargetForm::World(cyclic_world(
-                0,
-                WorldAction::at_decision([set_level(vid(0), 1.0)]).unwrap(),
-                TimeFrame::static_decision(),
-            )),
-            model(GraphFamily::Cyclic),
-        );
-        digest_ne(&equilibrium, &acyclic);
-        assert!(TimeFrame::equilibrium().is_equilibrium());
-        assert!(TimeFrame::stationary().is_stationary());
-        assert!(!TimeFrame::equilibrium().is_static());
-        assert_eq!(TimeFrame::equilibrium().horizon_steps(), None);
-        assert_eq!(TimeFrame::equilibrium().initial_law(), None);
-        let frame = TimeFrame::continuous_time(1.5, InitialLaw::named("x0").unwrap()).unwrap();
-        assert_eq!(frame.continuous_horizon(), Some(1.5));
-        assert_eq!(frame.continuous_initial_law().and_then(InitialLaw::name), Some("x0"));
-        assert_eq!(frame.initial_law(), None, "a discrete-time accessor does not read it");
-    }
-
-    #[test]
-    fn cyclic_graph_family_has_its_own_identity() {
-        let action = || one(StructuralAction::hard_clamp(vid(0), 1.0).unwrap());
-        let cyclic = cyclic_target(action(), TimeFrame::equilibrium());
-        let unspecified = target(
-            TargetForm::World(cyclic_world(0, action(), TimeFrame::equilibrium())),
-            model(GraphFamily::Unspecified),
-        );
-        digest_ne(&cyclic, &unspecified);
+        // equilibrium, stationary, continuous and static frames differ
+        {
+            let clamp = || one(StructuralAction::hard_clamp(vid(0), 1.0).unwrap());
+            let equilibrium = cyclic_target(clamp(), TimeFrame::equilibrium());
+            let stationary = cyclic_target(clamp(), TimeFrame::stationary());
+            let continuous = cyclic_target(
+                clamp(),
+                TimeFrame::continuous_time(1.0, InitialLaw::contemporaneous_observed()).unwrap(),
+            );
+            let longer = cyclic_target(
+                clamp(),
+                TimeFrame::continuous_time(2.0, InitialLaw::contemporaneous_observed()).unwrap(),
+            );
+            digest_ne(&equilibrium, &stationary);
+            digest_ne(&equilibrium, &continuous);
+            digest_ne(&continuous, &longer);
+            let acyclic = target(
+                TargetForm::World(cyclic_world(
+                    0,
+                    WorldAction::at_decision([set_level(vid(0), 1.0)]).unwrap(),
+                    TimeFrame::static_decision(),
+                )),
+                model(GraphFamily::Cyclic),
+            );
+            digest_ne(&equilibrium, &acyclic);
+            assert!(TimeFrame::equilibrium().is_equilibrium());
+            assert!(TimeFrame::stationary().is_stationary());
+            assert!(!TimeFrame::equilibrium().is_static());
+            assert_eq!(TimeFrame::equilibrium().horizon_steps(), None);
+            assert_eq!(TimeFrame::equilibrium().initial_law(), None);
+            let frame = TimeFrame::continuous_time(1.5, InitialLaw::named("x0").unwrap()).unwrap();
+            assert_eq!(frame.continuous_horizon(), Some(1.5));
+            assert_eq!(frame.continuous_initial_law().and_then(InitialLaw::name), Some("x0"));
+            assert_eq!(frame.initial_law(), None, "a discrete-time accessor does not read it");
+        }
     }
 
     #[test]

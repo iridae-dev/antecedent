@@ -301,11 +301,11 @@ class EmbeddedAndRuntimeInputTests(_InputCase):
             "../../parity/lit.toml": 'const P: &str = "../../parity/lit.toml";\n',
             "parity/cat.toml": 'fn f() { let _ = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/cat.toml"); }\n',
             "tests/data/rel.csv": 'fn f() { let _ = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/rel.csv"); }\n',
-            "assurance/verification/conformance/x/expected.json": 'fn f() { let _ = Path::new("conformance").join("x").join("expected.json"); }\n',
-            "assurance/verification/conformance/dir/a.json": 'fn f() { let _ = root.join("conformance").join("dir").join(name); }\n',
+            "assurance/verification/conformance/x/expected.json": 'fn f() { let _ = Path::new("assurance/verification/conformance").join("x").join("expected.json"); }\n',
+            "assurance/verification/conformance/dir/a.json": 'fn f() { let _ = root.join("assurance/verification/conformance").join("dir").join(name); }\n',
         }
         for target, source in forms.items():
-            rel = target if target.startswith(("parity", "conformance")) else f"crates/top/{target}"
+            rel = target if target.startswith(("parity", "assurance")) else f"crates/top/{target}"
             self.write(rel, "v1")
             self.write("crates/top/src/lib.rs", source)
             before = self.closure_fp()
@@ -591,13 +591,14 @@ class CycleGuardTests(_InputCase):
     def test_graphless_fingerprints_keep_assignment_coordinate_and_candidate(self):
         from evidence_fingerprint import normalized_admission
 
-        row = (b'    GraphlessStanding { key: ("a", "b", "c", "d"),'
-               b' supported: if cfg!(antecedent_earning_candidate) { true }'
-               b' else { false }, missing: &["check"] },')
-        derived = row.replace(b'else { false }, missing: &["check"]', b'else { true }, missing: &[]')
+        row = (b'    GraphlessStanding { key: ("a", "b", "c", "d"), candidate: true,'
+               b' admitted: false, missing: &["check"] },')
+        derived = row.replace(b'admitted: false, missing: &["check"]', b'admitted: true, missing: &[]')
         self.assertEqual(normalized_admission(row), normalized_admission(derived))
         self.assertNotEqual(normalized_admission(row),
-                            normalized_admission(row.replace(b'{ true }', b'{ false }')))
+                            normalized_admission(row.replace(b'candidate: true', b'candidate: false')))
+        self.assertNotEqual(normalized_admission(row),
+                            normalized_admission(row.replace(b'"d"', b'"e"')))
 
     def test_status_only_changes_leave_fingerprints_unchanged(self):
         before = self.closure_fp()

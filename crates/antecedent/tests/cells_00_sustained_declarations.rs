@@ -226,7 +226,7 @@ fn cells_00_single_step_sustained_posterior_on_a_dependent_series_matches_the_te
     let fixture: serde_json::Value = serde_json::from_str(
         &std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../conformance/bayesian/posterior_moments/expected.json"
+            "/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json"
         ))
         .unwrap(),
     )

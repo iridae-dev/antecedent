@@ -497,41 +497,16 @@ fn latency_tier_resizes_only_a_default_posterior_draw_count() {
     assert_eq!(draws(BayesianConfig::laplace()), antecedent::analysis::INTERACTIVE_N_DRAWS);
 }
 
-#[test]
-fn configured_estimator_bootstrap_beside_a_tier_is_reported() {
-    use antecedent_estimate::LinearAdjustmentAte;
-
-    let (data, dag, query) = confounded_scm(300, 5);
-    let ctx = ExecutionContext::for_tests(5);
-    let run = |mode, replicates| {
-        Study::tabular(data.clone())
-            .graph(dag.clone())
-            .query(query.clone())
-            .estimator(LinearAdjustmentAte::new().with_bootstrap_replicates(replicates))
-            .latency_mode(mode)
-            .refute(RefuteSuite::None)
-            .build()
-            .unwrap()
-            .run(&ctx)
-            .unwrap()
-    };
-    let has = |r: &antecedent::StudyResult| {
-        r.diagnostics.iter().any(|d| d.code.as_ref() == "latency.bootstrap_not_applied")
-    };
-    // Interactive maps to no bootstrap; the estimator's 50 replicates win, and say so.
-    assert!(has(&run(LatencyMode::Interactive, 50)));
-    // Standard maps to 199: a configured 199 is what the tier would have run anyway.
-    assert!(!has(&run(LatencyMode::Standard, 199)));
-}
-
 /// The sealed GLM, propensity and AIPW operations carry the tier-versus-configured
 /// replicate disagreement and publish it from the retained operation, on the
 /// one-shot click and the prepared click alike.
 #[test]
-fn configured_estimator_bootstrap_beside_a_tier_is_reported_on_every_sealed_static_route() {
+#[allow(clippy::too_many_lines, reason = "one scenario across every static route")]
+fn configured_estimator_bootstrap_beside_a_tier_is_reported_on_every_static_route() {
     use antecedent::EstimatorSpec;
     use antecedent_estimate::{
-        AipwAte, GlmAdjustmentAte, OverlapPolicy, PropensityMatching, PropensityWeighting,
+        AipwAte, GlmAdjustmentAte, LinearAdjustmentAte, OverlapPolicy, PropensityMatching,
+        PropensityWeighting,
     };
 
     type ConfiguredSpec = Box<dyn Fn(u32) -> EstimatorSpec>;
@@ -575,6 +550,22 @@ fn configured_estimator_bootstrap_beside_a_tier_is_reported_on_every_sealed_stat
     let has = |r: &antecedent::StudyResult| {
         r.diagnostics.iter().any(|d| d.code.as_ref() == "latency.bootstrap_not_applied")
     };
+    // Linear adjustment, one-shot only: Interactive maps to no bootstrap and the estimator's
+    // 50 replicates win and say so; Standard maps to 199, which is what a configured 199 runs.
+    let run_linear = |mode, replicates| {
+        Study::tabular(data.clone())
+            .graph(dag.clone())
+            .query(query.clone())
+            .estimator(LinearAdjustmentAte::new().with_bootstrap_replicates(replicates))
+            .latency_mode(mode)
+            .refute(RefuteSuite::None)
+            .build()
+            .unwrap()
+            .run(&ctx)
+            .unwrap()
+    };
+    assert!(has(&run_linear(LatencyMode::Interactive, 50)), "linear adjustment");
+    assert!(!has(&run_linear(LatencyMode::Standard, 199)), "linear adjustment");
     for (label, spec) in &specs {
         let build = |mode, replicates| {
             Study::tabular(data.clone())

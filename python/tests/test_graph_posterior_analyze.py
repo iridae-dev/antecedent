@@ -72,7 +72,8 @@ def test_exact_dag_posterior_frequentist_ate_mixture():
     assert identified + unidentified == pytest.approx(1.0, abs=1e-9), line
 
 
-def test_dbn_posterior_bayesian_pulse_mixture():
+@pytest.mark.parametrize("query_class", ["PulseEffect", "SustainedEffect"])
+def test_dbn_posterior_bayesian_mixture(query_class):
     n = 400
     rng = np.random.default_rng(42)
     # White-noise treatment keeps BIC mass on the lag edge (AR loops often
@@ -88,7 +89,7 @@ def test_dbn_posterior_bayesian_pulse_mixture():
             discovery=antecedent.discovery.DbnPosterior(max_lag=1).run(
                 {"pressure": pressure, "defect": defect}, execution=antecedent.Execution(seed=11)
             ),
-            query=antecedent.PulseEffect(
+            query=getattr(antecedent, query_class)(
                 treatment="pressure",
                 outcome="defect",
                 treatment_lag=1,
@@ -100,48 +101,13 @@ def test_dbn_posterior_bayesian_pulse_mixture():
             execution=antecedent.Execution(seed=11),
         )
     )
-    assert result.posterior is not None
+    assert result.posterior is not None, query_class
     mass = result.posterior.unidentified_mass
-    assert mass is not None
-    assert 0.0 <= mass <= 1.0
+    assert mass is not None, query_class
+    assert 0.0 <= mass <= 1.0, query_class
     # y[t] = 0.9 pressure[t-1] exactly: a unit pulse at lag 1 moves the outcome by 0.9.
-    assert result.posterior.effect_mean == pytest.approx(0.9, abs=1e-3)
-    assert result.evidence_status == "supported"
-
-
-def test_dbn_posterior_bayesian_sustained_mixture():
-    n = 400
-    rng = np.random.default_rng(42)
-    pressure = rng.normal(size=n).astype(np.float64)
-    defect = np.zeros(n, dtype=np.float64)
-    for t in range(1, n):
-        defect[t] = 0.9 * pressure[t - 1]
-
-    result = require_success(
-        antecedent.analyze(
-            {"pressure": pressure, "defect": defect},
-            discovery=antecedent.discovery.DbnPosterior(max_lag=1).run(
-                {"pressure": pressure, "defect": defect}, execution=antecedent.Execution(seed=11)
-            ),
-            query=antecedent.SustainedEffect(
-                treatment="pressure",
-                outcome="defect",
-                treatment_lag=1,
-                horizon_steps=1,
-                active_level=1.0,
-            ),
-            inference=antecedent.Bayesian(n_draws=64, prior_scale=100.0, backend="conjugate"),
-            refute=False,
-            execution=antecedent.Execution(seed=11),
-        )
-    )
-    assert result.posterior is not None
-    mass = result.posterior.unidentified_mass
-    assert mass is not None
-    assert 0.0 <= mass <= 1.0
-    # y[t] = 0.9 pressure[t-1] exactly: a unit pulse at lag 1 moves the outcome by 0.9.
-    assert result.posterior.effect_mean == pytest.approx(0.9, abs=1e-3)
-    assert result.evidence_status == "supported"
+    assert result.posterior.effect_mean == pytest.approx(0.9, abs=1e-3), query_class
+    assert result.evidence_status == "supported", query_class
 
 
 def test_cpdag_graph_posterior_ate_from_graphs():

@@ -202,10 +202,7 @@ def test_mediation_validation_targets_and_prior_grid(accepted, suite, bayesian):
         assert not result.validation.reports
 
 
-@pytest.mark.parametrize("accepted", [False, True])
-@pytest.mark.parametrize("intervention", [False, True])
-def test_temporal_response_surface_artifact(accepted, intervention):
-    pin = load_json(REPO_ROOT / "assurance/verification/conformance/bayesian/response_surfaces/expected.json")
+def _temporal_response_surface(accepted, intervention):
     t = np.resize([0.0, 1.0, 0.0, -1.0], 1200)
     y = 1 + 2 * np.r_[0, t[:-1]] + 3 * np.r_[0, 0, t[:-2]]
     data = {"t": t, "y": y}
@@ -218,11 +215,24 @@ def test_temporal_response_surface_artifact(accepted, intervention):
         query = ac.ResponseCurve("t", "y", grid=[0, 1], horizons=[1, 2], treatment_lag=1)
     prepared = prepare(data, graph, query, accepted=accepted)
     outcome = ac.estimate(ac.reconfigure(prepared, execution=ac.Execution(seed=1201)))
-    result = require_success(outcome)
+    return outcome, require_success(outcome)
+
+
+@pytest.mark.parametrize("accepted", [False, True])
+@pytest.mark.parametrize("intervention", [False, True])
+def test_temporal_response_surface_matches_the_pinned_conformance_values(accepted, intervention):
+    pin = load_json(REPO_ROOT / "assurance/verification/conformance/bayesian/response_surfaces/expected.json")
+    _, result = _temporal_response_surface(accepted, intervention)
     expected = pin["temporal_mean"][2:] if intervention else pin["temporal_mean"]
     assert np.asarray(result.response.values).flatten() == pytest.approx(
         expected, abs=pin["temporal_tolerance"]
     )
+
+
+@pytest.mark.parametrize("accepted", [False, True])
+@pytest.mark.parametrize("intervention", [False, True])
+def test_temporal_response_surface_artifact_round_trips_with_its_record_id(accepted, intervention):
+    outcome, _ = _temporal_response_surface(accepted, intervention)
     art = artifacts.loads(bytes(outcome.export(quantity="record")))
     assert "response.temporal.bayesian" in str(art.payload)
     assert (
@@ -402,82 +412,112 @@ def test_path_functional_and_query_artifact(accepted, suite):
     )
 
 
-@pytest.mark.parametrize("temporal", [False, True])
-@pytest.mark.parametrize("intervention", [False, True])
-@pytest.mark.parametrize("entry", ["prepare", "analyze"])
-@pytest.mark.parametrize("field", ["observation", "assumptions", "population"])
-def test_bayesian_response_preserves_or_refuses_observation_contract(
-    temporal, intervention, entry, field
-):
-    from antecedent import observation, population
-
+def _censored_response_table():
     t = np.linspace(-2, 2, 120)
-    data = {
+    return {
         "t": t,
         "y": np.minimum(1 + t, 1.5),
         "event": (t < 0.5).astype(float),
         "c": np.full(len(t), 1.5),
     }
-    options = {"horizons": [1]} if temporal else {}
+
+
+def _response_query(temporal, intervention, options):
+    if intervention:
+        return ac.InterventionResponse("y", intervention=ac.intervention.Set("t", 1), **options)
+    return ac.ResponseCurve("t", "y", grid=[0, 1], **options)
+
+
+def _response_call(entry, data, **declarations):
+    if entry == "prepare":
+        return require_success(ac.estimate(ac.prepare(data, **declarations)))
+    return require_success(ac.analyze(data, **declarations))
+
+
+def _observation_option(field):
+    from antecedent import observation, population
+
     if field == "observation":
-        options["observation"] = observation.RightCensored("y", "y", "c", "event")
-    elif field == "assumptions":
-        options["observation_assumptions"] = [observation.IndependentGiven([])]
-    else:
-        options["target_population"] = population.Treated()
-    query = (
-        ac.InterventionResponse("y", intervention=ac.intervention.Set("t", 1), **options)
-        if intervention
-        else ac.ResponseCurve("t", "y", grid=[0, 1], **options)
-    )
+        return {"observation": observation.RightCensored("y", "y", "c", "event")}
+    if field == "assumptions":
+        return {"observation_assumptions": [observation.IndependentGiven([])]}
+    return {"target_population": population.Treated()}
+
+
+@pytest.mark.parametrize("intervention", [False, True])
+@pytest.mark.parametrize("entry", ["prepare", "analyze"])
+@pytest.mark.parametrize(
+    ("temporal", "field"),
+    [
+        (False, "observation"),
+        (False, "assumptions"),
+        (False, "population"),
+        (True, "assumptions"),
+        (True, "population"),
+    ],
+)
+def test_bayesian_response_refuses_an_undeclared_observation_contract(
+    temporal, intervention, entry, field
+):
+    options = {"horizons": [1]} if temporal else {}
+    options.update(_observation_option(field))
+    query = _response_query(temporal, intervention, options)
     graph = [("t", 1, "y", 0)] if temporal else [("t", "y")]
-
-    def call(data, **declarations):
-        if entry == "prepare":
-            return require_success(ac.estimate(ac.prepare(data, **declarations)))
-        return require_success(ac.analyze(data, **declarations))
-
-    if temporal and field == "observation":
-        # A supported observed-data posterior still requires an explicit
-        # censoring assumption; omitting it is malformed input.
-        with pytest.raises(ac.errors.CausalValueError, match="exactly one explicit assumption"):
-            call(data, query=query, graph=graph, inference=ac.Bayesian(), refute="none")
-        rng = np.random.default_rng(452)
-        treatment = rng.normal(size=400)
-        latent = 1 + np.roll(treatment, 1) + 0.3 * rng.normal(size=400)
-        bound = np.full(400, 1.5)
-        data = {
-            "t": treatment,
-            "y": np.minimum(latent, bound),
-            "event": (latent <= bound).astype(float),
-            "c": bound,
-        }
-        options["observation_assumptions"] = [observation.IndependentGiven([])]
-        query = (
-            ac.InterventionResponse("y", intervention=ac.intervention.Set("t", 1), **options)
-            if intervention
-            else ac.ResponseCurve("t", "y", grid=[0, 1], **options)
-        )
-        result = call(
-            data,
+    with pytest.raises(
+        ac.errors.CausalUnsupportedError,
+        match="observations|observation_assumptions|AllObserved",
+    ):
+        _response_call(
+            entry,
+            _censored_response_table(),
             query=query,
             graph=graph,
-            inference=ac.Bayesian(backend="conjugate", n_draws=4096),
+            inference=ac.Bayesian(),
             refute="none",
-            execution=ac.Execution(seed=452),
         )
-        assert result.response is not None
-        assert np.asarray(result.response.values).reshape(-1) == pytest.approx(
-            [2.0] if intervention else [1.0, 2.0], abs=0.15
+
+
+@pytest.mark.parametrize("intervention", [False, True])
+@pytest.mark.parametrize("entry", ["prepare", "analyze"])
+def test_temporal_bayesian_response_preserves_a_declared_censoring_contract(intervention, entry):
+    from antecedent import observation
+
+    options = {"horizons": [1], **_observation_option("observation")}
+    graph = [("t", 1, "y", 0)]
+    # A supported observed-data posterior still requires an explicit censoring assumption;
+    # omitting it is malformed input.
+    with pytest.raises(ac.errors.CausalValueError, match="exactly one explicit assumption"):
+        _response_call(
+            entry,
+            _censored_response_table(),
+            query=_response_query(True, intervention, options),
+            graph=graph,
+            inference=ac.Bayesian(),
+            refute="none",
         )
-        assert result.uncertainty.kind == "pointwise"
-        assert np.all(np.asarray(result.uncertainty.lower) < np.asarray(result.uncertainty.upper))
-    else:
-        with pytest.raises(
-            ac.errors.CausalUnsupportedError,
-            match="observations|observation_assumptions|AllObserved",
-        ):
-            call(data, query=query, graph=graph, inference=ac.Bayesian(), refute="none")
+    rng = np.random.default_rng(452)
+    treatment = rng.normal(size=400)
+    latent = 1 + np.roll(treatment, 1) + 0.3 * rng.normal(size=400)
+    bound = np.full(400, 1.5)
+    data = {
+        "t": treatment,
+        "y": np.minimum(latent, bound),
+        "event": (latent <= bound).astype(float),
+        "c": bound,
+    }
+    options["observation_assumptions"] = [observation.IndependentGiven([])]
+    result = _response_call(
+        entry,
+        data,
+        query=_response_query(True, intervention, options),
+        graph=graph,
+        inference=ac.Bayesian(backend="conjugate", n_draws=4096),
+        refute="none",
+        execution=ac.Execution(seed=452),
+    )
+    assert result.response is not None
+    assert result.uncertainty.kind == "pointwise"
+    assert np.all(np.asarray(result.uncertainty.lower) < np.asarray(result.uncertainty.upper))
 
 
 @pytest.mark.parametrize("accepted", [False, True])

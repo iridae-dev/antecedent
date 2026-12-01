@@ -71,6 +71,8 @@ class ReleaseClosureTest(unittest.TestCase):
         self.assertTrue(
             any("leave the source tree" in p for p in closure.installed_wheel_problems(in_tree))
         )
+
+    def test_the_documented_examples_must_be_run_by_a_python_suite_test(self) -> None:
         self.assertTrue(closure.example_problems(self.root))
         self.put(
             "python/tests/test_examples_run.py",

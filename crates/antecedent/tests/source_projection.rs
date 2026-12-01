@@ -31,7 +31,7 @@ struct Mutant {
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/composition/source_projection/expected.json"
+        "../../../assurance/verification/conformance/composition/source_projection/expected.json"
     ))
     .unwrap()
 }

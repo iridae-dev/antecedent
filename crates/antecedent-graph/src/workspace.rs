@@ -342,28 +342,33 @@ mod tests {
     }
 
     #[test]
-    fn insert_rejects_a_tail_bit_past_the_addressable_length() {
-        let mut set = BitSet::with_len(65);
-        let err = set.try_insert(id(70)).unwrap_err();
-        assert!(matches!(err, GraphError::UnknownNode { id: 70 }));
-        assert_eq!(set.count_ones(), 0);
-        assert_eq!(set.words()[1], 0, "an out-of-range insert must not dirty the tail word");
-    }
-
-    #[test]
-    #[should_panic(expected = "outside 0..65")]
-    fn insert_panics_on_a_tail_bit_past_the_addressable_length() {
-        let mut set = BitSet::with_len(65);
-        set.insert(id(70));
-    }
-
-    #[test]
-    fn in_range_insert_still_sets_the_last_addressable_bit() {
+    fn insert_at_the_addressable_boundary_sets_the_last_bit_and_refuses_the_tail() {
+        // In range: the last addressable bit is set.
         let mut set = BitSet::with_len(65);
         set.insert(id(64));
-        assert!(set.contains(id(64)));
-        assert_eq!(set.count_ones(), 1);
-        assert_eq!(set.words()[1], 1);
+        assert!(set.contains(id(64)), "last addressable bit must be set");
+        assert_eq!(set.count_ones(), 1, "last addressable bit must be set");
+        assert_eq!(set.words()[1], 1, "last addressable bit must be set");
+
+        // Past the end: try_insert refuses without dirtying the tail word.
+        let mut set = BitSet::with_len(65);
+        let err = set.try_insert(id(70)).unwrap_err();
+        assert!(matches!(err, GraphError::UnknownNode { id: 70 }), "try_insert past the end");
+        assert_eq!(set.count_ones(), 0, "try_insert past the end");
+        assert_eq!(set.words()[1], 0, "an out-of-range insert must not dirty the tail word");
+
+        // Past the end: insert panics with the range in the message.
+        let payload = std::panic::catch_unwind(|| {
+            let mut set = BitSet::with_len(65);
+            set.insert(id(70));
+        })
+        .expect_err("insert past the end must panic");
+        let message = payload
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| payload.downcast_ref::<&str>().copied())
+            .unwrap_or_default();
+        assert!(message.contains("outside 0..65"), "panic message: {message}");
     }
 
     #[test]

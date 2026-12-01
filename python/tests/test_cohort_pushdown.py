@@ -32,34 +32,53 @@ CLOSURE = cp.ColumnClosure(target=("y",), weights=("w",), complete_case=("x",))
 COHORT = [0, 3, 5]
 
 
-def test_object_missing_values_are_excluded_from_checked_cohorts():
+def _object_missing_case():
     from decimal import Decimal
 
     values = np.array([1.0, np.float32("nan"), Decimal("NaN"), None, "present"], dtype=object)
     source = {"x": values, "extra": np.arange(len(values))}
-    closure = cp.ColumnClosure(target=("x",))
-    assert cp.checked_projection(source, closure, ["x"]).tolist() == [0, 4]
-    assert cp.checked_push_filter(source, closure, "extra", [False] * len(values)).tolist() == [
-        0,
-        4,
-    ]
+    return source, cp.ColumnClosure(target=("x",)), ["x"], [0, 4], "extra"
+
+
+def _pandas_nullable_case(dtype, values):
+    def build():
+        pd = pytest.importorskip("pandas")
+        source = {"x": pd.Series(values, dtype=dtype), "extra": np.arange(3)}
+        return source, cp.ColumnClosure(target=("x",)), ["x"], [0, 2], "extra"
+
+    return build
+
+
+def _nan_none_nat_case():
+    source = {
+        "y": np.array([1.0, 2.0, 3.0, 4.0]),
+        "w": np.array([1, None, 3, 4], dtype=object),
+        "x": np.array(["2020-01-01", "2020-01-02", "NaT", "2020-01-04"], dtype="datetime64[D]"),
+    }
+    return source, CLOSURE, ["y", "w", "x"], [0, 3], None
 
 
 @pytest.mark.parametrize(
-    "dtype, values",
+    "build",
     [
-        ("Int64", [1, None, 3]),
-        ("Float64", [1.0, None, 3.0]),
-        ("boolean", [True, None, False]),
-        ("string", ["a", None, "b"]),
+        pytest.param(_object_missing_case, id="object_missing_values"),
+        pytest.param(_pandas_nullable_case("Int64", [1, None, 3]), id="pandas_Int64"),
+        pytest.param(_pandas_nullable_case("Float64", [1.0, None, 3.0]), id="pandas_Float64"),
+        pytest.param(_pandas_nullable_case("boolean", [True, None, False]), id="pandas_boolean"),
+        pytest.param(_pandas_nullable_case("string", ["a", None, "b"]), id="pandas_string"),
+        pytest.param(_nan_none_nat_case, id="nan_none_nat"),
     ],
 )
-def test_pandas_nullable_missing_values_are_excluded(dtype, values):
+def test_missing_cells_are_excluded_from_checked_cohorts(build):
+    source, closure, keep, expected, filter_column = build()
+    assert cp.checked_projection(source, closure, keep).tolist() == expected
+    if filter_column is not None:
+        mask = [False] * len(source[filter_column])
+        assert cp.checked_push_filter(source, closure, filter_column, mask).tolist() == expected
+
+
+def test_observed_reads_nat_and_pandas_na_as_missing():
     pd = pytest.importorskip("pandas")
-    source = {"x": pd.Series(values, dtype=dtype), "extra": np.arange(3)}
-    closure = cp.ColumnClosure(target=("x",))
-    assert cp.checked_projection(source, closure, ["x"]).tolist() == [0, 2]
-    assert cp.checked_push_filter(source, closure, "extra", [False] * 3).tolist() == [0, 2]
     assert cp._observed(np.array([pd.NaT, pd.NA, "ok"], dtype=object)) == [False, False, True]
 
 
@@ -103,16 +122,6 @@ def test_a_filter_that_drops_a_cohort_row_is_refused():
 def test_a_filter_mask_of_the_wrong_length_is_refused():
     with pytest.raises(CausalValueError, match=r"extra: expected length 6, got 2"):
         cp.checked_push_filter(SOURCE, CLOSURE, "extra", [False, True])
-
-
-def test_missing_cells_are_read_from_nan_none_and_nat():
-    source = {
-        "y": np.array([1.0, 2.0, 3.0, 4.0]),
-        "w": np.array([1, None, 3, 4], dtype=object),
-        "x": np.array(["2020-01-01", "2020-01-02", "NaT", "2020-01-04"], dtype="datetime64[D]"),
-    }
-    rows = cp.checked_projection(source, CLOSURE, ["y", "w", "x"])
-    assert rows.tolist() == [0, 3]
 
 
 def test_unknown_columns_and_bad_declarations_are_refused():

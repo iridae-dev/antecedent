@@ -52,11 +52,6 @@ def _hazards(cuts=(1.0, 2.0, 3.0), shape: float = 1.0, rate: float = 1.0) -> ant
     )
 
 
-def test_estimator_ids_are_public() -> None:
-    assert antecedent.Estimator.BAYESIAN_PIECEWISE_SURVIVAL.value == "bayesian.piecewise_survival"
-    assert antecedent.Estimator.BAYESIAN_DOSE_POLICY.value == "bayesian.continuous_dose_policy"
-
-
 def test_survival_posterior_matches_the_gamma_hazard_reference() -> None:
     result = require_success(
         antecedent.analyze(
@@ -165,46 +160,6 @@ def test_survival_posterior_round_trips_in_this_process_and_a_fresh_one(tmp_path
     fresh = json.loads(done.stdout)
     assert fresh["mean"] == pytest.approx(list(result.posterior_row.mean))
     assert fresh["covariance"] == pytest.approx(list(result.posterior_row.covariance))
-
-
-def test_survival_posterior_refusals_name_the_next_attempt() -> None:
-    data = _small_survival()
-    # Competing causes.
-    with pytest.raises(CausalError, match="competing_causes_unsupported") as caught:
-        require_success(
-            antecedent.analyze(
-                {**data, "cause": [2.0] + data["event"][1:]},
-                query=CompetingRisksOutcome(
-                    "duration",
-                    "cause",
-                    "treatment",
-                    1,
-                    3.0,
-                    randomized=True,
-                    observation_assumption=IndependentGiven(()),
-                ),
-                inference=_hazards(),
-            )
-        )
-    assert "Next attempt" in str(caught.value)
-    # Undeclared partition and prior.
-    with pytest.raises(CausalError, match="model_not_declared") as caught:
-        require_success(
-            antecedent.analyze(
-                data,
-                query=_survival_query(),
-                inference=antecedent.Bayesian(backend="conjugate", n_draws=1_000),
-            )
-        )
-    assert "Next attempt" in str(caught.value)
-    # The last cut is the horizon.
-    with pytest.raises(CausalError, match="horizon_mismatch"):
-        require_success(
-            antecedent.analyze(data, query=_survival_query(), inference=_hazards(cuts=(1.0, 2.0)))
-        )
-    # A bootstrap has no meaning for a posterior.
-    with pytest.raises(TypeError, match="bootstrap"):
-        antecedent.Bayesian(backend="conjugate", bootstrap=300)
 
 
 def _dose_rows(rows: int = 800) -> dict[str, np.ndarray]:
@@ -335,38 +290,6 @@ def test_dose_policy_posterior_matches_the_per_group_conjugate_reference() -> No
     assert row.mean == pytest.approx(row.exact_mean, abs=0.01)
 
 
-def test_dose_policy_refusals_name_the_next_attempt() -> None:
-    data = _dose_rows()
-    with pytest.raises(CausalError, match="model_not_declared") as caught:
-        require_success(
-            antecedent.analyze(
-                data,
-                query=_dose_query(),
-                inference=antecedent.Bayesian(backend="conjugate", n_draws=1_000),
-                refute="none",
-            )
-        )
-    assert "Next attempt" in str(caught.value)
-    with pytest.raises(CausalError, match="grid_not_read"):
-        require_success(
-            antecedent.analyze(
-                data,
-                query=_dose_query(target_doses=(0.5,)),
-                inference=_polynomial(),
-                refute="none",
-            )
-        )
-    with pytest.raises(CausalError, match="policy_required"):
-        require_success(
-            antecedent.analyze(
-                data,
-                query=_dose_query(policy_doses=None, reference_doses=None, target_doses=(0.5,)),
-                inference=_polynomial(),
-                refute="none",
-            )
-        )
-
-
 def _quantile_data() -> dict[str, list[float]]:
     control = [0.4, 0.8, 1.1, 1.3, 1.7, 2.2, 2.4, 2.9, 3.3, 3.6, 4.1, 4.6]
     active = [0.9, 1.4, 1.8, 2.1, 2.6, 2.8, 3.1, 3.4, 3.9, 4.3, 4.4, 4.8]
@@ -452,15 +375,110 @@ def test_vague_prior_quantile_posterior_tracks_the_empirical_inversion() -> None
     assert row.posterior_mean("treated_quantile") == pytest.approx(3.0, abs=0.05)
 
 
-def test_quantile_posterior_refusals_name_the_next_attempt() -> None:
-    with pytest.raises(CausalError, match="model_not_declared") as caught:
-        _quantile(model=False)
-    assert "Next attempt" in str(caught.value)
-    with pytest.raises(CausalError, match="unresolved_draws") as caught:
-        _quantile(tau=0.999)
-    assert "Next attempt" in str(caught.value)
+def _survival_competing_causes():
+    data = _small_survival()
+    return antecedent.analyze(
+        {**data, "cause": [2.0] + data["event"][1:]},
+        query=CompetingRisksOutcome(
+            "duration",
+            "cause",
+            "treatment",
+            1,
+            3.0,
+            randomized=True,
+            observation_assumption=IndependentGiven(()),
+        ),
+        inference=_hazards(),
+    )
+
+
+def _survival_without_a_declared_model():
+    return antecedent.analyze(
+        _small_survival(),
+        query=_survival_query(),
+        inference=antecedent.Bayesian(backend="conjugate", n_draws=1_000),
+    )
+
+
+def _survival_with_a_short_horizon():
+    # The last cut is the horizon.
+    return antecedent.analyze(
+        _small_survival(), query=_survival_query(), inference=_hazards(cuts=(1.0, 2.0))
+    )
+
+
+def _dose_without_a_declared_model():
+    return antecedent.analyze(
+        _dose_rows(),
+        query=_dose_query(),
+        inference=antecedent.Bayesian(backend="conjugate", n_draws=1_000),
+        refute="none",
+    )
+
+
+def _dose_grid_not_read():
+    return antecedent.analyze(
+        _dose_rows(),
+        query=_dose_query(target_doses=(0.5,)),
+        inference=_polynomial(),
+        refute="none",
+    )
+
+
+def _dose_policy_required():
+    return antecedent.analyze(
+        _dose_rows(),
+        query=_dose_query(policy_doses=None, reference_doses=None, target_doses=(0.5,)),
+        inference=_polynomial(),
+        refute="none",
+    )
+
+
+def _quantile_unresolved_draws():
+    return _quantile(tau=0.999)
+
+
+def _quantile_adjustment_not_supported():
     data = _quantile_data()
     data["z"] = [float(i % 3) for i in range(24)]
     confounded = antecedent.Dag.from_edges(["t", "y", "z"], [("z", "t"), ("z", "y"), ("t", "y")])
-    with pytest.raises(CausalError, match="adjustment_not_supported"):
-        _quantile(data=data, graph=confounded)
+    return _quantile(data=data, graph=confounded)
+
+
+@pytest.mark.parametrize(
+    ("run", "code", "names_next_attempt"),
+    [
+        (_survival_competing_causes, "competing_causes_unsupported", True),
+        (_survival_without_a_declared_model, "model_not_declared", True),
+        (_survival_with_a_short_horizon, "horizon_mismatch", False),
+        (_dose_without_a_declared_model, "model_not_declared", True),
+        (_dose_grid_not_read, "grid_not_read", False),
+        (_dose_policy_required, "policy_required", False),
+        (lambda: _quantile(model=False), "model_not_declared", True),
+        (_quantile_unresolved_draws, "unresolved_draws", True),
+        (_quantile_adjustment_not_supported, "adjustment_not_supported", False),
+    ],
+    ids=[
+        "survival-competing-causes",
+        "survival-no-model",
+        "survival-horizon",
+        "dose-no-model",
+        "dose-grid",
+        "dose-policy",
+        "quantile-no-model",
+        "quantile-unresolved-draws",
+        "quantile-adjustment",
+    ],
+)
+def test_design_model_posterior_refusals_carry_their_reason_code(
+    run, code, names_next_attempt
+) -> None:
+    with pytest.raises(CausalError, match=code) as caught:
+        require_success(run())
+    if names_next_attempt:
+        assert "Next attempt" in str(caught.value)
+
+
+def test_a_bootstrap_has_no_meaning_for_a_posterior() -> None:
+    with pytest.raises(TypeError, match="bootstrap"):
+        antecedent.Bayesian(backend="conjugate", bootstrap=300)

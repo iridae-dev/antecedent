@@ -17,14 +17,14 @@ use antecedent_validate::PredictiveCheckKind;
 
 fn ate_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cpdag_ate_envelope/expected.json"
+        "../../../assurance/verification/conformance/estimate/cpdag_ate_envelope/expected.json"
     ))
     .unwrap()
 }
 
 fn class_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/class_aware_envelope/expected.json"
+        "../../../assurance/verification/conformance/response/class_aware_envelope/expected.json"
     ))
     .unwrap()
 }

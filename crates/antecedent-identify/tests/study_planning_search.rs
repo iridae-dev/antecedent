@@ -795,26 +795,26 @@ fn retained_proposals_stay_charged_under_every_later_subset() {
 }
 
 #[test]
-fn the_plan_memory_bound_accepts_512_mib_and_refuses_one_byte_more() {
+fn the_plan_memory_limit_is_the_callers_and_the_pool_can_only_lower_it() {
     use antecedent_identify::STUDY_PLAN_MEMORY_BYTES;
     assert_eq!(STUDY_PLAN_MEMORY_BYTES, 512 * 1024 * 1024);
     let base = base();
     let candidates = fig_1_candidates(&base);
     let at = memory_plan(&candidates, STUDY_PLAN_MEMORY_BYTES).unwrap();
     assert_eq!(at.limits.memory_limit_bytes, STUDY_PLAN_MEMORY_BYTES);
-    let refusal = memory_plan(&candidates, STUDY_PLAN_MEMORY_BYTES + 1).unwrap_err();
-    assert_eq!(
-        (refusal.code, refusal.detail),
-        ("route_not_supported", antecedent_core::reason_details::study_plan::BOUNDS_EXCEEDED)
-    );
-    assert!(refusal.receipt.is_none());
-    // Refused before any work: even a cancelled context reports the bound.
-    let cancelled = ExecutionContext::for_tests(1);
-    cancelled.cancellation.cancel();
+    // The caller's declaration is the cap, whatever the default is.
+    let above = memory_plan(&candidates, STUDY_PLAN_MEMORY_BYTES + 1).unwrap();
+    assert_eq!(above.limits.memory_limit_bytes, STUDY_PLAN_MEMORY_BYTES + 1);
+    // The execution pool lowers the cap and never raises it.
+    let pool = 1u64 << 20;
+    let pooled = ExecutionContext::for_tests(1).with_memory_limit(Some(pool));
     let limits = StudyPlanLimits {
         memory_limit_bytes: STUDY_PLAN_MEMORY_BYTES + 1,
         ..StudyPlanLimits::default()
     };
-    let refusal = plan(&mz(fig_1_sources()), &base, &candidates, limits, &cancelled).unwrap_err();
-    assert_eq!(refusal.detail, antecedent_core::reason_details::study_plan::BOUNDS_EXCEEDED);
+    let lowered = plan(&mz(fig_1_sources()), &base, &candidates, limits, &pooled).unwrap();
+    assert_eq!(lowered.limits.memory_limit_bytes, pool);
+    let roomy = ExecutionContext::for_tests(1).with_memory_limit(Some(STUDY_PLAN_MEMORY_BYTES * 4));
+    let kept = plan(&mz(fig_1_sources()), &base, &candidates, limits, &roomy).unwrap();
+    assert_eq!(kept.limits.memory_limit_bytes, STUDY_PLAN_MEMORY_BYTES + 1);
 }

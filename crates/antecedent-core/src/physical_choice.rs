@@ -1146,43 +1146,21 @@ mod tests {
     }
 
     #[test]
-    fn direct_prepared_numeric_views_is_chosen_when_its_capabilities_are_present() {
-        let choice = choose_when_only(PhysicalAlternative::DirectPreparedNumericViews);
-        assert_eq!(choice.selected(), PhysicalAlternative::DirectPreparedNumericViews);
-        assert_eq!(choice.selected_cost(), cost(9));
-        assert_missing_operator(&choice, PhysicalAlternative::StreamedReduction);
-        assert_missing_operator(&choice, PhysicalAlternative::MaterializedDesign);
-        assert_missing_operator(&choice, PhysicalAlternative::OptionalLazyPreparation);
-    }
-
-    #[test]
-    fn streamed_reduction_is_chosen_when_its_capabilities_are_present() {
-        let choice = choose_when_only(PhysicalAlternative::StreamedReduction);
-        assert_eq!(choice.selected(), PhysicalAlternative::StreamedReduction);
-        assert_eq!(choice.selected_cost(), cost(9));
-        assert_missing_operator(&choice, PhysicalAlternative::DirectPreparedNumericViews);
-        assert_missing_operator(&choice, PhysicalAlternative::MaterializedDesign);
-        assert_missing_operator(&choice, PhysicalAlternative::OptionalLazyPreparation);
-    }
-
-    #[test]
-    fn materialized_design_is_chosen_when_its_capabilities_are_present() {
-        let choice = choose_when_only(PhysicalAlternative::MaterializedDesign);
-        assert_eq!(choice.selected(), PhysicalAlternative::MaterializedDesign);
-        assert_eq!(choice.selected_cost(), cost(9));
-        assert_missing_operator(&choice, PhysicalAlternative::DirectPreparedNumericViews);
-        assert_missing_operator(&choice, PhysicalAlternative::StreamedReduction);
-        assert_missing_operator(&choice, PhysicalAlternative::OptionalLazyPreparation);
-    }
-
-    #[test]
-    fn optional_lazy_preparation_is_chosen_when_its_capabilities_are_present() {
-        let choice = choose_when_only(PhysicalAlternative::OptionalLazyPreparation);
-        assert_eq!(choice.selected(), PhysicalAlternative::OptionalLazyPreparation);
-        assert_eq!(choice.selected_cost(), cost(9));
-        assert_missing_operator(&choice, PhysicalAlternative::DirectPreparedNumericViews);
-        assert_missing_operator(&choice, PhysicalAlternative::StreamedReduction);
-        assert_missing_operator(&choice, PhysicalAlternative::MaterializedDesign);
+    fn each_alternative_is_chosen_when_only_its_capabilities_are_present() {
+        let alternatives = [
+            PhysicalAlternative::DirectPreparedNumericViews,
+            PhysicalAlternative::StreamedReduction,
+            PhysicalAlternative::MaterializedDesign,
+            PhysicalAlternative::OptionalLazyPreparation,
+        ];
+        for alternative in alternatives {
+            let choice = choose_when_only(alternative);
+            assert_eq!(choice.selected(), alternative, "{alternative:?} is selected");
+            assert_eq!(choice.selected_cost(), cost(9), "{alternative:?} cost");
+            for other in alternatives.into_iter().filter(|other| *other != alternative) {
+                assert_missing_operator(&choice, other);
+            }
+        }
     }
 
     #[test]

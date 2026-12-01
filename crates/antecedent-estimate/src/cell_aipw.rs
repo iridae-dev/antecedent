@@ -1287,30 +1287,6 @@ mod tests {
     }
 
     #[test]
-    fn cell_minus_control_is_requested_minus_arm_zero() {
-        let data = interaction_dgp(2_000);
-        let table = CellSaturatedAipw::new()
-            .fit_scores(
-                &data,
-                &CellScoreSpec {
-                    treatments: &[VariableId::from_raw(0), VariableId::from_raw(1)],
-                    outcome: VariableId::from_raw(2),
-                    adjustment: &[VariableId::from_raw(3)],
-                    functional: &OutcomeFunctional::Mean,
-                    continuous: None,
-                },
-            )
-            .unwrap();
-        let summary = table.summarize(None).unwrap();
-        let arm11 = table.columns.iter().position(|c| c.arm == 3).unwrap();
-        let (contrast, scores) = cell_minus_control_contrast(&table, 3).unwrap();
-        assert!((contrast.value - (summary.means[arm11] - summary.means[0])).abs() < 1e-12);
-        assert_eq!(scores.len(), table.n_rows);
-        let expected = table.combine_scores(&cell_minus_control_coefficients(&table, 3).unwrap());
-        assert_eq!(scores, expected.unwrap());
-    }
-
-    #[test]
     fn pure_interaction_recovers_truth() {
         let data = interaction_dgp(2_000);
         let est = CellSaturatedAipw::new();

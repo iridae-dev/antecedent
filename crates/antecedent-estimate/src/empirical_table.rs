@@ -1251,39 +1251,53 @@ mod tests {
     }
 
     #[test]
-    fn incomplete_rows_require_a_missingness_contract() {
-        let mut s = sample(2, 0, 0, 0);
-        s.columns.get_mut(&v(1)).unwrap()[1] = None;
-        let error = fit_empirical_joint(
-            &s,
-            &[
-                DiscreteAxis {
-                    variable: v(0),
-                    values: Arc::from([Value::Int64(0), Value::Int64(1)]),
-                },
-                DiscreteAxis {
-                    variable: v(1),
-                    values: Arc::from([Value::Int64(0), Value::Int64(1)]),
-                },
-            ],
-            &EmpiricalTableOptions::default(),
+    fn malformed_empirical_fit_inputs_are_refused() {
+        use antecedent_data::DataError;
+
+        let binary_axis = |i: u32| DiscreteAxis {
+            variable: v(i),
+            values: Arc::from([Value::Int64(0), Value::Int64(1)]),
+        };
+        let two_axes = [binary_axis(0), binary_axis(1)];
+
+        // Incomplete rows require a missingness contract.
+        let mut incomplete = sample(2, 0, 0, 0);
+        incomplete.columns.get_mut(&v(1)).unwrap()[1] = None;
+        let missing =
+            fit_empirical_joint(&incomplete, &two_axes, &EmpiricalTableOptions::default(), None)
+                .unwrap_err();
+        assert!(
+            matches!(missing, EstimationError::Data(DataError::InvalidArgument { .. })),
+            "incomplete rows: {missing:?}"
+        );
+
+        // Unequal native columns are not implicit missing values.
+        let mut unequal = sample(1, 1, 1, 1);
+        unequal.columns.get_mut(&v(1)).unwrap().pop();
+        let ragged =
+            fit_empirical_joint(&unequal, &two_axes, &EmpiricalTableOptions::default(), None)
+                .unwrap_err();
+        assert!(
+            matches!(ragged, EstimationError::Data(DataError::InvalidArgument { .. })),
+            "unequal columns: {ragged:?}"
+        );
+
+        // The Dirichlet evaluator is unsupported, with its registered reason code.
+        let dirichlet = fit_empirical_joint(
+            &sample(1, 0, 0, 0),
+            &[binary_axis(0)],
+            &EmpiricalTableOptions {
+                estimator: EmpiricalTableEstimator::Dirichlet,
+                ..EmpiricalTableOptions::default()
+            },
             None,
         )
         .unwrap_err();
-        assert!(error.to_string().contains("missing sample value"));
-    }
-
-    #[test]
-    fn unequal_native_columns_are_not_implicit_missing_values() {
-        let mut input = sample(1, 1, 1, 1);
-        input.columns.get_mut(&v(1)).unwrap().pop();
-        let axes = [0, 1].map(|i| DiscreteAxis {
-            variable: v(i),
-            values: Arc::from([Value::Int64(0), Value::Int64(1)]),
-        });
-        let error = fit_empirical_joint(&input, &axes, &EmpiricalTableOptions::default(), None)
-            .unwrap_err();
-        assert!(error.to_string().contains("equal, nonzero"));
+        assert_eq!(
+            dirichlet.reason_code(),
+            Some(antecedent_core::reason_code!("transport_unsupported_evaluator")),
+            "Dirichlet evaluator: {dirichlet:?}"
+        );
     }
 
     #[test]
@@ -1309,24 +1323,6 @@ mod tests {
         )
         .unwrap_err();
         assert!(!matches!(other, EstimationError::EmptyEmpiricalSample { .. }));
-    }
-
-    #[test]
-    fn dirichlet_is_an_unsupported_evaluator() {
-        let err = fit_empirical_joint(
-            &sample(1, 0, 0, 0),
-            &[DiscreteAxis {
-                variable: v(0),
-                values: Arc::from([Value::Int64(0), Value::Int64(1)]),
-            }],
-            &EmpiricalTableOptions {
-                estimator: EmpiricalTableEstimator::Dirichlet,
-                ..EmpiricalTableOptions::default()
-            },
-            None,
-        )
-        .unwrap_err();
-        assert!(err.to_string().contains("transport_unsupported_evaluator"));
     }
 
     #[test]

@@ -14,7 +14,6 @@ import math
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
-from antecedent import compact_export as ce
 from antecedent.compact_export import (
     Categorical,
     CompactExport,
@@ -316,4 +315,3 @@ def test_compact_input_validation_is_typed() -> None:
             coefficients=[1.0],
             covariance=[[1.0]],
         )
-    assert ce.__doc__ is not None

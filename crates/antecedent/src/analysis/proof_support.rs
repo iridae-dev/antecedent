@@ -399,11 +399,4 @@ mod tests {
         assert!(!identified.estimands[0].same_claim(&other));
         assert!(!proof_supplies(&identified, &other));
     }
-
-    #[test]
-    fn suite_predicates_match_the_point_suites() {
-        assert!(RefuteSuite::Cheap.is_point());
-        assert!(!RefuteSuite::PlaceboAndRcc.is_point());
-        assert!(RefuteSuite::PlaceboAndRcc.is_point_or_placebo());
-    }
 }

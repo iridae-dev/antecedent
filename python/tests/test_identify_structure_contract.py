@@ -35,15 +35,14 @@ def test_incomplete_class_preserves_multi_step_identification() -> None:
     assert identified.certificate["cases"][0]["identification"]["estimands"]
 
 
-@pytest.mark.parametrize("interventions", [[]])
-def test_class_response_requires_an_intervention(interventions) -> None:
+def test_class_response_requires_an_intervention() -> None:
     graph = antecedent.Cpdag.from_directed_undirected(
         ["t", "y", "z"], [("t", "y"), ("z", "t"), ("z", "y")], []
     )
     with pytest.raises(antecedent.errors.CausalError, match="intervention"):
         antecedent.identify(
             graph=graph,
-            query=antecedent.InterventionResponse("y", intervention=interventions),
+            query=antecedent.InterventionResponse("y", intervention=[]),
         )
 
 

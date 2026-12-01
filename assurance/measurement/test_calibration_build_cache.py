@@ -19,6 +19,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import _calibration_build_cache as build_cache
 from _calibration_build_cache import guarded_release_cache, source_inputs
 
 
@@ -148,24 +149,29 @@ class SharedCargoSourceContextTest(unittest.TestCase):
     def test_competing_checkout_prebuild_waits_for_the_previous_context(self) -> None:
         first = self.checkout("first", "answer=1")
         second = self.checkout("second", "answer=2")
-        waiting = threading.Event()
-        entered = threading.Event()
+        attempting = threading.Event()
+        order: list[str] = []
+        real_exclusive = build_cache._exclusive
+
+        def announcing_exclusive(path: Path):
+            attempting.set()
+            return real_exclusive(path)
 
         def contender() -> None:
-            waiting.set()
             with guarded_release_cache(second, self.target):
-                entered.set()
+                order.append("second entered")
                 self.timestamp_build(second)
 
         with guarded_release_cache(first, self.target):
             self.timestamp_build(first)
-            thread = threading.Thread(target=contender)
-            thread.start()
-            self.assertTrue(waiting.wait(1))
-            self.assertFalse(entered.wait(0.05))
-        thread.join(timeout=2)
+            with patch.object(build_cache, "_exclusive", announcing_exclusive):
+                thread = threading.Thread(target=contender)
+                thread.start()
+                self.assertTrue(attempting.wait(5))
+                order.append("first releasing")
+        thread.join(timeout=5)
         self.assertFalse(thread.is_alive())
-        self.assertTrue(entered.is_set())
+        self.assertEqual(order, ["first releasing", "second entered"])
         self.assertEqual(self.output.read_text(encoding="utf-8"), "answer=2")
 
     def test_interrupted_prebuild_releases_lock_and_keeps_sources_invalidated(self) -> None:

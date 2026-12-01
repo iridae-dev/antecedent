@@ -14,11 +14,16 @@ import numpy as np
 import pytest
 from antecedent.cyclic import (
     CyclicRefusal,
+    DynamicBootstrap,
+    DynamicPosterior,
+    DynamicQuantitySelector,
     Equation,
     EquilibriumModel,
     FitOptions,
+    ObservedInformation,
     OdeSystem,
     OrnsteinUhlenbeck,
+    OuStationaryMean,
     PolynomialSystem,
     SolvePolicy,
     consume_artifact,
@@ -44,7 +49,7 @@ def model() -> EquilibriumModel:
     )
 
 
-def test_nonlinear_shared_worlds_counterfactual_and_fresh_artifact(tmp_path: Path) -> None:
+def test_nonlinear_shared_worlds_counterfactual_and_identity_mismatch() -> None:
     prepared = model().prepare(
         [[], [{"variable": 0, "value": 2.0}]],
         [[0.1, 0.2], [-0.1, -0.2]],
@@ -59,18 +64,6 @@ def test_nonlinear_shared_worlds_counterfactual_and_fresh_artifact(tmp_path: Pat
         consume_artifact(bytes(result.export()), expected_identity=result.identity)
     )
     assert loaded.to_dict() == result.to_dict()
-    artifact = tmp_path / "cyclic.ant"
-    artifact.write_bytes(bytes(result.export()))
-    script = f"from antecedent.outcomes import require_success\nimport json, pathlib\nfrom antecedent.cyclic import consume_artifact\nr = require_success(consume_artifact(pathlib.Path({str(artifact)!r}).read_bytes(), expected_identity={result.identity!r}))\nprint(json.dumps(r.to_dict(), sort_keys=True))\n"
-    completed = subprocess.run(
-        [sys.executable, "-c", script],
-        cwd=tmp_path,
-        env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"},
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    assert json.loads(completed.stdout) == result.to_dict()
     with pytest.raises(Exception, match="identity|mismatch"):
         require_success(consume_artifact(bytes(result.export()), expected_identity="0" * 64))
 
@@ -398,7 +391,7 @@ def test_cyclic_execution_honors_resource_and_cancellation_controls() -> None:
         require_success(family.execute(execution=Execution(cancel=token)))
 
 
-def test_recovered_linear_keeps_failed_draws_and_replays_in_a_fresh_process(tmp_path: Path) -> None:
+def test_recovered_linear_keeps_failed_draws_and_replays_its_artifact() -> None:
     from antecedent.cyclic import prepare_recovered_linear
 
     def draw(into_from, weight, marked):
@@ -439,22 +432,10 @@ def test_recovered_linear_keeps_failed_draws_and_replays_in_a_fresh_process(tmp_
     assert clamped["solved_by"]["algorithm"] == "acyclic"
     assert clamped["mean"] == pytest.approx([2.0, 1.0])
     assert len(worlds[0]["draws"]) == 3
-    path = tmp_path / "recovered-linear.ant"
-    path.write_bytes(bytes(result.export()))
-    program = (
-        "from antecedent.outcomes import require_success; import json,pathlib; from antecedent.cyclic import consume_family_artifact; "
-        + f"print(json.dumps(require_success(consume_family_artifact(pathlib.Path({str(path)!r}).read_bytes(),"
-        + f"expected_identity={result.identity!r})).to_dict(),sort_keys=True))"
+    replay = require_success(
+        consume_family_artifact(bytes(result.export()), expected_identity=result.identity)
     )
-    replay = subprocess.run(
-        [sys.executable, "-c", program],
-        cwd=tmp_path,
-        env={k: v for k, v in os.environ.items() if k != "PYTHONPATH"},
-        capture_output=True,
-        text=True,
-        check=True,
-    )
-    assert json.loads(replay.stdout) == result.to_dict()
+    assert replay.to_dict() == result.to_dict()
 
 
 def test_all_cyclic_family_artifacts_replay_in_fresh_process(tmp_path: Path) -> None:
@@ -1035,28 +1016,50 @@ def test_typed_identified_cyclic_functional_evaluation_and_replay():
     )
 
 
-def test_local_callbacks_scc_counterfactual_budget_and_portability():
+def _local_callback_model():
     from antecedent.cyclic import LocalCyclicModel, LocalMechanism
 
-    local = LocalCyclicModel(
+    return LocalCyclicModel(
         (
             LocalMechanism("a", (0, 1), lambda x: (1.0 + 0.2 * x[0] + 0.4 * x[1], [0.2, 0.4])),
             LocalMechanism("b", (0,), lambda x: (0.5 * x[0], [0.5])),
         )
     )
+
+
+def test_local_callbacks_solve_their_scc_and_are_not_portable():
+    local = _local_callback_model()
     answer = require_success(local.execute([0.0, 0.0], []))
     assert answer["result"]["values"][0] == pytest.approx(1.0 / 0.6)
     assert not answer["result"]["globally_unique"]
     assert not answer["inspection"]["portable"]
+
+
+def test_local_callbacks_answer_a_counterfactual():
     cf = require_success(
-        local.execute([0.0, 0.0], [{"variable": 0, "value": 2.0}], factual=[0.3, 0.7])
+        _local_callback_model().execute(
+            [0.0, 0.0], [{"variable": 0, "value": 2.0}], factual=[0.3, 0.7]
+        )
     )
     assert cf["counterfactual"]["values"][1] == pytest.approx(1.55)
+
+
+def test_local_callbacks_refuse_export_as_not_portable():
+    local = _local_callback_model()
+    require_success(local.execute([0.0, 0.0], []))
     with pytest.raises(CyclicRefusal, match="portable") as refused:
         bytes(local.export())
     assert refused.value.reason_code == "policy_callback_not_portable"
+
+
+def test_local_callbacks_honor_the_evaluation_budget():
     with pytest.raises(CausalResourceError, match="budget"):
-        require_success(local.execute([0.0, 0.0], [], max_evaluations=1))
+        require_success(_local_callback_model().execute([0.0, 0.0], [], max_evaluations=1))
+
+
+def test_local_callbacks_with_missing_derivatives_are_refused():
+    from antecedent.cyclic import LocalCyclicModel, LocalMechanism
+
     with pytest.raises(ValueError, match="derivatives"):
         require_success(
             LocalCyclicModel((LocalMechanism("bad", (0,), lambda x: (x[0], [])),)).execute(
@@ -1402,7 +1405,7 @@ def test_adam_public_replay_and_policy_data_invalidation():
     )
 
 
-def test_whole_family_scientific_identity_invalidation_and_fresh_consumers(tmp_path):
+def test_whole_family_scientific_identity_invalidation_and_consumers():
     from copy import deepcopy
 
     from antecedent.cyclic import AdamPolicy, CyclicGraph, OuMechanisms, PreparedCyclicFamily
@@ -1424,8 +1427,7 @@ def test_whole_family_scientific_identity_invalidation_and_fresh_consumers(tmp_p
         OrnsteinUhlenbeck((-1.0,), (0.0,), (1.0,)).transient([0.0], [1.0], [0.0, 1.0]),
         OdeSystem((Equation("drift", 0.0, (0.0,), "identity"),), (1.0,)).prepare([1.0], [0.0, 1.0]),
     ]
-    pairs, expected = [], []
-    for i, prepared in enumerate(requests):
+    for prepared in requests:
         result = require_success(prepared.execute())
         # Every top-level numerical policy change has a separately bound target;
         # retaining an old prepared result never reinterprets it as this new task.
@@ -1450,15 +1452,10 @@ def test_whole_family_scientific_identity_invalidation_and_fresh_consumers(tmp_p
             require_success(
                 consume_family_artifact(bytes(fresh.export()), expected_identity=result.identity)
             )
-        path = tmp_path / f"inventory-{i}.ant"
-        path.write_bytes(bytes(result.export()))
-        pairs.append((str(path), result.identity))
-        expected.append(result.to_dict())
-    script = f"from antecedent.outcomes import require_success\nimport json, pathlib\nfrom antecedent.cyclic import consume_family_artifact\npairs = {pairs!r}\nprint(json.dumps([require_success(consume_family_artifact(pathlib.Path(p).read_bytes(), expected_identity=i)).to_dict() for p, i in pairs], sort_keys=True))\n"
-    process = subprocess.run(
-        [sys.executable, "-c", script], cwd=tmp_path, capture_output=True, text=True, check=True
-    )
-    assert json.loads(process.stdout) == expected
+        consumed = require_success(
+            consume_family_artifact(bytes(result.export()), expected_identity=result.identity)
+        )
+        assert consumed.to_dict() == result.to_dict()
 
 
 def test_numerical_roots_never_acquire_solution_enclosure_decision_contract():
@@ -1878,81 +1875,103 @@ def test_equilibrium_and_ode_worlds_share_draws_initial_laws_and_refuse_shocks()
         require_success(shocked)
 
 
-def test_experimental_recovery_keeps_each_draw_origin_through_worlds_evidence_and_replay() -> None:
+def _recovery_asymptotic_normal():
+    from antecedent.cyclic import AsymptoticNormal
+
+    return AsymptoticNormal(64)
+
+
+def _recovery_bootstrap():
+    from antecedent.cyclic import RecoveryBootstrap
+
+    return RecoveryBootstrap(12)
+
+
+def _recovery_posterior():
     from antecedent.cyclic import (
-        AsymptoticNormal,
         FlatCoefficients,
         KnownDisturbance,
-        RecoveredDrawSelector,
-        RecoveredResponseSelector,
-        RecoveredWorldAnswer,
-        RecoveryBootstrap,
         RecoveryPosterior,
         RecoveryPrior,
-        consume_evidence,
     )
 
-    posterior = RecoveryPosterior(
+    return RecoveryPosterior(
         RecoveryPrior(FlatCoefficients(), KnownDisturbance({"A": 1.0, "B": 1.0})), draws=32
     )
-    cases = [
-        (AsymptoticNormal(64), None, "asymptotic_normal", "sampling_law", 64, 7),
+
+
+@pytest.mark.parametrize(
+    ("make_uncertainty", "design", "origin", "meaning", "draws", "seed"),
+    [
+        (_recovery_asymptotic_normal, None, "asymptotic_normal", "sampling_law", 64, 7),
         (
-            RecoveryBootstrap(12),
+            _recovery_bootstrap,
             "independent_subject_trajectories",
             "bootstrap",
             "sampling_law",
             12,
             4,
         ),
-        (posterior, None, "posterior", "parameter_posterior", 32, 3),
-    ]
-    schema = {"id": "feedback", "population": "units", "variables": [["A", "unit"], ["B", "unit"]]}
-    for uncertainty, design, origin, meaning, draws, seed in cases:
-        prepared = _recovery(uncertainty, sampling_design=design, execution=Execution(seed=seed))
-        facts = prepared.inspect()
-        assert facts["family"] == "experimental_recovery"
-        assert facts["preparation_evaluations"] == 0
-        assert facts["draw_origin"]["origin"] == origin
-        assert facts["law_meaning"] == meaning
-        # The complete clamp design leaves nothing unresolved, known before any fit.
-        assert facts["design_unresolved"] == []
-        assert facts["unresolved_directions"] == []
-        assert {"regimes", "samples", "inference"} <= set(facts["fit_dependencies"])
-        assert "worlds" not in facts["fit_dependencies"]
-        assert facts["worlds"] == [1, 2]
-        if origin == "bootstrap":
-            assert facts["draw_origin"]["design"] == "independent_subject_trajectories"
-            assert facts["draw_origin"]["rule"] == "row_subject_iid"
+        (_recovery_posterior, None, "posterior", "parameter_posterior", 32, 3),
+    ],
+    ids=["asymptotic_normal", "bootstrap", "posterior"],
+)
+def test_experimental_recovery_keeps_its_draw_origin_through_worlds_evidence_and_replay(
+    make_uncertainty, design, origin, meaning, draws, seed
+) -> None:
+    from antecedent.cyclic import (
+        RecoveredDrawSelector,
+        RecoveredResponseSelector,
+        RecoveredWorldAnswer,
+        consume_evidence,
+    )
 
-        result = require_success(prepared.execute())
-        law = result.to_dict()["answer"]["result"]
-        assert law["law_meaning"] == meaning
-        assert law["law"]["origin"]["origin"] == origin
-        assert len(law["law"]["draws"]) == draws
-        assert prepared.inspect()["unresolved_directions"] == []
-        worlds = require_success(prepared.interventions())
-        assert list(worlds) == [1, 2]
-        clamped = worlds[2]
-        assert isinstance(clamped, RecoveredWorldAnswer)
-        assert clamped.law_meaning == meaning
-        assert clamped.mean() == pytest.approx(1.0, abs=0.2)
-        assert require_success(
-            consume_family_artifact(bytes(result.export()), expected_identity=result.identity)
-        ).to_dict() == (result.to_dict())
-        evidence = require_success(
-            prepared.evidence(
-                schema,
-                [RecoveredResponseSelector(1, 1), RecoveredDrawSelector(1, 0, 1)],
-            )
+    uncertainty = make_uncertainty()
+    schema = {"id": "feedback", "population": "units", "variables": [["A", "unit"], ["B", "unit"]]}
+    prepared = _recovery(uncertainty, sampling_design=design, execution=Execution(seed=seed))
+    facts = prepared.inspect()
+    assert facts["family"] == "experimental_recovery"
+    assert facts["preparation_evaluations"] == 0
+    assert facts["draw_origin"]["origin"] == origin
+    assert facts["law_meaning"] == meaning
+    # The complete clamp design leaves nothing unresolved, known before any fit.
+    assert facts["design_unresolved"] == []
+    assert facts["unresolved_directions"] == []
+    assert {"regimes", "samples", "inference"} <= set(facts["fit_dependencies"])
+    assert "worlds" not in facts["fit_dependencies"]
+    assert facts["worlds"] == [1, 2]
+    if origin == "bootstrap":
+        assert facts["draw_origin"]["design"] == "independent_subject_trajectories"
+        assert facts["draw_origin"]["rule"] == "row_subject_iid"
+
+    result = require_success(prepared.execute())
+    law = result.to_dict()["answer"]["result"]
+    assert law["law_meaning"] == meaning
+    assert law["law"]["origin"]["origin"] == origin
+    assert len(law["law"]["draws"]) == draws
+    assert prepared.inspect()["unresolved_directions"] == []
+    worlds = require_success(prepared.interventions())
+    assert list(worlds) == [1, 2]
+    clamped = worlds[2]
+    assert isinstance(clamped, RecoveredWorldAnswer)
+    assert clamped.law_meaning == meaning
+    assert clamped.mean() == pytest.approx(1.0, abs=0.2)
+    assert require_success(
+        consume_family_artifact(bytes(result.export()), expected_identity=result.identity)
+    ).to_dict() == (result.to_dict())
+    evidence = require_success(
+        prepared.evidence(
+            schema,
+            [RecoveredResponseSelector(1, 1), RecoveredDrawSelector(1, 0, 1)],
         )
-        response, within = evidence.to_dict()["columns"]
-        assert response["port"] == meaning
-        assert len(response["samples"]) == draws
-        assert within["port"] == "interventional_law"
-        assert require_success(
-            consume_evidence(bytes(evidence.export()), expected_identity=evidence.identity)
-        ).to_dict() == (evidence.to_dict())
+    )
+    response, within = evidence.to_dict()["columns"]
+    assert response["port"] == meaning
+    assert len(response["samples"]) == draws
+    assert within["port"] == "interventional_law"
+    assert require_success(
+        consume_evidence(bytes(evidence.export()), expected_identity=evidence.identity)
+    ).to_dict() == (evidence.to_dict())
 
 
 def test_uncovered_recovery_rows_stay_unresolved_and_withhold_their_mass() -> None:
@@ -2076,17 +2095,10 @@ def _ou_rows(seed: int = 7):
     return [{"values": [0.5 + float(value)], "clamps": []} for value in rng.standard_normal(300)]
 
 
-def test_dynamic_inference_shares_its_fit_across_methods_and_binds_its_port(
-    tmp_path: Path,
-) -> None:
-    from antecedent.cyclic import (
-        DynamicBootstrap,
-        DynamicPosterior,
-        DynamicQuantitySelector,
-        ObservedInformation,
-        OuStationaryMean,
-    )
+_PROCESS_SCHEMA = {"id": "process", "population": "system", "variables": [["x", "unit"]]}
 
+
+def _dynamic_inference_setup():
     process = OrnsteinUhlenbeck((-1.0,), (0.0,), (4.0,))
     parameters = [{"kind": "drift", "row": 0, "column": 0}, {"kind": "center", "variable": 0}]
     rows = _ou_rows()
@@ -2102,6 +2114,11 @@ def test_dynamic_inference_shares_its_fit_across_methods_and_binds_its_port(
             sampling_design="independent_subject_trajectories",
         )
 
+    return process, parameters, rows, infer
+
+
+def test_dynamic_information_inference_reads_the_sample_mean_and_binds_its_port() -> None:
+    _process, _parameters, rows, infer = _dynamic_inference_setup()
     information = infer(ObservedInformation())
     facts = information.inspect()
     assert facts["family"] == "dynamic_inference"
@@ -2119,6 +2136,13 @@ def test_dynamic_inference_shares_its_fit_across_methods_and_binds_its_port(
         values.std() / math.sqrt(len(values)), abs=1e-6
     )
 
+
+def test_dynamic_bootstrap_shares_the_information_fit_binds_its_port_and_replays(
+    tmp_path: Path,
+) -> None:
+    _process, _parameters, _rows, infer = _dynamic_inference_setup()
+    information = infer(ObservedInformation())
+    first = require_success(information.execute()).to_dict()["answer"]["result"]
     bootstrap = require_success(
         information.reconfigure(method=DynamicBootstrap(20), execution=Execution(seed=11))
     )
@@ -2126,22 +2150,9 @@ def test_dynamic_inference_shares_its_fit_across_methods_and_binds_its_port(
     second = result.to_dict()["answer"]["result"]
     assert second["fit"] == first["fit"]
     assert len(second["inference"]["result"]["replicates"]) == 20
-    schema = {"id": "process", "population": "system", "variables": [["x", "unit"]]}
-    evidence = require_success(bootstrap.evidence(schema, [DynamicQuantitySelector(0)]))
+    evidence = require_success(bootstrap.evidence(_PROCESS_SCHEMA, [DynamicQuantitySelector(0)]))
     assert evidence.to_dict()["columns"][0]["port"] == "sampling_law"
     assert len(evidence.to_dict()["columns"][0]["samples"]) == 20
-
-    posterior = infer(
-        DynamicPosterior((-1.0, 0.0), (10.0, 10.0), chains=2, warmup=50, draws=50),
-        execution=Execution(seed=13),
-    )
-    draws = require_success(posterior.execute()).to_dict()["answer"]["result"]["inference"][
-        "result"
-    ]
-    assert len(draws["quantity_draws"]) == 100
-    assert require_success(posterior.evidence(schema, [DynamicQuantitySelector(0)])).to_dict()[
-        "columns"
-    ][0]["port"] == ("parameter_posterior")
 
     path = tmp_path / "dynamic.ant"
     path.write_bytes(bytes(result.export()))
@@ -2153,6 +2164,24 @@ def test_dynamic_inference_shares_its_fit_across_methods_and_binds_its_port(
     )
     assert json.loads(replayed) == result.to_dict()
 
+
+def test_dynamic_posterior_inference_draws_the_quantity_and_binds_the_parameter_port() -> None:
+    _process, _parameters, _rows, infer = _dynamic_inference_setup()
+    posterior = infer(
+        DynamicPosterior((-1.0, 0.0), (10.0, 10.0), chains=2, warmup=50, draws=50),
+        execution=Execution(seed=13),
+    )
+    draws = require_success(posterior.execute()).to_dict()["answer"]["result"]["inference"][
+        "result"
+    ]
+    assert len(draws["quantity_draws"]) == 100
+    assert require_success(
+        posterior.evidence(_PROCESS_SCHEMA, [DynamicQuantitySelector(0)])
+    ).to_dict()["columns"][0]["port"] == ("parameter_posterior")
+
+
+def test_dynamic_inference_requires_a_sampling_design() -> None:
+    process, parameters, rows, _infer = _dynamic_inference_setup()
     with pytest.raises(CausalValueError, match="sampling_design"):
         process.infer(parameters, rows, method=ObservedInformation(), sampling_design=None)
 

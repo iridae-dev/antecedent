@@ -95,11 +95,16 @@ fn sweep(
     messages
 }
 
+type Execute<'a> = Box<
+    dyn Fn(&ExecutionContext) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError>
+        + 'a,
+>;
+
 #[test]
-fn a_cancelled_declared_union_is_a_cancellation() {
+fn a_cancelled_declared_iid_or_cluster_union_is_a_cancellation() {
     let shifts: Vec<f64> = (0..100).map(|i| (f64::from(i) - 50.0) / 100.0).collect();
     let ctx = ExecutionContext::for_tests(11);
-    let plan = compile_sampling_assumption_union(
+    let declared = compile_sampling_assumption_union(
         SamplingAssumptionUnionRequest {
             original: envelope_chain(&[1.0, 2.0, 3.0]),
             bootstrap: shifts
@@ -113,54 +118,50 @@ fn a_cancelled_declared_union_is_a_cancellation() {
         &ctx,
     )
     .expect("compiles");
-    let messages = sweep("declared", 11, |ctx| plan.execute(ctx));
-    assert!(
-        messages.iter().any(|message| message == "whole-chain resampling was cancelled"),
-        "the sweep stopped a run between replicates: {messages:?}"
-    );
-    // Uncancelled, the same program still runs.
-    assert!(plan.execute(&ctx).is_ok());
-}
 
-#[test]
-fn a_cancelled_iid_union_is_a_cancellation() {
-    let ctx = ExecutionContext::for_tests(31);
-    let values: Vec<f64> = (0..40).map(|row| 1.0 + f64::from(row) / 40.0).collect();
-    let plan = compile_iid_sampling_assumption_union(
+    let iid_values: Vec<f64> = (0..40).map(|row| 1.0 + f64::from(row) / 40.0).collect();
+    let iid = compile_iid_sampling_assumption_union(
         IidSamplingAssumptionUnionRequest {
-            original: envelope_chain(&values),
+            original: envelope_chain(&iid_values),
             unit_ids: ids("unit", 40),
             bootstrap_replicates: 100,
             level: 0.95,
         },
-        &ctx,
+        &ExecutionContext::for_tests(31),
     )
     .expect("compiles");
-    let messages = sweep("iid", 31, |ctx| plan.execute(ctx));
-    assert!(
-        messages.iter().any(|message| message == "IID whole-chain bootstrap was cancelled"),
-        "the sweep stopped a run between replicates: {messages:?}"
-    );
-}
 
-#[test]
-fn a_cancelled_cluster_union_is_a_cancellation() {
-    let ctx = ExecutionContext::for_tests(37);
-    let values: Vec<f64> = (0..40).map(|row| 1.0 + f64::from(row / 2) / 20.0).collect();
-    let plan = compile_cluster_sampling_assumption_union(
+    let cluster_values: Vec<f64> = (0..40).map(|row| 1.0 + f64::from(row / 2) / 20.0).collect();
+    let cluster = compile_cluster_sampling_assumption_union(
         ClusterSamplingAssumptionUnionRequest {
-            original: envelope_chain(&values),
+            original: envelope_chain(&cluster_values),
             unit_ids: ids("unit", 40),
             cluster_ids: (0..40).map(|row| format!("cluster-{}", row / 2)).collect(),
             bootstrap_replicates: 100,
             level: 0.95,
         },
-        &ctx,
+        &ExecutionContext::for_tests(37),
     )
     .expect("compiles");
-    let messages = sweep("cluster", 37, |ctx| plan.execute(ctx));
-    assert!(
-        messages.iter().any(|message| message == "cluster bootstrap was cancelled"),
-        "the sweep stopped a run between replicates: {messages:?}"
-    );
+
+    // (label, seed, the message of a run stopped between replicates, the run).
+    let cases: Vec<(&str, u64, &str, Execute)> = vec![
+        (
+            "declared",
+            11,
+            "whole-chain resampling was cancelled",
+            Box::new(|ctx| declared.execute(ctx)),
+        ),
+        ("iid", 31, "IID whole-chain bootstrap was cancelled", Box::new(|ctx| iid.execute(ctx))),
+        ("cluster", 37, "cluster bootstrap was cancelled", Box::new(|ctx| cluster.execute(ctx))),
+    ];
+    for (label, seed, between_replicates, execute) in &cases {
+        let messages = sweep(label, *seed, execute);
+        assert!(
+            messages.iter().any(|message| message == between_replicates),
+            "{label}: the sweep stopped a run between replicates: {messages:?}"
+        );
+    }
+    // Uncancelled, the declared program still runs.
+    assert!(declared.execute(&ctx).is_ok());
 }

@@ -304,13 +304,19 @@ mod tests {
 
     #[test]
     fn zero_neighbours_and_a_donor_arm_smaller_than_the_count_are_refused() {
-        assert!(KnnDistanceMatching::new(0).is_err());
+        assert!(matches!(KnnDistanceMatching::new(0), Err(EstimationError::Unsupported { .. })));
         let mut knn = KnnDistanceMatching::new(NEIGHBORS).unwrap();
         knn.neighbors = 0;
-        let message = fit(&knn, &population()).expect_err("zero neighbours").to_string();
-        assert!(message.contains("at least one match"), "{message}");
+        let refused = fit(&knn, &population()).expect_err("zero neighbours");
+        assert!(
+            matches!(
+                refused,
+                EstimationError::Data(antecedent_data::DataError::InvalidArgument { .. })
+            ),
+            "{refused:?}"
+        );
         // Two donors cannot supply three matches to a query.
-        let refused = match match_diffs(
+        let refused = match_diffs(
             MatchSide { features: &[0.0, 1.0], outcome: &[0.0, 1.0] },
             MatchSide { features: &[0.5], outcome: &[0.0] },
             1,
@@ -319,10 +325,15 @@ mod tests {
             None,
             &mut PropensityEstimationWorkspace::default(),
             &ExecutionContext::for_tests(11),
-        ) {
-            Err(error) => error.to_string(),
-            Ok(_) => panic!("two donors matched three neighbours"),
-        };
-        assert!(refused.contains("needs at least 3 donor rows"), "{refused}");
+        )
+        .map(|_| ())
+        .expect_err("two donors matched three neighbours");
+        assert!(
+            matches!(
+                refused,
+                EstimationError::Data(antecedent_data::DataError::InvalidArgument { .. })
+            ),
+            "{refused:?}"
+        );
     }
 }

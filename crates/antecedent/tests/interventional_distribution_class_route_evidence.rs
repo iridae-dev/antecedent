@@ -27,7 +27,7 @@ const BAYESIAN_TOLERANCE: f64 = 3.0e-2;
 
 fn pin() -> Json {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/interventional_distribution_classes/expected.json"
+        "../../../assurance/verification/conformance/estimate/interventional_distribution_classes/expected.json"
     ))
     .unwrap()
 }

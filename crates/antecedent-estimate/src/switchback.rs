@@ -308,24 +308,44 @@ pub fn switchback_itt(
 mod tests {
     use super::*;
 
-    #[test]
-    fn known_truth_and_sparse_refusal() {
+    /// 32 sequences of 12 alternating periods: outcome 2 under treatment and 1 otherwise.
+    fn alternating_fixture() -> (Vec<f64>, Vec<bool>, Vec<String>) {
         let n = 32 * 12;
         let y = (0..n).map(|i| if i % 2 == 0 { 2.0 } else { 1.0 }).collect::<Vec<_>>();
         let a = (0..n).map(|i| i % 2 == 0).collect::<Vec<_>>();
         let ids = (0..n).map(|i| format!("s{}", i / 12)).collect::<Vec<_>>();
+        (y, a, ids)
+    }
+
+    #[test]
+    fn known_truth_is_recovered_and_a_degenerate_variance_withholds_the_interval() {
+        let (y, a, ids) = alternating_fixture();
         let borrowed = ids.iter().map(String::as_str).collect::<Vec<_>>();
-        let fit = switchback_itt(&y, &a, &vec![0.5; n], &borrowed).unwrap();
+        let fit = switchback_itt(&y, &a, &vec![0.5; y.len()], &borrowed).unwrap();
         assert!((fit.effect - 1.0).abs() < 1e-12);
         // Degenerate observed variance cannot support a calibrated interval.
         assert_eq!(fit.interval_95, None);
-        assert!(switchback_itt(&y[..12], &a[..12], &[0.5; 12], &borrowed[..12]).is_none());
+    }
+
+    #[test]
+    fn an_unsupported_design_keeps_the_effect_but_withholds_the_interval() {
+        let (y, a, ids) = alternating_fixture();
+        let n = y.len();
+        let borrowed = ids.iter().map(String::as_str).collect::<Vec<_>>();
         let mut unequal = ids.clone();
         unequal[0] = "s1".into();
         let unequal_refs = unequal.iter().map(String::as_str).collect::<Vec<_>>();
         assert_eq!(switchback_itt(&y, &a, &vec![0.5; n], &unequal_refs).unwrap().interval_95, None);
         let weak = switchback_itt(&y, &a, &vec![0.199; n], &borrowed).unwrap();
         assert_eq!(weak.interval_95, None);
+    }
+
+    #[test]
+    fn sparse_one_armed_or_zero_propensity_inputs_are_refused() {
+        let (y, a, ids) = alternating_fixture();
+        let n = y.len();
+        let borrowed = ids.iter().map(String::as_str).collect::<Vec<_>>();
+        assert!(switchback_itt(&y[..12], &a[..12], &[0.5; 12], &borrowed[..12]).is_none());
         assert!(switchback_itt(&y, &vec![true; n], &vec![0.5; n], &borrowed).is_none());
         assert!(switchback_itt(&y, &a, &vec![0.0; n], &borrowed).is_none());
     }

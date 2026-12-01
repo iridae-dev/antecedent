@@ -30,9 +30,11 @@ def test_query_defaults_come_from_the_support():
     assert path.policy == spec.default_policy
 
 
-def test_policy_list_is_native_and_horizon_count_has_no_fixed_cap():
-    # The native support states no fixed horizon count: execution memory bounds materialization.
+def test_construction_refuses_unknown_policies_and_states_no_fixed_horizon_or_cell_cap():
+    # The native support states no fixed horizon count or cell ceiling: execution memory bounds
+    # materialization when the response is computed, not construction.
     assert spec.max_horizons == native_spec()["max_horizons"]
+    assert spec.max_cells == native_spec()["max_cells"]
     with pytest.raises(CausalValueError, match=spec.allowed_policies[0]):
         antecedent.ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=[1], policy="dynamic")
     long = list(range(1, 513))
@@ -40,13 +42,7 @@ def test_policy_list_is_native_and_horizon_count_has_no_fixed_cap():
     assert curve.horizons == tuple(long)
     with pytest.raises(CausalValueError, match="strictly increasing"):
         antecedent.ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=[*long, 3])
-
-
-def test_joint_cell_count_has_no_fixed_cap_at_construction():
-    # More cells than the former fixed ceiling are a valid declaration; whether they fit is
-    # decided by the execution budget when the response is materialized.
     horizons = list(range(1, 1001))
     doses = [float(i) for i in range(1001)]
-    assert spec.max_cells == native_spec()["max_cells"]
     curve = antecedent.ResponseCurve("t", "y", grid=doses, horizons=horizons)
     assert len(curve.grid) * len(curve.horizons) == 1_001_000

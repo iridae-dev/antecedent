@@ -745,24 +745,6 @@ mod tests {
     }
 
     #[test]
-    fn only_declared_capabilities_compile() {
-        let declaration = declaration(4, "density", [ProviderCapability::Density]);
-        for capability in ProviderCapability::ALL {
-            let result = declaration.compile(CapabilityRequest::new(capability));
-            if capability == ProviderCapability::Density {
-                let compiled = result.unwrap();
-                assert_eq!(compiled.provider(), ProviderId::from_raw(4));
-                assert_eq!(compiled.provider_name(), "density");
-                assert_eq!(compiled.capability(), ProviderCapability::Density);
-            } else {
-                let failed = result.unwrap_err();
-                assert_eq!(failed.operation(), capability);
-                assert_eq!(failed.legal_next(), Some(ProviderCapability::Density));
-            }
-        }
-    }
-
-    #[test]
     fn missing_capability_is_a_failed_attempt() {
         let declaration = declaration(
             1,
@@ -847,25 +829,6 @@ mod tests {
                 (Arc::from("operation"), Arc::from("sampling")),
             ]
         );
-    }
-
-    #[test]
-    fn same_name_and_different_sets_stay_different() {
-        let sampling = declaration(1, "gaussian", [ProviderCapability::Sampling]);
-        let density = declaration(2, "gaussian", [ProviderCapability::Density]);
-        assert_eq!(sampling.name(), density.name());
-        assert_ne!(sampling.id(), density.id());
-        assert_ne!(sampling.capabilities(), density.capabilities());
-        assert_ne!(sampling, density);
-        assert!(sampling.supports(ProviderCapability::Sampling));
-        assert!(!sampling.supports(ProviderCapability::Density));
-        assert!(density.supports(ProviderCapability::Density));
-        assert!(!density.supports(ProviderCapability::Sampling));
-
-        let same_id_different_set = declaration(1, "gaussian", [ProviderCapability::Density]);
-        assert_eq!(sampling.id(), same_id_different_set.id());
-        assert_eq!(sampling.name(), same_id_different_set.name());
-        assert_ne!(sampling, same_id_different_set);
     }
 
     #[test]

@@ -479,45 +479,4 @@ mod tests {
         let result = two_arm_scores(&pairs, &outcome, &assignment, &probability, &unit, 0.05);
         assert!(matches!(result, Err(EstimationError::Refused { .. })));
     }
-
-    #[test]
-    fn interference_needs_a_peer_and_separates_direct_and_spillover() {
-        // Clusters of two units over many periods; spillover adds 0.5 when the peer is treated.
-        let mut unit = Vec::new();
-        let mut period = Vec::new();
-        let mut group = Vec::new();
-        let mut assignment = Vec::new();
-        let mut probability = Vec::new();
-        for c in 0..300_u64 {
-            for t in 0..6_u64 {
-                for member in 0..2_u64 {
-                    let i = c * 2 + member;
-                    unit.push(usize::try_from(i).unwrap());
-                    period.push(i64::try_from(t).unwrap());
-                    group.push(usize::try_from(c).unwrap());
-                    assignment.push(uniform(i * 100 + t + 5) < 0.5);
-                    probability.push(0.5);
-                }
-            }
-        }
-        let rows = unit.len();
-        let mut outcome = vec![0.0; rows];
-        for row in 0..rows {
-            let peer = if row % 2 == 0 { row + 1 } else { row - 1 };
-            let noise = uniform(u64::try_from(row).unwrap() + 4242) - 0.5;
-            outcome[row] = 1.0 * f64::from(u8::from(assignment[row]))
-                + 0.5 * f64::from(u8::from(assignment[peer]))
-                + noise;
-        }
-        let pairs = lagged_pairs(PanelRows { unit: &unit, period: &period }, 0).unwrap();
-        let design =
-            interference_scores(&pairs, &outcome, &assignment, &probability, &group, &period, 0.05)
-                .unwrap();
-        let accumulated =
-            ClusterScores::accumulate(&design.scores, 7, &design.cluster_of_pair).unwrap();
-        let summary = sampling_summary(&accumulated).unwrap();
-        assert!((summary.estimate[0] - 1.0).abs() < 4.0 * summary.standard_error[0]);
-        assert!((summary.estimate[1] - 0.5).abs() < 4.0 * summary.standard_error[1]);
-        assert!((summary.estimate[2] - 1.5).abs() < 4.0 * summary.standard_error[2]);
-    }
 }

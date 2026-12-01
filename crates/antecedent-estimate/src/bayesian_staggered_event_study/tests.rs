@@ -77,9 +77,12 @@ fn clustered_unbalanced_and_uncontrolled_panels_are_refused() {
         DidPrior::diffuse(),
         DrawSpec::new(100, 1),
     )
-    .unwrap_err()
-    .to_string();
-    assert!(error.contains("bayesian_did_dependent_units"), "{error}");
+    .unwrap_err();
+    assert_eq!(
+        error.reason_code(),
+        Some(antecedent_core::reason_code!("sampling_dependence_unknown")),
+        "shared cluster: {error:?}"
+    );
 
     let error = fit_bayesian_event_study(
         &y[1..],
@@ -90,9 +93,12 @@ fn clustered_unbalanced_and_uncontrolled_panels_are_refused() {
         DidPrior::diffuse(),
         DrawSpec::new(100, 1),
     )
-    .unwrap_err()
-    .to_string();
-    assert!(error.contains("balanced panel"), "{error}");
+    .unwrap_err();
+    assert_eq!(
+        error.reason_code(),
+        Some(antecedent_core::reason_code!("missing_policy_required")),
+        "unbalanced panel: {error:?}"
+    );
 
     let treated_only: Vec<i64> = cohorts.iter().map(|_| 3).collect();
     let error = fit_bayesian_event_study(
@@ -104,7 +110,10 @@ fn clustered_unbalanced_and_uncontrolled_panels_are_refused() {
         DidPrior::diffuse(),
         DrawSpec::new(100, 1),
     )
-    .unwrap_err()
-    .to_string();
-    assert!(error.contains("never-treated"), "{error}");
+    .unwrap_err();
+    assert_eq!(
+        error.reason_code(),
+        Some(antecedent_core::reason_code!("invalid_argument")),
+        "no never-treated controls: {error:?}"
+    );
 }

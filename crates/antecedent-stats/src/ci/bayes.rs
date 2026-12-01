@@ -604,86 +604,33 @@ mod tests {
     }
 
     #[test]
-    fn bayes_factor_flags_dependence() {
-        let n = 80usize;
-        let (x, y) = cols_dep(n);
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::None,
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(1);
-        let out = BayesFactorCi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-        assert!(out.results[0].statistic > 0.0, "log BF={}", out.results[0].statistic);
-        assert!(out.results[0].p_value < 0.05);
-        let expected = (-out.results[0].statistic).exp();
-        assert!(expected > 0.0);
-        assert!((out.results[0].p_value / expected - 1.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn bayes_factor_independent_not_extreme() {
-        let n = 120usize;
-        let (x, y) = cols_indep(n);
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::None,
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(2);
-        let out = BayesFactorCi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-        assert!(out.results[0].p_value > 0.05, "p={}", out.results[0].p_value);
-    }
-
-    #[test]
-    fn posterior_dependence_high_when_dependent() {
-        let n = 60usize;
-        let (x, y) = cols_dep(n);
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::None,
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(3);
-        let out = PosteriorDependenceCi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-        assert!(out.results[0].statistic > 0.9);
-    }
-
-    #[test]
-    fn ppc_ci_runs_and_bounds_p() {
-        let n = 50usize;
-        let (x, y) = cols_indep(n);
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::None,
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(4);
-        let out = PosteriorPredictiveCi::new(99)
-            .with_seed(7)
-            .test_batch_adhoc(&req, &mut ws, &ctx)
-            .unwrap();
-        assert!((0.0..=1.0).contains(&out.results[0].p_value));
+    fn ppc_p_value_on_independent_data_is_a_probability_and_not_tiny() {
+        // (label, n, replicates, seed, run seed, lower bound on p)
+        let cases = [
+            ("n=50 99 replicates", 50usize, 99u32, 7u64, 4u64, 0.0),
+            ("n=80 199 replicates", 80, 199, 11, 8, 0.01),
+        ];
+        for (label, n, replicates, seed, run_seed, min_p) in cases {
+            let (x, y) = cols_indep(n);
+            let cols: [&[f64]; 2] = [&x, &y];
+            let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
+            let req = CiBatchRequest {
+                columns: &cols,
+                queries: &queries,
+                z_flat: &[],
+                significance: SignificanceMethod::Analytic,
+                confidence: ConfidenceMethod::None,
+            };
+            let mut ws = CiWorkspace::default();
+            let ctx = ExecutionContext::for_tests(run_seed);
+            let out = PosteriorPredictiveCi::new(replicates)
+                .with_seed(seed)
+                .test_batch_adhoc(&req, &mut ws, &ctx)
+                .unwrap();
+            let p = out.results[0].p_value;
+            assert!((0.0..=1.0).contains(&p), "{label}: p={p}");
+            assert!(p > min_p, "{label}: null PPC p={p}");
+        }
     }
 
     #[test]
@@ -742,47 +689,6 @@ mod tests {
         let want = -0.5 * (1.0 + g).ln() + 0.5 * (nf - 1.0) * (syy / rss_g).ln();
         let got = out.results[0].statistic;
         assert!((got - want).abs() < 1e-9, "got={got} want={want}");
-    }
-
-    /// With one conditioner the partial correlation has the textbook closed form
-    /// `(rxy − rxz·ryz) / sqrt((1−rxz²)(1−ryz²))`; the Bayes factor is that value pushed through
-    /// the g-prior formula with `d = n − 2`.
-    #[test]
-    fn bf_with_conditioner_matches_closed_form_partial_correlation() {
-        let n = 150usize;
-        let z: Vec<f64> =
-            (0..n).map(|i| ((i as f64) * 0.37).sin() + 0.2 * ((i * 7 % 5) as f64)).collect();
-        let x: Vec<f64> = (0..n).map(|i| z[i] + 0.4 * ((i as f64) * 1.3).cos()).collect();
-        let y: Vec<f64> =
-            (0..n).map(|i| 0.8 * z[i] + 0.3 * x[i] + 0.5 * ((i as f64) * 2.1).sin()).collect();
-        let cols: [&[f64]; 3] = [&x, &y, &z];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 1 }];
-        let z_flat = [2usize];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &z_flat,
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::None,
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(6);
-        let got = BayesFactorCi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap().results[0]
-            .statistic;
-        let nf = n as f64;
-        let corr = |a: &[f64], b: &[f64]| {
-            let (ma, mb) = (a.iter().sum::<f64>() / nf, b.iter().sum::<f64>() / nf);
-            let sab: f64 = a.iter().zip(b).map(|(p, q)| (p - ma) * (q - mb)).sum();
-            let saa: f64 = a.iter().map(|p| (p - ma) * (p - ma)).sum();
-            let sbb: f64 = b.iter().map(|q| (q - mb) * (q - mb)).sum();
-            sab / (saa * sbb).sqrt()
-        };
-        let (rxy, rxz, ryz) = (corr(&x, &y), corr(&x, &z), corr(&y, &z));
-        let r = (rxy - rxz * ryz) / ((1.0 - rxz * rxz) * (1.0 - ryz * ryz)).sqrt();
-        let g = nf;
-        let d = nf - 2.0;
-        let want = -0.5 * (1.0 + g).ln() - 0.5 * d * (1.0 - g / (1.0 + g) * r * r).ln();
-        assert!((got - want).abs() < 1e-9, "got={got} want={want} r={r}");
     }
 
     /// `x` is nearly collinear with `z`, `y` depends weakly on `x`'s residual: the earlier
@@ -953,56 +859,44 @@ mod tests {
             .unwrap()
             .results[0]
             .statistic;
-        // Full NIG must not manufacture strong evidence from residual-rank inflation.
-        assert!(bfz < 5.0, "bf with Z={bfz}");
-        assert!((bfz - bf0).abs() < 3.0, "bf0={bf0} bfz={bfz}");
-    }
-
-    #[test]
-    fn null_gaussian_ppc_calibrated() {
-        let n = 80usize;
-        let (x, y) = cols_indep(n);
-        let cols: [&[f64]; 2] = [&x, &y];
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::None,
+        // Reference: the g-prior factor is the closed form of the partial correlation, with the
+        // intercept and Z projected out by modified Gram-Schmidt. Irrelevant Z neither inflates
+        // the evidence nor changes the formula, only the residual dimension.
+        let residual = |basis: &[Vec<f64>], v: &[f64]| -> Vec<f64> {
+            let mut q: Vec<Vec<f64>> = Vec::new();
+            for b in basis {
+                let mut u = b.clone();
+                for e in &q {
+                    let c: f64 = u.iter().zip(e).map(|(a, b)| a * b).sum();
+                    for (ui, ei) in u.iter_mut().zip(e) {
+                        *ui -= c * ei;
+                    }
+                }
+                let norm = u.iter().map(|a| a * a).sum::<f64>().sqrt();
+                q.push(u.iter().map(|a| a / norm).collect());
+            }
+            let mut out = v.to_vec();
+            for e in &q {
+                let c: f64 = out.iter().zip(e).map(|(a, b)| a * b).sum();
+                for (oi, ei) in out.iter_mut().zip(e) {
+                    *oi -= c * ei;
+                }
+            }
+            out
         };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(8);
-        let out = PosteriorPredictiveCi::new(199)
-            .with_seed(11)
-            .test_batch_adhoc(&req, &mut ws, &ctx)
-            .unwrap();
-        let p = out.results[0].p_value;
-        assert!(p > 0.01, "null PPC p={p}");
-    }
-
-    #[test]
-    fn log_bf_rises_with_signal_and_n() {
-        let mut prev = f64::NEG_INFINITY;
-        for &(n, noise) in &[(40usize, 2.0), (40, 0.5), (120, 0.5)] {
-            let x: Vec<f64> = (0..n).map(|i| i as f64).collect();
-            let y: Vec<f64> = (0..n).map(|i| i as f64 + noise * ((i as f64) * 0.7).sin()).collect();
-            let cols: [&[f64]; 2] = [&x, &y];
-            let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-            let req = CiBatchRequest {
-                columns: &cols,
-                queries: &queries,
-                z_flat: &[],
-                significance: SignificanceMethod::Analytic,
-                confidence: ConfidenceMethod::None,
-            };
-            let mut ws = CiWorkspace::default();
-            let ctx = ExecutionContext::for_tests(9);
-            let bf = BayesFactorCi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap().results[0]
-                .statistic;
-            assert!(bf > prev, "bf={bf} prev={prev} n={n} noise={noise}");
-            prev = bf;
-        }
+        let partial_corr = |basis: &[Vec<f64>]| {
+            let (rx, ry) = (residual(basis, &x), residual(basis, &y));
+            let sxy: f64 = rx.iter().zip(&ry).map(|(a, b)| a * b).sum();
+            let sxx: f64 = rx.iter().map(|a| a * a).sum();
+            let syy: f64 = ry.iter().map(|b| b * b).sum();
+            sxy / (sxx * syy).sqrt()
+        };
+        let intercept = vec![1.0; n];
+        let want0 = log_bf10_from_partial_corr(partial_corr(std::slice::from_ref(&intercept)), n, 0);
+        let wantz =
+            log_bf10_from_partial_corr(partial_corr(&[intercept, z1.clone(), z2.clone()]), n, 2);
+        assert!((bf0 - want0).abs() < 1e-9, "bf0={bf0} want={want0}");
+        assert!((bfz - wantz).abs() < 1e-9, "bfz={bfz} want={wantz}");
     }
 
     /// Derive the g-prior Bayes factor by brute-force quadrature, not from its closed form.

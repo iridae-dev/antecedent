@@ -280,6 +280,7 @@ pub fn evidence_from_compiled_excursion(
     clippy::needless_pass_by_value,
     reason = "the public API accepts owned outcome declarations"
 )]
+#[allow(clippy::items_after_statements, reason = "a table-driven case list or fixture-heavy check")]
 pub fn compile_and_evidence_from_joint_excursion(
     design: &CompiledJointExcursion,
     outcomes: &[&[f64]],
@@ -899,6 +900,7 @@ fn compile_decision_experiment(
 /// # Errors
 /// Invalid design, source, scientific assumptions, cancellation or resource refusal.
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::items_after_statements, reason = "a table-driven case list or fixture-heavy check")]
 pub fn compile_and_evidence_from_matched_pairs(
     design: &CompiledMatchedPairDesign,
     outcomes: &[&[f64]],
@@ -960,6 +962,7 @@ pub fn compile_and_evidence_from_matched_pairs(
 /// # Errors
 /// Invalid design, source, scientific assumptions, cancellation or resource refusal.
 #[allow(clippy::too_many_arguments)]
+#[allow(clippy::items_after_statements, reason = "a table-driven case list or fixture-heavy check")]
 pub fn compile_and_evidence_from_joint_switchback(
     design: &CompiledJointSwitchback,
     outcomes: &[&[f64]],
@@ -1135,6 +1138,7 @@ pub fn evidence_from_compiled_cluster(
 /// Compile a complete cluster source, compute its declared adjustments and retain its result.
 /// # Errors
 /// Invalid or unsupported source, scientific premises, cancellation or resource admission.
+#[allow(clippy::items_after_statements, reason = "a table-driven case list or fixture-heavy check")]
 pub fn compile_and_evidence_from_cluster(
     recipe: antecedent_estimate::joint_design::cluster_decision::JointClusterRecipe,
     evidence_id: &str,

@@ -14,9 +14,7 @@ from dataclasses import replace
 import antecedent as ant
 import numpy as np
 import pytest
-from antecedent._defaults import OMITTED, is_temporal_query, resolve_threads
-from antecedent._native import default_user_threads, omitted_defaults
-from antecedent.inference import Bayesian
+from antecedent._defaults import OMITTED, is_temporal_query
 from antecedent.outcomes import require_success
 
 GRAPH = [("z", "t"), ("z", "y"), ("t", "y")]
@@ -38,32 +36,6 @@ def _analyze(*, bootstrap=None, latency=None, inference=None, **kwargs):
     kwargs.setdefault("graph", GRAPH)
     kwargs.setdefault("query", ant.AverageEffect("t", "y"))
     return require_success(ant.analyze(_data(), inference=inference, **kwargs))
-
-
-def test_omitted_threads_use_the_machine():
-    assert default_user_threads() >= 1
-    assert resolve_threads(None) == default_user_threads()
-    assert resolve_threads(1) == 1
-
-
-def test_table_is_the_builders_own():
-    """The module constant is whatever the extension reports, with no second copy."""
-    assert omitted_defaults() == OMITTED
-    assert set(OMITTED) == {
-        "bootstrap",
-        "refute",
-        "latency",
-        "n_draws",
-        "n_draws_hmc",
-        "discovery_alpha",
-        "discovery_max_cond_size",
-        "prior_scale",
-        "overlap_clip",
-        "overlap_trim",
-        "transport_bootstrap",
-        "transport_coverage_level",
-    }
-    assert OMITTED["latency"] is None
 
 
 def test_omitted_budget_is_the_table_value():
@@ -108,12 +80,6 @@ def test_temporal_kind_helper():
     assert is_temporal_query(kind="temporal_mediation")
     assert not is_temporal_query(kind="average")
     assert is_temporal_query(ant.PulseEffect("t", "y"))
-
-
-def test_bayesian_omitted_n_draws_is_not_explicit():
-    assert Bayesian().n_draws is None
-    assert Bayesian().n_draws_explicit is False
-    assert Bayesian(n_draws=32).n_draws_explicit is True
 
 
 def test_entry_points_agree():

@@ -1212,7 +1212,7 @@ mod tests {
         );
     }
     #[test]
-    fn world_digest_buckets_check_collisions_and_cancellation() {
+    fn world_digest_bucket_collision_still_resolves_the_requested_population() {
         use super::*;
         let target = law("target", &[0.1, 0.2, 0.3, 0.4]).unwrap();
         let other = law("other", &[0.1, 0.2, 0.3, 0.4]).unwrap();
@@ -1233,6 +1233,11 @@ mod tests {
             ..FactorSpec::new(&outcomes, &[], &[], DomainRef::Observational)
         };
         assert_eq!(data.require_factor(&spec).unwrap().population(), "target");
+    }
+
+    #[test]
+    fn world_key_canonicalises_intervention_order_and_numeric_kinds() {
+        use super::*;
         let left = [
             InterventionAssignment::concrete(v(2), Value::Float64(1.0)),
             InterventionAssignment::concrete(v(1), Value::Bool(true)),
@@ -1248,6 +1253,18 @@ mod tests {
             world_digest("target", RegimeId::from_raw(0), &left).unwrap(),
             world_digest("target", RegimeId::from_raw(0), &right).unwrap()
         );
+    }
+
+    #[test]
+    fn require_factor_observes_cancellation() {
+        let data = ExactTransportData::try_new([law("target", &[0.1, 0.2, 0.3, 0.4]).unwrap()], 16)
+            .unwrap();
+        let outcomes = [v(1)];
+        let spec = FactorSpec {
+            population: "target",
+            regime: Some(RegimeId::from_raw(0)),
+            ..FactorSpec::new(&outcomes, &[], &[], DomainRef::Observational)
+        };
         let ctx = antecedent_core::ExecutionContext::for_tests(7);
         ctx.cancellation.cancel();
         let error =
@@ -1325,8 +1342,8 @@ mod tests {
     }
 
     #[test]
-    fn empirical_empty_conditioner_is_sampling_zero_not_structural() {
-        let table = ExactDiscreteLaw::try_empirical(
+    fn empty_conditioner_is_sampling_zero_for_empirical_and_learned_laws() {
+        let empirical = ExactDiscreteLaw::try_empirical(
             "target",
             RegimeId::from_raw(0),
             [],
@@ -1336,34 +1353,29 @@ mod tests {
             LawTolerance::default(),
         )
         .unwrap();
-        assert_eq!(table.origin(), LawOrigin::EmpiricalPlugin);
-        let data = ExactTransportData::try_new([table], 16).unwrap();
-        let outcomes = [v(1)];
-        let conditions = [v(0)];
-        let spec = FactorSpec {
-            population: "target",
-            regime: Some(RegimeId::from_raw(0)),
-            ..FactorSpec::new(&outcomes, &conditions, &[], DomainRef::Observational)
-        };
-        let assignment = Assignment::from_pairs([(v(0), Value::Int64(0)), (v(1), Value::Int64(1))]);
-        assert_eq!(data.probability_checked(&spec, &assignment).unwrap_err().kind, "sampling_zero");
-    }
-    #[test]
-    fn positive_learned_probabilities_do_not_authorize_empty_empirical_conditioners() {
-        let predicted = law("target", &[0.25, 0.25, 0.25, 0.25])
+        assert_eq!(empirical.origin(), LawOrigin::EmpiricalPlugin);
+        // Positive learned probabilities must not authorize an empty empirical conditioner.
+        let learned = law("target", &[0.25, 0.25, 0.25, 0.25])
             .unwrap()
             .with_learned_support(vec![0, 0, 3, 7])
             .unwrap();
-        let data = ExactTransportData::try_new([predicted], 16).unwrap();
-        let outcomes = [v(1)];
-        let conditions = [v(0)];
-        let spec = FactorSpec {
-            population: "target",
-            regime: Some(RegimeId::from_raw(0)),
-            ..FactorSpec::new(&outcomes, &conditions, &[], DomainRef::Observational)
-        };
-        let assignment = Assignment::from_pairs([(v(0), Value::Int64(0)), (v(1), Value::Int64(1))]);
-        assert_eq!(data.probability_checked(&spec, &assignment).unwrap_err().kind, "sampling_zero");
+        for (label, table) in [("empirical", empirical), ("learned", learned)] {
+            let data = ExactTransportData::try_new([table], 16).unwrap();
+            let outcomes = [v(1)];
+            let conditions = [v(0)];
+            let spec = FactorSpec {
+                population: "target",
+                regime: Some(RegimeId::from_raw(0)),
+                ..FactorSpec::new(&outcomes, &conditions, &[], DomainRef::Observational)
+            };
+            let assignment =
+                Assignment::from_pairs([(v(0), Value::Int64(0)), (v(1), Value::Int64(1))]);
+            assert_eq!(
+                data.probability_checked(&spec, &assignment).unwrap_err().kind,
+                "sampling_zero",
+                "{label}"
+            );
+        }
     }
     fn ratio_form_conditional(arena: &mut crate::CausalExprArena) -> crate::ExprId {
         let variables = arena.intern_var_set([v(0), v(1)]);
@@ -1383,10 +1395,11 @@ mod tests {
         arena.intern(crate::ExprNode::Ratio { numerator: joint, denominator: marginal })
     }
     #[test]
-    fn ratio_form_empirical_empty_conditioner_is_sampling_zero() {
+    fn ratio_form_empty_conditioner_is_sampling_zero_for_empirical_and_learned_laws() {
         // X=0 never appears in the sample, but the query binds it — a DGP that
-        // cannot produce the empty cell would not earn this claim.
-        let table = ExactDiscreteLaw::try_empirical(
+        // cannot produce the empty cell would not earn this claim. Positive learned
+        // probabilities must not authorize the empty empirical conditioner either.
+        let empirical = ExactDiscreteLaw::try_empirical(
             "target",
             RegimeId::from_raw(0),
             [],
@@ -1396,55 +1409,33 @@ mod tests {
             LawTolerance::default(),
         )
         .unwrap();
-        let data = ExactTransportData::try_new([table], 16).unwrap();
-        let mut arena = crate::CausalExprArena::new();
-        let root = ratio_form_conditional(&mut arena);
-        let ctx = antecedent_core::ExecutionContext::for_tests(0);
-        let plan = crate::ExactEvaluationPlan::compile(
-            crate::ExactEvaluationSpec {
-                arena: &arena,
-                root,
-                outcomes: [v(1)].into(),
-                request: Assignment::from_pairs([(v(0), Value::Int64(0))]),
-                limits: crate::ExactEvaluationLimits::default(),
-                tolerance: LawTolerance::default(),
-            },
-            data,
-            &ctx,
-        )
-        .unwrap();
-        let EvalError::ExactLaw(error) = plan.evaluate(&ctx).unwrap_err() else {
-            panic!("ratio-form empty empirical conditioner must be sampling_zero");
-        };
-        assert_eq!(error.kind, "sampling_zero");
-    }
-    #[test]
-    fn ratio_form_positive_learned_probabilities_do_not_authorize_empty_empirical_conditioners() {
-        let predicted = law("target", &[0.25, 0.25, 0.25, 0.25])
+        let learned = law("target", &[0.25, 0.25, 0.25, 0.25])
             .unwrap()
             .with_learned_support(vec![0, 0, 3, 7])
             .unwrap();
-        let data = ExactTransportData::try_new([predicted], 16).unwrap();
-        let mut arena = crate::CausalExprArena::new();
-        let root = ratio_form_conditional(&mut arena);
-        let ctx = antecedent_core::ExecutionContext::for_tests(0);
-        let plan = crate::ExactEvaluationPlan::compile(
-            crate::ExactEvaluationSpec {
-                arena: &arena,
-                root,
-                outcomes: [v(1)].into(),
-                request: Assignment::from_pairs([(v(0), Value::Int64(0))]),
-                limits: crate::ExactEvaluationLimits::default(),
-                tolerance: LawTolerance::default(),
-            },
-            data,
-            &ctx,
-        )
-        .unwrap();
-        let EvalError::ExactLaw(error) = plan.evaluate(&ctx).unwrap_err() else {
-            panic!("ratio-form empty empirical conditioner must be sampling_zero");
-        };
-        assert_eq!(error.kind, "sampling_zero");
+        for (label, table) in [("empirical", empirical), ("learned", learned)] {
+            let data = ExactTransportData::try_new([table], 16).unwrap();
+            let mut arena = crate::CausalExprArena::new();
+            let root = ratio_form_conditional(&mut arena);
+            let ctx = antecedent_core::ExecutionContext::for_tests(0);
+            let plan = crate::ExactEvaluationPlan::compile(
+                crate::ExactEvaluationSpec {
+                    arena: &arena,
+                    root,
+                    outcomes: [v(1)].into(),
+                    request: Assignment::from_pairs([(v(0), Value::Int64(0))]),
+                    limits: crate::ExactEvaluationLimits::default(),
+                    tolerance: LawTolerance::default(),
+                },
+                data,
+                &ctx,
+            )
+            .unwrap();
+            let EvalError::ExactLaw(error) = plan.evaluate(&ctx).unwrap_err() else {
+                panic!("{label}: ratio-form empty empirical conditioner must be sampling_zero");
+            };
+            assert_eq!(error.kind, "sampling_zero", "{label}");
+        }
     }
     #[test]
     fn locates_zero_condition_and_preserves_structural_zeros() {

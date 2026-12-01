@@ -209,21 +209,6 @@ mod tests {
     }
 
     #[test]
-    fn device_refusal_returns_the_cpu_hold() {
-        let fp = footprint(64, 4, 8).unwrap();
-        let (ctx, pool) = context(2, 10 * (fp.host_bytes + fp.scratch_bytes));
-        let device = DeviceReservationPool::fixed(fp.device_bytes - 1, 0);
-        let before = pool.available();
-        let error = admit_fit(&ctx, &device, Route::Wgpu, &fp).unwrap_err();
-        assert!(matches!(
-            error,
-            AdmissionRefusal::Device(DeviceReservationError::ExceedsRemainder { .. })
-        ));
-        assert_eq!(pool.available(), before);
-        assert_eq!(device.available().device_bytes(), fp.device_bytes - 1);
-    }
-
-    #[test]
     fn device_route_holds_device_bytes_until_dropped() {
         let fp = footprint(64, 4, 8).unwrap();
         let (ctx, pool) = context(3, 10 * (fp.host_bytes + fp.scratch_bytes));

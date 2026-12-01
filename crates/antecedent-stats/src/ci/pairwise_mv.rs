@@ -123,9 +123,9 @@ mod tests {
     use crate::ci::types::{CiQuery, ConfidenceMethod, SignificanceMethod};
 
     #[test]
-    fn column_block_expands_x_endpoint() {
+    fn column_blocks_expand_the_endpoint_and_the_conditioner() {
+        // X endpoint: a shared latent drives two dummy dims and y; one dim alone is weak.
         let n = 400usize;
-        // Shared latent drives two dummy dims and y; single dim alone is weak.
         let mut d0 = vec![0.0; n];
         let mut d1 = vec![0.0; n];
         let mut y = vec![0.0; n];
@@ -135,37 +135,9 @@ mod tests {
             d1[i] = 0.8 * z + 0.05 * ((i % 11) as f64);
             y[i] = 1.2 * z + 0.05 * ((i % 13) as f64);
         }
-        let cols: [&[f64]; 3] = [&d0, &d1, &y];
-        let queries = [CiQuery { x: 0, y: 2, z_start: 0, z_len: 0 }];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &[],
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::default(),
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(3);
-
-        let scalar = PairwiseMultivariateCi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
-        let block = PairwiseMultivariateCi::with_column_blocks(Arc::from([Arc::from([0usize, 1])]))
-            .test_batch_adhoc(&req, &mut ws, &ctx)
-            .unwrap();
-        assert!(
-            block.results[0].p_value <= scalar.results[0].p_value,
-            "block p={} scalar p={}",
-            block.results[0].p_value,
-            scalar.results[0].p_value
-        );
-        assert!(
-            block.results[0].p_value < 1e-3,
-            "block should detect dependence p={}",
-            block.results[0].p_value
-        );
-    }
-
-    #[test]
-    fn column_block_expands_z_conditioner() {
+        let x_endpoint_columns = vec![d0, d1, y];
+        // Z conditioner: condition only on d0; the block expands to {d0, d1} and should screen
+        // the dependence out.
         let n = 300usize;
         let mut d0 = vec![0.0; n];
         let mut d1 = vec![0.0; n];
@@ -178,27 +150,59 @@ mod tests {
             x[i] = z + 0.05 * ((i % 5) as f64);
             y[i] = z + 0.05 * ((i % 9) as f64);
         }
-        let cols: [&[f64]; 4] = [&x, &y, &d0, &d1];
-        // Condition only on d0; block expands to {d0,d1} and should kill the dependence.
-        let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 1 }];
-        let z_flat = [2usize];
-        let req = CiBatchRequest {
-            columns: &cols,
-            queries: &queries,
-            z_flat: &z_flat,
-            significance: SignificanceMethod::Analytic,
-            confidence: ConfidenceMethod::default(),
-        };
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(4);
-        let out = PairwiseMultivariateCi::with_column_blocks(Arc::from([Arc::from([2usize, 3])]))
-            .test_batch_adhoc(&req, &mut ws, &ctx)
-            .unwrap();
-        assert!(
-            out.results[0].p_value > 0.05,
-            "expanded Z should screen x⊥y; p={}",
-            out.results[0].p_value
-        );
+        let z_conditioner_columns = vec![x, y, d0, d1];
+
+        // (case, columns, query, z_flat, block, run seed, endpoint case)
+        let cases = [
+            (
+                "x endpoint",
+                x_endpoint_columns,
+                CiQuery { x: 0, y: 2, z_start: 0, z_len: 0 },
+                vec![],
+                vec![0usize, 1],
+                3u64,
+                true,
+            ),
+            (
+                "z conditioner",
+                z_conditioner_columns,
+                CiQuery { x: 0, y: 1, z_start: 0, z_len: 1 },
+                vec![2usize],
+                vec![2usize, 3],
+                4,
+                false,
+            ),
+        ];
+        for (case, owned, query, z_flat, block_cols, seed, endpoint) in cases {
+            let cols: Vec<&[f64]> = owned.iter().map(Vec::as_slice).collect();
+            let queries = [query];
+            let req = CiBatchRequest {
+                columns: &cols,
+                queries: &queries,
+                z_flat: &z_flat,
+                significance: SignificanceMethod::Analytic,
+                confidence: ConfidenceMethod::default(),
+            };
+            let mut ws = CiWorkspace::default();
+            let ctx = ExecutionContext::for_tests(seed);
+            let block =
+                PairwiseMultivariateCi::with_column_blocks(Arc::from([Arc::from(block_cols)]))
+                    .test_batch_adhoc(&req, &mut ws, &ctx)
+                    .unwrap();
+            let p = block.results[0].p_value;
+            if endpoint {
+                let scalar =
+                    PairwiseMultivariateCi::new().test_batch_adhoc(&req, &mut ws, &ctx).unwrap();
+                assert!(
+                    p <= scalar.results[0].p_value,
+                    "{case}: block p={p} scalar p={}",
+                    scalar.results[0].p_value
+                );
+                assert!(p < 1e-3, "{case}: block should detect dependence p={p}");
+            } else {
+                assert!(p > 0.05, "{case}: expanded Z should screen x⊥y; p={p}");
+            }
+        }
     }
 
     /// Conditioning on a column of the tested block is conditioning on the tested variable; the

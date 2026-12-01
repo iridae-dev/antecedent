@@ -1293,31 +1293,49 @@ mod design_tests {
             RegimeRow { values: vec![3.0], clamps: vec![Clamp { variable: 0, value: 2.0 }] },
             RegimeRow { values: vec![4.0], clamps: vec![Clamp { variable: 0, value: 1.0 }] },
         ];
-        for design in [
-            CyclicBootstrapDesign::FixedAssignments,
-            CyclicBootstrapDesign::RandomizedWithinTargets,
-        ] {
+        // Golden draws of the SplitMix64 stream: the sampled row values in group order (rows are
+        // labelled by their index) and the first word the stream yields afterwards, which pins
+        // the stream position the resample leaves behind (five accepted draws, no rejection).
+        let golden: [(CyclicBootstrapDesign, u64, [f64; 5], u64); 4] = [
+            (
+                CyclicBootstrapDesign::FixedAssignments,
+                0x4359_434c_424f_4f54,
+                [0.0, 0.0, 1.0, 4.0, 3.0],
+                12_699_404_994_192_000_626,
+            ),
+            (
+                CyclicBootstrapDesign::FixedAssignments,
+                0x4359_434c_5345_4c42,
+                [0.0, 2.0, 1.0, 1.0, 3.0],
+                9_684_429_150_089_800_817,
+            ),
+            (
+                CyclicBootstrapDesign::RandomizedWithinTargets,
+                0x4359_434c_424f_4f54,
+                [0.0, 0.0, 3.0, 4.0, 4.0],
+                12_699_404_994_192_000_626,
+            ),
+            (
+                CyclicBootstrapDesign::RandomizedWithinTargets,
+                0x4359_434c_5345_4c42,
+                [0.0, 2.0, 4.0, 4.0, 1.0],
+                9_684_429_150_089_800_817,
+            ),
+        ];
+        for (design, stream, values, next_word) in golden {
             let groups = bootstrap_groups(&rows, design);
-            for stream in [0x4359_434c_424f_4f54, 0x4359_434c_5345_4c42] {
-                let mut actual_rng = antecedent_core::CausalRng::from_seed(stream);
-                let mut reference_rng = antecedent_core::CausalRng::from_seed(stream);
-                let sampled = resample_regime_rows(&rows, &groups, &mut actual_rng);
-                let mut expected = Vec::new();
-                for indices in groups.values() {
-                    let size = indices.len() as u64;
-                    let ceiling = u64::MAX - u64::MAX % size;
-                    for _ in indices {
-                        let mut draw = reference_rng.next_u64();
-                        while draw >= ceiling {
-                            draw = reference_rng.next_u64();
-                        }
-                        let sampled = usize::try_from(draw % size).expect("draw index fits usize");
-                        expected.push(rows[indices[sampled]].values[0]);
-                    }
-                }
-                assert_eq!(sampled.iter().map(|row| row.values[0]).collect::<Vec<_>>(), expected);
-                assert_eq!(actual_rng.next_u64(), reference_rng.next_u64());
-            }
+            let mut rng = antecedent_core::CausalRng::from_seed(stream);
+            let sampled = resample_regime_rows(&rows, &groups, &mut rng);
+            assert_eq!(
+                sampled.iter().map(|row| row.values[0]).collect::<Vec<_>>(),
+                values,
+                "{design:?} stream {stream:#x}: sampled rows"
+            );
+            assert_eq!(
+                rng.next_u64(),
+                next_word,
+                "{design:?} stream {stream:#x}: stream position after the resample"
+            );
         }
     }
 
@@ -1341,19 +1359,4 @@ mod design_tests {
 
 pub(crate) fn invalid_equilibrium_input(message: &str) -> EquilibriumError {
     EquilibriumError::Invalid(message.into())
-}
-
-#[cfg(test)]
-mod invalid_equilibrium_input_tests {
-    use super::{EquilibriumError, invalid_equilibrium_input};
-
-    #[test]
-    fn invalid_input_preserves_variant_and_exact_message() {
-        for message in ["", "line\nbreak: \"quoted\""] {
-            assert_eq!(
-                invalid_equilibrium_input(message),
-                EquilibriumError::Invalid(message.into())
-            );
-        }
-    }
 }

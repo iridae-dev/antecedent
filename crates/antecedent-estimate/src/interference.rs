@@ -1125,7 +1125,7 @@ mod tests {
     #[test]
     fn matches_frozen_exact_design_calibration_fixture() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/response/randomized_interference/expected.json"
+            "../../../assurance/verification/conformance/response/randomized_interference/expected.json"
         ))
         .unwrap();
         let outcomes = fixture["outcomes"]

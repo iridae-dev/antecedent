@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn matches_frozen_bpbounds_table1_oracle() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/response/binary_iv_balke_pearl_table1/expected.json"
+            "../../../assurance/verification/conformance/response/binary_iv_balke_pearl_table1/expected.json"
         ))
         .unwrap();
         let arms = fixture["cells"].as_array().unwrap();

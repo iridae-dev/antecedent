@@ -36,7 +36,7 @@ use serde_json::Value;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/class_derivative_states/expected.json"
+        "../../../assurance/verification/conformance/response/class_derivative_states/expected.json"
     ))
     .expect("class_derivative_states fixture parses")
 }

@@ -618,17 +618,17 @@ mod tests {
     }
 
     #[test]
-    fn identity_link_is_temporal_linear_adjustment() {
-        let err = TemporalOutcomeLink::from_family(GlmFamily::GaussianIdentity).unwrap_err();
-        let message = err.to_string();
-        assert!(message.contains("identity"));
-        assert!(message.contains("temporal linear adjustment"));
-    }
-
-    #[test]
-    fn other_links_are_refused() {
-        let err = TemporalOutcomeLink::from_family(GlmFamily::PoissonLog).unwrap_err();
-        assert!(!err.to_string().contains("temporal linear adjustment"));
+    fn non_bernoulli_links_are_refused_as_unsupported_routes() {
+        for family in [GlmFamily::GaussianIdentity, GlmFamily::PoissonLog] {
+            let err = TemporalOutcomeLink::from_family(family).unwrap_err();
+            assert_eq!(
+                err.reason_code(),
+                Some(antecedent_core::reason_code!("route_not_supported")),
+                "{family:?}: {err}"
+            );
+        }
+        assert!(TemporalOutcomeLink::from_family(GlmFamily::BinomialLogit).is_ok());
+        assert!(TemporalOutcomeLink::from_family(GlmFamily::BinomialProbit).is_ok());
     }
 
     #[test]
@@ -647,7 +647,7 @@ mod tests {
             TrajectoryDependence::IndependentSubjects,
         )
         .unwrap_err();
-        assert!(err.to_string().contains("lag"));
+        assert!(matches!(err, EstimationError::Data(_)), "{err}");
     }
 
     #[test]
@@ -657,7 +657,7 @@ mod tests {
         let err = FrequentistTemporalLink::new()
             .fit(&design, TemporalOutcomeLink::BernoulliLogit)
             .unwrap_err();
-        assert!(err.to_string().contains("dependent series"));
+        assert_eq!(err.reason_code(), Some(antecedent_core::reason_code!("route_not_supported")));
         let bayes = BayesianTemporalLink::new(1.0, 4, 0).unwrap();
         assert!(bayes.fit(&design, TemporalOutcomeLink::BernoulliLogit).is_err());
     }
@@ -689,14 +689,13 @@ mod tests {
         let err = FrequentistTemporalLink::new()
             .fit(&design, TemporalOutcomeLink::BernoulliLogit)
             .unwrap_err();
-        let message = err.to_string();
-        assert!(!message.contains("ridge"), "{message}");
+        // A refused GLM fit (separated, non-converged or boundary-saturated), never a ridge
+        // penalty applied behind the caller's back.
         assert!(
-            message.contains("separation")
-                || message.contains("converge")
-                || message.contains("1e-8"),
-            "{message}"
+            matches!(err, EstimationError::Stats(antecedent_stats::StatsError::GlmRefused { .. })),
+            "{err}"
         );
+        assert_eq!(err.reason_code(), Some(antecedent_core::reason_code!("glm_fit_refused")));
     }
 
     #[test]

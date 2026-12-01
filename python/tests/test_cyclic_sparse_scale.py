@@ -90,30 +90,28 @@ def test_noncontractive_ring_needs_newton_and_reports_the_affine_certificate() -
 
 
 @pytest.mark.parametrize(
-    ("policy", "code"),
+    ("ring", "policy", "code"),
     [
-        (SolvePolicy(max_nnz=10), "solver_jacobian_nnz_budget"),
-        (SolvePolicy(max_block_size=50), "solver_block_size_budget"),
-        (SolvePolicy(max_total_iterations=1), "solver_iteration_budget"),
-        (SolvePolicy(max_wall_clock_ms=0), "solver_wall_clock_budget"),
+        ((0.35, 0.25, 0.1), SolvePolicy(max_nnz=10), "solver_jacobian_nnz_budget"),
+        ((0.35, 0.25, 0.1), SolvePolicy(max_block_size=50), "solver_block_size_budget"),
+        ((0.35, 0.25, 0.1), SolvePolicy(max_total_iterations=1), "solver_iteration_budget"),
+        ((0.35, 0.25, 0.1), SolvePolicy(max_wall_clock_ms=0), "solver_wall_clock_budget"),
+        (
+            (1.5, 0.0, 0.0),
+            SolvePolicy(require_contraction=False, max_factor_fill=300),
+            "solver_factor_fill_budget",
+        ),
     ],
 )
-def test_exceeded_budgets_are_refused_with_distinct_codes(policy: SolvePolicy, code: str) -> None:
-    model, _ = ring_model(0.35, 0.25, 0.1)
+def test_exceeded_budgets_are_refused_with_distinct_codes(
+    ring: tuple[float, float, float], policy: SolvePolicy, code: str
+) -> None:
+    model, _ = ring_model(*ring)
     with pytest.raises(Exception, match=code):
         require_success(model.prepare([[]], [noise_row()], policy=policy).execute())
 
 
-def test_fill_budget_and_ill_conditioning_are_flagged() -> None:
-    model, _ = ring_model(1.5, 0.0, 0.0)
-    with pytest.raises(Exception, match="solver_factor_fill_budget"):
-        require_success(
-            model.prepare(
-                [[]],
-                [noise_row()],
-                policy=SolvePolicy(require_contraction=False, max_factor_fill=300),
-            ).execute()
-        )
+def test_a_near_singular_ring_is_flagged_ill_conditioned() -> None:
     near, _ = ring_model(1.0 + 1e-13, 0.0, 0.0)
     zero = [0.0] * N
     world = require_success(

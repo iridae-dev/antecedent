@@ -46,12 +46,14 @@ def test_survival_analyze_retains_rmst_curve_and_artifact() -> None:
     assert loaded.answer.structured["rmst_treated"] == pytest.approx(2.0)
 
 
-def test_competing_risks_analyze_and_missing_observation_claim_refusal() -> None:
-    data = {
-        "duration": [1.0, 2.0, 1.0, 2.0],
-        "cause": [1.0, 2.0, 1.0, 1.0],
-        "treatment": [0.0, 0.0, 1.0, 1.0],
-    }
+_COMPETING_RISKS_DATA = {
+    "duration": [1.0, 2.0, 1.0, 2.0],
+    "cause": [1.0, 2.0, 1.0, 1.0],
+    "treatment": [0.0, 0.0, 1.0, 1.0],
+}
+
+
+def test_competing_risks_analyze_retains_cause_specific_incidence() -> None:
     query = CompetingRisksOutcome(
         "duration",
         "cause",
@@ -61,16 +63,19 @@ def test_competing_risks_analyze_and_missing_observation_claim_refusal() -> None
         randomized=True,
         observation_assumption=IndependentGiven(()),
     )
-    result = require_success(antecedent.analyze(data, query=query))
+    result = require_success(antecedent.analyze(_COMPETING_RISKS_DATA, query=query))
     assert result.survival is not None
     assert result.survival.control_incidence == (0.0, 0.5, 0.5)
     assert result.survival.treated_incidence == (0.0, 0.5, 1.0)
     assert result.survival.target_cause == 1
     assert result.survival.uncertainty == "point_only_no_interval"
 
+
+def test_survival_without_an_observation_claim_is_refused() -> None:
     no_claim = SurvivalOutcome("duration", "cause", "treatment", 2.0, randomized=True)
-    with pytest.raises(CausalUnsupportedError, match="IndependentGiven"):
-        require_success(antecedent.analyze(data, query=no_claim))
+    with pytest.raises(CausalUnsupportedError) as refused:
+        require_success(antecedent.analyze(_COMPETING_RISKS_DATA, query=no_claim))
+    assert refused.value.reason_code == "route_not_supported"
 
 
 def test_known_censoring_survival_analyze_matches_native_ipcw_and_artifact() -> None:

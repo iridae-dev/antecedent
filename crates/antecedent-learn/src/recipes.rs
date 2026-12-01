@@ -1197,9 +1197,7 @@ mod tests {
     }
 
     #[test]
-    fn study_default_fills_only_an_omitted_component_inference() {
-        let study = StudyDefault::new(InferenceSelection::Frequentist).unwrap();
-        let bayesian_study = StudyDefault::new(InferenceSelection::Bayesian).unwrap();
+    fn a_study_default_and_a_declared_component_inference_must_be_named() {
         assert_eq!(
             StudyDefault::new(InferenceSelection::Unspecified).unwrap_err(),
             RecipeError::InferenceNotNamed {
@@ -1214,7 +1212,12 @@ mod tests {
                 next_attempt: NAME_COMPONENT_INFERENCE,
             }
         );
+    }
 
+    #[test]
+    fn study_default_fills_only_an_omitted_component_inference() {
+        let study = StudyDefault::new(InferenceSelection::Frequentist).unwrap();
+        let bayesian_study = StudyDefault::new(InferenceSelection::Bayesian).unwrap();
         let declared = component("outcome", Some(InferenceSelection::Bayesian), &[0, 1]);
         let inheriting = component("outcome", None, &[0, 1]);
         assert_eq!(declared.resolve(study), InferenceSelection::Bayesian);
@@ -1223,7 +1226,13 @@ mod tests {
         assert_eq!(inheriting.resolve(bayesian_study), InferenceSelection::Bayesian);
         assert_eq!(declared.declared(), Some(InferenceSelection::Bayesian));
         assert_eq!(inheriting.declared(), None);
+    }
 
+    #[test]
+    fn binding_a_recipe_to_a_component_refuses_a_resolved_inference_mismatch() {
+        let study = StudyDefault::new(InferenceSelection::Frequentist).unwrap();
+        let declared = component("outcome", Some(InferenceSelection::Bayesian), &[0, 1]);
+        let inheriting = component("outcome", None, &[0, 1]);
         let bayes = Recipe::new(RecipeKind::LinearGaussian, InferenceSelection::Bayesian).unwrap();
         let frequentist =
             Recipe::new(RecipeKind::LinearGaussian, InferenceSelection::Frequentist).unwrap();
@@ -1268,7 +1277,11 @@ mod tests {
                 next_attempt: SELECT_STUDY_DEFAULT,
             }
         );
+    }
 
+    #[test]
+    fn an_orthogonal_score_component_resolves_to_frequentist_and_refuses_bayesian() {
+        let study = StudyDefault::new(InferenceSelection::Frequentist).unwrap();
         let score = component("nuisance", Some(InferenceSelection::Bayesian), &[4]);
         assert_eq!(
             RecipeKind::OrthogonalScore.for_component(&score, study).unwrap_err(),

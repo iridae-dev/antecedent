@@ -270,7 +270,7 @@ mod tests {
     use crate::faer_backend::FaerBackend;
 
     #[test]
-    fn propensity_separates_treatment() {
+    fn propensity_reproduces_the_group_treated_fractions_of_a_binary_covariate() {
         let n = 100usize;
         let mut x = vec![0.0; n * 2];
         let mut t = vec![0.0; n];
@@ -287,23 +287,12 @@ mod tests {
         let fit = fit_propensity(&x, n, 2, &t, &FaerBackend, &mut ws, &GlmOptions::new(100, 1e-6))
             .unwrap();
         assert!(fit.glm.converged);
-        let mean_treated: f64 = fit
-            .scores
-            .iter()
-            .zip(t.iter())
-            .filter(|&(_, &ti)| ti > 0.5)
-            .map(|(s, _)| s)
-            .sum::<f64>()
-            / 50.0;
-        let mean_control: f64 = fit
-            .scores
-            .iter()
-            .zip(t.iter())
-            .filter(|&(_, &ti)| ti < 0.5)
-            .map(|(s, _)| s)
-            .sum::<f64>()
-            / 50.0;
-        assert!(mean_treated > mean_control);
+        // A saturated logit on a binary covariate reproduces each group's treated fraction:
+        // 3 of 50 treated at z = -1 (flips at i = 0, 20, 40), 48 of 50 at z = +1 (flips at 60, 80).
+        for (i, score) in fit.scores.iter().enumerate() {
+            let expected = if i < n / 2 { 3.0 / 50.0 } else { 48.0 / 50.0 };
+            assert!((score - expected).abs() < 1e-5, "row {i}: score {score} vs {expected}");
+        }
     }
 
     #[test]

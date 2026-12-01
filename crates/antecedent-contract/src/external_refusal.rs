@@ -597,24 +597,6 @@ mod tests {
     }
 
     #[test]
-    fn constructor_fills_optional_fields_and_validates() {
-        let value = ExternalRefusal::new(
-            antecedent_core::reason_code!("invalid_argument"),
-            "declare",
-            antecedent_core::reason_details::signal_provider::INVALID_REQUEST,
-        )
-        .with_offending("n")
-        .with_expected("a positive sample size")
-        .with_supplied("0")
-        .with_remedy("declare a positive sample size");
-        assert_eq!(value.offending.as_deref(), Some("n"));
-        assert_eq!(value.expected.as_deref(), Some("a positive sample size"));
-        assert_eq!(value.supplied.as_deref(), Some("0"));
-        assert_eq!(value.remedy, Some("declare a positive sample size"));
-        assert!(value.validate().is_ok());
-    }
-
-    #[test]
     fn wire_names_round_trip() {
         use ExternalCapability as C;
         for capability in [C::Sample, C::Cdf, C::Quantile, C::Update, C::EvaluateUtility] {

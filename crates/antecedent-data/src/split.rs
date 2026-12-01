@@ -312,25 +312,24 @@ mod tests {
     }
 
     #[test]
-    fn from_fraction_rejects_boundary_fractions() {
-        assert!(DiscoveryEstimationSplit::from_fraction(100, 0.0, 10).is_err());
-        assert!(DiscoveryEstimationSplit::from_fraction(100, 1.0, 10).is_err());
-        assert!(DiscoveryEstimationSplit::from_fraction(100, f64::NAN, 10).is_err());
-    }
-
-    #[test]
-    fn rejects_overlap() {
-        let err = DiscoveryEstimationSplit::try_new(
-            50,
-            TimeRange { start: 0, end: 30 },
-            TimeRange { start: 20, end: 50 },
-        );
-        assert!(err.is_err());
-    }
-
-    #[test]
-    fn rejects_bad_sum() {
-        assert!(DiscoveryEstimationSplit::from_sizes(100, 40, 10, 40).is_err());
+    fn invalid_split_constructions_are_refused() {
+        let cases = [
+            ("fraction 0", DiscoveryEstimationSplit::from_fraction(100, 0.0, 10)),
+            ("fraction 1", DiscoveryEstimationSplit::from_fraction(100, 1.0, 10)),
+            ("fraction NaN", DiscoveryEstimationSplit::from_fraction(100, f64::NAN, 10)),
+            (
+                "overlapping windows",
+                DiscoveryEstimationSplit::try_new(
+                    50,
+                    TimeRange { start: 0, end: 30 },
+                    TimeRange { start: 20, end: 50 },
+                ),
+            ),
+            ("sizes that do not sum", DiscoveryEstimationSplit::from_sizes(100, 40, 10, 40)),
+        ];
+        for (case, result) in cases {
+            assert!(matches!(result, Err(DataError::InvalidValue { .. })), "{case}: {result:?}");
+        }
     }
 
     #[test]
@@ -358,7 +357,10 @@ mod tests {
         let error = leaked
             .bind_embargo(DeclaredSamplingDesign::DependentTimeSeries, embargo)
             .expect_err("a split inside the embargo leaks");
-        assert!(error.to_string().contains("embargo"), "{error}");
+        assert!(
+            matches!(error, DataError::InvalidValue { what: "contiguous split", .. }),
+            "{error:?}"
+        );
     }
 
     #[test]

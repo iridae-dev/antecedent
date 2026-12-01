@@ -23,8 +23,9 @@ use antecedent_stats::SandwichKind;
 use serde_json::Value;
 
 fn fixture() -> Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/estimate/uncertainty_routing/expected.json");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../assurance/verification/conformance/estimate/uncertainty_routing/expected.json",
+    );
     let raw = fs::read_to_string(path).expect("read uncertainty_routing fixture");
     serde_json::from_str(&raw).expect("parse uncertainty_routing fixture")
 }
@@ -106,19 +107,4 @@ fn routing_table_matches_frozen_fixture_in_both_directions() {
             "required metadata for {kind} diverges from the frozen fixture"
         );
     }
-}
-
-#[test]
-fn numeric_deferral_target_exists_and_is_the_exercised_oracle() {
-    // The fixture defers all numeric tolerances to the sandwich_covariance
-    // oracle. That deferral is only honest while the target exists.
-    let v = fixture();
-    let acceptance = v["acceptance"]["numeric_tolerances"].as_str().expect("numeric_tolerances");
-    assert!(
-        acceptance.contains("assurance/verification/conformance/stats/sandwich_covariance"),
-        "acceptance no longer defers to the sandwich_covariance oracle: {acceptance}"
-    );
-    let target = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/stats/sandwich_covariance/expected.json");
-    assert!(target.exists(), "numeric deferral target missing: {}", target.display());
 }

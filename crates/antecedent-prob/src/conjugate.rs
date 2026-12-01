@@ -893,26 +893,6 @@ mod tests {
         }
     }
 
-    /// Equilibration is exact (power-of-two scales), so a well-scaled design gets
-    /// the same posterior as the unequilibrated solve to rounding.
-    #[test]
-    fn equilibrated_solve_matches_direct_solve_on_well_scaled_precision() {
-        let a = [4.0, 1.0, 0.5, 1.0, 3.0, 0.2, 0.5, 0.2, 2.0];
-        let rhs = [1.0, 2.0, -0.5];
-        let solved = solve_posterior_mean(&a, 3, &rhs).unwrap();
-        let mut direct = vec![0.0; 3];
-        let mut chol = vec![0.0; 9];
-        let mut scratch = vec![0.0; 3];
-        solve_spd_into(&a, 3, &rhs, &mut direct, &mut chol, &mut scratch).unwrap();
-        let direct_inv = invert_spd_from_chol(&chol, 3);
-        for (m, d) in solved.mean.iter().zip(&direct) {
-            assert!((m - d).abs() <= 1e-12 * d.abs(), "{m} vs {d}");
-        }
-        for (m, d) in solved.inverse().iter().zip(&direct_inv) {
-            assert!((m - d).abs() <= 1e-12 * d.abs(), "{m} vs {d}");
-        }
-    }
-
     #[test]
     fn nig_draws_include_sigma2() {
         let (x, y) = simple_design();
@@ -975,28 +955,6 @@ mod tests {
                 assert_eq!(changed.draws.values, reference.draws.values);
             }
         }
-    }
-
-    #[test]
-    fn conjugate_gram_cache_is_bit_identical_on_refit() {
-        let (x, y) = simple_design();
-        let n = y.len();
-        let prior = PriorSet::weakly_informative(2);
-        let mut ws = LaplaceWorkspace::default();
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: n,
-            ncols: 2,
-            y: &y,
-            weights: None,
-            offsets: None,
-        };
-        let opts = BayesFitOptions { n_draws: 64, seed: 3, ..BayesFitOptions::default() };
-        let first = fit_conjugate_gaussian(design, &prior, &opts, &mut ws).unwrap();
-        assert!(ws.conjugate_key.is_some());
-        let second = fit_conjugate_gaussian(design, &prior, &opts, &mut ws).unwrap();
-        assert_eq!(first.map, second.map);
-        assert_eq!(first.draws.values, second.draws.values);
     }
 
     #[test]

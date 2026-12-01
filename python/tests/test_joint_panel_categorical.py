@@ -153,41 +153,76 @@ def test_coded_panel_prepares_exactly_as_its_labels_do():
         )
 
 
-@pytest.mark.parametrize(
-    ("categorical", "message"),
-    [
-        (declared(levels=("none", "low")), "differs from the domain"),
-        (declared(levels=(*LEVELS, "mid")), "differs from the domain"),
-        (declared(reference="mid"), "one of them the reference"),
-        (declared(levels=("none",)), "at least two distinct declared levels"),
-        (declared(levels=("none", "none", "low", "high")), "at least two distinct declared levels"),
-        (declared(channel="absent"), "unknown source variable"),
-        (declared(channel="y"), "category labels|not one of the declared channels"),
-    ],
-)
-def test_a_declaration_the_data_cannot_support_is_refused_by_name(categorical, message):
-    groups, _ = labelled()
-    with pytest.raises(CausalValueError, match=message):
-        code(groups, [categorical])
-
-
-def test_numbers_where_labels_are_declared_and_a_twice_declared_channel_are_refused():
-    groups, numeric = labelled()
-    with pytest.raises(CausalValueError, match="category labels, not numbers"):
-        code(numeric)
-    with pytest.raises(CausalValueError, match="declared twice"):
-        code(groups, [declared(), declared()])
-    # A label column that is not declared categorical is not read as a dose.
-    with pytest.raises(CausalValueError, match="not a declared categorical channel"):
-        code(groups, [])
-
-
-def test_a_label_channel_with_no_observed_level_is_refused():
+def _unobserved_level_groups():
     groups, _ = labelled()
     for columns in groups.values():
         columns["a"] = [None] * len(columns["a"])
-    with pytest.raises(CausalValueError, match="no observed level"):
-        code(groups)
+    return groups
+
+
+@pytest.mark.parametrize(
+    ("run", "message"),
+    [
+        pytest.param(
+            lambda: code(labelled()[0], [declared(levels=("none", "low"))]),
+            "differs from the domain",
+            id="levels-missing-an-observed-level",
+        ),
+        pytest.param(
+            lambda: code(labelled()[0], [declared(levels=(*LEVELS, "mid"))]),
+            "differs from the domain",
+            id="levels-with-an-unobserved-level",
+        ),
+        pytest.param(
+            lambda: code(labelled()[0], [declared(reference="mid")]),
+            "one of them the reference",
+            id="reference-not-a-level",
+        ),
+        pytest.param(
+            lambda: code(labelled()[0], [declared(levels=("none",))]),
+            "at least two distinct declared levels",
+            id="single-level",
+        ),
+        pytest.param(
+            lambda: code(labelled()[0], [declared(levels=("none", "none", "low", "high"))]),
+            "at least two distinct declared levels",
+            id="repeated-level",
+        ),
+        pytest.param(
+            lambda: code(labelled()[0], [declared(channel="absent")]),
+            "unknown source variable",
+            id="unknown-channel",
+        ),
+        pytest.param(
+            lambda: code(labelled()[0], [declared(channel="y")]),
+            "category labels|not one of the declared channels",
+            id="channel-not-a-panel-channel",
+        ),
+        pytest.param(
+            lambda: code(labelled()[1]),
+            "category labels, not numbers",
+            id="numbers-where-labels-are-declared",
+        ),
+        pytest.param(
+            lambda: code(labelled()[0], [declared(), declared()]),
+            "declared twice",
+            id="channel-declared-twice",
+        ),
+        pytest.param(
+            lambda: code(labelled()[0], []),
+            "not a declared categorical channel",
+            id="label-column-not-declared-categorical",
+        ),
+        pytest.param(
+            lambda: code(_unobserved_level_groups()),
+            "no observed level",
+            id="no-observed-level",
+        ),
+    ],
+)
+def test_a_categorical_declaration_the_data_cannot_support_is_refused_by_name(run, message):
+    with pytest.raises(CausalValueError, match=message):
+        run()
 
 
 def test_declarations_are_typed_and_the_conversion_runs_under_the_callers_execution():

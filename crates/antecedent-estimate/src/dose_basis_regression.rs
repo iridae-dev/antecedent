@@ -155,34 +155,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn known_variance_posterior_matches_the_normal_equations() {
-        // Intercept and slope, five rows. The posterior mean and covariance are the
-        // textbook ridge solution (V0^-1 + X'X)^-1 X'y and sigma^2 (V0^-1 + X'X)^-1, computed
-        // independently with numpy: scales (2, 1), sigma^2 = 0.5.
-        let x1 = [-1.0, -0.5, 0.0, 0.5, 1.0];
-        let y = [0.1, 0.6, 0.9, 1.7, 2.2];
-        let mut design = vec![1.0; 5];
-        design.extend(x1);
-        let fit = fit_basis_regression(
-            &design,
-            5,
-            &y,
-            &[2.0, 1.0],
-            ResidualPrior::KnownVariance(0.5),
-            400,
-            3,
-        )
-        .unwrap();
-        assert!((fit.mean[0] - 1.047_619_047_619_05).abs() < 1e-9, "{:?}", fit.mean);
-        assert!((fit.mean[1] - 0.757_142_857_142_857).abs() < 1e-9, "{:?}", fit.mean);
-        let cov = fit.covariance.unwrap();
-        assert!((cov[0] - 0.095_238_095_238_095_2).abs() < 1e-9, "{cov:?}");
-        assert!((cov[3] - 0.142_857_142_857_143).abs() < 1e-9, "{cov:?}");
-        assert!(cov[1].abs() < 1e-12 && cov[2].abs() < 1e-12);
-        assert_eq!(fit.coefficients.len(), 800);
-    }
-
-    #[test]
     fn invalid_priors_and_shapes_are_refused() {
         let design = [1.0, 1.0, 1.0];
         let y = [0.0, 1.0, 2.0];

@@ -245,6 +245,31 @@ mod tests {
     }
 
     #[test]
+    fn shrink_alpha_follows_the_documented_rule_at_its_boundaries() {
+        let default = ConflictPolicy::new();
+        let zero = ConflictPolicy::try_new(0.0, 0.0).unwrap();
+        let one = ConflictPolicy::try_new(1.0, 0.0).unwrap();
+        // (case, policy, alpha, p, kl, shrunk alpha)
+        for (case, policy, alpha, p, kl, expected) in [
+            ("no conflict leaves alpha", default, 0.8, Some(0.5), Some(0.0), 0.8),
+            ("no conflict at another alpha", default, 0.7, Some(0.4), Some(0.0), 0.7),
+            ("p below p_min drops the source", default, 0.8, Some(0.01), None, 0.0),
+            ("p_min = 0 drops only p = 0", zero, 0.8, Some(0.0), Some(100.0), 0.0),
+            ("p_min = 0 ignores kl_scale = 0", zero, 0.8, Some(0.5), Some(100.0), 0.8),
+            ("p_min = 0 without kl", zero, 0.8, Some(0.5), None, 0.8),
+            ("p_min = 1 drops p = 1", one, 0.8, Some(1.0), Some(100.0), 0.0),
+            ("p_min = 1 skips a missing p", one, 0.8, None, Some(100.0), 0.8),
+        ] {
+            let shrunk = policy.shrink_alpha(alpha, p, kl);
+            assert!((shrunk - expected).abs() < 1e-12, "{case}: {shrunk} vs {expected}");
+            assert!(shrunk <= alpha, "{case}: shrinking never increases alpha");
+        }
+        // A positive divergence shrinks alpha strictly but not to zero.
+        let shrunk = default.shrink_alpha(0.8, Some(0.5), Some(1.0));
+        assert!(shrunk < 0.8 && shrunk > 0.0, "partial shrink: {shrunk}");
+    }
+
+    #[test]
     fn apply_conflict_shrinks_and_records() {
         let baseline = gauss(0.0, 4.0);
         let sources = [ExternalPriorSource {

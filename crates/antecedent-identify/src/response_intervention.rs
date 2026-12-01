@@ -281,4 +281,58 @@ mod tests {
             assert!(error.contains("next attempt"), "{intervention:?}: {error}");
         }
     }
+
+    #[test]
+    fn shifts_and_non_degenerate_laws_are_policies_recorded_with_positivity() {
+        let soft = Intervention::soft(t(), MechanismOverride::named("additive_shift", [1.0]));
+        for intervention in [
+            Intervention::shift(t(), Value::f64(0.5)),
+            Intervention::stochastic(t(), StochasticPolicy::bernoulli(0.3)),
+            Intervention::stochastic(t(), StochasticPolicy::gaussian(0.5, 0.25)),
+            Intervention::stochastic(t(), StochasticPolicy::categorical([1.0, 1.0])),
+            soft,
+        ] {
+            let answered = ResponseIntervention::classify(&intervention).unwrap();
+            assert!(matches!(answered, ResponseIntervention::Policy(_)), "{intervention:?}");
+            assert!(answered.is_policy(), "{intervention:?}");
+            let mut derivation = DerivationTrace::default();
+            let mut assumptions = AssumptionSet::new();
+            answered.record(t(), &mut derivation, &mut assumptions);
+            assert_eq!(
+                derivation
+                    .steps
+                    .iter()
+                    .filter(|step| &*step.rule == RESPONSE_INTERVENTION_RULE)
+                    .count(),
+                1,
+                "{intervention:?}"
+            );
+            assert!(
+                assumptions
+                    .entries
+                    .iter()
+                    .any(|record| record.assumption == Assumption::Positivity),
+                "{intervention:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn what_no_estimand_states_is_refused_as_unsupported() {
+        let reads_another = antecedent_core::ValueExpr::var(VariableId::from_raw(1));
+        let program = Intervention::assign(t(), reads_another);
+        for intervention in [
+            program,
+            Intervention::shift(t(), Value::symbolic_intervention()),
+            Intervention::stochastic(t(), StochasticPolicy::bernoulli(1.5)),
+            Intervention::soft(t(), MechanismOverride::named("linear_gaussian", [1.0])),
+        ] {
+            let error = ResponseIntervention::classify(&intervention).unwrap_err();
+            assert_eq!(
+                error,
+                IdentificationError::unsupported(RESPONSE_INTERVENTION_UNSUPPORTED),
+                "{intervention:?}"
+            );
+        }
+    }
 }

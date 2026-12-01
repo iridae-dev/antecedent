@@ -169,38 +169,37 @@ mod tests {
     }
 
     #[test]
-    fn nested_and_unwinding_scopes_restore_the_parent_counter() {
+    fn nested_and_unwinding_scopes_restore_the_parent_counter_and_cumulative_observers() {
+        // Plain counting scopes.
         let ((), outer) = count_resolved_fits(|| {
             fit();
             let ((), inner) = count_resolved_fits(fit);
-            assert_eq!(inner, 1);
+            assert_eq!(inner, 1, "counting scopes: inner");
             let failed = std::panic::catch_unwind(|| count_resolved_fits(|| panic!("test")));
-            assert!(failed.is_err());
+            assert!(failed.is_err(), "counting scopes: unwind");
             fit();
         });
-        assert_eq!(outer, 2);
+        assert_eq!(outer, 2, "counting scopes: outer");
         let ((), clean) = count_resolved_fits(|| {});
-        assert_eq!(clean, 0);
-    }
+        assert_eq!(clean, 0, "counting scopes: restored");
 
-    #[test]
-    fn cumulative_observers_include_nested_independent_scopes_and_restore_after_unwind() {
+        // Cumulative observers include nested independent scopes.
         let ((), observed) = observe_resolved_fits(|| {
             let ((), outer) = count_resolved_fits(|| {
                 fit();
                 let ((), inner) = count_resolved_fits(fit);
-                assert_eq!(inner, 1);
+                assert_eq!(inner, 1, "observers: inner");
                 let ((), nested) = observe_resolved_fits(fit);
-                assert_eq!(nested, 1);
+                assert_eq!(nested, 1, "observers: nested");
                 let failed = std::panic::catch_unwind(|| observe_resolved_fits(|| panic!("test")));
-                assert!(failed.is_err());
+                assert!(failed.is_err(), "observers: unwind");
                 fit();
             });
-            assert_eq!(outer, 3);
+            assert_eq!(outer, 3, "observers: outer");
         });
-        assert_eq!(observed, 4);
+        assert_eq!(observed, 4, "observers: cumulative");
         let ((), clean) = observe_resolved_fits(|| {});
-        assert_eq!(clean, 0);
+        assert_eq!(clean, 0, "observers: restored");
     }
 
     #[test]

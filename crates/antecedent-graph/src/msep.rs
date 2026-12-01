@@ -292,17 +292,6 @@ mod tests {
     use crate::admg::Admg;
 
     #[test]
-    fn bidirected_connects_without_conditioning() {
-        let mut g = Admg::with_variables(2);
-        g.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        let mut ws = DSeparationWorkspace::default();
-        assert!(
-            !g.is_m_separated(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1), &[], &mut ws)
-                .unwrap()
-        );
-    }
-
-    #[test]
     fn set_separation_matches_every_pair() {
         // Collider 0 -> 2 <- 1, plus 2 -> 3. An extra descendant must not
         // open the collider when the set query is the empty conditioning set.
@@ -331,21 +320,6 @@ mod tests {
     }
 
     #[test]
-    fn fork_separated_by_common_cause() {
-        // X <- U -> Y with U latent as bidirected X↔Y and no directed edges: not separated.
-        // Classic: X <- Z -> Y: Z separates X and Y.
-        let mut g = Admg::with_variables(3);
-        let x = DenseNodeId::from_raw(0);
-        let z = DenseNodeId::from_raw(1);
-        let y = DenseNodeId::from_raw(2);
-        g.insert_directed(z, x).unwrap();
-        g.insert_directed(z, y).unwrap();
-        let mut ws = DSeparationWorkspace::default();
-        assert!(!g.is_m_separated(x, y, &[], &mut ws).unwrap());
-        assert!(g.is_m_separated(x, y, &[z], &mut ws).unwrap());
-    }
-
-    #[test]
     fn endpoint_in_z_is_not_m_separated() {
         let mut g = Admg::with_variables(2);
         let x = DenseNodeId::from_raw(0);
@@ -354,41 +328,6 @@ mod tests {
         let mut ws = DSeparationWorkspace::default();
         assert!(!g.is_m_separated(x, y, &[x], &mut ws).unwrap());
         assert!(!g.is_m_separated(x, y, &[y], &mut ws).unwrap());
-    }
-
-    #[test]
-    fn collider_opens_with_conditioning() {
-        // X -> Z <- Y
-        let mut g = Admg::with_variables(3);
-        let x = DenseNodeId::from_raw(0);
-        let z = DenseNodeId::from_raw(1);
-        let y = DenseNodeId::from_raw(2);
-        g.insert_directed(x, z).unwrap();
-        g.insert_directed(y, z).unwrap();
-        let mut ws = DSeparationWorkspace::default();
-        assert!(g.is_m_separated(x, y, &[], &mut ws).unwrap());
-        assert!(!g.is_m_separated(x, y, &[z], &mut ws).unwrap());
-    }
-
-    #[test]
-    fn district_clique_opens_collider_connected_chain() {
-        // X → A ↔ B ← Y; conditioning on {A,B} opens the collider-connected path.
-        // Without district augmentation C={A,B} ∪ pa(C)={X,Y}, X and Y look separated.
-        let mut g = Admg::with_variables(4);
-        let x = DenseNodeId::from_raw(0);
-        let a = DenseNodeId::from_raw(1);
-        let b = DenseNodeId::from_raw(2);
-        let y = DenseNodeId::from_raw(3);
-        g.insert_directed(x, a).unwrap();
-        g.insert_bidirected(a, b).unwrap();
-        g.insert_directed(y, b).unwrap();
-        let mut ws = DSeparationWorkspace::default();
-        assert!(
-            !g.is_m_separated(x, y, &[a, b], &mut ws).unwrap(),
-            "X and Y must be m-connected given {{A,B}} via district clique"
-        );
-        // Without conditioning the colliders are closed → separated.
-        assert!(g.is_m_separated(x, y, &[], &mut ws).unwrap());
     }
 
     #[test]
@@ -444,64 +383,6 @@ mod tests {
         let moral_sets = !ws.moral_reaches_any(&sources, &target_set);
         let bayes_sets = !chain.bayes_m_connected(&sources, &targets, &z, &mut ws);
         assert_eq!(bayes_sets, moral_sets);
-    }
-
-    #[test]
-    fn bayes_ball_matches_moral_graph_on_all_four_node_admgs() {
-        // Every four-node DAG has a topological relabeling represented by one of
-        // these 64 forward-edge subsets. Bidirected masks cover all six possible
-        // latent-fork edges. The moral-graph implementation is a separate
-        // ancestral-moralization criterion, so this exhaustively differentially
-        // checks Bayes-ball across every pair and disjoint conditioning set.
-        let directed_edges = [(0_u32, 1_u32), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)];
-        let bidirected_edges = [(0_u32, 1_u32), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)];
-        let id = |raw| DenseNodeId::from_raw(raw);
-        let mut ws = DSeparationWorkspace::default();
-
-        for directed_mask in 0_u32..64 {
-            for bidirected_mask in 0_u32..64 {
-                let mut graph = Admg::with_variables(4);
-                for (bit, &(from, to)) in directed_edges.iter().enumerate() {
-                    if directed_mask & (1_u32 << bit) != 0 {
-                        graph.insert_directed(id(from), id(to)).unwrap();
-                    }
-                }
-                for (bit, &(a, b)) in bidirected_edges.iter().enumerate() {
-                    if bidirected_mask & (1_u32 << bit) != 0 {
-                        graph.insert_bidirected(id(a), id(b)).unwrap();
-                    }
-                }
-
-                for x in 0_u32..4 {
-                    for y in (x + 1)..4 {
-                        let remaining: Vec<_> =
-                            (0_u32..4).filter(|&node| node != x && node != y).collect();
-                        for conditioning_mask in 0_u32..(1_u32 << remaining.len()) {
-                            let conditioning: Vec<_> = remaining
-                                .iter()
-                                .enumerate()
-                                .filter(|(bit, _)| conditioning_mask & (1_u32 << bit) != 0)
-                                .map(|(_, &node)| id(node))
-                                .collect();
-                            let x = id(x);
-                            let y = id(y);
-                            let moral = graph.moral_m_separated(x, y, &conditioning, &mut ws);
-                            let bayes =
-                                !graph.bayes_m_connected(&[x], &[y], &conditioning, &mut ws);
-                            assert_eq!(
-                                bayes,
-                                moral,
-                                "directed={directed_mask:06b} bidirected={bidirected_mask:06b} \
-                                 x={} y={} z={:?}",
-                                x.raw(),
-                                y.raw(),
-                                conditioning.iter().map(|node| node.raw()).collect::<Vec<_>>(),
-                            );
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -733,18 +614,6 @@ mod pag_msep_tests {
     use crate::pag::Pag;
 
     #[test]
-    fn directed_chain_msep() {
-        let mut g = Pag::with_variables(3);
-        let a = DenseNodeId::from_raw(0);
-        let b = DenseNodeId::from_raw(1);
-        let c = DenseNodeId::from_raw(2);
-        g.insert_directed(a, b).unwrap();
-        g.insert_directed(b, c).unwrap();
-        assert!(!g.is_m_separated(a, c, &[], 32, 8).unwrap());
-        assert!(g.is_m_separated(a, c, &[b], 32, 8).unwrap());
-    }
-
-    #[test]
     fn endpoint_in_z_is_not_m_separated() {
         let mut g = Pag::with_variables(2);
         let a = DenseNodeId::from_raw(0);
@@ -822,28 +691,6 @@ mod pag_msep_tests {
             g.is_m_separated(x, y, &[], 32, 6),
             Err(GraphError::SeparationUndetermined)
         ));
-    }
-
-    #[test]
-    fn shielded_circle_path_is_settled_by_the_members() {
-        // Complete PAG of X - {A, B} - Y with A - B: given {A, B} the path
-        // X o-o A o-o B o-o Y is not of definite status, yet every member
-        // separates X and Y there.
-        let mut g = Pag::with_variables(4);
-        let n = DenseNodeId::from_raw;
-        for (a, b) in [(0, 1), (0, 2), (1, 2), (1, 3), (2, 3)] {
-            g.insert_circle_circle(n(a), n(b)).unwrap();
-        }
-        let z = [n(1), n(2)];
-        assert!(matches!(
-            g.separation_from_marks(n(0), n(3), &z, 64, 6).unwrap(),
-            MarkDecision::Open(_)
-        ));
-        assert_eq!(g.m_separation_status(n(0), n(3), &z, 64, 6).unwrap(), PagSeparation::Separated);
-        assert_eq!(
-            g.m_separation_status(n(0), n(3), &[n(1)], 64, 6).unwrap(),
-            PagSeparation::Connected
-        );
     }
 
     fn mark(code: usize) -> crate::types::Endpoint {

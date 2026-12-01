@@ -530,14 +530,31 @@ mod tests {
     }
 
     #[test]
-    fn malformed_or_nonfinite_chains_fail_closed() {
-        for samples in [vec![0.0; 15], vec![f64::NAN; 16]] {
-            let result = mcmc_summary(&samples, 2, 8, 1);
-            assert!(!result.max_rhat.is_finite());
-            assert_eq!(result.min_bulk_ess, 0.0);
-            assert!(!all_chains_moved(&samples, 2, 8, 1));
+    fn malformed_constant_or_nonfinite_chains_fail_closed() {
+        // Malformed or non-finite chains fail closed.
+        {
+            for samples in [vec![0.0; 15], vec![f64::NAN; 16]] {
+                let result = mcmc_summary(&samples, 2, 8, 1);
+                assert!(!result.max_rhat.is_finite());
+                assert_eq!(result.min_bulk_ess, 0.0);
+                assert!(!all_chains_moved(&samples, 2, 8, 1));
+            }
+            assert!(!all_chains_moved(&[], usize::MAX, 8, 1));
         }
-        assert!(!all_chains_moved(&[], usize::MAX, 8, 1));
+
+        // Constant chains fail rather than reporting success.
+        {
+            let n_chains = 4;
+            let n_draws = 40;
+            let samples = vec![1.0; n_chains * n_draws];
+            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
+            assert!(d.rhat.is_nan(), "rhat={}", d.rhat);
+            assert_eq!(d.ess_bulk, 0.0);
+            assert_eq!(d.ess_tail, 0.0);
+            assert!(!all_chains_moved(&samples, n_chains, n_draws, 1));
+            assert!(!max_split_rhat(&samples, n_chains, n_draws, 1).is_finite());
+            assert_eq!(min_bulk_ess(&samples, n_chains, n_draws, 1), 0.0);
+        }
     }
 
     #[test]
@@ -582,89 +599,78 @@ mod tests {
     }
 
     #[test]
-    fn shifted_means_fail_rank_rhat() {
-        let n_chains = 4;
-        let n_draws = 100;
-        let mut samples = vec![0.0; n_chains * n_draws];
-        for c in 0..n_chains {
-            for d in 0..n_draws {
-                samples[c * n_draws + d] = c as f64 + (d as f64) * 1e-6;
+    fn diagnostics_flag_each_failure_mode() {
+        // Shifted chain means fail rank R-hat.
+        {
+            let n_chains = 4;
+            let n_draws = 100;
+            let mut samples = vec![0.0; n_chains * n_draws];
+            for c in 0..n_chains {
+                for d in 0..n_draws {
+                    samples[c * n_draws + d] = c as f64 + (d as f64) * 1e-6;
+                }
             }
+            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
+            assert!(d.rhat_rank > 1.1, "rhat_rank={}", d.rhat_rank);
         }
-        let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
-        assert!(d.rhat_rank > 1.1, "rhat_rank={}", d.rhat_rank);
-    }
 
-    #[test]
-    fn disagreeing_chains_keep_ess_far_below_n() {
-        // Near-IID within each chain, but chain means differ: Stan/Vehtari (2021) ESS
-        // must stay ≪ N (ρ̂_t ≈ 1 − W/var̂⁺ for t>0), not collapse to ~N.
-        let n_chains = 4;
-        let n_draws = 200;
-        let n_total = (n_chains * n_draws) as f64;
-        let mut samples = fill_iid_normal(n_chains, n_draws, 31);
-        for c in 0..n_chains {
-            let shift = (c as f64) * 5.0;
-            for d in 0..n_draws {
-                samples[c * n_draws + d] += shift;
+        // Disagreeing chains keep ESS far below N.
+        {
+            // Near-IID within each chain, but chain means differ: Stan/Vehtari (2021) ESS
+            // must stay ≪ N (ρ̂_t ≈ 1 − W/var̂⁺ for t>0), not collapse to ~N.
+            let n_chains = 4;
+            let n_draws = 200;
+            let n_total = (n_chains * n_draws) as f64;
+            let mut samples = fill_iid_normal(n_chains, n_draws, 31);
+            for c in 0..n_chains {
+                let shift = (c as f64) * 5.0;
+                for d in 0..n_draws {
+                    samples[c * n_draws + d] += shift;
+                }
             }
+            let ess = min_bulk_ess(&samples, n_chains, n_draws, 1);
+            assert!(ess < 0.25 * n_total, "disagreeing chains ess={ess} should be ≪ N={n_total}");
         }
-        let ess = min_bulk_ess(&samples, n_chains, n_draws, 1);
-        assert!(ess < 0.25 * n_total, "disagreeing chains ess={ess} should be ≪ N={n_total}");
-    }
 
-    #[test]
-    fn equal_means_different_scales_fail_folded_rhat() {
-        let n_chains = 4;
-        let n_draws = 200;
-        let mut samples = vec![0.0; n_chains * n_draws];
-        let base = fill_iid_normal(n_chains, n_draws, 11);
-        for c in 0..n_chains {
-            let scale = if c < 2 { 1.0 } else { 5.0 };
-            for d in 0..n_draws {
-                samples[c * n_draws + d] = scale * base[c * n_draws + d];
+        // Equal means with different scales fail folded R-hat.
+        {
+            let n_chains = 4;
+            let n_draws = 200;
+            let mut samples = vec![0.0; n_chains * n_draws];
+            let base = fill_iid_normal(n_chains, n_draws, 11);
+            for c in 0..n_chains {
+                let scale = if c < 2 { 1.0 } else { 5.0 };
+                for d in 0..n_draws {
+                    samples[c * n_draws + d] = scale * base[c * n_draws + d];
+                }
             }
+            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
+            assert!(d.rhat_folded > 1.05, "rhat_folded={} rank={}", d.rhat_folded, d.rhat_rank);
+            assert!(d.rhat >= d.rhat_folded);
         }
-        let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
-        assert!(d.rhat_folded > 1.05, "rhat_folded={} rank={}", d.rhat_folded, d.rhat_rank);
-        assert!(d.rhat >= d.rhat_folded);
-    }
 
-    #[test]
-    fn constant_chains_fail_not_succeed() {
-        let n_chains = 4;
-        let n_draws = 40;
-        let samples = vec![1.0; n_chains * n_draws];
-        let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
-        assert!(d.rhat.is_nan(), "rhat={}", d.rhat);
-        assert_eq!(d.ess_bulk, 0.0);
-        assert_eq!(d.ess_tail, 0.0);
-        assert!(!all_chains_moved(&samples, n_chains, n_draws, 1));
-        assert!(!max_split_rhat(&samples, n_chains, n_draws, 1).is_finite());
-        assert_eq!(min_bulk_ess(&samples, n_chains, n_draws, 1), 0.0);
-    }
-
-    #[test]
-    fn poor_tail_mixing_lowers_tail_ess() {
-        // Three chains explore the tails; one chain is stuck near zero for long
-        // contiguous blocks so the 5%/95% indicators mix poorly.
-        let n_chains = 4;
-        let n_draws = 400;
-        let mut samples = fill_iid_normal(n_chains, n_draws, 19);
-        for d in 0..n_draws {
-            let block = d / 50;
-            samples[3 * n_draws + d] = if block % 2 == 0 { -4.0 } else { 4.0 };
+        // Poor tail mixing lowers tail ESS.
+        {
+            // Three chains explore the tails; one chain is stuck near zero for long
+            // contiguous blocks so the 5%/95% indicators mix poorly.
+            let n_chains = 4;
+            let n_draws = 400;
+            let mut samples = fill_iid_normal(n_chains, n_draws, 19);
+            for d in 0..n_draws {
+                let block = d / 50;
+                samples[3 * n_draws + d] = if block % 2 == 0 { -4.0 } else { 4.0 };
+            }
+            let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
+            let iid = fill_iid_normal(n_chains, n_draws, 23);
+            let d_iid = diagnostics_one(&iid, n_chains, n_draws, 1, 0);
+            assert!(
+                d.ess_tail < d_iid.ess_tail * 0.5,
+                "tail ess bad={} good={} bulk_bad={}",
+                d.ess_tail,
+                d_iid.ess_tail,
+                d.ess_bulk
+            );
         }
-        let d = diagnostics_one(&samples, n_chains, n_draws, 1, 0);
-        let iid = fill_iid_normal(n_chains, n_draws, 23);
-        let d_iid = diagnostics_one(&iid, n_chains, n_draws, 1, 0);
-        assert!(
-            d.ess_tail < d_iid.ess_tail * 0.5,
-            "tail ess bad={} good={} bulk_bad={}",
-            d.ess_tail,
-            d_iid.ess_tail,
-            d.ess_bulk
-        );
     }
 }
 

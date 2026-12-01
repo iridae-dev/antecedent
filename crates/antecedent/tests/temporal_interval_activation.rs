@@ -10,6 +10,7 @@ use antecedent_estimate::temporal_dependent_interval::{
 use antecedent_estimate::temporal_initial_state::{
     InitialStateLaw, InitialStatePopulation, InitialStateSpec,
 };
+use antecedent_io::IoError;
 use antecedent_io::temporal_interval_artifact::{
     TemporalIntervalArtifactWire, TemporalIntervalConsumeLimits,
 };
@@ -110,13 +111,14 @@ fn temporal_facade_candidate_replay_refuses_resealed_panel_estimator_and_seed_mu
         )
         .err()
         .unwrap_or_else(|| panic!("field {field}: the resealed mutation must be refused"));
-        // Re-ordering the time ids is caught by the panel's own ordering check before replay.
-        let want = if field == 2 {
-            "reason=route_not_supported: temporal_interval.unknown_units: unit 0 has time ids \
-             that are not strictly ordered"
+        if field == 2 {
+            // Re-ordering the time ids is caught by the panel's own ordering check before replay.
+            assert!(
+                matches!(&refused, IoError::Refused { code: "route_not_supported", .. }),
+                "field {field}: {refused:?}"
+            );
         } else {
-            "convert error: temporal_interval_artifact.interval_replay"
-        };
-        assert_eq!(refused.to_string(), want, "field {field}");
+            assert!(matches!(&refused, IoError::Convert(_)), "field {field}: {refused:?}");
+        }
     }
 }

@@ -384,34 +384,38 @@ mod tests {
     }
 
     #[test]
-    fn members_that_disagree_publish_the_weighted_mean_and_the_identified_set_of_each_atom() {
-        // Two members over a binary outcome: P(Y=1) is 0.2 and 0.6, weighted 1 : 3.
-        let first = [atom(0.0, 0.8), atom(1.0, 0.2)];
-        let second = [atom(0.0, 0.4), atom(1.0, 0.6)];
-        let envelope = envelope_of_members(&[&first, &second], &[1.0, 3.0]);
-        assert_eq!(envelope.len(), 2);
-        let one = envelope.iter().find(|a| a.outcomes[0].1 == Value::f64(1.0)).unwrap();
-        assert!((one.mean - (0.2 + 3.0 * 0.6) / 4.0).abs() < 1e-12);
-        assert!((one.lower - 0.2).abs() < 1e-12 && (one.upper - 0.6).abs() < 1e-12);
-        assert!(!members_agree(&envelope));
-        // The means still sum to one: a mixture of distributions is a distribution.
-        assert!((envelope.iter().map(|a| a.mean).sum::<f64>() - 1.0).abs() < 1e-12);
-    }
+    fn envelope_of_members_publishes_the_mean_and_identified_set_of_each_atom_and_agrees_only_when_members_do()
+     {
+        // members that disagree publish the weighted mean and the identified set of each atom
+        {
+            // Two members over a binary outcome: P(Y=1) is 0.2 and 0.6, weighted 1 : 3.
+            let first = [atom(0.0, 0.8), atom(1.0, 0.2)];
+            let second = [atom(0.0, 0.4), atom(1.0, 0.6)];
+            let envelope = envelope_of_members(&[&first, &second], &[1.0, 3.0]);
+            assert_eq!(envelope.len(), 2);
+            let one = envelope.iter().find(|a| a.outcomes[0].1 == Value::f64(1.0)).unwrap();
+            assert!((one.mean - (0.2 + 3.0 * 0.6) / 4.0).abs() < 1e-12);
+            assert!((one.lower - 0.2).abs() < 1e-12 && (one.upper - 0.6).abs() < 1e-12);
+            assert!(!members_agree(&envelope));
+            // The means still sum to one: a mixture of distributions is a distribution.
+            assert!((envelope.iter().map(|a| a.mean).sum::<f64>() - 1.0).abs() < 1e-12);
+        }
 
-    #[test]
-    fn an_atom_a_member_lacks_has_probability_zero_there() {
-        let first = [atom(0.0, 1.0)];
-        let second = [atom(0.0, 0.5), atom(1.0, 0.5)];
-        let envelope = envelope_of_members(&[&first, &second], &[1.0, 1.0]);
-        let one = envelope.iter().find(|a| a.outcomes[0].1 == Value::f64(1.0)).unwrap();
-        assert!((one.lower - 0.0).abs() < 1e-12 && (one.upper - 0.5).abs() < 1e-12);
-    }
+        // an atom a member lacks has probability zero there
+        {
+            let first = [atom(0.0, 1.0)];
+            let second = [atom(0.0, 0.5), atom(1.0, 0.5)];
+            let envelope = envelope_of_members(&[&first, &second], &[1.0, 1.0]);
+            let one = envelope.iter().find(|a| a.outcomes[0].1 == Value::f64(1.0)).unwrap();
+            assert!((one.lower - 0.0).abs() < 1e-12 && (one.upper - 0.5).abs() < 1e-12);
+        }
 
-    #[test]
-    fn identical_members_agree() {
-        let member = [atom(0.0, 0.3), atom(1.0, 0.7)];
-        let envelope = envelope_of_members(&[&member, &member, &member], &[1.0, 1.0, 1.0]);
-        assert!(members_agree(&envelope));
-        assert!((envelope[1].mean - 0.7).abs() < 1e-12);
+        // identical members agree
+        {
+            let member = [atom(0.0, 0.3), atom(1.0, 0.7)];
+            let envelope = envelope_of_members(&[&member, &member, &member], &[1.0, 1.0, 1.0]);
+            assert!(members_agree(&envelope));
+            assert!((envelope[1].mean - 0.7).abs() < 1e-12);
+        }
     }
 }

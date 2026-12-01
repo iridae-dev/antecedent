@@ -117,28 +117,78 @@ fn bootstrap_checks_capacity_before_allocation() {
 }
 
 #[test]
-fn finalize_refuses_se_when_too_few_or_too_many_failures() {
-    assert!(finalize_bootstrap_se(&[], 10).se.is_none());
-    assert!(finalize_bootstrap_se(&[1.0], 10).se.is_none());
-    let many_fail = finalize_bootstrap_se(&[1.0, 1.1], 10);
-    assert_eq!(many_fail.replicates_ok, 2);
-    assert_eq!(many_fail.replicates_failed, 8);
-    assert!(many_fail.se.is_none(), "80% failure must refuse SE");
-    let ok = finalize_bootstrap_se(&[1.0, 1.2, 0.9, 1.1], 4);
-    // mean 1.05, squared deviations sum to 0.05, sample variance 0.05 / 3.
-    assert!((ok.se.unwrap() - (0.05_f64 / 3.0).sqrt()).abs() < 1e-12, "{:?}", ok.se);
-    assert_eq!(ok.replicates_failed, 0);
-    assert!(!ok.early_stopped);
-}
-
-#[test]
-fn finalize_early_stop_does_not_count_unattempted_as_failures() {
-    let r = finalize_bootstrap_se_ex(&[1.0, 1.1, 0.9, 1.05], 4, false, true);
-    assert_eq!(r.replicates_ok, 4);
-    assert_eq!(r.replicates_failed, 0);
-    assert!(r.early_stopped);
-    // mean 1.0125, squared deviations sum to 0.021875, sample variance 0.021875 / 3.
-    assert!((r.se.unwrap() - (0.021_875_f64 / 3.0).sqrt()).abs() < 1e-12, "{:?}", r.se);
+fn finalize_bootstrap_se_refuses_thin_or_failing_samples_and_counts_attempted_replicates() {
+    struct Case {
+        label: &'static str,
+        result: BootstrapSeResult,
+        ok: Option<u32>,
+        failed: Option<u32>,
+        early_stopped: Option<bool>,
+        se: Option<f64>,
+    }
+    let cases = [
+        Case {
+            label: "no replicate",
+            result: finalize_bootstrap_se(&[], 10),
+            ok: None,
+            failed: None,
+            early_stopped: None,
+            se: None,
+        },
+        Case {
+            label: "a single replicate",
+            result: finalize_bootstrap_se(&[1.0], 10),
+            ok: None,
+            failed: None,
+            early_stopped: None,
+            se: None,
+        },
+        Case {
+            label: "80% failure must refuse SE",
+            result: finalize_bootstrap_se(&[1.0, 1.1], 10),
+            ok: Some(2),
+            failed: Some(8),
+            early_stopped: None,
+            se: None,
+        },
+        // mean 1.05, squared deviations sum to 0.05, sample variance 0.05 / 3.
+        Case {
+            label: "no failure",
+            result: finalize_bootstrap_se(&[1.0, 1.2, 0.9, 1.1], 4),
+            ok: None,
+            failed: Some(0),
+            early_stopped: Some(false),
+            se: Some((0.05_f64 / 3.0).sqrt()),
+        },
+        // mean 1.0125, squared deviations sum to 0.021875, sample variance 0.021875 / 3.
+        Case {
+            label: "early stop does not count unattempted replicates as failures",
+            result: finalize_bootstrap_se_ex(&[1.0, 1.1, 0.9, 1.05], 4, false, true),
+            ok: Some(4),
+            failed: Some(0),
+            early_stopped: Some(true),
+            se: Some((0.021_875_f64 / 3.0).sqrt()),
+        },
+    ];
+    for case in &cases {
+        let result = &case.result;
+        match case.se {
+            Some(expected) => {
+                let se = result.se.unwrap_or_else(|| panic!("{}: SE refused", case.label));
+                assert!((se - expected).abs() < 1e-12, "{}: {se} vs {expected}", case.label);
+            }
+            None => assert!(result.se.is_none(), "{}: SE must be refused", case.label),
+        }
+        if let Some(ok) = case.ok {
+            assert_eq!(result.replicates_ok, ok, "{}", case.label);
+        }
+        if let Some(failed) = case.failed {
+            assert_eq!(result.replicates_failed, failed, "{}", case.label);
+        }
+        if let Some(early_stopped) = case.early_stopped {
+            assert_eq!(result.early_stopped, early_stopped, "{}", case.label);
+        }
+    }
 }
 
 #[test]
@@ -158,37 +208,40 @@ fn adaptive_stop_is_the_monte_carlo_error_floor() {
 
 #[test]
 fn bootstrap_early_stop_count_is_pinned_by_the_budget() {
-    let mut ctx = ExecutionContext::for_tests(42);
     // ε = 0.2 → ⌈1 + 1/(2·0.04)⌉ = 14 successes.
-    ctx.adaptive_bootstrap =
-        AdaptiveBootstrapBudget { enabled: true, min_replicates: 5, se_rel_epsilon: 0.2 };
-    // A constant ATE would have tripped the old relative-change rule at
-    // once; the floor ignores the trajectory.
-    let r1 = bootstrap_se(80, &ctx, 0xABCD, 20, |_| Ok(Some(2.0))).unwrap();
-    let r2 = bootstrap_se(80, &ctx, 0xABCD, 20, |_| Ok(Some(2.0))).unwrap();
-    assert!(r1.early_stopped);
-    assert_eq!(r1.replicates_ok, 14);
-    assert_eq!(r1.replicates_ok, r2.replicates_ok);
-    assert!(!r1.cancelled);
-    // A request at or below the floor is evaluated in full, not "stopped".
-    let exact = bootstrap_se(14, &ctx, 0xABCD, 20, |_| Ok(Some(2.0))).unwrap();
-    assert!(!exact.early_stopped);
-    assert_eq!(exact.replicates_ok, 14);
-    let below = bootstrap_se(10, &ctx, 0xABCD, 20, |_| Ok(Some(2.0))).unwrap();
-    assert!(!below.early_stopped);
-    assert_eq!(below.replicates_ok, 10);
-}
-
-#[test]
-fn enabled_default_budget_never_stops_below_its_floor() {
-    let mut ctx = ExecutionContext::for_tests(42);
-    ctx.adaptive_bootstrap = AdaptiveBootstrapBudget::enabled_default();
-    let r = bootstrap_se(199, &ctx, 0xABCD, 20, |_| Ok(Some(2.0))).unwrap();
-    assert!(!r.early_stopped);
-    assert_eq!(r.replicates_ok, 199);
-    let r = bootstrap_se(400, &ctx, 0xABCD, 20, |_| Ok(Some(2.0))).unwrap();
-    assert!(r.early_stopped);
-    assert_eq!(r.replicates_ok, 201);
+    let loose = AdaptiveBootstrapBudget { enabled: true, min_replicates: 5, se_rel_epsilon: 0.2 };
+    // (case, budget, requested replicates, replicates kept, stopped early). A constant ATE
+    // would have tripped the old relative-change rule at once; the floor ignores the
+    // trajectory, and a request at or below the floor is evaluated in full, not "stopped".
+    let cases = [
+        ("loose budget stops at its floor", loose, 80, 14, true),
+        ("request equal to the floor", loose, 14, 14, false),
+        ("request below the floor", loose, 10, 10, false),
+        (
+            "default budget never stops below its floor",
+            AdaptiveBootstrapBudget::enabled_default(),
+            199,
+            199,
+            false,
+        ),
+        (
+            "default budget stops at its floor",
+            AdaptiveBootstrapBudget::enabled_default(),
+            400,
+            201,
+            true,
+        ),
+    ];
+    for (label, budget, requested, kept, early) in cases {
+        let mut ctx = ExecutionContext::for_tests(42);
+        ctx.adaptive_bootstrap = budget;
+        let first = bootstrap_se(requested, &ctx, 0xABCD, 20, |_| Ok(Some(2.0))).unwrap();
+        let second = bootstrap_se(requested, &ctx, 0xABCD, 20, |_| Ok(Some(2.0))).unwrap();
+        assert_eq!(first.early_stopped, early, "{label}");
+        assert_eq!(first.replicates_ok, kept, "{label}");
+        assert_eq!(first.replicates_ok, second.replicates_ok, "{label}");
+        assert!(!first.cancelled, "{label}");
+    }
 }
 
 #[test]
@@ -399,26 +452,30 @@ fn bootstrap_workers_stay_within_the_pool() {
 
 #[test]
 fn bootstrap_scratch_products_use_checked_arithmetic() {
+    use crate::error::ResampleBufferFault;
+
     let calls = AtomicUsize::new(0);
     let estimate = |_: &[usize]| {
         calls.fetch_add(1, Ordering::SeqCst);
         Ok(Some(1.0))
     };
     let width = usize::try_from(u64::try_from(size_of::<u64>()).unwrap()).unwrap();
+    let is_index_capacity = |error: &EstimationError| {
+        matches!(error, EstimationError::ResampleBuffer(ResampleBufferFault::IndexCapacity))
+    };
     // One buffer is addressable but two workers' buffers are not.
     let ctx = ExecutionContext::production(1, 2);
     let n = usize::try_from(isize::MAX).unwrap() / width;
     let error = bootstrap_se(4, &ctx, 1, n, estimate).unwrap_err();
-    assert!(error.to_string().contains("addressable capacity"), "{error}");
+    assert!(is_index_capacity(&error), "{error}");
     // The byte count of a single buffer wraps to zero.
     let serial = ExecutionContext::for_tests(1);
     let n = usize::MAX / width + 1;
     let error = bootstrap_se(4, &serial, 1, n, estimate).unwrap_err();
-    assert!(error.to_string().contains("addressable capacity"), "{error}");
+    assert!(is_index_capacity(&error), "{error}");
     // The cluster path refuses an oversized row count before any replicate.
-    let _clusters = ClusterRows::new(&[0, 0, 1, 1]).unwrap();
     let error = retained_index_slots(usize::MAX / width + 1, 1).unwrap_err();
-    assert!(error.to_string().contains("addressable capacity"), "{error}");
+    assert!(is_index_capacity(&error), "{error}");
     assert_eq!(calls.load(Ordering::SeqCst), 0);
 }
 
@@ -466,44 +523,42 @@ fn a_concurrent_bootstrap_refuses_when_all_worker_slots_are_held() {
 }
 
 #[test]
-fn a_pool_that_exactly_funds_the_bootstrap_scratch_runs_it() {
-    let n = 8usize;
-    let workers = 2usize;
-    let bytes = u64::try_from(n * workers).unwrap() * u64::try_from(size_of::<u64>()).unwrap();
-    let shared = AdmissionPool::fixed(u32::try_from(workers).unwrap(), bytes);
-    let ctx = ExecutionContext::production(1, u32::try_from(workers).unwrap())
-        .with_admission(shared.clone());
-    let calls = AtomicUsize::new(0);
-    let result = bootstrap_se(4, &ctx, 1, n, |_| {
-        calls.fetch_add(1, Ordering::SeqCst);
-        Ok(Some(1.0))
-    })
-    .unwrap();
-    assert_eq!(result.replicates_ok, 4);
-    assert_eq!(calls.load(Ordering::SeqCst), 4);
-    assert_eq!(ctx.memory_limit_bytes(), Some(bytes));
-    assert_eq!(shared.available().bytes(), bytes);
-}
+fn a_pool_funds_the_bootstrap_scratch_exactly_or_refuses_without_running() {
+    use crate::error::ResampleBufferFault;
 
-#[test]
-fn bootstrap_refuses_when_the_pool_cannot_fund_scratch() {
     let n = 8usize;
     let workers = 2usize;
     let bytes = u64::try_from(n * workers).unwrap() * u64::try_from(size_of::<u64>()).unwrap();
-    let shared = AdmissionPool::fixed(u32::try_from(workers).unwrap(), bytes - 1);
-    let ctx = ExecutionContext::production(1, u32::try_from(workers).unwrap())
-        .with_admission(shared.clone());
-    let calls = AtomicUsize::new(0);
-    let error = bootstrap_se(4, &ctx, 1, n, |_| {
-        calls.fetch_add(1, Ordering::SeqCst);
-        Ok(Some(1.0))
-    })
-    .unwrap_err();
-    assert_eq!(calls.load(Ordering::SeqCst), 0);
-    assert!(error.to_string().contains("cannot fund"), "{error}");
-    assert_eq!(shared.available().threads(), u32::try_from(workers).unwrap());
-    assert_eq!(shared.available().bytes(), bytes - 1);
-    assert_eq!(ctx.memory_limit_bytes(), Some(bytes - 1));
+    for (label, pool_bytes, funded) in
+        [("exactly funded", bytes, true), ("short by one byte", bytes - 1, false)]
+    {
+        let shared = AdmissionPool::fixed(u32::try_from(workers).unwrap(), pool_bytes);
+        let ctx = ExecutionContext::production(1, u32::try_from(workers).unwrap())
+            .with_admission(shared.clone());
+        let calls = AtomicUsize::new(0);
+        let outcome = bootstrap_se(4, &ctx, 1, n, |_| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            Ok(Some(1.0))
+        });
+        if funded {
+            let result = outcome.unwrap();
+            assert_eq!(result.replicates_ok, 4, "{label}");
+            assert_eq!(calls.load(Ordering::SeqCst), 4, "{label}");
+        } else {
+            let error = outcome.unwrap_err();
+            assert_eq!(calls.load(Ordering::SeqCst), 0, "{label}");
+            assert!(
+                matches!(
+                    error,
+                    EstimationError::ResampleBuffer(ResampleBufferFault::IndexScratchPool)
+                ),
+                "{label}: {error}"
+            );
+            assert_eq!(shared.available().threads(), u32::try_from(workers).unwrap(), "{label}");
+        }
+        assert_eq!(shared.available().bytes(), pool_bytes, "{label}");
+        assert_eq!(ctx.memory_limit_bytes(), Some(pool_bytes), "{label}");
+    }
 }
 
 fn design_run(
@@ -532,18 +587,56 @@ fn is_design_refusal(result: &Result<BootstrapSeResult, EstimationError>) -> boo
 }
 
 #[test]
-fn a_row_level_bootstrap_is_refused_under_every_declared_design() {
+fn a_declared_design_refuses_a_row_level_draw_and_the_grouping_that_contradicts_it() {
+    let labels = [0_u32, 0, 1, 1];
+    let series = SamplingDeclaration::Declared(DeclaredSamplingDesign::DependentTimeSeries);
+    let panel = SamplingDeclaration::Declared(DeclaredSamplingDesign::ClusteredPanel);
+    // (case, design, rows, refused, whether the refusal must precede every replicate)
+    let mut cases = Vec::new();
     for design in DeclaredSamplingDesign::ALL {
-        let (result, calls) = design_run(
+        cases.push((
+            format!("{design}: row-level draw"),
             BootstrapDesign {
                 clusters: None,
                 series_block: None,
                 declared: SamplingDeclaration::Declared(design),
             },
             12,
-        );
-        assert!(is_design_refusal(&result), "{design}: row draw was accepted");
-        assert_eq!(calls, 0, "{design}: a refused draw evaluated replicates");
+            true,
+            true,
+        ));
+    }
+    cases.push((
+        "clusters under a time-series declaration".to_owned(),
+        BootstrapDesign { clusters: Some(&labels), series_block: None, declared: series },
+        4,
+        true,
+        false,
+    ));
+    cases.push((
+        "blocks under a clustered-panel declaration".to_owned(),
+        BootstrapDesign { clusters: None, series_block: Some(2), declared: panel },
+        4,
+        true,
+        false,
+    ));
+    cases.push((
+        "blocks under a time-series declaration".to_owned(),
+        BootstrapDesign { clusters: None, series_block: Some(2), declared: series },
+        4,
+        false,
+        false,
+    ));
+    for (label, design, rows, refused, before_any_replicate) in cases {
+        let (result, calls) = design_run(design, rows);
+        if refused {
+            assert!(is_design_refusal(&result), "{label}: the draw was accepted");
+            if before_any_replicate {
+                assert_eq!(calls, 0, "{label}: a refused draw evaluated replicates");
+            }
+        } else {
+            assert!(result.is_ok(), "{label}");
+        }
     }
 }
 
@@ -551,22 +644,30 @@ fn a_row_level_bootstrap_is_refused_under_every_declared_design() {
 fn an_undeclared_design_takes_the_one_the_grouping_implies() {
     let undeclared = SamplingDeclaration::Undeclared;
     let labels = [0_u32, 0, 1, 1, 2, 2];
-    let (rows, _) =
-        design_run(BootstrapDesign { clusters: None, series_block: None, declared: undeclared }, 6);
-    // All 8 requested replicates are drawn and kept, so the implied design was accepted, not skipped.
-    assert_eq!(rows.expect("the grouping implies a design").replicates_ok, 8);
-    let (clusters, _) = design_run(
-        BootstrapDesign { clusters: Some(&labels), series_block: None, declared: undeclared },
-        6,
-    );
-    // All 8 requested replicates are drawn and kept, so the implied design was accepted, not skipped.
-    assert_eq!(clusters.expect("the grouping implies a design").replicates_ok, 8);
-    let (blocks, _) = design_run(
-        BootstrapDesign { clusters: None, series_block: Some(2), declared: undeclared },
-        6,
-    );
-    // All 8 requested replicates are drawn and kept, so the implied design was accepted, not skipped.
-    assert_eq!(blocks.expect("the grouping implies a design").replicates_ok, 8);
+    let cases = [
+        (
+            "no grouping implies row draws",
+            BootstrapDesign { clusters: None, series_block: None, declared: undeclared },
+        ),
+        (
+            "cluster labels imply a cluster design",
+            BootstrapDesign { clusters: Some(&labels), series_block: None, declared: undeclared },
+        ),
+        (
+            "a series block implies a block design",
+            BootstrapDesign { clusters: None, series_block: Some(2), declared: undeclared },
+        ),
+    ];
+    for (label, design) in cases {
+        let (result, _) = design_run(design, 6);
+        // All 8 requested replicates are drawn and kept, so the implied design was accepted,
+        // not skipped.
+        assert_eq!(
+            result.unwrap_or_else(|error| panic!("{label}: {error}")).replicates_ok,
+            8,
+            "{label}"
+        );
+    }
 }
 
 #[test]
@@ -597,24 +698,6 @@ fn a_trajectory_bootstrap_draws_whole_subjects_under_the_trajectory_design() {
     )
     .expect("whole-subject draws are the trajectory rule");
     assert_eq!(result.replicates_ok, 16);
-}
-
-#[test]
-fn a_declared_design_refuses_the_grouping_that_contradicts_it() {
-    let labels = [0_u32, 0, 1, 1];
-    let series = SamplingDeclaration::Declared(DeclaredSamplingDesign::DependentTimeSeries);
-    let panel = SamplingDeclaration::Declared(DeclaredSamplingDesign::ClusteredPanel);
-    let (clusters_under_series, _) = design_run(
-        BootstrapDesign { clusters: Some(&labels), series_block: None, declared: series },
-        4,
-    );
-    assert!(is_design_refusal(&clusters_under_series));
-    let (blocks_under_panel, _) =
-        design_run(BootstrapDesign { clusters: None, series_block: Some(2), declared: panel }, 4);
-    assert!(is_design_refusal(&blocks_under_panel));
-    let (blocks_under_series, _) =
-        design_run(BootstrapDesign { clusters: None, series_block: Some(2), declared: series }, 4);
-    assert!(blocks_under_series.is_ok());
 }
 
 /// Prints one wall-clock trial per line. Ignored unless the run asks for it.

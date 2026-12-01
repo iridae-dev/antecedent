@@ -490,22 +490,6 @@ mod tests {
     }
 
     #[test]
-    fn unknown_overlap_is_never_independence() {
-        let tables = vec![table("a", 0, vec![5, 6, 7]), table("b", 1, vec![9, 3, 4])];
-        let error = resolve_overlap(&tables, &OverlapDeclaration::undeclared()).unwrap_err();
-        assert_eq!(code(&error), "sampling_dependence_unknown");
-        let groups = resolve_overlap(&tables, &OverlapDeclaration::all_independent()).unwrap();
-        assert_eq!(groups.groups, vec![vec![0], vec![1]]);
-    }
-
-    #[test]
-    fn identical_count_tables_from_distinct_snapshots_can_be_independent() {
-        let tables = vec![table("a", 0, vec![5, 6, 7]), table("b", 1, vec![5, 6, 7])];
-        let groups = resolve_overlap(&tables, &OverlapDeclaration::all_independent()).unwrap();
-        assert_eq!(groups.groups, vec![vec![0], vec![1]]);
-    }
-
-    #[test]
     fn one_snapshot_declared_independent_is_double_counting_even_if_counts_differ() {
         let tables = vec![
             table_with_snapshot("a", 0, vec![5, 6, 7], "snapshot-1"),
@@ -513,6 +497,72 @@ mod tests {
         ];
         let error = resolve_overlap(&tables, &OverlapDeclaration::all_independent()).unwrap_err();
         assert_eq!(code(&error), "evidence_double_counted");
+    }
+
+    #[test]
+    fn overlap_resolution_never_infers_independence_or_shared_units_from_counts() {
+        // Expected outcome of resolving one declaration: dataset groups or a refusal code.
+        enum Expected {
+            Groups(Vec<Vec<usize>>),
+            Refused(&'static str),
+        }
+        let distinct = vec![table("a", 0, vec![5, 6, 7]), table("b", 1, vec![9, 3, 4])];
+        let identical_counts = vec![table("a", 0, vec![5, 6, 7]), table("b", 1, vec![5, 6, 7])];
+        let one_snapshot = vec![
+            table_with_snapshot("a", 0, vec![5, 6, 7], "snapshot-1"),
+            table_with_snapshot("b", 1, vec![4, 7, 7], "snapshot-1"),
+        ];
+        let coincident_shared = OverlapDeclaration::all_independent()
+            .with_pair(
+                identical_counts[0].key(),
+                identical_counts[1].key(),
+                DatasetOverlap::SharedUnits,
+            )
+            .unwrap();
+        let cases = [
+            (
+                "an undeclared overlap is never independence",
+                &distinct,
+                OverlapDeclaration::undeclared(),
+                Expected::Refused("sampling_dependence_unknown"),
+            ),
+            (
+                "a declared independence keeps distinct tables apart",
+                &distinct,
+                OverlapDeclaration::all_independent(),
+                Expected::Groups(vec![vec![0], vec![1]]),
+            ),
+            (
+                "identical counts from distinct snapshots can be independent",
+                &identical_counts,
+                OverlapDeclaration::all_independent(),
+                Expected::Groups(vec![vec![0], vec![1]]),
+            ),
+            (
+                "one snapshot declared independent is double counting even if counts differ",
+                &one_snapshot,
+                OverlapDeclaration::all_independent(),
+                Expected::Refused("evidence_double_counted"),
+            ),
+            (
+                "coincidentally equal margins do not establish shared units",
+                &identical_counts,
+                coincident_shared,
+                Expected::Refused("route_not_supported"),
+            ),
+        ];
+        for (case, tables, declaration, expected) in cases {
+            let resolved = resolve_overlap(tables, &declaration);
+            match (expected, resolved) {
+                (Expected::Groups(groups), Ok(resolved)) => {
+                    assert_eq!(resolved.groups, groups, "{case}");
+                }
+                (Expected::Refused(refusal), Err(error)) => {
+                    assert_eq!(code(&error), refusal, "{case}");
+                }
+                (_, other) => panic!("{case}: unexpected resolution {other:?}"),
+            }
+        }
     }
 
     #[test]
@@ -551,16 +601,6 @@ mod tests {
             )
             .unwrap();
         let error = resolve_overlap(&same_snapshot_different_tables, &declared).unwrap_err();
-        assert_eq!(code(&error), "route_not_supported");
-    }
-
-    #[test]
-    fn coincidentally_equal_margins_do_not_establish_shared_units() {
-        let tables = vec![table("a", 0, vec![5, 6, 7]), table("b", 1, vec![5, 6, 7])];
-        let shared = OverlapDeclaration::all_independent()
-            .with_pair(tables[0].key(), tables[1].key(), DatasetOverlap::SharedUnits)
-            .unwrap();
-        let error = resolve_overlap(&tables, &shared).unwrap_err();
         assert_eq!(code(&error), "route_not_supported");
     }
 

@@ -768,33 +768,31 @@ mod tests {
     }
 
     #[test]
-    fn small_cpu_contrast_refuses_a_fold_past_the_lease() {
+    fn a_refused_small_cpu_contrast_reserves_nothing() {
         let outcome = [1.0 / 3.0, 0.25, 2.0 / 3.0, 0.5];
         let treatment = [0.0, 0.0, 1.0, 1.0];
-        let device = DeviceReservationPool::fixed(128, 64);
-        let pool = AdmissionPool::fixed(1, 8);
-        let ctx = ExecutionContext::for_tests(7).with_admission(pool.clone());
-        let error = small_cpu_contrast(&outcome, &treatment, &ctx, &device).unwrap_err();
-        let text = error.to_string();
-        assert!(text.contains("fold_exceeds_lease"), "{text}");
-        assert_eq!(pool.available().bytes(), 8);
-        assert_eq!(pool.available().threads(), 1);
-        assert_eq!(device.available(), DeviceReservationRemainder::new(128, 64));
-    }
-
-    #[test]
-    fn cancelled_small_cpu_contrast_reserves_nothing() {
-        let outcome = [1.0 / 3.0, 0.25, 2.0 / 3.0, 0.5];
-        let treatment = [0.0, 0.0, 1.0, 1.0];
-        let device = DeviceReservationPool::fixed(128, 64);
-        let pool = AdmissionPool::fixed(1, 1_000);
-        let ctx = ExecutionContext::for_tests(7).with_admission(pool.clone());
-        ctx.cancellation.cancel();
-        let error = small_cpu_contrast(&outcome, &treatment, &ctx, &device).unwrap_err();
-        let text = error.to_string();
-        assert!(text.contains("cancelled"), "{text}");
-        assert_eq!(pool.available().bytes(), 1_000);
-        assert_eq!(pool.available().threads(), 1);
-        assert_eq!(device.available(), DeviceReservationRemainder::new(128, 64));
+        // (case, pool bytes, whether the token is cancelled, expected refusal text)
+        let cases = [
+            ("a fold past the lease", 8u64, false, "fold_exceeds_lease"),
+            ("a cancelled token", 1_000, true, "cancelled"),
+        ];
+        for (case, bytes, cancel, expected) in cases {
+            let device = DeviceReservationPool::fixed(128, 64);
+            let pool = AdmissionPool::fixed(1, bytes);
+            let ctx = ExecutionContext::for_tests(7).with_admission(pool.clone());
+            if cancel {
+                ctx.cancellation.cancel();
+            }
+            let error = small_cpu_contrast(&outcome, &treatment, &ctx, &device).unwrap_err();
+            let text = error.to_string();
+            assert!(text.contains(expected), "{case}: {text}");
+            assert_eq!(pool.available().bytes(), bytes, "{case}: bytes returned");
+            assert_eq!(pool.available().threads(), 1, "{case}: threads returned");
+            assert_eq!(
+                device.available(),
+                DeviceReservationRemainder::new(128, 64),
+                "{case}: device reservation untouched"
+            );
+        }
     }
 }

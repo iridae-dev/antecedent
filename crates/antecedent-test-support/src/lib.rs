@@ -17,7 +17,9 @@ use std::path::{Path, PathBuf};
 /// directory resolves `../../conformance` exactly as each test crate's did.
 #[must_use]
 pub fn conformance_dir(relative: &str) -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../conformance").join(relative)
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../assurance/verification/conformance")
+        .join(relative)
 }
 
 /// Parse `expected.json` from a conformance fixture directory.

@@ -476,6 +476,7 @@ mod tests {
         .unwrap();
         assert_eq!(end, SubsetSearchEnd::Capped);
     }
+
     #[test]
     fn declared_joint_preference_checks_separation_and_charges_its_budget() {
         // S -> Z <- U -> Y: conditioning on the shifted collider is invalid,
@@ -543,5 +544,73 @@ mod tests {
         .unwrap();
         assert_eq!(end, SubsetSearchEnd::Accepted);
         assert_eq!(seen, vec![vec![d(0)]]);
+    }
+    #[test]
+    fn a_declared_preferred_set_is_tried_first_validated_by_separation_and_charged() {
+        // S -> Z <- U -> Y: conditioning on the shifted collider is invalid,
+        // although direct transport is certified in this graph.
+        let mut graph = Admg::with_variables(3);
+        graph.insert_directed(d(1), d(0)).unwrap();
+        graph.insert_directed(d(1), d(2)).unwrap();
+        let selection =
+            MutilatedSelection::build(&graph, &all(3), &BitSet::with_len(3), &[d(0)]).unwrap();
+        let mut seen = Vec::new();
+        let mut charged = 0;
+        let end = for_each_admissible_subset_preferring(
+            &selection,
+            &[d(2)],
+            &[],
+            &[d(0)],
+            Some(&[d(0)]),
+            2,
+            || {
+                charged += 1;
+                Ok(())
+            },
+            |subset| {
+                seen.push(subset.to_vec());
+                Ok(true)
+            },
+        )
+        .unwrap();
+        assert_eq!(end, SubsetSearchEnd::Accepted);
+        assert_eq!(charged, 2);
+        assert_eq!(seen, vec![Vec::<DenseNodeId>::new()]);
+        let end = for_each_admissible_subset_preferring(
+            &selection,
+            &[d(2)],
+            &[],
+            &[d(0)],
+            Some(&[d(0)]),
+            1,
+            || Ok(()),
+            |_| panic!("the invalid preferred collider must not reach the visitor"),
+        )
+        .unwrap();
+        assert_eq!(end, SubsetSearchEnd::Capped);
+
+        // A declared admissible set precedes the empty set.
+        {
+            let graph = Admg::with_variables(3);
+            let selection =
+                MutilatedSelection::build(&graph, &all(3), &BitSet::with_len(3), &[d(0)]).unwrap();
+            let mut seen = Vec::new();
+            let end = for_each_admissible_subset_preferring(
+                &selection,
+                &[d(2)],
+                &[],
+                &[d(0)],
+                Some(&[d(0)]),
+                1,
+                || Ok(()),
+                |subset| {
+                    seen.push(subset.to_vec());
+                    Ok(true)
+                },
+            )
+            .unwrap();
+            assert_eq!(end, SubsetSearchEnd::Accepted);
+            assert_eq!(seen, vec![vec![d(0)]]);
+        }
     }
 }

@@ -15,10 +15,6 @@ def _columns(n: int = 120, k: int = 4, seed: int = 0):
     return names, [rng.normal(size=n) for _ in names]
 
 
-def test_the_capacity_defaults_to_the_native_default():
-    assert ac.Execution().callback_failure_capacity == 256
-
-
 @pytest.mark.parametrize("bad", [-1, True, 1.5, "8", 2**64])
 def test_the_capacity_must_be_a_nonnegative_integer(bad):
     with pytest.raises((ac.errors.CausalTypeError, ac.errors.CausalValueError)):

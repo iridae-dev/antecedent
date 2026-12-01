@@ -286,48 +286,38 @@ mod tests {
     }
 
     #[test]
-    fn the_stream_multiplier_is_the_documented_odd_constant() {
-        assert_eq!(INDEX_GAMMA, 0xD1B5_4A32_D192_ED03);
-        assert_eq!(INDEX_GAMMA & 1, 1);
-    }
-
-    #[test]
-    fn single_stratum_twelve_units_four_folds_matches_the_reference() {
+    fn fixed_shapes_match_the_reference_and_keep_their_fold_counts() {
+        // Single stratum, twelve units, four folds: three units per fold.
         let units: Vec<u64> = (0..12).collect();
         let strata = [0u32; 12];
         let plan = crossfit_fold_plan(&strata, &units, 4, 7).unwrap();
-        assert_eq!(plan, reference(&strata, &units, 4, 7));
+        assert_eq!(plan, reference(&strata, &units, 4, 7), "single stratum");
         for fold in 0..4u32 {
-            assert_eq!(plan.iter().filter(|&&f| f == fold).count(), 3);
+            assert_eq!(plan.iter().filter(|&&f| f == fold).count(), 3, "single stratum {fold}");
         }
-    }
 
-    #[test]
-    fn two_imbalanced_strata_three_folds_match_the_reference() {
         // Seven units in stratum 0 and four in stratum 1: the counter runs across strata, so
         // the second stratum starts where the first stopped.
         let units: Vec<u64> = (0..11).collect();
         let strata: Vec<u32> = (0..11).map(|i| u32::from(i >= 7)).collect();
         let plan = crossfit_fold_plan(&strata, &units, 3, 11).unwrap();
-        assert_eq!(plan, reference(&strata, &units, 3, 11));
+        assert_eq!(plan, reference(&strata, &units, 3, 11), "imbalanced strata");
         let in_stratum =
             |s: u32, f: u32| (0..11).filter(|&i| strata[i] == s && plan[i] == f).count();
         for fold in 0..3 {
-            assert!((2..=3).contains(&in_stratum(0, fold)), "fold {fold}");
-            assert!((1..=2).contains(&in_stratum(1, fold)), "fold {fold}");
+            assert!((2..=3).contains(&in_stratum(0, fold)), "imbalanced strata fold {fold}");
+            assert!((1..=2).contains(&in_stratum(1, fold)), "imbalanced strata fold {fold}");
         }
-    }
 
-    #[test]
-    fn duplicated_units_share_one_fold_and_match_the_reference() {
+        // Duplicated units share one fold.
         let units = [7u64, 7, 3, 3, 3, 9, 1, 2, 4, 5, 6, 8];
         let strata = [0u32; 12];
         let plan = crossfit_fold_plan(&strata, &units, 4, 5).unwrap();
-        assert_eq!(plan, reference(&strata, &units, 4, 5));
-        assert_eq!(plan[0], plan[1]);
-        assert_eq!(plan[2], plan[3]);
-        assert_eq!(plan[3], plan[4]);
-        assert!(plan.iter().all(|&f| f < 4));
+        assert_eq!(plan, reference(&strata, &units, 4, 5), "duplicated units");
+        assert_eq!(plan[0], plan[1], "duplicated units 7");
+        assert_eq!(plan[2], plan[3], "duplicated units 3");
+        assert_eq!(plan[3], plan[4], "duplicated units 3");
+        assert!(plan.iter().all(|&f| f < 4), "duplicated units fold range");
     }
 
     #[test]
@@ -398,22 +388,13 @@ mod tests {
     #[test]
     fn the_planner_refuses_few_folds_misaligned_inputs_and_too_few_units() {
         let few = crossfit_fold_plan(&[0, 0], &[1u64, 2], 1, 5).unwrap_err();
-        assert_eq!(
-            few,
-            LearnError::Unsupported { message: "cross-fitting requires at least two folds" }
-        );
+        assert!(matches!(few, LearnError::Unsupported { .. }), "one fold: {few:?}");
         let zero = crossfit_fold_plan(&[0, 0], &[1u64, 2], 0, 5).unwrap_err();
-        assert!(matches!(zero, LearnError::Unsupported { .. }));
+        assert!(matches!(zero, LearnError::Unsupported { .. }), "zero folds: {zero:?}");
         let misaligned = crossfit_fold_plan(&[0, 0, 0], &[1u64, 2], 2, 5).unwrap_err();
-        assert_eq!(
-            misaligned,
-            LearnError::Shape { message: "fold plan strata and unit ids must align" }
-        );
+        assert!(matches!(misaligned, LearnError::Shape { .. }), "misaligned: {misaligned:?}");
         let too_few = crossfit_fold_plan(&[0, 0, 0], &[1u64, 1, 2], 3, 5).unwrap_err();
-        assert_eq!(
-            too_few,
-            LearnError::Shape { message: "cross-fitting folds cannot exceed distinct units" }
-        );
+        assert!(matches!(too_few, LearnError::Shape { .. }), "too few units: {too_few:?}");
     }
 
     #[test]

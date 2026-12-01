@@ -17,7 +17,7 @@ use std::sync::Arc;
 )]
 fn staged_derivatives_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/staged_derivatives/expected.json"
+        "../../../assurance/verification/conformance/response/staged_derivatives/expected.json"
     ))
     .unwrap();
     let a: Vec<_> = (0..800)
@@ -150,7 +150,7 @@ fn naive_ols_slope(a: &[f64], y: &[f64]) -> f64 {
 #[test]
 fn confounded_derivatives_are_not_the_observational_slope() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/staged_derivatives/confounded.json"
+        "../../../assurance/verification/conformance/response/staged_derivatives/confounded.json"
     ))
     .unwrap();
     let z: Vec<_> = (0..800).map(|i| (f64::from(i) * 0.41).cos()).collect();

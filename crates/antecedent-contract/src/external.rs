@@ -594,49 +594,101 @@ mod tests {
     }
 
     #[test]
-    fn sample_and_mean_do_not_implicitly_supply_a_cdf() {
-        let law = ExternalScientificObject::Law(LawProviderContract {
-            identity: identity(),
-            quantities: vec![quantity(QuantityRole::Outcome)],
-            meaning: DistributionMeaning::InterventionalPredictive,
-            capabilities: vec![ExternalCapability::Sample, ExternalCapability::Mean],
-        });
-        assert_eq!(law.require_capability(ExternalCapability::Mean), Ok(()));
-        assert_eq!(
-            law.require_capability(ExternalCapability::Cdf),
-            Err(ExternalContractError::MissingCapability(ExternalCapability::Cdf))
-        );
-        let mut changed = law.clone();
-        if let ExternalScientificObject::Law(value) = &mut changed {
-            value.meaning = DistributionMeaning::ParameterPosterior;
-        }
-        assert_eq!(changed.validate(), Err(ExternalContractError::InvalidDeclaration));
+    fn negotiation_refuses_an_operation_or_identity_the_declaration_does_not_offer() {
+        {
+            // sample and mean do not implicitly supply a cdf
+            let law = ExternalScientificObject::Law(LawProviderContract {
+                identity: identity(),
+                quantities: vec![quantity(QuantityRole::Outcome)],
+                meaning: DistributionMeaning::InterventionalPredictive,
+                capabilities: vec![ExternalCapability::Sample, ExternalCapability::Mean],
+            });
+            assert_eq!(law.require_capability(ExternalCapability::Mean), Ok(()));
+            assert_eq!(
+                law.require_capability(ExternalCapability::Cdf),
+                Err(ExternalContractError::MissingCapability(ExternalCapability::Cdf))
+            );
+            let mut changed = law.clone();
+            if let ExternalScientificObject::Law(value) = &mut changed {
+                value.meaning = DistributionMeaning::ParameterPosterior;
+            }
+            assert_eq!(changed.validate(), Err(ExternalContractError::InvalidDeclaration));
 
-        let request = ExternalCapabilityRequest {
-            expected_identity: identity(),
-            operation: ExternalCapability::Cdf,
-        };
-        let called = std::cell::Cell::new(false);
-        assert_eq!(
-            law.negotiate(&request),
-            Err(ExternalContractError::MissingCapability(ExternalCapability::Cdf))
-        );
-        assert!(!called.get());
-        let mut wrong = request;
-        wrong.operation = ExternalCapability::Mean;
-        wrong.expected_identity.snapshot_id = "other-snapshot".into();
-        assert_eq!(law.negotiate(&wrong), Err(ExternalContractError::RequestMismatch));
-        wrong.expected_identity = identity();
-        let negotiated = law.negotiate(&wrong).unwrap();
-        assert_eq!(negotiated.operation(), ExternalCapability::Mean);
-        assert_eq!(
-            negotiated.invoke(|| {
-                called.set(true);
+            let request = ExternalCapabilityRequest {
+                expected_identity: identity(),
+                operation: ExternalCapability::Cdf,
+            };
+            let called = std::cell::Cell::new(false);
+            assert_eq!(
+                law.negotiate(&request),
+                Err(ExternalContractError::MissingCapability(ExternalCapability::Cdf))
+            );
+            assert!(!called.get());
+            let mut wrong = request;
+            wrong.operation = ExternalCapability::Mean;
+            wrong.expected_identity.snapshot_id = "other-snapshot".into();
+            assert_eq!(law.negotiate(&wrong), Err(ExternalContractError::RequestMismatch));
+            wrong.expected_identity = identity();
+            let negotiated = law.negotiate(&wrong).unwrap();
+            assert_eq!(negotiated.operation(), ExternalCapability::Mean);
+            assert_eq!(
+                negotiated.invoke(|| {
+                    called.set(true);
+                    0.25_f64.to_bits()
+                }),
                 0.25_f64.to_bits()
-            }),
-            0.25_f64.to_bits()
-        );
-        assert!(called.get());
+            );
+            assert!(called.get());
+        }
+        {
+            // outcome posterior and missing cdf cannot masquerade as an interventional law
+            for wrong in [
+                DistributionMeaning::ParameterPosterior,
+                DistributionMeaning::CausalFunctionalPosterior,
+            ] {
+                let mut law = bernoulli(vec![ExternalCapability::Mean]);
+                if let ExternalScientificObject::Law(value) = &mut law {
+                    value.meaning = wrong;
+                }
+                assert_eq!(law.validate(), Err(ExternalContractError::InvalidDeclaration));
+                assert_eq!(law.validate().unwrap_err().to_refusal().code, "invalid_argument");
+            }
+            let law = bernoulli(vec![ExternalCapability::Sample, ExternalCapability::Mean]);
+            for missing in [ExternalCapability::Cdf, ExternalCapability::Quantile] {
+                assert_eq!(
+                    law.negotiate(&request(missing)),
+                    Err(ExternalContractError::MissingCapability(missing))
+                );
+            }
+        }
+        {
+            // absent capability is not inferred from another operation or label
+            let mut labelled =
+                bernoulli(vec![ExternalCapability::Sample, ExternalCapability::Mean]);
+            if let ExternalScientificObject::Law(value) = &mut labelled {
+                value.identity.provider_id = "full-cdf-and-quantile-service".into();
+                value.identity.object_id = "cdf-quantile-capable".into();
+            }
+            let mut asked = request(ExternalCapability::Cdf);
+            asked.expected_identity = labelled.identity().clone();
+            assert_eq!(
+                labelled.negotiate(&asked),
+                Err(ExternalContractError::MissingCapability(ExternalCapability::Cdf))
+            );
+            // Another request fingerprint or snapshot is another object, never reused.
+            let law = bernoulli(vec![ExternalCapability::Mean]);
+            for change in [
+                |i: &mut ProviderObjectIdentity| i.request_id = "other-request".into(),
+                |i: &mut ProviderObjectIdentity| i.snapshot_id = "other-snapshot".into(),
+                |i: &mut ProviderObjectIdentity| i.version_id = "v2".into(),
+            ] {
+                let mut other = request(ExternalCapability::Mean);
+                change(&mut other.expected_identity);
+                let refusal = law.negotiate(&other).unwrap_err();
+                assert_eq!(refusal, ExternalContractError::RequestMismatch);
+                assert_eq!(refusal.to_refusal().code, "external_binding_mismatch");
+            }
+        }
     }
 
     #[test]
@@ -867,30 +919,6 @@ mod tests {
         assert_eq!(mean.identity(), &identity());
     }
 
-    /// An outcome posterior or a missing CDF cannot masquerade
-    /// as an interventional law.
-    #[test]
-    fn outcome_posterior_and_missing_cdf_cannot_masquerade_as_an_interventional_law() {
-        for wrong in [
-            DistributionMeaning::ParameterPosterior,
-            DistributionMeaning::CausalFunctionalPosterior,
-        ] {
-            let mut law = bernoulli(vec![ExternalCapability::Mean]);
-            if let ExternalScientificObject::Law(value) = &mut law {
-                value.meaning = wrong;
-            }
-            assert_eq!(law.validate(), Err(ExternalContractError::InvalidDeclaration));
-            assert_eq!(law.validate().unwrap_err().to_refusal().code, "invalid_argument");
-        }
-        let law = bernoulli(vec![ExternalCapability::Sample, ExternalCapability::Mean]);
-        for missing in [ExternalCapability::Cdf, ExternalCapability::Quantile] {
-            assert_eq!(
-                law.negotiate(&request(missing)),
-                Err(ExternalContractError::MissingCapability(missing))
-            );
-        }
-    }
-
     /// A mean request accepts; threshold probability (a CDF
     /// request) and quantile refuse without a supported approximation receipt.
     #[test]
@@ -906,36 +934,6 @@ mod tests {
             );
             assert_eq!(refusal.capability, Some(needed));
             assert!(refusal.remedy.is_some_and(|r| r.contains("replicate receipt")));
-        }
-    }
-
-    /// An absent capability is not inferred from another
-    /// operation or from a provider label.
-    #[test]
-    fn absent_capability_is_not_inferred_from_another_operation_or_label() {
-        let mut labelled = bernoulli(vec![ExternalCapability::Sample, ExternalCapability::Mean]);
-        if let ExternalScientificObject::Law(value) = &mut labelled {
-            value.identity.provider_id = "full-cdf-and-quantile-service".into();
-            value.identity.object_id = "cdf-quantile-capable".into();
-        }
-        let mut asked = request(ExternalCapability::Cdf);
-        asked.expected_identity = labelled.identity().clone();
-        assert_eq!(
-            labelled.negotiate(&asked),
-            Err(ExternalContractError::MissingCapability(ExternalCapability::Cdf))
-        );
-        // Another request fingerprint or snapshot is another object, never reused.
-        let law = bernoulli(vec![ExternalCapability::Mean]);
-        for change in [
-            |i: &mut ProviderObjectIdentity| i.request_id = "other-request".into(),
-            |i: &mut ProviderObjectIdentity| i.snapshot_id = "other-snapshot".into(),
-            |i: &mut ProviderObjectIdentity| i.version_id = "v2".into(),
-        ] {
-            let mut other = request(ExternalCapability::Mean);
-            change(&mut other.expected_identity);
-            let refusal = law.negotiate(&other).unwrap_err();
-            assert_eq!(refusal, ExternalContractError::RequestMismatch);
-            assert_eq!(refusal.to_refusal().code, "external_binding_mismatch");
         }
     }
 

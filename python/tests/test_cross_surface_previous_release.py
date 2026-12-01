@@ -137,10 +137,9 @@ def test_a_fresh_process_receipt_recomputes_every_derived_stage() -> None:
         assert adopted.status(stage) == "recomputed(fresh_process)", stage
 
 
-def test_a_receipt_that_reuses_a_derived_stage_in_a_fresh_process_is_refused() -> None:
+def test_resuming_with_portable_scores_the_session_was_never_handed_has_no_live_state() -> None:
     # The Rust suite forges a receipt that claims reuse of a derived stage; here the honest
-    # path shows no such receipt can be produced by a session.
-    # A session cannot claim portable scores it was never handed, so no such receipt exists.
+    # path shows a session cannot claim portable scores it was never handed.
     base = request()
     first = RecalcSession()
     require_success(first.execute(base, execution=Execution(seed=SEED)))
@@ -278,35 +277,45 @@ def test_the_frozen_previous_route_artifact_gets_an_explicit_outcome_for_every_r
     assert execution_only.unserved_axes == ("static bayesian",)
 
 
+_REMOVED_ROUTES = (
+    b'{"routes":['
+    b'{"id":"supported.AverageEffect.Dag","status":"supported",'
+    b'"design_time_model":"static","inference":"Frequentist"},'
+    b'{"id":"supported.RemovedQuery.Dag","status":"supported",'
+    b'"design_time_model":"static","inference":"Frequentist"},'
+    b'{"id":"graphless.removed.design","status":"graphless",'
+    b'"design_time_model":"static","inference":"unlisted"},'
+    b'{"id":"supported.AverageEffect.Dag.withdrawn","status":"withdrawn",'
+    b'"design_time_model":"static","inference":"Frequentist"}]}'
+)
+
+
 def test_a_removed_route_reports_its_break_beside_the_carried_records() -> None:
-    routes = (
-        b'{"routes":['
-        b'{"id":"supported.AverageEffect.Dag","status":"supported",'
-        b'"design_time_model":"static","inference":"Frequentist"},'
-        b'{"id":"supported.RemovedQuery.Dag","status":"supported",'
-        b'"design_time_model":"static","inference":"Frequentist"},'
-        b'{"id":"graphless.removed.design","status":"graphless",'
-        b'"design_time_model":"static","inference":"unlisted"},'
-        b'{"id":"supported.AverageEffect.Dag.withdrawn","status":"withdrawn",'
-        b'"design_time_model":"static","inference":"Frequentist"}]}'
-    )
-    migrated = rm.consume_previous_route_records(routes, manifest_methods())
-    # A graphless route no method carries is a break, as a supported one is; only a route that
-    # was neither supported nor graphless retires.
+    migrated = rm.consume_previous_route_records(_REMOVED_ROUTES, manifest_methods())
+    # A graphless route no method carries is a break, as a supported one is.
     assert [m.outcome for m in migrated] == ["split", "break", "break", "break"]
     assert migrated[1].kind == "route_without_current_method"
     assert migrated[1].message is not None and "method that replaced it" in migrated[1].message
     assert migrated[2].kind == "route_without_current_method"
+    assert migrated[3].kind == "unknown_status"
+
+
+def test_a_route_that_was_neither_supported_nor_graphless_retires() -> None:
     retired = rm.consume_previous_route_records(
         b'{"routes":[{"id":"execution_only.removed.design","status":"execution_only",'
         b'"design_time_model":"static","inference":"Frequentist"}]}',
         manifest_methods(),
     )
     assert [m.outcome for m in retired] == ["retired"]
-    assert migrated[3].kind == "unknown_status"
+
+
+def test_a_route_record_without_its_fields_is_not_decoded() -> None:
     with pytest.raises(CausalSerializationError):
         rm.consume_previous_route_records(b'{"routes":[{"id":"x"}]}', manifest_methods())
-    # One record id names one route: a repeated id is an invalid migration link.
+
+
+def test_a_repeated_route_id_is_an_invalid_migration_link() -> None:
+    # One record id names one route.
     repeated = (
         b'{"routes":['
         b'{"id":"supported.AverageEffect.Dag","status":"supported",'

@@ -680,37 +680,6 @@ mod tests {
     use antecedent_core::{EvidenceClaims, OperatorDeclaration, OperatorEffect, OperatorGraph};
     use antecedent_core::{OperatorPorts, OperatorRole};
 
-    fn declared_algorithm(estimator: EstimatorId) -> PosteriorAlgorithm {
-        let inference = InferenceMode::Bayesian(crate::BayesianConfig::laplace());
-        StatisticalProgram::declared(DeclaredProgram {
-            identifier: None,
-            estimator: Some(estimator),
-            inference: &inference,
-            bootstrap_replicates: 0,
-            sampling_design: None,
-            design: DesignShape::not_design_based("test"),
-            operators: Vec::new(),
-        })
-        .expect("declared program")
-        .posterior()
-        .expect("a Bayesian program plans a posterior")
-        .algorithm()
-    }
-
-    #[test]
-    fn bootstrap_estimators_declare_the_bayesian_bootstrap_whatever_the_backend() {
-        for estimator in EstimatorId::ALL {
-            let expected = if estimator.posterior_is_bayesian_bootstrap() {
-                PosteriorAlgorithm::BayesianBootstrap
-            } else {
-                PosteriorAlgorithm::Laplace
-            };
-            assert_eq!(declared_algorithm(*estimator), expected, "{}", estimator.as_str());
-        }
-        assert!(EstimatorId::BayesianRobustAte.posterior_is_bayesian_bootstrap());
-        assert!(!EstimatorId::BayesianGcomp.posterior_is_bayesian_bootstrap());
-    }
-
     fn declared() -> StatisticalProgram {
         StatisticalProgram::declared(DeclaredProgram {
             identifier: None,

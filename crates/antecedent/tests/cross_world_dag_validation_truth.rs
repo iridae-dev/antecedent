@@ -49,7 +49,7 @@ impl Normals {
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_dag_validation/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_dag_validation/expected.json"
     ))
     .unwrap()
 }

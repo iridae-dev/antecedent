@@ -477,24 +477,23 @@ mod tests {
 
     #[test]
     fn coordinates_that_do_not_map_are_refused_with_the_next_attempt() {
+        let mismatch = antecedent_core::reason_code!("quantity_semantics_mismatch");
         let design = names(&["intercept", "coef_z"]);
         let identical = source(HydrateMapping::IdenticalCoefficientSubspace);
-        let refused = identical.hydrate(&design).unwrap_err().to_string();
-        assert!(refused.contains("3 coefficients and the design 2"), "{refused}");
-        assert!(refused.contains("PriorMapping.named_parameters"), "{refused}");
+        let refused = identical.hydrate(&design).unwrap_err();
+        assert_eq!(refused.reason_code(), Some(mismatch), "{refused:?}");
+        // The next attempt names the declaration that would map the coordinates.
+        assert!(refused.to_string().contains("PriorMapping.named_parameters"), "{refused}");
         let unknown = source(HydrateMapping::NamedParameters {
             pairs: vec![("coef_z".into(), "coef_w".into())],
         });
-        let refused = unknown.hydrate(&design).unwrap_err().to_string();
-        assert!(
-            refused.contains("`coef_w` is not a column of the outcome regression"),
-            "{refused}"
-        );
+        let refused = unknown.hydrate(&design).unwrap_err();
+        assert_eq!(refused.reason_code(), Some(mismatch), "{refused:?}");
         let missing = source(HydrateMapping::NamedParameters {
             pairs: vec![("coef_q".into(), "coef_z".into())],
         });
-        let refused = missing.hydrate(&design).unwrap_err().to_string();
-        assert!(refused.contains("`coef_q` is not a named coefficient"), "{refused}");
+        let refused = missing.hydrate(&design).unwrap_err();
+        assert_eq!(refused.reason_code(), Some(mismatch), "{refused:?}");
     }
 
     #[test]

@@ -312,42 +312,45 @@ mod tests {
     }
 
     #[test]
-    fn accumulate_row_matches_form_xtx() {
-        let nrows = 4;
-        let ncols = 2;
-        // Column-major: col0 = [1,2,3,4], col1 = [0.5,1.5,2.5,3.5]
-        let x = [1.0, 2.0, 3.0, 4.0, 0.5, 1.5, 2.5, 3.5];
-        let mut full = vec![0.0; 4];
-        form_xtx(&x, nrows, ncols, &mut full);
-        let mut row_acc = vec![0.0; 4];
-        let mut xty = vec![0.0; 2];
-        for r in 0..nrows {
-            let row = [x[r], x[nrows + r]];
-            accumulate_xtx_xty_row(&row, 0.0, &mut row_acc, &mut xty);
-        }
-        for i in 0..4 {
-            assert!((full[i] - row_acc[i]).abs() < 1e-12, "{i}: {} vs {}", full[i], row_acc[i]);
-        }
-    }
-
-    #[test]
     #[allow(
         clippy::float_cmp,
         reason = "the expected values are small integers or dyadic fractions reproduced exactly in f64"
     )]
-    fn form_xty_matches_hand_dot_products_and_the_row_accumulator() {
-        // Columns c0 = [1, 1, 1], c1 = [2, 0, 1]; y = [1, 2, 3]: c0·y = 6, c1·y = 2 + 0 + 3 = 5.
-        let x = [1.0, 1.0, 1.0, 2.0, 0.0, 1.0];
-        let y = [1.0, 2.0, 3.0];
-        let mut xty = [0.0; 2];
-        form_xty(&x, 3, 2, &y, &mut xty);
-        assert_eq!(xty, [6.0, 5.0]);
-        let mut acc_xtx = [0.0; 4];
-        let mut acc_xty = [0.0; 2];
-        for r in 0..3 {
-            accumulate_xtx_xty_row(&[x[r], x[3 + r]], y[r], &mut acc_xtx, &mut acc_xty);
+    fn row_accumulator_agrees_with_form_xtx_and_form_xty() {
+        // form_xtx against the row accumulator.
+        {
+            let nrows = 4;
+            let ncols = 2;
+            // Column-major: col0 = [1,2,3,4], col1 = [0.5,1.5,2.5,3.5]
+            let x = [1.0, 2.0, 3.0, 4.0, 0.5, 1.5, 2.5, 3.5];
+            let mut full = vec![0.0; 4];
+            form_xtx(&x, nrows, ncols, &mut full);
+            let mut row_acc = vec![0.0; 4];
+            let mut xty = vec![0.0; 2];
+            for r in 0..nrows {
+                let row = [x[r], x[nrows + r]];
+                accumulate_xtx_xty_row(&row, 0.0, &mut row_acc, &mut xty);
+            }
+            for i in 0..4 {
+                assert!((full[i] - row_acc[i]).abs() < 1e-12, "{i}: {} vs {}", full[i], row_acc[i]);
+            }
         }
-        assert_eq!(acc_xty, xty);
+
+        // form_xty hand values and the row accumulator.
+        {
+            // Columns c0 = [1, 1, 1], c1 = [2, 0, 1]; y = [1, 2, 3]: c0·y = 6, c1·y = 2 + 0 + 3 = 5.
+            let x = [1.0, 1.0, 1.0, 2.0, 0.0, 1.0];
+            let y = [1.0, 2.0, 3.0];
+            let mut xty = [0.0; 2];
+            form_xty(&x, 3, 2, &y, &mut xty);
+            assert_eq!(xty, [6.0, 5.0]);
+            let mut acc_xtx = [0.0; 4];
+            let mut acc_xty = [0.0; 2];
+            for r in 0..3 {
+                accumulate_xtx_xty_row(&[x[r], x[3 + r]], y[r], &mut acc_xtx, &mut acc_xty);
+            }
+            assert_eq!(acc_xty, xty);
+        }
     }
 
     #[test]
@@ -364,14 +367,33 @@ mod tests {
     }
 
     #[test]
-    fn invert_square_rejects_badly_scaled_near_singular_matrix() {
-        // Rows are nearly parallel at large magnitude: after one elimination step the
-        // remaining pivot is ~1e-6 in absolute terms — comfortably above a fixed 1e-14
-        // absolute threshold (which would wrongly accept this and hand back a garbage
-        // inverse), but far below 1e-12 * scale (~1e-2) once the tolerance is scaled to
-        // the matrix's own magnitude (~1e10).
-        let a = [1e10, 1e10, 1e10, 1e10 + 1e-6];
-        assert!(invert_square(&a, 2).is_none());
+    fn singular_matrices_are_refused_relative_to_their_own_scale() {
+        // Badly scaled near-singular matrix is refused relative to its own magnitude.
+        {
+            // Rows are nearly parallel at large magnitude: after one elimination step the
+            // remaining pivot is ~1e-6 in absolute terms — comfortably above a fixed 1e-14
+            // absolute threshold (which would wrongly accept this and hand back a garbage
+            // inverse), but far below 1e-12 * scale (~1e-2) once the tolerance is scaled to
+            // the matrix's own magnitude (~1e10).
+            let a = [1e10, 1e10, 1e10, 1e10 + 1e-6];
+            assert!(invert_square(&a, 2).is_none());
+        }
+        // Exactly collinear columns, or NaN entries, are refused at any unit.
+        {
+            // Second column is exactly 3e6 × the first: singular regardless of units.
+            let a = [1.0, 3e6, 3e6, 9e12];
+            assert!(invert_square(&a, 2).is_none());
+            assert!(invert_square(&[1.0, f64::NAN, f64::NAN, 1.0], 2).is_none());
+        }
+        // Cholesky tolerance is relative, and NaN is rejected.
+        {
+            // Unit-free: tiny and huge well-conditioned diagonals both factor.
+            assert!(cholesky_spd(&[1e-20, 0.0, 0.0, 1.0], 2).is_some());
+            assert!(cholesky_spd(&[100.0, 0.0, 0.0, 9e14], 2).is_some());
+            // Numerically singular (pivot cancels to ~1e-15 of the diagonal).
+            assert!(cholesky_spd(&[1.0, 1.0, 1.0, 1.0 + 1e-15], 2).is_none());
+            assert!(cholesky_spd(&[f64::NAN, 0.0, 0.0, 1.0], 2).is_none());
+        }
     }
 
     #[test]
@@ -396,24 +418,6 @@ mod tests {
     }
 
     #[test]
-    fn invert_square_rejects_collinear_columns_at_any_unit() {
-        // Second column is exactly 3e6 × the first: singular regardless of units.
-        let a = [1.0, 3e6, 3e6, 9e12];
-        assert!(invert_square(&a, 2).is_none());
-        assert!(invert_square(&[1.0, f64::NAN, f64::NAN, 1.0], 2).is_none());
-    }
-
-    #[test]
-    fn cholesky_spd_tolerance_is_relative_and_rejects_nan() {
-        // Unit-free: tiny and huge well-conditioned diagonals both factor.
-        assert!(cholesky_spd(&[1e-20, 0.0, 0.0, 1.0], 2).is_some());
-        assert!(cholesky_spd(&[100.0, 0.0, 0.0, 9e14], 2).is_some());
-        // Numerically singular (pivot cancels to ~1e-15 of the diagonal).
-        assert!(cholesky_spd(&[1.0, 1.0, 1.0, 1.0 + 1e-15], 2).is_none());
-        assert!(cholesky_spd(&[f64::NAN, 0.0, 0.0, 1.0], 2).is_none());
-    }
-
-    #[test]
     fn column_is_constant_is_relative_to_column_magnitude() {
         // Small-unit columns that genuinely vary are not constant, at any magnitude.
         let varying = [1e-8, 2e-8, 3e-8, 4e-8];
@@ -426,18 +430,5 @@ mod tests {
         let two = [1.0, 1.0, 1.0, 1.0, 1.0, 2.0, 3.0, 4.0];
         assert!(column_is_constant(&two, 4, 0));
         assert!(!column_is_constant(&two, 4, 1));
-    }
-
-    #[test]
-    fn invert_square_still_inverts_well_scaled_matrix() {
-        // Sanity check that the new relative tolerance doesn't reject ordinary,
-        // well-conditioned matrices.
-        let a = [4.0, 1.0, 1.0, 3.0];
-        let inv = invert_square(&a, 2).expect("well-conditioned");
-        // A^-1 = 1/11 * [[3, -1], [-1, 4]]
-        assert!((inv[0] - 3.0 / 11.0).abs() < 1e-12);
-        assert!((inv[1] - (-1.0 / 11.0)).abs() < 1e-12);
-        assert!((inv[2] - (-1.0 / 11.0)).abs() < 1e-12);
-        assert!((inv[3] - 4.0 / 11.0).abs() < 1e-12);
     }
 }

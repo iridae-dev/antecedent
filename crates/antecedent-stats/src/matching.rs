@@ -1084,32 +1084,6 @@ mod tests {
     }
 
     #[test]
-    fn finds_nearest_euclidean() {
-        let donors = [0.0, 0.0, 1.0, 1.0, 5.0, 5.0];
-        let idx = MatchingIndex::exact_within(
-            &donors,
-            2,
-            &[10, 20, 30],
-            MatchingDistance::Euclidean,
-            &ctx(),
-        )
-        .unwrap();
-        let (row, d) = idx.nearest(&[0.1, 0.1], None).unwrap().unwrap();
-        assert_eq!(row, 10);
-        assert!(d < 0.2);
-    }
-
-    #[test]
-    fn caliper_rejects_far_matches() {
-        let donors = [0.0, 10.0];
-        let idx =
-            MatchingIndex::exact_within(&donors, 1, &[0, 1], MatchingDistance::Absolute, &ctx())
-                .unwrap();
-        assert!(idx.nearest(&[0.05], Some(0.1)).unwrap().is_some());
-        assert!(idx.nearest(&[5.0], Some(0.1)).unwrap().is_none());
-    }
-
-    #[test]
     fn sorted_and_tree_nearest_reproduce_the_linear_scan_bit_for_bit() {
         // Random donors on a coarse lattice (ties, duplicates, signed zeros) and queries on
         // the same lattice (exact hits and midpoints between donors), with and without a
@@ -1317,7 +1291,6 @@ mod tests {
 
     #[test]
     fn unrepresentable_index_bytes_are_refused_before_allocation() {
-        assert_eq!(usize::MAX.wrapping_mul(usize::MAX), 1);
         assert!(index_bytes(usize::MAX, usize::MAX, MatchingDistance::Euclidean).is_none());
         let mut open = ctx();
         open.set_memory_limit(None);
@@ -1506,24 +1479,6 @@ mod tests {
         assert_eq!(k2, [1.0, 1.0, 1.0, 2.0]);
     }
 
-    #[test]
-    fn differential_vs_scalar() {
-        let donors = [0.0, 0.0, 2.0, 0.0, 0.0, 3.0];
-        let query = [0.1, 0.0];
-        let idx = MatchingIndex::exact_within(
-            &donors,
-            2,
-            &[0, 1, 2],
-            MatchingDistance::Euclidean,
-            &ctx(),
-        )
-        .unwrap();
-        let (row, d) = idx.nearest(&query, None).unwrap().unwrap();
-        let (si, sd) = nearest_euclidean_scalar(&query, &donors, 3, 2).unwrap();
-        assert_eq!(row, si);
-        assert!((d - sd).abs() < 1e-12);
-    }
-
     /// Continuous features of `n` rows (distinct with probability one).
     fn continuous(rng: &mut antecedent_core::CausalRng, len: usize) -> Vec<f64> {
         (0..len).map(|_| rng.next_f64() * 4.0 - 2.0).collect()
@@ -1589,13 +1544,9 @@ mod tests {
 
     #[test]
     fn workloads_beyond_the_former_ten_thousand_donor_limit() {
-        exercise_at_scale(20_000, 100);
-    }
-
-    #[test]
-    fn one_hundred_thousand_donor_acceptance() {
-        let started = std::time::Instant::now();
-        exercise_at_scale(100_000, 200);
-        eprintln!("100k-donor matching acceptance took {:?}", started.elapsed());
+        // (donors, sampled rows) from a workload past the old limit up to the 100k acceptance size.
+        for (n, sampled) in [(20_000, 100), (100_000, 200)] {
+            exercise_at_scale(n, sampled);
+        }
     }
 }

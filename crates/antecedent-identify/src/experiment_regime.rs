@@ -915,4 +915,224 @@ mod tests {
         };
         assert_eq!(accepted.regimes(), &[left, right]);
     }
+
+    #[test]
+    fn accepted_regime_contracts_keep_their_regimes_and_mask() {
+        // complete regime is accepted.
+        {
+            let submitted =
+                regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Independence, 9);
+            let decision = validate_regime_contract(&contract(vec![submitted.clone()], &[]));
+            let RegimeContractDecision::Accepted(accepted) = &decision else {
+                panic!("expected a complete regime to be accepted");
+            };
+            assert_eq!(accepted.regimes(), &[submitted]);
+            assert!(accepted.mask().dropped.is_empty());
+            assert_eq!(accepted.regimes()[0].population, PopulationId::from_raw(1));
+            assert_eq!(accepted.regimes()[0].premise, DependencePremise::Independence);
+            assert_eq!(accepted.regimes()[0].source, SourceIdentity::from_raw(9));
+        }
+        // shared source with a dependence premise is accepted.
+        {
+            let left = regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Dependence, 4);
+            let right = regime(&[0, 1], &[intervention(1, 2)], DependencePremise::Dependence, 4);
+            let decision =
+                validate_regime_contract(&contract(vec![left.clone(), right.clone()], &[]));
+            let RegimeContractDecision::Accepted(accepted) = &decision else {
+                panic!("a shared source agrees with a dependence premise");
+            };
+            assert_eq!(accepted.regimes(), &[left, right]);
+        }
+        // mask may drop an untargeted unit.
+        {
+            let submitted =
+                regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Independence, 3);
+            let decision = validate_regime_contract(&contract(vec![submitted.clone()], &[1]));
+            let RegimeContractDecision::Accepted(accepted) = &decision else {
+                panic!("a mask may drop a sampling unit that is not targeted");
+            };
+            assert_eq!(accepted.regimes(), &[submitted]);
+            assert_eq!(accepted.mask().dropped, vec![unit(1)]);
+            assert!(accepted.passive_units().is_empty());
+        }
+        // distinct sources may claim independence.
+        {
+            let left = regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Independence, 1);
+            let right = regime(&[0, 1], &[intervention(1, 2)], DependencePremise::Independence, 2);
+            let decision =
+                validate_regime_contract(&contract(vec![left.clone(), right.clone()], &[]));
+            let RegimeContractDecision::Accepted(accepted) = &decision else {
+                panic!("distinct sources do not contradict independence");
+            };
+            assert_eq!(accepted.regimes(), &[left, right]);
+        }
+    }
+
+    #[test]
+    fn regime_contract_refusals_name_their_reason() {
+        // mask that removes a targeted unit fails.
+        {
+            let submitted =
+                regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Independence, 3);
+            let decision = validate_regime_contract(&contract(vec![submitted], &[0]));
+            assert_refused(
+                &decision,
+                RegimeRefusalReason::MaskDropsTargetedUnit { regime: 0, unit: unit(0) },
+            );
+        }
+        // shared source plus an independence premise fails.
+        {
+            let left = regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Independence, 4);
+            let right = regime(&[0, 1], &[intervention(1, 2)], DependencePremise::Independence, 4);
+            let decision = validate_regime_contract(&contract(vec![left, right], &[]));
+            assert_refused(
+                &decision,
+                RegimeRefusalReason::IndependenceContradictedBySharedSource {
+                    left: 0,
+                    right: 1,
+                    source: SourceIdentity::from_raw(4),
+                },
+            );
+        }
+        // target outside the units fails.
+        {
+            let submitted =
+                regime(&[0, 1], &[intervention(2, 1)], DependencePremise::Dependence, 5);
+            let decision = validate_regime_contract(&contract(vec![submitted], &[]));
+            assert_refused(
+                &decision,
+                RegimeRefusalReason::TargetOutsideUnits { regime: 0, unit: unit(2) },
+            );
+        }
+        // one independence premise with a shared source fails.
+        {
+            let left = regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Independence, 4);
+            let right = regime(&[0, 1], &[intervention(1, 2)], DependencePremise::Dependence, 4);
+            let decision = validate_regime_contract(&contract(vec![left, right], &[]));
+            assert_refused(
+                &decision,
+                RegimeRefusalReason::IndependenceContradictedBySharedSource {
+                    left: 0,
+                    right: 1,
+                    source: SourceIdentity::from_raw(4),
+                },
+            );
+        }
+        // a dependence premise without a shared source fails.
+        {
+            let alone = regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Dependence, 6);
+            let other = regime(&[0, 1], &[intervention(1, 2)], DependencePremise::Dependence, 7);
+            let decision = validate_regime_contract(&contract(vec![alone, other], &[]));
+            assert_refused(
+                &decision,
+                RegimeRefusalReason::DependenceWithoutSharedSource {
+                    regime: 0,
+                    source: SourceIdentity::from_raw(6),
+                },
+            );
+            // A dependence regime beside an independent regime on a distinct source claims
+            // dependence with nothing.
+            let dependent =
+                regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Dependence, 6);
+            let independent =
+                regime(&[0, 1], &[intervention(1, 2)], DependencePremise::Independence, 8);
+            let decision = validate_regime_contract(&contract(vec![dependent, independent], &[]));
+            assert_refused(
+                &decision,
+                RegimeRefusalReason::DependenceWithoutSharedSource {
+                    regime: 0,
+                    source: SourceIdentity::from_raw(6),
+                },
+            );
+        }
+    }
+
+    #[test]
+    fn passive_unit_declarations_are_checked_against_the_mask() {
+        // a dropped unit that is not clamped everywhere needs a declaration.
+        {
+            let submitted =
+                regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Independence, 3);
+            let submitted_contract = contract(vec![submitted], &[1]);
+            let absent = validate_regime_contract_with_passive_units(
+                &submitted_contract,
+                &PassiveUnitDeclaration::naming(Vec::new()),
+            );
+            assert_refused(&absent, RegimeRefusalReason::DroppedUnitNotClamped { unit: unit(1) });
+
+            let declared = validate_regime_contract_with_passive_units(
+                &submitted_contract,
+                &PassiveUnitDeclaration::naming(vec![unit(1)]),
+            );
+            let RegimeContractDecision::Accepted(accepted) = &declared else {
+                panic!("a declared latent unit may be dropped");
+            };
+            assert!(accepted.mask().dropped.is_empty());
+            assert_eq!(accepted.passive_units(), &[unit(1)]);
+            assert_eq!(accepted.regimes()[0].units, vec![unit(0)]);
+            assert_eq!(accepted.regimes()[0].targets.len(), 1);
+        }
+        // a unit clamped in only some regimes proceeds when declared passive.
+        {
+            let independent = DependencePremise::Independence;
+            let left = regime(&[0, 1], &[intervention(0, 1)], independent, 1);
+            let right = regime(&[0, 1], &[intervention(1, 2)], independent, 2);
+            let submitted = contract(vec![left, right], &[0]);
+            let absent = validate_regime_contract_with_passive_units(
+                &submitted,
+                &PassiveUnitDeclaration::naming(Vec::new()),
+            );
+            assert_refused(&absent, RegimeRefusalReason::DroppedUnitNotClamped { unit: unit(0) });
+
+            let declared = validate_regime_contract_with_passive_units(
+                &submitted,
+                &PassiveUnitDeclaration::naming(vec![unit(0)]),
+            );
+            let RegimeContractDecision::Accepted(accepted) = &declared else {
+                panic!("a declared passive unit is omitted from the observed regimes");
+            };
+            assert_eq!(accepted.passive_units(), &[unit(0)]);
+            assert!(accepted.regimes().iter().all(|regime| !regime.units.contains(&unit(0))));
+            assert!(
+                accepted
+                    .regimes()
+                    .iter()
+                    .all(|regime| { regime.targets.iter().all(|target| target.unit != unit(0)) })
+            );
+            assert_eq!(accepted.regimes()[1].targets[0].unit, unit(1));
+        }
+        // a unit clamped everywhere stays refused when declared passive.
+        {
+            let independent = DependencePremise::Independence;
+            let left = regime(&[0, 1], &[intervention(0, 1)], independent, 1);
+            let right = regime(&[0, 1], &[intervention(0, 2)], independent, 2);
+            let submitted = contract(vec![left, right], &[0]);
+            let declared = validate_regime_contract_with_passive_units(
+                &submitted,
+                &PassiveUnitDeclaration::naming(vec![unit(0)]),
+            );
+            assert_refused(
+                &declared,
+                RegimeRefusalReason::MaskDropsTargetedUnit { regime: 0, unit: unit(0) },
+            );
+        }
+        // a passive declaration must name a dropped unit once.
+        {
+            let submitted =
+                regime(&[0, 1], &[intervention(0, 1)], DependencePremise::Independence, 3);
+            let not_dropped = validate_regime_contract_with_passive_units(
+                &contract(vec![submitted.clone()], &[]),
+                &PassiveUnitDeclaration::naming(vec![unit(1)]),
+            );
+            assert_refused(
+                &not_dropped,
+                RegimeRefusalReason::PassiveUnitNotDropped { unit: unit(1) },
+            );
+            let repeated = validate_regime_contract_with_passive_units(
+                &contract(vec![submitted], &[1]),
+                &PassiveUnitDeclaration::naming(vec![unit(1), unit(1)]),
+            );
+            assert_refused(&repeated, RegimeRefusalReason::DuplicatePassiveUnit { unit: unit(1) });
+        }
+    }
 }

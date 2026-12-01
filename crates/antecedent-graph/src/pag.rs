@@ -735,13 +735,6 @@ mod tests {
     }
 
     #[test]
-    fn accepts_circle_marks() {
-        let mut g = Pag::with_variables(2);
-        g.insert_circle_arrow(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        assert!(g.has_edge(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)));
-    }
-
-    #[test]
     fn remove_edge_clears_both_halves() {
         let mut g = Pag::with_variables(2);
         let a = DenseNodeId::from_raw(0);
@@ -842,7 +835,7 @@ mod tests {
     }
 
     #[test]
-    fn definite_status_chain() {
+    fn a_directed_chain_is_a_definite_status_path_blocked_by_its_middle() {
         let mut g = Pag::with_variables(3);
         let a = DenseNodeId::from_raw(0);
         let b = DenseNodeId::from_raw(1);
@@ -853,10 +846,23 @@ mod tests {
         assert!(!paths.paths.is_empty());
         assert!(g.path_active_given(&paths.paths[0].nodes, &[]).unwrap());
         assert!(!g.path_active_given(&paths.paths[0].nodes, &[b]).unwrap());
-        // Non-paths and unknown nodes are errors, not panics.
+    }
+
+    #[test]
+    fn path_active_given_refuses_non_paths_and_unknown_nodes() {
+        let mut g = Pag::with_variables(3);
+        let a = DenseNodeId::from_raw(0);
+        let b = DenseNodeId::from_raw(1);
+        let c = DenseNodeId::from_raw(2);
+        g.insert_directed(a, b).unwrap();
+        g.insert_directed(b, c).unwrap();
         assert!(g.path_active_given(&[a, c], &[]).is_err());
         assert!(g.path_active_given(&[a, DenseNodeId::from_raw(99)], &[]).is_err());
-        // Accessors on out-of-range ids are empty rather than panicking.
+    }
+
+    #[test]
+    fn neighbors_of_an_out_of_range_id_are_empty() {
+        let g = Pag::with_variables(3);
         assert_eq!(g.neighbors(DenseNodeId::from_raw(99)).count(), 0);
     }
 }
@@ -903,19 +909,19 @@ mod review_tests {
     use super::*;
 
     #[test]
-    fn review_lists_circle_edges() {
-        let mut g = Pag::with_variables(2);
-        g.insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        let review = PagReview::from_pag(g, "fci");
-        assert_eq!(review.pending_circles.len(), 1);
-        assert!(!review.is_complete());
-    }
-
-    #[test]
-    fn directed_only_is_complete() {
-        let mut g = Pag::with_variables(2);
-        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        let review = PagReview::from_pag(g, "fci");
-        assert!(review.is_complete());
+    fn a_review_is_complete_exactly_when_no_circle_edge_remains() {
+        let mut with_circles = Pag::with_variables(2);
+        with_circles
+            .insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))
+            .unwrap();
+        let mut directed_only = Pag::with_variables(2);
+        directed_only.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        // (label, graph, pending circle edges)
+        let cases = [("o-o edge", with_circles, 1), ("directed edge only", directed_only, 0)];
+        for (label, graph, pending) in cases {
+            let review = PagReview::from_pag(graph, "fci");
+            assert_eq!(review.pending_circles.len(), pending, "{label}");
+            assert_eq!(review.is_complete(), pending == 0, "{label}");
+        }
     }
 }

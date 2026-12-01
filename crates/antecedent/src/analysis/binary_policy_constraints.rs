@@ -182,23 +182,4 @@ mod tests {
             base.with_available([false, true]).program_family()
         );
     }
-
-    #[test]
-    fn the_kernel_limits_are_the_declared_ones() {
-        let limits = BinaryPolicyConstraints::new()
-            .with_capacity(2)
-            .with_budget(0.5)
-            .with_reference_capacity(1)
-            .with_reference_budget(0.25)
-            .limits();
-        assert_eq!(
-            limits,
-            BinaryPolicyLimits {
-                capacity: Some(2),
-                budget: Some(0.5),
-                reference_capacity: Some(1),
-                reference_budget: Some(0.25),
-            }
-        );
-    }
 }

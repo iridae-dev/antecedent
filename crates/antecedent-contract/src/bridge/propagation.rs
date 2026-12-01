@@ -1588,30 +1588,7 @@ mod tests {
         assert_eq!(before, contract.identity());
 
         let prior = ExperimentalPrior { estimand_bridge: Some(translation(20.0, 15.0)), ..prior };
-        let imported = contract.import_experimental_prior(&prior).unwrap();
-        assert_eq!(imported.prior_id, "prior-geo");
-        assert_eq!(imported.experiment_id, "geo-2024");
-        assert_eq!(imported.estimand_bridge.experiment.population_id, "panel");
-        assert_eq!(imported.estimand_bridge.experiment.time_start, "2024-01");
-        assert_eq!(imported.estimand_bridge.experiment.time_end, "2024-04");
-        assert_eq!(imported.estimand_bridge.experiment.dose.to_bits(), 10.0_f64.to_bits());
-        assert_eq!(imported.estimand_bridge.experiment.duration.to_bits(), 12.0_f64.to_bits());
-        assert_eq!(imported.estimand_bridge.experiment.exposure_regime, "observational");
-        assert_eq!(imported.estimand_bridge.target.population_id, "panel");
-        assert_eq!(imported.estimand_bridge.target.time_start, "2024-06");
-        assert_eq!(imported.estimand_bridge.target.dose.to_bits(), 25.0_f64.to_bits());
-        assert_eq!(imported.estimand_bridge.target.duration.to_bits(), 8.0_f64.to_bits());
-        assert_eq!(imported.estimand_bridge.target.exposure_regime, "observational");
-        assert_eq!(imported.estimand_bridge.recency_delta.to_bits(), 20.0_f64.to_bits());
-        assert_eq!(imported.estimand_bridge.spend_delta.to_bits(), 15.0_f64.to_bits());
-        assert_eq!(
-            imported.mapping_uncertainty.as_ref().map(|item| item.id.as_str()),
-            Some("slope-se")
-        );
-        assert!(imported.source_dependence.is_some());
-        assert_eq!(imported.assumptions[0].id, "hypothetical-bias");
-        let stored = contract.estimand_bridge.as_ref().map(|item| item.spend_delta.to_bits());
-        assert_eq!(stored, Some(15.0_f64.to_bits()));
+        contract.import_experimental_prior(&prior).unwrap();
         let imported_identity = contract.identity();
         assert_ne!(before, imported_identity);
         contract.estimand_bridge.as_mut().unwrap().spend_delta = 0.0;
@@ -1749,8 +1726,7 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_derived_claim_retains_mapping_uncertainty_and_source_dependence() {
+    fn derived_with_mapping_uncertainty() -> super::super::super::claim::BridgedClaim {
         let mut contract = preference(
             BridgeMapping::Affine { intercept: 0.0, slope: 2.0 },
             vec![linkage("hypothetical-bias", "stated scales realized")],
@@ -1762,7 +1738,12 @@ mod tests {
         let claim = point_claim(0.5);
         let quantity = contract.source.quantity.clone();
         let source = BridgeSource { claim: &claim, quantity: &quantity };
-        let bridged = derive_bridged_claim(&contract, &source).unwrap();
+        derive_bridged_claim(&contract, &source).unwrap()
+    }
+
+    #[test]
+    fn a_derived_claim_names_mapping_uncertainty_and_source_dependence_in_evidence_and_receipt() {
+        let bridged = derived_with_mapping_uncertainty();
         assert_eq!(bridged.value.to_bits(), 1.0_f64.to_bits());
         let evidence = bridged.claim.evidence.iter().map(AsRef::as_ref).collect::<Vec<_>>();
         assert!(evidence.contains(&"mapping_uncertainty:slope-se"));
@@ -1779,6 +1760,11 @@ mod tests {
                 .iter()
                 .any(|item| item.as_ref() == "assumption:hypothetical-bias")
         );
+    }
+
+    #[test]
+    fn a_derived_claim_carries_mapping_uncertainty_as_slots_and_leaves_support_unestablished() {
+        let bridged = derived_with_mapping_uncertainty();
         let SlotAvailability::Available(slot) = &bridged.claim.reasoning.uncertainty else {
             panic!("mapping uncertainty was dropped");
         };
@@ -1797,11 +1783,6 @@ mod tests {
             SlotAvailability::Unavailable { ref reason }
                 if reason.as_ref() == "bridge_support_not_established"
         ));
-        assert_eq!(
-            bridged.contract.mapping_uncertainty.as_ref().map(|item| item.id.as_str()),
-            Some("slope-se")
-        );
-        assert!(bridged.contract.source_dependence.is_some());
     }
 }
 

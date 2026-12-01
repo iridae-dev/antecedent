@@ -206,20 +206,6 @@ mod tests {
     }
 
     #[test]
-    fn two_scopes_declare_different_worker_limits() {
-        let narrow = FaerScope::try_new(1).unwrap();
-        let wide = FaerScope::try_new(4).unwrap();
-        assert_eq!(narrow.workers(), 1);
-        assert_eq!(wide.workers(), 4);
-        assert_ne!(narrow.workers(), wide.workers());
-        assert_eq!(narrow.parallelism(), Par::Seq);
-        assert_eq!(narrow.parallelism().degree(), 1);
-        let four = NonZeroUsize::new(4).unwrap();
-        assert_eq!(wide.parallelism(), Par::Rayon(four));
-        assert_eq!(wide.parallelism().degree(), 4);
-    }
-
-    #[test]
     fn call_without_a_scope_is_not_constructed_by_default() {
         // `FaerScope: Default` would make `<T as Probe<_>>::probe` ambiguous.
         // A call with no scope is therefore not `FaerScope::default()`, which
@@ -228,7 +214,19 @@ mod tests {
     }
 
     #[test]
-    fn zero_workers_are_refused() {
+    fn scope_construction_declares_worker_limits_and_refuses_zero_workers() {
+        let four = NonZeroUsize::new(4).unwrap();
+        // (workers, expected parallelism, expected degree)
+        let cases = [(1u32, Par::Seq, 1usize), (4, Par::Rayon(four), 4)];
+        for (workers, parallelism, degree) in cases {
+            let scope = FaerScope::try_new(workers).unwrap();
+            assert_eq!(scope.workers(), workers, "{workers} workers");
+            assert_eq!(scope.parallelism(), parallelism, "{workers} workers");
+            assert_eq!(scope.parallelism().degree(), degree, "{workers} workers");
+        }
+        let narrow = FaerScope::try_new(1).unwrap();
+        let wide = FaerScope::try_new(4).unwrap();
+        assert_ne!(narrow.workers(), wide.workers());
         assert_eq!(FaerScope::try_new(0), Err(FaerScopeError::ZeroWorkers));
         let held = FaerScope::try_new(2).unwrap();
         assert_eq!(held.workers(), 2);
@@ -237,6 +235,30 @@ mod tests {
 
     #[test]
     fn scratch_above_the_lease_is_refused() {
+        // (workers, lease bytes, requested bytes above the lease)
+        for (workers, lease, need) in [(1u32, 8u64, 9u64), (3, 4, 5)] {
+            let scope = FaerScope::try_new(workers).unwrap();
+            let parent = lease_bytes(lease);
+            assert_eq!(scope.workers(), workers);
+            assert_eq!(scope.parallelism().degree(), usize::try_from(workers).unwrap());
+            let over =
+                FaerScopeError::ScratchOverBudget { required_bytes: need, budget_bytes: lease };
+            assert_eq!(
+                scope
+                    .admit_scratch(&parent, StackReq::new::<u8>(usize::try_from(need).unwrap()))
+                    .unwrap_err(),
+                over,
+                "admit_scratch with {workers} workers"
+            );
+            let Err(error) =
+                scope.scratch_buffer(&parent, StackReq::new::<u8>(usize::try_from(need).unwrap()))
+            else {
+                panic!("a scratch request above the lease must be refused ({workers} workers)");
+            };
+            assert_eq!(error, over, "scratch_buffer with {workers} workers");
+            assert_eq!(parent.remainder().bytes(), lease, "{workers} workers");
+        }
+
         let scope = FaerScope::try_new(1).unwrap();
         let parent = lease_bytes(8);
         let eight = StackReq::new::<u8>(8);
@@ -269,20 +291,6 @@ mod tests {
         );
         assert_eq!(empty_scope.workers(), 2);
         assert_ne!(empty_scope.workers(), scope.workers());
-    }
-
-    #[test]
-    fn scratch_buffer_above_the_lease_is_refused() {
-        let scope = FaerScope::try_new(3).unwrap();
-        let parent = lease_bytes(4);
-        assert_eq!(scope.workers(), 3);
-        assert_eq!(scope.parallelism().degree(), 3);
-        assert!(scope.parallelism().degree() <= usize::try_from(scope.workers()).unwrap());
-        let Err(error) = scope.scratch_buffer(&parent, StackReq::new::<u8>(5)) else {
-            panic!("a scratch request above the lease must be refused");
-        };
-        assert_eq!(error, FaerScopeError::ScratchOverBudget { required_bytes: 5, budget_bytes: 4 });
-        assert_eq!(parent.remainder().bytes(), 4);
     }
 
     fn assert_no_default<T: ?Sized>() {

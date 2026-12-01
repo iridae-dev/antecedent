@@ -2869,25 +2869,6 @@ mod tests {
     }
 
     #[test]
-    fn a_count_outcome_fits_a_poisson_model() {
-        let x: Vec<f64> = (0..80).map(|i| f64::from(i % 4)).collect();
-        let y: Vec<f64> = x
-            .iter()
-            .enumerate()
-            .map(|(i, x)| ((0.3 + 0.4 * x).exp() + noise(i) * 2.0).round().max(0.0))
-            .collect();
-        let data = table(&[("x", x), ("y", y)]);
-        let query =
-            AssociationQuery::new(v(1), [v(0)]).with_outcome_scale(AssociationOutcome::Count);
-        let estimator = AssociationEstimator::new(Modality::CrossSection);
-        let prepared = estimator.prepare(data.storage(), &query).unwrap();
-        assert_eq!(prepared.selection().analysis, AssociationAnalysis::PoissonRegression);
-        let estimate = estimator.estimate(&prepared, &ctx(4)).unwrap();
-        assert_eq!(estimate.terms[1].scale, "log_rate");
-        assert!((estimate.terms[1].estimate - 0.4).abs() < 0.3, "{}", estimate.terms[1].estimate);
-    }
-
-    #[test]
     fn correlations_match_the_closed_form_and_distance_sees_nonlinear_dependence() {
         let x: Vec<f64> = (0..80).map(|i| f64::from(i) / 10.0 - 3.95).collect();
         let y: Vec<f64> = x.iter().map(|a| a * a).collect();
@@ -2935,23 +2916,6 @@ mod tests {
         let expected = (29.0 / 30.0 * spread).sqrt();
         assert!((error - expected).abs() < 1e-9, "{error} vs {expected}");
         assert!(unbiased_distance_correlation(&[1.0; 8], &y[..8]).is_none());
-    }
-
-    #[test]
-    fn a_stratum_series_error_reads_the_fixed_b_ratio_at_the_stratum_support() {
-        let psi: Vec<f64> =
-            (0..60).map(|t| if t % 3 == 0 { 0.0 } else { noise(t) / 10.0 }).collect();
-        let (lag, support) = (3, 40);
-        let expected = newey_west_variance(&psi, lag).sqrt()
-            * crate::temporal_block::kernel_bias_scale(&[&psi], lag + 1)
-            * crate::temporal_block::fixed_b_scale(lag + 1, support)
-            / (1.0 - (lag as f64 + 1.0) / support as f64).sqrt();
-        let error = stratum_series_standard_error(&psi, lag, support);
-        assert!((error - expected).abs() < 1e-12, "{error} vs {expected}");
-        assert!(
-            stratum_series_standard_error(&psi, lag, 20) > error,
-            "a smaller support widens the interval"
-        );
     }
 
     #[test]

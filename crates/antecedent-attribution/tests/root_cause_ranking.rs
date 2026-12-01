@@ -5,7 +5,8 @@
 use std::sync::Arc;
 
 use antecedent_attribution::{
-    CacheStats, ChangeAttributionResult, ComponentContribution, ComputeBudget, root_cause_rank,
+    AttributionError, CacheStats, ChangeAttributionResult, ComponentContribution, ComputeBudget,
+    root_cause_rank,
 };
 use antecedent_core::{ComponentId, ExecutionContext, VariableId};
 use antecedent_prob::{
@@ -60,13 +61,15 @@ fn half_an_ensemble_is_refused_not_silently_ignored() {
     for (given_graphs, given_draws) in [(Some(&graphs), None), (None, Some(&draws))] {
         let error =
             root_cause_rank(&attribution(2.0), given_graphs, given_draws, &ctx).unwrap_err();
-        assert!(
-            error
-                .to_string()
-                .contains("graph_samples and contribution_draws must be given together"),
-            "{error}"
-        );
+        assert!(matches!(error, AttributionError::InvalidInput { .. }), "{error:?}");
     }
+}
+
+#[test]
+fn both_or_neither_half_of_an_ensemble_gives_a_ranking() {
+    let ctx = ExecutionContext::for_tests(1);
+    let graphs = graphs(&[1.0]);
+    let draws = draws(&[2.0]);
     // Both halves give the ensemble ranking: one identified graph with one draw has no spread.
     let both = root_cause_rank(&attribution(2.0), Some(&graphs), Some(&draws), &ctx).unwrap();
     assert!((both[0].score - 2.0).abs() < 1e-12);

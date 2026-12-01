@@ -15,7 +15,7 @@ fn ctx() -> ExecutionContext {
 }
 fn pin(group: &str, key: &str) -> f64 {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/recalculation/temporal_history/expected.json"
+        "../../../assurance/verification/conformance/recalculation/temporal_history/expected.json"
     ))
     .unwrap();
     oracle[group][key].as_f64().unwrap()

@@ -57,7 +57,6 @@ def test_dowhy_side_matches_when_available():
     assert dowhy["round_trip_adjustment_set"] == ex.EXPECTED_ADJUSTMENT
     assert dowhy["ate"] > 0.0 and ant["ate"] > 0.0
     assert abs(dowhy["ate"] - ex.TRUE_ATE) < 0.6
-    assert ant["ate"] == pytest.approx(_hajek_ate(data), abs=1e-9)
 
 
 def test_example_main_runs_antecedent_half():

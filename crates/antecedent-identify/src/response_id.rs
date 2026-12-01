@@ -470,6 +470,62 @@ mod tests {
         assert!(refusal.message.contains("V0 -> V2"), "{}", refusal.message);
     }
 
+    // The valid MAG of the front-door DAG `T -> M -> Y`, `T <- L -> Y` keeps the
+    // inducing path as an invisible `T -> Y`. The latent may confound it, so the
+    // MAG alone does not identify the effect: front-door needs the ADMG.
+    #[test]
+    fn an_invisible_directed_edge_in_a_mag_is_refused_with_a_typed_diagnostic() {
+        let mut mag = Pag::with_variables(3);
+        mag.insert_directed(n(0), n(1)).unwrap();
+        mag.insert_directed(n(1), n(2)).unwrap();
+        mag.insert_directed(n(0), n(2)).unwrap();
+        assert!(antecedent_graph::is_mag_completion(&mag));
+        let adj = identify_on_mag_completion(
+            &mag,
+            MagTarget {
+                t: VariableId::from_raw(0),
+                y: VariableId::from_raw(2),
+                t_d: n(0),
+                y_d: n(2),
+            },
+            Value::f64(1.0),
+            Value::f64(0.0),
+            AdjustmentBudget { max_candidates: 16, max_examinations: 1_000_000, context: None },
+        )
+        .unwrap();
+        assert_eq!(adj.status, IdentificationStatus::NotIdentified, "{:?}", adj.derivation);
+        let env = identify_pag_response_general(&mag, &response()).unwrap();
+        assert_eq!(env.status, IdentificationStatus::NotIdentified);
+        let result = &env.cases[0].result;
+        assert!(result.hedge.is_none(), "a hedge in the confounded supergraph proves nothing here");
+        let refusal = result
+            .diagnostics
+            .iter()
+            .find(|d| d.code.as_ref() == MAG_ID_REFUSED_DIAGNOSTIC_CODE)
+            .expect("typed refusal");
+        assert_eq!(refusal.kind, DiagnosticKind::Scientific);
+        assert!(refusal.message.contains("V0 -> V2"), "{}", refusal.message);
+
+        // The smallest instance: L -> T, L -> Y (L latent) has the MAG `T -> Y`. No adjacent
+        // witness makes the edge visible, so E[Y | do(T)] is not a function of P(T, Y).
+        let mut mag = Pag::with_variables(2);
+        mag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: VariableId::from_raw(1),
+            interventions: Arc::from([Intervention::set(VariableId::from_raw(0), Value::f64(1.0))]),
+        });
+        let env = identify_pag_response_general(&mag, &query).unwrap();
+        assert_eq!(env.status, IdentificationStatus::NotIdentified, "{:?}", env.cases[0].result);
+        assert_eq!(env.identified_weight.0, 0.0);
+        assert!(
+            env.cases[0]
+                .result
+                .diagnostics
+                .iter()
+                .any(|d| d.code.as_ref() == MAG_ID_REFUSED_DIAGNOSTIC_CODE)
+        );
+    }
+
     // `T o-> Y` completes to `T -> Y` (invisible) and `T <-> Y`: the first is
     // refused, the second has no effect to identify, so the class is split.
     #[test]
@@ -511,7 +567,7 @@ mod tests {
     #[test]
     fn mag_visibility_id_conformance_cases() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/mag_visibility_id/expected.json"
+            "../../../assurance/verification/conformance/identify/mag_visibility_id/expected.json"
         ))
         .unwrap();
         let cases = fixture["cases"].as_array().unwrap();

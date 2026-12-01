@@ -21,7 +21,7 @@ fn law_of(case: &serde_json::Value) -> BinaryIvLaw {
 #[test]
 fn matches_independent_linear_program_cases() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/identify/binary_iv_lp/expected.json"
+        "../../../assurance/verification/conformance/identify/binary_iv_lp/expected.json"
     ))
     .unwrap();
     let atol = fixture["atol"].as_f64().unwrap();

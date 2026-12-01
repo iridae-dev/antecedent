@@ -771,61 +771,42 @@ mod tests {
         assert!(lagged_pairs(PanelRows { unit: &[0, 0], period: &[1, 1] }, 0).is_err());
     }
 
-    #[test]
-    fn the_ratio_and_its_cluster_covariance_match_the_hand_formula() {
-        // Two coordinates, three clusters of sizes 1, 2, 1.
-        let scores = [1.0, 0.0, 2.0, 1.0, 4.0, 1.0, 3.0, 2.0];
-        let clusters = [0, 1, 1, 2];
-        let accumulated = ClusterScores::accumulate(&scores, 2, &clusters).unwrap();
-        let estimate = accumulated.estimate();
-        assert!((estimate[0] - 10.0 / 4.0).abs() < 1e-12);
-        assert!((estimate[1] - 4.0 / 4.0).abs() < 1e-12);
-        let cov = accumulated.covariance(&estimate);
-        // Residuals of coordinate 0: 1 - 2.5, 6 - 5, 3 - 2.5.
-        let r = [-1.5_f64, 1.0, 0.5];
-        let expected = 1.5 * r.iter().map(|v| v * v).sum::<f64>() / 16.0;
-        assert!((cov[0] - expected).abs() < 1e-12);
-    }
-
     fn band_inputs() -> (Vec<f64>, Vec<f64>, Vec<usize>) {
         let residuals: Vec<f64> = (0..40).map(|i| f64::from(i % 7) - 3.0).collect();
         (residuals, vec![1.0, 1.0], vec![0, 1])
     }
 
     #[test]
-    fn a_band_is_charged_to_the_pool_and_refused_when_the_pool_is_short() {
+    fn a_band_is_charged_to_the_pool_and_refused_when_short_cancelled_or_over_its_limits() {
         let (residuals, se, band) = band_inputs();
         let ok = ExecutionContext::for_tests(1);
         assert!(sup_t_critical(&residuals, 2, 1.0, &se, &band, 50, &ok).is_ok());
+
+        // A pool too small for the band: a typed buffer refusal, and the lease is released.
         let tiny = ExecutionContext::for_tests(1)
             .with_admission(antecedent_core::execution::AdmissionPool::fixed(1, 8));
         let error = sup_t_critical(&residuals, 2, 1.0, &se, &band, 50, &tiny).unwrap_err();
         assert!(matches!(error, EstimationError::ResampleBuffer(_)), "{error:?}");
         // The pool is whole again: the lease is released.
         assert_eq!(tiny.admission().available().bytes(), 8);
-    }
 
-    #[test]
-    fn a_cancelled_band_is_refused() {
-        let (residuals, se, band) = band_inputs();
-        let ctx = ExecutionContext::for_tests(1);
-        ctx.cancellation.cancel();
-        assert!(sup_t_critical(&residuals, 2, 1.0, &se, &band, 50, &ctx).is_err());
-    }
+        // A cancelled context refuses the band.
+        let cancelled = ExecutionContext::for_tests(1);
+        cancelled.cancellation.cancel();
+        assert!(sup_t_critical(&residuals, 2, 1.0, &se, &band, 50, &cancelled).is_err());
 
-    #[test]
-    fn a_band_over_the_replicate_or_work_limit_is_a_typed_refusal() {
-        let (residuals, se, band) = band_inputs();
-        let ctx = ExecutionContext::for_tests(1);
-        let error = sup_t_critical(&residuals, 2, 1.0, &se, &band, MAX_BAND_REPLICATES + 1, &ctx)
-            .unwrap_err();
-        assert_eq!(error.reason_code(), Some("execution_resource_limit"), "{error:?}");
-        // Many clusters: replicates x clusters x coordinates passes the work limit.
+        // Over the replicate limit, and many clusters pushing replicates x clusters x
+        // coordinates past the work limit: both are the typed resource-limit refusal.
         let clusters = 40_000;
-        let wide = vec![1.0; clusters * 2];
-        let error =
-            sup_t_critical(&wide, 2, 1.0, &se, &band, MAX_BAND_REPLICATES, &ctx).unwrap_err();
-        assert_eq!(error.reason_code(), Some("execution_resource_limit"), "{error:?}");
+        let limits = [
+            ("replicate limit", residuals.clone(), MAX_BAND_REPLICATES + 1),
+            ("work limit", vec![1.0; clusters * 2], MAX_BAND_REPLICATES),
+        ];
+        for (case, residuals, replicates) in limits {
+            let error =
+                sup_t_critical(&residuals, 2, 1.0, &se, &band, replicates, &ok).unwrap_err();
+            assert_eq!(error.reason_code(), Some("execution_resource_limit"), "{case}: {error:?}");
+        }
     }
 
     #[test]

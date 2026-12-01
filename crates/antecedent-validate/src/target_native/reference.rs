@@ -240,6 +240,44 @@ mod tests {
         assert_eq!(replicate_reference_tail(1.0, 3, 40, Some(3)), None);
     }
 
+    #[test]
+    fn a_deciding_unit_splits_the_refits_around_the_original() {
+        let separation = subset_separation(&PLANTED_ORIGINAL, PLANTED_REFITS, 3);
+        assert!(separation > 12.0, "{separation}");
+        let tail = separation_tail(separation, 0.05);
+        assert!(tail < 0.05, "{tail}");
+    }
+
+    #[test]
+    #[allow(clippy::float_cmp, reason = "the tail below the threshold is exactly one")]
+    fn refits_without_a_deciding_unit_are_not_separated() {
+        let separation = subset_separation(&CLEAN_ORIGINAL, CLEAN_REFITS, 3);
+        assert!(separation < SEPARATION_THRESHOLD / 4.0, "{separation}");
+        assert_eq!(separation_tail(separation, 0.05), 1.0);
+    }
+
+    #[test]
+    fn the_original_inside_a_group_is_not_a_split() {
+        // The same two-group refits, but the original sits in the upper group.
+        let separation = subset_separation(&[31.0, 30.0, 0.03], PLANTED_REFITS, 3);
+        assert!(separation < SEPARATION_THRESHOLD, "{separation}");
+    }
+
+    #[test]
+    #[allow(clippy::float_cmp, reason = "degenerate inputs return exact sentinels")]
+    fn degenerate_tail_and_separation_inputs_are_handled() {
+        assert_eq!(replicate_reference_tail(0.0, 2, 40, None), Some(1.0));
+        assert_eq!(replicate_reference_tail(f64::INFINITY, 2, 40, None), Some(0.0));
+        assert_eq!(replicate_reference_tail(f64::NAN, 2, 40, None), None);
+        // Three effective units cannot estimate a three-coordinate covariance.
+        assert_eq!(replicate_reference_tail(1.0, 3, 40, Some(3)), None);
+        // The separation of a single coordinate, and the tail of a non-finite or large one.
+        assert_eq!(subset_separation(&[0.0], &[0.0, 1.0, 2.0], 1), 0.0);
+        assert_eq!(separation_tail(f64::NAN, 0.05), 1.0);
+        assert!(separation_tail(16.0, 0.05) < 0.05);
+        assert!(separation_tail(32.0, 0.05) < separation_tail(16.0, 0.05));
+    }
+
     /// Thirty circular-window refits (80 percent of a 100-period series) of a three-coordinate
     /// target with no deciding period.
     #[allow(clippy::unreadable_literal, reason = "refit values copied as measured")]
@@ -278,26 +316,22 @@ mod tests {
     const PLANTED_ORIGINAL: [f64; 3] = [25.1151, 24.4067, 0.0426127];
 
     #[test]
-    fn a_deciding_unit_splits_the_refits_around_the_original() {
-        let separation = subset_separation(&PLANTED_ORIGINAL, PLANTED_REFITS, 3);
-        assert!(separation > 12.0, "{separation}");
-        let tail = separation_tail(separation, 0.05);
-        assert!(tail < 0.05, "{tail}");
-    }
-
-    #[test]
     #[allow(clippy::float_cmp, reason = "the tail below the threshold is exactly one")]
-    fn refits_without_a_deciding_unit_are_not_separated() {
-        let separation = subset_separation(&CLEAN_ORIGINAL, CLEAN_REFITS, 3);
-        assert!(separation < SEPARATION_THRESHOLD / 4.0, "{separation}");
-        assert_eq!(separation_tail(separation, 0.05), 1.0);
-    }
+    fn subset_separation_splits_only_when_a_unit_decides() {
+        // A deciding unit splits the refits around the original.
+        let separation = subset_separation(&PLANTED_ORIGINAL, PLANTED_REFITS, 3);
+        assert!(separation > 12.0, "deciding unit: {separation}");
+        let tail = separation_tail(separation, 0.05);
+        assert!(tail < 0.05, "deciding unit: {tail}");
 
-    #[test]
-    fn the_original_inside_a_group_is_not_a_split() {
-        // The same two-group refits, but the original sits in the upper group.
+        // Refits without a deciding unit are not separated.
+        let separation = subset_separation(&CLEAN_ORIGINAL, CLEAN_REFITS, 3);
+        assert!(separation < SEPARATION_THRESHOLD / 4.0, "no deciding unit: {separation}");
+        assert_eq!(separation_tail(separation, 0.05), 1.0, "no deciding unit");
+
+        // The same two-group refits, but the original sits in the upper group: not a split.
         let separation = subset_separation(&[31.0, 30.0, 0.03], PLANTED_REFITS, 3);
-        assert!(separation < SEPARATION_THRESHOLD, "{separation}");
+        assert!(separation < SEPARATION_THRESHOLD, "original inside a group: {separation}");
     }
 
     /// Deterministic normal refits and skewed ones (a log-normal coordinate) stay below the

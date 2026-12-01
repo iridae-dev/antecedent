@@ -1,4 +1,5 @@
 """Production manifest integration using disposable engineering workspaces."""
+import contextlib
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
@@ -55,13 +56,52 @@ class EarningTests(Fixture):
         with self.assertRaises(RuntimeError):
             snapshot.publish()
 
-    def test_added_source_input_invalidates_but_unrelated_crate_does_not(self):
-        snapshot = self.snapshot()
-        ref = snapshot.publish()
-        self.write('crates/other/src/lib.rs', 'pub fn other()->u8 { 99 }')
-        self.assertTrue(Checker(self.root).check(snapshot.manifest['record'], ref)['current'])
-        self.write('crates/leaf/src/new.rs', 'pub const V:u8=1;')
-        self.assertFalse(Checker(self.root).check(snapshot.manifest['record'], ref)['current'])
+    def test_a_new_input_invalidates_the_pass_but_an_unrelated_change_does_not(self):
+        def fixture_snapshot():
+            row = self.row('top', fixtures=['assurance/verification/conformance/new'])
+            fp = Fingerprinter(self.root, self.metadata, '', environ={})
+            with patch('subprocess.check_output', return_value='release: 1.85.1\ncommit-hash: abc\n'):
+                return Snapshot(self.root, row, binding('scientific', 't', 'f'), fp)
+
+        # (name, snapshot factory, unrelated writes that keep it current, new inputs that stale it,
+        #  whether publishing again must then refuse)
+        cases = [
+            (
+                'an added source input; an unrelated crate does not',
+                self.snapshot,
+                [('crates/other/src/lib.rs', 'pub fn other()->u8 { 99 }')],
+                [('crates/leaf/src/new.rs', 'pub const V:u8=1;')],
+                False,
+            ),
+            (
+                'a new default build script',
+                self.snapshot,
+                [],
+                [('crates/leaf/build.rs', 'fn main() { println!("cargo:rustc-env=VALUE=3"); }')],
+                True,
+            ),
+            (
+                'a missing fixture becoming present',
+                fixture_snapshot,
+                [],
+                [('assurance/verification/conformance/new.json', '{"truth":2}')],
+                False,
+            ),
+        ]
+        for name, make_snapshot, unrelated, added, republish_refuses in cases:
+            with self.subTest(name):
+                self.setUp()  # each case starts from a pristine workspace
+                snapshot = make_snapshot()
+                ref = snapshot.publish()
+                for path, text in unrelated:
+                    self.write(path, text)
+                    self.assertTrue(Checker(self.root).check(snapshot.manifest['record'], ref)['current'], name)
+                for path, text in added:
+                    self.write(path, text)
+                self.assertFalse(Checker(self.root).check(snapshot.manifest['record'], ref)['current'], name)
+                if republish_refuses:
+                    with self.assertRaisesRegex(RuntimeError, 'inputs changed'):
+                        snapshot.publish()
 
     def test_calibration_and_probe_share_production_checker(self):
         rec = dict(id='c', fingerprint='recorded-fingerprint', calibration_sha='measured')
@@ -140,32 +180,20 @@ class EarningTests(Fixture):
         with patch.dict(evidence_earning._COMPILE_TIME, {self.root: {'leaf': set(), 'mid': set(), 'top': set()}}):
             self.assertFalse(self.snapshot().opaque)
 
-    def test_a_new_default_build_script_invalidates_the_pass(self):
-        snapshot = self.snapshot()
-        ref = snapshot.publish()
-        self.write('crates/leaf/build.rs', 'fn main() { println!("cargo:rustc-env=VALUE=3"); }')
-        self.assertFalse(Checker(self.root).check(snapshot.manifest['record'], ref)['current'])
-        with self.assertRaisesRegex(RuntimeError, 'inputs changed'):
-            snapshot.publish()
-
-    def test_unassessed_compile_time_reads_refuse_earning(self):
+    def test_unassessed_compile_time_reads_refuse_earning_even_under_a_nix_claim(self):
         import evidence_earning
         graph = {'leaf': set(), 'mid': set(), 'top': {'reader'}}
-        with (
-            patch.dict(evidence_earning._COMPILE_TIME, {self.root: graph}),
-            self.assertRaisesRegex(RuntimeError, 'undeclared compile-time input boundary'),
-        ):
-            self.snapshot()
-
-    def test_nix_environment_claim_does_not_waive_unassessed_inputs(self):
-        import evidence_earning
-        graph = {'leaf': set(), 'mid': set(), 'top': {'reader'}}
-        with (
-            patch.dict(evidence_earning._COMPILE_TIME, {self.root: graph}),
-            patch.dict('os.environ', {'IN_NIX_SHELL': 'pure', 'NIX_BUILD_TOP': '/tmp/fake'}, clear=True),
-            self.assertRaisesRegex(RuntimeError, 'undeclared compile-time input boundary'),
-        ):
-            self.snapshot()
+        nix = {'IN_NIX_SHELL': 'pure', 'NIX_BUILD_TOP': '/tmp/fake'}
+        # A Nix environment claim does not waive the undeclared input boundary.
+        for name, environment in (('ordinary environment', None), ('nix environment claim', nix)):
+            with self.subTest(name):
+                with (
+                    patch.dict(evidence_earning._COMPILE_TIME, {self.root: graph}),
+                    patch.dict('os.environ', environment, clear=True) if environment
+                    else contextlib.nullcontext(),
+                    self.assertRaisesRegex(RuntimeError, 'undeclared compile-time input boundary'),
+                ):
+                    self.snapshot()
 
     def test_reviewed_registry_assesses_the_host_compile_time_graph(self):
         import evidence_earning
@@ -243,14 +271,6 @@ why="reader macro reads the consumer inputs"
         self.assertEqual((len(owed),len(current)),(1,0))
         self.assertIn('scientific_declarations_changed',owed[0]['manifest_reasons'])
 
-    def test_missing_fixture_becoming_present_invalidates(self):
-        row=self.row('top', fixtures=['assurance/verification/conformance/new'])
-        fp=Fingerprinter(self.root,self.metadata,'',environ={})
-        with patch('subprocess.check_output', return_value='release: 1.85.1\ncommit-hash: abc\n'):
-            snapshot=Snapshot(self.root,row,binding('scientific','t','f'),fp)
-        ref=snapshot.publish()
-        self.write('assurance/verification/conformance/new.json','{"truth":2}')
-        self.assertFalse(Checker(self.root).check(snapshot.manifest['record'],ref)['current'])
 
 
 if __name__ == '__main__':

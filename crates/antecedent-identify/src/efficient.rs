@@ -534,7 +534,7 @@ mod tests {
     #[test]
     fn o_set_selects_confounder() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/efficient_adjustment/expected.json"
+            "../../../assurance/verification/conformance/identify/efficient_adjustment/expected.json"
         ))
         .unwrap();
         assert_eq!(fixture["cases"][0]["optimal_set"][0].as_str(), Some("Z"));
@@ -797,5 +797,31 @@ mod tests {
         let res = id.identify(&prep, &q, &mut ws).unwrap();
         assert!(res.estimands[0].adjustment_set.is_empty());
         assert_eq!(&*res.estimands[0].method, "backdoor.efficient");
+    }
+
+    #[test]
+    fn empty_adjustment_when_no_backdoor_paths_whatever_the_disconnected_covariates() {
+        // T -> Y plus `isolates` disconnected covariates. With 8 isolates every one of the
+        // 2^8 = 256 covariate subsets is a valid backdoor set, which previously tripped the
+        // 64-set ResultLimitExceeded error during full enumeration.
+        for isolates in [0u32, 8] {
+            let mut g = Dag::with_variables(2 + isolates);
+            g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            let id = EfficientBackdoorIdentifier::new();
+            let prep = id.prepare(&g).unwrap();
+            let q = CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+                VariableId::from_raw(0),
+                VariableId::from_raw(1),
+            ));
+            let mut ws = IdentificationWorkspace::default();
+            let res = id.identify(&prep, &q, &mut ws).unwrap();
+            assert_eq!(
+                res.status,
+                IdentificationStatus::NonparametricallyIdentified,
+                "{isolates} isolates"
+            );
+            assert!(res.estimands[0].adjustment_set.is_empty(), "{isolates} isolates");
+            assert_eq!(&*res.estimands[0].method, "backdoor.efficient", "{isolates} isolates");
+        }
     }
 }

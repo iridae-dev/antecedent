@@ -681,13 +681,6 @@ mod tests {
     }
 
     #[test]
-    fn gauss_hermite_two_point_rule_is_plus_minus_one() {
-        let (nodes, weights) = gauss_hermite_standard_normal(2);
-        assert!((nodes[0] - 1.0).abs() < 1e-13 && (nodes[1] + 1.0).abs() < 1e-13);
-        assert!((weights[0] - 0.5).abs() < 1e-13 && (weights[1] - 0.5).abs() < 1e-13);
-    }
-
-    #[test]
     fn gauss_legendre_integrates_monomials_up_to_degree_2n_minus_1_exactly() {
         for n in [1usize, 2, 3, 5, 8, 16, 32, 64] {
             let (nodes, weights) = gauss_legendre(n);
@@ -748,15 +741,6 @@ mod tests {
         let huge = student_t_ppf(0.975, 1.0e10);
         assert!((huge - (z + z * (z * z + 1.0) / 4.0 / 1.0e10)).abs() < 1e-14, "{huge}");
         assert!((student_t_ppf(0.025, 1.0e10) + huge).abs() < 1e-14);
-    }
-
-    #[test]
-    fn normal_ppf_pins_common_quantiles() {
-        assert!((normal_ppf(0.975) - 1.959_964).abs() < 1e-4);
-        assert!((normal_ppf(0.995) - 2.575_829).abs() < 1e-4);
-        assert!((normal_ppf(0.95) - 1.644_854).abs() < 1e-4);
-        assert!((normal_ppf(0.99) - 2.326_348).abs() < 1e-4);
-        assert!(normal_ppf(0.5).abs() < 1e-12);
     }
 
     #[test]

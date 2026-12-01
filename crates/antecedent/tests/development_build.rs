@@ -71,10 +71,33 @@ fn the_gate_runs_a_not_supported_route_and_records_what_a_release_build_would_re
     assert!(result.would_refuse().iter().all(|entry| entry.code == "not_supported"));
 }
 
+/// Whether a release build supports the matrix cell at `coordinate`: an admitted compile
+/// recipe and current records, read from the snapshot the build embeds.
+fn release_supports(coordinate: [&str; 5]) -> bool {
+    let snapshot: serde_json::Value =
+        serde_json::from_str(include_str!("../data/support_matrix.json")).unwrap();
+    let axes = ["query", "graph_class", "structure", "inference", "validation"];
+    snapshot["supported"].as_array().unwrap().iter().any(|row| {
+        axes.iter().zip(coordinate).all(|(axis, value)| row[axis] == value)
+            && row["status"] == "supported"
+            && row["candidate"] == true
+    })
+}
+
+/// A development build supports a route with an admitted compile recipe whatever the currency
+/// of its records. It lists nothing when a release build supports the route too; while the
+/// records are owed, it lists the evidence a release build lacks, and changes nothing else.
 #[test]
-fn a_supported_route_lists_nothing() {
+fn a_supported_route_lists_only_what_a_release_build_lacks() {
     let ctx = ExecutionContext::for_tests(3);
     let result = supported_route().build().unwrap().run(&ctx).unwrap();
     assert_eq!(result.support_status(), Some(antecedent::CellStatus::Supported));
-    assert!(result.would_refuse().is_empty());
+    let release = release_supports(["AverageEffect", "Dag", "explicit", "Frequentist", "none"]);
+    assert_eq!(result.would_refuse().is_empty(), release, "{:?}", result.would_refuse());
+    assert!(
+        result
+            .would_refuse()
+            .iter()
+            .all(|entry| entry.code == "not_supported" && !entry.missing.is_empty())
+    );
 }

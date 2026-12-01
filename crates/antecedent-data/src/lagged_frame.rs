@@ -615,41 +615,34 @@ mod tests {
     }
 
     #[test]
-    fn builds_with_missing_values_marking_invalid() {
-        let data = float_series_with_gap(20, 2, 5);
+    fn a_missing_value_or_a_hiding_analysis_mask_marks_the_lagged_row_invalid() {
         let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
-        let frame = LaggedFrame::from_series(
-            &data,
-            &vars,
-            2,
-            &antecedent_core::KernelPolicy::default_policy(),
-        )
-        .unwrap();
-        assert_eq!(frame.n_effective(), 18);
-        // Row index 5 in the series is invalid for v0; lag-0 effective index = 5 - 2 = 3.
-        let i0 = frame.column_index(vars[0], Lag::CONTEMPORANEOUS).unwrap();
-        assert!(!frame.column_valid(i0).is_valid(3));
-        assert!(frame.column_valid(i0).is_valid(0));
-        let i1 = frame.column_index(vars[1], Lag::CONTEMPORANEOUS).unwrap();
-        assert!(frame.column_valid(i1).is_all_valid());
-    }
-
-    #[test]
-    fn builds_with_analysis_mask_marking_invalid() {
-        let data = float_series_with_mask(20, 2, 5);
-        let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
-        let frame = LaggedFrame::from_series(
-            &data,
-            &vars,
-            2,
-            &antecedent_core::KernelPolicy::default_policy(),
-        )
-        .unwrap();
-        let i0 = frame.column_index(vars[0], Lag::CONTEMPORANEOUS).unwrap();
-        assert!(!frame.column_valid(i0).is_valid(3));
-        let keep = frame.keep_mask_for_columns(&[i0]).unwrap();
-        assert!(!keep.is_valid(3));
-        assert!(keep.is_valid(0));
+        // (case, series, whether the gap leaves the other variable fully valid)
+        let cases = [
+            ("missing value", float_series_with_gap(20, 2, 5), true),
+            ("analysis mask", float_series_with_mask(20, 2, 5), false),
+        ];
+        for (case, data, other_variable_untouched) in cases {
+            let frame = LaggedFrame::from_series(
+                &data,
+                &vars,
+                2,
+                &antecedent_core::KernelPolicy::default_policy(),
+            )
+            .unwrap();
+            assert_eq!(frame.n_effective(), 18, "{case}: effective rows");
+            // Row index 5 in the series is invalid for v0; lag-0 effective index = 5 - 2 = 3.
+            let i0 = frame.column_index(vars[0], Lag::CONTEMPORANEOUS).unwrap();
+            assert!(!frame.column_valid(i0).is_valid(3), "{case}: row 3 invalid");
+            assert!(frame.column_valid(i0).is_valid(0), "{case}: row 0 valid");
+            let keep = frame.keep_mask_for_columns(&[i0]).unwrap();
+            assert!(!keep.is_valid(3), "{case}: keep mask drops row 3");
+            assert!(keep.is_valid(0), "{case}: keep mask keeps row 0");
+            if other_variable_untouched {
+                let i1 = frame.column_index(vars[1], Lag::CONTEMPORANEOUS).unwrap();
+                assert!(frame.column_valid(i1).is_all_valid(), "{case}: v1 stays valid");
+            }
+        }
     }
 
     #[test]

@@ -417,23 +417,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn gml_round_trip_named() {
-        let gml = r#"graph [
-  directed 1
-  node [ id "Z" label "Z" ]
-  node [ id "X" label "X" ]
-  node [ id "Y" label "Y" ]
-  edge [ source "Z" target "X" ]
-  edge [ source "X" target "Y" ]
-]"#;
-        let dag = dag_from_gml(gml).unwrap();
-        assert_eq!(dag.node_count(), 3);
-        let out = dag_to_gml(&dag, Some(&["Z".into(), "X".into(), "Y".into()])).unwrap();
-        let back = dag_from_gml(&out).unwrap();
-        assert_eq!(back.node_count(), 3);
-    }
-
-    #[test]
     fn networkx_style_gml_binds_edges_to_id_not_label() {
         // NetworkX writes numeric `id` and string `label`; edges reference `id`.
         let gml = r#"graph [

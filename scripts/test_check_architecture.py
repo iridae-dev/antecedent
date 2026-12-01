@@ -11,28 +11,40 @@ from check_architecture import dependency_graph, problems
 
 
 class ArchitectureTests(unittest.TestCase):
-    def test_transitive_estimator_dependency_reports_its_path(self):
-        failures = problems({"antecedent-design": {"helper"}, "helper": {"antecedent-estimate"}})
-        self.assertEqual(
-            failures, ["ownership violation: antecedent-design -> helper -> antecedent-estimate"]
-        )
-
-    def test_permitted_io_core_and_prediction_dependencies(self):
-        self.assertEqual(
-            problems(
+    def test_ownership_graph_edges_are_permitted_or_refused(self):
+        cases = [
+            (
+                "transitive estimator dependency reports its path",
+                {"antecedent-design": {"helper"}, "helper": {"antecedent-estimate"}},
+                ["ownership violation: antecedent-design -> helper -> antecedent-estimate"],
+            ),
+            (
+                "io core and prediction dependencies are permitted",
                 {
                     "antecedent-design": {"antecedent-io-core"},
                     "antecedent-io-core": {"antecedent-learn"},
                     "antecedent-learn": {"antecedent-stats"},
-                }
+                },
+                [],
             ),
-            [],
-        )
-
-    def test_core_cannot_depend_on_another_workspace_crate(self):
-        self.assertTrue(
-            problems({"antecedent-core": {"antecedent-kernels"}, "antecedent-kernels": set()})
-        )
+            (
+                "core cannot depend on another workspace crate",
+                {"antecedent-core": {"antecedent-kernels"}, "antecedent-kernels": set()},
+                None,
+            ),
+            (
+                "cycles do not hide forbidden paths or loop",
+                {"antecedent-expr": {"helper"}, "helper": {"antecedent-expr", "antecedent-model"}},
+                None,
+            ),
+        ]
+        for name, graph, expected in cases:
+            with self.subTest(name):
+                failures = problems(graph)
+                if expected is None:
+                    self.assertTrue(failures, name)
+                else:
+                    self.assertEqual(failures, expected, name)
 
     def test_optional_target_build_alias_is_checked_but_dev_consumers_are_allowed(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -59,13 +71,6 @@ engine = { workspace = true, optional = true }
             )
             self.assertEqual(dependency_graph(root), {"antecedent-design": {"antecedent-estimate"}})
             self.assertTrue(problems(dependency_graph(root)))
-
-    def test_cycles_do_not_hide_forbidden_paths_or_loop(self):
-        self.assertTrue(
-            problems(
-                {"antecedent-expr": {"helper"}, "helper": {"antecedent-expr", "antecedent-model"}}
-            )
-        )
 
 
 if __name__ == "__main__":

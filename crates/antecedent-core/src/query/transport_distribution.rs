@@ -345,7 +345,7 @@ mod tests {
     }
 
     #[test]
-    fn catalog_identity_frames_assignment_values_and_optional_text() {
+    fn catalog_identity_frames_assignment_values_and_optional_text_and_retains_bitwise_floats() {
         let catalog = EvidenceCatalog::empty();
         let base = regime(2, "trial", &[0, 1], &[2]);
         let mut first = CatalogDistribution::from_regime(&catalog, &base);
@@ -385,24 +385,24 @@ mod tests {
         empty = absent.clone();
         empty.dataset = Some(Arc::from(""));
         assert_ne!(absent.canonical_identity(), empty.canonical_identity());
-    }
 
-    #[test]
-    fn catalog_identity_retains_bitwise_float_values() {
-        let catalog = EvidenceCatalog::empty();
-        let base = regime(2, "trial", &[0], &[1]);
-        let mut negative = CatalogDistribution::from_regime(&catalog, &base);
-        negative.intervention_values = Arc::from([InterventionAssignment {
-            variable: VariableId::from_raw(0),
-            value: Value::Float64(-0.0),
-        }]);
-        let mut positive = negative.clone();
-        positive.intervention_values = Arc::from([InterventionAssignment {
-            variable: VariableId::from_raw(0),
-            value: Value::Float64(0.0),
-        }]);
-        assert_ne!(negative.intervention_values, positive.intervention_values);
-        assert_ne!(negative.canonical_identity(), positive.canonical_identity());
+        // Signed zeroes are distinct bitwise values.
+        {
+            let catalog = EvidenceCatalog::empty();
+            let base = regime(2, "trial", &[0], &[1]);
+            let mut negative = CatalogDistribution::from_regime(&catalog, &base);
+            negative.intervention_values = Arc::from([InterventionAssignment {
+                variable: VariableId::from_raw(0),
+                value: Value::Float64(-0.0),
+            }]);
+            let mut positive = negative.clone();
+            positive.intervention_values = Arc::from([InterventionAssignment {
+                variable: VariableId::from_raw(0),
+                value: Value::Float64(0.0),
+            }]);
+            assert_ne!(negative.intervention_values, positive.intervention_values);
+            assert_ne!(negative.canonical_identity(), positive.canonical_identity());
+        }
     }
 
     #[test]

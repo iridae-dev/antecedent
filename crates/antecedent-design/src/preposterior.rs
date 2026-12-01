@@ -956,11 +956,6 @@ pub fn update_finite_belief(
         .map_err(|error| DesignError::Numerical(error.to_string()))
 }
 
-#[cfg(test)]
-mod weighted_belief_tests {
-    use super::*;
-    use crate::decision::AffineUtility;
-    use std::sync::Arc;
     #[test]
     fn gaussian_signal_keeps_large_finite_variance_and_scaled_deviations() {
         let signal = GaussianMeanSignal::new(f64::MAX).unwrap();
@@ -978,6 +973,33 @@ mod weighted_belief_tests {
         assert!(signal.log_likelihood(0.0, 0, &[0.0], &mut [0.0]).is_err());
         let mut rng = evsi_replicate_rng(&RngFactory::from_seed(1), 0);
         assert!(signal.sample_statistic(&0.0, 0, &mut rng).is_err());
+    }
+
+#[cfg(test)]
+mod weighted_belief_tests {
+    use super::*;
+    use crate::decision::AffineUtility;
+    use std::sync::Arc;
+    #[test]
+    fn gaussian_signal_keeps_large_variance_finite_and_refuses_degenerate_inputs() {
+        // large finite variance and scaled deviations stay finite
+        {
+            let signal = GaussianMeanSignal::new(f64::MAX).unwrap();
+            let mut likelihood = [0.0; 2];
+            signal.log_likelihood(1e200, 1, &[0.0, 1.0], &mut likelihood).unwrap();
+            assert!(likelihood.iter().all(|value| value.is_finite()));
+            assert!(signal.log_likelihood(f64::INFINITY, 1, &[0.0], &mut [0.0]).is_err());
+            let tiny = GaussianMeanSignal::new(f64::from_bits(1)).unwrap();
+            assert!(tiny.log_likelihood(0.0, 100, &[0.0], &mut [0.0]).is_err());
+        }
+
+        // a zero size study is refused
+        {
+            let signal = GaussianMeanSignal::new(1.0).unwrap();
+            assert!(signal.log_likelihood(0.0, 0, &[0.0], &mut [0.0]).is_err());
+            let mut rng = evsi_replicate_rng(&RngFactory::from_seed(1), 0);
+            assert!(signal.sample_statistic(&0.0, 0, &mut rng).is_err());
+        }
     }
 
     #[test]

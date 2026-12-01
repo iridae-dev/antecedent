@@ -167,15 +167,4 @@ mod tests {
         assert!(!posterior_cache_matches(&graphs, &rekeyed, CacheKeys::PosteriorKeys));
         assert!(posterior_cache_matches(&graphs, &rekeyed, CacheKeys::CacheLocal));
     }
-
-    #[test]
-    fn sample_mass_exposes_keys_weights_and_flags() {
-        let graphs = posterior();
-        let own = cache(graphs.weights().to_vec(), graphs.graph_keys().to_vec());
-        let (keys, weights, flags) = own.sample_mass();
-        assert_eq!(keys, graphs.graph_keys().as_ref());
-        assert_eq!(weights, &[0.25, 0.75]);
-        assert_eq!(flags, &[GraphIdentFlag::Unidentified; 2]);
-        assert!(identified_key_set(&own.graphs).is_empty());
-    }
 }

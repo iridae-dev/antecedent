@@ -33,7 +33,7 @@ use common::lagged_ols::{Eval, lagged_ols_level};
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_envelope/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_envelope/expected.json"
     ))
     .unwrap()
 }
@@ -384,7 +384,7 @@ fn class_response_queries() -> Vec<(&'static str, CausalQuery, Vec<Eval>)> {
 /// omitted-variable-bias line through the sample means.
 fn horizon_one_truth(kind: &str, adjustment: &[(usize, i32)]) -> (Vec<f64>, f64) {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_response_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_response_truth/expected.json"
     ))
     .unwrap();
     let key = match adjustment {
@@ -609,7 +609,7 @@ fn temporal_class_single_step_sustained_matches_pulse() {
 
 fn identified_pag_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_envelope/identified_pag.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json"
     ))
     .unwrap()
 }

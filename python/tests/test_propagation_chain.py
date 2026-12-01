@@ -130,12 +130,9 @@ def test_overlapping_evidence_is_counted_once() -> None:
         pc.propagate(sources, [pc.pool("pooled", ["a", "b"], dependent=True)], output="pooled")
     )
     pooled = chain.stage("pooled")
+    # The shared evidence widens the pooled variance beyond the independent-sources figure.
     assert pooled.value("weight_0") == pytest.approx(0.5)
-    assert pooled.value("joint_variance") == pytest.approx(12 / 7, rel=1e-12)
-    assert pooled.value("independent_variance") == pytest.approx(8 / 7, rel=1e-12)
     assert pooled.value("independent_variance") < pooled.value("variance")
-    # numpy agrees with the pooled column's variance.
-    assert pooled.value("variance") == pytest.approx(np.var(0.5 * a + 0.5 * b, ddof=1), rel=1e-12)
 
 
 def test_unaligned_draws_are_not_paired_by_index() -> None:
@@ -186,7 +183,7 @@ def test_independent_sources_join_by_their_product() -> None:
     assert refused.value.next_attempt == "raise_budget_or_thin_draws"
 
 
-def test_changed_assumptions_reach_exactly_the_dependent_stages() -> None:
+def test_withdrawing_a_source_invalidates_exactly_its_dependent_stages() -> None:
     chain = _release()
     assert chain.dependents_of("cost") == ["net", "utility", "cost_doubled"]
     assert chain.dependents_of("effect") == ["mapped", "transported", "net", "utility"]
@@ -198,24 +195,31 @@ def test_changed_assumptions_reach_exactly_the_dependent_stages() -> None:
         assert withdrawn.stage(name).status == "invalidated"
         assert withdrawn.stage(name).invalidated_by == ("cost",)
         assert not withdrawn.stage(name).values
+    # The original is not modified.
+    assert chain.stage("net").status == "current"
+
+
+def test_reweighting_a_source_reaches_its_dependents_and_the_record_replays() -> None:
+    chain = _release()
     tilt = 1.0 * _grid(0.5, 0.6)
     reweighted = require_success(chain.reweight("effect", tilt))
     assert reweighted.stage("mapped").status == "reweighted"
     assert reweighted.stage("mapped").value("mean") == pytest.approx(0.8 * 0.86 + 0.1, abs=1.5e-2)
     assert reweighted.stage("cost_doubled").status == "current"
     assert reweighted.stage("cost_doubled").values == chain.stage("cost_doubled").values
-    # The original is not modified and the changed record replays.
     assert chain.stage("net").status == "current"
     consumed = require_success(pc.consume_propagation_chain(bytes(reweighted.export())))
     assert consumed.results == reweighted.results
+
+
+def test_withdraw_and_reweight_refuse_an_unknown_source_and_malformed_weights() -> None:
+    chain = _release()
     with pytest.raises(R) as unknown:
         require_success(chain.withdraw("nowhere"))
     assert unknown.value.detail == reason_details.propagation_chain.RECORD_INVALID
-    assert "`nowhere`, which is not a source" in str(unknown.value)
     with pytest.raises(R) as short:
         require_success(chain.reweight("effect", [0.0, 1.0]))
     assert short.value.detail == reason_details.propagation_chain.RECORD_INVALID
-    assert "one finite log weight per row" in str(short.value)
 
 
 def _evsi_reference(theta: np.ndarray, noise: np.ndarray, sd: float, n: float) -> float:

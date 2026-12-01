@@ -536,7 +536,7 @@ fn measure_identified_set(
 /// Known-truth fixture of the path-specific laws on mixed graphs and classes.
 fn ps_fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/path_specific_mixed_graphs/expected.json"
+        "../../../assurance/verification/conformance/estimate/path_specific_mixed_graphs/expected.json"
     ))
     .unwrap()
 }
@@ -1271,7 +1271,7 @@ fn med_fixture() -> &'static Value {
     static FIXTURE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     FIXTURE.get_or_init(|| {
         serde_json::from_str(include_str!(
-            "../../../conformance/estimate/mediation_mixed_graphs/expected.json"
+            "../../../assurance/verification/conformance/estimate/mediation_mixed_graphs/expected.json"
         ))
         .unwrap()
     })
@@ -1733,7 +1733,7 @@ const CW_WIDE_N: usize = 14_000;
 /// The cross-world class fixture: the count tables and each case's exact functional.
 fn cw_class_pin() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_class_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_class_truth/expected.json"
     ))
     .unwrap()
 }
@@ -1742,7 +1742,7 @@ fn cw_class_pin() -> Value {
 /// tables and their effects on the treated.
 fn cw_posterior_pin() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_counterfactual_posterior/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/expected.json"
     ))
     .unwrap()
 }
@@ -2194,7 +2194,7 @@ fn dag_counterfactual(
 /// `a -> m -> y`, `a -> y` on the staged static-kinds table.
 fn staged_dag_counterfactual() -> (TabularData, Structure, antecedent_core::CausalQuery, f64) {
     let pin: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
@@ -2400,7 +2400,7 @@ fn dag_mixture_posterior() -> GraphPosterior {
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_dag_graph_posterior_frequentist_point() {
     let pin: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_counterfactual_posterior/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/expected.json"
     ))
     .unwrap();
     let (data, _, query) = validation_dag_counterfactual();
@@ -2863,7 +2863,7 @@ fn linear_nested_table(seed: u64, n: usize) -> TabularData {
 /// The structural direct effect pinned by `cross_world_dag_validation`.
 fn linear_nested_truth() -> f64 {
     let pin: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_dag_validation/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_dag_validation/expected.json"
     ))
     .unwrap();
     pin["nested"]["structural_direct_effect"].as_f64().unwrap()
@@ -3145,7 +3145,7 @@ fn ae_frontdoor_fixture() -> &'static Value {
     static FIXTURE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     FIXTURE.get_or_init(|| {
         serde_json::from_str(include_str!(
-            "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+            "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
         ))
         .unwrap()
     })
@@ -3157,7 +3157,7 @@ fn ae_strata_fixture() -> &'static Value {
     static FIXTURE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     FIXTURE.get_or_init(|| {
         serde_json::from_str(include_str!(
-            "../../../conformance/estimate/admg_conditional_strata/expected.json"
+            "../../../assurance/verification/conformance/estimate/admg_conditional_strata/expected.json"
         ))
         .unwrap()
     })
@@ -4028,7 +4028,7 @@ impl RsSpec {
 
 fn rs_frontdoor_pin() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap()
 }
@@ -4081,7 +4081,7 @@ fn rs_frontdoor_truths(pin: &Value) -> [f64; 2] {
     let ate = pin["frequentist"]["expected_ate"].as_f64().unwrap();
     assert!((truths[1] - truths[0] - ate).abs() < 1e-12, "front-door contrast {truths:?}");
     let states: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/response_curve_posterior_refuter_states/expected.json"
+        "../../../assurance/verification/conformance/estimate/response_curve_posterior_refuter_states/expected.json"
     ))
     .unwrap();
     let closed = &states["closed_form"];
@@ -4801,7 +4801,7 @@ const TW_MEDIATION_BASE_N: usize = 1_000;
 /// Fixture of the exact enumerated window truths.
 fn tw_fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_window_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_window_truth/expected.json"
     ))
     .unwrap()
 }

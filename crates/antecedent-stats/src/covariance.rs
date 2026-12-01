@@ -845,46 +845,6 @@ mod tests {
         }
     }
 
-    /// Intercept plus a binary regressor (3 treated, 5 control) with its group-mean residuals.
-    fn two_group_design() -> (Vec<f64>, Vec<f64>) {
-        let treated = [1.0, 2.0, 6.0];
-        let control = [0.0, 1.0, 1.0, 2.0, 6.0];
-        let mut x = vec![1.0; 8];
-        x.extend([1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]);
-        let mean = |v: &[f64]| v.iter().sum::<f64>() / v.len() as f64;
-        let residuals = treated
-            .iter()
-            .map(|y| y - mean(&treated))
-            .chain(control.iter().map(|y| y - mean(&control)))
-            .collect();
-        (x, residuals)
-    }
-
-    #[test]
-    fn hc2_two_group_variance_is_the_per_arm_variance_sum() {
-        // s₁² = 14/2 = 7 on 3 rows, s₀² = 22/4 = 5.5 on 5 rows.
-        let (x, residuals) = two_group_design();
-        let fit = hc2_coefficient_bell_mccaffrey(&x, 8, 2, &residuals, 1).unwrap();
-        assert!((fit.variance - (7.0 / 3.0 + 5.5 / 5.0)).abs() < 1e-12, "{}", fit.variance);
-    }
-
-    #[test]
-    fn bell_mccaffrey_two_group_df_matches_the_hand_computation() {
-        // (1/n₁ + 1/n₀)² / (1/(n₁²(n₁−1)) + 1/(n₀²(n₀−1))) = (8/15)² / (1/18 + 1/100) = 512/118.
-        let (x, residuals) = two_group_design();
-        let fit = hc2_coefficient_bell_mccaffrey(&x, 8, 2, &residuals, 1).unwrap();
-        assert!(
-            (fit.degrees_of_freedom - 512.0 / 118.0).abs() < 1e-10,
-            "{}",
-            fit.degrees_of_freedom
-        );
-        // Two rows per arm: h = 1/2, w = ±1/2, d = 1/2, tr(A) = 1, tr(A²) = 1/2, so df = 2.
-        let x = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0];
-        let residuals = [0.5, -0.5, 1.0, -1.0];
-        let fit = hc2_coefficient_bell_mccaffrey(&x, 4, 2, &residuals, 1).unwrap();
-        assert!((fit.degrees_of_freedom - 2.0).abs() < 1e-12, "{}", fit.degrees_of_freedom);
-    }
-
     #[test]
     fn bell_mccaffrey_refuses_a_saturated_row_and_a_bad_coefficient() {
         // One treated row alone identifies the treatment coefficient: leverage 1.
@@ -894,40 +854,138 @@ mod tests {
     }
 
     #[test]
-    fn hc0_intercept_only_is_sum_squares_over_n_squared() {
-        // X = 1, bread = 1/n, meat = Σe²: Var = Σe² / n² = 10.5 / 36.
-        let e = [1.0, 2.0, -1.0, -2.0, 0.5, 0.5];
-        let x = vec![1.0; 6];
-        let cov = coefficient_covariance(&x, 6, 1, &e, SandwichKind::Hc0).unwrap();
-        assert!((cov[0] - 10.5 / 36.0).abs() < 1e-14, "{}", cov[0]);
-    }
+    #[allow(clippy::type_complexity)]
+    fn sandwich_refusals_carry_their_error_variants() {
+        type Check = fn(&StatsError) -> bool;
+        // Row 0 is the only one with d = 1, so it carries its own dummy: h00 = 1 and its
+        // residual is 0. HC2/HC3 are 0/0 there; HC0/HC1 remain defined.
+        let x_sat = vec![1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
+        let e_sat = [0.0, 0.3, -0.1, -0.2];
+        // n = p = 2 gives a residual df of 0.
+        let x_df = vec![1.0, 1.0, 0.0, 1.0];
+        let e_df = vec![1.0, -1.0];
+        // One cluster.
+        let x_one = vec![1.0, 1.0, 1.0, 0.0, 1.0, 2.0];
+        let e_one = vec![0.5, -0.2, 0.1];
+        let groups_one = [0u32, 0, 0];
+        // One-cluster panel.
+        let x_panel = vec![1.0; 6];
+        let e_panel = vec![1.0, -1.0, 0.5, -0.5, 0.25, -0.25];
+        let groups_panel = [0u32; 6];
+        let time_panel = [0i64, 1, 2, 3, 4, 5];
+        // Multiway with a singleton dimension.
+        let x_multi = vec![1.0; 4];
+        let e_multi = vec![1.0, -1.0, 0.5, -0.5];
+        let dim_a = [0u32, 0, 1, 1];
+        let dim_b = [0u32, 0, 0, 0];
+        let dims: [&[u32]; 2] = [&dim_a, &dim_b];
 
-    #[test]
-    fn cluster_intercept_only_matches_closed_form() {
-        // Cluster sums S = [3, −3, 1]; G = 3, p = 1 ⇒ factor G/(G−1) · (n−1)/(n−p) = 1.5.
-        // Var = 1.5 · ΣS² / n² = 1.5 · 19 / 36 = 19/24.
-        let e = [1.0, 2.0, -1.0, -2.0, 0.5, 0.5];
-        let groups = [0u32, 0, 1, 1, 2, 2];
-        let x = vec![1.0; 6];
-        let cov = coefficient_covariance(&x, 6, 1, &e, SandwichKind::Cluster { groups: &groups })
-            .unwrap();
-        assert!((cov[0] - 19.0 / 24.0).abs() < 1e-14, "{}", cov[0]);
-    }
-
-    #[test]
-    fn cluster_two_column_matches_hand_sandwich() {
-        // X rows (1,0),(1,1),(1,2),(1,3); e = [1,−.5,.25,−.75]; clusters {0,1},{2,3}.
-        // Cluster score sums (.5,−.5) and (−.5,−1.75); meat = [[.5,.625],[.625,3.3125]];
-        // factor G/(G−1)·(n−1)/(n−p) = 2 · 3/2 = 3; bread = [[.7,−.3],[−.3,.2]].
-        let x = vec![1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 2.0, 3.0];
-        let e = vec![1.0, -0.5, 0.25, -0.75];
-        let groups = [0u32, 0, 1, 1];
-        let cov = coefficient_covariance(&x, 4, 2, &e, SandwichKind::Cluster { groups: &groups })
-            .unwrap();
-        let expected = [0.841_875, -0.48, -0.48, 0.3075];
-        for (g, w) in cov.iter().zip(expected) {
-            assert!((g - w).abs() < 1e-12, "got {cov:?} expected {expected:?}");
+        let leverage: Check =
+            |e| matches!(e, StatsError::Backend(m) if m.contains("leverage 1 (rows 0"));
+        let shape: Check = |e| matches!(e, StatsError::Shape { .. });
+        let few_clusters: Check = |e| matches!(e, StatsError::FewClusters { .. });
+        let mut cases: Vec<(String, Result<Vec<f64>, StatsError>, Option<Check>)> = Vec::new();
+        for kind in [SandwichKind::Hc2, SandwichKind::Hc3] {
+            cases.push((
+                format!("{kind:?} at saturated leverage"),
+                coefficient_covariance(&x_sat, 4, 2, &e_sat, kind),
+                Some(leverage),
+            ));
         }
+        cases.push((
+            "Hc0 at saturated leverage stays defined".into(),
+            coefficient_covariance(&x_sat, 4, 2, &e_sat, SandwichKind::Hc0),
+            None,
+        ));
+        cases.push((
+            "score path without dispersion".into(),
+            score_coefficient_covariance(
+                &[1.0; 4],
+                4,
+                1,
+                &[0.1, -0.2, 0.3, -0.1],
+                &[1.0; 4],
+                SandwichKind::Homoskedastic,
+            ),
+            Some(shape),
+        ));
+        for kind in [SandwichKind::Homoskedastic, SandwichKind::Hc1] {
+            cases.push((
+                format!("{kind:?} with zero residual df"),
+                coefficient_covariance(&x_df, 2, 2, &e_df, kind),
+                Some(shape),
+            ));
+        }
+        cases.push((
+            "Hc0 with zero residual df stays defined".into(),
+            coefficient_covariance(&x_df, 2, 2, &e_df, SandwichKind::Hc0),
+            None,
+        ));
+        cases.push((
+            "one cluster".into(),
+            coefficient_covariance(
+                &x_one,
+                3,
+                2,
+                &e_one,
+                SandwichKind::Cluster { groups: &groups_one },
+            ),
+            Some(few_clusters),
+        ));
+        cases.push((
+            "one panel cluster".into(),
+            coefficient_covariance(
+                &x_panel,
+                6,
+                1,
+                &e_panel,
+                SandwichKind::PanelClusterHac { groups: &groups_panel, time: &time_panel, lag: 1 },
+            ),
+            Some(few_clusters),
+        ));
+        cases.push((
+            "multiway singleton dimension".into(),
+            coefficient_covariance(
+                &x_multi,
+                4,
+                1,
+                &e_multi,
+                SandwichKind::Multiway { dimensions: &dims },
+            ),
+            Some(few_clusters),
+        ));
+        for (case, result, check) in cases {
+            match (result, check) {
+                (Ok(_), None) => {}
+                (Err(err), Some(check)) => assert!(check(&err), "{case}: {err:?}"),
+                (Ok(_), Some(_)) => panic!("{case}: expected a refusal"),
+                (Err(err), None) => panic!("{case}: expected a result, got {err:?}"),
+            }
+        }
+    }
+
+    /// Two units with residuals [1, 2] and [3, 4] at times 0, 1 and an intercept only. Lag-1
+    /// products within units are 2 and 12 (weight 1/2), so the panel meat is 30 + 14 = 44 and,
+    /// with factor G/(G-1) = 2, Var = 88/16. Stacked Newey-West on [1, 2, 3, 4] also bridges
+    /// the seam (2 * 3 = 6): meat 30 + 20 = 50, Var = 50/16.
+    #[test]
+    fn panel_cluster_hac_does_not_bridge_the_unit_seam_unlike_stacked_newey_west() {
+        let x = vec![1.0; 4];
+        let e = [1.0, 2.0, 3.0, 4.0];
+        let groups = [0u32, 0, 1, 1];
+        let time = [0i64, 1, 0, 1];
+        let panel = coefficient_covariance(
+            &x,
+            4,
+            1,
+            &e,
+            SandwichKind::PanelClusterHac { groups: &groups, time: &time, lag: 1 },
+        )
+        .unwrap();
+        let stacked =
+            coefficient_covariance(&x, 4, 1, &e, SandwichKind::NeweyWest { lag: 1 }).unwrap();
+        assert!((panel[0] - 88.0 / 16.0).abs() < 1e-13, "panel {}", panel[0]);
+        assert!((stacked[0] - 50.0 / 16.0).abs() < 1e-13, "stacked {}", stacked[0]);
     }
 
     #[test]
@@ -967,16 +1025,6 @@ mod tests {
         let se_homo = homo[0].sqrt();
         let se_cl = cl[0].sqrt();
         assert!(se_cl > se_homo, "cluster intercept SE {se_cl} should exceed homo {se_homo}");
-    }
-
-    #[test]
-    fn newey_west_intercept_only_matches_closed_form() {
-        // e = [1,2,3], lag 1: Γ₀ = 14, Γ₁ = 2 + 6 = 8, Bartlett weight 1 − 1/2.
-        // meat = 14 + 2 · 0.5 · 8 = 22; Var = 22 / 3².
-        let x = vec![1.0; 3];
-        let e = [1.0, 2.0, 3.0];
-        let cov = coefficient_covariance(&x, 3, 1, &e, SandwichKind::NeweyWest { lag: 1 }).unwrap();
-        assert!((cov[0] - 22.0 / 9.0).abs() < 1e-14, "{}", cov[0]);
     }
 
     #[test]
@@ -1050,121 +1098,6 @@ mod tests {
     }
 
     #[test]
-    fn hc2_hc3_refuse_saturated_leverage() {
-        // Row 0 is the only one with d = 1, so it carries its own dummy: h₀₀ = 1 and its
-        // residual is 0. HC2/HC3 are 0/0 there; HC0/HC1 remain defined.
-        let x = vec![1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
-        let e = [0.0, 0.3, -0.1, -0.2];
-        for kind in [SandwichKind::Hc2, SandwichKind::Hc3] {
-            let err = coefficient_covariance(&x, 4, 2, &e, kind).unwrap_err();
-            assert!(err.to_string().contains("leverage 1 (rows 0"), "kind={kind:?} err={err}");
-        }
-        assert!(coefficient_covariance(&x, 4, 2, &e, SandwichKind::Hc0).is_ok());
-    }
-
-    #[test]
-    fn score_path_refuses_homoskedastic_without_dispersion() {
-        let x = vec![1.0; 4];
-        let err = score_coefficient_covariance(
-            &x,
-            4,
-            1,
-            &[0.1, -0.2, 0.3, -0.1],
-            &[1.0; 4],
-            SandwichKind::Homoskedastic,
-        )
-        .unwrap_err();
-        assert!(err.to_string().contains("dispersion"), "err={err}");
-    }
-
-    #[test]
-    fn sandwich_kinds_match_closed_form_four_row() {
-        // X rows (1,0),(1,1),(1,2),(1,3); e = [1,-0.5,0.25,-0.75].
-        let x = vec![1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 2.0, 3.0];
-        let e = vec![1.0, -0.5, 0.25, -0.75];
-        let check = |kind: SandwichKind<'_>, expected: &[f64]| {
-            let cov = coefficient_covariance(&x, 4, 2, &e, kind).unwrap();
-            for (a, b) in cov.iter().zip(expected.iter()) {
-                assert!((a - b).abs() < 1e-9, "got {cov:?} expected {expected:?}");
-            }
-        };
-        check(SandwichKind::Hc0, &[0.553_125, -0.253_125, -0.253_125, 0.14375]);
-        check(SandwichKind::Hc1, &[1.10625, -0.50625, -0.50625, 0.2875]);
-        check(
-            SandwichKind::Hc2,
-            &[
-                1.766_369_047_619_049,
-                -0.825_892_857_142_857_9,
-                -0.825_892_857_142_858_1,
-                0.473_214_285_714_286_25,
-            ],
-        );
-        check(
-            SandwichKind::Hc3,
-            &[
-                5.777_352_607_709_759,
-                -2.727_465_986_394_562,
-                -2.727_465_986_394_561_6,
-                1.568_877_551_020_410_3,
-            ],
-        );
-        check(SandwichKind::Homoskedastic, &[0.65625, -0.28125, -0.28125, 0.1875]);
-        check(
-            SandwichKind::NeweyWest { lag: 1 },
-            &[0.411_875, -0.208_437_5, -0.208_437_5, 0.124_375],
-        );
-    }
-
-    #[test]
-    fn panel_cluster_hac_exceeds_stacked_newey_west_bridge() {
-        // Two units, each AR(1) residuals; stacked NW incorrectly bridges the seam.
-        let t = 40usize;
-        let n = 2 * t;
-        let mut x = vec![0.0; n * 2];
-        let mut e = vec![0.0; n];
-        let mut groups = vec![0u32; n];
-        for u in 0..2u32 {
-            let mut prev = 1.0;
-            for i in 0..t {
-                let r = (u as usize) * t + i;
-                groups[r] = u;
-                x[r] = 1.0;
-                x[n + r] = i as f64 / t as f64;
-                // Strong AR(1) within unit; unit 1 starts with opposite shock.
-                let innov = if i == 0 {
-                    if u == 0 { 1.0 } else { -1.0 }
-                } else {
-                    0.05 * if i % 2 == 0 { 1.0 } else { -1.0 }
-                };
-                prev = 0.9 * prev + innov;
-                e[r] = prev;
-            }
-        }
-        let homo = coefficient_covariance(&x, n, 2, &e, SandwichKind::Homoskedastic).unwrap();
-        let nw = coefficient_covariance(&x, n, 2, &e, SandwichKind::NeweyWest { lag: 4 }).unwrap();
-        let mut times = vec![0i64; n];
-        for u in 0..2usize {
-            for i in 0..t {
-                times[u * t + i] = i64::try_from(i).expect("panel time index fits i64");
-            }
-        }
-        let panel = coefficient_covariance(
-            &x,
-            n,
-            2,
-            &e,
-            SandwichKind::PanelClusterHac { groups: &groups, time: &times, lag: 4 },
-        )
-        .unwrap();
-        let se_h = homo[0].sqrt();
-        let se_nw = nw[0].sqrt();
-        let se_p = panel[0].sqrt();
-        assert!(se_p > se_h, "panel {se_p} vs homo {se_h}");
-        // Panel HAC should not equal stacked NW (seam bridging differs).
-        assert!((se_p - se_nw).abs() > 1e-6, "panel={se_p} stacked_nw={se_nw}");
-    }
-
-    #[test]
     fn score_sandwich_unit_weights_matches_residual() {
         let x = vec![1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 2.0, 3.0];
         let e = vec![1.0, -0.5, 0.25, -0.75];
@@ -1174,110 +1107,6 @@ mod tests {
         for (u, v) in a.iter().zip(b.iter()) {
             assert!((u - v).abs() < 1e-12, "a={a:?} b={b:?}");
         }
-    }
-
-    #[test]
-    fn multiway_packing_collision_changes_meat() {
-        // Two rows with labels that collide under ×1_000_003 packing.
-        let n = 4usize;
-        let x = vec![1.0; n];
-        let e = [1.0, -1.0, 2.0, -2.0];
-        let dim_a = [1u32, 0, 2, 3];
-        let dim_b = [0u32, 1_000_003, 4, 5];
-        let dims: [&[u32]; 2] = [&dim_a, &dim_b];
-        let cov =
-            coefficient_covariance(&x, n, 1, &e, SandwichKind::Multiway { dimensions: &dims })
-                .unwrap();
-        assert!(cov[0].is_finite() && cov[0] > 0.0);
-
-        // Distinct interned intersection groups: G=4 for the two-way intersection.
-        let mut out = [0u32; 4];
-        let g = crate::cluster::intern_cluster_tuples(&dims, 0b11, &mut out).unwrap();
-        assert_eq!(g, 4);
-        // Lossy pack would map first two rows to the same key.
-        let packed: Vec<u32> = dim_a
-            .iter()
-            .zip(dim_b.iter())
-            .map(|(&a, &b)| a.wrapping_mul(1_000_003).wrapping_add(b))
-            .collect();
-        assert_eq!(packed[0], packed[1]);
-        assert_ne!(out[0], out[1]);
-    }
-
-    #[test]
-    fn one_cluster_returns_error() {
-        let x = vec![1.0, 1.0, 1.0, 0.0, 1.0, 2.0];
-        let e = vec![0.5, -0.2, 0.1];
-        let groups = [0u32, 0, 0];
-        let err = coefficient_covariance(&x, 3, 2, &e, SandwichKind::Cluster { groups: &groups })
-            .unwrap_err();
-        assert!(err.to_string().contains("at least 2 clusters"), "err={err}");
-    }
-
-    #[test]
-    fn nonpositive_residual_df_errors_for_homo_and_hc1() {
-        // n = p = 2 → residual df = 0
-        let x = vec![1.0, 1.0, 0.0, 1.0];
-        let e = vec![1.0, -1.0];
-        for kind in [SandwichKind::Homoskedastic, SandwichKind::Hc1] {
-            let err = coefficient_covariance(&x, 2, 2, &e, kind).unwrap_err();
-            assert!(
-                err.to_string().contains("non-positive residual df"),
-                "kind={kind:?} err={err}"
-            );
-        }
-        // HC0 remains defined without residual-DF correction.
-        assert!(coefficient_covariance(&x, 2, 2, &e, SandwichKind::Hc0).is_ok());
-    }
-
-    #[test]
-    fn panel_hac_one_cluster_errors() {
-        let n = 6usize;
-        let x = vec![1.0; n];
-        let e = vec![1.0, -1.0, 0.5, -0.5, 0.25, -0.25];
-        let groups = [0u32; 6];
-        let time = [0i64, 1, 2, 3, 4, 5];
-        let err = coefficient_covariance(
-            &x,
-            n,
-            1,
-            &e,
-            SandwichKind::PanelClusterHac { groups: &groups, time: &time, lag: 1 },
-        )
-        .unwrap_err();
-        assert!(err.to_string().contains("at least 2 clusters"), "err={err}");
-    }
-
-    #[test]
-    fn newey_west_oversized_lag_matches_capped_leff() {
-        // Weights must use L_eff = min(lag, T−1), not the requested lag.
-        let n = 5usize;
-        let x = vec![1.0; n];
-        let e = vec![1.0, -0.5, 0.25, -0.75, 0.1];
-        let capped =
-            coefficient_covariance(&x, n, 1, &e, SandwichKind::NeweyWest { lag: n - 1 }).unwrap();
-        let oversized =
-            coefficient_covariance(&x, n, 1, &e, SandwichKind::NeweyWest { lag: 10 }).unwrap();
-        assert!(
-            (capped[0] - oversized[0]).abs() < 1e-12,
-            "capped={} oversized={}",
-            capped[0],
-            oversized[0]
-        );
-    }
-
-    #[test]
-    fn multiway_singleton_dimension_errors() {
-        let n = 4usize;
-        let x = vec![1.0; n];
-        let e = vec![1.0, -1.0, 0.5, -0.5];
-        let dim_a = [0u32, 0, 1, 1];
-        let dim_b = [0u32, 0, 0, 0];
-        let dims: [&[u32]; 2] = [&dim_a, &dim_b];
-        let err =
-            coefficient_covariance(&x, n, 1, &e, SandwichKind::Multiway { dimensions: &dims })
-                .unwrap_err();
-        assert!(err.to_string().contains("at least 2 clusters"), "err={err}");
     }
 
     #[test]

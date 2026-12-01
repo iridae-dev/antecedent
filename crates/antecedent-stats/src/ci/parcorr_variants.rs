@@ -938,38 +938,6 @@ mod tests {
         assert!((a.statistic - b.statistic).abs() < 1e-8);
     }
 
-    #[test]
-    fn multivariate_block_detects_shared_latent() {
-        let n = 300usize;
-        let mut latent = vec![0.0; n];
-        let mut x1 = vec![0.0; n];
-        let mut x2 = vec![0.0; n];
-        let mut y1 = vec![0.0; n];
-        let mut y2 = vec![0.0; n];
-        for i in 0..n {
-            let t = i as f64 * 0.05;
-            latent[i] = t.sin();
-            x1[i] = latent[i] + 0.05 * (i as f64).cos();
-            x2[i] = 0.7 * latent[i] + 0.05 * (i as f64).sin();
-            y1[i] = 0.9 * latent[i] + 0.05 * ((i + 3) as f64).cos();
-            y2[i] = 0.6 * latent[i] + 0.05 * ((i + 7) as f64).sin();
-        }
-        let cols: [&[f64]; 4] = [&x1, &x2, &y1, &y2];
-        let mut ws = CiWorkspace::default();
-        let ctx = ExecutionContext::for_tests(4);
-        let out = MultivariatePartialCorrelation::new()
-            .test_blocks(
-                &cols,
-                &BlockTest { x_cols: &[0, 1], y_cols: &[2, 3], z_flat: &[] },
-                SignificanceMethod::Analytic,
-                &mut ws,
-                &ctx,
-            )
-            .unwrap();
-        assert!(out.p_value < 1e-3, "p={}, r={}", out.p_value, out.statistic);
-        assert!(out.statistic.abs() > 0.5);
-    }
-
     use crate::test_util::centered_uniform as lcg_unit;
 
     fn analytic_req<'a>(

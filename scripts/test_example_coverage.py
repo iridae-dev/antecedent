@@ -39,10 +39,10 @@ path = "../../examples/rust/built.rs"
 
 
 class SelectionParsingTest(unittest.TestCase):
-    def test_rust_suite_runs_only_the_examples_whose_run_it_calls(self) -> None:
+    def test_example_selection_is_read_from_the_suite_calls_and_the_example_tables(self) -> None:
+        # A suite runs only the examples whose `run` it calls, not those it merely includes.
         self.assertEqual(cov.rust_suite_runs(SUITE), {"examples/rust/called.rs"})
-
-    def test_cargo_example_targets_are_the_example_tables_only(self) -> None:
+        # Cargo example targets come from the `[[example]]` tables only, not `[[test]]`.
         self.assertEqual(
             cov.cargo_example_targets(MANIFEST),
             {"examples/rust/called.rs", "examples/rust/built.rs"},

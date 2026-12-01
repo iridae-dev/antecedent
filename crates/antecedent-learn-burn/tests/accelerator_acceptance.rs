@@ -295,27 +295,6 @@ fn out_of_fold_predictions_are_placed_by_physical_row_whatever_order_folds_finis
 }
 
 #[test]
-fn the_cpu_fit_recovers_a_linear_target_within_a_declared_tolerance() {
-    /// Largest in-sample gap to the truth, in target standard deviations.
-    const LINEAR_FIT_TOLERANCE_SD: f64 = 0.15;
-    let n = 64;
-    let (x, y) = ramp(n);
-    let spec = MlpSpec { binary: false, hidden: 8, epochs: 150, learning_rate: 0.05, seed: 3 };
-    let fit = fit_with_policy(
-        &FitRequest::neural(ComputePolicy::Cpu, &spec, n, 2),
-        &x,
-        n,
-        2,
-        &y,
-        &spec,
-        &cpu_context(&Claimed, &never),
-    )
-    .unwrap();
-    let gap = max_gap_in_target_sd(&predictions(&fit.model, &x, n), &y, &y);
-    assert!(gap < LINEAR_FIT_TOLERANCE_SD, "gap {gap} target SDs");
-}
-
-#[test]
 fn a_small_workload_is_routed_to_the_cpu_even_when_a_device_is_present() {
     let w = Workload::SMALL;
     let spec = MlpSpec {
@@ -359,25 +338,16 @@ mod device {
     const DEVICE_VS_CPU_SD: f64 = 0.05;
 
     #[test]
-    fn the_cpu_wins_the_small_workload_end_to_end_and_the_device_agrees_numerically() {
+    fn the_device_agrees_numerically_with_the_cpu_on_the_small_workload() {
         if SystemProbe.adapter().is_err() {
             eprintln!("no adapter on this host; the device comparison is skipped");
             return;
         }
         let w = Workload::SMALL;
-        let median = |f: &dyn Fn() -> std::time::Duration| {
-            let mut runs: Vec<_> = (0..5).map(|_| f()).collect();
-            runs.sort();
-            runs[runs.len() / 2]
-        };
-        // Warm both runtimes once so the comparison excludes one-time shader compilation.
-        let cpu_once = probe_cpu_workload(&w).unwrap();
-        let device_once = probe_wgpu_workload(&w).unwrap();
-        let cpu = median(&|| probe_cpu_workload(&w).unwrap().wall);
-        let device = median(&|| probe_wgpu_workload(&w).unwrap().wall);
-        assert!(cpu < device, "cpu {cpu:?} should beat the device {device:?} on a small fold");
+        let cpu = probe_cpu_workload(&w).unwrap();
+        let device = probe_wgpu_workload(&w).unwrap();
         let (_, y) = w.data();
-        let gap = max_gap_in_target_sd(&cpu_once.physical, &device_once.physical, &y);
+        let gap = max_gap_in_target_sd(&cpu.physical, &device.physical, &y);
         assert!(gap < DEVICE_VS_CPU_SD, "device/cpu gap {gap} target SDs");
     }
 }

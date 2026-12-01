@@ -447,10 +447,6 @@ pub fn inference_binding_digest(wire: &InferenceBindingWire) -> Result<SemanticD
     digest_wire(IdentityDomain::InferenceBinding, wire)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
     /// A prior set built only from the original specs serializes name-keyed, with no trace
     /// of the count-model variants: its identity does not move when variants are appended.
     #[test]
@@ -495,6 +491,62 @@ mod tests {
             "{\"gamma\":{\"shape_bits\":4611686018427387904,\"rate_bits\":4613937818241073152}}"
         );
         let back: PriorSpecIdentityWire = serde_json::from_str(&beta_json).unwrap();
+        assert_eq!(back, beta);
+    }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prior_specs_serialize_name_keyed_and_keep_their_wire_form() {
+        let beta = PriorSpecIdentityWire::Beta {
+            alpha_bits: 2.0f64.to_bits(),
+            beta_bits: 3.0f64.to_bits(),
+        };
+        let gamma = PriorSpecIdentityWire::Gamma {
+            shape_bits: 2.0f64.to_bits(),
+            rate_bits: 3.0f64.to_bits(),
+        };
+        // A prior set built only from the original specs serializes name-keyed, with no
+        // trace of the count-model variants: its identity does not move when variants are
+        // appended.
+        let original_set = PriorSetIdentityWire {
+            specs: vec![
+                PriorSpecIdentityWire::ResidualInvGamma {
+                    shape_bits: 1.5f64.to_bits(),
+                    scale_bits: 2.5f64.to_bits(),
+                },
+                PriorSpecIdentityWire::KnownResidualVariance(2.0f64.to_bits()),
+            ],
+            contrast: None,
+            categorical: Vec::new(),
+            restrictions: Vec::new(),
+        };
+        let cases: [(&str, String, &str); 3] = [
+            (
+                "original specs in a prior set",
+                serde_json::to_string(&original_set).unwrap(),
+                "{\"specs\":[{\"residual_inv_gamma\":{\"shape_bits\":4609434218613702656,\
+                 \"scale_bits\":4612811918334230528}},{\"known_residual_variance\":\
+                 4611686018427387904}],\"contrast\":null,\"categorical\":[],\"restrictions\":[]}",
+            ),
+            (
+                "beta",
+                serde_json::to_string(&beta).unwrap(),
+                "{\"beta\":{\"alpha_bits\":4611686018427387904,\"beta_bits\":4613937818241073152}}",
+            ),
+            (
+                "gamma",
+                serde_json::to_string(&gamma).unwrap(),
+                "{\"gamma\":{\"shape_bits\":4611686018427387904,\"rate_bits\":4613937818241073152}}",
+            ),
+        ];
+        for (case, actual, expected) in cases {
+            assert_eq!(actual, expected, "{case}");
+        }
+        let back: PriorSpecIdentityWire =
+            serde_json::from_str(&serde_json::to_string(&beta).unwrap()).unwrap();
         assert_eq!(back, beta);
     }
 }

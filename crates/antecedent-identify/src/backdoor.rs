@@ -1154,7 +1154,7 @@ mod tests {
     #[test]
     fn confounding_requires_z() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/general_id_backdoor_chain/expected.json"
+            "../../../assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json"
         ))
         .unwrap();
         assert_eq!(fixture["case"], "identifiable_backdoor");
@@ -1283,6 +1283,32 @@ mod tests {
         assert!(res.estimands[0].adjustment_set.is_empty());
         assert_eq!(res.performance.candidates_examined, 1);
         assert_eq!(res.estimands.len(), 1);
+    }
+
+    #[test]
+    fn empty_adjustment_when_no_backdoor_ignores_isolated_covariates() {
+        // T -> Y plus `isolates` isolated covariates: only the empty set is inclusion-minimal,
+        // so the search must not enumerate the isolates.
+        for isolates in [0u32, 16] {
+            let mut g = Dag::with_variables(2 + isolates);
+            g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            let id = BackdoorIdentifier::new();
+            let prep = id.prepare(&g).unwrap();
+            let q = CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+                VariableId::from_raw(0),
+                VariableId::from_raw(1),
+            ));
+            let mut ws = IdentificationWorkspace::default();
+            let res = id.identify(&prep, &q, &mut ws).unwrap();
+            assert_eq!(
+                res.status,
+                IdentificationStatus::NonparametricallyIdentified,
+                "{isolates} isolates"
+            );
+            assert!(res.estimands[0].adjustment_set.is_empty(), "{isolates} isolates");
+            assert_eq!(res.performance.candidates_examined, 1, "{isolates} isolates");
+            assert_eq!(res.estimands.len(), 1, "{isolates} isolates");
+        }
     }
 
     #[test]
@@ -1770,6 +1796,51 @@ mod tests {
         let res = id.identify(&prep, &q, &mut ws).unwrap();
         assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified);
         assert_eq!(res.estimands[0].adjustment_set.as_ref(), &[VariableId::from_raw(2)]);
+    }
+
+    #[test]
+    fn candidate_cap_screens_isolates_then_identifies() {
+        // (case, isolates, custom cap, results limit, expects the An({T,Y}) screen step)
+        let cases = [
+            // 1 confounder + 24 isolates = 25 candidates; no ceiling is declared by default.
+            ("default allows twenty five candidates", 24, None, Some(1), false),
+            // 1 confounder + 40 isolates = 41 raw candidates; An({T,Y}) screen -> {Z}.
+            ("above the default cap", 40, None, None, true),
+            ("lower custom cap", 24, Some(20), None, false),
+        ];
+        for (case, isolates, cap, max_results, screened) in cases {
+            let g = one_confounder_many_candidates(isolates);
+            let mut id = BackdoorIdentifier::new();
+            match cap {
+                Some(cap) => id = id.with_max_candidates(cap),
+                None => assert_eq!(id.config.max_candidates, usize::MAX, "{case}"),
+            }
+            if let Some(max_results) = max_results {
+                id.config.max_results = max_results;
+            }
+            let prep = id.prepare(&g).unwrap();
+            let q = CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+                VariableId::from_raw(0),
+                VariableId::from_raw(1),
+            ));
+            let mut ws = IdentificationWorkspace::default();
+            let res = id.identify(&prep, &q, &mut ws).unwrap();
+            assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified, "{case}");
+            if max_results.is_some() {
+                assert_eq!(res.estimands.len(), 1, "{case}");
+            }
+            assert_eq!(
+                res.estimands[0].adjustment_set.as_ref(),
+                &[VariableId::from_raw(2)],
+                "{case}"
+            );
+            if screened {
+                assert!(
+                    res.derivation.steps.iter().any(|s| s.detail.contains("An({T,Y})")),
+                    "{case}"
+                );
+            }
+        }
     }
 }
 

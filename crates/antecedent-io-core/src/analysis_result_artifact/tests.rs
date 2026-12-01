@@ -57,29 +57,26 @@ fn refused<T: std::fmt::Debug>(result: Result<T, impl std::fmt::Display>, detail
     assert!(error.contains(detail), "expected `{detail}` in `{error}`");
 }
 
-#[test]
-fn panel_did_result_artifact_round_trips_design_uncertainty_semantics() {
-    let domain = antecedent_core::PanelDidQuery::new(
-        antecedent_core::VariableId::from_raw(1),
-        [true, true, true, true, false, false, false, false],
-        [false, true, false, true, false, true, false, true],
-        ["a", "a", "b", "b", "c", "c", "d", "d"].map(std::sync::Arc::<str>::from),
-        ["x", "x", "y", "y", "z", "z", "w", "w"].map(std::sync::Arc::<str>::from),
-    );
+fn did_result(
+    query: antecedent_core::PanelDidQuery,
+    effect: f64,
+    standard_error: f64,
+    (treated_subjects, comparison_subjects, clusters): (usize, usize, usize),
+) -> AnalysisResultWire {
     let query =
-        crate::causal_query_to_wire(&antecedent_core::CausalQuery::PanelDid(domain)).unwrap();
+        crate::causal_query_to_wire(&antecedent_core::CausalQuery::PanelDid(query)).unwrap();
     let mut result = fixture();
     result.query = query.clone();
     result.identification.query = query;
-    result.estimate = Some(2.0);
+    result.estimate = Some(effect);
     result.standard_error = None;
     result.panel_did = Some(PanelDidWire {
-        effect: 2.0,
-        standard_error: Some(0.4),
+        effect,
+        standard_error: Some(standard_error),
         interval_95: None,
-        treated_subjects: 2,
-        comparison_subjects: 2,
-        clusters: 4,
+        treated_subjects,
+        comparison_subjects,
+        clusters,
         uncertainty: "cluster_robust_standard_error_no_interval".into(),
         graphless_support_status: None,
         event_time_effects: vec![],
@@ -87,20 +84,10 @@ fn panel_did_result_artifact_round_trips_design_uncertainty_semantics() {
         augmented: None,
         replicates_ok: None,
     });
-    let encoded = encode_analysis_result_artifact(
-        &result,
-        vec!["treatment".into(), "outcome".into()],
-        "panel-did-result",
-    )
-    .unwrap();
-    let mut bytes = Vec::new();
-    encoded.write_to(&mut bytes).unwrap();
-    let (_, _, decoded) = decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(decoded, result);
+    result
 }
 
-#[test]
-fn repeated_cross_section_did_result_round_trips_without_interval() {
+fn repeated_cross_section_did_result() -> AnalysisResultWire {
     let domain = antecedent_core::PanelDidQuery::repeated_cross_section(
         antecedent_core::VariableId::from_raw(1),
         [false, false, false, false, true, true, true, true],
@@ -108,50 +95,10 @@ fn repeated_cross_section_did_result_round_trips_without_interval() {
         (0..8).map(|i| std::sync::Arc::<str>::from(format!("s{i}"))).collect::<Vec<_>>(),
         (0..8).map(|i| std::sync::Arc::<str>::from(format!("c{i}"))).collect::<Vec<_>>(),
     );
-    let query =
-        crate::causal_query_to_wire(&antecedent_core::CausalQuery::PanelDid(domain)).unwrap();
-    let mut result = fixture();
-    result.query = query.clone();
-    result.identification.query = query;
-    result.estimate = Some(2.0);
-    result.standard_error = None;
-    result.panel_did = Some(PanelDidWire {
-        effect: 2.0,
-        standard_error: Some((16.0_f64 / 7.0).sqrt()),
-        interval_95: None,
-        treated_subjects: 4,
-        comparison_subjects: 4,
-        clusters: 8,
-        uncertainty: "cluster_robust_standard_error_no_interval".into(),
-        graphless_support_status: None,
-        event_time_effects: vec![],
-        event_time_intervals_95: vec![],
-        augmented: None,
-        replicates_ok: None,
-    });
-    let encoded = encode_analysis_result_artifact(
-        &result,
-        vec!["treatment".into(), "outcome".into()],
-        "rcs-did-result",
-    )
-    .unwrap();
-    let mut bytes = Vec::new();
-    encoded.write_to(&mut bytes).unwrap();
-    let (_, _, decoded) = decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(decoded, result);
-    result.interval_lower = Some(0.0);
-    refused(
-        encode_analysis_result_artifact(
-            &result,
-            vec!["treatment".into(), "outcome".into()],
-            "rcs-invalid-interval",
-        ),
-        "invalid panel DiD payload or fabricated interval",
-    );
+    did_result(domain, 2.0, (16.0_f64 / 7.0).sqrt(), (4, 4, 8))
 }
 
-#[test]
-fn staggered_did_result_round_trips_selected_cohort_counts_without_interval() {
+fn staggered_did_result() -> AnalysisResultWire {
     let mut units = Vec::new();
     let mut clusters = Vec::new();
     let mut periods = Vec::new();
@@ -170,47 +117,68 @@ fn staggered_did_result_round_trips_selected_cohort_counts_without_interval() {
             });
         }
     }
-    let query = crate::causal_query_to_wire(&antecedent_core::CausalQuery::PanelDid(
-        antecedent_core::PanelDidQuery::staggered_group_time(
-            antecedent_core::VariableId::from_raw(1),
-            units,
-            clusters,
-            periods,
-            cohorts,
-            3,
-            4,
+    let domain = antecedent_core::PanelDidQuery::staggered_group_time(
+        antecedent_core::VariableId::from_raw(1),
+        units,
+        clusters,
+        periods,
+        cohorts,
+        3,
+        4,
+    );
+    did_result(domain, 4.0, 0.5, (4, 4, 8))
+}
+
+#[test]
+#[allow(clippy::large_stack_arrays, reason = "a table-driven case list or fixture-heavy check")]
+fn did_results_round_trip_design_uncertainty_semantics_and_counts() {
+    let panel = antecedent_core::PanelDidQuery::new(
+        antecedent_core::VariableId::from_raw(1),
+        [true, true, true, true, false, false, false, false],
+        [false, true, false, true, false, true, false, true],
+        ["a", "a", "b", "b", "c", "c", "d", "d"].map(std::sync::Arc::<str>::from),
+        ["x", "x", "y", "y", "z", "z", "w", "w"].map(std::sync::Arc::<str>::from),
+    );
+    // (case, result, artifact id)
+    let cases = [
+        ("panel DiD", did_result(panel, 2.0, 0.4, (2, 2, 4)), "panel-did-result"),
+        (
+            "repeated cross-section DiD without an interval",
+            repeated_cross_section_did_result(),
+            "rcs-did-result",
         ),
-    ))
-    .unwrap();
-    let mut result = fixture();
-    result.query = query.clone();
-    result.identification.query = query;
-    result.estimate = Some(4.0);
-    result.standard_error = None;
-    result.panel_did = Some(PanelDidWire {
-        effect: 4.0,
-        standard_error: Some(0.5),
-        interval_95: None,
-        treated_subjects: 4,
-        comparison_subjects: 4,
-        clusters: 8,
-        uncertainty: "cluster_robust_standard_error_no_interval".into(),
-        graphless_support_status: None,
-        event_time_effects: vec![],
-        event_time_intervals_95: vec![],
-        augmented: None,
-        replicates_ok: None,
-    });
-    let encoded = encode_analysis_result_artifact(
-        &result,
-        vec!["treatment".into(), "outcome".into()],
-        "staggered-did-result",
-    )
-    .unwrap();
-    let mut bytes = Vec::new();
-    encoded.write_to(&mut bytes).unwrap();
-    let (_, _, decoded) = decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(decoded, result);
+        (
+            "staggered DiD with selected cohort counts and no interval",
+            staggered_did_result(),
+            "staggered-did-result",
+        ),
+    ];
+    for (case, result, artifact_id) in cases {
+        let encoded = encode_analysis_result_artifact(
+            &result,
+            vec!["treatment".into(), "outcome".into()],
+            artifact_id,
+        )
+        .unwrap_or_else(|error| panic!("{case}: encode: {error}"));
+        let mut bytes = Vec::new();
+        encoded.write_to(&mut bytes).unwrap();
+        let (_, _, decoded) = decode_analysis_result_artifact(&bytes).unwrap();
+        assert_eq!(decoded, result, "{case}");
+    }
+}
+
+#[test]
+fn repeated_cross_section_did_result_refuses_a_fabricated_interval() {
+    let mut result = repeated_cross_section_did_result();
+    result.interval_lower = Some(0.0);
+    refused(
+        encode_analysis_result_artifact(
+            &result,
+            vec!["treatment".into(), "outcome".into()],
+            "rcs-invalid-interval",
+        ),
+        "invalid panel DiD payload or fabricated interval",
+    );
 }
 
 #[test]
@@ -534,6 +502,166 @@ fn validate_result_refuses_wrong_query_ids_and_keeps_the_valid_counterpart() {
     assert!(err.to_string().contains("enclosing query"), "{err}");
 }
 
+#[test]
+#[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+#[allow(clippy::large_stack_arrays, reason = "a table-driven case list or fixture-heavy check")]
+fn validate_result_refuses_inconsistent_results_and_keeps_the_valid_counterpart() {
+    type Edit = fn(&mut AnalysisResultWire);
+    struct Case {
+        name: &'static str,
+        names: [&'static str; 2],
+        valid: AnalysisResultWire,
+        refuse: Edit,
+        fragment: &'static str,
+        /// Applied after `refuse`: the repaired result must encode again.
+        repair: Option<Edit>,
+    }
+    let horizon_valid = {
+        let mut ok = fixture();
+        ok.query = pulse_query_wire(1);
+        ok.identification.query = ok.query.clone();
+        ok.temporal_identification.push(TemporalIdentificationWire {
+            horizon: 1,
+            variables: vec![
+                crate::HorizonAdjustmentNodeWire { variable: 0, offset: -1 },
+                crate::HorizonAdjustmentNodeWire { variable: 1, offset: 0 },
+            ],
+            identification: ok.identification.clone(),
+        });
+        ok
+    };
+    let atoms_valid = {
+        let mut ok = with_structural(None);
+        ok.structural_response.as_mut().unwrap().atoms.push(StructuralResponseAtomWire {
+            graph_key: 1,
+            weight: 1.0,
+            identification_status: crate::IdentificationStatusWire::NonparametricallyIdentified,
+            value: None,
+            posterior_artifact: None,
+            response: None,
+        });
+        ok
+    };
+    let cate_valid = {
+        let mut ok = fixture();
+        ok.cate = Some(vec![0.1, 0.2].into());
+        ok.cate_se = Some(vec![0.05, 0.04].into());
+        ok
+    };
+    let cases = [
+        Case {
+            name: "wrong query ids",
+            names: ["a", "y"],
+            valid: fixture(),
+            refuse: |result| {
+                let mut query = serde_json::to_value(&result.identification.query).unwrap();
+                query["response"]["functional"]["average_derivative"]["treatment"] = 1.into();
+                query["response"]["functional"]["average_derivative"]["outcome"] = 0.into();
+                result.identification.query = serde_json::from_value(query).unwrap();
+            },
+            fragment: "enclosing query",
+            repair: None,
+        },
+        Case {
+            name: "changed horizon",
+            names: ["x", "y"],
+            valid: horizon_valid,
+            refuse: |result| result.temporal_identification[0].horizon = 2,
+            fragment: "horizon",
+            repair: None,
+        },
+        Case {
+            name: "inconsistent atom totals",
+            names: ["a", "y"],
+            valid: atoms_valid,
+            refuse: |result| result.structural_response.as_mut().unwrap().atoms[0].weight = 0.4,
+            fragment: "atom totals",
+            repair: None,
+        },
+        Case {
+            name: "inconsistent masses",
+            names: ["a", "y"],
+            valid: with_structural(None),
+            refuse: |result| result.structural_response.as_mut().unwrap().identified_mass = 0.5,
+            fragment: "masses must sum to 1",
+            repair: None,
+        },
+        Case {
+            name: "out-of-range masses that sum to one",
+            names: ["a", "y"],
+            valid: with_structural(None),
+            refuse: |result| {
+                let structural = result.structural_response.as_mut().unwrap();
+                structural.identified_mass = 1.5;
+                structural.unidentified_mass = -0.5;
+                structural.unevaluable_mass = 0.0;
+                structural.subsampled_out_mass = 0.0;
+            },
+            fragment: "inside [0, 1]",
+            repair: None,
+        },
+        Case {
+            name: "standard error without estimate",
+            names: ["a", "y"],
+            valid: fixture(),
+            refuse: |result| result.estimate = None,
+            fragment: "requires the estimate",
+            repair: Some(|result| result.standard_error = None),
+        },
+        Case {
+            name: "scalar estimate under not_identified",
+            names: ["a", "y"],
+            valid: fixture(),
+            refuse: |result| result.identification.status = "not_identified".into(),
+            fragment: "does not support a scalar estimate",
+            repair: Some(|result| {
+                result.estimate = None;
+                result.standard_error = None;
+            }),
+        },
+        Case {
+            name: "cate length",
+            names: ["a", "y"],
+            valid: cate_valid.clone(),
+            refuse: |result| result.cate_se = Some(vec![0.05].into()),
+            fragment: "cate",
+            repair: None,
+        },
+        Case {
+            name: "cate leaf dispersion",
+            names: ["a", "y"],
+            valid: cate_valid.clone(),
+            refuse: |result| result.cate_leaf_dispersion = Some(vec![0.05, -1.0].into()),
+            fragment: "leaf dispersion",
+            repair: None,
+        },
+        Case {
+            name: "cate NaN",
+            names: ["a", "y"],
+            valid: cate_valid,
+            refuse: |result| result.cate = Some(vec![0.1, f64::NAN].into()),
+            fragment: "cate",
+            repair: None,
+        },
+    ];
+    for case in cases {
+        let name = case.name;
+        let names = || case.names.iter().map(|id| (*id).to_owned()).collect::<Vec<String>>();
+        encode_analysis_result_artifact(&case.valid, names(), "valid")
+            .unwrap_or_else(|error| panic!("{name}: the valid counterpart must encode: {error}"));
+        let mut bad = case.valid.clone();
+        (case.refuse)(&mut bad);
+        let error =
+            encode_analysis_result_artifact(&bad, names(), "refused").expect_err(name).to_string();
+        assert!(error.contains(case.fragment), "{name}: expected `{}` in `{error}`", case.fragment);
+        if let Some(repair) = case.repair {
+            repair(&mut bad);
+            encode_analysis_result_artifact(&bad, names(), "repaired")
+                .unwrap_or_else(|error| panic!("{name}: the repaired result must encode: {error}"));
+        }
+    }
+}
+
 fn pulse_query_wire(horizon: u32) -> crate::CausalQueryWire {
     use crate::query_wire::causal_query_to_wire;
     use antecedent_core::{CausalQuery, TemporalEffectQuery, VariableId};
@@ -542,95 +670,6 @@ fn pulse_query_wire(horizon: u32) -> crate::CausalQueryWire {
             .with_horizon_steps(horizon),
     ))
     .unwrap()
-}
-
-#[test]
-fn validate_result_refuses_changed_horizon_and_keeps_the_matching_certificate() {
-    let names = vec!["x".into(), "y".into()];
-    let mut ok = fixture();
-    ok.query = pulse_query_wire(1);
-    ok.identification.query = ok.query.clone();
-    ok.temporal_identification.push(TemporalIdentificationWire {
-        horizon: 1,
-        variables: vec![
-            crate::HorizonAdjustmentNodeWire { variable: 0, offset: -1 },
-            crate::HorizonAdjustmentNodeWire { variable: 1, offset: 0 },
-        ],
-        identification: ok.identification.clone(),
-    });
-    assert!(encode_analysis_result_artifact(&ok, names.clone(), "horizon-ok").is_ok());
-    let mut stale = ok;
-    stale.temporal_identification[0].horizon = 2;
-    let err = encode_analysis_result_artifact(&stale, names, "horizon-stale").unwrap_err();
-    assert!(err.to_string().contains("horizon"), "{err}");
-}
-
-#[test]
-fn validate_result_refuses_inconsistent_atom_totals_and_keeps_unit_mass() {
-    let names = vec!["a".into(), "y".into()];
-    let mut ok = with_structural(None);
-    ok.structural_response.as_mut().unwrap().atoms.push(StructuralResponseAtomWire {
-        graph_key: 1,
-        weight: 1.0,
-        identification_status: crate::IdentificationStatusWire::NonparametricallyIdentified,
-        value: None,
-        posterior_artifact: None,
-        response: None,
-    });
-    assert!(encode_analysis_result_artifact(&ok, names.clone(), "atoms-ok").is_ok());
-    let mut bad = ok;
-    bad.structural_response.as_mut().unwrap().atoms[0].weight = 0.4;
-    let err = encode_analysis_result_artifact(&bad, names, "atoms-bad").unwrap_err();
-    assert!(err.to_string().contains("atom totals"), "{err}");
-}
-
-#[test]
-fn validate_result_refuses_inconsistent_masses_and_keeps_unit_mass() {
-    let names = vec!["a".into(), "y".into()];
-    let ok = with_structural(None);
-    assert!(encode_analysis_result_artifact(&ok, names.clone(), "mass-ok").is_ok());
-    let mut bad = ok;
-    bad.structural_response.as_mut().unwrap().identified_mass = 0.5;
-    let err = encode_analysis_result_artifact(&bad, names.clone(), "mass-bad").unwrap_err();
-    assert!(err.to_string().contains("masses must sum to 1"), "{err}");
-}
-
-#[test]
-fn validate_result_refuses_out_of_range_masses_that_sum_to_one() {
-    let names = vec!["a".into(), "y".into()];
-    let mut bad = with_structural(None);
-    let structural = bad.structural_response.as_mut().unwrap();
-    structural.identified_mass = 1.5;
-    structural.unidentified_mass = -0.5;
-    structural.unevaluable_mass = 0.0;
-    structural.subsampled_out_mass = 0.0;
-    let err = encode_analysis_result_artifact(&bad, names, "mass-range").unwrap_err();
-    assert!(err.to_string().contains("inside [0, 1]"), "{err}");
-}
-
-#[test]
-fn validate_result_refuses_standard_error_without_estimate() {
-    let names = vec!["a".into(), "y".into()];
-    let mut result = fixture();
-    assert!(result.estimate.is_some() && result.standard_error.is_some());
-    result.estimate = None;
-    let err = encode_analysis_result_artifact(&result, names.clone(), "se-only").unwrap_err();
-    assert!(err.to_string().contains("requires the estimate"), "{err}");
-    result.standard_error = None;
-    assert!(encode_analysis_result_artifact(&result, names, "se-none").is_ok());
-}
-
-#[test]
-fn validate_result_refuses_scalar_estimate_under_not_identified() {
-    let names = vec!["a".into(), "y".into()];
-    let mut result = fixture();
-    result.identification.status = "not_identified".into();
-    assert_eq!(result.estimate, Some(1.0));
-    let err = encode_analysis_result_artifact(&result, names.clone(), "uid").unwrap_err();
-    assert!(err.to_string().contains("does not support a scalar estimate"), "{err}");
-    result.estimate = None;
-    result.standard_error = None;
-    assert!(encode_analysis_result_artifact(&result, names, "uid-ok").is_ok());
 }
 
 fn mediation_slice() -> TemporalMediationSliceWire {
@@ -649,20 +688,16 @@ fn mediation_slice() -> TemporalMediationSliceWire {
     }
 }
 
-#[test]
-fn validate_result_refuses_malformed_mediation_grid() {
-    let names = vec!["a".into(), "y".into()];
+fn mediation_result() -> AnalysisResultWire {
     let mut ok = fixture();
     ok.mediation_grid =
         Some(TemporalMediationGridWire { slices: vec![mediation_slice()], joint_posterior: false });
-    assert!(encode_analysis_result_artifact(&ok, names.clone(), "grid-ok").is_ok());
+    ok
+}
 
-    let mut bad = ok.clone();
-    bad.mediation_grid.as_mut().unwrap().slices[0].effect = Some(f64::NAN);
-    let err = encode_analysis_result_artifact(&bad, names.clone(), "grid-nan").unwrap_err();
-    assert!(err.to_string().contains("mediation grid"), "{err}");
-
-    let mut bounded = ok.clone();
+/// A grid whose single slice withholds its point values and states an identified set instead.
+fn bounded_mediation_result() -> AnalysisResultWire {
+    let mut bounded = mediation_result();
     let slice = &mut bounded.mediation_grid.as_mut().unwrap().slices[0];
     slice.effect = None;
     slice.total = None;
@@ -670,29 +705,33 @@ fn validate_result_refuses_malformed_mediation_grid() {
     slice.mediated = None;
     slice.identification_status = crate::IdentificationStatusWire::GraphDependent;
     slice.identified_set = Some([0.2, 0.7]);
-    let artifact = encode_analysis_result_artifact(&bounded, names.clone(), "grid-bounds").unwrap();
+    bounded
+}
+
+fn bounded_mediation_artifact() -> crate::EncodedArtifact {
+    let artifact = encode_analysis_result_artifact(
+        &bounded_mediation_result(),
+        vec!["a".into(), "y".into()],
+        "grid-bounds",
+    )
+    .unwrap();
     assert_eq!(artifact.manifest.format_version, ABSENT_MEDIATION_POINT_FORMAT);
     assert_eq!(artifact.manifest.minimum_reader_version, ABSENT_MEDIATION_POINT_FORMAT);
-    let mut bytes = Vec::new();
-    artifact.write_to(&mut bytes).unwrap();
-    let read = crate::read_and_migrate(bytes.as_slice()).unwrap();
-    assert_eq!(read.manifest.format_version, ABSENT_MEDIATION_POINT_FORMAT);
-    assert_eq!(read.manifest.minimum_reader_version, ABSENT_MEDIATION_POINT_FORMAT);
-    let (_, _, decoded) = decode_analysis_result_artifact(&bytes).unwrap();
-    assert_eq!(decoded.mediation_grid, bounded.mediation_grid);
-    assert_eq!(to_cbor(&Some(0.5)).unwrap(), to_cbor(&0.5_f64).unwrap());
-    let mut foreign = artifact.clone();
-    foreign.manifest.artifact_kind = crate::ArtifactKind::Other("other".into());
-    assert!(crate::migrate_artifact(foreign).is_err());
-    let mut inconsistent = artifact.clone();
-    inconsistent.manifest.minimum_reader_version = STABLE_FORMAT;
-    assert!(crate::migrate_artifact(inconsistent).is_err());
-    let mut mislabeled = artifact;
-    mislabeled.manifest.format_version = STABLE_FORMAT;
-    mislabeled.manifest.minimum_reader_version = STABLE_FORMAT;
-    let mut old_bytes = Vec::new();
-    mislabeled.write_to(&mut old_bytes).unwrap();
-    assert!(decode_analysis_result_artifact(&old_bytes).is_err());
+    artifact
+}
+
+#[test]
+fn validate_result_refuses_malformed_mediation_grid() {
+    let names: Vec<String> = vec!["a".into(), "y".into()];
+    let ok = mediation_result();
+    assert!(encode_analysis_result_artifact(&ok, names.clone(), "grid-ok").is_ok());
+
+    let mut bad = ok.clone();
+    bad.mediation_grid.as_mut().unwrap().slices[0].effect = Some(f64::NAN);
+    let err = encode_analysis_result_artifact(&bad, names.clone(), "grid-nan").unwrap_err();
+    assert!(err.to_string().contains("mediation grid"), "{err}");
+
+    let mut bounded = bounded_mediation_result();
     bounded.mediation_grid.as_mut().unwrap().slices[0].total = Some(0.5);
     assert!(encode_analysis_result_artifact(&bounded, names.clone(), "grid-bad-bounds").is_err());
 
@@ -715,28 +754,33 @@ fn validate_result_refuses_malformed_mediation_grid() {
 }
 
 #[test]
-fn validate_result_refuses_malformed_cate() {
-    let names = vec!["a".into(), "y".into()];
-    let mut ok = fixture();
-    ok.cate = Some(vec![0.1, 0.2].into());
-    ok.cate_se = Some(vec![0.05, 0.04].into());
-    assert!(encode_analysis_result_artifact(&ok, names.clone(), "cate-ok").is_ok());
+fn a_withheld_mediation_point_is_stored_in_the_absent_point_format_and_round_trips() {
+    let artifact = bounded_mediation_artifact();
+    let mut bytes = Vec::new();
+    artifact.write_to(&mut bytes).unwrap();
+    let read = crate::read_and_migrate(bytes.as_slice()).unwrap();
+    assert_eq!(read.manifest.format_version, ABSENT_MEDIATION_POINT_FORMAT);
+    assert_eq!(read.manifest.minimum_reader_version, ABSENT_MEDIATION_POINT_FORMAT);
+    let (_, _, decoded) = decode_analysis_result_artifact(&bytes).unwrap();
+    assert_eq!(decoded.mediation_grid, bounded_mediation_result().mediation_grid);
+    assert_eq!(to_cbor(&Some(0.5)).unwrap(), to_cbor(&0.5_f64).unwrap());
+}
 
-    let mut bad_len = ok.clone();
-    bad_len.cate_se = Some(vec![0.05].into());
-    let err = encode_analysis_result_artifact(&bad_len, names.clone(), "cate-len").unwrap_err();
-    assert!(err.to_string().contains("cate"), "{err}");
-
-    let mut bad_dispersion = ok.clone();
-    bad_dispersion.cate_leaf_dispersion = Some(vec![0.05, -1.0].into());
-    let err =
-        encode_analysis_result_artifact(&bad_dispersion, names.clone(), "cate-disp").unwrap_err();
-    assert!(err.to_string().contains("leaf dispersion"), "{err}");
-
-    let mut bad_nan = ok;
-    bad_nan.cate = Some(vec![0.1, f64::NAN].into());
-    let err = encode_analysis_result_artifact(&bad_nan, names, "cate-nan").unwrap_err();
-    assert!(err.to_string().contains("cate"), "{err}");
+#[test]
+fn the_absent_point_format_refuses_foreign_inconsistent_and_mislabeled_manifests() {
+    let artifact = bounded_mediation_artifact();
+    let mut foreign = artifact.clone();
+    foreign.manifest.artifact_kind = crate::ArtifactKind::Other("other".into());
+    assert!(crate::migrate_artifact(foreign).is_err());
+    let mut inconsistent = artifact.clone();
+    inconsistent.manifest.minimum_reader_version = STABLE_FORMAT;
+    assert!(crate::migrate_artifact(inconsistent).is_err());
+    let mut mislabeled = artifact;
+    mislabeled.manifest.format_version = STABLE_FORMAT;
+    mislabeled.manifest.minimum_reader_version = STABLE_FORMAT;
+    let mut old_bytes = Vec::new();
+    mislabeled.write_to(&mut old_bytes).unwrap();
+    assert!(decode_analysis_result_artifact(&old_bytes).is_err());
 }
 
 #[test]

@@ -822,49 +822,45 @@ mod tests {
     }
 
     #[test]
-    fn the_population_registry_digest_is_a_pinned_golden_vector() {
+    fn the_registry_and_interference_edge_digests_are_pinned_golden_vectors() {
         let mut registry = antecedent_core::PopulationRegistry::new();
         registry.insert_predicate("treated_rows", vec![0_usize, 2, 3]);
         registry
             .insert_distribution(antecedent_core::DistributionRef::from_raw(7), vec![0.25, 0.75]);
         let wire = population_registry(&registry);
-        assert_eq!(wire.len, 2);
+        assert_eq!(wire.len, 2, "population registry");
         assert_eq!(
             to_hex(&wire.digest),
-            "93e97abf1d9db165c9a30fead5afd73a01b090b76483c6aa9ade151e4d5aa0de"
+            "93e97abf1d9db165c9a30fead5afd73a01b090b76483c6aa9ade151e4d5aa0de",
+            "population registry"
         );
         let mut other = antecedent_core::PopulationRegistry::new();
         other.insert_predicate("treated_rows", vec![0_usize, 2, 4]);
-        assert_ne!(population_registry(&other).digest, wire.digest);
-    }
+        assert_ne!(population_registry(&other).digest, wire.digest, "population registry");
 
-    #[test]
-    fn the_interference_edge_digest_is_a_pinned_golden_vector() {
         let edges = [(0, 1, 1.0_f64.to_bits()), (1, 2, 0.5_f64.to_bits())];
         let wire = edges_digest(&edges);
-        assert_eq!(wire.len, 2);
+        assert_eq!(wire.len, 2, "interference edges");
         assert_eq!(
             to_hex(&wire.digest),
-            "658b99cf80f2cd0c065aa7fd9f8369c0a468f7ababc66d29bfdfd16d74d5578b"
+            "658b99cf80f2cd0c065aa7fd9f8369c0a468f7ababc66d29bfdfd16d74d5578b",
+            "interference edges"
         );
-        assert_ne!(edges_digest(&edges[..1]).digest, wire.digest);
+        assert_ne!(edges_digest(&edges[..1]).digest, wire.digest, "interference edges");
     }
 
     #[test]
-    fn the_second_endpoint_labels_of_a_dyadic_unit_are_part_of_the_identity() {
+    fn a_dyadic_unit_identity_includes_its_second_endpoint_labels_and_differs_from_a_plain_cluster()
+    {
         let first = [0, 0, 1, 1, 2, 2];
         let same = dyadic(&first, &[3, 4, 3, 5, 4, 5]);
         assert_eq!(same, dyadic(&first, &[3, 4, 3, 5, 4, 5]));
         assert_ne!(same, dyadic(&first, &[3, 4, 3, 5, 5, 4]));
-    }
 
-    #[test]
-    fn a_declared_dyadic_unit_differs_from_the_same_labels_without_a_second_dimension() {
-        let first = [0, 0, 1, 1, 2, 2];
         let without = AipwAte::new()
             .with_cluster_dml(ClusterDml::new(20).unwrap())
             .with_cluster_ids(first.to_vec());
         let without = estimator_spec_identity(&EstimatorSpec::Aipw(Box::new(without)));
-        assert_ne!(without, dyadic(&first, &[3, 4, 3, 5, 4, 5]));
+        assert_ne!(without, same);
     }
 }

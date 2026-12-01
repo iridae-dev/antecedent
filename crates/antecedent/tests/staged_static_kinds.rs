@@ -13,7 +13,7 @@ use std::sync::Arc;
 #[test]
 fn static_kinds_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
@@ -114,7 +114,7 @@ fn static_kinds_known_truth() {
 #[test]
 fn fixed_dag_nested_natural_direct_effect_executes_and_refuses_other_graphs() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/nested_counterfactual/expected.json"
+        "../../../assurance/verification/conformance/estimate/nested_counterfactual/expected.json"
     ))
     .unwrap();
     let a: Vec<_> = (0..300).map(|i| (f64::from(i) * 0.37).sin()).collect();
@@ -272,7 +272,7 @@ fn naive_parent_contrasts(a: &[f64], m: &[f64], y: &[f64], delta: f64) -> (f64, 
 #[test]
 fn confounded_static_kinds_are_not_the_observational_association() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/confounded.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/confounded.json"
     ))
     .unwrap();
     let z: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.41).cos()).collect();
@@ -374,7 +374,7 @@ fn confounded_static_kinds_are_not_the_observational_association() {
 #[test]
 fn accepted_counterfactual_matches_explicit() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();

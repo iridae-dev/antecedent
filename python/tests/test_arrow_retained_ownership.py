@@ -128,12 +128,6 @@ def test_the_owned_copy_of_arrow_data_is_funded_before_it_is_made():
     assert np.isfinite(result.ate)
 
 
-def test_a_probe_retains_nothing_and_so_is_not_funded():
-    values = np.arange(64, dtype=np.float64)
-    info = antecedent.data.load_float64_arrow_c_columns(["a"], [pa.array(values)])
-    assert info.bytes_borrowed >= values.nbytes
-
-
 def test_the_lease_lives_as_long_as_the_table_whatever_its_column_types():
     # Two int64 columns, no float64 one: nothing but the table itself can carry the lease.
     rows = 8

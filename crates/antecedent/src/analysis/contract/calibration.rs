@@ -482,6 +482,7 @@ pub(super) fn identification_label(slot: Option<&IdentificationSlot>) -> (&'stat
 
 /// Functional label of `query` for the calibration key: what the support
 /// axis query name leaves open and a coverage measurement depends on.
+#[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
 pub(super) fn functional_label(query: &CausalQuery) -> String {
     fn population(population: &TargetPopulation) -> &'static str {
         match population {

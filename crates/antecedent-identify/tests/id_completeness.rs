@@ -787,7 +787,7 @@ fn overlapping_outcome_and_intervention_is_refused() {
 #[test]
 fn frozen_id_cases_keep_status_lines_certificate_and_truth() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/identify/id_completeness/expected.json"
+        "../../../assurance/verification/conformance/identify/id_completeness/expected.json"
     ))
     .unwrap();
     let id = IdIdentifier::new();

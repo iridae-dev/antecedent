@@ -68,10 +68,28 @@ def _direct(data: dict[str, np.ndarray], **extra: object) -> transport.TrialTran
     )
 
 
-def test_the_ipw_call_warns_and_names_the_compiled_study() -> None:
-    with pytest.warns(AntecedentDeprecationWarning, match="estimate_trial_effect") as caught:
-        _direct(_data())
-    assert "analyze" in str(caught[0].message)
+@pytest.mark.parametrize(
+    ("with_regressions", "named"),
+    [(False, ("estimate_trial_effect", "analyze")), (True, ("outcome_regressions",))],
+    ids=["ipw", "aipw_with_supplied_regressions"],
+)
+def test_a_deprecated_direct_call_warns_and_names_its_compiled_replacement(
+    with_regressions: bool, named: tuple[str, ...]
+) -> None:
+    data = _data()
+    extra: dict[str, object] = {}
+    if with_regressions:
+        mu = np.zeros(len(data["y"]))
+        extra = {"mu0": mu, "mu1": mu}
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", AntecedentDeprecationWarning)
+        result = _direct(data, **extra)
+    if with_regressions:
+        assert result.aipw is not None
+    messages = [str(w.message) for w in caught if w.category is AntecedentDeprecationWarning]
+    assert messages
+    for needle in named:
+        assert needle in messages[0], needle
 
 
 def test_the_deprecated_call_and_the_compiled_study_return_the_same_numbers() -> None:
@@ -91,14 +109,3 @@ def test_the_deprecated_call_is_deterministic_across_calls() -> None:
     with pytest.warns(AntecedentDeprecationWarning):
         second = _direct(data)
     assert first.ipw == second.ipw
-
-
-def test_the_aipw_call_with_supplied_regressions_warns_and_names_the_regressions() -> None:
-    data = _data()
-    mu = np.zeros(len(data["y"]))
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always", AntecedentDeprecationWarning)
-        result = _direct(data, mu0=mu, mu1=mu)
-    assert result.aipw is not None
-    messages = [str(w.message) for w in caught if w.category is AntecedentDeprecationWarning]
-    assert messages and "outcome_regressions" in messages[0]

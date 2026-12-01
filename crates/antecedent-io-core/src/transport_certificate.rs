@@ -412,6 +412,80 @@ pub fn read_bounded_transport_artifact_expecting(
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// A proven-negative meta certificate over two sources, with the context and limits it
+    /// was checked under.
+    fn negative_meta_certificate() -> (TransportCertificateWire, SidLimits, ExecutionContext) {
+        let v = VariableId::from_raw;
+        let mut graph = Admg::with_variables(2);
+        graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        let sources = vec![
+            MetaSource { population: "a".into(), selections: vec![1] },
+            MetaSource { population: "b".into(), selections: vec![1] },
+        ];
+        let meta = antecedent_identify::MetaTransportQuery {
+            outcomes: Arc::from([v(1)]),
+            treatments: Arc::from([v(0)]),
+            target: Arc::from("target"),
+            sources: sources.clone(),
+        };
+        let ctx = ExecutionContext::for_tests(0);
+        let limits = SidLimits::default();
+        let result =
+            antecedent_identify::identify_meta_transport(&graph, &meta, limits, &ctx).unwrap();
+        let diagram = SelectionDiagram::try_new(graph, [v(1)]).unwrap();
+        let query = ClassicalTransportQuery {
+            outcomes: meta.outcomes,
+            treatments: meta.treatments,
+            source: Arc::from("a"),
+            target: meta.target,
+        };
+        let wire = TransportCertificateWire::from_result(
+            &diagram,
+            &query,
+            sources,
+            &result,
+            limits,
+            &[],
+            &ctx,
+        )
+        .unwrap();
+        assert!(matches!(wire.outcome, CertificateOutcome::ProvenNonTransportable(_)));
+        (wire, limits, ctx)
+    }
+
+    #[test]
+    fn negative_meta_certificate_consumes_its_own_export() {
+        let (wire, limits, ctx) = negative_meta_certificate();
+        let consumed =
+            TransportCertificateWire::consume(&wire.export().unwrap(), limits, &ctx).unwrap();
+        assert!(matches!(
+            consumed.check(limits, &ctx).unwrap().2,
+            ClassicalTransportResult::ProvenNonTransportable(_)
+        ));
+    }
+
+    #[test]
+    fn malformed_certificate_coordinates_are_refused_before_graph_reconstruction() {
+        let (wire, limits, ctx) = negative_meta_certificate();
+        // Duplicate nodes are refused even though the graph edges are also bad.
+        let mut invalid = wire;
+        invalid.nodes = (0..1_024).collect();
+        invalid.nodes.push(0);
+        invalid.directed = vec![(0, u32::MAX)];
+        assert!(
+            matches!(invalid.check(limits, &ctx), Err(IoError::Convert(_))),
+            "duplicate node coordinates"
+        );
+        // An outcome outside the node set is refused as an invalid query.
+        invalid.nodes.pop();
+        invalid.outcomes = vec![u32::MAX];
+        assert!(
+            matches!(invalid.check(limits, &ctx), Err(IoError::Convert(_))),
+            "outcome outside the node set"
+        );
+    }
+
     #[test]
     fn negative_meta_certificate_rejects_altered_scope_and_witness() {
         let v = VariableId::from_raw;
@@ -488,6 +562,29 @@ mod tests {
         let mut altered = wire.clone();
         altered.sources[1].selections.clear();
         assert!(altered.check(limits, &ctx).is_err());
+        let mut incomplete = wire;
+        incomplete.outcome =
+            CertificateOutcome::NotCertified { reason: "identification_budget".into() };
+        incomplete.reasoning = structural_reasoning(&incomplete.outcome);
+        incomplete.variable_names = vec!["x".into(), "y".into()];
+        if let Ok(path) = std::env::var("ANTECEDENT_WRITE_NOTCERT_FIXTURE") {
+            let mut framed = b"ANTECEDENT-TRANSPORT-CERTIFICATE\x01".to_vec();
+            framed.extend(crate::to_cbor(&(vec!["x", "y"], incomplete.export().unwrap())).unwrap());
+            std::fs::write(path, framed).unwrap();
+        }
+        let stored =
+            TransportCertificateWire::consume(&incomplete.export().unwrap(), limits, &ctx).unwrap();
+        assert!(matches!(
+            stored.check(limits, &ctx).unwrap().2,
+            ClassicalTransportResult::NotCertified
+        ));
+    }
+
+    /// Also the generator of the frozen Python fixture when `ANTECEDENT_WRITE_NOTCERT_FIXTURE`
+    /// names a path.
+    #[test]
+    fn an_inconclusive_meta_certificate_is_consumed_and_never_a_negative_proof() {
+        let (wire, limits, ctx) = negative_meta_certificate();
         let mut incomplete = wire;
         incomplete.outcome =
             CertificateOutcome::NotCertified { reason: "identification_budget".into() };

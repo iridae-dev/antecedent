@@ -226,7 +226,7 @@ fn sun_abraham_on_an_unbalanced_panel_keeps_the_cohort_specific_effects_and_repo
 /// The frozen unbalanced panel and the full-dummy numpy regression computed on it.
 fn interacted_reference() -> (Simulated, serde_json::Value) {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/estimate/interacted_did_unbalanced_panel/expected.json"
+        "../../../../assurance/verification/conformance/estimate/interacted_did_unbalanced_panel/expected.json"
     ))
     .unwrap();
     let column = |name: &str| fixture["rows"][name].as_array().unwrap().clone();
@@ -301,7 +301,7 @@ fn sun_abraham_on_an_unbalanced_panel_matches_the_fixest_sunab_regression() {
     // fixture does not freeze, so only the point estimates are asserted here.
     let (sim, _) = interacted_reference();
     let fixest: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/estimate/interacted_did_unbalanced_panel_fixest/expected.json"
+        "../../../../assurance/verification/conformance/estimate/interacted_did_unbalanced_panel_fixest/expected.json"
     ))
     .unwrap();
     let ctx = ExecutionContext::for_tests(3);

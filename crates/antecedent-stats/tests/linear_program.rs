@@ -367,9 +367,12 @@ fn larger_random_program_is_solved_and_verified() {
     }
     let objective: Vec<f64> = (0..n).map(|_| 2.0 * uniform() - 1.0).collect();
     let p = program(&objective, constraints, &vec![-10.0; n], &vec![10.0; n]);
-    let solution = optimal(solve(&p, options()).unwrap());
+    let outcome = solve(&p, options()).unwrap();
+    verify(&p, &outcome, options()).expect("the optimum passes the verifier");
+    let solution = optimal(outcome);
+    // The anchor is feasible, so the minimum cannot exceed its objective.
     let at_anchor: f64 = objective.iter().zip(&anchor).map(|(x, y)| x * y).sum();
-    assert!(solution.objective <= at_anchor);
+    assert!(solution.objective <= at_anchor + 1e-9, "{} vs {at_anchor}", solution.objective);
 }
 
 #[test]

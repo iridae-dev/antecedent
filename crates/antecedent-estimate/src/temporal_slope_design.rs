@@ -1233,10 +1233,45 @@ mod tests {
     }
 
     #[test]
-    fn ridge_refuses_saturated_residual_variance() {
-        let saturated = design(2);
-        assert!(saturated.ridge_mean(&[1.0, 2.0], 1.0).is_err());
-        assert!(design(60).ridge_mean(&[1.0, 2.0], 1.0).is_ok());
+    fn slope_design_refuses_saturated_ridge_thin_replicates_and_one_draw_posteriors() {
+        let rng = antecedent_core::RngFactory::from_seed(7);
+        let one_draw = SlopePosteriorSpec { prior_scale: 10.0, draws: 1, structural_span: 1 };
+        let replicate_design = design(60);
+        // (case, observed refusal, expected refusal)
+        let cases = [
+            (
+                "ridge on a saturated residual variance",
+                design(2).ridge_mean(&[1.0, 2.0], 1.0).is_err(),
+                true,
+            ),
+            (
+                "ridge with residual degrees of freedom to spare",
+                design(60).ridge_mean(&[1.0, 2.0], 1.0).is_err(),
+                false,
+            ),
+            (
+                "replicate with too few rows",
+                replicate_design
+                    .refit_rows(&[0, 1, 2], &mut SlopeRefitScratch::default())
+                    .is_none(),
+                true,
+            ),
+            (
+                "replicate with a row index past the sample",
+                replicate_design
+                    .refit_rows(&[0, 1, 2, 3, 4, 5, 6, 600], &mut SlopeRefitScratch::default())
+                    .is_none(),
+                true,
+            ),
+            (
+                "posterior with a single draw",
+                design(40).posterior(one_draw, 0, &rng).is_err(),
+                true,
+            ),
+        ];
+        for (label, refused, expected) in cases {
+            assert_eq!(refused, expected, "{label}");
+        }
     }
 
     #[test]
@@ -1289,11 +1324,16 @@ mod tests {
         assert!((design.fit(None).unwrap().intercept() - weighted_truth).abs() < 1e-9);
     }
 
-    #[test]
-    fn weighted_designs_do_not_silently_publish_an_unweighted_posterior() {
+    fn weighted_design() -> TemporalSlopeDesign {
         let mut design = design(60);
         design.row_weights =
             Some((0..60).map(|row| if row % 3 == 0 { 20.0 } else { 1.0 }).collect());
+        design
+    }
+
+    #[test]
+    fn weighted_designs_do_not_silently_publish_an_unweighted_posterior() {
+        let design = weighted_design();
         let rng = antecedent_core::RngFactory::from_seed(7);
         let spec = SlopePosteriorSpec { prior_scale: 1.0, draws: 20, structural_span: 1 };
         let expected = crate::sampling_weights::unsupported_route(
@@ -1306,8 +1346,13 @@ mod tests {
             TemporalSlopeDesign::joint_posterior(&[&design], spec, 11, &rng).unwrap_err(),
             expected
         );
+    }
+
+    #[test]
+    fn weighted_least_squares_slope_matches_the_weighted_covariance_formula() {
         // Weighted least squares remains available and matches the independent weighted
         // covariance / variance formula, rather than the unweighted fit.
+        let design = weighted_design();
         let weights = design.row_weights.as_ref().unwrap();
         let x = &design.matrix[design.rows..];
         let sum = weights.iter().sum::<f64>();
@@ -1323,17 +1368,6 @@ mod tests {
         let fit = design.fit(None).unwrap();
         assert!((fit.coefficients[1] - numerator / denominator).abs() < 1e-10);
         assert!((fit.coefficients[0] - (my - mx * numerator / denominator)).abs() < 1e-10);
-    }
-
-    #[test]
-    fn too_few_rows_refuse_a_replicate() {
-        let design = design(60);
-        assert!(design.refit_rows(&[0, 1, 2], &mut SlopeRefitScratch::default()).is_none());
-        assert!(
-            design
-                .refit_rows(&[0, 1, 2, 3, 4, 5, 6, 600], &mut SlopeRefitScratch::default())
-                .is_none()
-        );
     }
 
     #[test]
@@ -1426,14 +1460,6 @@ mod tests {
         let (a, b, _, _) = joint_slope_columns(false);
         let independent = correlation(&a, &b);
         assert!(independent.abs() < 0.25, "independent-noise slope correlation {independent}");
-    }
-
-    #[test]
-    fn posterior_refuses_one_draw() {
-        let design = design(40);
-        let rng = antecedent_core::RngFactory::from_seed(7);
-        let spec = SlopePosteriorSpec { prior_scale: 10.0, draws: 1, structural_span: 1 };
-        assert!(design.posterior(spec, 0, &rng).is_err());
     }
 
     #[test]

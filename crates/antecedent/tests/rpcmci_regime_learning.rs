@@ -187,7 +187,7 @@ fn portable_shared_series_replays_and_accepts_explicit_regimes() {
     }
     antecedent::evidence_unit!("capability", "discovery.learned_rpcmci_replay");
     let data: Fixture = serde_json::from_str(include_str!(
-        "../../../conformance/discovery/rpcmci_shared_portable.json"
+        "../../../assurance/verification/conformance/discovery/rpcmci_shared_portable.json"
     ))
     .unwrap();
     let ctx = ExecutionContext::production(data.seed, 1);

@@ -247,49 +247,44 @@ mod tests {
     }
 
     #[test]
-    fn acting_utility_is_xy_minus_one_and_not_acting_is_zero() {
-        assert_eq!(acting_utility(SUPPORT_ZERO, SUPPORT_ZERO), -1);
-        assert_eq!(acting_utility(SUPPORT_TWO, SUPPORT_TWO), 3);
-        assert_eq!(acting_utility(SUPPORT_ZERO, SUPPORT_TWO), -1);
-        assert_eq!(acting_utility(SUPPORT_TWO, SUPPORT_ZERO), -1);
-    }
+    fn extremal_joints_expect_plus_one_and_minus_one_on_equal_zero_and_two_marginals() {
+        // extremal joints expect plus one and minus one
+        {
+            let concordant = JointCoupling::ROWS_0_0_AND_2_2;
+            let discordant = JointCoupling::ROWS_0_2_AND_2_0;
 
-    #[test]
-    fn extremal_joints_expect_plus_one_and_minus_one() {
-        let concordant = JointCoupling::ROWS_0_0_AND_2_2;
-        let discordant = JointCoupling::ROWS_0_2_AND_2_0;
+            assert_eq!(concordant.mass_numerator(SUPPORT_ZERO, SUPPORT_ZERO), Some(1));
+            assert_eq!(concordant.mass_numerator(SUPPORT_TWO, SUPPORT_TWO), Some(1));
+            assert_eq!(concordant.mass_numerator(SUPPORT_ZERO, SUPPORT_TWO), Some(0));
+            assert_eq!(concordant.mass_numerator(SUPPORT_TWO, SUPPORT_ZERO), Some(0));
+            assert_eq!(discordant.mass_numerator(SUPPORT_ZERO, SUPPORT_TWO), Some(1));
+            assert_eq!(discordant.mass_numerator(SUPPORT_TWO, SUPPORT_ZERO), Some(1));
+            assert_eq!(discordant.mass_numerator(SUPPORT_ZERO, SUPPORT_ZERO), Some(0));
+            assert_eq!(discordant.mass_numerator(SUPPORT_TWO, SUPPORT_TWO), Some(0));
+            assert_eq!(concordant.mass_numerator(1, 1), None);
 
-        assert_eq!(concordant.mass_numerator(SUPPORT_ZERO, SUPPORT_ZERO), Some(1));
-        assert_eq!(concordant.mass_numerator(SUPPORT_TWO, SUPPORT_TWO), Some(1));
-        assert_eq!(concordant.mass_numerator(SUPPORT_ZERO, SUPPORT_TWO), Some(0));
-        assert_eq!(concordant.mass_numerator(SUPPORT_TWO, SUPPORT_ZERO), Some(0));
-        assert_eq!(discordant.mass_numerator(SUPPORT_ZERO, SUPPORT_TWO), Some(1));
-        assert_eq!(discordant.mass_numerator(SUPPORT_TWO, SUPPORT_ZERO), Some(1));
-        assert_eq!(discordant.mass_numerator(SUPPORT_ZERO, SUPPORT_ZERO), Some(0));
-        assert_eq!(discordant.mass_numerator(SUPPORT_TWO, SUPPORT_TWO), Some(0));
-        assert_eq!(concordant.mass_numerator(1, 1), None);
+            // Cell by cell through `mass_numerator`, independent of the closed expression.
+            assert_eq!(cell_numerator(concordant), 2);
+            assert_eq!(cell_numerator(discordant), -2);
+            assert_eq!(cell_numerator(concordant), concordant.expected_acting_utility() * 2);
+            assert_eq!(cell_numerator(discordant), discordant.expected_acting_utility() * 2);
+            assert_eq!(concordant.expected_acting_utility(), 1);
+            assert_eq!(discordant.expected_acting_utility(), -1);
+        }
 
-        // Cell by cell through `mass_numerator`, independent of the closed expression.
-        assert_eq!(cell_numerator(concordant), 2);
-        assert_eq!(cell_numerator(discordant), -2);
-        assert_eq!(cell_numerator(concordant), concordant.expected_acting_utility() * 2);
-        assert_eq!(cell_numerator(discordant), discordant.expected_acting_utility() * 2);
-        assert_eq!(concordant.expected_acting_utility(), 1);
-        assert_eq!(discordant.expected_acting_utility(), -1);
-    }
-
-    #[test]
-    fn extremal_joints_share_equal_marginals_on_zero_and_two() {
-        let concordant = JointCoupling::ROWS_0_0_AND_2_2;
-        let discordant = JointCoupling::ROWS_0_2_AND_2_0;
-        assert_eq!(concordant.marginal_x(), concordant.marginal_y());
-        assert_eq!(discordant.marginal_x(), discordant.marginal_y());
-        assert_eq!(concordant.marginal_x(), discordant.marginal_x());
-        assert_eq!(concordant.marginal_y(), discordant.marginal_y());
-        assert!(concordant.marginal_x().is_equal_halves());
-        assert!(discordant.marginal_y().is_equal_halves());
-        assert_eq!(concordant.marginal_x().mass_zero, 1);
-        assert_eq!(concordant.marginal_x().mass_two, 1);
+        // extremal joints share equal marginals on zero and two
+        {
+            let concordant = JointCoupling::ROWS_0_0_AND_2_2;
+            let discordant = JointCoupling::ROWS_0_2_AND_2_0;
+            assert_eq!(concordant.marginal_x(), concordant.marginal_y());
+            assert_eq!(discordant.marginal_x(), discordant.marginal_y());
+            assert_eq!(concordant.marginal_x(), discordant.marginal_x());
+            assert_eq!(concordant.marginal_y(), discordant.marginal_y());
+            assert!(concordant.marginal_x().is_equal_halves());
+            assert!(discordant.marginal_y().is_equal_halves());
+            assert_eq!(concordant.marginal_x().mass_zero, 1);
+            assert_eq!(concordant.marginal_x().mass_two, 1);
+        }
     }
 
     #[test]

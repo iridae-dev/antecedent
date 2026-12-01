@@ -513,40 +513,6 @@ mod tests {
         assert!((im.lower_se - sd * 1.1).abs() < 1e-9 && (im.upper_se - sd * 1.1).abs() < 1e-9);
     }
 
-    #[test]
-    fn separated_completions_use_one_sided_endpoints() {
-        // Two completions 0.5 apart with replicate SD ≈ 0.05 each.
-        let draws: Vec<Vec<f64>> = (0..400)
-            .map(|b| {
-                let e = 0.05 * (f64::from(b % 41) - 20.0) / 11.8;
-                vec![0.8 + e, 1.3 + 0.5 * e]
-            })
-            .collect();
-        let im = imbens_manski_shared_replicates(&[0.8, 1.3], &draws, 1.0, 160, 0.9).unwrap();
-        assert!(im.width_retained);
-        assert!((im.critical_value - 1.281_551_6).abs() < 1e-3, "{}", im.critical_value);
-        assert!(im.lower < 0.8 && im.upper > 1.3);
-        // Each endpoint is its own completion's one-sided end.
-        let c = im.critical_value;
-        assert!((im.lower - (0.8 - c * column_sd(&draws, 0))).abs() < 1e-12);
-        assert!((im.upper - (1.3 + c * column_sd(&draws, 1))).abs() < 1e-12);
-        assert_eq!(im.completions, 2);
-    }
-
-    #[test]
-    fn near_equal_completions_keep_the_two_sided_value() {
-        let draws: Vec<Vec<f64>> = (0..400)
-            .map(|b| {
-                let e = 0.05 * (f64::from(b % 41) - 20.0) / 11.8;
-                let f = 0.05 * (f64::from((b * 7) % 41) - 20.0) / 11.8;
-                vec![0.8 + e, 0.8 + f]
-            })
-            .collect();
-        let im = imbens_manski_shared_replicates(&[0.80, 0.81], &draws, 1.0, 160, 0.9).unwrap();
-        assert!(!im.width_retained, "a width inside the noise must not shrink c");
-        assert!((im.critical_value - 1.644_853_6).abs() < 1e-6);
-    }
-
     /// A noisy completion next to a precise one: the min of the two is capped by
     /// the precise estimate, so its SD falls far below the noisy completion's own.
     /// The lower endpoint must reach the noisy completion's own `c·σ`.

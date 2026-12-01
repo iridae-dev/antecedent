@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import warnings
+from functools import partial
 
 import antecedent as ant
 import numpy as np
@@ -42,7 +43,7 @@ def _direct(name: str, call):
         return call()
 
 
-def test_arrow_strengths_warn_and_match_the_compiled_route() -> None:
+def _arrow_strengths_case() -> None:
     data = _data()
     direct = _direct("arrow_strengths", _fit(data).arrow_strengths)
     compiled = _compiled(data, mo.ArrowStrengths()).arrow_strengths
@@ -53,7 +54,7 @@ def test_arrow_strengths_warn_and_match_the_compiled_route() -> None:
         assert route.coefficient == kernel.coefficient
 
 
-def test_population_do_contrast_warns_and_matches_for_the_same_seed() -> None:
+def _population_do_contrast_case() -> None:
     data = _data()
     gcm = _fit(data)
     direct = _direct(
@@ -65,11 +66,7 @@ def test_population_do_contrast_warns_and_matches_for_the_same_seed() -> None:
     assert compiled.stderr == direct.stderr
 
 
-@pytest.mark.parametrize(
-    ("method", "controls"),
-    [("kde", {"bandwidth": 0.3}), ("mcmc", {"burn_in": 50, "thin": 2}), ("weighting", {})],
-)
-def test_do_sample_warns_and_matches_for_the_same_seed(method: str, controls: dict) -> None:
+def _do_sample_case(method: str, controls: dict) -> None:
     data = _data()
     gcm = _fit(data)
     interventions = {"m": 1.5}
@@ -86,7 +83,7 @@ def test_do_sample_warns_and_matches_for_the_same_seed(method: str, controls: di
     assert compiled.method == direct.method
 
 
-def test_evaluate_warns_and_matches_for_the_same_seed() -> None:
+def _evaluate_case() -> None:
     data = _data()
     gcm = _fit(data)
     direct = _direct(
@@ -101,7 +98,7 @@ def test_evaluate_warns_and_matches_for_the_same_seed() -> None:
     assert compiled.falsified == direct.falsified
 
 
-def test_interventional_mean_warns_and_matches_for_the_same_seed() -> None:
+def _interventional_mean_case() -> None:
     data = _data()
     gcm = _fit(data)
     direct = _direct(
@@ -112,7 +109,7 @@ def test_interventional_mean_warns_and_matches_for_the_same_seed() -> None:
     assert compiled == direct
 
 
-def test_simultaneous_counterfactual_warns_matches_and_refuses_overlap_when_declared() -> None:
+def _simultaneous_counterfactual_case() -> None:
     data = _data()
     gcm = _fit(data)
     direct = _direct(
@@ -123,6 +120,28 @@ def test_simultaneous_counterfactual_warns_matches_and_refuses_overlap_when_decl
     )
     compiled = _compiled(data, mo.SimultaneousCounterfactual("y", {"x": 1.0}, {"m": 0.5})).mean
     assert compiled == direct
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(_arrow_strengths_case, id="arrow_strengths"),
+        pytest.param(_population_do_contrast_case, id="population_do_contrast"),
+        pytest.param(partial(_do_sample_case, "kde", {"bandwidth": 0.3}), id="do_sample_kde"),
+        pytest.param(
+            partial(_do_sample_case, "mcmc", {"burn_in": 50, "thin": 2}), id="do_sample_mcmc"
+        ),
+        pytest.param(partial(_do_sample_case, "weighting", {}), id="do_sample_weighting"),
+        pytest.param(_evaluate_case, id="evaluate"),
+        pytest.param(_interventional_mean_case, id="interventional_mean"),
+        pytest.param(_simultaneous_counterfactual_case, id="simultaneous_counterfactual"),
+    ],
+)
+def test_direct_model_operations_warn_and_match_their_compiled_forms(case) -> None:
+    case()
+
+
+def test_a_simultaneous_counterfactual_that_overlaps_is_refused_when_declared() -> None:
     with pytest.raises(CausalValueError, match="same variable"):
         mo.SimultaneousCounterfactual("y", {"x": 1.0}, {"x": 0.0})
 

@@ -109,33 +109,52 @@ def identity():
     )
 
 
+def _config_with(field, value):
+    return lambda: Config(**({"method": "studentized"} | {field: value}))
+
+
 @pytest.mark.parametrize(
-    "field,value",
+    ("build", "error"),
     [
-        ("replicates", 19),
-        ("replicates", 2001),
-        ("level", 0),
-        ("level", 1),
-        ("level", float("nan")),
-        ("min_units", 1),
-        ("min_units", 4097),
-        ("bootstrap_seed", -1),
-        ("max_failed_fraction", 1),
-        ("method", "wild"),
+        *(
+            pytest.param(_config_with(field, value), CausalValueError, id=f"bound-{field}-{value}")
+            for field, value in [
+                ("replicates", 19),
+                ("replicates", 2001),
+                ("level", 0),
+                ("level", 1),
+                ("level", float("nan")),
+                ("min_units", 1),
+                ("min_units", 4097),
+                ("bootstrap_seed", -1),
+                ("max_failed_fraction", 1),
+                ("method", "wild"),
+            ]
+        ),
+        *(
+            pytest.param(_config_with(field, value), CausalTypeError, id=f"type-{field}-{value!r}")
+            for field, value in [
+                ("replicates", True),
+                ("bootstrap_seed", 1.5),
+                ("level", True),
+                ("min_units", "20"),
+            ]
+        ),
+        pytest.param(
+            lambda: Config(method="studentized", level=10**1000),
+            CausalValueError,
+            id="numeric-overflow",
+        ),
+        pytest.param(
+            lambda: replace(identity(), snapshot_id="\ud800"),
+            CausalValueError,
+            id="identity-unicode",
+        ),
     ],
 )
-def test_configuration_rejects_outside_declared_bounds(field, value):
-    with pytest.raises(CausalValueError):
-        Config(**({"method": "studentized"} | {field: value}))
-
-
-@pytest.mark.parametrize(
-    "field,value",
-    [("replicates", True), ("bootstrap_seed", 1.5), ("level", True), ("min_units", "20")],
-)
-def test_configuration_rejects_wrong_types(field, value):
-    with pytest.raises(CausalTypeError):
-        Config(**({"method": "studentized"} | {field: value}))
+def test_configuration_and_identity_refusals_are_typed(build, error):
+    with pytest.raises(error):
+        build()
 
 
 def test_identity_is_exact_config_and_paired_functional_and_immutable():
@@ -303,13 +322,6 @@ print(json.dumps(r.inspect(),sort_keys=True))
         )
     with pytest.raises(CausalError):
         Candidate.load(b"invalid", expected=candidate.expected_identity)
-
-
-def test_configuration_numeric_overflow_and_identity_unicode_are_typed_refusals():
-    with pytest.raises(CausalValueError):
-        Config(method="studentized", level=10**1000)
-    with pytest.raises(CausalValueError):
-        replace(identity(), snapshot_id="\ud800")
 
 
 def test_duck_typed_session_callback_is_refused_before_invocation():

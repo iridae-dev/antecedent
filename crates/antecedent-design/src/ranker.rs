@@ -1195,6 +1195,77 @@ mod tests {
         assert!(ranking.ranked[1].score.abs() < 1e-12);
     }
 
+    /// A no-op (zero additional samples) and a measurement of one variable.
+    fn noop_and_measure() -> (CandidateDesign, CandidateDesign) {
+        let noop = CandidateDesign::IncreaseSamplingRate(SamplingPlan {
+            additional_samples: 0,
+            cost: DesignCost::zero(),
+            tag: 1,
+        });
+        let measure = CandidateDesign::Measure(MeasurementPlan {
+            variables: Arc::from([VariableId::from_raw(2)]),
+            cost: DesignCost::zero(),
+            tag: 20,
+        });
+        (noop, measure)
+    }
+
+    #[test]
+    fn a_noop_scores_zero_entropy_information_and_a_measurement_scores_more() {
+        let graphs = toy_graphs();
+        let (noop, measure) = noop_and_measure();
+        let mut rng = CausalRng::from_seed(20_260_921);
+        let n_draw = 4_000;
+        let mut sum_noop = 0.0;
+        let mut sum_measure = 0.0;
+        for _ in 0..n_draw {
+            let g = (rng.next_u64() as usize) % graphs.n_samples;
+            sum_noop += eig_graph_entropy(&noop, &graphs, g, None, &mut rng);
+            sum_measure += eig_graph_entropy(&measure, &graphs, g, None, &mut rng);
+        }
+        let mean_noop = sum_noop / f64::from(n_draw);
+        let mean_measure = sum_measure / f64::from(n_draw);
+        assert!(
+            mean_noop.abs() < 1e-12,
+            "no-op must score zero information under the entropy channel, got {mean_noop}"
+        );
+        assert!(
+            mean_measure > mean_noop,
+            "measure ({mean_measure}) must strictly beat no-op ({mean_noop})"
+        );
+    }
+
+    #[test]
+    fn ranking_places_a_measurement_above_a_noop_for_graph_entropy() {
+        let graphs = toy_graphs();
+        let (noop, measure) = noop_and_measure();
+        let candidates = vec![noop, measure];
+        let ranker = DesignRanker::new().with_config(DesignRankConfig {
+            min_batches: 8,
+            max_batches: 32,
+            batch_size: 8,
+            rank_uncertainty_threshold: 0.05,
+        });
+        let ctx = ExecutionContext::for_tests(7);
+        let eval = DesignEvaluationContext::<(), ()> {
+            graphs: &graphs,
+            effect_width: None,
+            model_loglik: None,
+            decisions: None,
+            query_id_unlock: None,
+            env_id_unlock: None,
+            identified_under_intervention: None,
+            graph_features: None,
+        };
+        let ranking = ranker
+            .rank(&DesignObjective::ReduceGraphEntropy, &candidates, &eval, &ctx)
+            .expect("rank");
+        assert_eq!(ranking.ranked.len(), 2);
+        assert_eq!(ranking.ranked[0].candidate.tag(), 20);
+        assert!(ranking.ranked[0].score > ranking.ranked[1].score);
+        assert!(ranking.ranked[1].score.abs() < 1e-12);
+    }
+
     #[test]
     fn records_cost_violations_without_silent_drop() {
         let graphs = toy_graphs();
@@ -1376,6 +1447,176 @@ mod tests {
         };
         let red = effect_width_reduction(&measure, &ew).unwrap();
         assert!(red > 0.0, "expected positive SE reduction, got {red}");
+    }
+
+    #[test]
+    #[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+    fn identification_probability_gain_follows_the_unlock_source() {
+        type QueryUnlock = Vec<(QueryId, Arc<[VariableId]>)>;
+        type EnvUnlock = Vec<(QueryId, Arc<[EnvironmentId]>)>;
+        let graphs = toy_graphs();
+        let q = QueryId::from_raw(0);
+        let env = EnvironmentId::from_raw(7);
+        let intervene = || {
+            CandidateDesign::Intervene(ExperimentPlan {
+                targets: Arc::from([VariableId::from_raw(0)]),
+                cost: DesignCost::zero(),
+                tag: 1,
+            })
+        };
+        // (case, candidate, query unlock, environment unlock, per-graph flags, lo, hi)
+        let cases: Vec<(
+            &str,
+            CandidateDesign,
+            Option<QueryUnlock>,
+            Option<EnvUnlock>,
+            Option<Vec<GraphIdentFlag>>,
+            f64,
+            f64,
+        )> = vec![
+            (
+                "measuring an unlocking variable raises the identification probability",
+                CandidateDesign::Measure(MeasurementPlan {
+                    variables: Arc::from([VariableId::from_raw(3)]),
+                    cost: DesignCost::zero(),
+                    tag: 1,
+                }),
+                Some(vec![(q, Arc::from([VariableId::from_raw(3)]))]),
+                None,
+                None,
+                f64::MIN_POSITIVE,
+                f64::INFINITY,
+            ),
+            (
+                "intervening without identifier flags does not fabricate identification",
+                intervene(),
+                None,
+                None,
+                None,
+                -1e-12,
+                1e-12,
+            ),
+            (
+                // Baseline identified mass 0.5 -> post 1.0 -> gain 0.5.
+                "intervening uses the identifier flags",
+                intervene(),
+                None,
+                None,
+                Some(vec![GraphIdentFlag::Identified; 3]),
+                0.5 - 1e-9,
+                0.5 + 1e-9,
+            ),
+            (
+                // Baseline ID mass 0.5 -> post 1.0 -> gain 0.5.
+                "observing an unlocking environment unlocks identification",
+                CandidateDesign::ObserveEnvironment(EnvironmentPlan {
+                    environment: env,
+                    additional_rows: 50,
+                    cost: DesignCost::zero(),
+                    tag: 1,
+                }),
+                None,
+                Some(vec![(q, Arc::from([env]))]),
+                None,
+                0.5 - 1e-9,
+                0.5 + 1e-9,
+            ),
+        ];
+        for (case, candidate, query_unlock, env_unlock, flags, lo, hi) in cases {
+            let ranker = DesignRanker::new().with_config(DesignRankConfig {
+                min_batches: 2,
+                max_batches: 4,
+                batch_size: 4,
+                rank_uncertainty_threshold: 1.0,
+            });
+            let ctx = ExecutionContext::for_tests(3);
+            let eval = DesignEvaluationContext::<(), ()> {
+                graphs: &graphs,
+                effect_width: None,
+                model_loglik: None,
+                decisions: None,
+                query_id_unlock: query_unlock.as_deref(),
+                env_id_unlock: env_unlock.as_deref(),
+                identified_under_intervention: flags.as_deref(),
+                graph_features: None,
+            };
+            let ranking = ranker
+                .rank(
+                    &DesignObjective::IncreaseIdentificationProbability { query: q },
+                    &[candidate],
+                    &eval,
+                    &ctx,
+                )
+                .expect("rank");
+            let score = ranking.ranked[0].score;
+            assert!(score >= lo && score <= hi, "{case}: score {score} outside [{lo}, {hi}]");
+        }
+    }
+
+    #[test]
+    fn effect_width_reduction_requires_a_well_formed_column_spec() {
+        // a missing column spec yields a zero reduction, a declared one a positive reduction
+        {
+            // Baseline: X = [1, T] with orthogonal columns.
+            let xtx = Arc::from([10.0_f64, 0.0, 0.0, 10.0]);
+            let ew_bare = EffectWidthContext {
+                xtx: Arc::clone(&xtx),
+                sigma2: 1.0,
+                treatment_col: 1,
+                n: 10,
+                measure_columns: None,
+                intervention_design: None,
+                environment_grams: None,
+            };
+            let measure = CandidateDesign::Measure(MeasurementPlan {
+                variables: Arc::from([VariableId::from_raw(2)]),
+                cost: DesignCost::zero(),
+                tag: 0,
+            });
+            assert_eq!(effect_width_reduction(&measure, &ew_bare).unwrap(), 0.0);
+
+            let spec = MeasureColumnSpec {
+                variable: VariableId::from_raw(2),
+                cross: Arc::from([0.0, 0.0]),
+                self_dot: 10.0,
+                sigma2_after: Some(0.5),
+            };
+            let ew = EffectWidthContext {
+                xtx,
+                sigma2: 1.0,
+                treatment_col: 1,
+                n: 10,
+                measure_columns: Some(Arc::from([spec])),
+                intervention_design: None,
+                environment_grams: None,
+            };
+            let red = effect_width_reduction(&measure, &ew).unwrap();
+            assert!(red > 0.0, "expected positive SE reduction, got {red}");
+        }
+
+        // a malformed candidate gram is an error
+        {
+            let ew = EffectWidthContext {
+                xtx: Arc::from([10.0_f64, 0.0, 0.0, 10.0]),
+                sigma2: 1.0,
+                treatment_col: 1,
+                n: 10,
+                measure_columns: Some(Arc::from([MeasureColumnSpec {
+                    variable: VariableId::from_raw(2),
+                    cross: Arc::from([0.0]), // length 1, baseline p = 2
+                    self_dot: 10.0,
+                    sigma2_after: None,
+                }])),
+                intervention_design: None,
+                environment_grams: None,
+            };
+            let measure = CandidateDesign::Measure(MeasurementPlan {
+                variables: Arc::from([VariableId::from_raw(2)]),
+                cost: DesignCost::zero(),
+                tag: 0,
+            });
+            assert!(matches!(effect_width_reduction(&measure, &ew), Err(DesignError::Shape(_))));
+        }
     }
 
     /// The entropy channel's exact expected information gain must be zero at zero
@@ -1612,6 +1853,45 @@ mod tests {
         // ...but a paired difference that is exactly 0 ± noise above the threshold is not.
         let noisy_tie = [alternating(3.0, 1.0, 8), vec![3.0; 8]];
         assert!(!rank_uncertainty_ok(&noisy_tie, 1.96, 0.05));
+    }
+
+    #[test]
+    #[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+    fn rank_uncertainty_ok_stops_on_a_narrow_ci_or_a_clear_gap_and_not_otherwise() {
+        // (case, draws, z, threshold, expected)
+        let cases: Vec<(&str, [Vec<f64>; 2], f64, f64, bool)> = vec![
+            // Paired differences are 0.01 ± 0.001: se = 0.001·sqrt(4/3)/2 ≈ 5.8e-4, so the
+            // half-width at z = 1.96 (≈ 1.1e-3) is far under the threshold (0.1).
+            ("absolute CI narrow", [alternating(10.0, 0.001, 4), vec![9.99; 4]], 1.96, 0.1, true),
+            // The top-2 gap (8) exceeds the paired half-width (≈ 1.13) even though that
+            // half-width itself exceeds the absolute threshold (1.0). The dead second branch
+            // in the pre-fix code blocked early stop here regardless of `gap`.
+            ("top two well separated", [alternating(10.0, 1.0, 4), vec![2.0; 4]], 1.96, 1.0, true),
+            // Paired differences are 0.5 ± 1: se = sqrt(4/3)/2 ≈ 0.577, half-width ≈ 1.13 > 1.0
+            // and the gap (0.5) does not clear it: genuinely uncertain, must not stop.
+            (
+                "neither condition holds",
+                [alternating(10.0, 1.0, 4), vec![9.5; 4]],
+                1.96,
+                1.0,
+                false,
+            ),
+            // Exact ties are unresolved, not "separated by 0 > 0": the gap test is `<=`.
+            // Half-width 0 is within any threshold, so stopping is fine (nothing left to
+            // learn)...
+            ("exact tie within threshold", [vec![3.0; 8], vec![3.0; 8]], 1.96, 0.05, true),
+            // ...but a paired difference that is exactly 0 ± noise above the threshold is not.
+            (
+                "noisy tie above threshold",
+                [alternating(3.0, 1.0, 8), vec![3.0; 8]],
+                1.96,
+                0.05,
+                false,
+            ),
+        ];
+        for (case, draws, z, threshold, expected) in cases {
+            assert_eq!(rank_uncertainty_ok(&draws, z, threshold), expected, "{case}");
+        }
     }
 
     /// The default schedule looks 61 times. A gap of 2.5 standard errors clears the

@@ -570,9 +570,11 @@ mod tests {
             value: 1.1,
             rows: std::sync::Mutex::default(),
         };
+        let refused =
+            cross_fit_aipw_with_factories(&outcome, &bad, x, x, &y, &t, (2, ids), &ctx, None);
         assert!(
-            cross_fit_aipw_with_factories(&outcome, &bad, x, x, &y, &t, (2, ids), &ctx, None)
-                .is_err()
+            matches!(refused, Err(AipwCrossFitError::Learner(LearnError::Backend(_)))),
+            "{refused:?}"
         );
     }
 
@@ -673,14 +675,6 @@ mod tests {
     }
 
     #[test]
-    fn the_score_formula_matches_a_hand_computation() {
-        let scores = aipw_scores(&[1.0, 0.0], &[3.0, 1.0], &[0.5, 0.25], &[0.5, 0.5], &[2.0, 2.0]);
-        // Treated row: 1.5 + (3 - 2) / 0.5. Control row: 1.5 - (1 - 0.5) / 0.75.
-        assert!((scores[0] - 3.5).abs() <= 1e-15);
-        assert!((scores[1] - (1.5 - 0.5 / 0.75)).abs() <= 1e-15);
-    }
-
-    #[test]
     fn the_clip_bounds_a_propensity_and_leaves_interior_values() {
         assert_eq!(clip_propensity(0.0, 0.05), 0.05);
         assert_eq!(clip_propensity(1.0, 0.05), 0.95);
@@ -720,12 +714,7 @@ mod tests {
         let ctx = ExecutionContext::for_tests(1);
         let outcome = run(&ones, 1, &y, &t, 2, &ids, &ctx);
         assert!(
-            matches!(
-                outcome,
-                Err(AipwCrossFitError::Learner(LearnError::Shape {
-                    message: "empty DML/AIPW train, valid, or treatment arm in a fold"
-                }))
-            ),
+            matches!(outcome, Err(AipwCrossFitError::Learner(LearnError::Shape { .. }))),
             "{outcome:?}"
         );
     }

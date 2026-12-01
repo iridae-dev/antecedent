@@ -1218,6 +1218,64 @@ mod tests {
 
     #[test]
     #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
+    fn invalid_stochastic_policies_are_refused_before_any_sampling_or_mutation() {
+        let invalid = [
+            StochasticPolicy::bernoulli(f64::NAN),
+            StochasticPolicy::bernoulli(-0.1),
+            StochasticPolicy::bernoulli(1.1),
+            StochasticPolicy::gaussian(f64::INFINITY, 1.0),
+            StochasticPolicy::gaussian(0.0, 0.0),
+            StochasticPolicy::gaussian(0.0, -1.0),
+            StochasticPolicy::gaussian(0.0, f64::NAN),
+            StochasticPolicy::categorical(Vec::<f64>::new()),
+            StochasticPolicy::categorical(vec![0.0, 0.0]),
+            StochasticPolicy::categorical(vec![1.0, -1.0]),
+            StochasticPolicy::categorical(vec![1.0, f64::NAN]),
+            StochasticPolicy::categorical(vec![1.0, f64::INFINITY]),
+        ];
+        for policy in invalid {
+            let mut rng = CausalRng::from_seed(12);
+            let before = rng.state();
+            let mut out = [7.0; 4];
+            assert!(matches!(
+                sample_stochastic(&policy, 4, &mut rng, &mut out),
+                Err(ModelError::Unsupported { .. })
+            ));
+            assert_eq!(out, [7.0; 4]);
+            assert_eq!(rng.state(), before);
+        }
+        let mut rng = CausalRng::from_seed(12);
+        let before = rng.state();
+        let mut out = [7.0; 2];
+        assert!(matches!(
+            sample_stochastic(&StochasticPolicy::bernoulli(0.5), 3, &mut rng, &mut out),
+            Err(ModelError::Shape { .. })
+        ));
+        assert_eq!(out, [7.0; 2]);
+        assert_eq!(rng.state(), before);
+
+        // A manually populated overlay is refused before any node is sampled.
+        let model = fitted_chain();
+        let mut overlay = InterventionOverlay::observational(model.n_nodes());
+        overlay.stochastic[1] = Some(StochasticPolicy::categorical(Vec::<f64>::new()));
+        let view = ModelView::with_overlay(&model, overlay);
+        let mut rng = CausalRng::from_seed(5);
+        let before = rng.state();
+        let mut ws = MechanismWorkspace::default();
+        let mut out = vec![7.0; 2 * model.n_nodes()];
+        assert!(
+            matches!(
+                sample_with_overlay_into(&view, 2, &mut rng, &mut ws, &mut out),
+                Err(ModelError::Unsupported { .. })
+            ),
+            "overlay policy case"
+        );
+        assert!(out.iter().all(|x| *x == 7.0));
+        assert_eq!(rng.state(), before);
+    }
+
+    #[test]
+    #[allow(clippy::float_cmp, reason = "the test checks exact values and boundary behavior")]
     fn stochastic_sampler_handles_valid_degenerate_and_extreme_categorical_weights() {
         for (policy, expected) in [
             (StochasticPolicy::bernoulli(0.0), 0.0),

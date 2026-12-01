@@ -16,7 +16,7 @@ fn bayesian_trial_transport_matches_two_source_row_dirichlet_moments() {
     // 6U - 2(1-U) = 8U - 2, with U ~ Beta(1,1). Its mean is 2 and
     // variance is 16/3, independently calculated from the uniform law.
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_trial_transport/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_trial_transport/expected.json"
     ))
     .unwrap();
     let data = TabularData::from_f64_columns([

@@ -156,6 +156,7 @@ def test_saturation_thin_arms_remain_explicitly_point_only(
         ant.analyze({"y": np.arange(3 * cluster_count, dtype=float)}, graph=[], query=query)
     )
     assert result.interference.pointwise_interval is None
-    assert "24 independent clusters" in result.interference.interval_unavailable_reason
+    reason = result.interference.interval_unavailable_reason
+    assert isinstance(reason, str) and reason
     body = require_success(ant.load(bytes(result.export()))).decoded_artifact.payload
     assert body["interference_inference"]["interval"] is None

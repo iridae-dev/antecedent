@@ -534,14 +534,7 @@ mod tests {
     }
 
     #[test]
-    fn source_refuses_duplicate_subjects_across_arms() {
-        let mut rows = source().rows().to_vec();
-        rows[40].subject_id = rows[0].subject_id;
-        assert_eq!(build(0.0, rows).unwrap_err(), SourceError::DuplicateSubject);
-    }
-
-    #[test]
-    fn source_refuses_each_violation_with_its_own_error() {
+    fn source_refuses_each_violation_and_only_the_estimator_minimums_bound_it() {
         let ok = || rows((30, 24), (40, 28));
         let mut nan = ok();
         nan[0].outcome = Some(f64::NAN);
@@ -584,22 +577,29 @@ mod tests {
             ok(),
         );
         assert_eq!(same_roles.unwrap_err(), SourceError::InvalidDeclaration);
-    }
 
-    #[test]
-    fn only_the_estimator_minimums_bound_the_source() {
-        assert!(build(0.0, rows((2, 2), (2, 2))).is_ok());
-        assert_eq!(
-            build(0.0, rows((2, 2), (2, 1))).unwrap_err(),
-            SourceError::InsufficientObservations
-        );
-        assert!(build(0.0, rows((15, 15), (200, 150))).is_ok());
-        assert!(build(0.0, rows((100, 2), (100, 2))).is_ok());
-        assert!(build(0.0, rows((20_000, 15_000), (20_000, 15_000))).is_ok());
-        let data = rows((30, 24), (40, 28));
-        let scale = build(0.0, data.clone()).unwrap().pooled_outcome_sd();
-        assert!(build(5.0 * scale, data.clone()).is_ok());
-        assert!(build(-50.0 * scale, data).is_ok());
+        // duplicate subjects across arms are refused
+        {
+            let mut rows = source().rows().to_vec();
+            rows[40].subject_id = rows[0].subject_id;
+            assert_eq!(build(0.0, rows).unwrap_err(), SourceError::DuplicateSubject);
+        }
+
+        // only the estimator minimums bound the source
+        {
+            assert!(build(0.0, rows((2, 2), (2, 2))).is_ok());
+            assert_eq!(
+                build(0.0, rows((2, 2), (2, 1))).unwrap_err(),
+                SourceError::InsufficientObservations
+            );
+            assert!(build(0.0, rows((15, 15), (200, 150))).is_ok());
+            assert!(build(0.0, rows((100, 2), (100, 2))).is_ok());
+            assert!(build(0.0, rows((20_000, 15_000), (20_000, 15_000))).is_ok());
+            let data = rows((30, 24), (40, 28));
+            let scale = build(0.0, data.clone()).unwrap().pooled_outcome_sd();
+            assert!(build(5.0 * scale, data.clone()).is_ok());
+            assert!(build(-50.0 * scale, data).is_ok());
+        }
     }
 
     fn at_sd(multiple: f64, rows: Vec<SourceRow>) -> FixedShiftSource {

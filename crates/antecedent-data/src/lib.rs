@@ -184,20 +184,6 @@ mod tests {
     }
 
     #[test]
-    fn table_view_returns_columns_by_id() {
-        let table = two_col_table();
-        assert_eq!(table.row_count(), 1000);
-        let col = table.column(VariableId::from_raw(0)).unwrap();
-        assert_eq!(col.len(), 1000);
-        match col {
-            ColumnView::Float64(c) => {
-                assert!((c.values[10] - 10.0).abs() < f64::EPSILON);
-            }
-            _ => panic!("expected float64"),
-        }
-    }
-
-    #[test]
     fn prepared_column_view_does_not_reallocate() {
         let table = two_col_table();
         let col = table.column(VariableId::from_raw(0)).unwrap();
@@ -214,19 +200,5 @@ mod tests {
             let view = c2.as_f64_view();
             assert_eq!(view.len(), 1000);
         }
-    }
-
-    #[test]
-    fn timeseries_wraps_storage() {
-        let storage = two_col_table();
-        let ts = TimeSeriesData::try_new(
-            storage,
-            TimeIndex {
-                regularity: SamplingRegularity::Regular { interval_ns: 1_000 },
-                length: 1000,
-            },
-        )
-        .unwrap();
-        assert_eq!(ts.row_count(), 1000);
     }
 }

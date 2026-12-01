@@ -812,88 +812,92 @@ mod tests {
     }
 
     #[test]
-    fn redrawn_complete_and_cluster_assignments_follow_their_design() {
-        let ctx = ExecutionContext::for_tests(11);
-        let complete = AssignmentDesign::CompleteRandomization { treated: 3 };
-        let mut seen = std::collections::BTreeSet::new();
-        for stream in 0..40 {
-            let mut rng = ctx.rng.stream(stream);
-            let draw = AssignmentRedraw::new(&complete, 8).draw(&mut rng).unwrap();
-            assert_eq!(draw.iter().filter(|&&z| z).count(), 3);
-            seen.insert(draw);
-        }
-        // Forty draws of three out of eight are not one fixed subset.
-        assert!(seen.len() > 10);
-        let clustered = AssignmentDesign::ClusterRandomization {
-            clusters: Arc::from([0, 0, 1, 1, 1, 2, 3, 3]),
-            treated_clusters: 2,
-        };
-        for stream in 0..40 {
-            let mut rng = ctx.rng.stream(100 + stream);
-            let draw = AssignmentRedraw::new(&clustered, 8).draw(&mut rng).unwrap();
-            // Whole clusters only, exactly two of the four.
-            let cluster_ids = [0_usize, 0, 1, 1, 1, 2, 3, 3];
-            for cluster in 0..4 {
-                let members: Vec<bool> = cluster_ids
-                    .iter()
-                    .zip(&draw)
-                    .filter(|(id, _)| **id == cluster)
-                    .map(|(_, z)| *z)
-                    .collect();
-                assert!(members.iter().all(|z| *z) || members.iter().all(|z| !*z));
+    fn redrawn_assignments_follow_their_design_index_sparse_clusters_and_refuse_inconsistent_declarations()
+     {
+        // redrawn complete and cluster assignments follow their design
+        {
+            let ctx = ExecutionContext::for_tests(11);
+            let complete = AssignmentDesign::CompleteRandomization { treated: 3 };
+            let mut seen = std::collections::BTreeSet::new();
+            for stream in 0..40 {
+                let mut rng = ctx.rng.stream(stream);
+                let draw = AssignmentRedraw::new(&complete, 8).draw(&mut rng).unwrap();
+                assert_eq!(draw.iter().filter(|&&z| z).count(), 3);
+                seen.insert(draw);
             }
-            let treated_clusters = (0..4)
-                .filter(|&cluster| {
-                    cluster_ids.iter().zip(&draw).any(|(id, z)| *id == cluster && *z)
-                })
-                .count();
-            assert_eq!(treated_clusters, 2);
-        }
-        // A declaration that cannot be drawn is not a draw.
-        let mut rng = ctx.rng.stream(7);
-        assert!(
-            AssignmentRedraw::new(&AssignmentDesign::CompleteRandomization { treated: 9 }, 8)
-                .draw(&mut rng)
-                .is_none()
-        );
-    }
-
-    #[test]
-    fn a_cluster_redraw_indexes_sparse_ids_once_and_refuses_inconsistent_declarations() {
-        let ctx = ExecutionContext::for_tests(13);
-        let sparse = AssignmentDesign::ClusterRandomization {
-            clusters: Arc::from([40, 7, 40, 900, 7, 900, 900]),
-            treated_clusters: 2,
-        };
-        let redraw = AssignmentRedraw::new(&sparse, 7);
-        for stream in 0..40 {
-            let mut rng = ctx.rng.stream(stream);
-            let draw = redraw.draw(&mut rng).unwrap();
-            let by_cluster = |id: u32| -> Vec<bool> {
-                [40_u32, 7, 40, 900, 7, 900, 900]
-                    .iter()
-                    .zip(&draw)
-                    .filter(|(cluster, _)| **cluster == id)
-                    .map(|(_, z)| *z)
-                    .collect()
+            // Forty draws of three out of eight are not one fixed subset.
+            assert!(seen.len() > 10);
+            let clustered = AssignmentDesign::ClusterRandomization {
+                clusters: Arc::from([0, 0, 1, 1, 1, 2, 3, 3]),
+                treated_clusters: 2,
             };
-            let whole: Vec<bool> = [40, 7, 900]
-                .into_iter()
-                .map(|id| {
-                    let members = by_cluster(id);
+            for stream in 0..40 {
+                let mut rng = ctx.rng.stream(100 + stream);
+                let draw = AssignmentRedraw::new(&clustered, 8).draw(&mut rng).unwrap();
+                // Whole clusters only, exactly two of the four.
+                let cluster_ids = [0_usize, 0, 1, 1, 1, 2, 3, 3];
+                for cluster in 0..4 {
+                    let members: Vec<bool> = cluster_ids
+                        .iter()
+                        .zip(&draw)
+                        .filter(|(id, _)| **id == cluster)
+                        .map(|(_, z)| *z)
+                        .collect();
                     assert!(members.iter().all(|z| *z) || members.iter().all(|z| !*z));
-                    members[0]
-                })
-                .collect();
-            assert_eq!(whole.iter().filter(|z| **z).count(), 2);
+                }
+                let treated_clusters = (0..4)
+                    .filter(|&cluster| {
+                        cluster_ids.iter().zip(&draw).any(|(id, z)| *id == cluster && *z)
+                    })
+                    .count();
+                assert_eq!(treated_clusters, 2);
+            }
+            // A declaration that cannot be drawn is not a draw.
+            let mut rng = ctx.rng.stream(7);
+            assert!(
+                AssignmentRedraw::new(&AssignmentDesign::CompleteRandomization { treated: 9 }, 8)
+                    .draw(&mut rng)
+                    .is_none()
+            );
         }
-        let mut rng = ctx.rng.stream(1);
-        assert!(AssignmentRedraw::new(&sparse, 6).draw(&mut rng).is_none());
-        let too_many = AssignmentDesign::ClusterRandomization {
-            clusters: Arc::from([0, 0, 1]),
-            treated_clusters: 3,
-        };
-        assert!(AssignmentRedraw::new(&too_many, 3).draw(&mut rng).is_none());
+
+        // a cluster redraw indexes sparse ids once and refuses inconsistent declarations
+        {
+            let ctx = ExecutionContext::for_tests(13);
+            let sparse = AssignmentDesign::ClusterRandomization {
+                clusters: Arc::from([40, 7, 40, 900, 7, 900, 900]),
+                treated_clusters: 2,
+            };
+            let redraw = AssignmentRedraw::new(&sparse, 7);
+            for stream in 0..40 {
+                let mut rng = ctx.rng.stream(stream);
+                let draw = redraw.draw(&mut rng).unwrap();
+                let by_cluster = |id: u32| -> Vec<bool> {
+                    [40_u32, 7, 40, 900, 7, 900, 900]
+                        .iter()
+                        .zip(&draw)
+                        .filter(|(cluster, _)| **cluster == id)
+                        .map(|(_, z)| *z)
+                        .collect()
+                };
+                let whole: Vec<bool> = [40, 7, 900]
+                    .into_iter()
+                    .map(|id| {
+                        let members = by_cluster(id);
+                        assert!(members.iter().all(|z| *z) || members.iter().all(|z| !*z));
+                        members[0]
+                    })
+                    .collect();
+                assert_eq!(whole.iter().filter(|z| **z).count(), 2);
+            }
+            let mut rng = ctx.rng.stream(1);
+            assert!(AssignmentRedraw::new(&sparse, 6).draw(&mut rng).is_none());
+            let too_many = AssignmentDesign::ClusterRandomization {
+                clusters: Arc::from([0, 0, 1]),
+                treated_clusters: 3,
+            };
+            assert!(AssignmentRedraw::new(&too_many, 3).draw(&mut rng).is_none());
+        }
     }
 
     /// Sixty two-unit clusters, every other one treated; the pair of a treated cluster realizes

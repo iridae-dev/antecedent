@@ -1590,147 +1590,150 @@ mod tests {
     }
 
     #[test]
-    fn response_grid_streams_through_the_tile_and_keeps_a_failed_draw() {
-        // Two rows, covariate 0.5 and 1.5. eta = 1 + 2 * dose + 4 * z on the complete draw.
-        let coefficients = [1.0_f64, 2.0, 4.0, 5.0, 6.0, 7.0];
-        let failed = [false, true];
-        let features = [0.5_f64, 1.5];
-        let doses = [0.0_f64, 1.0];
-        let (columns, summary) = stream_response_grid(
-            &ResponseGrid {
-                coefficients: &coefficients,
-                failed_draws: &failed,
-                row_features: &features,
-                row_count: 2,
-                row_width: 1,
-                coordinates: &doses,
-                encoding_degree: 1,
-                family: GlmFamily::GaussianIdentity,
-                average_rows: true,
-            },
-            &antecedent_core::ExecutionContext::for_tests(0),
-        )
-        .unwrap();
-        let stored: usize = columns.iter().map(Vec::len).sum();
-        assert_eq!(summary.invariant_evaluations, 2);
-        assert_eq!(summary.emitted, 2 * 2 * 2);
-        assert_eq!(stored, 2 * 2);
-        assert!(summary.emitted > u64::try_from(stored).unwrap_or(summary.emitted));
-        assert_eq!(columns.len(), 2);
-        assert_eq!(bits(columns[0][0]), bits(5.0));
-        assert_eq!(bits(columns[1][0]), bits(7.0));
-        assert_eq!(columns[0].len(), 2);
-        assert!(columns[0][1].is_nan());
-        assert!(columns[1][1].is_nan());
-    }
-
-    #[test]
     #[allow(
         clippy::float_cmp,
         reason = "the fixed reference fixture preserves its exact values and bounded setup"
     )]
-    fn failed_aligned_slot_refuses_scalar_summary_even_with_two_finite_draws() {
-        // The same coefficient draws and two dose worlds used by the joint
-        // projection test: world 0 is [1, NaN, 3], world 1 [3, NaN, 7].
-        let (columns, _) = stream_response_grid(
-            &ResponseGrid {
-                coefficients: &[1.0, 2.0, 0.0, 0.0, 3.0, 4.0],
-                failed_draws: &[false, true, false],
-                row_features: &[],
-                row_count: 1,
-                row_width: 0,
-                coordinates: &[0.0, 1.0],
-                encoding_degree: 1,
-                family: GlmFamily::GaussianIdentity,
-                average_rows: false,
-            },
-            &antecedent_core::ExecutionContext::for_tests(0),
-        )
-        .unwrap();
-        assert_eq!(columns.len(), 2);
-        for (column, expected) in columns.iter().zip([[1.0, 3.0], [3.0, 7.0]]) {
-            assert_eq!(column.len(), 3);
-            assert_eq!(column[0], expected[0]);
-            assert!(column[1].is_nan());
-            assert_eq!(column[2], expected[1]);
-            assert!(
-                crate::bayesian::summarize_linear_response_draws(column.clone(), 0.95).is_err()
-            );
-            let (mean, _, _, sd) =
-                crate::bayesian::summarize_linear_response_draws(expected.to_vec(), 0.95).unwrap();
-            assert_eq!(mean, f64::midpoint(expected[0], expected[1]));
-            assert!((sd - (expected[1] - expected[0]) / 2.0_f64.sqrt()).abs() < 1e-12);
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn stream_response_grid_keeps_failed_draws_and_matches_the_row_draw_evaluation() {
+        // A failed draw stays through the tile and its slot is NaN.
+        {
+            // Two rows, covariate 0.5 and 1.5. eta = 1 + 2 * dose + 4 * z on the complete draw.
+            let coefficients = [1.0_f64, 2.0, 4.0, 5.0, 6.0, 7.0];
+            let failed = [false, true];
+            let features = [0.5_f64, 1.5];
+            let doses = [0.0_f64, 1.0];
+            let (columns, summary) = stream_response_grid(
+                &ResponseGrid {
+                    coefficients: &coefficients,
+                    failed_draws: &failed,
+                    row_features: &features,
+                    row_count: 2,
+                    row_width: 1,
+                    coordinates: &doses,
+                    encoding_degree: 1,
+                    family: GlmFamily::GaussianIdentity,
+                    average_rows: true,
+                },
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
+            let stored: usize = columns.iter().map(Vec::len).sum();
+            assert_eq!(summary.invariant_evaluations, 2);
+            assert_eq!(summary.emitted, 2 * 2 * 2);
+            assert_eq!(stored, 2 * 2);
+            assert!(summary.emitted > u64::try_from(stored).unwrap_or(summary.emitted));
+            assert_eq!(columns.len(), 2);
+            assert_eq!(bits(columns[0][0]), bits(5.0));
+            assert_eq!(bits(columns[1][0]), bits(7.0));
+            assert_eq!(columns[0].len(), 2);
+            assert!(columns[0][1].is_nan());
+            assert!(columns[1][1].is_nan());
         }
-    }
+        // A failed aligned slot refuses the scalar summary even with two finite draws.
+        {
+            // The same coefficient draws and two dose worlds used by the joint
+            // projection test: world 0 is [1, NaN, 3], world 1 [3, NaN, 7].
+            let (columns, _) = stream_response_grid(
+                &ResponseGrid {
+                    coefficients: &[1.0, 2.0, 0.0, 0.0, 3.0, 4.0],
+                    failed_draws: &[false, true, false],
+                    row_features: &[],
+                    row_count: 1,
+                    row_width: 0,
+                    coordinates: &[0.0, 1.0],
+                    encoding_degree: 1,
+                    family: GlmFamily::GaussianIdentity,
+                    average_rows: false,
+                },
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
+            assert_eq!(columns.len(), 2);
+            for (column, expected) in columns.iter().zip([[1.0, 3.0], [3.0, 7.0]]) {
+                assert_eq!(column.len(), 3);
+                assert_eq!(column[0], expected[0]);
+                assert!(column[1].is_nan());
+                assert_eq!(column[2], expected[1]);
+                assert!(
+                    crate::bayesian::summarize_linear_response_draws(column.clone(), 0.95).is_err()
+                );
+                let (mean, _, _, sd) =
+                    crate::bayesian::summarize_linear_response_draws(expected.to_vec(), 0.95)
+                        .unwrap();
+                assert_eq!(mean, f64::midpoint(expected[0], expected[1]));
+                assert!((sd - (expected[1] - expected[0]) / 2.0_f64.sqrt()).abs() < 1e-12);
+            }
+        }
+        // A complete grid, a link and degree-0 rows match the row-draw evaluation.
+        {
+            let coefficients = [1.0_f64, 2.0, 4.0, 5.0, 6.0, 7.0];
+            let failed = [false, false];
+            let features = [0.25_f64];
+            let doses = [0.0_f64, 3.0];
+            let (columns, summary) = stream_response_grid(
+                &ResponseGrid {
+                    coefficients: &coefficients,
+                    failed_draws: &failed,
+                    row_features: &features,
+                    row_count: 1,
+                    row_width: 1,
+                    coordinates: &doses,
+                    encoding_degree: 1,
+                    family: GlmFamily::GaussianIdentity,
+                    average_rows: false,
+                },
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
+            assert_eq!(summary.invariant_evaluations, 2);
+            assert_eq!(summary.emitted, 4);
+            assert_eq!(bits(columns[0][0]), bits(2.0));
+            assert_eq!(bits(columns[0][1]), bits(6.75));
+            assert_eq!(bits(columns[1][0]), bits(8.0));
+            assert_eq!(bits(columns[1][1]), bits(24.75));
 
-    #[test]
-    fn complete_response_grid_matches_the_row_draw_evaluation() {
-        let coefficients = [1.0_f64, 2.0, 4.0, 5.0, 6.0, 7.0];
-        let failed = [false, false];
-        let features = [0.25_f64];
-        let doses = [0.0_f64, 3.0];
-        let (columns, summary) = stream_response_grid(
-            &ResponseGrid {
-                coefficients: &coefficients,
-                failed_draws: &failed,
-                row_features: &features,
-                row_count: 1,
-                row_width: 1,
-                coordinates: &doses,
-                encoding_degree: 1,
-                family: GlmFamily::GaussianIdentity,
-                average_rows: false,
-            },
-            &antecedent_core::ExecutionContext::for_tests(0),
-        )
-        .unwrap();
-        assert_eq!(summary.invariant_evaluations, 2);
-        assert_eq!(summary.emitted, 4);
-        assert_eq!(bits(columns[0][0]), bits(2.0));
-        assert_eq!(bits(columns[0][1]), bits(6.75));
-        assert_eq!(bits(columns[1][0]), bits(8.0));
-        assert_eq!(bits(columns[1][1]), bits(24.75));
+            let link = GlmFamily::BinomialLogit;
+            let (linked, _) = stream_response_grid(
+                &ResponseGrid {
+                    coefficients: &[1.0_f64, 2.0, 4.0],
+                    failed_draws: &[false],
+                    row_features: &[0.5_f64, 1.5],
+                    row_count: 2,
+                    row_width: 1,
+                    coordinates: &[0.0_f64],
+                    encoding_degree: 1,
+                    family: link,
+                    average_rows: true,
+                },
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
+            let per_row = f64::midpoint(link.mean_from_eta(3.0_f64), link.mean_from_eta(7.0_f64));
+            assert_eq!(bits(linked[0][0]), bits(per_row));
+            assert_ne!(bits(per_row), bits(link.mean_from_eta(5.0_f64)));
 
-        let link = GlmFamily::BinomialLogit;
-        let (linked, _) = stream_response_grid(
-            &ResponseGrid {
-                coefficients: &[1.0_f64, 2.0, 4.0],
-                failed_draws: &[false],
-                row_features: &[0.5_f64, 1.5],
-                row_count: 2,
-                row_width: 1,
-                coordinates: &[0.0_f64],
-                encoding_degree: 1,
-                family: link,
-                average_rows: true,
-            },
-            &antecedent_core::ExecutionContext::for_tests(0),
-        )
-        .unwrap();
-        let per_row = f64::midpoint(link.mean_from_eta(3.0_f64), link.mean_from_eta(7.0_f64));
-        assert_eq!(bits(linked[0][0]), bits(per_row));
-        assert_ne!(bits(per_row), bits(link.mean_from_eta(5.0_f64)));
-
-        // Degree 0: the dose column is a row feature (shifted treatment), and a failed draw stays.
-        let (shifted, shift_summary) = stream_response_grid(
-            &ResponseGrid {
-                coefficients: &[1.0_f64, 2.0, 9.0, 0.0],
-                failed_draws: &[false, true],
-                row_features: &[10.0_f64, 30.0],
-                row_count: 2,
-                row_width: 1,
-                coordinates: &[0.0_f64],
-                encoding_degree: 0,
-                family: GlmFamily::GaussianIdentity,
-                average_rows: true,
-            },
-            &antecedent_core::ExecutionContext::for_tests(0),
-        )
-        .unwrap();
-        assert_eq!(shift_summary.invariant_evaluations, 1);
-        assert_eq!(shift_summary.emitted, 4);
-        assert_eq!(shifted[0].len(), 2);
-        assert_eq!(bits(shifted[0][0]), bits(41.0));
-        assert!(shifted[0][1].is_nan());
+            // Degree 0: the dose column is a row feature (shifted treatment), and a failed draw stays.
+            let (shifted, shift_summary) = stream_response_grid(
+                &ResponseGrid {
+                    coefficients: &[1.0_f64, 2.0, 9.0, 0.0],
+                    failed_draws: &[false, true],
+                    row_features: &[10.0_f64, 30.0],
+                    row_count: 2,
+                    row_width: 1,
+                    coordinates: &[0.0_f64],
+                    encoding_degree: 0,
+                    family: GlmFamily::GaussianIdentity,
+                    average_rows: true,
+                },
+                &antecedent_core::ExecutionContext::for_tests(0),
+            )
+            .unwrap();
+            assert_eq!(shift_summary.invariant_evaluations, 1);
+            assert_eq!(shift_summary.emitted, 4);
+            assert_eq!(shifted[0].len(), 2);
+            assert_eq!(bits(shifted[0][0]), bits(41.0));
+            assert!(shifted[0][1].is_nan());
+        }
     }
 }

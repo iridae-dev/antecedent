@@ -149,11 +149,11 @@ struct TransportPins {
 
 fn transport_pins() -> TransportPins {
     let ipw: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_transport/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_transport/expected.json"
     ))
     .unwrap();
     let posterior: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_trial_transport/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_trial_transport/expected.json"
     ))
     .unwrap();
     TransportPins {
@@ -1002,7 +1002,7 @@ struct BernoulliPin {
 
 fn bernoulli_pin() -> BernoulliPin {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/randomized_interference/expected.json"
+        "../../../assurance/verification/conformance/response/randomized_interference/expected.json"
     ))
     .unwrap();
     let outcomes: Vec<f64> =
@@ -1044,7 +1044,7 @@ struct GaussianPin {
 
 fn gaussian_pin() -> GaussianPin {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_interference/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_interference/expected.json"
     ))
     .unwrap();
     let outcomes: Vec<f64> =

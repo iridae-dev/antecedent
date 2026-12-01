@@ -61,6 +61,13 @@ const ALLOWLIST: &[Allowed] = &[
                  blocks on it, so it adds no parallelism, and the route's work admits itself",
     },
     Allowed {
+        path: "crates/antecedent/src/support/trace.rs",
+        marker: "pub fn caller_thread",
+        reason: "`caller_thread` only names a thread builder after its caller so the evidence \
+                 trace attributes work to a test; it spawns nothing, and the threads its \
+                 own tests start run no study work",
+    },
+    Allowed {
         path: "python/src/mixed_decision_api.rs",
         marker: "REPLAY_STACK_BYTES",
         reason: "one scoped thread that only gives the replay a larger stack; the caller \

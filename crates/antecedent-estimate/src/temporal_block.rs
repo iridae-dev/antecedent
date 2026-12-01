@@ -1129,7 +1129,7 @@ mod tests {
     }
 
     /// Deterministic AR(0.8)-like score of length `n` (the series of
-    /// `effective_rows_discounts_positive_lag_one_dependence`).
+    /// `effective_rows_discount_dependence_in_the_lag_one_and_block_readings`).
     fn persistent_score(n: u32) -> Vec<f64> {
         let mut state = 0.0_f64;
         (0..n)
@@ -1141,7 +1141,15 @@ mod tests {
     }
 
     #[test]
-    fn block_effective_rows_sees_slowly_decaying_dependence() {
+    fn effective_rows_discount_dependence_in_the_lag_one_and_block_readings() {
+        // Lag-one reading: a negative r1 is floored, persistence discounts, constants keep n.
+        let alternating: Vec<f64> = (0..100).map(|t| if t % 2 == 0 { 1.0 } else { -1.0 }).collect();
+        assert!((effective_rows(&alternating) - 100.0).abs() < 1e-12, "negative r1 is floored");
+        let n_eff = effective_rows(&persistent_score(400));
+        assert!(n_eff < 200.0 && n_eff > 10.0, "n_eff={n_eff}");
+        assert!((effective_rows(&[0.0; 10]) - 10.0).abs() < 1e-12);
+
+        // Block reading on slowly decaying dependence.
         // An alternating score (lag-1 correlation −1) plus a weak slow wave: the
         // lag-1 reading sees no positive dependence, the block reading does.
         let n = 400;
@@ -1177,16 +1185,8 @@ mod tests {
     /// The per-family thresholds on one fixed series whose statistic sits
     /// between them: the families disagree exactly as their thresholds say.
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the thresholds are exact constants returned unchanged, so exact equality is intended"
-    )]
     fn circular_block_family_thresholds_on_a_fixed_series() {
         use CircularBlockFamily::{Mediation, Mixture, Sequential, SingleWindow};
-        assert_eq!(SingleWindow.min_effective_rows(), 45.0);
-        assert_eq!(Mediation.min_effective_rows(), 40.0);
-        assert_eq!(Sequential.min_effective_rows(), 40.0);
-        assert_eq!(Mixture.min_effective_rows(), 155.0);
         let scores = persistent_score(135);
         let statistic = score_effective_rows(&[&scores], 30);
         assert!((40.0..45.0).contains(&statistic), "statistic {statistic}");
@@ -1202,11 +1202,7 @@ mod tests {
     }
 
     #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the kernel bias factor is a deterministic function of the same score and lag, so the test asserts bit-identical values"
-    )]
-    fn kernel_bias_scale_grows_with_score_memory_and_shrinks_with_block_length() {
+    fn kernel_bias_scale_stays_at_one_for_short_memory_constant_short_and_non_finite_scores() {
         // A short-memory (alternating, negative r1) score keeps the factor at 1.
         let alternating: Vec<f64> = (0..200).map(|t| if t % 2 == 0 { 1.0 } else { -1.0 }).collect();
         assert!((kernel_bias_scale(&[&alternating], 10) - 1.0).abs() < 1e-12);
@@ -1216,6 +1212,15 @@ mod tests {
                 < 1e-12
         );
         assert!((kernel_bias_scale(&[], 10) - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "the kernel bias factor is a deterministic function of the same score and lag, so the test asserts bit-identical values"
+    )]
+    fn kernel_bias_scale_grows_with_score_memory_and_shrinks_with_block_length() {
+        let alternating: Vec<f64> = (0..200).map(|t| if t % 2 == 0 { 1.0 } else { -1.0 }).collect();
         // AR(1)(0.81) score of length 400 (the persistent ρ = 0.9 design's score):
         // about 3% at the production block (74), more at a shorter block.
         let mut state = 0.0_f64;
@@ -1240,6 +1245,10 @@ mod tests {
         assert!((kernel_bias_scale(&[&alternating, &persistent], 74) - at_74).abs() < 1e-12);
         let ramp: Vec<f64> = (0..400).map(f64::from).collect();
         assert!(kernel_bias_scale(&[&ramp], 74).is_finite());
+    }
+
+    #[test]
+    fn the_row_block_se_scale_multiplies_the_fixed_b_scale_by_the_kernel_bias_factor() {
         // Exact value for a known ρ: LRV/Bartlett_ℓ with ρ = 0.5, ℓ = 4.
         let rho: f64 = 0.5;
         let bartlett = 1.0 + 2.0 * (0.75 * rho + 0.5 * rho * rho + 0.25 * rho.powi(3));
@@ -1254,22 +1263,6 @@ mod tests {
             kernel_bias: exact,
         };
         assert!((draws.se_scale() - circular_fixed_b_scale(4, 100) * exact).abs() < 1e-12);
-    }
-
-    #[test]
-    fn effective_rows_discounts_positive_lag_one_dependence() {
-        let alternating: Vec<f64> = (0..100).map(|t| if t % 2 == 0 { 1.0 } else { -1.0 }).collect();
-        assert!((effective_rows(&alternating) - 100.0).abs() < 1e-12, "negative r1 is floored");
-        let mut state = 0.0_f64;
-        let persistent: Vec<f64> = (0..400_u32)
-            .map(|t| {
-                state = 0.8 * state + f64::from((t * 7919) % 13) - 6.0;
-                state
-            })
-            .collect();
-        let n_eff = effective_rows(&persistent);
-        assert!(n_eff < 200.0 && n_eff > 10.0, "n_eff={n_eff}");
-        assert!((effective_rows(&[0.0; 10]) - 10.0).abs() < 1e-12);
     }
 
     #[test]

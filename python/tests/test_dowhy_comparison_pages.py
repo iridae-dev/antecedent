@@ -60,21 +60,6 @@ def test_every_recorded_comparison_is_checked_by_an_existing_test():
         assert function in covered, function
 
 
-def test_the_comparison_module_skips_without_dowhy_and_computes_its_references():
-    source = read_text(COMPARISON_TEST)
-    assert 'pytest.importorskip("dowhy"' in source
-    assert 'PIN["version"]' in source
-    # No reference value is pasted in: every DoWhy number comes from a call at test time.
-    for call in (
-        "gcm.interventional_samples",
-        "gcm.counterfactual_samples",
-        "gcm.intrinsic_causal_influence",
-        "falsify_graph",
-        "gcm.auto.assign_causal_mechanisms",
-    ):
-        assert call in source, call
-
-
 @pytest.mark.parametrize("example", EXAMPLES)
 def test_each_example_exists_asserts_and_is_registered(example):
     _assert_example_is_registered(example)

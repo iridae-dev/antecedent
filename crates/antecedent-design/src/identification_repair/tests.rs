@@ -174,6 +174,43 @@ fn a_base_law_that_already_identifies_refuses() {
     );
 }
 
+#[test]
+fn an_already_identified_base_law_or_hedge_contract_refuses_as_not_a_failure() {
+    let graph = dag(4, &[(0, 1), (1, 2), (3, 0), (3, 2)]);
+    let observed = [v(0), v(1), v(2)];
+    let refused =
+        FrontDoorRepairFamily::try_new(graph.clone(), v(0), v(2), "pop", observed).unwrap_err();
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::identification_repair::NOT_A_FAILURE
+    );
+    // Back-door adjustment over everything observed, with U measured as well.
+    let all = [v(0), v(1), v(2), v(3)];
+    let refused = BackdoorRepairFamily::try_new(graph, v(0), v(2), "pop", all, &[]).unwrap_err();
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::identification_repair::NOT_A_FAILURE
+    );
+    // An identified result owes nothing.
+    let mut identified = failed(0, 1);
+    identified.status = IdentificationStatus::NonparametricallyIdentified;
+    let graph = Admg::from_dag(&dag(2, &[(0, 1)])).unwrap();
+    let refused =
+        identification_failure_obligations(&identified, &graph, &[v(0), v(1)], "pop", None)
+            .unwrap_err();
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::identification_repair::NOT_A_FAILURE
+    );
+    // An identified hedge contract owes nothing either.
+    let graph = admg(2, &[(0, 1)], &[]);
+    let refused = HedgeRepairFamily::try_new(graph, v(0), v(1), "pop", [v(0), v(1)]).unwrap_err();
+    assert_eq!(
+        refused.detail,
+        antecedent_core::reason_details::identification_repair::NOT_A_FAILURE
+    );
+}
+
 /// Z=0 -> T=1 -> Y=2 with U=3 confounding T and Y; Z is not observed.
 #[test]
 fn an_instrument_is_owed_with_its_validity_recorded_as_assumptions() {

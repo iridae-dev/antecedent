@@ -39,7 +39,7 @@ use antecedent_graph::{TieredBackground, WithinTier};
 
 fn truths() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/tiered_average_effect_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/tiered_average_effect_truth/expected.json"
     ))
     .unwrap()
 }
@@ -312,7 +312,7 @@ fn unknown_tier_order_average_effects_match_the_scenario_functionals() {
 #[test]
 fn codetermined_joint_cell_aipw_matches_the_closed_form_additive_level() {
     let document: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/codetermined_joint_level/expected.json"
+        "../../../assurance/verification/conformance/estimate/codetermined_joint_level/expected.json"
     ))
     .unwrap();
     let level = document["level"]["value"].as_f64().unwrap();

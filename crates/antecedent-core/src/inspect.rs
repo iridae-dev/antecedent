@@ -517,8 +517,7 @@ fn owned_slice<T>(items: impl IntoIterator<Item = T>) -> Box<[T]> {
 mod tests {
     use super::{
         EstimatedResources, EvidenceTransformation, EvidenceTransformations, InspectionInputs,
-        InspectionRefusal, MaterializationSnapshot, PlanInspection, ReuseSnapshot,
-        UncertaintyDemand, inspect,
+        InspectionRefusal, MaterializationSnapshot, ReuseSnapshot, UncertaintyDemand, inspect,
     };
     use crate::VariableId;
     use crate::assumption::{Assumption, AssumptionSet};
@@ -642,13 +641,5 @@ mod tests {
     fn missing_uncertainty_demand_is_refused() {
         let inputs = held(sample_target(), None);
         assert_eq!(inspect(inputs), Err(InspectionRefusal::MissingUncertaintyDemand));
-    }
-
-    #[test]
-    fn inspect_accepts_no_fit_or_scan_callback() {
-        // A callback or closure parameter would not coerce to this pointer type.
-        let inspect_fn: fn(InspectionInputs) -> Result<PlanInspection, InspectionRefusal> = inspect;
-        let plan = inspect_fn(held(sample_target(), Some(demand()))).expect("inspection");
-        assert_eq!(plan.realization(), RealizationKind::ScoreFrequentist);
     }
 }

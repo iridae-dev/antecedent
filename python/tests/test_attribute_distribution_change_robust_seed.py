@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import antecedent
 import numpy as np
+import pytest
 
 
 def _mechanism_shift_fixture(n: int = 400, seed: int = 11):
@@ -48,33 +49,29 @@ def _run(names, cols, edges, half, n, *, n_samples, seed):
     )
 
 
-def test_distribution_change_robust_seed_is_reproducible_and_changes_output():
+@pytest.mark.parametrize(
+    ("first", "second", "identical"),
+    [
+        # Same seed + same n_samples -> identical contributions (seeding is real).
+        ({"n_samples": 3, "seed": 1}, {"n_samples": 3, "seed": 1}, True),
+        # Different seed, same n_samples -> different Shapley estimates. Before the fix,
+        # `seed` never reached `ShapleyConfig`, so these would have been equal.
+        ({"n_samples": 3, "seed": 1}, {"n_samples": 3, "seed": 2}, False),
+        # Different n_samples, same seed -> different estimates. Before the fix, `n_samples`
+        # was discarded (`let _ = n_samples;`), so both calls used the same hardcoded config.
+        ({"n_samples": 3, "seed": 1}, {"n_samples": 50, "seed": 1}, False),
+    ],
+    ids=["same-seed-reproduces", "different-seed-changes", "different-n_samples-changes"],
+)
+def test_distribution_change_robust_seed_and_n_samples_reach_the_shapley_config(
+    first, second, identical
+):
     names, cols, edges, half = _mechanism_shift_fixture()
     n = len(cols[0])
 
-    same_a = _run(names, cols, edges, half, n, n_samples=3, seed=1)
-    same_b = _run(names, cols, edges, half, n, n_samples=3, seed=1)
-    diff_seed = _run(names, cols, edges, half, n, n_samples=3, seed=2)
+    a = _run(names, cols, edges, half, n, **first)
+    b = _run(names, cols, edges, half, n, **second)
 
-    # Same seed + same n_samples -> byte-identical contributions (seeding is real).
-    assert same_a.contributions == same_b.contributions
-    assert same_a.total_change == same_b.total_change
-
-    # Different seed, same n_samples -> different per-component Shapley estimates.
-    # (Before the fix, `seed` never reached `ShapleyConfig`, so this would have been
-    # equal to `same_a.contributions`.)
-    assert diff_seed.contributions != same_a.contributions
-
-
-def test_distribution_change_robust_n_samples_has_observable_effect():
-    names, cols, edges, half = _mechanism_shift_fixture()
-    n = len(cols[0])
-
-    few_samples = _run(names, cols, edges, half, n, n_samples=3, seed=1)
-    many_samples = _run(names, cols, edges, half, n, n_samples=50, seed=1)
-
-    # Different n_samples, same seed -> different per-component Shapley estimates,
-    # since each Monte Carlo sample consumes the seeded RNG stream. Before the fix,
-    # `n_samples` was discarded entirely (`let _ = n_samples;`), so both calls used
-    # the same hardcoded 200-sample config and would have produced identical output.
-    assert few_samples.contributions != many_samples.contributions
+    assert (a.contributions == b.contributions) is identical
+    if identical:
+        assert a.total_change == b.total_change

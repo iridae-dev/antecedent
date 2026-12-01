@@ -28,12 +28,22 @@ fn json_usize(value: &JsonValue, label: &str) -> usize {
 fn fixture(path: &str) -> JsonValue {
     let raw = match path {
         "mechanisms" => {
-            include_str!("../../../conformance/gcm/discrete_hierarchical_glm/expected.json")
+            include_str!(
+                "../../../assurance/verification/conformance/gcm/discrete_hierarchical_glm/expected.json"
+            )
         }
-        "bvar" => include_str!("../../../conformance/gcm/minnesota_bvar/expected.json"),
-        "lgssm" => include_str!("../../../conformance/gcm/lgssm/expected.json"),
-        "gp" => include_str!("../../../conformance/gcm/gaussian_process/expected.json"),
-        "do" => include_str!("../../../conformance/gcm/do_sampling_grid/expected.json"),
+        "bvar" => include_str!(
+            "../../../assurance/verification/conformance/gcm/minnesota_bvar/expected.json"
+        ),
+        "lgssm" => {
+            include_str!("../../../assurance/verification/conformance/gcm/lgssm/expected.json")
+        }
+        "gp" => include_str!(
+            "../../../assurance/verification/conformance/gcm/gaussian_process/expected.json"
+        ),
+        "do" => include_str!(
+            "../../../assurance/verification/conformance/gcm/do_sampling_grid/expected.json"
+        ),
         _ => panic!("unknown fixture"),
     };
     serde_json::from_str(raw).expect("fixture JSON")

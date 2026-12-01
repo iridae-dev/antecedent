@@ -19,7 +19,7 @@ use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/discovery/bayesian_ci/expected.json");
+        .join("../../assurance/verification/conformance/discovery/bayesian_ci/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("Bayesian CI fixture"))
         .expect("parse Bayesian CI fixture")
 }
@@ -194,7 +194,10 @@ fn posterior_predictive_statistic_and_tail_probability_match_external_calibratio
 fn bayesian_ci_fixture_records_model_pins_and_its_retained_generator() {
     let fixture = fixture();
     let oracle = &fixture["oracle"];
-    assert_eq!(oracle["generator"], "assurance/verification/conformance/discovery/bayesian_ci/reference.py");
+    assert_eq!(
+        oracle["generator"],
+        "assurance/verification/conformance/discovery/bayesian_ci/reference.py"
+    );
     assert_eq!(oracle["generator_retained"], true);
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(root.join(oracle["generator"].as_str().unwrap()).is_file());

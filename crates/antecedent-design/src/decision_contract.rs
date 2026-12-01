@@ -1282,6 +1282,223 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn source_requirement_is_the_minimal_sufficient_representation_per_criterion() {
+        // the minimal sufficient request per criterion
+        {
+            use DecisionCriterion as C;
+            use SourceRepresentation as S;
+
+            // Affine expected utility: a mean is sufficient, and compiling the request
+            // leaves the contract identity unchanged.
+            let affine = declared(C::PosteriorExpectedUtility, UtilityExpr::Input(0));
+            let identity = affine.identity().unwrap();
+            let means = affine.source_requirement().unwrap().unwrap();
+            assert_eq!(
+                means.any_of,
+                vec![S::Mean, S::MeanAndCovariance, S::JointDraws, S::MarginalDraws]
+            );
+            assert_eq!(means.check(&[S::Mean]).unwrap().representation, S::Mean);
+            assert_eq!(affine.identity().unwrap(), identity);
+            // Two affine inputs still accept a mean; the draw alternative is joint.
+            let gap = UtilityExpr::difference(UtilityExpr::Input(0), UtilityExpr::Input(1));
+            let mut wide = contract();
+            wide.actions[0].utility = gap.clone();
+            wide.actions[1].utility = gap;
+            wide.constraints.clear();
+            wide.criterion = C::PosteriorExpectedUtility;
+            assert_eq!(
+                wide.source_requirement().unwrap().unwrap().any_of,
+                vec![S::Mean, S::MeanAndCovariance, S::JointDraws]
+            );
+            // A threshold of that same contrast has no marginal law.
+            wide.criterion = C::ThresholdProbability { threshold: 0.0 };
+            let contrast = wide.source_requirement().unwrap().unwrap();
+            assert_eq!(contrast.any_of, vec![S::JointDraws]);
+            assert!(contrast.check(&[S::Mean]).is_err());
+            assert!(contrast.check(&[S::Cdf]).is_err());
+
+            // Linear variance accepts covariance and refuses a mean. A nonlinear
+            // variance has no covariance route.
+            let scaled = UtilityExpr::product(UtilityExpr::Const(2.0), UtilityExpr::Input(0));
+            let variance = DecisionFunctional::Variance.requirement(&scaled);
+            assert!(scaled.is_affine());
+            assert_eq!(
+                variance.any_of,
+                vec![S::MeanAndCovariance, S::JointDraws, S::MarginalDraws]
+            );
+            assert!(variance.check(&[S::Mean]).is_err());
+            assert_eq!(
+                variance.check(&[S::MeanAndCovariance]).unwrap().representation,
+                S::MeanAndCovariance
+            );
+            let curved = UtilityExpr::maximum(UtilityExpr::Input(0), UtilityExpr::Const(0.0));
+            let curved_variance = DecisionFunctional::Variance.requirement(&curved);
+            assert!(curved_variance.check(&[S::MeanAndCovariance]).is_err());
+
+            // Thresholds and quantiles of an input ask for that law, not a mean.
+            let threshold =
+                declared(C::ThresholdProbability { threshold: 1.0 }, UtilityExpr::Input(0))
+                    .source_requirement()
+                    .unwrap()
+                    .unwrap();
+            assert!(threshold.check(&[S::Mean]).is_err());
+            assert_eq!(threshold.check(&[S::Cdf]).unwrap().representation, S::Cdf);
+            let quantile = declared(C::Quantile { p: 0.1 }, UtilityExpr::Input(0))
+                .source_requirement()
+                .unwrap()
+                .unwrap();
+            assert!(quantile.check(&[S::Mean]).is_err());
+            assert_eq!(
+                quantile.check(&[S::QuantileFunction]).unwrap().representation,
+                S::QuantileFunction
+            );
+
+            // A hard constraint is a threshold, so an otherwise affine utility refuses a mean.
+            let mut constrained = affine.clone();
+            constrained.constraints.push(cap());
+            assert_ne!(constrained.identity().unwrap(), identity);
+            let constrained = constrained.source_requirement().unwrap().unwrap();
+            assert!(constrained.check(&[S::Mean]).is_err());
+            assert_eq!(constrained.check(&[S::Cdf]).unwrap().representation, S::Cdf);
+
+            // Nonlinear coupling, regret, and statewise optimality need one joint law.
+            let coupled = contract().source_requirement().unwrap().unwrap();
+            assert!(coupled.check(&[S::Mean]).is_err());
+            assert_eq!(coupled.any_of, vec![S::JointDraws]);
+            for criterion in [C::Regret, C::ExpectedRegret] {
+                let requirement = declared(criterion, UtilityExpr::Input(0))
+                    .source_requirement()
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(requirement.any_of, vec![S::JointDraws]);
+                assert!(requirement.check(&[S::Mean]).is_err());
+            }
+
+            // Robust decisions read a set. A mean and a joint law are both refused.
+            for criterion in [C::MinimaxOverIdentifiedSet, C::MaximinOverStructures] {
+                let requirement = declared(criterion, UtilityExpr::Input(0))
+                    .source_requirement()
+                    .unwrap()
+                    .unwrap();
+                assert!(requirement.is_identified_set());
+                assert_eq!(
+                    requirement.check(&[S::Mean]),
+                    Err(DecisionContractError::MissingSource { needed: vec![] })
+                );
+                assert!(requirement.check(&[S::JointDraws]).is_err());
+            }
+        }
+
+        // a mean satisfies only an affine expectation
+        {
+            use SourceRepresentation as S;
+            let linear = UtilityExpr::difference(UtilityExpr::Input(0), UtilityExpr::Input(1));
+            let requirement = DecisionFunctional::Expectation.requirement(&linear);
+            assert_eq!(requirement.check(&[S::Mean]).unwrap().representation, S::Mean);
+            let nonlinear = UtilityExpr::product(UtilityExpr::Input(0), UtilityExpr::Input(1));
+            let requirement = DecisionFunctional::ExpectedUtility.requirement(&nonlinear);
+            assert_eq!(
+                requirement.check(&[S::Mean, S::MeanAndCovariance, S::MarginalDraws]),
+                Err(DecisionContractError::MissingSource { needed: vec![S::JointDraws] })
+            );
+            let mode = requirement.check(&[S::JointDraws]).unwrap();
+            assert!(mode.needs_error_receipt);
+            // One nonlinear input needs its law, not its pairing with another input.
+            let clipped = UtilityExpr::maximum(UtilityExpr::Input(0), UtilityExpr::Const(0.0));
+            let requirement = DecisionFunctional::Expectation.requirement(&clipped);
+            assert!(requirement.check(&[S::MarginalDraws]).is_ok());
+            assert!(requirement.check(&[S::Mean]).is_err());
+        }
+
+        // quantiles and probabilities need a distribution, not a mean
+        {
+            use SourceRepresentation as S;
+            let identity = UtilityExpr::Input(0);
+            let quantile = DecisionFunctional::Quantile { p: 0.1 }.requirement(&identity);
+            assert!(quantile.check(&[S::Mean, S::MeanAndCovariance]).is_err());
+            assert_eq!(
+                quantile.check(&[S::QuantileFunction]).unwrap().representation,
+                S::QuantileFunction
+            );
+            assert!(!quantile.check(&[S::QuantileFunction]).unwrap().needs_error_receipt);
+            let probability = DecisionFunctional::Probability { threshold: 1.0, tail: Tail::Upper }
+                .requirement(&identity);
+            assert_eq!(probability.check(&[S::Cdf]).unwrap().representation, S::Cdf);
+            // A function of two inputs has no per-input CDF route.
+            let sum = UtilityExpr::sum(UtilityExpr::Input(0), UtilityExpr::Input(1));
+            let requirement = DecisionFunctional::Probability { threshold: 0.0, tail: Tail::Lower }
+                .requirement(&sum);
+            assert!(requirement.check(&[S::Cdf]).is_err());
+            assert!(requirement.check(&[S::JointDraws]).is_ok());
+        }
+
+        // a contract needs joint draws when any action is nonlinear
+        {
+            let c = contract();
+            let requirement = c.source_requirement().unwrap().unwrap();
+            assert_eq!(requirement.any_of, vec![SourceRepresentation::JointDraws]);
+            let mut regret = c.clone();
+            regret.criterion = DecisionCriterion::ExpectedRegret;
+            assert_eq!(
+                regret.source_requirement().unwrap().unwrap().any_of,
+                vec![SourceRepresentation::JointDraws]
+            );
+            let mut statewise = c.clone();
+            statewise.criterion = DecisionCriterion::Regret;
+            let statewise = statewise.source_requirement().unwrap().unwrap();
+            assert_eq!(statewise.any_of, vec![SourceRepresentation::JointDraws]);
+            assert!(statewise.check(&[SourceRepresentation::Mean]).is_err());
+            let mut minimax = c;
+            minimax.criterion = DecisionCriterion::MaximinOverStructures;
+            let set = minimax.source_requirement().unwrap().unwrap();
+            assert!(set.is_identified_set());
+            assert!(set.check(&[SourceRepresentation::Mean]).is_err());
+        }
+
+        // a prespecified program is not promoted into a search
+        {
+            use SourceRepresentation as S;
+            let prespecified =
+                declared(DecisionCriterion::PosteriorExpectedUtility, UtilityExpr::Input(0));
+            let identity = prespecified.identity().unwrap();
+            let mode =
+                prespecified.source_requirement().unwrap().unwrap().check(&[S::Mean]).unwrap();
+            assert_eq!(mode.representation, S::Mean);
+            assert_eq!(prespecified.identity().unwrap(), identity);
+
+            let affine = UtilityExpr::Input(0);
+            let expectation = search(ProgramObjective::ExpectedUtility(affine.clone()))
+                .source_requirement()
+                .unwrap();
+            assert_eq!(expectation.check(&[S::Mean]).unwrap().representation, S::Mean);
+            let variance =
+                search(ProgramObjective::Variance(affine.clone())).source_requirement().unwrap();
+            assert!(variance.check(&[S::Mean]).is_err());
+            assert_eq!(
+                variance.check(&[S::MeanAndCovariance]).unwrap().representation,
+                S::MeanAndCovariance
+            );
+            let optimum =
+                search(ProgramObjective::Optimality(affine.clone())).source_requirement().unwrap();
+            assert_eq!(optimum.any_of, vec![S::JointDraws]);
+            assert!(optimum.check(&[S::Mean]).is_err());
+            let regret = search(ProgramObjective::Regret(affine)).source_requirement().unwrap();
+            assert!(regret.check(&[S::Mean]).is_err());
+            assert_eq!(regret.any_of, vec![S::JointDraws]);
+            let robust = search(ProgramObjective::Robust).source_requirement().unwrap();
+            assert!(robust.is_identified_set());
+            assert!(robust.check(&[S::Mean]).is_err());
+
+            let mut searched = search(ProgramObjective::ExpectedUtility(UtilityExpr::Input(0)));
+            searched.constraints.push(cap());
+            let searched = searched.source_requirement().unwrap();
+            assert!(searched.check(&[S::Mean]).is_err());
+            assert_eq!(searched.check(&[S::Cdf]).unwrap().representation, S::Cdf);
+        }
+    }
+
+    #[test]
     #[allow(
         clippy::type_complexity,
         reason = "one-off tuple returned from a single private helper"

@@ -1086,32 +1086,50 @@ mod tests {
     }
 
     #[test]
-    fn truncated_stream_is_refused() {
-        let bytes = host(b"payload-bytes");
-        let err = StreamArtifact::open(&bytes[..bytes.len() - 1], &bounds(), &token(), None)
-            .expect_err("short stream");
-        assert_eq!(err, StreamArtifactError::Truncated);
-        let err = StreamArtifact::open(&[], &bounds(), &token(), None).expect_err("empty");
-        assert_eq!(err, StreamArtifactError::Truncated);
-    }
+    fn open_refuses_malformed_streams_by_typed_error() {
+        let intact = host(b"payload-bytes");
+        let truncated = intact[..intact.len() - 1].to_vec();
+        let mut corrupt = intact.clone();
+        let last = corrupt.len() - 1;
+        corrupt[last] ^= 0xff;
+        let mut newer = Vec::from(STREAM_ARTIFACT_MAGIC);
+        newer.extend_from_slice(&2u16.to_le_bytes());
+        newer.extend_from_slice(&u32::MAX.to_le_bytes());
+        newer.extend_from_slice(&[0xff; 8]);
+        let mut unknown_codec = intact.clone();
+        let codec_at = payload_logical_offset(&unknown_codec) - 1;
+        unknown_codec[codec_at] = 1;
+        let mut oversized = host(b"abcd");
+        let on_wire_at = payload_logical_offset(&oversized) + 8;
+        oversized[on_wire_at..on_wire_at + 8].copy_from_slice(&17u64.to_le_bytes());
 
-    #[test]
-    fn corrupt_checksum_is_refused() {
-        let mut bytes = host(b"payload-bytes");
-        let last = bytes.len() - 1;
-        bytes[last] ^= 0xff;
-        let err = StreamArtifact::open(&bytes, &bounds(), &token(), None).expect_err("corrupt");
-        assert_eq!(err, StreamArtifactError::ChecksumMismatch { section: "payload" });
-    }
-
-    #[test]
-    fn newer_format_is_refused_before_the_body() {
-        let mut bytes = Vec::from(STREAM_ARTIFACT_MAGIC);
-        bytes.extend_from_slice(&2u16.to_le_bytes());
-        bytes.extend_from_slice(&u32::MAX.to_le_bytes());
-        bytes.extend_from_slice(&[0xff; 8]);
-        let err = StreamArtifact::open(&bytes, &bounds(), &token(), None).expect_err("newer");
-        assert_eq!(err, StreamArtifactError::NewerFormat { version: 2 });
+        let cases = [
+            ("short stream", truncated, bounds(), StreamArtifactError::Truncated),
+            ("empty stream", Vec::new(), bounds(), StreamArtifactError::Truncated),
+            (
+                "corrupt checksum",
+                corrupt,
+                bounds(),
+                StreamArtifactError::ChecksumMismatch { section: "payload" },
+            ),
+            (
+                "newer format is refused before the body",
+                newer,
+                bounds(),
+                StreamArtifactError::NewerFormat { version: 2 },
+            ),
+            ("unknown codec", unknown_codec, bounds(), StreamArtifactError::Malformed("codec")),
+            (
+                "declared section size is refused before the body",
+                oversized,
+                StreamBounds { max_section_bytes: 16, ..bounds() },
+                StreamArtifactError::SectionBound { limit: 16 },
+            ),
+        ];
+        for (case, bytes, limits, expected) in cases {
+            let err = StreamArtifact::open(&bytes, &limits, &token(), None).expect_err(case);
+            assert_eq!(err, expected, "{case}");
+        }
     }
 
     #[test]
@@ -1152,6 +1170,7 @@ mod tests {
         let view = opened.borrowed_payload().expect("borrowed from the caller buffer");
         assert!(bytes.as_ptr_range().contains(&view.as_ptr()));
         assert_eq!(view, payload);
+        assert_eq!(opened.payload(), Some(&payload[..]));
         assert!(opened.shared_payload().is_none());
     }
 
@@ -1218,34 +1237,6 @@ mod tests {
         assert_eq!(Arc::strong_count(&payload), before + 1);
         assert!(opened.borrowed_payload().is_none());
         assert_eq!(opened.payload(), Some(payload.as_ref()));
-    }
-
-    #[test]
-    fn unknown_codec_is_refused() {
-        let mut bytes = host(b"payload-bytes");
-        let codec_at = payload_logical_offset(&bytes) - 1;
-        bytes[codec_at] = 1;
-        let err = StreamArtifact::open(&bytes, &bounds(), &token(), None).expect_err("codec");
-        assert_eq!(err, StreamArtifactError::Malformed("codec"));
-    }
-
-    #[test]
-    fn section_bound_refuses_a_declared_size_before_the_body() {
-        let bytes = host(b"abcd");
-        let mut declared = bytes;
-        let on_wire_at = payload_logical_offset(&declared) + 8;
-        declared[on_wire_at..on_wire_at + 8].copy_from_slice(&17u64.to_le_bytes());
-        let tight = StreamBounds { max_section_bytes: 16, ..bounds() };
-        let err = StreamArtifact::open(&declared, &tight, &token(), None).expect_err("section");
-        assert_eq!(err, StreamArtifactError::SectionBound { limit: 16 });
-    }
-
-    #[test]
-    fn stored_payload_round_trips() {
-        let stored = host(b"stored");
-        let opened = StreamArtifact::open(&stored, &bounds(), &token(), None).expect("stored");
-        assert_eq!(opened.payload(), Some(&b"stored"[..]));
-        assert_eq!(opened.borrowed_payload(), Some(&b"stored"[..]));
     }
 
     fn payload_logical_offset(bytes: &[u8]) -> usize {

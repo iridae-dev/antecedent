@@ -1078,38 +1078,6 @@ mod tests {
     }
 
     #[test]
-    fn response_grid_inherits_its_law_meaning_check() {
-        let mut r = response();
-        if let ExternalScientificObject::Law(law) = &mut r.header.object {
-            law.meaning = DistributionMeaning::PosteriorPredictive;
-        }
-        assert_eq!(
-            bind_external_result(&contract(), &ExternalResult::Response(r)),
-            Err(ExternalBindingError::MeaningNotAccepted)
-        );
-    }
-
-    #[test]
-    fn result_cannot_relabel_a_provider_objects_declared_coordinates() {
-        let mut r = response();
-        if let ExternalScientificObject::Law(law) = &mut r.header.object {
-            law.quantities[1].horizon = 2;
-        }
-        assert_eq!(
-            bind_external_result(&contract(), &ExternalResult::Response(r)),
-            Err(ExternalBindingError::ObjectQuantityMismatch)
-        );
-        let mut r = response();
-        if let ExternalScientificObject::Law(law) = &mut r.header.object {
-            law.quantities.swap(0, 1);
-        }
-        assert_eq!(
-            bind_external_result(&contract(), &ExternalResult::Response(r)),
-            Err(ExternalBindingError::ObjectQuantityMismatch)
-        );
-    }
-
-    #[test]
     fn declared_point_support_is_kept_per_coordinate() {
         let mut r = response();
         r.point_support =
@@ -1131,39 +1099,92 @@ mod tests {
     #[test]
     fn each_mismatch_refuses_before_a_claim_exists() {
         use ExternalBindingError as E;
-        let bind = |c: &CheckedCausalContract, r: ExternalResponse| {
-            bind_external_result(c, &ExternalResult::Response(r))
-        };
-        let mut c = contract();
-        c.identification = IdentificationStatus::NotIdentified;
-        assert_eq!(
-            bind(&c, response()),
-            Err(E::ContractNotIdentified(IdentificationStatus::NotIdentified))
-        );
-        let mut r = response();
-        r.header.graph_id = "graph-2".into();
-        assert_eq!(bind(&contract(), r), Err(E::GraphMismatch));
-        let mut r = response();
-        r.values.pop();
-        assert_eq!(bind(&contract(), r), Err(E::DimensionMismatch));
-        let mut r = response();
-        r.values[1] = f64::NAN;
-        assert_eq!(bind(&contract(), r), Err(E::NonFiniteValue(1)));
-        let mut r = response();
-        r.header.quantities[1].horizon = 5;
-        assert_eq!(bind(&contract(), r), Err(E::CoordinateMismatch(1, QuantityMismatch::Horizon)));
-        let mut r = response();
-        r.header.quantities[0].units = "kPa".into();
-        assert_eq!(bind(&contract(), r), Err(E::CoordinateMismatch(0, QuantityMismatch::Units)));
-        let mut r = response();
-        r.header.evidence_ids.clear();
-        assert_eq!(bind(&contract(), r), Err(E::MissingEvidence("factor:z".into())));
-        let mut r = response();
-        r.header.assumption_ids.clear();
-        assert_eq!(bind(&contract(), r), Err(E::MissingAssumption("ignorability".into())));
-        let mut r = response();
-        r.header.trust = ExternalTrustState::NativeSupported;
-        assert_eq!(bind(&contract(), r), Err(E::TrustMismatch));
+        type Edit = fn(&mut CheckedCausalContract, &mut ExternalResponse);
+        let cases: [(&str, Edit, ExternalBindingError); 13] = [
+            (
+                "contract not identified",
+                |c, _| c.identification = IdentificationStatus::NotIdentified,
+                E::ContractNotIdentified(IdentificationStatus::NotIdentified),
+            ),
+            ("graph", |_, r| r.header.graph_id = "graph-2".into(), E::GraphMismatch),
+            (
+                "fewer values than coordinates",
+                |_, r| {
+                    r.values.pop();
+                },
+                E::DimensionMismatch,
+            ),
+            ("non-finite value", |_, r| r.values[1] = f64::NAN, E::NonFiniteValue(1)),
+            (
+                "horizon",
+                |_, r| r.header.quantities[1].horizon = 5,
+                E::CoordinateMismatch(1, QuantityMismatch::Horizon),
+            ),
+            (
+                "units",
+                |_, r| r.header.quantities[0].units = "kPa".into(),
+                E::CoordinateMismatch(0, QuantityMismatch::Units),
+            ),
+            (
+                "missing evidence",
+                |_, r| r.header.evidence_ids.clear(),
+                E::MissingEvidence("factor:z".into()),
+            ),
+            (
+                "missing assumption",
+                |_, r| r.header.assumption_ids.clear(),
+                E::MissingAssumption("ignorability".into()),
+            ),
+            (
+                "native trust claimed for an external result",
+                |_, r| r.header.trust = ExternalTrustState::NativeSupported,
+                E::TrustMismatch,
+            ),
+            (
+                // The grid inherits its law's meaning check.
+                "law meaning not accepted",
+                |_, r| {
+                    if let ExternalScientificObject::Law(law) = &mut r.header.object {
+                        law.meaning = DistributionMeaning::PosteriorPredictive;
+                    }
+                },
+                E::MeaningNotAccepted,
+            ),
+            (
+                // The object's declared coordinates cannot be relabelled by the result.
+                "object quantity relabelled",
+                |_, r| {
+                    if let ExternalScientificObject::Law(law) = &mut r.header.object {
+                        law.quantities[1].horizon = 2;
+                    }
+                },
+                E::ObjectQuantityMismatch,
+            ),
+            (
+                "object quantities reordered",
+                |_, r| {
+                    if let ExternalScientificObject::Law(law) = &mut r.header.object {
+                        law.quantities.swap(0, 1);
+                    }
+                },
+                E::ObjectQuantityMismatch,
+            ),
+            (
+                "point support of the wrong length",
+                |_, r| r.point_support = Some(vec![SupportStatus::Supported]),
+                E::DimensionMismatch,
+            ),
+        ];
+        for (case, edit, expected) in cases {
+            let mut c = contract();
+            let mut r = response();
+            edit(&mut c, &mut r);
+            assert_eq!(
+                bind_external_result(&c, &ExternalResult::Response(r)),
+                Err(expected),
+                "{case}"
+            );
+        }
     }
 
     #[test]
@@ -1248,28 +1269,82 @@ mod tests {
 
     #[test]
     fn verification_of_another_contract_does_not_bind() {
-        use crate::{VerificationProbe, VerificationProbeKind as P, verify_external_object};
-        let r = response();
-        let mut other = r.header.object.clone();
-        if let ExternalScientificObject::Law(l) = &mut other {
-            l.identity.request_id = "req-2".into();
+        {
+            // verification of another contract does not bind
+            use crate::{VerificationProbe, VerificationProbeKind as P, verify_external_object};
+            let r = response();
+            let mut other = r.header.object.clone();
+            if let ExternalScientificObject::Law(l) = &mut other {
+                l.identity.request_id = "req-2".into();
+            }
+            let probes: Vec<_> =
+                [P::Shape, P::Support, P::Moments, P::SeededBehavior, P::KnownTruth]
+                    .into_iter()
+                    .map(|kind| VerificationProbe {
+                        kind,
+                        observed: 1.0,
+                        expected: 1.0,
+                        tolerance: 0.0,
+                    })
+                    .collect();
+            let receipt = verify_external_object(&other, &probes).unwrap();
+            let mut bad = r.clone();
+            bad.header.trust = ExternalTrustState::ExactRequestVerified(Box::new(receipt));
+            assert_eq!(
+                bind_external_result(&contract(), &ExternalResult::Response(bad)),
+                Err(ExternalBindingError::TrustMismatch)
+            );
+            let good = verify_external_object(&r.header.object, &probes).unwrap();
+            let mut ok = r;
+            ok.header.trust = ExternalTrustState::ExactRequestVerified(Box::new(good));
+            let claim = bind_external_result(&contract(), &ExternalResult::Response(ok)).unwrap();
+            assert_eq!(claim.trust(), BoundTrustLevel::ExactRequestVerified);
         }
-        let probes: Vec<_> = [P::Shape, P::Support, P::Moments, P::SeededBehavior, P::KnownTruth]
-            .into_iter()
-            .map(|kind| VerificationProbe { kind, observed: 1.0, expected: 1.0, tolerance: 0.0 })
-            .collect();
-        let receipt = verify_external_object(&other, &probes).unwrap();
-        let mut bad = r.clone();
-        bad.header.trust = ExternalTrustState::ExactRequestVerified(Box::new(receipt));
-        assert_eq!(
-            bind_external_result(&contract(), &ExternalResult::Response(bad)),
-            Err(ExternalBindingError::TrustMismatch)
-        );
-        let good = verify_external_object(&r.header.object, &probes).unwrap();
-        let mut ok = r;
-        ok.header.trust = ExternalTrustState::ExactRequestVerified(Box::new(good));
-        let claim = bind_external_result(&contract(), &ExternalResult::Response(ok)).unwrap();
-        assert_eq!(claim.trust(), BoundTrustLevel::ExactRequestVerified);
+        {
+            // receipt for one fingerprint does not survive changed quantity version or snapshot
+            use crate::verify_external_object;
+            let r1 = response();
+            let receipt = verify_external_object(&r1.header.object, &passing_probes()).unwrap();
+            let reused = |edit: &dyn Fn(&mut ExternalScientificObject)| {
+                let mut other = r1.clone();
+                edit(&mut other.header.object);
+                other.header.trust =
+                    ExternalTrustState::ExactRequestVerified(Box::new(receipt.clone()));
+                bind_external_result(&contract(), &ExternalResult::Response(other))
+            };
+            let edits: [&dyn Fn(&mut ExternalScientificObject); 3] = [
+                &|o| {
+                    if let ExternalScientificObject::Law(l) = o {
+                        l.identity.version_id = "v4".into();
+                    }
+                },
+                &|o| {
+                    if let ExternalScientificObject::Law(l) = o {
+                        l.identity.snapshot_id = "snap-10".into();
+                    }
+                },
+                &|o| {
+                    if let ExternalScientificObject::Law(l) = o {
+                        l.capabilities.push(ExternalCapability::Cdf);
+                    }
+                },
+            ];
+            for edit in edits {
+                assert_eq!(reused(edit), Err(ExternalBindingError::TrustMismatch));
+            }
+            // A changed coordinate of the law is caught by the quantity check or the
+            // receipt, never silently reused.
+            let mut changed_quantity = r1.clone();
+            if let ExternalScientificObject::Law(l) = &mut changed_quantity.header.object {
+                l.quantities[0].units = "kPa".into();
+            }
+            changed_quantity.header.trust =
+                ExternalTrustState::ExactRequestVerified(Box::new(receipt));
+            assert!(
+                bind_external_result(&contract(), &ExternalResult::Response(changed_quantity))
+                    .is_err()
+            );
+        }
     }
 
     fn passing_probes() -> Vec<crate::VerificationProbe> {
@@ -1310,52 +1385,6 @@ mod tests {
         assert_eq!(
             bind_external_result(&contract(), &ExternalResult::Response(native)),
             Err(ExternalBindingError::TrustMismatch)
-        );
-    }
-
-    /// Reusing an R1 receipt after a changed quantity,
-    /// provider version or snapshot refuses.
-    #[test]
-    fn receipt_for_one_fingerprint_does_not_survive_changed_quantity_version_or_snapshot() {
-        use crate::verify_external_object;
-        let r1 = response();
-        let receipt = verify_external_object(&r1.header.object, &passing_probes()).unwrap();
-        let reused = |edit: &dyn Fn(&mut ExternalScientificObject)| {
-            let mut other = r1.clone();
-            edit(&mut other.header.object);
-            other.header.trust =
-                ExternalTrustState::ExactRequestVerified(Box::new(receipt.clone()));
-            bind_external_result(&contract(), &ExternalResult::Response(other))
-        };
-        let edits: [&dyn Fn(&mut ExternalScientificObject); 3] = [
-            &|o| {
-                if let ExternalScientificObject::Law(l) = o {
-                    l.identity.version_id = "v4".into();
-                }
-            },
-            &|o| {
-                if let ExternalScientificObject::Law(l) = o {
-                    l.identity.snapshot_id = "snap-10".into();
-                }
-            },
-            &|o| {
-                if let ExternalScientificObject::Law(l) = o {
-                    l.capabilities.push(ExternalCapability::Cdf);
-                }
-            },
-        ];
-        for edit in edits {
-            assert_eq!(reused(edit), Err(ExternalBindingError::TrustMismatch));
-        }
-        // A changed coordinate of the law is caught by the quantity check or the
-        // receipt, never silently reused.
-        let mut changed_quantity = r1.clone();
-        if let ExternalScientificObject::Law(l) = &mut changed_quantity.header.object {
-            l.quantities[0].units = "kPa".into();
-        }
-        changed_quantity.header.trust = ExternalTrustState::ExactRequestVerified(Box::new(receipt));
-        assert!(
-            bind_external_result(&contract(), &ExternalResult::Response(changed_quantity)).is_err()
         );
     }
 }

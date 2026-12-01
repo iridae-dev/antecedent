@@ -560,10 +560,6 @@ def test_path_specific_and_distribution_queries():
     assert dist.ate == pytest.approx(0.8, abs=1e-9)
 
 
-def test_extensibility_exported():
-    assert hasattr(antecedent.extensibility, "CiBatchTest")
-
-
 @pytest.mark.parametrize(
     "name,parameters,result",
     [

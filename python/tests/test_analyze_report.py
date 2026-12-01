@@ -29,43 +29,33 @@ def _adjusted_slope(data) -> float:
     return float(np.linalg.lstsq(design, data["y"].to_numpy(), rcond=None)[0][1])
 
 
-def test_analyze_result_is_pydantic_and_to_dict_is_json_safe() -> None:
-    result = require_success(
-        analyze(
-            _data(),
-            graph=[("t", "y"), ("x", "y"), ("x", "t")],
-            query=AverageEffect("t", "y"),
-            inference=Frequentist(bootstrap=0),
-            refute="none",
-        )
-    )
+@pytest.mark.parametrize("route", ["analyze", "prepared-estimate"])
+def test_ate_result_is_pydantic_and_to_dict_is_json_safe(route) -> None:
+    arguments = {
+        "graph": [("t", "y"), ("x", "y"), ("x", "t")],
+        "query": AverageEffect("t", "y"),
+        "inference": Frequentist(bootstrap=0),
+        "refute": "none",
+    }
+    if route == "analyze":
+        result = require_success(analyze(_data(), **arguments))
+    else:
+        result = require_success(prepare(_data(), **arguments).estimate())
     assert isinstance(result, AnalysisResult)
     assert isinstance(result, BaseModel)
     assert result.estimate.ate == pytest.approx(_adjusted_slope(_data()), abs=1e-9)
     dumped = result.to_dict()
     json.dumps(dumped, allow_nan=False)
+    assert dumped["program_id"] == result.program_id
     assert dumped["identification"]["status"] == result.identification.status
     assert dumped["estimate"]["ate"] == result.estimate.ate
     assert "_prepared" not in dumped
     assert "_execution" not in dumped
-    assert result.study is not None
-    report = result.inspect()
-    assert isinstance(report, InspectionReport)
-    json.dumps(report.to_dict(), allow_nan=False)
-
-
-def test_prepared_estimate_is_the_same_pydantic_result() -> None:
-    prepared = prepare(
-        _data(),
-        graph=[("t", "y"), ("x", "y"), ("x", "t")],
-        query=AverageEffect("t", "y"),
-        inference=Frequentist(bootstrap=0),
-        refute="none",
-    )
-    result = require_success(prepared.estimate())
-    assert isinstance(result, AnalysisResult)
-    assert result.to_dict()["program_id"] == result.program_id
-    assert result.estimate.ate == pytest.approx(_adjusted_slope(_data()), abs=1e-9)
+    if route == "analyze":
+        assert result.study is not None
+        report = result.inspect()
+        assert isinstance(report, InspectionReport)
+        json.dumps(report.to_dict(), allow_nan=False)
 
 
 def test_response_analyze_is_pydantic() -> None:

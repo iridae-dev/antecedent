@@ -35,30 +35,39 @@ class StaleInputs(unittest.TestCase):
     def stale(self, *changed):
         return carry.stale_inputs(FILES, SHA, frozenset(changed))
 
-    def test_unrelated_changes_do_not_stale_a_pass(self):
-        self.assertEqual(
-            self.stale(
-                "crates/antecedent-discovery/src/ci_screened_posterior.rs",
-                "crates/antecedent-io-core/data/coverage_records.json",
-                "assurance/measurement/records.toml",
-                "docs/graph_uncertainty.md",
-            ),
-            [],
-        )
-
-    def test_an_executed_file_stales_it(self):
-        self.assertEqual(self.stale(FILES[0]), [FILES[0]])
-
-    def test_workspace_and_executed_crate_build_inputs_stale_it(self):
-        for path in (
+    def test_only_executed_files_and_build_inputs_stale_a_pass(self):
+        build_inputs = (
             "Cargo.lock",
             "rust-toolchain.toml",
             ".cargo/config.toml",
             "crates/antecedent-core/Cargo.toml",
             "crates/antecedent-core/build.rs",
-        ):
-            self.assertEqual(self.stale(path), [path], path)
-        self.assertEqual(self.stale("crates/antecedent-io-core/Cargo.toml"), [])
+        )
+        cases = [
+            (
+                "unrelated changes do not stale a pass",
+                (
+                    "crates/antecedent-discovery/src/ci_screened_posterior.rs",
+                    "crates/antecedent-io-core/data/coverage_records.json",
+                    "assurance/measurement/records.toml",
+                    "docs/graph_uncertainty.md",
+                ),
+                [],
+            ),
+            ("an executed file stales it", (FILES[0],), [FILES[0]]),
+            *(
+                (f"a workspace or executed crate build input stales it ({path})", (path,), [path])
+                for path in build_inputs
+            ),
+            (
+                "a build input of a crate it did not execute does not",
+                ("crates/antecedent-io-core/Cargo.toml",),
+                [],
+            ),
+        ]
+        for name, changed, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(self.stale(*changed), expected, name)
 
     def test_executed_files_come_from_workspace_sources_only(self):
         coverage = {

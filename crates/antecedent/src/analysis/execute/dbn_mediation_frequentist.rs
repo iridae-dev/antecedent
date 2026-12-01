@@ -784,43 +784,46 @@ mod aggregation_policy_tests {
     use crate::result::StructuralAggregationPolicy;
 
     #[test]
-    fn disagreeing_atom_estimands_make_the_aggregate_graph_dependent() {
-        let status = IdentificationStatus::NonparametricallyIdentified;
-        assert_eq!(
-            dbn_mediation_status(
-                status,
-                StructuralAggregationPolicy::SameEstimandWeightedMean,
-                (0.0, 0.0),
-            ),
-            status
-        );
-        assert_eq!(
-            dbn_mediation_status(
-                status,
-                StructuralAggregationPolicy::GraphDependentAtoms,
-                (0.0, 0.0)
-            ),
-            IdentificationStatus::GraphDependent
-        );
-        assert_eq!(
-            dbn_mediation_status(
-                status,
-                StructuralAggregationPolicy::SameEstimandWeightedMean,
-                (0.25, 0.0),
-            ),
-            IdentificationStatus::GraphDependent
-        );
-    }
+    fn dbn_mediation_status_follows_the_aggregation_policy() {
+        // disagreeing atom estimands make the aggregate graph dependent
+        {
+            let status = IdentificationStatus::NonparametricallyIdentified;
+            assert_eq!(
+                dbn_mediation_status(
+                    status,
+                    StructuralAggregationPolicy::SameEstimandWeightedMean,
+                    (0.0, 0.0),
+                ),
+                status
+            );
+            assert_eq!(
+                dbn_mediation_status(
+                    status,
+                    StructuralAggregationPolicy::GraphDependentAtoms,
+                    (0.0, 0.0)
+                ),
+                IdentificationStatus::GraphDependent
+            );
+            assert_eq!(
+                dbn_mediation_status(
+                    status,
+                    StructuralAggregationPolicy::SameEstimandWeightedMean,
+                    (0.25, 0.0),
+                ),
+                IdentificationStatus::GraphDependent
+            );
+        }
 
-    #[test]
-    fn a_shared_set_identified_estimand_is_demoted_to_partial_identification() {
-        assert_eq!(
-            dbn_mediation_status(
-                IdentificationStatus::NonparametricallyIdentified,
-                StructuralAggregationPolicy::IdentifiedSetEnvelope,
-                (0.0, 0.0),
-            ),
-            IdentificationStatus::PartiallyIdentified
-        );
+        // a shared set-identified estimand is demoted to partial identification
+        {
+            assert_eq!(
+                dbn_mediation_status(
+                    IdentificationStatus::NonparametricallyIdentified,
+                    StructuralAggregationPolicy::IdentifiedSetEnvelope,
+                    (0.0, 0.0),
+                ),
+                IdentificationStatus::PartiallyIdentified
+            );
+        }
     }
 }

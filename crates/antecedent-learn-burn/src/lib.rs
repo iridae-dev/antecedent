@@ -459,44 +459,29 @@ mod tests {
         pred.iter().zip(y).map(|(p, t)| (p - t).abs()).sum::<f64>() / n / sd
     }
 
-    #[test]
-    fn fits_a_line() {
-        let n = 24usize;
-        let (x, y) = line(n, 2.0, 0.5);
-        let model = train(
-            &x,
-            n,
-            2,
-            &y,
-            &MlpSpec { binary: false, hidden: 8, epochs: 80, learning_rate: 0.05, seed: 1 },
-        )
-        .unwrap();
-        let mut out = vec![0.0; n];
-        model.predict(&x, n, 2, &mut out).unwrap();
-        assert!(out.iter().all(|v| v.is_finite()));
-        assert!(out[n - 1] > out[0]);
-        let err = relative_mae(&out, &y);
-        assert!(err < 0.3, "mean absolute error is {err} target SDs");
-    }
-
     /// A target of scale 1e5 used to saturate the raw f32 network (predictions near 0 or
     /// NaN); standardization makes the fit scale-free.
     #[test]
-    fn large_scale_targets_are_fit_on_their_own_scale() {
+    fn a_line_is_fit_within_tolerance_at_small_and_large_target_scales() {
         let n = 24usize;
-        let (x, y) = line(n, 1.0e5, 5.0e4);
-        let model = train(
-            &x,
-            n,
-            2,
-            &y,
-            &MlpSpec { binary: false, hidden: 8, epochs: 80, learning_rate: 0.05, seed: 1 },
-        )
-        .unwrap();
-        let mut out = vec![0.0; n];
-        model.predict(&x, n, 2, &mut out).unwrap();
-        let err = relative_mae(&out, &y);
-        assert!(err < 0.3, "mean absolute error is {err} target SDs");
+        let cases = [("unit scale", 2.0, 0.5), ("1e5 scale", 1.0e5, 5.0e4)];
+        for (name, offset, slope) in cases {
+            let (x, y) = line(n, offset, slope);
+            let model = train(
+                &x,
+                n,
+                2,
+                &y,
+                &MlpSpec { binary: false, hidden: 8, epochs: 80, learning_rate: 0.05, seed: 1 },
+            )
+            .unwrap();
+            let mut out = vec![0.0; n];
+            model.predict(&x, n, 2, &mut out).unwrap();
+            assert!(out.iter().all(|v| v.is_finite()), "{name}: non-finite prediction");
+            assert!(out[n - 1] > out[0], "{name}: prediction does not rise with the line");
+            let err = relative_mae(&out, &y);
+            assert!(err < 0.3, "{name}: mean absolute error is {err} target SDs");
+        }
     }
 
     #[test]

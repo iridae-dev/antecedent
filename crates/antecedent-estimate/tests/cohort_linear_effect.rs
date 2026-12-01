@@ -209,7 +209,8 @@ fn a_declared_export_cannot_claim_a_native_fit() {
     // The genuine export replays to itself.
     let replayed = NativeCohortFit::replay(rows, native.export()).unwrap();
     assert_eq!(replayed.export().identity(), native.export().identity());
-    assert_eq!(native.export().body().response.conditioning.len(), 4);
+    // Digest, rows, width, procedure, and the bound training snapshot.
+    assert_eq!(native.export().body().response.conditioning.len(), 5);
     assert!(
         native.export().body().response.conditioning.iter().any(|c| c.value_id == FIT_PROCEDURE_ID)
     );

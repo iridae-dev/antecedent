@@ -703,13 +703,17 @@ mod tests {
     }
 
     #[test]
-    fn the_error_policy_refusal_says_the_declared_policy_refuses_it() {
+    fn error_on_missing_refuses_with_the_first_missing_cell_and_the_executable_policies() {
         let data = table();
         let err = MissingConversion::convert(&data, None, &ids(), MissingPolicy::ErrorOnMissing)
             .expect_err("a missing value under `error` is refused");
-        let text = err.to_string();
-        assert!(!text.contains("no missing-data policy is declared"), "{text}");
-        assert!(text.contains("policy `error` refuses"), "{text}");
+        match err {
+            DataError::MissingPolicyRequired { variable, row, available, .. } => {
+                assert_eq!((variable.as_ref(), row), ("x", 1));
+                assert_eq!(available, ["complete_case", "error"]);
+            }
+            other => panic!("expected MissingPolicyRequired, got {other:?}"),
+        }
     }
 
     #[test]
@@ -758,20 +762,25 @@ mod tests {
     }
 
     #[test]
-    fn complete_case_conversion_records_the_population_and_error_on_missing_refuses() {
+    fn complete_case_conversion_records_the_population() {
         let data = table();
         let converted =
             MissingConversion::convert(&data, None, &ids(), MissingPolicy::CompleteCase).unwrap();
         assert!(converted.population_bound);
         assert_eq!(converted.proved_rows_kept(), Some(3));
         assert_eq!(converted.policy, MissingPolicy::CompleteCase);
-        let refused =
-            MissingConversion::convert(&data, None, &ids(), MissingPolicy::ErrorOnMissing);
-        assert!(refused.is_err());
-        let pairwise =
-            MissingConversion::convert(&data, None, &ids(), MissingPolicy::PairwiseAvailable);
-        let message = pairwise.expect_err("pairwise is not executed").to_string();
-        assert!(message.contains("`pairwise_available` is not executed"), "{message}");
+    }
+
+    #[test]
+    fn pairwise_available_is_refused_as_an_unsupported_conversion() {
+        let data = table();
+        let error =
+            MissingConversion::convert(&data, None, &ids(), MissingPolicy::PairwiseAvailable)
+                .expect_err("pairwise is not executed");
+        assert!(
+            matches!(error, DataError::Unsupported { operation: "missing-value conversion", .. }),
+            "{error:?}"
+        );
     }
 
     #[test]

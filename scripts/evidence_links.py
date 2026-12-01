@@ -461,9 +461,9 @@ def cited_units() -> dict[str, set[str]]:
     import evidence_residue as er
     import unit_index as ui
 
-    cells = tomllib.loads((ROOT / "assurance/support/support_cells.toml").read_text(encoding="utf-8"))
-    rows = tomllib.loads((ROOT / "assurance/support/support_graphless.toml").read_text(encoding="utf-8"))
-    caps = tomllib.loads((ROOT / "assurance/support/capability_records.toml").read_text(encoding="utf-8"))
+    cells = tomllib.loads((ROOT / er.CELLS).read_text(encoding="utf-8"))
+    rows = tomllib.loads((ROOT / er.GRAPHLESS).read_text(encoding="utf-8"))
+    caps = tomllib.loads((ROOT / er.CAPABILITIES).read_text(encoding="utf-8"))
     cited: dict[str, set[str]] = {}
     for cell in cells.get("cell", []):
         if cell.get("evidence_test") and cell.get("evidence_assertion"):

@@ -492,7 +492,7 @@ def _counterfactual(**overrides: Any) -> Any:
     return temporal_fixed_population(_histories(), **arguments)
 
 
-def test_demo_temporal_counterfactual_and_unsupported_cells_stay_visibly_unsupported() -> None:
+def test_demo_temporal_counterfactual_shares_abducted_noise_across_both_worlds() -> None:
     # Closed-form SCM L0 = 1 + u0, L1 = 0.5 + 0.8 L0 + 1.5 A0 + u1,
     # Y = -1 + 0.5 L0 + 0.7 A0 + 2 L1 + 1.2 A1 + u2. Abduction recovers each unit's noise exactly
     # and the shared noise cancels: Y(1,1) - Y(0,0) = 0.7 + 1.2 + 2 * 1.5 = 4.9 for every unit.
@@ -507,13 +507,17 @@ def test_demo_temporal_counterfactual_and_unsupported_cells_stay_visibly_unsuppo
     assert result.receipt.shared_by_both_worlds
     assert (result.receipt.n_units, result.receipt.n_worlds) == (4, 2)
     assert len({draw[2] for draw in result.receipt.unit_draws}) == 4, "one distinct draw per unit"
-    # A noise term outside the declared bound refutes the history with its witness.
+
+
+def test_demo_temporal_counterfactual_refutes_a_history_outside_the_declared_noise_bound() -> None:
     with pytest.raises(TemporalRefusal) as refuting:
         _counterfactual(mechanisms=_mechanisms(halfwidth=0.45))
     assert refuting.value.detail == reason_details.temporal_counterfactual.REFUTING_HISTORY
     assert refuting.value.witness["unit"] == "unit-0"
     assert refuting.value.witness["residual"] == pytest.approx(0.5, abs=1e-9)
-    # Unpaired histories refuse with the offending unit.
+
+
+def test_demo_temporal_counterfactual_refuses_unpaired_histories_naming_the_unit() -> None:
     with pytest.raises(TemporalRefusal) as unpaired:
         _counterfactual(
             plus=ActionHistory("always_treat", PLUS, units=("unit-0", "unit-1", "unit-2"))
@@ -521,7 +525,8 @@ def test_demo_temporal_counterfactual_and_unsupported_cells_stay_visibly_unsuppo
     assert unpaired.value.detail == reason_details.temporal_counterfactual.UNPAIRED_HISTORIES
     assert unpaired.value.offending == "unit-3"
 
-    # Transported counterfactual: closed, naming exactly the gates still missing.
+
+def test_demo_transported_counterfactual_stays_closed_naming_the_gates_still_missing() -> None:
     gates = (
         "transport_support_missing",
         "fixed_population_temporal_support_missing",
@@ -549,7 +554,8 @@ def test_demo_temporal_counterfactual_and_unsupported_cells_stay_visibly_unsuppo
     )
     assert passed.value.missing_gates == ()
 
-    # A caller-created label cannot impersonate the original checked recovery proof.
+
+def test_demo_a_caller_created_label_cannot_impersonate_the_checked_recovery_proof() -> None:
     from test_measured_recovery import options as recovery_options
 
     arguments = recovery_options()

@@ -184,18 +184,6 @@ def test_warned_study_selector_reproduces_the_legacy_fit(legacy_call, selector, 
         np.testing.assert_array_equal(prediction.estimate, legacy_prediction.estimate)
 
 
-def test_direct_entry_still_returns_its_numbers_after_the_warning():
-    outcome, treatment = _learners()
-    data = _data()
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", AntecedentDeprecationWarning)
-        first = dml_ate(data, GRAPH, "t", "y", outcome=outcome, treatment=treatment, folds=2)
-        second = dml_ate(data, GRAPH, "t", "y", outcome=outcome, treatment=treatment, folds=2)
-    assert first.estimate == second.estimate
-    assert first.standard_error == second.standard_error
-    assert first.propensity is None
-
-
 def test_cross_fit_aipw_warns_and_matches_the_compiled_propensities():
     outcome, treatment = _learners()
     data = _data()

@@ -112,20 +112,24 @@ def test_identity_fields_are_detached_from_original_claim_metadata():
     assert restored.quantities == quantities
 
 
-@pytest.mark.parametrize("invalid", [True, np.bool_(False), 1 + 2j, np.complex128(1 + 2j)])
-def test_foreign_numeric_inputs_do_not_turn_booleans_or_complex_values_into_reals(invalid):
-    with pytest.raises(CausalTypeError):
+@pytest.mark.parametrize(
+    "invalid, error, match",
+    [
+        (True, CausalTypeError, None),
+        (np.bool_(False), CausalTypeError, None),
+        (1 + 2j, CausalTypeError, None),
+        (np.complex128(1 + 2j), CausalTypeError, None),
+        (10**1000, CausalValueError, "too large"),
+    ],
+    ids=["bool", "numpy_bool", "complex", "numpy_complex", "overflowing_int"],
+)
+def test_foreign_numeric_inputs_are_refused_in_responses_and_probes(invalid, error, match):
+    # Booleans and complex values never become reals; an integer too large for a float is a
+    # value error. Both the response values and a verification probe refuse them.
+    with pytest.raises(error, match=match):
         _response(values=[invalid, 3.0, 5.0])
-    with pytest.raises(CausalTypeError):
+    with pytest.raises(error, match=match):
         external.VerificationProbe("known_truth", invalid, 1.0, 0.0)
-
-
-def test_foreign_numeric_overflow_raises_causal_value_error():
-    too_large = 10**1000
-    with pytest.raises(CausalValueError, match="too large"):
-        _response(values=[too_large, 3.0, 5.0])
-    with pytest.raises(CausalValueError, match="too large"):
-        external.VerificationProbe("known_truth", too_large, 1.0, 0.0)
 
 
 def test_foreign_real_numbers_are_normalized_without_changing_verified_semantics():

@@ -461,7 +461,41 @@ fn the_envelope_refuses_degenerate_and_non_definite_ranges() {
 }
 
 #[test]
-fn dependence_envelopes_refuse_finite_inputs_with_unrepresentable_precision() {
+fn the_envelope_refuses_degenerate_non_definite_and_unrepresentable_inputs() {
+    let y = [1.0, 3.0, 2.0];
+    let s = [1.0, 2.0, 1.5];
+    // single correlation is a covariance declaration, not a range
+    assert!(matches!(
+        pooled_dependence_envelope(&y, &s, 0.3, 0.3),
+        Err(SynthesisError::InvalidCorrelationRange(_))
+    ));
+    // rho = 1 is singular
+    assert!(matches!(
+        pooled_dependence_envelope(&y, &s, 0.0, 1.0),
+        Err(SynthesisError::InvalidCorrelationRange(_))
+    ));
+    // k = 3: the equicorrelation matrix is positive definite only above -1/2
+    assert!(matches!(
+        pooled_dependence_envelope(&y, &s, -0.5, 0.2),
+        Err(SynthesisError::InvalidCorrelationRange(_))
+    ));
+    assert!(matches!(
+        pooled_dependence_envelope(&y, &s, f64::NAN, 0.2),
+        Err(SynthesisError::InvalidCorrelationRange(_))
+    ));
+    assert!(matches!(
+        pooled_dependence_envelope(&[1.0], &[1.0], 0.0, 0.5),
+        Err(SynthesisError::TooFewStudies { .. })
+    ));
+    assert!(matches!(
+        pooled_dependence_envelope(&y, &[1.0, 0.0, 1.0], 0.0, 0.5),
+        Err(SynthesisError::NonPositiveVariance(_))
+    ));
+    assert!(matches!(
+        equicorrelated_gls(&y, &s, 1.0),
+        Err(SynthesisError::InvalidCorrelationRange(_))
+    ));
+    // Finite inputs whose precision is unrepresentable are refused too.
     assert!(matches!(
         pooled_dependence_envelope(&[1.0, 2.0], &[1e200, 1e200], 0.0, 0.5),
         Err(SynthesisError::NonPositiveVariance(_))

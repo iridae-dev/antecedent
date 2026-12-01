@@ -82,20 +82,24 @@ def test_complete_observation_refuses_scalar_refute_like_no_mechanism():
 
 def test_complete_observation_accepts_estimator_config_like_no_mechanism():
     data = _curve_data(seed=18)
-    query = antecedent.ResponseCurve(
-        "a", "y", grid=[-0.5, 0.0, 0.5], observation=observation.Complete()
-    )
-
-    result = require_success(
-        antecedent.analyze(
-            {"a": data["a"], "y": data["y"]},
-            query=query,
-            graph=[("a", "y")],
-            estimator_config={"bandwidth": 0.3},
+    results = {}
+    for label, mechanism in (("none", None), ("complete", observation.Complete())):
+        query = antecedent.ResponseCurve("a", "y", grid=[-0.5, 0.0, 0.5], observation=mechanism)
+        results[label] = require_success(
+            antecedent.analyze(
+                {"a": data["a"], "y": data["y"]},
+                query=query,
+                graph=[("a", "y")],
+                estimator_config={"bandwidth": 0.3},
+            )
         )
-    )
 
-    assert result.response is not None
+    assert results["complete"].response is not None
+    assert list(results["complete"].response.points) == list(results["none"].response.points)
+    assert np.allclose(
+        np.asarray(results["complete"].response.values),
+        np.asarray(results["none"].response.values),
+    )
 
 
 def test_complete_observation_with_assumptions_raises_same_error_as_no_mechanism():

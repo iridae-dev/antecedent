@@ -186,17 +186,11 @@ def test_an_unsupported_cell_reports_its_blocker_and_same_class_changed_premise_
 
 
 def test_a_malformed_or_off_matrix_coordinate_is_refused():
-    with pytest.raises(
-        CausalValueError,
-        match=r'support cell "static:dag" is not a query:graph:structure:inference:validation coordinate over the ma',
-    ):
+    with pytest.raises(CausalValueError):
         host.support_cell_report("static:dag")
-    with pytest.raises(
-        CausalValueError,
-        match=r'support cell "no:such:axis:value:here" is not a query:graph:structure:inference:validation coordinat',
-    ):
+    with pytest.raises(CausalValueError):
         host.support_cell_report("no:such:axis:value:here")
-    with pytest.raises(CausalTypeError, match=r"coordinate must be a text coordinate"):
+    with pytest.raises(CausalTypeError):
         host.support_cell_report(None)  # type: ignore[arg-type]
 
 

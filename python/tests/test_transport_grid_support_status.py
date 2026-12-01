@@ -80,17 +80,12 @@ def test_native_grid_points_report_missing_evidence(statistical):
     ]
 
 
-def test_transported_curve_does_not_call_missing_evidence_a_support_failure():
+def test_transported_curve_reports_missing_evidence_per_coordinate_not_as_a_support_failure():
     graph = Admg.from_edges(["x", "y"], [("x", "y")])
     view = require_success(analyze(_treated_law_only(), graph=graph, query=_curve()))
     assert isinstance(view, CausalResponseView)
     assert tuple(view.support.point_status) == ("missing_evidence", "supported")
     assert view.support.status == "missing_evidence"
-
-
-def test_transported_curve_aligns_evidence_availability_with_each_requested_coordinate():
-    graph = Admg.from_edges(["x", "y"], [("x", "y")])
-    view = require_success(analyze(_treated_law_only(), graph=graph, query=_curve()))
     labels = tuple(view.support.point_status)
     assert view.support.status == max(
         labels, key=("supported", "outside_empirical_support", "missing_evidence").index

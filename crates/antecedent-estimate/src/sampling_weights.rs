@@ -295,10 +295,6 @@ pub fn unsupported_route(message: &str) -> EstimationError {
     )
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
     #[test]
     fn invalid_weights_are_refused_naming_the_first_offender() {
         let negative = SamplingWeights::new(vec![1.0, 2.0, -0.5, f64::NAN]).unwrap_err();
@@ -311,6 +307,33 @@ mod tests {
         assert!(infinite.contains("source row 0"), "{infinite}");
         let zero = SamplingWeights::new(vec![0.0, 0.0]).unwrap_err().to_string();
         assert!(zero.contains("every sampling weight is zero"), "{zero}");
+    }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn assert_invalid(error: &EstimationError, case: &str) {
+        let (code, message) = error.coded_refusal().unwrap_or_else(|| panic!("{case}: {error}"));
+        assert_eq!(code, antecedent_core::reason_code!("sampling_weights_invalid"), "{case}");
+        assert_eq!(
+            message.detail(),
+            Some(antecedent_core::reason_details::sampling_weights::INVALID),
+            "{case}"
+        );
+    }
+
+    #[test]
+    fn invalid_weights_are_refused_with_the_invalid_weights_code() {
+        let cases: [(&str, Vec<f64>); 4] = [
+            ("negative", vec![1.0, 2.0, -0.5, f64::NAN]),
+            ("nan", vec![1.0, f64::NAN]),
+            ("infinite", vec![f64::INFINITY]),
+            ("all zero", vec![0.0, 0.0]),
+        ];
+        for (case, weights) in cases {
+            assert_invalid(&SamplingWeights::new(weights).unwrap_err(), case);
+        }
     }
 
     #[test]
@@ -329,40 +352,11 @@ mod tests {
     }
 
     #[test]
-    fn normalization_and_effective_sample_size_are_scale_free() {
-        let base = vec![1.0, 3.0, 0.5, 8.0];
-        let scaled: Vec<f64> = base.iter().map(|w| w * 1.0e6).collect();
-        let (mut a, mut b) = (vec![true; 4], vec![true; 4]);
-        let one = SamplingWeights::new(base).unwrap().restrict(&mut a).unwrap();
-        let two = SamplingWeights::new(scaled).unwrap().restrict(&mut b).unwrap();
-        for (x, y) in one.weights.iter().zip(two.weights.iter()) {
-            assert!((x - y).abs() < 1e-12);
-        }
-        assert!((one.record.effective_sample_size - two.record.effective_sample_size).abs() < 1e-9);
-        assert!((one.weights.iter().sum::<f64>() - 4.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn weights_at_the_edge_of_the_float_range_normalize_to_mean_one() {
-        for scale in [1.0e308, 5.0e-320, 1.0e-300] {
-            let base = [1.0, 0.25, 0.5, 0.25];
-            let declared: Vec<f64> = base.iter().map(|w| w * scale).collect();
-            let mut mask = vec![true; 4];
-            let kept = SamplingWeights::new(declared).unwrap().restrict(&mut mask).unwrap();
-            for (got, want) in kept.weights.iter().zip([2.0, 0.5, 1.0, 0.5]) {
-                assert!((got - want).abs() < 1e-3 * want, "scale {scale}: {got} vs {want}");
-            }
-            assert!((kept.record.effective_sample_size - 4.0 / 1.375).abs() < 1e-2);
-        }
-    }
-
-    #[test]
     fn a_mask_that_keeps_only_zero_weight_rows_is_refused() {
         let weights = SamplingWeights::new(vec![0.0, 1.0]).unwrap();
         let mut mask = vec![true, false];
-        let error = weights.restrict(&mut mask).unwrap_err().to_string();
-        assert!(error.contains("no analysed row has a positive sampling weight"), "{error}");
+        assert_invalid(&weights.restrict(&mut mask).unwrap_err(), "only zero-weight rows kept");
         let mut short = vec![true];
-        assert!(weights.restrict(&mut short).unwrap_err().to_string().contains("1 rows"));
+        assert_invalid(&weights.restrict(&mut short).unwrap_err(), "mask of the wrong length");
     }
 }

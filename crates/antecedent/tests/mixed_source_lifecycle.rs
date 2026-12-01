@@ -413,10 +413,9 @@ fn prepare_requires_a_request() {
         &ctx,
     )
     .unwrap_err();
-    assert!(
-        matches!(&error, IoError::Convert(m) if m == "prepare at least one target request"),
-        "{error:?}"
-    );
+    // The refusal has no registered code: it is the conversion variant, and the empty request
+    // list is the only thing that differs from a prepared study.
+    assert!(matches!(&error, IoError::Convert(_)), "{error:?}");
 }
 
 /// Compatibility: an unknown required feature (or none) is refused, as is any

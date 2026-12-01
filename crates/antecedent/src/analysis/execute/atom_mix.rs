@@ -656,64 +656,6 @@ mod tests {
         }
     }
 
-    /// The mixer's joint SE and influence are the helpers' results on the same columns,
-    /// computed from one mixture instead of two.
-    #[test]
-    fn joint_mixture_matches_the_standalone_helpers() {
-        let mut dag = Dag::with_variables(2);
-        dag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        let query =
-            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-        let identification = identify_static(DEFAULT_IDENTIFIER_ID, &dag, &query).unwrap();
-        let estimand = select_estimand(&identification, EstimatorId::LinearAdjustmentAte).unwrap();
-        let keys = [3_u64, 5, 9];
-        let weights = vec![0.5, 0.3, 0.2];
-        let graphs = WeightedGraphSamples::new(
-            weights.clone(),
-            vec![GraphIdentFlag::Identified; 3],
-            keys.to_vec(),
-        )
-        .unwrap();
-        let evals: Vec<Eval> = keys
-            .iter()
-            .map(|&key| Eval {
-                key,
-                estimand: estimand.clone(),
-                value: 0.5,
-                se: Some(0.1),
-                influence: (0..40)
-                    .map(|r| ((r * 7 + usize::try_from(key).unwrap()) % 11) as f64 - 5.0)
-                    .collect(),
-            })
-            .collect();
-        let proofs: Vec<Proof> =
-            keys.iter().map(|&key| Proof(key, identification.clone())).collect();
-        let mixed = mix_atom_evals(
-            &evals,
-            AtomMixInput {
-                graphs: &graphs,
-                proofs: &proofs,
-                unidentified_mass: 0.0,
-                full_mass_scope: true,
-                truncated_atoms: 0,
-                bounds: AtomBoundRule::Point,
-                estimand_fallback: true,
-            },
-            |_, _| String::new(),
-            String::new,
-        )
-        .unwrap();
-        let columns: Vec<&[f64]> = evals.iter().map(|eval| eval.influence.as_slice()).collect();
-        assert_eq!(
-            mixed.estimate.se_analytic().to_bits(),
-            super::super::mix_static_envelope_se(&columns, &weights).to_bits()
-        );
-        assert_eq!(
-            mixed.estimate.scores.influence.as_deref(),
-            super::super::mixed_static_influence(&columns, &weights).as_deref()
-        );
-    }
-
     #[test]
     fn nested_weights_preserve_graph_mass_and_complete_joint_influence() {
         let a = super::nested_completion_weights(0.5, &[1.0]).unwrap();

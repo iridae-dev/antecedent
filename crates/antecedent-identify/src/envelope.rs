@@ -528,6 +528,115 @@ mod tests {
     }
 
     #[test]
+    fn invariant_intersects_case_estimands_and_vanishes_when_functionals_differ() {
+        // Invariant intersects all case estimands in their original order.
+        {
+            let case = |adjustments: &[u32]| {
+                let mut result = dummy_result(IdentificationStatus::NonparametricallyIdentified);
+                for &id in adjustments {
+                    let z = [VariableId::from_raw(id)];
+                    let functional = result.arena.backdoor_mean(
+                        VariableId::from_raw(0),
+                        VariableId::from_raw(1),
+                        &z,
+                        antecedent_core::Value::f64(1.0),
+                    );
+                    result.estimands.push(IdentifiedEstimand::backdoor(
+                        "backdoor.adjustment",
+                        Arc::from(z),
+                        functional,
+                    ));
+                }
+                result
+            };
+            let envelope = |left: &[u32], right: &[u32]| {
+                IdentificationEnvelope::from_cases(vec![
+                    GraphIdentificationCase {
+                        graph: 0u32,
+                        result: case(left),
+                        weight: ProbabilityMass(0.5),
+                    },
+                    GraphIdentificationCase {
+                        graph: 1u32,
+                        result: case(right),
+                        weight: ProbabilityMass(0.5),
+                    },
+                ])
+            };
+            let shared = envelope(&[2, 3], &[3]);
+            assert_eq!(shared.status, IdentificationStatus::NonparametricallyIdentified);
+            assert_eq!(
+                shared.invariant.unwrap().adjustment_set.as_ref(),
+                &[VariableId::from_raw(3)]
+            );
+            let ordered = envelope(&[3, 2], &[2, 3]);
+            assert_eq!(
+                ordered.invariant.unwrap().adjustment_set.as_ref(),
+                &[VariableId::from_raw(3)]
+            );
+            let disjoint = envelope(&[2], &[3]);
+            assert!(disjoint.invariant.is_none());
+            assert_eq!(disjoint.status, IdentificationStatus::PartiallyIdentified);
+            assert!((disjoint.identified_weight.0 - 1.0).abs() < 1e-12);
+        }
+        // A general-ID estimand has no adjustment set, instruments or mediators: its functional
+        // is all that distinguishes it. Two completions identified by general ID through
+        // different functionals share no class-wide estimand.
+        {
+            let (t, y, z) =
+                (VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2));
+            let case = |adjust: &[VariableId]| {
+                let mut result = dummy_result(IdentificationStatus::NonparametricallyIdentified);
+                let functional =
+                    result.arena.backdoor_mean(t, y, adjust, antecedent_core::Value::f64(1.0));
+                result.estimands = vec![IdentifiedEstimand::new(
+                    Arc::from("general.id"),
+                    Arc::from([]),
+                    Arc::from([]),
+                    Arc::from([]),
+                    functional,
+                    None,
+                )];
+                result
+            };
+            let envelope = |a: &[VariableId], b: &[VariableId]| {
+                IdentificationEnvelope::from_cases(vec![
+                    GraphIdentificationCase {
+                        graph: 0u32,
+                        result: case(a),
+                        weight: ProbabilityMass(0.5),
+                    },
+                    GraphIdentificationCase {
+                        graph: 1u32,
+                        result: case(b),
+                        weight: ProbabilityMass(0.5),
+                    },
+                ])
+            };
+
+            let same = envelope(&[z], &[z]);
+            assert_eq!(same.status, IdentificationStatus::NonparametricallyIdentified);
+            assert!(same.invariant.is_some());
+
+            let different = envelope(&[z], &[]);
+            assert!(different.invariant.is_none());
+            assert_eq!(different.status, IdentificationStatus::PartiallyIdentified);
+            assert!(
+                (different.identified_weight.0 - 1.0).abs() < 1e-12,
+                "both cases stay identified"
+            );
+            assert!(
+                different
+                    .critical_graph_features
+                    .iter()
+                    .any(|f| f.kind.as_ref() == "completion_functionals_differ"),
+                "{:?}",
+                different.critical_graph_features
+            );
+        }
+    }
+
+    #[test]
     fn aggregate_status_never_upgrades_restricted_identification() {
         let parametric = vec![GraphIdentificationCase {
             graph: 0u32,

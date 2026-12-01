@@ -347,15 +347,10 @@ mod tests {
     }
 
     #[test]
-    fn empty_refresh_errors() {
+    fn rolling_diagnostics_refuse_an_empty_refresh_and_a_shape_mismatch() {
         let mut roll = RollingMechanismDiagnostics::new(2, 4).unwrap();
-        assert!(roll.refresh_summaries().is_err());
-    }
-
-    #[test]
-    fn shape_mismatch_errors() {
-        let mut roll = RollingMechanismDiagnostics::new(2, 4).unwrap();
-        assert!(roll.append_row(&[1.0], 0.0).is_err());
+        assert!(roll.refresh_summaries().is_err(), "empty refresh must be refused");
+        assert!(roll.append_row(&[1.0], 0.0).is_err(), "shape mismatch must be refused");
     }
 
     #[test]

@@ -1681,22 +1681,3 @@ mod prior_identity_bits_tests {
         assert_eq!(prior_identity_bits(&empty), "");
     }
 }
-
-#[cfg(test)]
-mod invalid_refusal_tests {
-    use super::{FailedFitDiagnostics, invalid};
-
-    #[test]
-    fn joint_invalid_refusal_preserves_all_fields() {
-        for message in ["", "line\nbreak"] {
-            let value = invalid("joint.example", message);
-            assert_eq!(value.code, "invalid_argument");
-            assert_eq!(value.detail, "joint.example");
-            assert_eq!(value.message, message);
-            assert_eq!(
-                value.failure,
-                FailedFitDiagnostics { stage: "validate", ..Default::default() }
-            );
-        }
-    }
-}

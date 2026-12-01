@@ -453,11 +453,6 @@ def test_average_effect_route_recovers_the_data_generating_total_effect(seed):
     assert _point(result)[1] == pytest.approx(1.32, abs=0.05)
 
 
-def test_every_route_retains():
-    for row in PRODUCTS.get("route", []):
-        assert row.get("retains") is True, row
-
-
 #: Graph classes this kind × data grid does not separate: a `TemporalAdmg` carries static
 #: queries on rows (its contemporaneous projection) and temporal queries on a series, while the
 #: grid maps every temporal class to series data. Its static routes are exercised by
@@ -553,12 +548,11 @@ def test_every_signature_parameter_has_a_row():
         assert name == "analyze" or "execution" in params
 
 
-def test_route_tests_are_named():
+def test_product_registry_rows_retain_name_a_test_and_carry_a_reason_code():
+    for row in PRODUCTS.get("route", []):
+        assert row.get("retains") is True, row
     for row in PRODUCTS.get("route", []) + PRODUCTS.get("refusal", []):
         assert row.get("test"), row
-
-
-def test_every_refusal_row_names_a_reason_code():
     codes = {
         row["id"]
         for row in tomllib.loads(read_text(ROOT / "contract" / "reason_codes.toml"))["code"]

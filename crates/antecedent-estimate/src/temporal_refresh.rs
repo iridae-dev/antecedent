@@ -869,71 +869,100 @@ mod tests {
         refresh_survival(old, new, old_factors, new_factors, standing).unwrap()
     }
 
-    fn one(change: FactorChange) -> BTreeSet<FactorChange> {
-        BTreeSet::from([change])
+    #[test]
+    fn each_factor_change_leaves_the_declared_products_in_place() {
+        use FactorChange::{Cadence, Horizon, InitialLaw, Period, Population};
+        use MechanismStanding::{DeclaredInvariant, Undeclared};
+        use WindowProduct::{Design, Evidence, Identification, Model};
+
+        struct Case {
+            label: &'static str,
+            changes: &'static [FactorChange],
+            standing: MechanismStanding,
+            retained: &'static [WindowProduct],
+            invalidated: &'static [WindowProduct],
+        }
+        let all = &WindowProduct::ALL;
+        let mut cases = vec![
+            Case {
+                label: "period change, invariance undeclared",
+                changes: &[Period],
+                standing: Undeclared,
+                retained: &[Identification],
+                invalidated: &[Design, Model, Evidence],
+            },
+            Case {
+                label: "cadence change keeps identification, drops the clock readers",
+                changes: &[Cadence],
+                standing: Undeclared,
+                retained: &[Identification],
+                invalidated: &[Design, Model, Evidence],
+            },
+            Case {
+                label: "horizon change keeps evidence only",
+                changes: &[Horizon],
+                standing: Undeclared,
+                retained: &[Evidence],
+                invalidated: &[Identification, Design, Model],
+            },
+            Case {
+                label: "initial-law change keeps design and evidence",
+                changes: &[InitialLaw],
+                standing: DeclaredInvariant,
+                retained: &[Design, Evidence],
+                invalidated: &[Identification, Model],
+            },
+            Case {
+                label: "unchanged window retains every product",
+                changes: &[],
+                standing: Undeclared,
+                retained: all,
+                invalidated: &[],
+            },
+        ];
+        let others: [&'static [FactorChange]; 4] =
+            [&[Population], &[Cadence], &[Horizon], &[InitialLaw]];
+        for changes in others {
+            cases.push(Case {
+                label: "declared invariance does not keep the model across another factor change",
+                changes,
+                standing: DeclaredInvariant,
+                retained: &[],
+                invalidated: &[Model],
+            });
+        }
+        for case in &cases {
+            let changes: BTreeSet<FactorChange> = case.changes.iter().copied().collect();
+            let products = disposition_for(&changes, case.standing);
+            for &product in case.retained {
+                assert!(
+                    products.retains(product),
+                    "{}: {:?} {product:?} must be retained",
+                    case.label,
+                    case.changes
+                );
+            }
+            for &product in case.invalidated {
+                assert!(
+                    products.invalidates(product),
+                    "{}: {:?} {product:?} must be invalidated",
+                    case.label,
+                    case.changes
+                );
+            }
+            for product in WindowProduct::ALL {
+                assert_ne!(
+                    products.retains(product),
+                    products.invalidates(product),
+                    "{}: {product:?} is exactly one of retained or invalidated",
+                    case.label
+                );
+            }
+        }
     }
 
     #[test]
-    fn period_change_keeps_only_identification_when_invariance_is_undeclared() {
-        let products = disposition_for(&one(FactorChange::Period), MechanismStanding::Undeclared);
-        assert!(products.retains(WindowProduct::Identification));
-        assert!(products.invalidates(WindowProduct::Design));
-        assert!(products.invalidates(WindowProduct::Model));
-        assert!(products.invalidates(WindowProduct::Evidence));
-    }
-
-    #[test]
-    fn declared_period_invariance_keeps_the_model_and_still_drops_the_fit() {
-        let old = window(2, (0, 10), &["u1"], "snap_old");
-        let new = window(2, (10, 20), &["u1"], "snap_new");
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, "law"),
-            &factors(&new, 1, "law"),
-            MechanismStanding::DeclaredInvariant,
-        );
-        assert!(survival.proof_retained());
-        assert!(survival.products().retains(WindowProduct::Identification));
-        assert!(survival.products().retains(WindowProduct::Model));
-        assert!(survival.products().invalidates(WindowProduct::Design));
-        assert!(survival.products().invalidates(WindowProduct::Evidence));
-        let held = HeldTemporalResult { identity: old, value: 1.0_f64, interval_present: true };
-        let (refreshed, receipt) = refresh_held(&held, new, |_| Ok(4.0_f64)).unwrap();
-        assert_eq!(refreshed.value.to_bits(), 4.0_f64.to_bits());
-        assert!(!refreshed.interval_present);
-        assert!(receipt.interval_invalidated);
-    }
-
-    #[test]
-    fn population_drift_on_a_new_period_keeps_identification() {
-        let old = window(2, (0, 10), &["u1", "u2"], "snap_old");
-        let new = window(2, (10, 20), &["u1", "u3"], "snap_new");
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, "law"),
-            &factors(&new, 1, "law"),
-            TemporalIndex::mechanism_standing(),
-        );
-        let changes = factor_changes(&factors(&old, 1, "law"), &factors(&new, 1, "law"));
-        assert_eq!(changes, BTreeSet::from([FactorChange::Period, FactorChange::Population]));
-        assert_eq!(survival.decision(), RefreshDecision::Reusable);
-        assert!(survival.proof_retained());
-        assert!(survival.products().retains(WindowProduct::Identification));
-        assert!(survival.products().invalidates(WindowProduct::Design));
-        assert!(survival.products().invalidates(WindowProduct::Model));
-        assert!(survival.products().invalidates(WindowProduct::Evidence));
-        assert_eq!(decide_refresh(&old, &new), RefreshDecision::Reusable);
-    }
-
-    #[test]
-    fn cadence_change_keeps_identification_and_drops_the_clock_readers() {
-        let products = disposition_for(&one(FactorChange::Cadence), MechanismStanding::Undeclared);
-        assert!(products.retains(WindowProduct::Identification));
-        assert!(products.invalidates(WindowProduct::Design));
-        assert!(products.invalidates(WindowProduct::Model));
-        assert!(products.invalidates(WindowProduct::Evidence));
+    fn a_cadence_tick_change_is_reported_as_cadence_and_not_horizon() {
         let same = window(2, (0, 10), &["u1"], "snap_old");
         let moved = window(2, (10, 20), &["u1"], "snap_new");
         let changes = factor_changes(&factors(&same, 1, "law"), &factors(&moved, 2, "law"));
@@ -942,186 +971,185 @@ mod tests {
     }
 
     #[test]
-    fn horizon_change_keeps_evidence_and_refuses_the_prepared_route() {
-        let products = disposition_for(&one(FactorChange::Horizon), MechanismStanding::Undeclared);
-        assert!(products.invalidates(WindowProduct::Identification));
-        assert!(products.invalidates(WindowProduct::Design));
-        assert!(products.invalidates(WindowProduct::Model));
-        assert!(products.retains(WindowProduct::Evidence));
-        let old = window(2, (0, 10), &["u1"], "snap_old");
-        let new = window(3, (0, 10), &["u1"], "snap_new");
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, "law"),
-            &factors(&new, 1, "law"),
-            MechanismStanding::Undeclared,
-        );
-        assert_eq!(
-            survival.decision(),
-            RefreshDecision::Invalidated(RefreshInvalidation::HorizonChanged)
-        );
-        assert!(!survival.proof_retained());
-        assert!(survival.products().retains(WindowProduct::Evidence));
-        assert!(!survival.fit_retained());
-        assert!(!survival.interval_retained());
+    fn a_reusable_refresh_of_a_held_result_drops_the_fit_and_the_interval() {
+        struct Case {
+            label: &'static str,
+            standing: MechanismStanding,
+            refreshed_value: f64,
+            retained: &'static [WindowProduct],
+            invalidated: &'static [WindowProduct],
+        }
+        let cases = [
+            Case {
+                label: "declared period invariance",
+                standing: MechanismStanding::DeclaredInvariant,
+                refreshed_value: 4.0,
+                retained: &[WindowProduct::Identification, WindowProduct::Model],
+                invalidated: &[WindowProduct::Design, WindowProduct::Evidence],
+            },
+            Case {
+                label: "undeclared invariance",
+                standing: MechanismStanding::Undeclared,
+                refreshed_value: 2.0,
+                retained: &[WindowProduct::Identification],
+                invalidated: &[],
+            },
+        ];
+        for case in &cases {
+            let old = window(2, (0, 10), &["u1"], "snap_old");
+            let new = window(2, (10, 20), &["u1"], "snap_new");
+            let survival = survive(
+                &old,
+                &new,
+                &factors(&old, 1, "law"),
+                &factors(&new, 1, "law"),
+                case.standing,
+            );
+            assert!(survival.proof_retained(), "{}", case.label);
+            assert!(!survival.fit_retained(), "{}", case.label);
+            assert!(!survival.interval_retained(), "{}", case.label);
+            for &product in case.retained {
+                assert!(survival.products().retains(product), "{}: {product:?}", case.label);
+            }
+            for &product in case.invalidated {
+                assert!(survival.products().invalidates(product), "{}: {product:?}", case.label);
+            }
+            let held = HeldTemporalResult { identity: old, value: 1.0_f64, interval_present: true };
+            let (refreshed, receipt) =
+                refresh_held(&held, new, |_| Ok(case.refreshed_value)).unwrap();
+            assert_eq!(refreshed.value.to_bits(), case.refreshed_value.to_bits(), "{}", case.label);
+            assert!(!refreshed.interval_present, "{}", case.label);
+            assert!(receipt.interval_invalidated, "{}", case.label);
+        }
     }
 
     #[test]
-    fn initial_law_change_keeps_design_and_evidence() {
-        let products =
-            disposition_for(&one(FactorChange::InitialLaw), MechanismStanding::DeclaredInvariant);
-        assert!(products.invalidates(WindowProduct::Identification));
-        assert!(products.invalidates(WindowProduct::Model));
-        assert!(products.retains(WindowProduct::Design));
-        assert!(products.retains(WindowProduct::Evidence));
-    }
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn window_changes_decide_the_route_and_the_surviving_products() {
+        use RefreshInvalidation::{
+            HorizonChanged, LagAlignmentChanged, PremisesChanged, StaleSnapshot,
+        };
+        use WindowProduct::{Design, Evidence, Identification, Model};
 
-    #[test]
-    fn changed_initial_law_drops_identification_while_the_proof_premise_stays() {
-        let old = window(2, (0, 10), &["u1"], "snap_old");
-        let new = window(2, (10, 20), &["u1"], "snap_new");
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, "law_a"),
-            &factors(&new, 1, "law_b"),
-            TemporalIndex::mechanism_standing(),
-        );
-        assert!(survival.proof_retained());
-        assert!(survival.products().invalidates(WindowProduct::Identification));
-        assert!(survival.products().invalidates(WindowProduct::Model));
-        assert!(survival.products().invalidates(WindowProduct::Design));
-        assert!(survival.products().invalidates(WindowProduct::Evidence));
-        assert!(!survival.fit_retained());
-        assert!(!survival.interval_retained());
-    }
-
-    #[test]
-    fn temporal_index_does_not_declare_mechanism_invariance() {
+        struct Case {
+            label: &'static str,
+            old: TemporalWindowIdentity,
+            new: TemporalWindowIdentity,
+            laws: (&'static str, &'static str),
+            standing: MechanismStanding,
+            decision: Option<RefreshDecision>,
+            proof_retained: bool,
+            retained: &'static [WindowProduct],
+            invalidated: &'static [WindowProduct],
+        }
         assert_eq!(TemporalIndex::mechanism_standing(), MechanismStanding::Undeclared);
-        let old = window(2, (0, 10), &["u1"], "snap_old");
-        let new = window(2, (10, 20), &["u1"], "snap_new");
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, ""),
-            &factors(&new, 1, ""),
-            TemporalIndex::mechanism_standing(),
-        );
-        assert!(survival.products().invalidates(WindowProduct::Model));
-        assert!(survival.products().retains(WindowProduct::Identification));
-    }
-
-    #[test]
-    fn declared_invariance_does_not_keep_the_model_across_other_factor_changes() {
-        for change in [
-            FactorChange::Population,
-            FactorChange::Cadence,
-            FactorChange::Horizon,
-            FactorChange::InitialLaw,
-        ] {
-            let products = disposition_for(&one(change), MechanismStanding::DeclaredInvariant);
-            assert!(products.invalidates(WindowProduct::Model), "{change:?}");
+        let base = window(2, (0, 10), &["u1"], "snap_old");
+        let moved = window(2, (10, 20), &["u1"], "snap_new");
+        let mut other_graph = base.clone();
+        other_graph.graph_id = "other_graph".into();
+        let mut other_lag = base.clone();
+        other_lag.lag_alignment = vec![("x".into(), 2)];
+        let cases = [
+            Case {
+                label: "population drift on a new period",
+                old: window(2, (0, 10), &["u1", "u2"], "snap_old"),
+                new: window(2, (10, 20), &["u1", "u3"], "snap_new"),
+                laws: ("law", "law"),
+                standing: TemporalIndex::mechanism_standing(),
+                decision: Some(RefreshDecision::Reusable),
+                proof_retained: true,
+                retained: &[Identification],
+                invalidated: &[Design, Model, Evidence],
+            },
+            Case {
+                label: "horizon change",
+                old: base.clone(),
+                new: window(3, (0, 10), &["u1"], "snap_new"),
+                laws: ("law", "law"),
+                standing: MechanismStanding::Undeclared,
+                decision: Some(RefreshDecision::Invalidated(HorizonChanged)),
+                proof_retained: false,
+                retained: &[Evidence],
+                invalidated: &[],
+            },
+            Case {
+                label: "changed initial law keeps the proof premise",
+                old: base.clone(),
+                new: moved.clone(),
+                laws: ("law_a", "law_b"),
+                standing: TemporalIndex::mechanism_standing(),
+                decision: None,
+                proof_retained: true,
+                retained: &[],
+                invalidated: &[Identification, Model, Design, Evidence],
+            },
+            Case {
+                label: "the temporal index declares no mechanism invariance",
+                old: base.clone(),
+                new: moved,
+                laws: ("", ""),
+                standing: TemporalIndex::mechanism_standing(),
+                decision: None,
+                proof_retained: true,
+                retained: &[Identification],
+                invalidated: &[Model],
+            },
+            Case {
+                label: "graph change",
+                old: base.clone(),
+                new: other_graph,
+                laws: ("law", "law"),
+                standing: MechanismStanding::Undeclared,
+                decision: Some(RefreshDecision::Invalidated(PremisesChanged)),
+                proof_retained: false,
+                retained: &[Model],
+                invalidated: &[Identification],
+            },
+            Case {
+                label: "same period with a new snapshot",
+                old: base.clone(),
+                new: window(2, (0, 10), &["u1"], "snap_new"),
+                laws: ("law", "law"),
+                standing: MechanismStanding::Undeclared,
+                decision: Some(RefreshDecision::Invalidated(StaleSnapshot)),
+                proof_retained: false,
+                retained: &[Identification, Design, Model, Evidence],
+                invalidated: &[],
+            },
+            Case {
+                label: "lag alignment change",
+                old: base,
+                new: other_lag,
+                laws: ("law", "law"),
+                standing: MechanismStanding::DeclaredInvariant,
+                decision: Some(RefreshDecision::Invalidated(LagAlignmentChanged)),
+                proof_retained: false,
+                retained: &[Design, Evidence],
+                invalidated: &[Identification, Model],
+            },
+        ];
+        for case in &cases {
+            let survival = survive(
+                &case.old,
+                &case.new,
+                &factors(&case.old, 1, case.laws.0),
+                &factors(&case.new, 1, case.laws.1),
+                case.standing,
+            );
+            if let Some(decision) = case.decision {
+                assert_eq!(survival.decision(), decision, "{}", case.label);
+                assert_eq!(decide_refresh(&case.old, &case.new), decision, "{}", case.label);
+            }
+            assert_eq!(survival.proof_retained(), case.proof_retained, "{}", case.label);
+            assert!(!survival.fit_retained(), "{}", case.label);
+            assert!(!survival.interval_retained(), "{}", case.label);
+            for &product in case.retained {
+                assert!(survival.products().retains(product), "{}: {product:?}", case.label);
+            }
+            for &product in case.invalidated {
+                assert!(survival.products().invalidates(product), "{}: {product:?}", case.label);
+            }
         }
-    }
-
-    #[test]
-    fn stale_proof_premise_does_not_survive_a_graph_change() {
-        let old = window(2, (0, 10), &["u1"], "snap_old");
-        let mut new = old.clone();
-        new.graph_id = "other_graph".into();
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, "law"),
-            &factors(&new, 1, "law"),
-            MechanismStanding::Undeclared,
-        );
-        assert_eq!(
-            survival.decision(),
-            RefreshDecision::Invalidated(RefreshInvalidation::PremisesChanged)
-        );
-        assert!(!survival.proof_retained());
-        assert!(survival.products().invalidates(WindowProduct::Identification));
-        assert!(survival.products().retains(WindowProduct::Model));
-    }
-
-    #[test]
-    fn reusable_period_refresh_drops_the_fit_and_interval() {
-        let old = window(2, (0, 10), &["u1"], "snap_old");
-        let new = window(2, (10, 20), &["u1"], "snap_new");
-        let held =
-            HeldTemporalResult { identity: old.clone(), value: 1.0_f64, interval_present: true };
-        let (refreshed, receipt) = refresh_held(&held, new.clone(), |_| Ok(2.0_f64)).unwrap();
-        assert_eq!(refreshed.value.to_bits(), 2.0_f64.to_bits());
-        assert!(!refreshed.interval_present);
-        assert!(receipt.interval_invalidated);
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, "law"),
-            &factors(&new, 1, "law"),
-            MechanismStanding::Undeclared,
-        );
-        assert!(survival.proof_retained());
-        assert!(!survival.fit_retained());
-        assert!(!survival.interval_retained());
-        assert!(survival.products().retains(WindowProduct::Identification));
-    }
-
-    #[test]
-    fn same_period_keeps_unread_products_and_refuses_a_stale_snapshot() {
-        let old = window(2, (0, 10), &["u1"], "snap_old");
-        let new = window(2, (0, 10), &["u1"], "snap_new");
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, "law"),
-            &factors(&new, 1, "law"),
-            MechanismStanding::Undeclared,
-        );
-        assert_eq!(
-            survival.decision(),
-            RefreshDecision::Invalidated(RefreshInvalidation::StaleSnapshot)
-        );
-        assert!(!survival.proof_retained());
-        assert!(survival.products().retains(WindowProduct::Identification));
-        assert!(survival.products().retains(WindowProduct::Design));
-        assert!(survival.products().retains(WindowProduct::Model));
-        assert!(survival.products().retains(WindowProduct::Evidence));
-    }
-
-    #[test]
-    fn unchanged_window_retains_every_product() {
-        let products = disposition_for(&BTreeSet::new(), MechanismStanding::Undeclared);
-        for product in WindowProduct::ALL {
-            assert!(products.retains(product));
-            assert!(!products.invalidates(product));
-        }
-    }
-
-    #[test]
-    fn lag_alignment_change_drops_identification_and_model_only() {
-        let old = window(2, (0, 10), &["u1"], "snap_old");
-        let mut new = old.clone();
-        new.lag_alignment = vec![("x".into(), 2)];
-        let survival = survive(
-            &old,
-            &new,
-            &factors(&old, 1, "law"),
-            &factors(&new, 1, "law"),
-            MechanismStanding::DeclaredInvariant,
-        );
-        assert_eq!(
-            survival.decision(),
-            RefreshDecision::Invalidated(RefreshInvalidation::LagAlignmentChanged)
-        );
-        assert!(!survival.proof_retained());
-        assert!(survival.products().invalidates(WindowProduct::Identification));
-        assert!(survival.products().invalidates(WindowProduct::Model));
-        assert!(survival.products().retains(WindowProduct::Design));
-        assert!(survival.products().retains(WindowProduct::Evidence));
     }
 
     #[test]

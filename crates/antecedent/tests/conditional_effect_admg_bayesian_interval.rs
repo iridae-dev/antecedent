@@ -12,8 +12,9 @@ use antecedent_core::{
 use antecedent_data::TabularData;
 use antecedent_graph::{Admg, DenseNodeId, TemporalAdmg};
 
-const FIXTURE: &str =
-    include_str!("../../../conformance/estimate/admg_conditional_strata/expected.json");
+const FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/estimate/admg_conditional_strata/expected.json"
+);
 
 fn table() -> TabularData {
     let document: serde_json::Value = serde_json::from_str(FIXTURE).unwrap();

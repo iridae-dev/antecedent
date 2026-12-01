@@ -229,7 +229,7 @@ fn evaluated_atoms(result: &StudyResult) -> Vec<Vec<f64>> {
 
 fn assert_response_event_route(query: &ResponseQuery, level: &[f64]) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &pin["temporal_effect"];
@@ -385,7 +385,7 @@ fn mediation_posterior(pin: &serde_json::Value) -> GraphPosterior {
 #[test]
 fn temporal_mediation_on_event_data_recovers_the_mediated_truth_and_the_series_answer() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &pin["temporal_mediation"];

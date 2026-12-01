@@ -835,6 +835,57 @@ mod tests {
         }
     }
 
+    /// `t -> y` with a binary treatment and a continuous outcome, fitted on `n = 40` rows.
+    fn continuous_outcome_scm() -> CompiledCausalModel {
+        let n = 40;
+        let mut b = CausalSchemaBuilder::new();
+        b.add_variable(
+            "t",
+            ValueType::Continuous,
+            SmallRoleSet::from_hint(RoleHint::TreatmentCandidate),
+            None,
+            None,
+            MeasurementSpec::default(),
+        )
+        .unwrap();
+        b.add_variable(
+            "y",
+            ValueType::Continuous,
+            SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
+            None,
+            None,
+            MeasurementSpec::default(),
+        )
+        .unwrap();
+        let schema = b.build().unwrap();
+        let mut t = vec![0.0; n];
+        let mut y = vec![0.0; n];
+        for i in 0..n {
+            t[i] = if i % 2 == 0 { 1.0 } else { 0.0 };
+            // Continuous noise keeps Y off the discrete auto-path and gives KDE spread for MH.
+            y[i] = 2.0 * t[i] + 0.05 * ((i as f64) - 20.0);
+        }
+        let validity = ValidityBitmap::all_valid(n);
+        let cols = vec![
+            OwnedColumn::Float64(
+                Float64Column::new(VariableId::from_raw(0), Arc::from(t), validity.clone())
+                    .unwrap(),
+            ),
+            OwnedColumn::Float64(
+                Float64Column::new(VariableId::from_raw(1), Arc::from(y), validity).unwrap(),
+            ),
+        ];
+        let data =
+            TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
+        let mut g = Dag::with_variables(2);
+        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        let compiled = CompiledCausalModel::compile(g).unwrap();
+        let (store, _) = MechanismRegistry::standard()
+            .assign_and_fit(&compiled, &data, SelectionPolicy::BestScore)
+            .unwrap();
+        compiled.with_mechanisms(store)
+    }
+
     #[test]
     fn kde_and_mcmc_run() {
         let n = 40;
@@ -906,6 +957,34 @@ mod tests {
         let endless = McmcDoSampler { burn_in: usize::MAX, ..McmcDoSampler::new(outcome) };
         for sampler in [wrapping, nan_step, endless] {
             assert!(sampler.sample(&model, &iv, 30, &mut rng, &mut ws, &ctx).is_err());
+        }
+    }
+
+    #[test]
+    fn mcmc_refuses_unusable_chain_controls_before_sampling() {
+        let model = continuous_outcome_scm();
+        let ctx = ExecutionContext::for_tests(1);
+        let mut rng = CausalRng::from_seed(3);
+        let mut ws = MechanismWorkspace::default();
+        let iv = [Intervention::set(VariableId::from_raw(0), Value::f64(1.0))];
+        let outcome = VariableId::from_raw(1);
+        let cases = [
+            ("wrapping thinning", McmcDoSampler { thin: 1 << 63, ..McmcDoSampler::new(outcome) }),
+            (
+                "non-finite proposal step",
+                McmcDoSampler { proposal_sd: f64::NAN, ..McmcDoSampler::new(outcome) },
+            ),
+            (
+                "endless burn-in",
+                McmcDoSampler { burn_in: usize::MAX, ..McmcDoSampler::new(outcome) },
+            ),
+        ];
+        for (case, sampler) in cases {
+            let result = sampler.sample(&model, &iv, 30, &mut rng, &mut ws, &ctx);
+            assert!(
+                matches!(result, Err(ModelError::Shape { .. })),
+                "{case}: refused as a shape error before any sampling work"
+            );
         }
     }
 }

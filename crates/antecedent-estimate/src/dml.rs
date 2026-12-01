@@ -1838,7 +1838,7 @@ mod tests {
     )]
     fn learner_ate_known_truth_point_conformance() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/learner_ate/fixture.json"
+            "../../../assurance/verification/conformance/estimate/learner_ate/fixture.json"
         ))
         .unwrap();
         let n = usize::try_from(fixture["n"].as_u64().unwrap()).unwrap();
@@ -1891,7 +1891,7 @@ mod tests {
         // logistic confounding. Each replicate's seed is the fixture's start plus
         // its index; the replicate count is the suite's registered look.
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/learner_ate/fixture.json"
+            "../../../assurance/verification/conformance/estimate/learner_ate/fixture.json"
         ))
         .unwrap();
         let n = usize::try_from(fixture["n"].as_u64().unwrap()).unwrap();

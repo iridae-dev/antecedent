@@ -161,19 +161,6 @@ class ReceiptTests(unittest.TestCase):
             with self.subTest(missing=missing), self.assertRaises(em.InvalidManifest):
                 em.validate_nix_receipt(built, BINDING, inputs)
 
-    def test_stored_receipts_name_their_platform_and_still_validate(self):
-        stored = sorted({ref for _, ref in em.inventory(REPO) if isinstance(ref, str)})[:40]
-        self.assertTrue(stored)
-        checker = em.Checker(REPO)
-        for ref in stored:
-            manifest = checker.load(ref)
-            self.assertEqual(platforms.manifest_platform(manifest), MAC)
-            self.assertEqual(platforms.stored_platform(REPO, ref), MAC)
-            binding = manifest["record"]
-            em.validate_nix_receipt(manifest["nix_build"], binding, manifest["inputs"])
-        self.assertIsNone(platforms.stored_platform(REPO, "0" * 64))
-        self.assertIsNone(platforms.manifest_platform({}))
-
 
 class RegistryTests(unittest.TestCase):
     """A Linux registry is checked exactly as the Apple-silicon one is."""
@@ -182,7 +169,7 @@ class RegistryTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        (self.root / "nix").mkdir()
+        (self.root / "assurance/nix").mkdir(parents=True)
         (self.root / "Cargo.lock").write_bytes((REPO / "Cargo.lock").read_bytes())
         (self.root / darwin_policy.REGISTRY).write_bytes((REPO / darwin_policy.REGISTRY).read_bytes())
         self.reviewed = json.loads((REPO / darwin_policy.REGISTRY).read_bytes())

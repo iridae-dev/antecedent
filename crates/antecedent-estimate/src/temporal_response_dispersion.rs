@@ -147,7 +147,7 @@ mod tests {
     }
 
     #[test]
-    fn cell_dispersion_reads_every_cell_and_scales_deviations_per_cell() {
+    fn cell_dispersion_reads_a_factor_and_effective_rows_for_every_influence_cell() {
         let white = gaussian_series(300, 0.0, 7);
         let persistent = gaussian_series(300, 0.9, 9);
         let cells = CellDispersion::from_influences(&[white.clone(), persistent.clone()], 18);
@@ -160,10 +160,21 @@ mod tests {
         let quiet = CellDispersion::from_influences(std::slice::from_ref(&white), 18);
         assert!(!quiet.is_short_series());
         assert!(CellDispersion::default().is_short_series(), "no reading warns");
+    }
+
+    #[test]
+    fn cell_dispersion_from_scores_reads_the_most_persistent_score_as_one_cell() {
+        let white = gaussian_series(300, 0.0, 7);
+        let persistent = gaussian_series(300, 0.9, 9);
+        let cells = CellDispersion::from_influences(&[white.clone(), persistent.clone()], 18);
         let scores = CellDispersion::from_scores(&[&white, &persistent], 18);
         assert_eq!(scores.kernel_factors.len(), 1);
         assert!((scores.kernel_factors[0] - cells.kernel_factors[1]).abs() < 1e-15);
         assert!((scores.effective_rows[0] - cells.effective_rows[1]).abs() < 1e-15);
+    }
+
+    #[test]
+    fn cell_dispersion_scales_each_cells_deviation_by_its_own_factor() {
         let center = [1.0, 2.0];
         let mut draws = vec![vec![2.0, 1.0]];
         CellDispersion { kernel_factors: vec![1.5, 2.0], effective_rows: vec![10.0, 10.0] }
@@ -173,8 +184,14 @@ mod tests {
         CellDispersion { kernel_factors: vec![3.0], effective_rows: vec![10.0] }
             .inflate(&center, &mut draws);
         assert_eq!(draws[0], vec![2.5, 0.0]);
-        let mut joined = quiet;
-        joined.extend(scores);
+    }
+
+    #[test]
+    fn extended_cell_dispersion_keeps_the_cells_of_both_readings() {
+        let white = gaussian_series(300, 0.0, 7);
+        let persistent = gaussian_series(300, 0.9, 9);
+        let mut joined = CellDispersion::from_influences(std::slice::from_ref(&white), 18);
+        joined.extend(CellDispersion::from_scores(&[&white, &persistent], 18));
         assert_eq!(joined.kernel_factors.len(), 2);
     }
 }

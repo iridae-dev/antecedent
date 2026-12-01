@@ -246,7 +246,7 @@ fn bayesian_panel_pulse_posterior_wider_than_stacked_iid() {
     let sd_s = post_s.summaries.sd[eq_s];
     let sd_h = post_h.summaries.sd[eq_s];
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/panel_hierarchical_vs_stacked/expected.json"
+        "../../../assurance/verification/conformance/estimate/panel_hierarchical_vs_stacked/expected.json"
     ))
     .unwrap();
     let min_ratio = pin["min_posterior_sd_ratio_hierarchical_over_stacked"].as_f64().unwrap();

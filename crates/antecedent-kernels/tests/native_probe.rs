@@ -22,7 +22,6 @@ use std::hint::black_box;
 use std::path::PathBuf;
 
 use antecedent_core::ExecutionContext;
-use antecedent_core::KernelPolicy;
 use antecedent_core::measurement_record::{
     MeasurementRecord, MeasurementSummary, PeakRss, PeakRssSummary, measure,
 };
@@ -30,7 +29,6 @@ use antecedent_kernels::native_probe::{
     CountingAllocator, NativeProbe, allocation_sample, measured_pass, peak_rss_bytes,
     write_measurement,
 };
-use antecedent_kernels::{F64VectorView, gather};
 
 #[global_allocator]
 static ALLOC: CountingAllocator = CountingAllocator::new();
@@ -57,13 +55,21 @@ fn window(words: usize) -> MeasurementRecord {
     record
 }
 
+/// The counting allocator is process-wide, so the concerns below run one after another from a
+/// single test rather than as parallel tests.
 #[test]
 fn the_probe_reads_the_allocator_and_the_resident_set_around_real_work() {
     assert!(allocation_sample().is_some(), "the counting allocator is the global allocator");
+    let words = (4 * MIB / 8) as usize;
+    allocation_follows_the_work(words);
+    peak_resident_set_covers_touched_pages();
+    repeats_reduce_to_a_summary();
+    measured_pass_reports_the_repeats(words);
+}
 
+fn allocation_follows_the_work(words: usize) {
     // Building a buffer shows up as at least the buffer's bytes, a live peak of at least
     // that size, and at least one allocation call.
-    let words = (4 * MIB / 8) as usize;
     let built = window(words);
     assert!(built.observed("allocation_bytes"));
     assert!(built.allocation_bytes >= 4 * MIB, "allocated {}", built.allocation_bytes);
@@ -87,29 +93,9 @@ fn the_probe_reads_the_allocator_and_the_resident_set_around_real_work() {
     assert!(larger.peak_live_bytes >= 16 * MIB);
     assert!(larger.allocation_bytes < 16 * MIB + 64 * 1024, "{}", larger.allocation_bytes);
     assert!(larger.peak_live_bytes < 16 * MIB + 64 * 1024, "{}", larger.peak_live_bytes);
+}
 
-    // Gather into a pre-sized output buffer must not allocate; the window sees only the
-    // observer's own bookkeeping.
-    let n = 8_000usize;
-    let data: Vec<f64> = (0..n).map(|i| i as f64).collect();
-    let src = F64VectorView::contiguous(&data);
-    let indices: Vec<usize> = (0..n).step_by(8).collect();
-    let mut out = vec![0.0; indices.len()];
-    let policy = KernelPolicy::default_policy();
-    let (result, gathered) = measure(&context(), &NativeProbe, || {
-        for _ in 0..200 {
-            gather(&policy, src, &indices, &mut out)?;
-        }
-        Ok::<_, antecedent_kernels::ViewError>(())
-    });
-    result.unwrap();
-    assert_eq!(out[1], 8.0);
-    assert!(
-        gathered.allocation_bytes < 64 * 1024,
-        "pre-sized gather allocated {} bytes",
-        gathered.allocation_bytes
-    );
-
+fn peak_resident_set_covers_touched_pages() {
     // Resident set: touching 48 MiB page by page raises the process high-water mark to at
     // least that much. The mark never goes down.
     let before = peak_rss_bytes();
@@ -135,7 +121,9 @@ fn the_probe_reads_the_allocator_and_the_resident_set_around_real_work() {
         }
         _ => panic!("peak resident set sampled before the run but not after"),
     }
+}
 
+fn repeats_reduce_to_a_summary() {
     // Repeats at three sizes reduce to the spread of the allocation they performed.
     let repeats: Vec<MeasurementRecord> =
         [MIB / 8, 2 * MIB / 8, 8 * MIB / 8].iter().map(|&words| window(words as usize)).collect();
@@ -154,7 +142,9 @@ fn the_probe_reads_the_allocator_and_the_resident_set_around_real_work() {
                 .unwrap();
         assert!(path.is_file());
     }
+}
 
+fn measured_pass_reports_the_repeats(words: usize) {
     // The measured pass a bench main runs: repeats under the probe, summary printed, and
     // written when the output directory is set. It switches counting off afterwards.
     let pass = measured_pass("native_probe_pass", 3, &context(), || build_buffer(words));

@@ -30,72 +30,77 @@ from antecedent.query import (
 # --------------------------------------------------------------------------
 
 
-def test_coerce_data_mapping():
-    names, cols = _coerce.coerce_data({"a": [1.0, 2.0, 3.0], "b": [4.0, 5.0, 6.0]})
-    assert names == ["a", "b"]
-    assert len(cols) == 2
-    assert cols[0].dtype == np.float64
-    np.testing.assert_allclose(cols[0], [1.0, 2.0, 3.0])
-    np.testing.assert_allclose(cols[1], [4.0, 5.0, 6.0])
+class _FakeSeries:
+    def __init__(self, values):
+        self._values = np.asarray(values, dtype=np.float64)
+
+    def to_numpy(self):
+        return self._values
 
 
-def test_coerce_data_names_columns_pair():
-    names, cols = _coerce.coerce_data((["a", "b"], [[1.0, 2.0], [3.0, 4.0]]))
-    assert names == ["a", "b"]
-    np.testing.assert_allclose(cols[0], [1.0, 2.0])
-    np.testing.assert_allclose(cols[1], [3.0, 4.0])
+class _FakeFrame:
+    def __init__(self, mapping):
+        self._data = {k: _FakeSeries(v) for k, v in mapping.items()}
+
+    @property
+    def columns(self):
+        return list(self._data.keys())
+
+    def __getitem__(self, key):
+        return self._data[key]
+
+    def to_numpy(self):  # only needs to exist for the duck-type check
+        raise NotImplementedError
 
 
-def test_coerce_data_names_columns_pair_matches_mapping_form():
-    mapping = {"a": [1.0, 2.0, 3.0], "b": [4.0, 5.0, 6.0]}
-    names_map, cols_map = _coerce.coerce_data(mapping)
-    names_pair, cols_pair = _coerce.coerce_data((names_map, cols_map))
-    assert names_pair == names_map
-    for a, b in zip(cols_pair, cols_map, strict=True):
-        np.testing.assert_allclose(a, b)
-
-
-def test_coerce_data_event_frame():
+def _event_frame():
     n = 5
     data = {"x": np.arange(n, dtype=np.float64), "y": np.ones(n)}
-    frame = antecedent.data.event(data, np.arange(n, dtype=np.int64), align_interval_ns=1)
-    names, cols = _coerce.coerce_data(frame)
-    assert names == ["x", "y"]
-    np.testing.assert_allclose(cols[0], frame.columns[0])
-    np.testing.assert_allclose(cols[1], frame.columns[1])
+    return antecedent.data.event(data, np.arange(n, dtype=np.int64), align_interval_ns=1)
 
 
-def test_coerce_data_dataframe_like():
-    class _FakeSeries:
-        def __init__(self, values):
-            self._values = np.asarray(values, dtype=np.float64)
-
-        def to_numpy(self):
-            return self._values
-
-    class _FakeFrame:
-        def __init__(self, mapping):
-            self._data = {k: _FakeSeries(v) for k, v in mapping.items()}
-
-        @property
-        def columns(self):
-            return list(self._data.keys())
-
-        def __getitem__(self, key):
-            return self._data[key]
-
-        def to_numpy(self):  # only needs to exist for the duck-type check
-            raise NotImplementedError
-
-    frame = _FakeFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]})
-    names, cols = _coerce.coerce_data(frame)
-    assert names == ["a", "b"]
-    np.testing.assert_allclose(cols[0], [1.0, 2.0])
+_MAPPING = {"a": [1.0, 2.0, 3.0], "b": [4.0, 5.0, 6.0]}
 
 
-def test_coerce_data_rejects_unsupported_type():
-    with pytest.raises(TypeError, match="data must be a mapping"):
-        _coerce.coerce_data(5)
+@pytest.mark.parametrize(
+    ("data", "expected_names", "expected_cols"),
+    [
+        pytest.param(
+            _MAPPING, ["a", "b"], [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], id="mapping"
+        ),
+        pytest.param(
+            (["a", "b"], [[1.0, 2.0], [3.0, 4.0]]),
+            ["a", "b"],
+            [[1.0, 2.0], [3.0, 4.0]],
+            id="names_columns_pair",
+        ),
+        pytest.param(
+            (["a", "b"], [np.array([1.0, 2.0, 3.0]), np.array([4.0, 5.0, 6.0])]),
+            ["a", "b"],
+            [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]],
+            id="pair_matches_mapping_form",
+        ),
+        pytest.param(
+            _event_frame(),
+            ["x", "y"],
+            [np.arange(5, dtype=np.float64), np.ones(5)],
+            id="event_frame",
+        ),
+        pytest.param(
+            _FakeFrame({"a": [1.0, 2.0], "b": [3.0, 4.0]}),
+            ["a", "b"],
+            [[1.0, 2.0], [3.0, 4.0]],
+            id="dataframe_like",
+        ),
+    ],
+)
+def test_coerce_data_accepts_each_input_form(data, expected_names, expected_cols):
+    names, cols = _coerce.coerce_data(data)
+    assert names == expected_names
+    assert len(cols) == len(expected_cols)
+    for col, expected in zip(cols, expected_cols, strict=True):
+        assert col.dtype == np.float64
+        np.testing.assert_allclose(col, expected)
 
 
 def test_coerce_data_panel_frame_pools_every_unit():
@@ -195,38 +200,17 @@ def test_coerce_query_accepts_each_query_type(query):
     assert _coerce.coerce_query(query) is query
 
 
-def test_coerce_query_rejects_unsupported_type():
-    with pytest.raises(TypeError, match="unsupported query type"):
-        _coerce.coerce_query({"kind": "average"})
-
-
 # --------------------------------------------------------------------------
 # coerce_refute
 # --------------------------------------------------------------------------
 
 
-def test_coerce_refute_true_raises_type_error():
-    with pytest.raises(TypeError, match="refute=True is ambiguous"):
-        _coerce.coerce_refute(True)
-
-
-def test_coerce_refute_false_passes_through():
+def test_coerce_refute_false_and_strings_pass_through_and_enum_maps_to_string():
     assert _coerce.coerce_refute(False) is False
-
-
-def test_coerce_refute_enum_member_to_string():
     assert _coerce.coerce_refute(Refute.FULL) == "full"
     assert _coerce.coerce_refute(Refute.PLACEBO) == "placebo"
-
-
-def test_coerce_refute_string_passthrough():
     assert _coerce.coerce_refute("placebo") == "placebo"
     assert _coerce.coerce_refute("cheap") == "cheap"
-
-
-def test_coerce_refute_rejects_unsupported_type():
-    with pytest.raises(TypeError, match="unsupported refute type"):
-        _coerce.coerce_refute(5)
 
 
 # --------------------------------------------------------------------------
@@ -234,25 +218,58 @@ def test_coerce_refute_rejects_unsupported_type():
 # --------------------------------------------------------------------------
 
 
-def test_coerce_latency_none_passthrough():
+def test_coerce_latency_accepts_none_enum_members_and_normalised_strings():
     assert _coerce.coerce_latency(None) is None
-
-
-def test_coerce_latency_enum_member():
     assert _coerce.coerce_latency(Latency.STANDARD) == "standard"
     assert _coerce.coerce_latency(Latency.INTERACTIVE) == "interactive"
-
-
-def test_coerce_latency_string_normalizes_case():
     assert _coerce.coerce_latency("Interactive") == "interactive"
     assert _coerce.coerce_latency(" report ") == "report"
 
 
-def test_coerce_latency_rejects_unknown_string():
-    with pytest.raises(ValueError, match="unknown latency"):
-        _coerce.coerce_latency("blazing_fast")
+# --------------------------------------------------------------------------
+# rejected inputs
+# --------------------------------------------------------------------------
 
 
-def test_coerce_latency_rejects_unsupported_type():
-    with pytest.raises(TypeError, match="unsupported latency type"):
-        _coerce.coerce_latency(5)
+@pytest.mark.parametrize(
+    ("coerce", "value", "error", "message"),
+    [
+        pytest.param(
+            _coerce.coerce_data, 5, TypeError, "data must be a mapping", id="data_unsupported_type"
+        ),
+        pytest.param(
+            _coerce.coerce_query,
+            {"kind": "average"},
+            TypeError,
+            "unsupported query type",
+            id="query_unsupported_type",
+        ),
+        pytest.param(
+            _coerce.coerce_refute,
+            True,
+            TypeError,
+            "refute=True is ambiguous",
+            id="refute_true",
+        ),
+        pytest.param(
+            _coerce.coerce_refute, 5, TypeError, "unsupported refute type", id="refute_unsupported_type"
+        ),
+        pytest.param(
+            _coerce.coerce_latency,
+            "blazing_fast",
+            ValueError,
+            "unknown latency",
+            id="latency_unknown_string",
+        ),
+        pytest.param(
+            _coerce.coerce_latency,
+            5,
+            TypeError,
+            "unsupported latency type",
+            id="latency_unsupported_type",
+        ),
+    ],
+)
+def test_coerce_rejects_unsupported_inputs(coerce, value, error, message):
+    with pytest.raises(error, match=message):
+        coerce(value)

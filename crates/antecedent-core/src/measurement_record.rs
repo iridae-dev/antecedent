@@ -760,7 +760,7 @@ mod tests {
     use std::cell::Cell;
 
     #[test]
-    fn caller_additions_never_turn_a_partial_total_into_a_measurement() {
+    fn observed_fields_follow_sole_sources_and_never_caller_additions() {
         let mut unread = MeasurementRecord::default();
         unread.unobserved.extend(OBSERVABLE_FIELDS);
         unread.add_allocation_bytes(1);
@@ -792,19 +792,19 @@ mod tests {
         assert_eq!((observed.copy_bytes, observed.fit_count), (15, 3));
         observed.add_copy_bytes(u64::MAX);
         assert_eq!(observed.copy_bytes, u64::MAX, "counters saturate");
-    }
 
-    #[test]
-    fn a_sole_source_or_a_whole_value_makes_its_field_observed() {
-        let mut record = MeasurementRecord::default();
-        record.unobserved.extend(OBSERVABLE_FIELDS);
-        record.add_borrow_bytes(8);
-        record.set_threads(4);
-        assert!(record.observed("borrow_bytes") && record.observed("threads"));
-        assert_eq!((record.borrow_bytes, record.threads), (8, 4));
-        record.set_threads(2);
-        assert_eq!(record.threads, 2, "a set replaces the earlier value");
-        assert_eq!(record.unobserved.iter().filter(|field| **field == "threads").count(), 0);
+        // a sole source or a whole value makes its field observed
+        {
+            let mut record = MeasurementRecord::default();
+            record.unobserved.extend(OBSERVABLE_FIELDS);
+            record.add_borrow_bytes(8);
+            record.set_threads(4);
+            assert!(record.observed("borrow_bytes") && record.observed("threads"));
+            assert_eq!((record.borrow_bytes, record.threads), (8, 4));
+            record.set_threads(2);
+            assert_eq!(record.threads, 2, "a set replaces the earlier value");
+            assert_eq!(record.unobserved.iter().filter(|field| **field == "threads").count(), 0);
+        }
     }
 
     use super::*;
@@ -874,7 +874,7 @@ mod tests {
     }
 
     #[test]
-    fn a_failing_workload_keeps_its_error_and_the_work_it_did() {
+    fn measure_reports_failure_and_cancellation_flags() {
         let (result, record) = measure(&context(), &HostProbe, || {
             copy_workload(10, 1)?;
             Err::<(), _>("refused")
@@ -883,18 +883,18 @@ mod tests {
         assert!(record.failed);
         assert_eq!(record.copy_bytes, 80);
         assert_eq!(record.source_passes, 1);
-    }
 
-    #[test]
-    fn cancellation_is_read_from_the_context() {
-        let ctx = context();
-        let (result, record) = measure(&ctx, &HostProbe, || {
-            ctx.cancellation.cancel();
-            copy_workload(10, 1)
-        });
-        assert!(result.is_ok());
-        assert!(record.cancelled);
-        assert!(!record.failed);
+        // cancellation is read from the context
+        {
+            let ctx = context();
+            let (result, record) = measure(&ctx, &HostProbe, || {
+                ctx.cancellation.cancel();
+                copy_workload(10, 1)
+            });
+            assert!(result.is_ok());
+            assert!(record.cancelled);
+            assert!(!record.failed);
+        }
     }
 
     #[test]

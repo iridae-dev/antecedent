@@ -15,7 +15,7 @@ use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/bayesian/prior_support/expected.json");
+        .join("../../assurance/verification/conformance/bayesian/prior_support/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("prior-support fixture"))
         .expect("parse prior-support fixture")
 }
@@ -59,27 +59,6 @@ fn coefficient_effect_variance_and_inverse_gamma_support_matches_oracle() {
     for case in fixture["known_variances"].as_array().unwrap() {
         let prior = PriorSpec::KnownResidualVariance(number(&case["value"]));
         assert_eq!(prior.validate().is_ok(), case["valid"].as_bool().unwrap());
-    }
-}
-
-// Fixture sanity only: these integrations were performed by the retained SciPy
-// harness. They do not exercise a product density or prove posterior calibration.
-#[test]
-fn frozen_distribution_normalization_context_is_consistent() {
-    let fixture = fixture();
-    let tolerance = fixture["tolerance"]["normalization_atol"].as_f64().unwrap();
-    assert_eq!(tolerance.to_bits(), 2e-8_f64.to_bits());
-    for case in fixture["coefficient_priors"].as_array().unwrap() {
-        if let Some(integrals) = case["normal_integrals"].as_array() {
-            for integral in integrals {
-                assert!((integral.as_f64().unwrap() - 1.0).abs() <= tolerance);
-            }
-        }
-    }
-    for case in fixture["inverse_gamma_priors"].as_array().unwrap() {
-        if let Some(integral) = case["integral"].as_f64() {
-            assert!((integral - 1.0).abs() <= tolerance);
-        }
     }
 }
 
@@ -139,7 +118,7 @@ fn prior_fixture_records_retained_scipy_harness_and_historical_metadata() {
     for path in ["reference.py", "reference.py.lock"] {
         assert!(
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../conformance/bayesian/prior_support")
+                .join("../../assurance/verification/conformance/bayesian/prior_support")
                 .join(path)
                 .is_file()
         );

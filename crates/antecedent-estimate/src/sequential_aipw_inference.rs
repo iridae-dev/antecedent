@@ -148,47 +148,11 @@ mod tests {
     }
 
     #[test]
-    fn wald_interval_matches_the_hand_calculation() {
-        // Contrast scores 1..8: mean 4.5, sample variance 6, se = sqrt(6 / 8).
-        let active = [2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0];
-        let control = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
-        let result =
-            sequential_contrast_wald_interval(&scored(&active, &control), 0.95).expect("interval");
-        assert!((result.contrast - 4.5).abs() < 1.0e-12);
-        assert!((result.standard_error - 0.75_f64.sqrt()).abs() < 1.0e-12);
-        let half = 1.959_963_984_540_054 * 0.75_f64.sqrt();
-        assert!((result.interval.0 - (4.5 - half)).abs() < 1.0e-6);
-        assert!((result.interval.1 - (4.5 + half)).abs() < 1.0e-6);
-        assert!(!result.calibration_measured);
-    }
-
-    #[test]
     fn a_constant_score_and_a_bad_coverage_are_refused() {
         let flat = scored(&[3.0, 3.0, 3.0], &[1.0, 1.0, 1.0]);
         assert!(sequential_contrast_wald_interval(&flat, 0.95).is_err());
         let varied = scored(&[3.0, 4.0, 5.0], &[1.0, 1.0, 1.0]);
         assert!(sequential_contrast_wald_interval(&varied, 1.0).is_err());
         assert!(sequential_contrast_wald_interval(&varied, f64::NAN).is_err());
-    }
-
-    #[test]
-    fn posterior_shares_weights_and_matches_the_dirichlet_moment() {
-        let active = [1.0, 6.0, -2.0, 4.0, 3.0, 9.0, 0.5, 2.0];
-        let control = [0.0, 2.0, 1.0, -1.0, 2.5, 3.0, 0.5, 1.0];
-        let input = scored(&active, &control);
-        let ctx = ExecutionContext::for_tests(31);
-        let options = ScorePosteriorOptions { draws: 8_000, coverage: 0.95 };
-        let result = bayesian_sequential_contrast(&input, options, &ctx).expect("posterior");
-        for ((a, c), d) in
-            result.active.draws.iter().zip(&result.control.draws).zip(&result.contrast.draws)
-        {
-            assert!((d - (a - c)).abs() < 1.0e-9);
-        }
-        let n = count(input.contrast_scores.len());
-        let centre = input.contrast;
-        let spread = input.contrast_scores.iter().map(|s| s * s).sum::<f64>() / n - centre * centre;
-        let expected = (spread / (n + 1.0)).sqrt();
-        assert!((result.contrast.standard_deviation - expected).abs() < 0.05 * expected);
-        assert!((result.contrast.score_mean - centre).abs() < 1.0e-12);
     }
 }

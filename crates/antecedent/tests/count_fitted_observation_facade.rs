@@ -65,14 +65,12 @@ fn the_interval_is_reported_with_its_calibration_annotation() {
 }
 
 #[test]
-fn an_not_measured_level_is_reported_and_annotated_not_measured() {
+fn a_different_level_is_reported_at_that_level() {
     let ctx = ExecutionContext::for_tests(5);
     let measured = fitted().interval(0.5, &ctx).expect("the interval is reported");
     let scalar = &measured.report().scalars[0];
     assert!(scalar.lower <= scalar.point && scalar.point <= scalar.upper);
     assert!((scalar.level - 0.5).abs() < 1e-12);
-    assert_eq!(scalar.calibration.status.as_str(), "not_measured");
-    assert_eq!(scalar.calibration.reason.as_deref(), Some("interval_level_not_measured"));
 }
 
 #[test]

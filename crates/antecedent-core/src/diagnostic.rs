@@ -593,73 +593,21 @@ mod tests {
     }
 
     #[test]
-    fn positivity_failure_keeps_the_check_and_the_unevaluable_mass() {
-        let record =
-            RouteNativeDiagnostic::check(RouteKind::Positivity, RouteCheck::new(true, quarter()));
-        assert!(record.failed());
-        assert_round_trip(record);
-    }
-
-    #[test]
-    fn censoring_failure_keeps_the_check_and_the_unevaluable_mass() {
-        let record =
-            RouteNativeDiagnostic::check(RouteKind::Censoring, RouteCheck::new(true, quarter()));
-        assert!(record.failed());
-        assert_round_trip(record);
-    }
-
-    #[test]
-    fn dependent_resampling_failure_keeps_the_check_and_the_unevaluable_mass() {
-        let record = RouteNativeDiagnostic::check(
+    fn every_route_kind_failure_keeps_the_check_and_the_unevaluable_mass() {
+        for kind in [
+            RouteKind::Positivity,
+            RouteKind::Censoring,
             RouteKind::DependentResampling,
-            RouteCheck::new(true, quarter()),
-        );
-        assert!(record.failed());
-        assert_round_trip(record);
-    }
-
-    #[test]
-    fn convergence_failure_keeps_the_check_and_the_unevaluable_mass() {
-        let record =
-            RouteNativeDiagnostic::check(RouteKind::Convergence, RouteCheck::new(true, quarter()));
-        assert!(record.failed());
-        assert_round_trip(record);
-    }
-
-    #[test]
-    fn posterior_ess_failure_keeps_the_check_and_the_unevaluable_mass() {
-        let record =
-            RouteNativeDiagnostic::check(RouteKind::PosteriorEss, RouteCheck::new(true, quarter()));
-        assert!(record.failed());
-        assert_round_trip(record);
-    }
-
-    #[test]
-    fn r_hat_failure_keeps_the_check_and_the_unevaluable_mass() {
-        let record =
-            RouteNativeDiagnostic::check(RouteKind::RHat, RouteCheck::new(true, quarter()));
-        assert!(record.failed());
-        assert_round_trip(record);
-    }
-
-    #[test]
-    fn constrained_draws_failure_keeps_the_check_and_the_unevaluable_mass() {
-        let record = RouteNativeDiagnostic::check(
+            RouteKind::Convergence,
+            RouteKind::PosteriorEss,
+            RouteKind::RHat,
             RouteKind::ConstrainedDraws,
-            RouteCheck::new(true, quarter()),
-        );
-        assert!(record.failed());
-        assert_round_trip(record);
-    }
-
-    #[test]
-    fn monte_carlo_error_failure_keeps_the_check_and_the_unevaluable_mass() {
-        let record = RouteNativeDiagnostic::check(
             RouteKind::MonteCarloError,
-            RouteCheck::new(true, quarter()),
-        );
-        assert!(record.failed());
-        assert_round_trip(record);
+        ] {
+            let record = RouteNativeDiagnostic::check(kind, RouteCheck::new(true, quarter()));
+            assert!(record.failed(), "{kind:?} failure is recorded as failed");
+            assert_round_trip(record);
+        }
     }
 
     #[test]

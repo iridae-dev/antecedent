@@ -50,8 +50,11 @@ FILES = {
 #: The registry file names at a published tag that predates the support vocabulary. A historical
 #: ref is read by the name the file had at that ref; the working tree by its current name.
 HISTORICAL_FILES = {
+    "axes": "parity/support_axes.toml",
     "supported": "parity/support_licensed.toml",
     "closed": "parity/support_closed.toml",
+    "n_a": "parity/support_n_a.toml",
+    "graphless": "parity/support_graphless.toml",
 }
 
 

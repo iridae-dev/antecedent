@@ -8,11 +8,32 @@ import pytest
 from antecedent.errors import CausalValueError
 
 
-def test_top_k_policy_is_deterministic_and_respects_action_availability():
-    policy = ant.policy.BinaryPolicy.top_k(
+def _top_k_policy():
+    return ant.policy.BinaryPolicy.top_k(
         [0.5, 1.0, 1.0, 3.0], 2, available=[True, True, False, True]
-    )
-    assert policy.actions == (False, True, False, True)
+    ).actions
+
+
+def _multi_action_top_score_policy():
+    from antecedent.policy import MultiActionPolicy
+
+    return MultiActionPolicy.from_scores(
+        [[0.4, 0.6, 0.6], [0.8, 0.7, 0.1]],
+        ("control", "A", "B"),
+        available=[[True, True, False], [True, True, True]],
+    ).recommendations
+
+
+@pytest.mark.parametrize(
+    ("select", "expected"),
+    [
+        (_top_k_policy, (False, True, False, True)),
+        (_multi_action_top_score_policy, ("A", "control")),
+    ],
+    ids=["binary-top-k", "multi-action-top-score"],
+)
+def test_score_selection_is_deterministic_and_respects_availability(select, expected):
+    assert select() == expected
 
 
 @pytest.mark.parametrize(
@@ -65,46 +86,117 @@ def test_rate_capacity_respects_decimal_boundary_for_policy_and_reference(rate, 
         ant.policy.evaluate_policy({"y": [1.0] * 100}, policy=policy, reference=too_low, **kwargs)
 
 
+def _evaluate_binary(policy, **kwargs):
+    return ant.policy.evaluate_policy(
+        {"y": [1.0, 2.0, 3.0, 4.0]},
+        outcome="y",
+        assignment=[True, False, True, False],
+        propensity=kwargs.pop("propensity", 0.5),
+        policy=policy,
+        **kwargs,
+    )
+
+
+def _binary_rows_mismatch():
+    return ant.policy.evaluate_policy(
+        {"y": [1.0, 2.0]},
+        outcome="y",
+        assignment=[True, False],
+        propensity=0.5,
+        policy=ant.policy.BinaryPolicy([True]),
+    )
+
+
+def _multi_action_args():
+    from antecedent.policy import MultiActionPolicy
+
+    return dict(
+        evaluation_data={"y": [1.0, 2.0, 3.0]},
+        outcome="y",
+        assignment=["A", "B", "control"],
+        propensities=[[1 / 3] * 3] * 3,
+        policy=MultiActionPolicy(("control", "A", "B"), ["A", "A", "B"]),
+    )
+
+
+def _multi_action_unavailable():
+    from antecedent.policy import evaluate_multi_action_policy
+
+    return evaluate_multi_action_policy(**_multi_action_args(), available=[[True, False, True]] * 3)
+
+
+def _multi_action_capacity():
+    from antecedent.policy import MultiActionPolicy, evaluate_multi_action_policy
+
+    policy = MultiActionPolicy(("control", "A", "B"), ["A", "A", "B"], capacities=[3, 1, 3])
+    return evaluate_multi_action_policy(**{**_multi_action_args(), "policy": policy})
+
+
+def _multi_action_zero_propensity():
+    from antecedent.policy import evaluate_multi_action_policy
+
+    return evaluate_multi_action_policy(
+        **{**_multi_action_args(), "propensities": [[0.0, 0.5, 0.5]] * 3}
+    )
+
+
 @pytest.mark.parametrize(
-    ("policy", "kwargs", "message"),
+    ("refuse", "error", "message"),
     [
         (
-            ant.policy.BinaryPolicy([True, True, False, False], max_treatment_rate=0.25),
-            {},
+            lambda: _evaluate_binary(
+                ant.policy.BinaryPolicy([True, True, False, False], max_treatment_rate=0.25)
+            ),
+            ValueError,
             "capacity",
         ),
-        (ant.policy.BinaryPolicy([True, True, False, False], costs=0.5, budget=0.5), {}, "budget"),
         (
-            ant.policy.BinaryPolicy([True, True, False, False]),
-            {"available": [False, True, True, True]},
+            lambda: _evaluate_binary(
+                ant.policy.BinaryPolicy([True, True, False, False], costs=0.5, budget=0.5)
+            ),
+            ValueError,
+            "budget",
+        ),
+        (
+            lambda: _evaluate_binary(
+                ant.policy.BinaryPolicy([True, True, False, False]),
+                available=[False, True, True, True],
+            ),
+            ValueError,
             "unavailable",
         ),
-        (ant.policy.BinaryPolicy([True, True, False, False]), {"propensity": 1.0}, "propensities"),
+        (
+            lambda: _evaluate_binary(
+                ant.policy.BinaryPolicy([True, True, False, False]), propensity=1.0
+            ),
+            ValueError,
+            "propensities",
+        ),
+        (
+            lambda: ant.policy.BinaryPolicy([0, 1]),  # type: ignore[list-item]
+            CausalValueError,
+            "bool values",
+        ),
+        (_binary_rows_mismatch, CausalValueError, "match evaluation row count"),
+        (_multi_action_unavailable, ValueError, "unavailable"),
+        (_multi_action_capacity, ValueError, "capacity"),
+        (_multi_action_zero_propensity, ValueError, "propensity"),
+    ],
+    ids=[
+        "binary-capacity",
+        "binary-budget",
+        "binary-unavailable-action",
+        "binary-propensity-support",
+        "binary-non-bool-recommendation",
+        "binary-row-mismatch",
+        "multi-action-unavailable",
+        "multi-action-capacity",
+        "multi-action-positivity",
     ],
 )
-def test_binary_policy_constraints_and_support_fail_closed(policy, kwargs, message):
-    with pytest.raises(ValueError, match=message):
-        ant.policy.evaluate_policy(
-            {"y": [1.0, 2.0, 3.0, 4.0]},
-            outcome="y",
-            assignment=[True, False, True, False],
-            propensity=kwargs.pop("propensity", 0.5),
-            policy=policy,
-            **kwargs,
-        )
-
-
-def test_binary_policy_rejects_non_binary_recommendations_and_row_mismatch():
-    with pytest.raises(CausalValueError, match="bool values"):
-        ant.policy.BinaryPolicy([0, 1])  # type: ignore[list-item]
-    with pytest.raises(CausalValueError, match="match evaluation row count"):
-        ant.policy.evaluate_policy(
-            {"y": [1.0, 2.0]},
-            outcome="y",
-            assignment=[True, False],
-            propensity=0.5,
-            policy=ant.policy.BinaryPolicy([True]),
-        )
+def test_policy_evaluation_fails_closed_on_invalid_policies_and_support(refuse, error, message):
+    with pytest.raises(error, match=message):
+        refuse()
 
 
 def test_multi_action_policy_native_value_uses_action_propensities_and_reference():
@@ -128,43 +220,6 @@ def test_multi_action_policy_native_value_uses_action_propensities_and_reference
     assert result.incremental_value == pytest.approx(4.0 / 3.0)
     assert result.treatment_rate == pytest.approx(2.0 / 3.0)
     assert result.uncertainty == "point_only"
-
-
-def test_multi_action_top_score_policy_is_stable_and_respects_availability():
-    from antecedent.policy import MultiActionPolicy
-
-    policy = MultiActionPolicy.from_scores(
-        [[0.4, 0.6, 0.6], [0.8, 0.7, 0.1]],
-        ("control", "A", "B"),
-        available=[[True, True, False], [True, True, True]],
-    )
-    assert policy.recommendations == ("A", "control")
-
-
-def test_multi_action_policy_refuses_positivity_availability_and_capacity_failures():
-    from antecedent.policy import MultiActionPolicy, evaluate_multi_action_policy
-
-    policy = MultiActionPolicy(("control", "A", "B"), ["A", "A", "B"])
-    args = dict(
-        evaluation_data={"y": [1.0, 2.0, 3.0]},
-        outcome="y",
-        assignment=["A", "B", "control"],
-        propensities=[[1 / 3] * 3] * 3,
-        policy=policy,
-    )
-    with pytest.raises(ValueError, match="unavailable"):
-        evaluate_multi_action_policy(**args, available=[[True, False, True]] * 3)
-    with pytest.raises(ValueError, match="capacity"):
-        evaluate_multi_action_policy(
-            **{
-                **args,
-                "policy": MultiActionPolicy(
-                    ("control", "A", "B"), ["A", "A", "B"], capacities=[3, 1, 3]
-                ),
-            }
-        )
-    with pytest.raises(ValueError, match="propensity"):
-        evaluate_multi_action_policy(**{**args, "propensities": [[0.0, 0.5, 0.5]] * 3})
 
 
 def test_uplift_view_recovers_effect_by_heldout_score_rank():

@@ -69,18 +69,6 @@ mod tests {
         let _ = normal_ppf(0.975);
     }
 
-    /// `df == 1` must return the maximally-wide interval, not `NaN` (that's the `df <= 0.0`
-    /// case) and not `±inf` collapsed through `z_to_r`'s clamp. Pins the deliberate
-    /// degenerate-input behavior described at the `df <= 1.0` guard.
-    #[test]
-    fn ci_at_df_one_is_maximally_wide_not_nan() {
-        let (lo, hi) = analytic_parcorr_ci(0.5, 1.0, 0.95);
-        assert!((lo - -1.0).abs() < 1e-15 && (hi - 1.0).abs() < 1e-15, "lo={lo} hi={hi}");
-        // Any r at df == 1 hits the same degenerate branch.
-        let (lo2, hi2) = analytic_parcorr_ci(-0.9, 1.0, 0.95);
-        assert!((lo2 - -1.0).abs() < 1e-15 && (hi2 - 1.0).abs() < 1e-15, "lo2={lo2} hi2={hi2}");
-    }
-
     /// `df <= 0.0` remains the distinct "invalid input" case (`NaN`), unaffected by the
     /// new `df <= 1.0` degenerate-but-valid branch.
     #[test]

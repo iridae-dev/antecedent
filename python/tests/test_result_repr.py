@@ -7,8 +7,6 @@ extension.
 
 from __future__ import annotations
 
-import math
-
 import pytest
 from antecedent.errors import CausalUnsupportedError
 from antecedent.results import (
@@ -105,29 +103,14 @@ def _result(
 # --- IdentificationView -----------------------------------------------------
 
 
-def test_identification_view_repr_identified():
-    view = _identification()
-    text = repr(view)
-    assert "identified" in text
-    assert "not identified" not in text
-    assert "backdoor.adjustment" in text
+def test_identification_view_repr_by_status():
+    identified = repr(_identification())
+    assert "identified" in identified
+    assert "not identified" not in identified
+    assert "backdoor.adjustment" in identified
 
+    assert "not identified" in repr(_identification(status="NotIdentified", adjustment_set=[]))
 
-def test_identification_view_repr_not_identified():
-    view = _identification(status="NotIdentified", adjustment_set=[])
-    assert "not identified" in repr(view)
-
-
-def test_identification_view_bool_known_identified_statuses():
-    for status in (
-        "NonparametricallyIdentified",
-        "IdentifiedUnderParametricRestrictions",
-        "IdentifiedUnderPriorRestrictions",
-    ):
-        assert bool(_identification(status=status)), status
-
-
-def test_identification_view_repr_keeps_restriction_qualifier():
     parametric = repr(_identification(status="IdentifiedUnderParametricRestrictions"))
     prior = repr(_identification(status="IdentifiedUnderPriorRestrictions"))
     assert "identified under parametric restrictions" in parametric
@@ -135,12 +118,17 @@ def test_identification_view_repr_keeps_restriction_qualifier():
     assert "identified under" not in repr(_identification(status="NonparametricallyIdentified"))
 
 
-def test_identification_view_bool_negated_statuses_are_false():
+def test_identification_view_bool_by_status():
+    for status in (
+        "NonparametricallyIdentified",
+        "IdentifiedUnderParametricRestrictions",
+        "IdentifiedUnderPriorRestrictions",
+    ):
+        assert bool(_identification(status=status)), status
+
     for status in ("NotIdentified", "PartiallyIdentified", "GraphDependent"):
         assert not bool(_identification(status=status)), status
 
-
-def test_identification_view_bool_unknown_status_defaults_false():
     with pytest.warns(RuntimeWarning, match="unrecognized identification status"):
         assert not bool(_identification(status="SomeFutureStatus"))
 
@@ -148,77 +136,80 @@ def test_identification_view_bool_unknown_status_defaults_false():
 # --- MediationView -----------------------------------------------------
 
 
-def test_mediation_view_repr_handles_none():
-    view = MediationView(total=None, direct=None, mediated=None)
-    text = repr(view)
+def test_mediation_view_repr_with_and_without_values():
+    text = repr(MediationView(total=None, direct=None, mediated=None))
     assert "None" in text
     assert "nan" not in text
 
-
-def test_mediation_view_repr_formats_floats():
-    view = MediationView(total=1.5, direct=0.9, mediated=0.6)
-    text = repr(view)
-    assert "1.500" in text
+    assert "1.500" in repr(MediationView(total=1.5, direct=0.9, mediated=0.6))
 
 
 # --- EstimateView -----------------------------------------------------
 
 
-def test_estimate_view_repr_omits_absent_function_valued_ate():
-    view = _estimate(ate=None)
-    text = repr(view)
-    assert "ate=None" in text
-    assert "nan" not in text
+def test_estimate_view_repr_variants():
+    absent = repr(_estimate(ate=None))
+    assert "ate=None" in absent, "absent function-valued ate"
+    assert "nan" not in absent, "absent function-valued ate"
+
+    default = repr(_estimate())
+    assert "analytic" in default, "analytic se by default"
+    assert "ols" in default, "analytic se by default"
+    assert "0.412" in default, "analytic se by default"
+
+    bootstrap = repr(_estimate(se_bootstrap=0.05))
+    assert "bootstrap" in bootstrap, "bootstrap se preferred"
+    assert "0.050" in bootstrap, "bootstrap se preferred"
 
 
-def test_estimate_view_repr_shows_analytic_se_by_default():
-    view = _estimate()
-    text = repr(view)
-    assert "analytic" in text
-    assert "ols" in text
-    assert "0.412" in text
+def test_repr_marks_a_nan_se_unavailable_and_shows_no_interval():
+    counterfactual = repr(_estimate(estimator_id="gcm.fit", se_analytic=float("nan")))
+    assert "mean_ite=0.412" in counterfactual, "estimate counterfactual"
+    assert "se=unavailable" in counterfactual, "estimate counterfactual"
+    assert "ate=" not in counterfactual, "estimate counterfactual"
+    assert "nan" not in counterfactual, "estimate counterfactual"
 
+    mediation = repr(_estimate(estimator_id="mediation.linear", se_analytic=float("nan")))
+    assert "ate=0.412" in mediation, "estimate every estimator"
+    assert "se=unavailable" in mediation, "estimate every estimator"
+    assert "nan" not in mediation, "estimate every estimator"
+    assert "±" not in mediation, "estimate every estimator"
 
-def test_estimate_view_repr_prefers_bootstrap_se_when_present():
-    view = _estimate(se_bootstrap=0.05)
-    text = repr(view)
-    assert "bootstrap" in text
-    assert "0.050" in text
-
-
-def test_estimate_view_repr_counterfactual_omits_nan_se():
-    view = _estimate(estimator_id="gcm.fit", se_analytic=float("nan"))
-    text = repr(view)
-    assert "mean_ite=0.412" in text
-    assert "se=unavailable" in text
-    assert "ate=" not in text
-    assert "nan" not in text
-
-
-def test_estimate_view_repr_omits_nan_se_for_every_estimator():
-    view = _estimate(estimator_id="mediation.linear", se_analytic=float("nan"))
-    text = repr(view)
-    assert "ate=0.412" in text
-    assert "se=unavailable" in text
-    assert "nan" not in text
-    assert "±" not in text
-
-
-# --- ConflictSummaryView -----------------------------------------------------
-
-
-def test_conflict_summary_view_repr():
-    view = ConflictSummaryView(
-        source_ids=["s1", "s2"],
-        alphas_requested=[0.5, 0.5],
-        alphas_applied=[0.3, 0.4],
+    result_counterfactual = AnalysisResult(
+        identification=_identification(
+            status="IdentifiedUnderParametricRestrictions", method="gcm.parametric"
+        ),
+        estimate=_estimate(estimator_id="gcm.fit", se_analytic=float("nan")),
+        posterior=None,
+        validation=_validation(ran=False, reports=[]),
+        performance=_performance(),
+        diagnostics=[],
+        provenance={"node_count": 3},
+        unit_effects=[0.4, 0.5],
     )
-    text = repr(view)
-    assert "s1" in text and "s2" in text
-    assert "0.300" in text and "0.400" in text
+    text = repr(result_counterfactual)
+    assert "mean_ite=0.412" in text, "result counterfactual"
+    assert "±" not in text, "result counterfactual"
+    assert "nan" not in text, "result counterfactual"
+    assert result_counterfactual.mean_ite == 0.412, "result counterfactual"
+
+    result_scalar = AnalysisResult(
+        identification=_identification(),
+        estimate=_estimate(estimator_id="mediation.linear", se_analytic=float("nan")),
+        posterior=None,
+        validation=_validation(ran=False, reports=[]),
+        performance=_performance(),
+        diagnostics=[],
+        provenance={"node_count": 3},
+    )
+    text = repr(result_scalar)
+    assert "effect=0.412" in text, "result scalar"
+    assert "se=unavailable" in text, "result scalar"
+    assert "±" not in text, "result scalar"
+    assert "nan" not in text, "result scalar"
 
 
-# --- PosteriorView -----------------------------------------------------
+# --- PosteriorView / EffectEnvelope -----------------------------------------------------
 
 
 def test_posterior_view_repr_empty():
@@ -234,8 +225,8 @@ def test_posterior_view_repr_empty():
     assert repr(view) == "<PosteriorView empty>"
 
 
-def test_posterior_view_repr_hides_zero_unidentified_mass():
-    view = PosteriorView(
+def _posterior(unidentified_mass: float) -> PosteriorView:
+    return PosteriorView(
         effect_mean=2.29,
         effect_sd=0.03,
         q025=2.2,
@@ -243,31 +234,15 @@ def test_posterior_view_repr_hides_zero_unidentified_mass():
         n_draws=200,
         p_below_zero=0.0,
         backend="conjugate",
-        unidentified_mass=0.0,
+        unidentified_mass=unidentified_mass,
     )
-    assert "unidentified_mass" not in repr(view)
 
 
-def test_posterior_view_repr_shows_positive_unidentified_mass():
-    view = PosteriorView(
-        effect_mean=2.29,
-        effect_sd=0.03,
-        q025=2.2,
-        q975=2.4,
-        n_draws=200,
-        p_below_zero=0.0,
-        backend="conjugate",
-        unidentified_mass=0.5,
-    )
-    text = repr(view)
-    assert "unidentified_mass=50.0%" in text
+def test_unidentified_mass_is_shown_only_when_positive():
+    assert "unidentified_mass" not in repr(_posterior(0.0)), "posterior zero mass"
+    assert "unidentified_mass=50.0%" in repr(_posterior(0.5)), "posterior positive mass"
 
-
-# --- EffectEnvelope -----------------------------------------------------
-
-
-def test_effect_envelope_repr_always_shows_mass():
-    view = EffectEnvelope(
+    envelope = EffectEnvelope(
         effect_mean=2.29,
         effect_sd=0.03,
         q025=2.2,
@@ -275,91 +250,82 @@ def test_effect_envelope_repr_always_shows_mass():
         unidentified_mass=0.5,
         n_draws=200,
     )
-    assert "unidentified_mass=50.0%" in repr(view)
+    assert "unidentified_mass=50.0%" in repr(envelope), "envelope always shows mass"
+
+    positive = repr(_result(posterior=_posterior(0.5)))
+    assert "unidentified_mass=50.0%" in positive, "result positive mass"
+    assert "unidentified_mass" not in repr(_result(posterior=None)), "result no posterior"
+    assert "unidentified_mass" not in repr(_result(posterior=_posterior(0.0))), "result zero mass"
 
 
-# --- PredictiveCheckReport -----------------------------------------------------
+# --- small views -----------------------------------------------------
 
 
-def test_predictive_check_report_repr():
-    report = PredictiveCheckReport(
-        kind="prior_predictive",
-        observed=10.0,
-        predictive_mean=9.5,
-        predictive_sd=1.2,
-        p_value=0.42,
-        n_sims=500,
+def test_small_view_reprs_name_their_contents():
+    conflict = repr(
+        ConflictSummaryView(
+            source_ids=["s1", "s2"],
+            alphas_requested=[0.5, 0.5],
+            alphas_applied=[0.3, 0.4],
+        )
     )
-    text = repr(report)
-    assert "prior_predictive" in text
-    assert "500" in text
+    assert "s1" in conflict and "s2" in conflict, "conflict summary"
+    assert "0.300" in conflict and "0.400" in conflict, "conflict summary"
 
-
-# --- PriorSensitivityReport -----------------------------------------------------
-
-
-def test_prior_sensitivity_report_repr_scales_mode():
-    report = PriorSensitivityReport(
-        scales=[0.5, 1.0, 2.0], effect_means=[1, 2, 3], effect_sds=[0.1] * 3
+    predictive = repr(
+        PredictiveCheckReport(
+            kind="prior_predictive",
+            observed=10.0,
+            predictive_mean=9.5,
+            predictive_sd=1.2,
+            p_value=0.42,
+            n_sims=500,
+        )
     )
-    text = repr(report)
-    assert "scales" in text
-    assert "n=3" in text
+    assert "prior_predictive" in predictive, "predictive check"
+    assert "500" in predictive, "predictive check"
 
-
-def test_prior_sensitivity_report_repr_alphas_mode():
-    report = PriorSensitivityReport(
-        scales=[], effect_means=[1, 2], effect_sds=[0.1, 0.1], alphas=[0.5, 0.6]
+    scales = repr(
+        PriorSensitivityReport(
+            scales=[0.5, 1.0, 2.0], effect_means=[1, 2, 3], effect_sds=[0.1] * 3
+        )
     )
-    assert "alphas" in repr(report)
+    assert "scales" in scales, "prior sensitivity scales"
+    assert "n=3" in scales, "prior sensitivity scales"
 
+    alphas = repr(
+        PriorSensitivityReport(
+            scales=[], effect_means=[1, 2], effect_sds=[0.1, 0.1], alphas=[0.5, 0.6]
+        )
+    )
+    assert "alphas" in alphas, "prior sensitivity alphas"
 
-# --- RefutationReport -----------------------------------------------------
-
-
-def test_refutation_report_repr_pass_and_fail():
     passed = repr(_refutation(True))
     failed = repr(_refutation(False))
-    assert "pass" in passed
-    assert "fail" in failed
-    assert "placebo_treatment" in passed
+    assert "pass" in passed, "refutation report"
+    assert "fail" in failed, "refutation report"
+    assert "placebo_treatment" in passed, "refutation report"
 
+    assert repr(ValidationView(passed=False, ran=False, count=0)) == "<ValidationView not run>"
+    counts = repr(_validation(reports=[_refutation(True), _refutation(False)]))
+    assert "2 refuters" in counts, "validation counts"
+    assert "1 failed" in counts, "validation counts"
 
-# --- ValidationView -----------------------------------------------------
-
-
-def test_validation_view_repr_not_run():
-    view = ValidationView(passed=False, ran=False, count=0)
-    assert repr(view) == "<ValidationView not run>"
-
-
-def test_validation_view_repr_pass_fail_counts():
-    view = _validation(reports=[_refutation(True), _refutation(False)])
-    text = repr(view)
-    assert "2 refuters" in text
-    assert "1 failed" in text
-
-
-# --- PerformanceView -----------------------------------------------------
-
-
-def test_performance_view_repr_no_data():
     assert repr(_performance()) == "<PerformanceView no timing data>"
+    timing = repr(_performance(wall_time_ns=1_500_000, peak_memory_bytes=2_000_000))
+    assert "wall=1.5ms" in timing, "performance timing"
+    assert "peak_mem=2.0MB" in timing, "performance timing"
+    flags = repr(_performance(cancelled=True, early_stopped=True, bytes_borrowed=128))
+    assert "cancelled" in flags, "performance flags"
+    assert "early_stopped" in flags, "performance flags"
+    assert "borrowed=128" in flags, "performance flags"
 
-
-def test_performance_view_repr_with_timing():
-    view = _performance(wall_time_ns=1_500_000, peak_memory_bytes=2_000_000)
-    text = repr(view)
-    assert "wall=1.5ms" in text
-    assert "peak_mem=2.0MB" in text
-
-
-def test_performance_view_repr_flags():
-    view = _performance(cancelled=True, early_stopped=True, bytes_borrowed=128)
-    text = repr(view)
-    assert "cancelled" in text
-    assert "early_stopped" in text
-    assert "borrowed=128" in text
+    plan = repr(PlanView(plan_id="p1", identifier="backdoor", estimator="ols"))
+    assert "p1" in plan, "plan view"
+    assert "backdoor" in plan, "plan view"
+    physical = repr(PhysicalPlanView(plan_id="p1", worker_threads=4, expected_python_crossings=2))
+    assert "worker_threads=4" in physical, "physical plan view"
+    assert "expected_python_crossings=2" in physical, "physical plan view"
 
 
 def test_analysis_result_mean_ite_and_prepared_only_actions():
@@ -381,75 +347,20 @@ def test_analysis_result_mean_ite_and_prepared_only_actions():
         result.refute({"a": [1.0]})
 
 
-# --- PlanView / PhysicalPlanView -----------------------------------------------------
-
-
-def test_plan_view_repr():
-    view = PlanView(plan_id="p1", identifier="backdoor", estimator="ols")
-    text = repr(view)
-    assert "p1" in text
-    assert "backdoor" in text
-
-
-def test_physical_plan_view_repr():
-    view = PhysicalPlanView(plan_id="p1", worker_threads=4, expected_python_crossings=2)
-    text = repr(view)
-    assert "worker_threads=4" in text
-    assert "expected_python_crossings=2" in text
-
-
 # --- AnalysisResult -----------------------------------------------------
 
 
-def test_analysis_result_repr_identified_with_refutations():
-    result = _result()
-    text = repr(result)
-    assert text.startswith("<AnalysisResult identified")
-    assert "effect=0.412" in text
-    assert "±0.031" in text
-    assert "refute=2/2 pass" in text
+def test_analysis_result_repr_by_state():
+    text = repr(_result())
+    assert text.startswith("<AnalysisResult identified"), "identified"
+    assert "effect=0.412" in text, "identified"
+    assert "±0.031" in text, "identified"
+    assert "refute=2/2 pass" in text, "identified"
+    assert "unsupported" not in text, "identified"
 
+    assert "<AnalysisResult not identified" in repr(_result(identified=False)), "not identified"
 
-def test_analysis_result_repr_not_identified():
-    result = _result(identified=False)
-    assert "<AnalysisResult not identified" in repr(result)
-
-
-def test_analysis_result_repr_shows_unidentified_mass_when_positive():
-    posterior = PosteriorView(
-        effect_mean=2.29,
-        effect_sd=0.03,
-        q025=2.2,
-        q975=2.4,
-        n_draws=200,
-        p_below_zero=0.0,
-        backend="conjugate",
-        unidentified_mass=0.5,
-    )
-    result = _result(posterior=posterior)
-    assert "unidentified_mass=50.0%" in repr(result)
-
-
-def test_analysis_result_repr_hides_unidentified_mass_when_absent_or_zero():
-    result_no_posterior = _result(posterior=None)
-    assert "unidentified_mass" not in repr(result_no_posterior)
-
-    posterior_zero = PosteriorView(
-        effect_mean=2.29,
-        effect_sd=0.03,
-        q025=2.2,
-        q975=2.4,
-        n_draws=200,
-        p_below_zero=0.0,
-        backend="conjugate",
-        unidentified_mass=0.0,
-    )
-    result_zero = _result(posterior=posterior_zero)
-    assert "unidentified_mass" not in repr(result_zero)
-
-
-def test_analysis_result_repr_marks_not_supported():
-    result_unsupported = AnalysisResult(
+    unsupported = AnalysisResult(
         identification=_identification(),
         estimate=_estimate(),
         posterior=None,
@@ -459,53 +370,13 @@ def test_analysis_result_repr_marks_not_supported():
         provenance={"node_count": 3},
         evidence_status="not_supported",
     )
-    assert "unsupported" in repr(result_unsupported)
-    assert "unsupported" not in repr(_result())
+    assert "unsupported" in repr(unsupported), "not supported"
+
+    no_refutations = _result(validation=ValidationView(passed=False, ran=False, count=0))
+    assert "refute=" not in repr(no_refutations), "no refutations ran"
 
 
-def test_analysis_result_repr_no_refutations_ran():
-    result = _result(validation=ValidationView(passed=False, ran=False, count=0))
-    assert "refute=" not in repr(result)
-
-
-def test_analysis_result_repr_counterfactual_uses_mean_ite():
-    result = AnalysisResult(
-        identification=_identification(
-            status="IdentifiedUnderParametricRestrictions", method="gcm.parametric"
-        ),
-        estimate=_estimate(estimator_id="gcm.fit", se_analytic=float("nan")),
-        posterior=None,
-        validation=_validation(ran=False, reports=[]),
-        performance=_performance(),
-        diagnostics=[],
-        provenance={"node_count": 3},
-        unit_effects=[0.4, 0.5],
-    )
-    text = repr(result)
-    assert "mean_ite=0.412" in text
-    assert "±" not in text
-    assert "nan" not in text
-    assert result.mean_ite == 0.412
-
-
-def test_analysis_result_repr_omits_nan_interval():
-    result = AnalysisResult(
-        identification=_identification(),
-        estimate=_estimate(estimator_id="mediation.linear", se_analytic=float("nan")),
-        posterior=None,
-        validation=_validation(ran=False, reports=[]),
-        performance=_performance(),
-        diagnostics=[],
-        provenance={"node_count": 3},
-    )
-    text = repr(result)
-    assert "effect=0.412" in text
-    assert "se=unavailable" in text
-    assert "±" not in text
-    assert "nan" not in text
-
-
-def test_fmt_float_handles_nan_and_none():
+def test_fmt_helpers_handle_nan_inf_none_and_foreign_values():
     from antecedent.results._format import fmt_float, fmt_pct, fmt_se
 
     assert fmt_float(None) == "None"
@@ -513,19 +384,16 @@ def test_fmt_float_handles_nan_and_none():
     assert fmt_float(float("inf")) == "inf"
     assert fmt_float(float("-inf")) == "-inf"
     assert fmt_float(1.23456, ndigits=2) == "1.23"
+    assert fmt_float(object()) == "None"
     assert fmt_se(None) is None
     assert fmt_se(float("nan")) is None
     assert fmt_se(float("inf")) is None
     assert fmt_se(float("-inf")) is None
     assert fmt_se(0.031) == "0.031"
-    assert fmt_float(object()) == "None"
     assert fmt_se(object()) is None
     assert fmt_pct(None) == "None"
     assert fmt_pct(object()) == "None"
     assert fmt_pct(float("nan")) == "nan"
     assert fmt_pct(float("inf")) == "inf"
     assert fmt_pct(float("-inf")) == "-inf"
-    assert fmt_pct(0.5) == "50.0%"
-    assert fmt_pct(None) == "None"
-    assert fmt_pct(math.nan) == "nan"
     assert fmt_pct(0.5) == "50.0%"

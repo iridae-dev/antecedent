@@ -1040,7 +1040,7 @@ mod tests {
     fn population_moments_match_hand_arithmetic() {
         // Uniform {-2,-1,0,1,2}: E[X²]=2, E[X⁴]=34/5, excess=1.7-3.
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/data_diagnostics/basic/fixture.json"
+            "../../../assurance/verification/conformance/data_diagnostics/basic/fixture.json"
         ))
         .unwrap();
         let values: Vec<f64> = fixture["columns"]["x"]

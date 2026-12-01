@@ -23,7 +23,7 @@ def _fit(data: dict[str, np.ndarray]):
     return ant.model.fit_gcm(list(data), list(data.values()), EDGES)
 
 
-def test_counterfactual_contrasts_warn_and_match_the_compiled_route() -> None:
+def _counterfactual_contrasts_case() -> None:
     data = _data()
     gcm = _fit(data)
     with pytest.warns(
@@ -50,7 +50,7 @@ def test_counterfactual_contrasts_warn_and_match_the_compiled_route() -> None:
         assert route.mean_effect == pytest.approx(kernel.mean_ite, rel=1e-9)
 
 
-def test_joint_baseline_matches_the_compiled_route() -> None:
+def _joint_baseline_case() -> None:
     data = _data()
     gcm = _fit(data)
     with pytest.warns(AntecedentDeprecationWarning):
@@ -72,3 +72,14 @@ def test_joint_baseline_matches_the_compiled_route() -> None:
         )
     )
     np.testing.assert_allclose(compiled.unit_effects, direct.contrast("y").unit_effects, rtol=1e-9)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(_counterfactual_contrasts_case, id="counterfactual_contrasts"),
+        pytest.param(_joint_baseline_case, id="joint_baseline"),
+    ],
+)
+def test_direct_counterfactual_contrasts_warn_and_match_the_compiled_route(case) -> None:
+    case()

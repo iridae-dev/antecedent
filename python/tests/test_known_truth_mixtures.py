@@ -92,43 +92,6 @@ def _assert_mixture_contract(
                 assert click.validation.prior_sensitivity is not None
 
 
-@pytest.mark.parametrize("validation, validation_suite", _VALIDATIONS)
-def test_static_known_truth_mixture(validation, validation_suite: str | None) -> None:
-    data = static_data(int(STATIC["n"]))
-    posterior = static_posterior()
-    query = antecedent.AverageEffect(treatment="t", outcome="y")
-    fresh = require_success(
-        antecedent.analyze(
-            data,
-            discovery=posterior,
-            query=query,
-            inference=BAYES,
-            refute=validation,
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    prepared = _prepare(
-        data,
-        discovery=posterior,
-        query=query,
-        inference=BAYES,
-        refute=validation,
-        seed=1,
-    )
-    click = require_success(antecedent.estimate(prepared))
-    _assert_mixture_contract(
-        fresh,
-        click,
-        prepared,
-        validation_suite=validation_suite,
-        expected_ate=float(STATIC["expected_effect_given_identified"]),
-        tolerance=float(STATIC["effect_abs_tolerance"]),
-        unidentified_mass=float(STATIC["expected_unidentified_mass"]),
-        expect_ppc=True,
-        withhold_scalar=True,
-    )
-
-
 def _assert_frequentist_mixture_contract(
     fresh,
     click,
@@ -158,7 +121,10 @@ def _assert_frequentist_mixture_contract(
 
 
 @pytest.mark.parametrize("validation, validation_suite", _VALIDATIONS)
-def test_static_known_truth_mixture_frequentist(validation, validation_suite: str | None) -> None:
+@pytest.mark.parametrize("frequentist", [False, True], ids=["bayesian", "frequentist"])
+def test_static_known_truth_mixture(
+    frequentist: bool, validation, validation_suite: str | None
+) -> None:
     data = static_data(int(STATIC["n"]))
     posterior = static_posterior()
     query = antecedent.AverageEffect(treatment="t", outcome="y")
@@ -167,7 +133,7 @@ def test_static_known_truth_mixture_frequentist(validation, validation_suite: st
             data,
             discovery=posterior,
             query=query,
-            inference=replace(FREQ, bootstrap=0),
+            inference=replace(FREQ, bootstrap=0) if frequentist else BAYES,
             refute=validation,
             execution=antecedent.Execution(seed=1),
         )
@@ -176,19 +142,32 @@ def test_static_known_truth_mixture_frequentist(validation, validation_suite: st
         data,
         discovery=posterior,
         query=query,
-        inference=FREQ,
+        inference=FREQ if frequentist else BAYES,
         refute=validation,
         seed=1,
     )
     click = require_success(antecedent.estimate(prepared))
-    _assert_frequentist_mixture_contract(
-        fresh,
-        click,
-        prepared,
-        validation_suite=validation_suite,
-        expected_ate=float(STATIC["expected_effect_given_identified"]),
-        unidentified_mass=float(STATIC["expected_unidentified_mass"]),
-    )
+    if frequentist:
+        _assert_frequentist_mixture_contract(
+            fresh,
+            click,
+            prepared,
+            validation_suite=validation_suite,
+            expected_ate=float(STATIC["expected_effect_given_identified"]),
+            unidentified_mass=float(STATIC["expected_unidentified_mass"]),
+        )
+    else:
+        _assert_mixture_contract(
+            fresh,
+            click,
+            prepared,
+            validation_suite=validation_suite,
+            expected_ate=float(STATIC["expected_effect_given_identified"]),
+            tolerance=float(STATIC["effect_abs_tolerance"]),
+            unidentified_mass=float(STATIC["expected_unidentified_mass"]),
+            expect_ppc=True,
+            withhold_scalar=True,
+        )
 
 
 def test_static_known_truth_mixture_refresh_reuses_identification() -> None:
@@ -217,28 +196,39 @@ def test_static_known_truth_mixture_refresh_reuses_identification() -> None:
     )
 
 
-@pytest.mark.parametrize(
-    "query",
-    [
-        antecedent.PulseEffect(
-            treatment="pressure",
-            outcome="defect",
-            treatment_lag=1,
-            horizon_steps=1,
-            active_level=1.0,
-        ),
-        antecedent.SustainedEffect(
-            treatment="pressure",
-            outcome="defect",
-            treatment_lag=1,
-            horizon_steps=1,
-            active_level=1.0,
-        ),
-    ],
-    ids=["pulse", "sustained"],
+_PULSE_QUERY = antecedent.PulseEffect(
+    treatment="pressure",
+    outcome="defect",
+    treatment_lag=1,
+    horizon_steps=1,
+    active_level=1.0,
 )
-def test_temporal_known_truth_mixture(query) -> None:
-    data = white_noise_pulse_series(int(TEMPORAL["n"]), int(TEMPORAL["seed"]))
+_SUSTAINED_QUERY = antecedent.SustainedEffect(
+    treatment="pressure",
+    outcome="defect",
+    treatment_lag=1,
+    horizon_steps=1,
+    active_level=1.0,
+)
+_MULTISTEP_SUSTAINED_QUERY = antecedent.SustainedEffect(
+    treatment="pressure",
+    outcome="defect",
+    window=(-2, -1),
+    horizon_steps=1,
+    active_level=1.0,
+)
+
+
+@pytest.mark.parametrize(
+    ("truth", "query"),
+    [
+        pytest.param(TEMPORAL, _PULSE_QUERY, id="pulse"),
+        pytest.param(TEMPORAL, _SUSTAINED_QUERY, id="sustained"),
+        pytest.param(TEMPORAL_MULTI, _MULTISTEP_SUSTAINED_QUERY, id="multistep-sustained"),
+    ],
+)
+def test_temporal_known_truth_mixture(truth, query) -> None:
+    data = white_noise_pulse_series(int(truth["n"]), int(truth["seed"]))
     posterior = temporal_posterior()
     fresh = require_success(
         antecedent.analyze(
@@ -264,50 +254,9 @@ def test_temporal_known_truth_mixture(query) -> None:
         click,
         prepared,
         validation_suite=None,
-        expected_ate=float(TEMPORAL["expected_effect_given_identified"]),
-        tolerance=float(TEMPORAL["effect_abs_tolerance"]),
-        unidentified_mass=float(TEMPORAL["expected_unidentified_mass"]),
-        expect_ppc=False,
-    )
-
-
-def test_temporal_multistep_sustained_known_truth_mixture() -> None:
-    data = white_noise_pulse_series(int(TEMPORAL_MULTI["n"]), int(TEMPORAL_MULTI["seed"]))
-    posterior = temporal_posterior()
-    query = antecedent.SustainedEffect(
-        treatment="pressure",
-        outcome="defect",
-        window=(-2, -1),
-        horizon_steps=1,
-        active_level=1.0,
-    )
-    fresh = require_success(
-        antecedent.analyze(
-            data,
-            discovery=posterior,
-            query=query,
-            inference=BAYES,
-            refute=False,
-            execution=antecedent.Execution(seed=11),
-        )
-    )
-    prepared = _prepare(
-        data,
-        discovery=posterior,
-        query=query,
-        inference=BAYES,
-        refute=False,
-        seed=11,
-    )
-    click = require_success(antecedent.estimate(prepared))
-    _assert_mixture_contract(
-        fresh,
-        click,
-        prepared,
-        validation_suite=None,
-        expected_ate=float(TEMPORAL_MULTI["expected_effect_given_identified"]),
-        tolerance=float(TEMPORAL_MULTI["effect_abs_tolerance"]),
-        unidentified_mass=float(TEMPORAL_MULTI["expected_unidentified_mass"]),
+        expected_ate=float(truth["expected_effect_given_identified"]),
+        tolerance=float(truth["effect_abs_tolerance"]),
+        unidentified_mass=float(truth["expected_unidentified_mass"]),
         expect_ppc=False,
     )
 

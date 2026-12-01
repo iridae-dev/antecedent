@@ -933,43 +933,43 @@ mod tests {
     }
 
     #[test]
-    fn identify_cpdag_average_effect_returns_envelope() {
-        let mut cpdag = antecedent_graph::Cpdag::with_variables(3);
-        cpdag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        cpdag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
-        cpdag.insert_undirected(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-        let structure = AcceptedGraph::from(cpdag);
-        let query = CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
-            antecedent_core::VariableId::from_raw(1),
-            antecedent_core::VariableId::from_raw(2),
-        ));
-        let identification = identify(&structure, &query).unwrap();
-        match identification {
-            Identification::CpdagEnvelope { .. } => {}
-            other => panic!("expected CpdagEnvelope, got {other:?}"),
-        }
-        assert_eq!(identification.strategy(), DEFAULT_PAG_IDENTIFIER_ID);
-    }
-
-    #[test]
-    fn identify_cpdag_response_uses_ate_witness() {
+    fn identify_cpdag_average_effect_and_response_return_envelope() {
         use antecedent_core::{ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery};
         let mut cpdag = antecedent_graph::Cpdag::with_variables(3);
         cpdag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         cpdag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
         cpdag.insert_undirected(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
         let structure = AcceptedGraph::from(cpdag);
-        let query = CausalQuery::Response(ResponseQuery::new(ResponseFunctional::MeanCurve {
-            outcome: antecedent_core::VariableId::from_raw(2),
-            treatment: ContinuousDomain::new(
-                antecedent_core::VariableId::from_raw(1),
-                GridSpec::Values(Arc::from([0.0, 1.0])),
+        let cases = [
+            (
+                "average effect",
+                CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
+                    antecedent_core::VariableId::from_raw(1),
+                    antecedent_core::VariableId::from_raw(2),
+                )),
+                true,
             ),
-        }));
-        let identification = identify(&structure, &query).unwrap();
-        match identification {
-            Identification::CpdagEnvelope { .. } => {}
-            other => panic!("expected CpdagEnvelope, got {other:?}"),
+            (
+                "response curve",
+                CausalQuery::Response(ResponseQuery::new(ResponseFunctional::MeanCurve {
+                    outcome: antecedent_core::VariableId::from_raw(2),
+                    treatment: ContinuousDomain::new(
+                        antecedent_core::VariableId::from_raw(1),
+                        GridSpec::Values(Arc::from([0.0, 1.0])),
+                    ),
+                })),
+                false,
+            ),
+        ];
+        for (name, query, checks_strategy) in cases {
+            let identification = identify(&structure, &query).unwrap();
+            match identification {
+                Identification::CpdagEnvelope { .. } => {}
+                other => panic!("{name}: expected CpdagEnvelope, got {other:?}"),
+            }
+            if checks_strategy {
+                assert_eq!(identification.strategy(), DEFAULT_PAG_IDENTIFIER_ID, "{name}");
+            }
         }
     }
 

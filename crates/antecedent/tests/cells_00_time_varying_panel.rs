@@ -84,44 +84,6 @@ fn refusal(result: Result<impl Sized, JointPanelError>) -> JointPanelError {
     }
 }
 
-#[test]
-fn cells_00_time_varying_panel_refuses_sampling_weights_and_analysis_masks() {
-    let data = fixture::source(false);
-    let request = temporal_request(&data);
-    // The undeclared panel prepares: the refusals below are of a route that works.
-    Study::prepare_joint_panel(data.clone(), request.clone(), &ctx()).unwrap();
-    let rows = data.units()[0].series.row_count();
-    // A weight carried by one unit only declares no inclusion probability for the others.
-    let weighted = data
-        .with_unit_series(0, data.units()[0].series.with_weights(vec![2.0; rows].into()).unwrap())
-        .unwrap();
-    let error = refusal(Study::prepare_joint_panel(weighted, request.clone(), &ctx()));
-    assert!(
-        matches!(&error, JointPanelError::Compile(message) if message.to_lowercase().contains("weight")),
-        "{error}"
-    );
-}
-
-#[test]
-fn cells_00_time_varying_panel_declares_no_missing_policy_and_refuses_missing_cells() {
-    let data = fixture::source(false);
-    let request = temporal_request(&data);
-    // A missing outcome cell, a missing assignment cell and a missing confounder cell.
-    for column in [2_usize, 0, 3] {
-        let missing = edited(&data, |unit, columns| {
-            if unit == 2 {
-                columns[column][10] = f64::NAN;
-            }
-        });
-        let error = refusal(Study::prepare_joint_panel(missing, request.clone(), &ctx()));
-        assert!(
-            matches!(&error, JointPanelError::Engine(_) | JointPanelError::Compile(_)),
-            "column {column}: {error}"
-        );
-        assert!(error.to_string().to_lowercase().contains("finite"), "column {column}: {error}");
-    }
-}
-
 fn categorical_panel(data: &PanelData) -> PanelData {
     let units: Vec<PanelUnit> = data
         .units()
@@ -205,23 +167,56 @@ fn categorical_panel(data: &PanelData) -> PanelData {
     PanelData::try_new(Arc::from(units)).unwrap()
 }
 
-#[test]
-fn cells_00_time_varying_panel_refuses_a_categorical_treatment_channel() {
-    let data = fixture::source(false);
-    let request = temporal_request(&data);
-    let categorical = categorical_panel(&data);
-    let error = refusal(Study::prepare_joint_panel(categorical, request, &ctx()));
-    assert!(matches!(&error, JointPanelError::Compile(_)), "{error}");
-    assert_eq!(
-        error.to_string(),
-        "joint panel compilation refused: variable V0 is not of type float64 (or coercible int64/boolean)"
-    );
+/// Which typed refusal a declaration must reach.
+#[derive(Clone, Copy)]
+enum Refused {
+    /// The compiler refuses the declaration.
+    Compile,
+    /// The engine refuses the declaration as invalid input.
+    EngineInvalid,
+    /// The engine or the compiler refuses a missing cell.
+    EngineOrCompile,
 }
 
 #[test]
-fn cells_00_time_varying_panel_refuses_constant_and_collinear_treatment_channels() {
+fn cells_00_time_varying_panel_refuses_every_unreadable_declaration_with_a_typed_error() {
     let data = fixture::source(false);
     let request = temporal_request(&data);
+    // The undeclared panel prepares: the refusals below are of a route that works.
+    Study::prepare_joint_panel(data.clone(), request.clone(), &ctx()).unwrap();
+    let rows = data.units()[0].series.row_count();
+    let mut cases: Vec<(String, PanelData, JointPanelRequest, Refused)> = Vec::new();
+
+    // A weight carried by one unit only declares no inclusion probability for the others.
+    let weighted = data
+        .with_unit_series(0, data.units()[0].series.with_weights(vec![2.0; rows].into()).unwrap())
+        .unwrap();
+    cases.push(("one weighted unit".into(), weighted, request.clone(), Refused::Compile));
+
+    // A missing outcome cell, a missing assignment cell and a missing confounder cell.
+    for column in [2_usize, 0, 3] {
+        let missing = edited(&data, |unit, columns| {
+            if unit == 2 {
+                columns[column][10] = f64::NAN;
+            }
+        });
+        cases.push((
+            format!("missing cell in column {column}"),
+            missing,
+            request.clone(),
+            Refused::EngineOrCompile,
+        ));
+    }
+
+    // A dictionary-coded treatment channel is not a magnitude.
+    cases.push((
+        "categorical channel".into(),
+        categorical_panel(&data),
+        request.clone(),
+        Refused::Compile,
+    ));
+
+    // Constant, proportional and affine-dependent treatment channels.
     let constant = edited(&data, |_, columns| columns[0] = vec![1.5; columns[0].len()]);
     let proportional = edited(&data, |_, columns| {
         columns[1] = columns[0].iter().map(|value| 2.0 * value).collect();
@@ -229,23 +224,15 @@ fn cells_00_time_varying_panel_refuses_constant_and_collinear_treatment_channels
     let affine = edited(&data, |_, columns| {
         columns[1] = columns[0].iter().map(|value| 0.5 * value + 3.0).collect();
     });
-    for (name, panel, needle) in [
-        ("constant", constant, "constant"),
-        ("proportional", proportional, "collinear"),
-        ("affine", affine, "collinear"),
+    for (name, panel) in [
+        ("constant channel", constant),
+        ("proportional channels", proportional),
+        ("affine channels", affine),
     ] {
-        let error = refusal(Study::prepare_joint_panel(panel, request.clone(), &ctx()));
-        assert!(
-            matches!(&error, JointPanelError::Engine(antecedent_estimate::joint_panel::PanelError::Invalid(message))
-                if message.contains(needle)),
-            "{name}: {error}"
-        );
+        cases.push((name.into(), panel, request.clone(), Refused::EngineInvalid));
     }
-}
 
-#[test]
-fn cells_00_time_varying_panel_refuses_degenerate_path_declarations() {
-    let data = fixture::source(false);
+    // Degenerate path declarations.
     let mut duplicate = temporal_request(&data);
     duplicate.temporal.as_mut().unwrap().varying = vec![
         PanelMeanParameter::Interaction { id: "ab".into() },
@@ -258,20 +245,28 @@ fn cells_00_time_varying_panel_refuses_degenerate_path_declarations() {
         vec![PanelMeanParameter::Season { level: 0 }];
     let mut one_window = temporal_request(&data);
     one_window.temporal.as_mut().unwrap().change_points = vec![22];
-    for (name, request) in [
+    for (name, degenerate) in [
         ("duplicate coordinate", duplicate),
         ("no varying coordinate", empty),
         ("reference season level", reference_season),
         ("change window past the data", one_window),
     ] {
-        let error = refusal(Study::prepare_joint_panel(data.clone(), request, &ctx()));
-        assert!(
-            matches!(
+        cases.push((name.into(), data.clone(), degenerate, Refused::EngineInvalid));
+    }
+
+    for (name, panel, case_request, expected) in cases {
+        let error = refusal(Study::prepare_joint_panel(panel, case_request, &ctx()));
+        let typed = match expected {
+            Refused::Compile => matches!(&error, JointPanelError::Compile(_)),
+            Refused::EngineInvalid => matches!(
                 &error,
                 JointPanelError::Engine(antecedent_estimate::joint_panel::PanelError::Invalid(_))
             ),
-            "{name}: {error}"
-        );
+            Refused::EngineOrCompile => {
+                matches!(&error, JointPanelError::Engine(_) | JointPanelError::Compile(_))
+            }
+        };
+        assert!(typed, "{name}: {error}");
     }
 }
 

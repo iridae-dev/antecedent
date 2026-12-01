@@ -1267,6 +1267,141 @@ mod tests {
         }
     }
 
+    fn bytes_catalog(id: &str, names: Option<Vec<&str>>) -> PriorCatalog {
+        let mut buf = Vec::new();
+        mini_posterior(id, names).write_to(&mut buf).unwrap();
+        let meta = PriorSourceMeta::new(id, ate_estimand(), "NonparametricallyIdentified")
+            .with_design(design_tyz());
+        PriorCatalog::from_sources(vec![PriorSourceRef::with_bytes(meta, buf)])
+    }
+
+    fn meta_catalog(meta: PriorSourceMeta) -> PriorCatalog {
+        PriorCatalog::from_sources(vec![PriorSourceRef::from_meta(meta)])
+    }
+
+    fn is_unidentified_rejection(report: &CompatibilityReport) -> bool {
+        matches!(
+            report,
+            CompatibilityReport::Rejected {
+                reason: CompatibilityRejectReason::UnidentifiedSource { .. },
+                ..
+            }
+        )
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn filter_reports_each_source_and_target_outcome() {
+        type Expect = fn(&CompatibilityReport) -> bool;
+        let cases: [(&str, PriorCatalog, TargetDesign, Expect); 8] = [
+            (
+                "named coefficients match the target",
+                bytes_catalog("match", Some(vec!["intercept", "coef_t", "coef_z"])),
+                TargetDesign::new(ate_estimand(), ["t", "y", "z"]),
+                |r| {
+                    matches!(
+                        r,
+                        CompatibilityReport::Compatible { artifact_id } if artifact_id == "match"
+                    )
+                },
+            ),
+            (
+                "a different outcome is an estimand mismatch",
+                meta_catalog(
+                    PriorSourceMeta::new(
+                        "wrong",
+                        EstimandFingerprint::new("ate", "t", "other_y"),
+                        "NonparametricallyIdentified",
+                    )
+                    .with_design(design_tyz()),
+                ),
+                TargetDesign::new(ate_estimand(), ["t", "y"]),
+                |r| {
+                    matches!(
+                        r,
+                        CompatibilityReport::Rejected {
+                            reason: CompatibilityRejectReason::EstimandMismatch { .. },
+                            ..
+                        }
+                    )
+                },
+            ),
+            (
+                "unnamed coefficients are partial",
+                bytes_catalog("unnamed", None),
+                TargetDesign::new(ate_estimand(), ["t", "y", "z"]),
+                |r| {
+                    matches!(
+                        r,
+                        CompatibilityReport::Partial { artifact_id, missing, mappable }
+                            if artifact_id == "unnamed"
+                                && missing.iter().any(|m| m == "durable_coef_names")
+                                && mappable.iter().any(|m| m == "ate")
+                    )
+                },
+            ),
+            (
+                "an unidentified source is rejected",
+                meta_catalog(
+                    PriorSourceMeta::new("uid", ate_estimand(), "NotIdentified")
+                        .with_design(design_tyz()),
+                ),
+                TargetDesign::new(ate_estimand(), ["t", "y"]),
+                is_unidentified_rejection,
+            ),
+            (
+                "an unidentified source is usable when the target allows it",
+                meta_catalog(
+                    PriorSourceMeta::new("uid", ate_estimand(), "NotIdentified")
+                        .with_design(design_tyz()),
+                ),
+                TargetDesign::new(ate_estimand(), ["t", "y"]).allow_unidentified(),
+                CompatibilityReport::is_usable,
+            ),
+            (
+                "a partially identified source is rejected",
+                meta_catalog(
+                    PriorSourceMeta::new("pid", ate_estimand(), "PartiallyIdentified")
+                        .with_design(design_tyz()),
+                ),
+                TargetDesign::new(ate_estimand(), ["t", "y"]),
+                is_unidentified_rejection,
+            ),
+            (
+                "a declared coefficient subspace is usable",
+                meta_catalog(
+                    PriorSourceMeta::new("ok", ate_estimand(), "NonparametricallyIdentified")
+                        .with_design(design_tyz())
+                        .with_mapping(PriorMapping::IdenticalCoefficientSubspace),
+                ),
+                TargetDesign::new(ate_estimand(), ["t", "y"]),
+                CompatibilityReport::is_usable,
+            ),
+            (
+                "a tag mismatch is rejected",
+                meta_catalog(
+                    PriorSourceMeta::new("bad_tags", ate_estimand(), "NonparametricallyIdentified")
+                        .with_design(design_tyz()),
+                ),
+                TargetDesign::new(ate_estimand(), ["t", "y"])
+                    .with_tags(BTreeMap::from([("product".into(), "gadget".into())])),
+                |r| {
+                    matches!(
+                        r,
+                        CompatibilityReport::Rejected {
+                            reason: CompatibilityRejectReason::TagMismatch { .. },
+                            ..
+                        }
+                    )
+                },
+            ),
+        ];
+        for (case, catalog, target, expect) in cases {
+            let reports = catalog.filter_compatible(&target);
+            assert!(expect(&reports[0]), "{case}: {:?}", reports[0]);
+        }
+    }
+
     #[test]
     fn require_compatible_fails_closed_on_estimand_mismatch() {
         let catalog = PriorCatalog::from_sources(vec![PriorSourceRef::from_meta(

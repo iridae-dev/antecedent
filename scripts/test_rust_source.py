@@ -36,7 +36,7 @@ def test_lint_attributes_reject_inactive_or_different_policy() -> None:
         assert not rust.has_lint_attribute(text, "forbid", "unsafe_code", inner=True), text
 
 
-def test_lifetime_is_not_a_character() -> None:
+def _lifetime_is_not_a_character() -> None:
     text = "fn f<'a>(x: &'a u8) -> &'a u8 { x }\n"
     parsed = rust.lex(text)
     assert "<'a>" in parsed.code
@@ -44,7 +44,7 @@ def test_lifetime_is_not_a_character() -> None:
     assert parsed.skeleton == text
 
 
-def test_character_literal_is_blanked() -> None:
+def _character_literal_is_blanked() -> None:
     text = "let c = 'x';\n"
     parsed = rust.lex(text)
     assert "' '" in parsed.code
@@ -53,7 +53,7 @@ def test_character_literal_is_blanked() -> None:
     assert parsed.kept_skeleton[parsed.kept_skeleton.find("'") + 1] == " "
 
 
-def test_byte_raw_string_and_nested_braces() -> None:
+def _byte_raw_string_and_nested_braces() -> None:
     text = 'let s = br#"a{b}"#;\n'
     parsed = rust.lex(text)
     assert 'br#"a{b}"#' not in parsed.code
@@ -62,7 +62,7 @@ def test_byte_raw_string_and_nested_braces() -> None:
     assert "{" not in parsed.kept_skeleton
 
 
-def test_escaped_string_keeps_newlines_in_the_code_view() -> None:
+def _escaped_string_keeps_newlines_in_the_code_view() -> None:
     text = 'let s = "a\\n\\"b";\n'
     parsed = rust.lex(text)
     assert parsed.code.endswith('"";\n')
@@ -70,7 +70,7 @@ def test_escaped_string_keeps_newlines_in_the_code_view() -> None:
     assert len(parsed.skeleton) == len(text)
 
 
-def test_doc_comment_span_skips_a_fourth_slash() -> None:
+def _doc_comment_span_skips_a_fourth_slash() -> None:
     text = "/// real\n//// not a doc\nfn f() {}\n"
     parsed = rust.lex(text)
     assert parsed.line_docs == ((0, len("/// real")),)
@@ -78,7 +78,7 @@ def test_doc_comment_span_skips_a_fourth_slash() -> None:
     assert "fn f()" in parsed.code
 
 
-def test_nested_block_comment() -> None:
+def _nested_block_comment() -> None:
     text = "let x = 1; /* outer /* inner */ still */ let y = 2;\n"
     parsed = rust.lex(text)
     assert "inner" not in parsed.code
@@ -87,20 +87,40 @@ def test_nested_block_comment() -> None:
     assert parsed.skeleton.count("\n") == text.count("\n")
 
 
-def test_identifier_ending_in_r_is_not_a_raw_string() -> None:
+def _identifier_ending_in_r_is_not_a_raw_string() -> None:
     text = 'for"loop"\n'
     parsed = rust.lex(text)
     assert parsed.code.startswith("for")
     assert "loop" not in parsed.code
 
 
-def test_extern_c_delimiters_stay_in_the_kept_skeleton() -> None:
+def _extern_c_delimiters_stay_in_the_kept_skeleton() -> None:
     text = 'extern "C" fn f() {}\n'
     parsed = rust.lex(text)
     assert '"C"' not in parsed.skeleton
-    assert '" "' in parsed.kept_skeleton or '"' in parsed.kept_skeleton
+    assert parsed.kept_skeleton.count('"') == 2
     assert "C" not in parsed.kept_skeleton.replace("extern", "")
     assert parsed.kept_skeleton.strip().startswith('extern "')
+
+
+LEXER_CASES = {
+    "lifetime is not a character": _lifetime_is_not_a_character,
+    "character literal is blanked": _character_literal_is_blanked,
+    "byte raw string and nested braces": _byte_raw_string_and_nested_braces,
+    "escaped string keeps newlines in the code view": _escaped_string_keeps_newlines_in_the_code_view,
+    "doc comment span skips a fourth slash": _doc_comment_span_skips_a_fourth_slash,
+    "nested block comment": _nested_block_comment,
+    "identifier ending in r is not a raw string": _identifier_ending_in_r_is_not_a_raw_string,
+    "extern C delimiters stay in the kept skeleton": _extern_c_delimiters_stay_in_the_kept_skeleton,
+}
+
+
+def test_lexer_handles_adversarial_literals_comments_and_lifetimes() -> None:
+    for name, check in LEXER_CASES.items():
+        try:
+            check()
+        except AssertionError as error:
+            raise AssertionError(f"lexer case {name!r}: {error}") from error
 
 
 def test_python_closure_follows_calls_not_strings() -> None:
@@ -190,14 +210,7 @@ first!(not_a_generated_test);
 if __name__ == "__main__":
     test_lint_attributes_accept_reasons_and_multiple_lints()
     test_lint_attributes_reject_inactive_or_different_policy()
-    test_lifetime_is_not_a_character()
-    test_character_literal_is_blanked()
-    test_byte_raw_string_and_nested_braces()
-    test_escaped_string_keeps_newlines_in_the_code_view()
-    test_doc_comment_span_skips_a_fourth_slash()
-    test_nested_block_comment()
-    test_identifier_ending_in_r_is_not_a_raw_string()
-    test_extern_c_delimiters_stay_in_the_kept_skeleton()
+    test_lexer_handles_adversarial_literals_comments_and_lifetimes()
     test_python_closure_follows_calls_not_strings()
     test_forwarded_ignored_test_macros_bind_only_actual_arguments()
     test_macro_cycles_and_uninvoked_definitions_emit_no_tests()

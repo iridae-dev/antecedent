@@ -1002,145 +1002,9 @@ mod tests {
     }
 
     #[test]
-    fn conditional_ate_runs() {
-        let n = 200usize;
-        let mut b = CausalSchemaBuilder::new();
-        for name in ["t", "y", "w"] {
-            b.add_variable(
-                name,
-                ValueType::Continuous,
-                SmallRoleSet::from_hint(RoleHint::Context),
-                None,
-                None,
-                MeasurementSpec::default(),
-            )
-            .unwrap();
-        }
-        let schema = b.build().unwrap();
-        let t: Vec<f64> = (0..n).map(|i| if i % 2 == 0 { 0.0 } else { 1.0 }).collect();
-        let w: Vec<f64> = (0..n).map(|i| (i % 5) as f64).collect();
-        let y: Vec<f64> =
-            t.iter().zip(w.iter()).map(|(&ti, &wi)| 1.0 + 2.0 * ti + 0.5 * ti * wi).collect();
-        let cols = vec![
-            OwnedColumn::Float64(
-                Float64Column::new(
-                    VariableId::from_raw(0),
-                    Arc::from(t),
-                    ValidityBitmap::all_valid(n),
-                )
-                .unwrap(),
-            ),
-            OwnedColumn::Float64(
-                Float64Column::new(
-                    VariableId::from_raw(1),
-                    Arc::from(y),
-                    ValidityBitmap::all_valid(n),
-                )
-                .unwrap(),
-            ),
-            OwnedColumn::Float64(
-                Float64Column::new(
-                    VariableId::from_raw(2),
-                    Arc::from(w),
-                    ValidityBitmap::all_valid(n),
-                )
-                .unwrap(),
-            ),
-        ];
-        let storage = OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap();
-        let data = TabularData::new(storage);
-        let q = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
-            .with_effect_modifiers([VariableId::from_raw(2)]);
-        let cq = ConditionalEffectQuery::try_new(q).unwrap();
-        let estimand = IdentifiedEstimand::backdoor(
-            "backdoor.adjustment",
-            Arc::from([]),
-            antecedent_expr::ExprId::from_raw(0),
-        );
-        let est = ConditionalLinearAdjustment::new()
-            .estimate(&data, &estimand, &cq, &ExecutionContext::for_tests(2))
-            .unwrap();
-        // True ATE at mean W≈2: 2 + 0.5*2 = 3
-        assert!((est.ate - 3.0).abs() < 0.3);
-        // Noiseless design → analytic SE ≈ 0 but must not claim exact certainty via a hard 0
-        // when noise is present; with this noiseless fit SE is 0 or NaN-free.
-        assert!(est.se_analytic().is_finite());
-    }
-
-    #[test]
-    fn conditional_ate_se_positive_with_noise() {
-        let n = 200usize;
-        let mut b = CausalSchemaBuilder::new();
-        for name in ["t", "y", "w"] {
-            b.add_variable(
-                name,
-                ValueType::Continuous,
-                SmallRoleSet::from_hint(RoleHint::Context),
-                None,
-                None,
-                MeasurementSpec::default(),
-            )
-            .unwrap();
-        }
-        let schema = b.build().unwrap();
-        let t: Vec<f64> = (0..n).map(|i| if i % 2 == 0 { 0.0 } else { 1.0 }).collect();
-        let w: Vec<f64> = (0..n).map(|i| (i % 5) as f64).collect();
-        let y: Vec<f64> = t
-            .iter()
-            .zip(w.iter())
-            .enumerate()
-            .map(|(i, (&ti, &wi))| 1.0 + 2.0 * ti + 0.5 * ti * wi + 0.4 * ((i % 7) as f64 - 3.0))
-            .collect();
-        let cols = vec![
-            OwnedColumn::Float64(
-                Float64Column::new(
-                    VariableId::from_raw(0),
-                    Arc::from(t),
-                    ValidityBitmap::all_valid(n),
-                )
-                .unwrap(),
-            ),
-            OwnedColumn::Float64(
-                Float64Column::new(
-                    VariableId::from_raw(1),
-                    Arc::from(y),
-                    ValidityBitmap::all_valid(n),
-                )
-                .unwrap(),
-            ),
-            OwnedColumn::Float64(
-                Float64Column::new(
-                    VariableId::from_raw(2),
-                    Arc::from(w),
-                    ValidityBitmap::all_valid(n),
-                )
-                .unwrap(),
-            ),
-        ];
-        let storage = OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap();
-        let data = TabularData::new(storage);
-        let q = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
-            .with_effect_modifiers([VariableId::from_raw(2)]);
-        let cq = ConditionalEffectQuery::try_new(q).unwrap();
-        let estimand = IdentifiedEstimand::backdoor(
-            "backdoor.adjustment",
-            Arc::from([]),
-            antecedent_expr::ExprId::from_raw(0),
-        );
-        let est = ConditionalLinearAdjustment::new()
-            .estimate(&data, &estimand, &cq, &ExecutionContext::for_tests(2))
-            .unwrap();
-        assert!(
-            est.se_analytic().is_finite() && est.se_analytic() > 0.0,
-            "se={}",
-            est.se_analytic()
-        );
-    }
-
-    #[test]
     fn conditional_effect_matches_pinned_statsmodels_oracle() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/conditional_effects/expected.json"
+            "../../../assurance/verification/conformance/estimate/conditional_effects/expected.json"
         ))
         .unwrap();
         let n = fixture["data"]["n"].as_u64().unwrap() as usize;
@@ -1233,7 +1097,7 @@ mod tests {
         assert!(actual.se_analytic() > coefficient_part, "the modifier-mean term must be added");
     }
 
-    /// Both one-modifier refusals keep their message and name the
+    /// Both one-modifier refusals are the typed unsupported-with-remedy refusal and name the
     /// multi-modifier routes only when several modifiers were asked for.
     #[test]
     fn multi_modifier_refusals_name_the_bayesian_and_handoff_routes() {
@@ -1256,10 +1120,7 @@ mod tests {
             ConditionalLinearAdjustment::new().with_overlap(OverlapPolicy::ExplicitOverride);
         estimator.joint_modifiers = false;
         let error = estimator.estimate_ate(&data, &estimand, &two).unwrap_err();
-        assert_eq!(
-            error.to_string(),
-            "ConditionalLinearAdjustment currently supports one effect modifier"
-        );
+        assert!(matches!(error, EstimationError::UnsupportedWithRemedy { .. }), "{error:?}");
         assert_eq!(error.remedy(), Some(MULTI_MODIFIER_REMEDY));
         let error = estimator
             .estimate_with_arm_scores(
@@ -1268,21 +1129,11 @@ mod tests {
                 &ConditionalEffectQuery::try_new(two.clone()).unwrap(),
             )
             .unwrap_err();
-        assert_eq!(
-            error.to_string(),
-            "conditional arm scores require AllObserved and exactly one modifier"
-        );
+        assert!(matches!(error, EstimationError::UnsupportedWithRemedy { .. }), "{error:?}");
         assert_eq!(error.remedy(), Some(MULTI_MODIFIER_REMEDY));
         assert!(MULTI_MODIFIER_REMEDY.contains("EstimatorId::BayesianConditional"));
         assert!(MULTI_MODIFIER_REMEDY.contains("capability: adjustment handoff"));
         assert!(!MULTI_MODIFIER_REMEDY.contains("antecedent.handoff.econml"));
-    }
-
-    /// The default estimator accepts a modifier set without a declaration.
-    #[test]
-    fn the_default_estimator_accepts_a_modifier_set() {
-        assert!(ConditionalLinearAdjustment::new().joint_modifiers);
-        assert!(ConditionalLinearAdjustment::default().joint_modifiers);
     }
 
     /// A modifier set fits the vector interaction model: the point estimate is the

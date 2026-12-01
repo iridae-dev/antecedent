@@ -26,7 +26,7 @@ use antecedent_graph::{Dag, DenseNodeId};
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/path_specific_edge_gformula/expected.json"
+        "../../../assurance/verification/conformance/estimate/path_specific_edge_gformula/expected.json"
     ))
     .unwrap()
 }

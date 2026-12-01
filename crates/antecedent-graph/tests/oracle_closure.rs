@@ -37,8 +37,9 @@ fn fixture_strings(value: &serde_json::Value) -> Vec<&str> {
 
 #[test]
 fn cpdag_endpoint_oracle() {
-    let expected =
-        fixture(include_str!("../../../conformance/graph/cpdag_operations/expected.json"));
+    let expected = fixture(include_str!(
+        "../../../assurance/verification/conformance/graph/cpdag_operations/expected.json"
+    ));
     let cases = expected["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 3);
     for case in cases {
@@ -86,8 +87,9 @@ fn cpdag_endpoint_oracle() {
 
 #[test]
 fn pag_endpoint_and_definite_status_oracles() {
-    let endpoints =
-        fixture(include_str!("../../../conformance/graph/pag_operations/expected.json"));
+    let endpoints = fixture(include_str!(
+        "../../../assurance/verification/conformance/graph/pag_operations/expected.json"
+    ));
     let cases = endpoints["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 4);
     let [a, b, c] = [0, 1, 2].map(DenseNodeId::from_raw);
@@ -125,7 +127,7 @@ fn pag_endpoint_and_definite_status_oracles() {
     }
 
     let separation = fixture(include_str!(
-        "../../../conformance/graph/definite_status_separation/expected.json"
+        "../../../assurance/verification/conformance/graph/definite_status_separation/expected.json"
     ));
     let cases = separation["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 10);
@@ -202,8 +204,9 @@ fn pag_from_marked_edges(edges: &[&str]) -> Pag {
 
 #[test]
 fn latent_projection_oracle() {
-    let expected =
-        fixture(include_str!("../../../conformance/graph/latent_projection/expected.json"));
+    let expected = fixture(include_str!(
+        "../../../assurance/verification/conformance/graph/latent_projection/expected.json"
+    ));
     assert_eq!(expected["cases"].as_array().unwrap().len(), 3);
     let [x, latent, y] = [0, 1, 2].map(DenseNodeId::from_raw);
 
@@ -299,8 +302,9 @@ fn completion_edge_strings(graph: &Pag) -> Vec<String> {
 
 #[test]
 fn pag_completion_oracle() {
-    let expected =
-        fixture(include_str!("../../../conformance/graph/pag_mag_completion/expected.json"));
+    let expected = fixture(include_str!(
+        "../../../assurance/verification/conformance/graph/pag_mag_completion/expected.json"
+    ));
     let cases = expected["cases"].as_array().expect("cases");
     assert_eq!(cases.len(), 3, "the fixture declares three cases and each is exercised here");
     for case in cases {

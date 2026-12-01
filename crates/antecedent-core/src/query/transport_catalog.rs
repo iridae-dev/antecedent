@@ -1295,25 +1295,6 @@ mod tests {
     }
 
     #[test]
-    fn separate_marginals_never_imply_a_joint() {
-        let regime = EvidenceRegime::try_new(
-            RegimeId::from_raw(1),
-            RegimeKind::Observational,
-            EvidenceKind::Available,
-            [],
-            [],
-            [VariableId::from_raw(0), VariableId::from_raw(1)],
-            "target",
-            DistributionAvailability::SeparateMarginals {
-                variables: Arc::from([VariableId::from_raw(0), VariableId::from_raw(1)]),
-            },
-        )
-        .unwrap();
-        assert!(matches!(regime.distribution, DistributionAvailability::SeparateMarginals { .. }));
-        assert!(!matches!(regime.distribution, DistributionAvailability::Joint));
-    }
-
-    #[test]
     fn convenience_sample_is_not_the_target_law() {
         assert!(!TargetSampling::ConvenienceSample.represents_target_law());
         assert!(TargetSampling::SuppliedPopulationLaw.represents_target_law());

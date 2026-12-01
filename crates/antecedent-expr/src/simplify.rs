@@ -576,73 +576,95 @@ mod tests {
     }
 
     #[test]
-    fn dead_sum_out_rejected() {
-        // SumOut{z} over a body whose free variables are disjoint from {z} is an
-        // ill-formed estimand (see `SimplifyError` docs): `eval_sum_out` evaluates it
-        // as a literal `Σ_{z ∈ support(z)} dist`, so silently eliminating the SumOut
-        // (the old, buggy behavior) would drop the `|support(z)|` multiplier and
-        // divide the true value by it. `simplify` must reject it instead.
-        let mut a = CausalExprArena::new();
-        let empty = a.empty_var_set();
-        let empty_i = a.empty_intervention_set();
-        let y = a.intern_var_set([VariableId::from_raw(0)]);
-        let z = a.intern_var_set([VariableId::from_raw(1)]);
-        let dist = a.intern_distribution(y, empty, empty_i, DomainRef::Observational);
-        let summed = a.intern(ExprNode::SumOut { variables: z, expr: dist });
-        let err = simplify(&mut a, summed).unwrap_err();
-        assert_eq!(err, SimplifyError::DeadSumOut { variables: vec![VariableId::from_raw(1)] });
-    }
+    fn dead_binders_are_rejected_for_sum_out_and_integral_out() {
+        // Fully dead SumOut.
+        {
+            // SumOut{z} over a body whose free variables are disjoint from {z} is an
+            // ill-formed estimand (see `SimplifyError` docs): `eval_sum_out` evaluates it
+            // as a literal `Σ_{z ∈ support(z)} dist`, so silently eliminating the SumOut
+            // (the old, buggy behavior) would drop the `|support(z)|` multiplier and
+            // divide the true value by it. `simplify` must reject it instead.
+            let mut a = CausalExprArena::new();
+            let empty = a.empty_var_set();
+            let empty_i = a.empty_intervention_set();
+            let y = a.intern_var_set([VariableId::from_raw(0)]);
+            let z = a.intern_var_set([VariableId::from_raw(1)]);
+            let dist = a.intern_distribution(y, empty, empty_i, DomainRef::Observational);
+            let summed = a.intern(ExprNode::SumOut { variables: z, expr: dist });
+            let err = simplify(&mut a, summed).unwrap_err();
+            assert_eq!(err, SimplifyError::DeadSumOut { variables: vec![VariableId::from_raw(1)] });
+        }
 
-    #[test]
-    fn partially_dead_sum_out_reports_only_the_dead_binder() {
-        // SumOut{w,z}(P(z)): z is live, w is dead and would multiply the result by |supp(w)|.
-        let mut a = CausalExprArena::new();
-        let empty = a.empty_var_set();
-        let empty_i = a.empty_intervention_set();
-        let z = a.intern_var_set([VariableId::from_raw(1)]);
-        let wz = a.intern_var_set([VariableId::from_raw(0), VariableId::from_raw(1)]);
-        let dist = a.intern_distribution(z, empty, empty_i, DomainRef::Observational);
-        let summed = a.intern(ExprNode::SumOut { variables: wz, expr: dist });
-        let err = simplify(&mut a, summed).unwrap_err();
-        assert_eq!(err, SimplifyError::DeadSumOut { variables: vec![VariableId::from_raw(0)] });
-    }
+        // Partially dead SumOut reports only the dead binder.
+        {
+            // SumOut{w,z}(P(z)): z is live, w is dead and would multiply the result by |supp(w)|.
+            let mut a = CausalExprArena::new();
+            let empty = a.empty_var_set();
+            let empty_i = a.empty_intervention_set();
+            let z = a.intern_var_set([VariableId::from_raw(1)]);
+            let wz = a.intern_var_set([VariableId::from_raw(0), VariableId::from_raw(1)]);
+            let dist = a.intern_distribution(z, empty, empty_i, DomainRef::Observational);
+            let summed = a.intern(ExprNode::SumOut { variables: wz, expr: dist });
+            let err = simplify(&mut a, summed).unwrap_err();
+            assert_eq!(err, SimplifyError::DeadSumOut { variables: vec![VariableId::from_raw(0)] });
+        }
 
-    #[test]
-    fn merge_cannot_launder_a_dead_outer_sum_out() {
-        // SumOut{w}(SumOut{z}(P(z))): the outer sum is fully dead. Merging into
-        // SumOut{w,z}(P(z)) would make it look partially live.
-        let mut a = CausalExprArena::new();
-        let empty = a.empty_var_set();
-        let empty_i = a.empty_intervention_set();
-        let w = a.intern_var_set([VariableId::from_raw(0)]);
-        let z = a.intern_var_set([VariableId::from_raw(1)]);
-        let dist = a.intern_distribution(z, empty, empty_i, DomainRef::Observational);
-        let inner = a.intern(ExprNode::SumOut { variables: z, expr: dist });
-        let outer = a.intern(ExprNode::SumOut { variables: w, expr: inner });
-        let err = simplify(&mut a, outer).unwrap_err();
-        assert_eq!(err, SimplifyError::DeadSumOut { variables: vec![VariableId::from_raw(0)] });
-    }
+        // Merging cannot launder a dead outer SumOut.
+        {
+            // SumOut{w}(SumOut{z}(P(z))): the outer sum is fully dead. Merging into
+            // SumOut{w,z}(P(z)) would make it look partially live.
+            let mut a = CausalExprArena::new();
+            let empty = a.empty_var_set();
+            let empty_i = a.empty_intervention_set();
+            let w = a.intern_var_set([VariableId::from_raw(0)]);
+            let z = a.intern_var_set([VariableId::from_raw(1)]);
+            let dist = a.intern_distribution(z, empty, empty_i, DomainRef::Observational);
+            let inner = a.intern(ExprNode::SumOut { variables: z, expr: dist });
+            let outer = a.intern(ExprNode::SumOut { variables: w, expr: inner });
+            let err = simplify(&mut a, outer).unwrap_err();
+            assert_eq!(err, SimplifyError::DeadSumOut { variables: vec![VariableId::from_raw(0)] });
+        }
 
-    #[test]
-    fn partially_dead_and_laundered_integral_out_rejected() {
-        let mut a = CausalExprArena::new();
-        let empty = a.empty_var_set();
-        let empty_i = a.empty_intervention_set();
-        let w = a.intern_var_set([VariableId::from_raw(0)]);
-        let z = a.intern_var_set([VariableId::from_raw(1)]);
-        let wz = a.intern_var_set([VariableId::from_raw(0), VariableId::from_raw(1)]);
-        let dist = a.intern_distribution(z, empty, empty_i, DomainRef::Observational);
-        let partial = a.intern(ExprNode::IntegralOut { variables: wz, expr: dist });
-        assert_eq!(
-            simplify(&mut a, partial).unwrap_err(),
-            SimplifyError::DeadIntegralOut { variables: vec![VariableId::from_raw(0)] }
-        );
-        let inner = a.intern(ExprNode::IntegralOut { variables: z, expr: dist });
-        let outer = a.intern(ExprNode::IntegralOut { variables: w, expr: inner });
-        assert_eq!(
-            simplify(&mut a, outer).unwrap_err(),
-            SimplifyError::DeadIntegralOut { variables: vec![VariableId::from_raw(0)] }
-        );
+        // Partially dead and laundered IntegralOut.
+        {
+            let mut a = CausalExprArena::new();
+            let empty = a.empty_var_set();
+            let empty_i = a.empty_intervention_set();
+            let w = a.intern_var_set([VariableId::from_raw(0)]);
+            let z = a.intern_var_set([VariableId::from_raw(1)]);
+            let wz = a.intern_var_set([VariableId::from_raw(0), VariableId::from_raw(1)]);
+            let dist = a.intern_distribution(z, empty, empty_i, DomainRef::Observational);
+            let partial = a.intern(ExprNode::IntegralOut { variables: wz, expr: dist });
+            assert_eq!(
+                simplify(&mut a, partial).unwrap_err(),
+                SimplifyError::DeadIntegralOut { variables: vec![VariableId::from_raw(0)] }
+            );
+            let inner = a.intern(ExprNode::IntegralOut { variables: z, expr: dist });
+            let outer = a.intern(ExprNode::IntegralOut { variables: w, expr: inner });
+            assert_eq!(
+                simplify(&mut a, outer).unwrap_err(),
+                SimplifyError::DeadIntegralOut { variables: vec![VariableId::from_raw(0)] }
+            );
+        }
+
+        // Fully dead IntegralOut.
+        {
+            // IntegralOut analogue of the dead SumOut case: collapsing IntegralOut{z}
+            // to its z-independent body would drop the integration measure over z
+            // entirely, which is worse than the SumOut case's scaling error. Must reject.
+            let mut a = CausalExprArena::new();
+            let empty = a.empty_var_set();
+            let empty_i = a.empty_intervention_set();
+            let y = a.intern_var_set([VariableId::from_raw(0)]);
+            let z = a.intern_var_set([VariableId::from_raw(1)]);
+            let dist = a.intern_distribution(y, empty, empty_i, DomainRef::Observational);
+            let integrated = a.intern(ExprNode::IntegralOut { variables: z, expr: dist });
+            let err = simplify(&mut a, integrated).unwrap_err();
+            assert_eq!(
+                err,
+                SimplifyError::DeadIntegralOut { variables: vec![VariableId::from_raw(1)] }
+            );
+        }
     }
 
     #[test]
@@ -685,76 +707,60 @@ mod tests {
     }
 
     #[test]
-    fn dead_integral_out_rejected() {
-        // IntegralOut analogue of `dead_sum_out_rejected`: collapsing IntegralOut{z}
-        // to its z-independent body would drop the integration measure over z
-        // entirely, which is worse than the SumOut case's scaling error. Must reject.
-        let mut a = CausalExprArena::new();
-        let empty = a.empty_var_set();
-        let empty_i = a.empty_intervention_set();
-        let y = a.intern_var_set([VariableId::from_raw(0)]);
-        let z = a.intern_var_set([VariableId::from_raw(1)]);
-        let dist = a.intern_distribution(y, empty, empty_i, DomainRef::Observational);
-        let integrated = a.intern(ExprNode::IntegralOut { variables: z, expr: dist });
-        let err = simplify(&mut a, integrated).unwrap_err();
-        assert_eq!(
-            err,
-            SimplifyError::DeadIntegralOut { variables: vec![VariableId::from_raw(1)] }
-        );
-    }
+    fn product_simplifies_to_canonical_flattened_sorted_form() {
+        // Singleton collapses and nested products flatten into sorted form.
+        {
+            let mut a = CausalExprArena::new();
+            let empty = a.empty_var_set();
+            let empty_i = a.empty_intervention_set();
+            let v0 = a.intern_var_set([VariableId::from_raw(0)]);
+            let v1 = a.intern_var_set([VariableId::from_raw(1)]);
+            let d1 = a.intern_distribution(v0, empty, empty_i, DomainRef::Observational);
+            let d2 = a.intern_distribution(v1, empty, empty_i, DomainRef::Observational);
+            let inner = {
+                let list = a.intern_list([d1]);
+                a.intern(ExprNode::Product(list))
+            };
+            assert_eq!(simplify(&mut a, inner).unwrap(), d1);
 
-    #[test]
-    fn singleton_and_flatten_product() {
-        let mut a = CausalExprArena::new();
-        let empty = a.empty_var_set();
-        let empty_i = a.empty_intervention_set();
-        let v0 = a.intern_var_set([VariableId::from_raw(0)]);
-        let v1 = a.intern_var_set([VariableId::from_raw(1)]);
-        let d1 = a.intern_distribution(v0, empty, empty_i, DomainRef::Observational);
-        let d2 = a.intern_distribution(v1, empty, empty_i, DomainRef::Observational);
-        let inner = {
-            let list = a.intern_list([d1]);
-            a.intern(ExprNode::Product(list))
-        };
-        assert_eq!(simplify(&mut a, inner).unwrap(), d1);
-
-        let nest = {
-            let list_inner = a.intern_list([d1, d2]);
-            let p_inner = a.intern(ExprNode::Product(list_inner));
-            let list_outer = a.intern_list([p_inner, d1]);
-            a.intern(ExprNode::Product(list_outer))
-        };
-        let s = simplify(&mut a, nest).unwrap();
-        match a.node(s) {
-            ExprNode::Product(list) => {
-                let kids = a.list(*list);
-                assert_eq!(kids.len(), 3);
-                let mut sorted = kids.to_vec();
-                sorted.sort_unstable();
-                assert_eq!(kids, sorted.as_slice());
+            let nest = {
+                let list_inner = a.intern_list([d1, d2]);
+                let p_inner = a.intern(ExprNode::Product(list_inner));
+                let list_outer = a.intern_list([p_inner, d1]);
+                a.intern(ExprNode::Product(list_outer))
+            };
+            let s = simplify(&mut a, nest).unwrap();
+            match a.node(s) {
+                ExprNode::Product(list) => {
+                    let kids = a.list(*list);
+                    assert_eq!(kids.len(), 3);
+                    let mut sorted = kids.to_vec();
+                    sorted.sort_unstable();
+                    assert_eq!(kids, sorted.as_slice());
+                }
+                other => panic!("expected product, got {other:?}"),
             }
-            other => panic!("expected product, got {other:?}"),
         }
-    }
 
-    #[test]
-    fn product_order_independent() {
-        let mut a = CausalExprArena::new();
-        let empty = a.empty_var_set();
-        let empty_i = a.empty_intervention_set();
-        let v0 = a.intern_var_set([VariableId::from_raw(0)]);
-        let v1 = a.intern_var_set([VariableId::from_raw(1)]);
-        let d1 = a.intern_distribution(v0, empty, empty_i, DomainRef::Observational);
-        let d2 = a.intern_distribution(v1, empty, empty_i, DomainRef::Observational);
-        let p1 = {
-            let list = a.intern_list([d1, d2]);
-            a.intern(ExprNode::Product(list))
-        };
-        let p2 = {
-            let list = a.intern_list([d2, d1]);
-            a.intern(ExprNode::Product(list))
-        };
-        assert_eq!(simplify(&mut a, p1).unwrap(), simplify(&mut a, p2).unwrap());
+        // Operand order does not matter.
+        {
+            let mut a = CausalExprArena::new();
+            let empty = a.empty_var_set();
+            let empty_i = a.empty_intervention_set();
+            let v0 = a.intern_var_set([VariableId::from_raw(0)]);
+            let v1 = a.intern_var_set([VariableId::from_raw(1)]);
+            let d1 = a.intern_distribution(v0, empty, empty_i, DomainRef::Observational);
+            let d2 = a.intern_distribution(v1, empty, empty_i, DomainRef::Observational);
+            let p1 = {
+                let list = a.intern_list([d1, d2]);
+                a.intern(ExprNode::Product(list))
+            };
+            let p2 = {
+                let list = a.intern_list([d2, d1]);
+                a.intern(ExprNode::Product(list))
+            };
+            assert_eq!(simplify(&mut a, p1).unwrap(), simplify(&mut a, p2).unwrap());
+        }
     }
 
     #[test]

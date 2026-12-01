@@ -48,7 +48,7 @@ def _references(data, n):
     }
 
 
-def test_precision_adjusted_intervals_use_retained_public_flow():
+def test_precision_adjusted_estimates_equal_the_independent_references():
     data, design = _data(400)
     reference = _references(data, 400)
     ancova_query = ant.experiment.RandomizedEffect(
@@ -64,6 +64,20 @@ def test_precision_adjusted_intervals_use_retained_public_flow():
     assert ancova.effect == pytest.approx(reference["ancova"], abs=1e-9)
     assert ancova.standard_error == pytest.approx(reference["ancova_se"], rel=1e-6)
     assert ancova.standard_error < 0.2 * plain.standard_error
+    cuped = require_success(
+        ant.analyze(
+            data,
+            query=ant.experiment.RandomizedEffect(
+                "outcome", design, cuped=ant.experiment.FixedCUPED("baseline_a", 1.2)
+            ),
+            refute="none",
+        )
+    ).randomized_effect
+    assert cuped.effect == pytest.approx(reference["cuped"], abs=1e-9)
+
+
+def test_precision_adjusted_intervals_use_retained_public_flow():
+    data, design = _data(400)
     for query in (
         ant.experiment.RandomizedEffect(
             "outcome", design, ancova_covariates=("baseline_a", "baseline_b")
@@ -85,8 +99,6 @@ def test_precision_adjusted_intervals_use_retained_public_flow():
         # The design's true effect is 1.4 and the baselines absorb all but a small trend.
         assert fit.effect == pytest.approx(1.4, abs=0.02)
         assert fit.support_status == "supported"
-        if query.cuped is not None:
-            assert fit.effect == pytest.approx(reference["cuped"], abs=1e-9)
         assert result.evidence_status == "supported"
         assert (
             require_success(

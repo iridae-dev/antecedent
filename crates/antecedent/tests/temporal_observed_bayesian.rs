@@ -17,7 +17,7 @@ use std::sync::Arc;
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/temporal_observed_response/expected.json"
+        "../../../assurance/verification/conformance/bayesian/temporal_observed_response/expected.json"
     ))
     .unwrap()
 }

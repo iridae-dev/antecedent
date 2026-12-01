@@ -161,24 +161,6 @@ impl LearnedTrialWire {
 mod tests {
     use super::*;
 
-    /// The foreign option struct is serialized directly into the learned-trial artifact and
-    /// its identity digest (CBOR map order is declaration order). A rename or reorder in the
-    /// owning crate would silently change both, so the field names and order are pinned here.
-    #[test]
-    fn embedded_trial_options_keep_their_wire_field_names_and_order() {
-        let bytes = crate::to_cbor(&TrialAipwOptions::default()).unwrap();
-        let value: ciborium::Value = ciborium::from_reader(bytes.as_slice()).unwrap();
-        let entries = value.as_map().expect("options serialize as a CBOR map");
-        let keys: Vec<&str> = entries.iter().map(|(key, _)| key.as_text().unwrap()).collect();
-        assert_eq!(keys, ["outcome", "membership", "folds", "bootstrap", "coverage_level"]);
-        let scalar = |name: &str| {
-            entries.iter().find(|(key, _)| key.as_text() == Some(name)).map(|(_, v)| v.clone())
-        };
-        assert_eq!(scalar("folds"), Some(ciborium::Value::Integer(5.into())));
-        assert_eq!(scalar("bootstrap"), Some(ciborium::Value::Integer(199.into())));
-        assert_eq!(scalar("coverage_level"), Some(ciborium::Value::Float(0.95)));
-    }
-
     fn cbor_keys(value: &ciborium::Value) -> Vec<String> {
         value
             .as_map()
@@ -208,6 +190,7 @@ mod tests {
     /// current spelling must still decode, and re-encoding must keep the declaration order the
     /// identity digest hashes.
     #[test]
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
     fn embedded_foreign_structs_keep_their_wire_spelling_and_order() {
         let input: TrialAipwInput = serde_json::from_str(
             r#"{"features":[0],"covariates":[[0.5]],"outcome":[1.0],"treatment":[true],
@@ -236,7 +219,16 @@ mod tests {
             ciborium::Value::Text("nested_cohort".into())
         );
 
+        // The option struct is serialized directly into the artifact and its identity digest
+        // (CBOR map order is declaration order).
         let options = cbor_of(&TrialAipwOptions::default());
+        assert_eq!(
+            cbor_keys(&options),
+            ["outcome", "membership", "folds", "bootstrap", "coverage_level"]
+        );
+        assert_eq!(cbor_field(&options, "folds"), &ciborium::Value::Integer(5.into()));
+        assert_eq!(cbor_field(&options, "bootstrap"), &ciborium::Value::Integer(199.into()));
+        assert_eq!(cbor_field(&options, "coverage_level"), &ciborium::Value::Float(0.95));
         let outcome = cbor_field(&options, "outcome");
         assert_eq!(cbor_keys(outcome), ["kind", "lambda"]);
         assert_eq!(cbor_field(outcome, "kind"), &ciborium::Value::Text("ridge".into()));

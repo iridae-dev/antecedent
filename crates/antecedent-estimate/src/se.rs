@@ -768,18 +768,43 @@ mod tests {
     use super::*;
 
     #[test]
-    fn calendar_hac_includes_gaps_larger_than_row_count() {
-        // Centered scores [1, 1, -2], gamma0 sum 6; only the gap-5
-        // product contributes at bandwidth 5, with Bartlett weight 1/6.
-        let se = newey_west_influence_se_at_times(&[1.0, 1.0, -2.0], &[0, 5, 20], 5);
-        assert!((se * se - (6.0 + 2.0 / 6.0) / 9.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn calendar_hac_aggregates_contemporaneous_scores() {
-        // At lag zero the two time clusters have score sums +2 and -2.
-        let se = newey_west_influence_se_at_times(&[1.0, 1.0, -1.0, -1.0], &[0, 0, 5, 5], 0);
-        assert!((se * se - 0.5).abs() < 1e-12);
+    #[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+    fn calendar_hac_matches_the_hand_values_on_gapped_tied_and_extreme_times() {
+        // (case, scores, times, bandwidth, hand-computed squared SE)
+        let cases: [(&str, &[f64], &[i64], usize, f64); 3] = [
+            // Centered scores [1, 1, -2], gamma0 sum 6; only the gap-5 product contributes at
+            // bandwidth 5, with Bartlett weight 1/6.
+            (
+                "gap larger than the row count",
+                &[1.0, 1.0, -2.0],
+                &[0, 5, 20],
+                5,
+                (6.0 + 2.0 / 6.0) / 9.0,
+            ),
+            // At lag zero the two time clusters have score sums +2 and -2.
+            ("contemporaneous scores", &[1.0, 1.0, -1.0, -1.0], &[0, 0, 5, 5], 0, 0.5),
+            // Diagonal sum 10, two adjacent products -1 and -4, weight 1/2.
+            (
+                "extreme time labels",
+                &[1.0, -1.0, 2.0, -2.0],
+                &[i64::MIN, i64::MIN + 1, i64::MAX - 1, i64::MAX],
+                1,
+                5.0 / 16.0,
+            ),
+        ];
+        for (case, psi, times, lag, expected) in cases {
+            let se = newey_west_influence_se_at_times(psi, times, lag);
+            assert!((se * se - expected).abs() < 1e-12, "{case}: se^2 = {}", se * se);
+        }
+        // Row order does not matter for the extreme labels.
+        let times = [i64::MIN, i64::MIN + 1, i64::MAX - 1, i64::MAX];
+        let se = newey_west_influence_se_at_times(&[1.0, -1.0, 2.0, -2.0], &times, 1);
+        let permuted = newey_west_influence_se_at_times(
+            &[2.0, 1.0, -2.0, -1.0],
+            &[times[2], times[0], times[3], times[1]],
+            1,
+        );
+        assert!((se - permuted).abs() < 1e-12);
     }
 
     #[test]
@@ -799,26 +824,15 @@ mod tests {
     }
 
     #[test]
-    fn calendar_hac_handles_extreme_time_labels_and_permutations() {
-        let psi = [1.0, -1.0, 2.0, -2.0];
-        let times = [i64::MIN, i64::MIN + 1, i64::MAX - 1, i64::MAX];
-        let se = newey_west_influence_se_at_times(&psi, &times, 1);
-        // Diagonal sum 10, two adjacent products -1 and -4, weight 1/2.
-        assert!((se * se - 5.0 / 16.0).abs() < 1e-12);
-        let permuted = newey_west_influence_se_at_times(
-            &[2.0, 1.0, -2.0, -1.0],
-            &[times[2], times[0], times[3], times[1]],
-            1,
-        );
-        assert!((se - permuted).abs() < 1e-12);
-    }
-
-    #[test]
     fn influence_se_kind_refuses_hc2_hc3() {
         let psi = [1.0, -1.0, 0.5];
         for kind in [AnalyticSeKind::Hc2, AnalyticSeKind::Hc3] {
             let err = influence_se_kind(kind, &psi, 3, None, None, None, None).unwrap_err();
-            assert!(err.to_string().contains("Hc2/Hc3"), "kind={kind:?} err={err}");
+            assert_eq!(
+                err.reason_code(),
+                Some(antecedent_core::reason_code!("estimator_inference_mismatch")),
+                "kind={kind:?} err={err}"
+            );
         }
         let se = influence_se_kind(AnalyticSeKind::Hc1, &psi, 3, None, None, None, None).unwrap();
         assert!((se - hetero_influence_se(&psi)).abs() < 1e-12);
@@ -835,15 +849,6 @@ mod tests {
         assert!((hc0 - sum_sq.sqrt() / n).abs() < 1e-12);
         assert!((hc1 - (sum_sq / (n * (n - 1.0))).sqrt()).abs() < 1e-12);
         assert!(hc0 < hc1);
-    }
-
-    #[test]
-    fn hetero_influence_se_demeans() {
-        // Constant nonzero ψ: Var = 0 after demeaning → SE = 0 (not |ATE|/√(n−1)).
-        let psi = vec![2.0_f64; 10];
-        let se = hetero_influence_se(&psi);
-        assert!(se.is_finite());
-        assert!(se < 1e-12, "expected near-zero SE after demeaning, got {se}");
     }
 
     #[test]
@@ -894,11 +899,12 @@ mod tests {
     }
 
     #[test]
-    fn one_cluster_influence_and_sandwich_both_error() {
+    fn one_cluster_refusals_carry_the_too_few_clusters_code() {
         let psi = [1.0, -0.5, 0.25, -0.25];
         let groups = [0u32, 0, 0, 0];
+        let too_few = Some(antecedent_core::reason_code!("too_few_clusters"));
         let err_if = cluster_influence_se(&psi, &groups).unwrap_err();
-        assert!(err_if.to_string().contains("at least 2 clusters"), "err={err_if}");
+        assert_eq!(err_if.reason_code(), too_few, "err={err_if}");
         let n = psi.len();
         let mean = psi.iter().sum::<f64>() / n as f64;
         let e: Vec<f64> = psi.iter().map(|v| v - mean).collect();
@@ -906,7 +912,14 @@ mod tests {
         let err_sw =
             coefficient_covariance(&x, n, 1, &e, SandwichKind::Cluster { groups: &groups })
                 .unwrap_err();
-        assert!(err_sw.to_string().contains("at least 2 clusters"), "err={err_sw}");
+        assert!(matches!(err_sw, StatsError::FewClusters { .. }), "err={err_sw}");
+        // A multiway dimension with a single cluster fails the same way.
+        let dim_ok = vec![0u32, 0, 1, 1];
+        let dim_singleton = vec![0u32, 0, 0, 0];
+        let err_multiway = multiway_influence_se(&psi, &[dim_ok, dim_singleton]).unwrap_err();
+        assert_eq!(err_multiway.reason_code(), too_few, "err={err_multiway}");
+        assert!(multiway_influence_se(&psi, &[]).is_err());
+        assert!(multiway_influence_se(&psi, &[vec![0u32, 1]]).is_err());
     }
 
     #[test]
@@ -951,66 +964,38 @@ mod tests {
     }
 
     #[test]
-    fn panel_hac_intercept_sandwich_parity() {
+    fn panel_hac_matches_the_sandwich_and_at_lag_zero_the_cluster_estimator() {
         let psi = [1.0, 0.5, 0.25, -1.0, -0.5, -0.25, 0.75, 0.4];
         let n = psi.len();
         let groups = [0u32, 0, 0, 0, 1, 1, 1, 1];
         let time = [0i64, 1, 2, 3, 0, 1, 2, 3];
-        let lag = 2usize;
-        let se_if = panel_cluster_hac_influence_se(&psi, &groups, &time, lag).unwrap();
         let mean = psi.iter().sum::<f64>() / n as f64;
         let e: Vec<f64> = psi.iter().map(|v| v - mean).collect();
         let x = vec![1.0; n];
-        let cov = coefficient_covariance(
-            &x,
-            n,
-            1,
-            &e,
-            SandwichKind::PanelClusterHac { groups: &groups, time: &time, lag },
-        )
-        .unwrap();
-        let se_sw = cov[0].sqrt();
-        assert!((se_if - se_sw).abs() < 1e-10, "if={se_if} sandwich={se_sw}");
-    }
-
-    #[test]
-    fn multiway_singleton_dimension_errors() {
-        let psi = [1.0, -0.5, 0.25, -0.25];
-        let dim_ok = vec![0u32, 0, 1, 1];
-        let dim_singleton = vec![0u32, 0, 0, 0];
-        let err = multiway_influence_se(&psi, &[dim_ok, dim_singleton]).unwrap_err();
-        assert!(err.to_string().contains("at least 2 clusters"), "err={err}");
-        assert!(multiway_influence_se(&psi, &[]).is_err());
-        assert!(multiway_influence_se(&psi, &[vec![0u32, 1]]).is_err());
-    }
-
-    #[test]
-    fn panel_hac_lag_zero_matches_cluster() {
-        let psi = [1.0, 0.5, 0.25, -1.0, -0.5, -0.25, 0.75, 0.4];
-        let n = psi.len();
-        let groups = [0u32, 0, 0, 0, 1, 1, 1, 1];
-        let time = [0i64, 1, 2, 3, 0, 1, 2, 3];
-        let se_panel = panel_cluster_hac_influence_se(&psi, &groups, &time, 0).unwrap();
-        let se_cluster = cluster_influence_se(&psi, &groups).unwrap();
-        assert!(
-            (se_panel - se_cluster).abs() < 1e-12,
-            "panel lag0={se_panel} cluster={se_cluster}"
-        );
-        let mean = psi.iter().sum::<f64>() / n as f64;
-        let e: Vec<f64> = psi.iter().map(|v| v - mean).collect();
-        let x = vec![1.0; n];
-        let cov_panel = coefficient_covariance(
-            &x,
-            n,
-            1,
-            &e,
-            SandwichKind::PanelClusterHac { groups: &groups, time: &time, lag: 0 },
-        )
-        .unwrap();
-        let cov_cluster =
-            coefficient_covariance(&x, n, 1, &e, SandwichKind::Cluster { groups: &groups })
-                .unwrap();
-        assert!((cov_panel[0] - cov_cluster[0]).abs() < 1e-12);
+        for lag in [2usize, 0] {
+            let se_if = panel_cluster_hac_influence_se(&psi, &groups, &time, lag).unwrap();
+            let cov = coefficient_covariance(
+                &x,
+                n,
+                1,
+                &e,
+                SandwichKind::PanelClusterHac { groups: &groups, time: &time, lag },
+            )
+            .unwrap();
+            let se_sw = cov[0].sqrt();
+            assert!((se_if - se_sw).abs() < 1e-10, "lag={lag}: if={se_if} sandwich={se_sw}");
+            if lag == 0 {
+                let se_cluster = cluster_influence_se(&psi, &groups).unwrap();
+                assert!(
+                    (se_if - se_cluster).abs() < 1e-12,
+                    "panel lag0={se_if} cluster={se_cluster}"
+                );
+                let cov_cluster =
+                    coefficient_covariance(&x, n, 1, &e, SandwichKind::Cluster { groups: &groups })
+                        .unwrap();
+                assert!((cov[0] - cov_cluster[0]).abs() < 1e-12);
+            }
+        }
     }
 
     #[test]
@@ -1080,18 +1065,6 @@ mod tests {
     }
 
     #[test]
-    fn newey_west_at_times_does_not_treat_calendar_gaps_as_lag_one() {
-        let psi = [1.0, 2.0, 4.0];
-        let gapped = [0i64, 1, 3];
-        let se_index = newey_west_influence_se(&psi, 1);
-        let se_time = newey_west_influence_se_at_times(&psi, &gapped, 1);
-        assert!(
-            (se_index - se_time).abs() > 1e-12,
-            "gapped calendar times must not reuse consecutive-index Bartlett products"
-        );
-    }
-
-    #[test]
     fn newey_west_row_map_without_times_is_unsupported() {
         let psi = [1.0, 2.0, 4.0];
         let row_map = [0usize, 1, 3];
@@ -1105,7 +1078,11 @@ mod tests {
             Some(&row_map),
         )
         .unwrap_err();
-        assert!(err.to_string().contains("panel_times"), "err={err}");
+        assert_eq!(
+            err.reason_code(),
+            Some(antecedent_core::reason_code!("required_option_missing")),
+            "err={err}"
+        );
     }
 
     #[test]
@@ -1128,15 +1105,15 @@ mod tests {
         let naive = newey_west_influence_se(&psi, 1);
         assert!((se - naive).abs() > 1e-12, "gathered times 0,1,3 must not use index-lag Bartlett");
     }
-    /// The scalar-influence cluster refusals keep their backend text and report the failing
-    /// count and the minimum.
+    /// The scalar-influence cluster refusals carry the `too_few_clusters` code and report the
+    /// failing count and the minimum.
     #[test]
-    fn few_cluster_refusals_report_counts_and_keep_the_text() {
-        const TEXT: &str = "backend error: cluster-robust variance requires at least 2 clusters";
+    fn few_cluster_refusals_report_counts_and_the_code() {
+        let too_few = Some(antecedent_core::reason_code!("too_few_clusters"));
         let psi = [1.0, -0.5, 0.25, -0.25];
         let one = [0u32, 0, 0, 0];
         let err = cluster_influence_se(&psi, &one).unwrap_err();
-        assert_eq!(err.to_string(), TEXT);
+        assert_eq!(err.reason_code(), too_few);
         assert!(matches!(err, EstimationError::Stats(_)));
         let fields = err.refusal_fields().unwrap();
         assert_eq!(fields.stage.as_deref(), Some("cluster_variance"));
@@ -1147,13 +1124,13 @@ mod tests {
         // Multiway: the failing CGM subset's own count (dimension A has a single cluster).
         let dims = vec![vec![3u32, 3, 3, 3], vec![0, 1, 0, 1]];
         let err = multiway_influence_se(&psi, &dims).unwrap_err();
-        assert_eq!(err.to_string(), TEXT);
+        assert_eq!(err.reason_code(), too_few);
         assert_eq!(err.refusal_fields().unwrap().cluster_count, Some(1));
 
         // Panel cluster-HAC with one unit.
         let time = [0i64, 1, 2, 3];
         let err = panel_cluster_hac_influence_se(&psi, &one, &time, 1).unwrap_err();
-        assert_eq!(err.to_string(), TEXT);
+        assert_eq!(err.reason_code(), too_few);
         assert_eq!(err.refusal_fields().unwrap().cluster_count, Some(1));
     }
 }

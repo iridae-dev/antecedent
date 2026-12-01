@@ -58,26 +58,6 @@ def test_conditional_bayesian_consults_prior():
     assert result.estimate.estimator_id == "conditional.bayesian"
 
 
-def test_handle_conditional_bayesian_uses_staged_estimator():
-    """analyze is prepare().estimate(); Bayesian ConditionalEffect stays supported."""
-    rng = np.random.default_rng(12)
-    t, w = rng.normal(size=(2, 100))
-    data = {"t": t, "w": w, "y": 2 * t + 0.5 * t * w + rng.normal(scale=0.2, size=100)}
-    result = require_success(
-        antecedent.analyze(
-            data,
-            query=antecedent.ConditionalEffect("t", "y", "w"),
-            graph=antecedent.Dag.from_edges(["t", "y", "w"], [("t", "y"), ("w", "y")]),
-            inference=antecedent.Bayesian(backend="conjugate", n_draws=512),
-            refute=False,
-            execution=antecedent.Execution(seed=1, threads=1),
-        )
-    )
-    assert result.estimate.estimator_id == "conditional.bayesian"
-    assert result.posterior is not None
-    assert result.ate == pytest.approx(_ols_effect_at_the_mean_modifier(t, w, data["y"]), abs=0.015)
-
-
 def test_the_frequentist_conditional_effect_is_the_linear_adjustment_with_one_modifier():
     n = 200
     t = np.asarray([0.0 if i % 2 == 0 else 1.0 for i in range(n)], dtype=np.float64)

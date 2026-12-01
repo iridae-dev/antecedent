@@ -1463,23 +1463,29 @@ mod query_refusal_tests {
     use super::{CausalError, is_query_refusal};
 
     #[test]
-    fn query_refusal_excludes_identification_and_cancellation() {
-        assert!(is_query_refusal(&CausalError::Unsupported { message: "unsupported" }));
-        assert!(is_query_refusal(&CausalError::Compile { message: "bad query".into() }));
-        assert!(!is_query_refusal(&crate::compile_reason!(
-            "effect_not_identified",
-            "no identification"
-        )));
-        assert!(!is_query_refusal(&CausalError::Cancelled { stage: "test" }));
-    }
+    fn refusal_classifiers_separate_query_refusals_from_estimator_refusals() {
+        // a query refusal excludes identification and cancellation
+        {
+            assert!(is_query_refusal(&CausalError::Unsupported { message: "unsupported" }));
+            assert!(is_query_refusal(&CausalError::Compile { message: "bad query".into() }));
+            assert!(!is_query_refusal(&crate::compile_reason!(
+                "effect_not_identified",
+                "no identification"
+            )));
+            assert!(!is_query_refusal(&CausalError::Cancelled { stage: "test" }));
+        }
 
-    #[test]
-    fn estimator_refusal_is_an_unsupported_estimate_and_not_a_query_refusal() {
-        let declined = CausalError::Estimate(antecedent_estimate::EstimationError::unsupported(
-            "the fitted values do not support the scale",
-        ));
-        assert!(super::is_estimator_refusal(&declined));
-        assert!(!is_query_refusal(&declined));
-        assert!(!super::is_estimator_refusal(&CausalError::Unsupported { message: "unsupported" }));
+        // an estimator refusal is an unsupported estimate and not a query refusal
+        {
+            let declined =
+                CausalError::Estimate(antecedent_estimate::EstimationError::unsupported(
+                    "the fitted values do not support the scale",
+                ));
+            assert!(super::is_estimator_refusal(&declined));
+            assert!(!is_query_refusal(&declined));
+            assert!(!super::is_estimator_refusal(&CausalError::Unsupported {
+                message: "unsupported"
+            }));
+        }
     }
 }

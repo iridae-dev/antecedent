@@ -174,7 +174,7 @@ fn natural_direct_effect_retains_worlds_and_replays_outcome_fit() {
 #[test]
 fn bayesian_natural_direct_effect_publishes_the_posterior_mean_without_an_interval() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/nested_counterfactual/expected.json"
+        "../../../assurance/verification/conformance/estimate/nested_counterfactual/expected.json"
     ))
     .unwrap();
     let index: Vec<f64> = (0..300).map(f64::from).collect();

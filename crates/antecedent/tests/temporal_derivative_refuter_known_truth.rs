@@ -26,7 +26,7 @@ use serde_json::Value;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_derivative_refuter_states/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_derivative_refuter_states/expected.json"
     ))
     .expect("temporal_derivative_refuter_states fixture parses")
 }

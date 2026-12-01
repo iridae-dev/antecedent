@@ -630,6 +630,113 @@ mod tests {
         assert!((overlay.shifts[1] - 0.5).abs() < 1e-12);
     }
 
+    /// Conflicting replacement directives on one node are rejected, whatever their order: a
+    /// set and a shift, a set and an additive-shift soft override, or two different
+    /// replacements used to resolve by evaluation order with no error. An identical repeat
+    /// is fine.
+    #[test]
+    fn conflicting_directives_on_one_node_are_rejected() {
+        let g = Dag::with_variables(1);
+        let model = CompiledCausalModel::compile(g).unwrap();
+        let x = VariableId::from_raw(0);
+        let conflicts = [
+            (
+                "set then shift",
+                "additive shift",
+                vec![
+                    Intervention::set(x, Value::f64(1.0)),
+                    Intervention::shift(x, Value::f64(0.5)),
+                ],
+            ),
+            (
+                "shift then set",
+                "additive shift",
+                vec![
+                    Intervention::shift(x, Value::f64(0.5)),
+                    Intervention::set(x, Value::f64(1.0)),
+                ],
+            ),
+            (
+                "set then additive-shift soft override",
+                "additive shift",
+                vec![
+                    Intervention::set(x, Value::f64(2.0)),
+                    Intervention::soft(x, MechanismOverride::additive_shift(0.25)),
+                ],
+            ),
+            (
+                "two different hard sets",
+                "conflicting interventions",
+                vec![Intervention::set(x, Value::f64(1.0)), Intervention::set(x, Value::f64(2.0))],
+            ),
+            (
+                "set then soft constant",
+                "conflicting interventions",
+                vec![
+                    Intervention::set(x, Value::f64(1.0)),
+                    Intervention::soft(x, MechanismOverride::constant(3.0)),
+                ],
+            ),
+            (
+                "soft constant then set",
+                "conflicting interventions",
+                vec![
+                    Intervention::soft(x, MechanismOverride::constant(3.0)),
+                    Intervention::set(x, Value::f64(1.0)),
+                ],
+            ),
+            (
+                "two different soft constants",
+                "conflicting interventions",
+                vec![
+                    Intervention::soft(x, MechanismOverride::constant(3.0)),
+                    Intervention::soft(x, MechanismOverride::constant(4.0)),
+                ],
+            ),
+        ];
+        for (case, fragment, ivs) in conflicts {
+            let err = InterventionOverlay::from_interventions(&model, &ivs).unwrap_err();
+            assert!(
+                matches!(&err, ModelError::Unsupported { message } if message.contains(fragment)),
+                "{case}: unexpected error: {err}"
+            );
+        }
+        let repeated = InterventionOverlay::from_interventions(
+            &model,
+            &[Intervention::set(x, Value::f64(1.0)), Intervention::set(x, Value::f64(1.0))],
+        )
+        .unwrap();
+        assert_eq!(repeated.hard_set[0], Some(1.0));
+    }
+
+    /// A zero shift is not a shift: it leaves the assignment untouched, so pairing it with a
+    /// set discards nothing and stays legal. Shifts on a *different* variable never
+    /// conflict either: the check is per node, not global.
+    #[test]
+    fn set_and_shift_compose_when_the_shift_is_zero_or_on_another_variable() {
+        let g = Dag::with_variables(2);
+        let model = CompiledCausalModel::compile(g).unwrap();
+        let x = VariableId::from_raw(0);
+        let y = VariableId::from_raw(1);
+
+        // Case: a zero shift alongside a hard set on the same variable.
+        let overlay = InterventionOverlay::from_interventions(
+            &model,
+            &[Intervention::shift(x, Value::f64(0.0)), Intervention::set(x, Value::f64(3.0))],
+        )
+        .unwrap();
+        assert_eq!(overlay.hard_set[0], Some(3.0), "zero shift beside a hard set");
+
+        // Case: a set and a shift on different variables.
+        let overlay = InterventionOverlay::from_interventions(
+            &model,
+            &[Intervention::set(x, Value::f64(1.0)), Intervention::shift(y, Value::f64(0.5))],
+        )
+        .unwrap();
+        assert_eq!(overlay.hard_set[0], Some(1.0), "set on another variable");
+        assert!((overlay.shifts[1] - 0.5).abs() < 1e-12, "shift on another variable");
+    }
+
     /// Sequences compose only the steps active at `t`, so a set and a shift scheduled on
     /// disjoint steps are legal at every `t` even though they name the same variable.
     #[test]
@@ -733,6 +840,29 @@ mod tests {
         assert!(overlay.validate().is_err());
     }
 
+    /// The fields are public, so an overlay can be built without going through
+    /// `from_interventions`. `validate` is what such a caller has to reach for.
+    #[test]
+    fn hand_built_overlay_validate_accepts_one_assignment_and_rejects_conflicts() {
+        // Case: one assignment per node validates; a set beside a shift names the node.
+        let mut overlay = InterventionOverlay::observational(2);
+        assert!(overlay.validate().is_ok());
+        overlay.hard_set[0] = Some(1.0);
+        assert!(overlay.validate().is_ok());
+        overlay.shifts[0] = 0.5;
+        let err = overlay.validate().unwrap_err();
+        assert!(
+            matches!(&err, ModelError::Unsupported { message } if message.contains("dense node 0")),
+            "error should name the offending node: {err}"
+        );
+
+        // Case: two replacement directives on one node fail `validate`.
+        let mut overlay = InterventionOverlay::observational(1);
+        overlay.hard_set[0] = Some(1.0);
+        overlay.soft[0] = Some(MechanismOverride::constant(2.0));
+        assert!(overlay.validate().is_err(), "two replacements on one node");
+    }
+
     /// A static evaluation has only t = 0; a sequence step scheduled later must not be
     /// dropped silently.
     #[test]
@@ -823,5 +953,71 @@ mod tests {
         assert!(sustained.unwrap_err().to_string().contains("sustained"));
         let initial = InterventionOverlay::from_initial_state(&model, "x0", 2.0);
         assert!(initial.unwrap_err().to_string().contains("initial_state_change"));
+    }
+
+    #[test]
+    fn a_static_set_matches_the_cyclic_operation_and_is_a_hard_clamp() {
+        let g = Dag::with_variables(1);
+        let model = CompiledCausalModel::compile(g).unwrap();
+        let variable = VariableId::from_raw(0);
+        let set = Intervention::set(variable, Value::f64(2.0));
+        let static_op =
+            antecedent_core::intervention::ExecutionSurface::Static.admit(&set, None).unwrap();
+        let cyclic_op =
+            antecedent_core::intervention::ExecutionSurface::Cyclic.admit(&set, None).unwrap();
+        assert_eq!(static_op, cyclic_op);
+        let overlay = InterventionOverlay::from_declared(&model, &set, None).unwrap();
+        assert_eq!(overlay.hard_set[0], Some(2.0));
+        assert_eq!(overlay.shifts[0].to_bits(), 0.0_f64.to_bits());
+        assert!(overlay.soft[0].is_none());
+    }
+
+    #[test]
+    fn a_declared_shift_and_a_declared_soft_override_are_not_hard_clamps() {
+        let g = Dag::with_variables(1);
+        let model = CompiledCausalModel::compile(g).unwrap();
+        let variable = VariableId::from_raw(0);
+        let shift = Intervention::shift(variable, Value::f64(2.0));
+        let shifted = InterventionOverlay::from_declared(&model, &shift, None).unwrap();
+        assert!(shifted.hard_set[0].is_none());
+        assert!((shifted.shifts[0] - 2.0).abs() < 1e-12);
+        let soft = Intervention::soft(variable, MechanismOverride::constant(2.0));
+        let replaced = InterventionOverlay::from_declared(&model, &soft, None).unwrap();
+        assert!(replaced.hard_set[0].is_none());
+        assert!(replaced.soft[0].is_some());
+    }
+
+    #[test]
+    fn timed_and_initial_state_operations_are_refused_by_the_static_surface() {
+        use antecedent_core::intervention::{ExecutionSurface, InterventionOperation};
+
+        let g = Dag::with_variables(1);
+        let model = CompiledCausalModel::compile(g).unwrap();
+        let variable = VariableId::from_raw(0);
+        let set = Intervention::set(variable, Value::f64(2.0));
+        let pulse = TemporalPolicy::pulse(0);
+        let sustained = TemporalPolicy::sustained(0, 0);
+
+        // The surface names the operation it refuses.
+        for (policy, operation) in [(&pulse, "pulse"), (&sustained, "sustained")] {
+            match ExecutionSurface::Static.admit(&set, Some(policy)) {
+                Err(AdmitError::Refused(refusal)) => assert_eq!(refusal.operation(), operation),
+                other => panic!("{operation}: expected a capability refusal, got {other:?}"),
+            }
+            let refused = InterventionOverlay::from_declared(&model, &set, Some(policy));
+            assert!(
+                matches!(&refused, Err(ModelError::Unsupported { message }) if message.contains(operation)),
+                "{operation}: {refused:?}"
+            );
+        }
+        let initial_change = InterventionOperation::initial_state("x0", Value::f64(2.0)).unwrap();
+        assert_eq!(
+            ExecutionSurface::Static.admit_operation(&initial_change).unwrap_err().operation(),
+            "initial_state_change"
+        );
+        assert!(matches!(
+            InterventionOverlay::from_initial_state(&model, "x0", 2.0),
+            Err(ModelError::Unsupported { message }) if message.contains("initial_state_change")
+        ));
     }
 }

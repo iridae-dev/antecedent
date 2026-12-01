@@ -43,21 +43,29 @@ def effects(batch):
     return tuple(require_success(member).effect for member in batch.members)
 
 
-def test_label_batches_share_native_numeric_storage_and_preserve_contrasts():
+def _contrast_pair():
     numeric, labelled = inputs()
     # One label column avoids asking scalar numeric ingestion to encode unrelated labels.
     labelled["s"] = numeric["s"]
     source = ant.data.table(labelled)
     queries = [query(), query(control="treated", active="control")]
+    return numeric, source, queries
+
+
+def test_label_batches_share_native_numeric_storage():
+    _, source, queries = _contrast_pair()
     study = prepare_many(source, queries=queries, **OPTIONS)
-    assert study.queries == tuple(queries)
     assert study._native.materialized_plan_count() == 0
     assert study._source_data is not None
     assert tuple(study._source_data["t"]) == tuple(source["t"])
     assert np.shares_memory(study._data["z"], source["z"])
     assert np.shares_memory(study._data["y"], source["y"])
     assert not study._data["t"].flags.writeable
-    actual = require_success(study.estimate())
+
+
+def test_label_batches_preserve_the_displayed_contrasts_and_their_orientation():
+    numeric, source, queries = _contrast_pair()
+    actual = require_success(prepare_many(source, queries=queries, **OPTIONS).estimate())
     expected = require_success(
         analyze_many(
             numeric,
@@ -72,6 +80,13 @@ def test_label_batches_share_native_numeric_storage_and_preserve_contrasts():
     # y = 3 t - 2 s + z + noise: control -> treated is +3, the reversed contrast -3.
     assert effects(actual) == pytest.approx((3.0, -3.0), abs=0.3)  # sampling deviation 0.11
     assert effects(actual)[0] == pytest.approx(-effects(actual)[1], abs=1e-10)
+
+
+def test_label_batches_keep_each_declared_query_on_its_member():
+    _, source, queries = _contrast_pair()
+    study = prepare_many(source, queries=queries, **OPTIONS)
+    assert study.queries == tuple(queries)
+    actual = require_success(study.estimate())
     assert actual.member(0).study.query == queries[0]
     assert actual.member(1).study.query == queries[1]
 
@@ -178,41 +193,43 @@ def test_missing_label_cells_match_numeric_missingness(missing):
         assert effects(require_success(actual)) == effects(require_success(expected))
 
 
-def test_literal_nan_label_is_not_reinterpreted_as_a_missing_value():
+@pytest.mark.parametrize(
+    ("row0_label", "second_active", "mapping_entries", "scalar_parity"),
+    [
+        # A literal "nan" label is a level of its own, not a missing value.
+        ("nan", None, {"nan": 2.0}, False),
+        ("unexpected", None, None, True),
+        # 'other' is never observed, so it cannot be mapped to a seen level.
+        (None, "other", {"control": 0.0, "treated": 1.0, "other": 2.0}, False),
+    ],
+    ids=["literal-nan-label", "undeclared-label", "declared-but-unobserved-level"],
+)
+def test_undeclared_treatment_labels_refuse_with_the_native_undeclared_level_code(
+    row0_label, second_active, mapping_entries, scalar_parity
+):
     numeric, labelled = inputs()
     labelled["s"] = numeric["s"]
-    labelled["t"][0] = "nan"
-    study = prepare_many(labelled, queries=[query()], **OPTIONS)
-    assert study._data["t"][0] == 2.0
-    assert dict(dict(study._source_data._treatment_codes)["t"])["nan"] == 2.0
-    outcome = study.estimate()
+    if row0_label is not None:
+        labelled["t"][0] = row0_label
+    queries = [query()] if second_active is None else [query(), query(active=second_active)]
+    if mapping_entries is not None:
+        study = prepare_many(labelled, queries=queries, **OPTIONS)
+        mapping = dict(dict(study._source_data._treatment_codes)["t"])
+        if second_active is None:
+            assert study._data["t"][0] == 2.0
+            assert all(mapping[name] == code for name, code in mapping_entries.items())
+        else:
+            assert study.queries[1].active_level == second_active
+            assert mapping == mapping_entries
+        outcome = study.estimate()
+    else:
+        outcome = analyze_many(labelled, queries=queries, **OPTIONS)
     assert outcome.refusal is not None
     assert outcome.refusal.code == "treatment_level_undeclared"
-
-
-def test_undeclared_labels_reach_the_same_native_refusal_as_scalar_preparation():
-    numeric, labelled = inputs()
-    labelled["s"] = numeric["s"]
-    labelled["t"][0] = "unexpected"
-    scalar = ant.analyze(labelled, query=query(), **OPTIONS)
-    batched = analyze_many(labelled, queries=[query()], **OPTIONS)
-    assert scalar.refusal is not None and batched.refusal is not None
-    assert scalar.refusal.code == batched.refusal.code
-    assert "treatment_level_undeclared" in str(batched.refusal)
-
-
-def test_different_declared_label_pairs_remain_native_scientific_questions():
-    numeric, labelled = inputs()
-    labelled["s"] = numeric["s"]
-    study = prepare_many(labelled, queries=[query(), query(active="other")], **OPTIONS)
-    assert study.queries[1].active_level == "other"
-    mapping = dict(dict(study._source_data._treatment_codes)["t"])
-    assert mapping == {"control": 0.0, "treated": 1.0, "other": 2.0}
-    # The second query cannot treat observed 'treated' as 'other': 'other' is never observed, so
-    # the batch refuses with the typed undeclared-level code instead of mapping it to a seen level.
-    outcome = study.estimate()
-    assert outcome.refusal is not None
-    assert outcome.refusal.code == "treatment_level_undeclared"
+    if scalar_parity:
+        scalar = ant.analyze(labelled, query=query(), **OPTIONS)
+        assert scalar.refusal is not None
+        assert scalar.refusal.code == outcome.refusal.code
 
 
 def test_numeric_and_label_contrasts_on_one_column_are_explicitly_ambiguous():

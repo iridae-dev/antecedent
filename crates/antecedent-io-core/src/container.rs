@@ -923,6 +923,55 @@ mod tests {
         assert_eq!(desc.compression.as_deref(), Some(COMPRESSION_ZSTD));
     }
 
+    #[test]
+    fn section_round_trips_under_each_compression_policy() {
+        // (case, payload, policy, expected compression)
+        let cases: Vec<(&str, Vec<u8>, CompressPolicy, Option<&str>)> = vec![
+            ("never_small", b"hello".to_vec(), CompressPolicy::Never, None),
+            (
+                "always_large",
+                vec![0xABu8; 16 * 1024],
+                CompressPolicy::Always,
+                Some(COMPRESSION_ZSTD),
+            ),
+        ];
+        for (case, payload, policy, expected) in cases {
+            let (desc, sec) =
+                pack_section("blob", "application/octet-stream", payload.clone(), policy);
+            assert_eq!(desc.compression.as_deref(), expected, "{case}: compression");
+            if expected.is_some() {
+                assert!(desc.compressed_size < desc.uncompressed_size, "{case}: smaller");
+            }
+            let art = tiny_artifact(vec![(desc, sec)]);
+            let mut buf = Vec::new();
+            art.write_to(&mut buf).unwrap();
+            let decoded = EncodedArtifact::read_from(buf.as_slice()).unwrap();
+            assert_eq!(&*decoded.sections[0].data, payload.as_slice(), "{case}: payload");
+            assert_eq!(
+                decoded.manifest.sections[0].compression.as_deref(),
+                expected,
+                "{case}: decoded compression"
+            );
+        }
+    }
+
+    #[test]
+    fn auto_policy_keeps_tiny_uncompressed_and_compresses_redundant() {
+        let cases: Vec<(&str, Vec<u8>, Option<&str>)> = vec![
+            ("tiny", b"tiny".to_vec(), None),
+            ("redundant", vec![0u8; 16 * 1024], Some(COMPRESSION_ZSTD)),
+        ];
+        for (case, payload, expected) in cases {
+            let desc = section_descriptor_with_policy(
+                "t",
+                "application/octet-stream",
+                &payload,
+                CompressPolicy::Auto,
+            );
+            assert_eq!(desc.compression.as_deref(), expected, "{case}");
+        }
+    }
+
     /// The pack-time on-wire cache must produce byte-identical files: writing
     /// with the cached zstd buffer and writing with the cache stripped (forcing
     /// a fresh encode) must emit the same bytes, and both must round-trip.
@@ -1268,7 +1317,8 @@ mod tests {
                 },
             )
             .unwrap();
-            assert_eq!(manifest, artifact.manifest);
+            // A development build stamps the manifest it writes.
+            assert_eq!(manifest, *artifact.manifest.sealed().unwrap());
             assert_eq!(read.logical_bytes, (text.len() + noise.len() + 3) as u64);
             assert_eq!(seen[0], ("text".to_owned(), text));
             assert_eq!(seen[1], ("noise".to_owned(), noise));
@@ -1346,7 +1396,8 @@ mod tests {
             )
             .unwrap();
             let _ = std::fs::remove_file(&path);
-            assert_eq!(read_manifest, manifest);
+            // A development build stamps the manifest it writes.
+            assert_eq!(read_manifest, *manifest.sealed().unwrap());
             assert!(largest <= 32 * 1024, "{largest}");
             assert!(read.leased_bytes <= BUDGET);
             assert_eq!(hashers[0].finalize().as_bytes(), &hash_of(&sources[0]));

@@ -84,36 +84,12 @@ def export(registry: em.MechanismRegistry) -> em.ExternalArtifact:
     )
 
 
-def reference_gain() -> float:
-    rows = regime_rows()
-    t = [math.tanh(r["values"][1]) for r in rows]
-    y = [r["values"][0] for r in rows]
-    return sum(a * b for a, b in zip(t, y, strict=True)) / sum(a * a for a in t)
-
-
-def reference_fixed_point(gain: float, noise: list[float]) -> list[float]:
-    """Solve x0 = gain*tanh(x1)+u0, x1 = tanh(0.2*x0)+u1 by bisection on x1."""
-
-    def residual(x1: float) -> float:
-        x0 = gain * math.tanh(x1) + noise[0]
-        return x1 - (math.tanh(0.2 * x0) + noise[1])
-
-    lo, hi = -10.0, 10.0
-    for _ in range(200):
-        mid = 0.5 * (lo + hi)
-        lo, hi = (mid, hi) if residual(mid) < 0 else (lo, mid)
-    x1 = 0.5 * (lo + hi)
-    return [gain * math.tanh(x1) + noise[0], x1]
-
-
-def test_fit_with_a_registered_mechanism_recovers_the_closed_form_and_solves_the_fixed_point():
+def test_fit_with_a_registered_mechanism_is_verified_external_with_analytic_derivatives():
+    # The fitted gain and fixed points are compared with the independent reference in
+    # ``test_fit_and_fixed_points_match_the_committed_independent_reference``.
     registry = make_registry()
     artifact = export(registry)
-    fitted = artifact.report["system"]["equations"][0]["parameters"][0]
-    assert fitted == pytest.approx(reference_gain(), abs=1e-6)
     assert artifact.report["fit"]["converged"]
-    expected = reference_fixed_point(fitted, NOISE[0])
-    assert artifact.report["worlds"][0][0]["values"] == pytest.approx(expected, abs=1e-8)
     assert artifact.report["worlds"][0][0]["globally_unique"] is True
     assert (
         artifact.report["worlds"][0][0]["evidence"]["contraction_bound_provenance"]
@@ -259,42 +235,40 @@ def test_a_resealed_request_is_refused_against_the_retained_identity():
         em.consume_artifact(artifact.data, "0" * 64, resolver=make_registry())
 
 
-def test_an_analytic_declaration_requires_a_gradient_and_malformed_specs_are_refused():
-    with pytest.raises(
-        CausalValueError, match="analytic derivative declaration needs input_gradient"
-    ):
-        em.register_mechanism(
-            "lab/x",
-            "1",
-            lambda x, p: 0.0,
-            reads=[0],
-            content="x",
-            derivative="analytic",
-            registry=em.MechanismRegistry(),
-        )
-    with pytest.raises(CausalValueError) as duplicate_read:
-        em.register_mechanism(
-            "lab/x",
-            "1",
-            lambda x, p: 0.0,
-            reads=[0, 0],
-            content="x",
-            registry=em.MechanismRegistry(),
-        )
-    assert duplicate_read.value.reason_code == "mechanism_declaration_invalid"
+_REGISTRATION_REFUSALS = {
+    "analytic_without_gradient": (
+        False,
+        {"id": "lab/x", "version": "1", "reads": [0], "content": "x", "derivative": "analytic"},
+        "analytic derivative declaration needs input_gradient",
+        None,
+    ),
+    "duplicate_read": (
+        False,
+        {"id": "lab/x", "version": "1", "reads": [0, 0], "content": "x"},
+        None,
+        "mechanism_declaration_invalid",
+    ),
+    "same_id_and_version_twice": (
+        True,
+        {"id": "lab/saturating_gain", "version": "1.0", "reads": [1], "content": "again"},
+        "version '1.0' is already registered",
+        None,
+    ),
+}
 
 
-def test_registering_the_same_id_and_version_twice_is_refused():
-    registry = make_registry()
-    with pytest.raises(CausalValueError, match="version '1.0' is already registered"):
+@pytest.mark.parametrize("case", list(_REGISTRATION_REFUSALS), ids=list(_REGISTRATION_REFUSALS))
+def test_malformed_and_duplicate_mechanism_registrations_are_refused(case):
+    populated, declaration, match, reason_code = _REGISTRATION_REFUSALS[case]
+    registry = make_registry() if populated else em.MechanismRegistry()
+    spec = dict(declaration)
+    implementation_id, version = spec.pop("id"), spec.pop("version")
+    with pytest.raises(CausalValueError, match=match) as refused:
         em.register_mechanism(
-            "lab/saturating_gain",
-            "1.0",
-            lambda x, p: 0.0,
-            reads=[1],
-            content="again",
-            registry=registry,
+            implementation_id, version, lambda x, p: 0.0, registry=registry, **spec
         )
+    if reason_code is not None:
+        assert refused.value.reason_code == reason_code
 
 
 def test_external_ode_matches_the_closed_form_and_stays_verified_external():

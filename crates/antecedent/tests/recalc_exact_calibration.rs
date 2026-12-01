@@ -84,7 +84,7 @@ fn score(
 fn oracle() -> serde_json::Value {
     serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/recalculation/checked_static_design/expected.json"
+        "/../../assurance/verification/conformance/recalculation/checked_static_design/expected.json"
     )))
     .unwrap()
 }

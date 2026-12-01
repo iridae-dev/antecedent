@@ -391,14 +391,13 @@ mod tests {
     #[test]
     fn the_weighting_effect_has_no_posterior_from_propensity_draws() {
         let posterior = fit(2.0);
-        let message = posterior.weighting_effect_posterior().unwrap_err().to_string();
-        assert!(
-            message
-                .contains(antecedent_core::reason_details::penalized_propensity::EFFECT_POSTERIOR),
-            "{message}"
+        let error = posterior.weighting_effect_posterior().unwrap_err();
+        let (code, message) = error.coded_refusal().expect("a coded refusal");
+        assert_eq!(code, "route_not_supported");
+        assert_eq!(
+            message.detail(),
+            Some(antecedent_core::reason_details::penalized_propensity::EFFECT_POSTERIOR)
         );
-        assert!(message.contains("ancillary"), "{message}");
-        assert!(message.contains("Next attempt"), "{message}");
     }
 
     #[test]

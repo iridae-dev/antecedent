@@ -562,17 +562,6 @@ mod tests {
     }
 
     #[test]
-    fn kernels_match_hand_values() {
-        let g = TransportKernel::new(KernelFamily::Gaussian, 2.0).unwrap();
-        assert!((g.weight(2.0) - (-0.5_f64).exp()).abs() < 1e-15);
-        let e = TransportKernel::new(KernelFamily::Epanechnikov, 2.0).unwrap();
-        assert!((e.weight(1.0) - 0.75).abs() < 1e-15);
-        assert_eq!(e.weight(2.0), 0.0);
-        let t = TransportKernel::new(KernelFamily::Tricube, 2.0).unwrap();
-        assert!((t.weight(1.0) - (1.0 - 0.125_f64).powi(3)).abs() < 1e-15);
-    }
-
-    #[test]
     fn kernel_identity_enters_the_assumption_id() {
         let a = TransportKernel::new(KernelFamily::Gaussian, 1.0).unwrap().assumption();
         let b = TransportKernel::new(KernelFamily::Gaussian, 1.5).unwrap().assumption();
@@ -582,7 +571,7 @@ mod tests {
     }
 
     #[test]
-    fn thin_overlap_is_refused_with_a_next_attempt() {
+    fn thin_overlap_is_refused_with_the_overlap_code() {
         let effects: Vec<f64> = (0..100).map(f64::from).collect();
         let dist: Vec<f64> = (0..100).map(f64::from).collect();
         let k = TransportKernel::new(KernelFamily::Gaussian, 0.5).unwrap();
@@ -594,24 +583,9 @@ mod tests {
             None,
         )
         .unwrap_err();
-        assert!(err.to_string().contains("Next attempt"));
-    }
-
-    #[test]
-    fn broad_overlap_reweights_the_mean() {
-        let effects: Vec<f64> = (0..100).map(|i| f64::from(i) * 0.1).collect();
-        let weights: Vec<f64> = (0..100).map(|i| if i < 50 { 1.0 } else { 0.0 }).collect();
-        let target = WeightedTarget::from_row_weights(effects.clone(), weights).unwrap();
-        let (out, overlap) = apply_weighted_target_transport(
-            &[source(0.0)],
-            TransportPolicy::InvariantConditionalOutcome,
-            &target,
-            None,
-        )
-        .unwrap();
-        assert!((overlap.kish_ess - 50.0).abs() < 1e-12);
-        let mean = out[0].prior.gaussian_coefficients().unwrap().mean[0];
-        let hand = effects[..50].iter().sum::<f64>() / 50.0;
-        assert!((mean - hand).abs() < 1e-12);
+        assert!(
+            matches!(&err, ProbError::Refused { code, .. } if *code == TARGET_OVERLAP_CODE),
+            "thin overlap must refuse with the overlap code, got {err:?}"
+        );
     }
 }

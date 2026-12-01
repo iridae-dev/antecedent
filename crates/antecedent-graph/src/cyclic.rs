@@ -628,8 +628,8 @@ mod tests {
     }
 
     #[test]
-    fn cycle_is_legal_while_dag_and_admg_still_reject_it() {
-        let (a, b, c) = (id(0), id(1), id(2));
+    fn a_cyclic_digraph_accepts_a_two_cycle_and_a_triangle() {
+        let (a, b) = (id(0), id(1));
         let mut cyclic = CyclicDigraph::with_variables(2);
         cyclic.insert_directed(a, b).unwrap();
         cyclic.insert_directed(b, a).unwrap();
@@ -641,36 +641,52 @@ mod tests {
         assert_eq!(marked.len(), 2);
         assert!(marked.iter().all(|edge| edge.parent_child().is_some() && !edge.is_bidirected()));
 
-        let mut dag = Dag::with_variables(2);
-        dag.insert_directed(a, b).unwrap();
-        assert_eq!(dag.insert_directed(b, a), Err(GraphError::Cycle { from: 1, to: 0 }));
-        assert_eq!(dag.directed_edge_pairs_sorted(), vec![(0, 1)]);
-        assert!(dag.validate().is_ok());
-
-        let mut admg = Admg::with_variables(2);
-        admg.insert_directed(a, b).unwrap();
-        assert_eq!(admg.insert_directed(b, a), Err(GraphError::Cycle { from: 1, to: 0 }));
-        assert_eq!(admg.directed_edge_pairs_sorted(), vec![(0, 1)]);
-        assert!(admg.bidirected_edge_pairs_sorted().is_empty());
-        assert!(admg.validate().is_ok());
-
         let mut triangle = CyclicDigraph::with_variables(3);
         for (from, to) in [(0, 1), (1, 2), (2, 0)] {
             triangle.insert_directed(id(from), id(to)).unwrap();
         }
         assert!(triangle.validate().is_ok());
         assert_eq!(triangle.directed_edge_pairs_sorted(), vec![(0, 1), (1, 2), (2, 0)]);
+        assert!(CyclicDigraph::empty().validate().is_ok());
+    }
+
+    #[test]
+    fn a_dag_refuses_the_edge_that_closes_a_cycle() {
+        let (a, b, c) = (id(0), id(1), id(2));
+        let mut dag = Dag::with_variables(2);
+        dag.insert_directed(a, b).unwrap();
+        assert_eq!(dag.insert_directed(b, a), Err(GraphError::Cycle { from: 1, to: 0 }));
+        assert_eq!(dag.directed_edge_pairs_sorted(), vec![(0, 1)]);
+        assert!(dag.validate().is_ok());
+
         let mut dag3 = Dag::with_variables(3);
         dag3.insert_directed(a, b).unwrap();
         dag3.insert_directed(b, c).unwrap();
         assert_eq!(dag3.insert_directed(c, a), Err(GraphError::Cycle { from: 2, to: 0 }));
+    }
 
+    #[test]
+    fn an_admg_refuses_the_edge_that_closes_a_cycle() {
+        let (a, b) = (id(0), id(1));
+        let mut admg = Admg::with_variables(2);
+        admg.insert_directed(a, b).unwrap();
+        assert_eq!(admg.insert_directed(b, a), Err(GraphError::Cycle { from: 1, to: 0 }));
+        assert_eq!(admg.directed_edge_pairs_sorted(), vec![(0, 1)]);
+        assert!(admg.bidirected_edge_pairs_sorted().is_empty());
+        assert!(admg.validate().is_ok());
+    }
+
+    #[test]
+    fn a_cyclic_mixed_graph_keeps_the_cycle_of_the_digraph_it_is_built_from() {
+        let (a, b) = (id(0), id(1));
+        let mut cyclic = CyclicDigraph::with_variables(2);
+        cyclic.insert_directed(a, b).unwrap();
+        cyclic.insert_directed(b, a).unwrap();
         let mixed = CyclicMixedGraph::from_cyclic_digraph(cyclic);
         assert_eq!(mixed.directed_edge_pairs_sorted(), vec![(0, 1), (1, 0)]);
         assert!(mixed.bidirected_edge_pairs_sorted().is_empty());
         assert!(mixed.bidirected_neighbors(a).is_empty());
         assert!(mixed.validate().is_ok());
-        assert!(CyclicDigraph::empty().validate().is_ok());
         assert!(CyclicMixedGraph::empty().validate().is_ok());
     }
 
@@ -773,15 +789,13 @@ mod tests {
         assert_eq!(graph.insert_directed(a, b), Err(GraphError::DuplicateEdge { from: 0, to: 1 }),);
         assert_eq!(graph.insert_directed(id(9), a), Err(GraphError::UnknownNode { id: 9 }),);
         assert_eq!(graph.insert_directed(a, id(4)), Err(GraphError::UnknownNode { id: 4 }),);
-        assert_eq!(
+        assert!(matches!(
             graph.add_node(NodeRef::Lagged {
                 variable: VariableId::from_raw(0),
                 lag: Lag::CONTEMPORANEOUS,
             }),
-            Err(GraphError::InvalidEndpoints {
-                message: "CyclicDigraph accepts only Static or Unfolded nodes",
-            }),
-        );
+            Err(GraphError::InvalidEndpoints { .. })
+        ));
 
         let mut mixed = CyclicMixedGraph::with_variables(2);
         mixed.insert_bidirected(a, b).unwrap();
@@ -791,15 +805,13 @@ mod tests {
         );
         assert_eq!(mixed.insert_bidirected(id(3), a), Err(GraphError::UnknownNode { id: 3 }),);
         assert!(mixed.directed_edge_pairs_sorted().is_empty());
-        assert_eq!(
+        assert!(matches!(
             mixed.add_node(NodeRef::Context {
                 variable: VariableId::from_raw(1),
                 environment: None,
             }),
-            Err(GraphError::InvalidEndpoints {
-                message: "CyclicMixedGraph accepts only Static or Unfolded nodes",
-            }),
-        );
+            Err(GraphError::InvalidEndpoints { .. })
+        ));
     }
 
     #[test]
@@ -827,7 +839,7 @@ mod tests {
     }
 
     #[test]
-    fn named_edges_follow_schema_order() {
+    fn named_edges_follow_schema_order_and_fail_before_any_edge_is_inserted() {
         let schema = ab_schema();
         let named = CyclicDigraph::from_named_edges(&schema, &[("b", "a"), ("a", "b")]).unwrap();
         let mut manual = CyclicDigraph::with_variables(2);
@@ -842,35 +854,45 @@ mod tests {
         assert!(mixed.bidirected_edge_pairs_sorted().is_empty());
         assert!(mixed.bidirected_neighbors(id(0)).is_empty());
 
-        assert_eq!(
-            CyclicDigraph::from_named_edges(&schema, &[("a", "a"), ("missing", "b")]).unwrap_err(),
-            GraphError::ContemporaneousSelfEdge { variable: VariableId::from_raw(0) },
-        );
-        assert_eq!(
-            CyclicMixedGraph::from_named_edges(&schema, &[("a", "missing")]).unwrap_err(),
-            GraphError::UnknownVariableName { name: "missing".to_owned() },
-        );
-    }
-
-    #[test]
-    fn named_edges_fail_before_any_edge_is_inserted() {
-        let schema = ab_schema();
-        assert_eq!(
-            CyclicDigraph::from_named_edges(&schema, &[("a", "b"), ("b", "b")]).unwrap_err(),
-            GraphError::ContemporaneousSelfEdge { variable: VariableId::from_raw(1) },
-        );
-        assert_eq!(
-            CyclicDigraph::from_named_edges(&schema, &[("a", "b"), ("a", "b")]).unwrap_err(),
-            GraphError::DuplicateEdge { from: 0, to: 1 },
-        );
-        assert_eq!(
-            CyclicDigraph::from_named_edges(&schema, &[("a", "b"), ("missing", "a")]).unwrap_err(),
-            GraphError::UnknownVariableName { name: "missing".to_owned() },
-        );
-        assert_eq!(
-            CyclicMixedGraph::from_named_edges(&schema, &[("a", "b"), ("nope", "b")]).unwrap_err(),
-            GraphError::UnknownVariableName { name: "nope".to_owned() },
-        );
+        let missing = |name: &str| GraphError::UnknownVariableName { name: name.to_owned() };
+        let failures = [
+            (
+                "self edge before an unknown name",
+                CyclicDigraph::from_named_edges(&schema, &[("a", "a"), ("missing", "b")])
+                    .unwrap_err(),
+                GraphError::ContemporaneousSelfEdge { variable: VariableId::from_raw(0) },
+            ),
+            (
+                "unknown name in a mixed graph",
+                CyclicMixedGraph::from_named_edges(&schema, &[("a", "missing")]).unwrap_err(),
+                missing("missing"),
+            ),
+            (
+                "self edge after a good edge",
+                CyclicDigraph::from_named_edges(&schema, &[("a", "b"), ("b", "b")]).unwrap_err(),
+                GraphError::ContemporaneousSelfEdge { variable: VariableId::from_raw(1) },
+            ),
+            (
+                "duplicate edge",
+                CyclicDigraph::from_named_edges(&schema, &[("a", "b"), ("a", "b")]).unwrap_err(),
+                GraphError::DuplicateEdge { from: 0, to: 1 },
+            ),
+            (
+                "unknown name after a good edge",
+                CyclicDigraph::from_named_edges(&schema, &[("a", "b"), ("missing", "a")])
+                    .unwrap_err(),
+                missing("missing"),
+            ),
+            (
+                "unknown name after a good edge in a mixed graph",
+                CyclicMixedGraph::from_named_edges(&schema, &[("a", "b"), ("nope", "b")])
+                    .unwrap_err(),
+                missing("nope"),
+            ),
+        ];
+        for (label, actual, expected) in failures {
+            assert_eq!(actual, expected, "{label}");
+        }
         let kept = CyclicDigraph::from_named_edges(&schema, &[("a", "b")]).unwrap();
         assert_eq!(kept.directed_edge_pairs_sorted(), vec![(0, 1)]);
     }

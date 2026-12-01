@@ -87,8 +87,8 @@ def main() -> None:
         ),
         "re-exported tiered identifier": (
             "crates/antecedent/src/analysis/surface/identify.rs",
-            "pub use antecedent_identify::{CatalogTransportResult, identify_catalog_transport};",
-            "pub use antecedent_identify::{CatalogTransportResult, identify_catalog_transport};\n"
+            "pub use antecedent_identify::CatalogTransportResult;",
+            "pub use antecedent_identify::CatalogTransportResult;\n"
             "pub use antecedent_identify::identify_tiered;",
         ),
         "public class identification variant": (

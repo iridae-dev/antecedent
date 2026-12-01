@@ -3,8 +3,9 @@
 use antecedent_state::RollingMechanismDiagnostics;
 use serde_json::Value;
 
-const FIXTURE: &str =
-    include_str!("../../../conformance/state/rolling_mechanism_diagnostics/expected.json");
+const FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/state/rolling_mechanism_diagnostics/expected.json"
+);
 
 fn idx_f64(i: usize) -> f64 {
     f64::from(u32::try_from(i).expect("test index fits u32"))

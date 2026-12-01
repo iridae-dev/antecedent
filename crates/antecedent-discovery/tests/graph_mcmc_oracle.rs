@@ -24,7 +24,7 @@ mod common;
 
 fn fixture() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/discovery/graph_mcmc_exact/expected.json");
+        .join("../../assurance/verification/conformance/discovery/graph_mcmc_exact/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("graph MCMC fixture"))
         .expect("parse graph MCMC fixture")
 }
@@ -528,7 +528,10 @@ fn graph_mcmc_fixture_records_exact_target_and_the_retained_generator() {
     let fixture = fixture();
     let oracle = &fixture["oracle"];
     assert_eq!(oracle["generator_retained"], true);
-    assert_eq!(oracle["generator"], "assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py");
+    assert_eq!(
+        oracle["generator"],
+        "assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py"
+    );
     assert_eq!(
         oracle["environment_lock"],
         "assurance/verification/conformance/discovery/graph_mcmc_exact/reference_exact.py.lock"

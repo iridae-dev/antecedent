@@ -800,27 +800,22 @@ fn temporal_dependence_reloads_from_the_measured_artifact() {
     let panel = temporal_panel(&temporal, &temporal.unit_shocks);
     reload_candidate(&temporal, &panel, temporal.point);
 
-    // The measured route additionally needs a current attesting coverage record. Until the
-    // coverage records are re-measured it refuses for exactly that reason and no other.
+    // The measured route additionally needs a current attesting coverage record.
     let sequence = [temporal.sequence.0, temporal.sequence.1];
-    match temporal_dependent_interval(
+    let produced = temporal_dependent_interval(
         temporal.snapshot.as_str(),
         Some(panel),
         sequence,
         temporal_estimand(&temporal),
         &temporal_config(&temporal),
-    ) {
-        Ok(produced) => {
-            let expected = produced.expectation().clone();
-            let bytes = produced.export().to_vec();
-            drop(produced);
-            let consumed = MeasuredInference::consume(&bytes, &expected, &ctx()).unwrap();
-            let scalar =
-                consumed.report().scalars.iter().find(|item| item.name == "response").unwrap();
-            assert_close(scalar.point, temporal.point, EXACT);
-        }
-        Err(error) => panic!("the interval is reported with its calibration: {error}"),
-    }
+    )
+    .unwrap_or_else(|error| panic!("the interval is reported with its calibration: {error}"));
+    let expected = produced.expectation().clone();
+    let bytes = produced.export().to_vec();
+    drop(produced);
+    let consumed = MeasuredInference::consume(&bytes, &expected, &ctx()).unwrap();
+    let scalar = consumed.report().scalars.iter().find(|item| item.name == "response").unwrap();
+    assert_close(scalar.point, temporal.point, EXACT);
 }
 
 /// The sample standard error of the mean of every outcome row, as if the rows were independent.
@@ -996,6 +991,17 @@ fn reduced_retention_serves_only_the_summary() {
     }
     // A refused operation leaves the served summary as it was.
     assert_eq!(consumer.beta(), Some(beta));
+}
+
+/// A changed byte of an exported summary never yields a different summary, and the summary is
+/// not the full ledger.
+#[test]
+fn a_tampered_reduced_summary_never_reads_as_a_different_summary() {
+    let cases = slice_cases::load();
+    let producer = line_summary(&cases.gaussian).into_summary_only();
+    let bytes = SummaryOnlyFit::from_fit(&producer).unwrap().export().unwrap();
+    drop(producer);
+    let consumer = SummaryOnlyFit::consume(&bytes).unwrap();
 
     // A changed byte never yields a different summary.
     for position in 0..bytes.len() {

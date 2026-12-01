@@ -9,7 +9,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_stats::{GaussianObservation as G, gaussian_observation_log_likelihood as loglik};
+use antecedent_stats::{
+    GaussianObservation as G, StatsError, gaussian_observation_log_likelihood as loglik,
+};
 
 fn one(observation: G, mean: f64, sigma: f64) -> f64 {
     loglik(&[observation], &[mean], sigma).unwrap()
@@ -97,35 +99,32 @@ fn truncated_terms_divide_by_the_interval_mass() {
 
 #[test]
 fn invalid_or_impossible_terms_are_refused_not_scored() {
-    assert_eq!(
-        loglik(&[G::Truncated { value: 3.0, lower: -1.0, upper: 2.0 }], &[0.0], 1.0)
-            .unwrap_err()
-            .to_string(),
-        "unsupported: truncated Gaussian observation lies outside sampling bounds"
+    let refused = |result: Result<f64, StatsError>, case: &str| {
+        assert!(matches!(result, Err(StatsError::Unsupported { .. })), "{case}: {result:?}");
+    };
+    refused(
+        loglik(&[G::Truncated { value: 3.0, lower: -1.0, upper: 2.0 }], &[0.0], 1.0),
+        "truncated observation outside its bounds",
     );
-    assert_eq!(
-        loglik(&[G::IntervalCensored { lower: 1.0, upper: 1.0 }], &[0.0], 1.0)
-            .unwrap_err()
-            .to_string(),
-        "unsupported: Gaussian observation bounds must be ordered"
+    refused(
+        loglik(&[G::IntervalCensored { lower: 1.0, upper: 1.0 }], &[0.0], 1.0),
+        "empty interval",
     );
-    assert_eq!(
-        loglik(&[G::IntervalCensored { lower: 2.0, upper: 1.0 }], &[0.0], 1.0)
-            .unwrap_err()
-            .to_string(),
-        "unsupported: Gaussian observation bounds must be ordered"
+    refused(
+        loglik(&[G::IntervalCensored { lower: 2.0, upper: 1.0 }], &[0.0], 1.0),
+        "reversed interval",
     );
-    assert_eq!(
-        loglik(&[G::Exact(f64::NAN)], &[0.0], 1.0).unwrap_err().to_string(),
-        "unsupported: Gaussian observation endpoint must be finite"
-    );
-    assert_eq!(
-        loglik(&[G::Exact(0.0)], &[0.0], 0.0).unwrap_err().to_string(),
-        "unsupported: Gaussian means/scale must be finite and scale positive"
-    );
-    // Mass below the representable log scale of the tail is zero probability, not a number.
+    refused(loglik(&[G::Exact(f64::NAN)], &[0.0], 1.0), "non-finite endpoint");
+    refused(loglik(&[G::Exact(0.0)], &[0.0], 0.0), "zero scale");
+}
+
+#[test]
+fn mass_below_the_representable_log_scale_of_the_tail_is_zero_probability_not_a_number() {
     assert!(loglik(&[G::IntervalCensored { lower: 60.0, upper: 61.0 }], &[0.0], 1.0).is_ok());
-    // The sum over rows adds the per-row terms.
+}
+
+#[test]
+fn the_sum_over_rows_adds_the_per_row_terms() {
     let both = loglik(&[G::Exact(1.3), G::LeftCensored(0.5)], &[0.4, 1.0], 0.8).unwrap();
     let a = one(G::Exact(1.3), 0.4, 0.8);
     let b = one(G::LeftCensored(0.5), 1.0, 0.8);

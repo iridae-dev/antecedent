@@ -512,6 +512,44 @@ mod tests {
     }
 
     #[test]
+    fn every_parameter_sensitivity_grid_retains_the_true_link() {
+        let (data, vars) = linked_series();
+        let mut ws = DiscoveryWorkspace::default();
+        let ctx = ExecutionContext::for_tests(5);
+        let names: Arc<[Arc<str>]> =
+            Arc::from([Arc::<str>::from("parcorr"), Arc::<str>::from("robust_parcorr")]);
+        // (sensitivity, report, grid cells)
+        let cases = [
+            (
+                "alpha threshold",
+                AlphaThresholdSensitivity::new(base_pcmci(), Arc::from([0.05f64, 0.1, 0.2]))
+                    .run(&data, &vars, &mut ws, &ctx)
+                    .unwrap(),
+                3,
+            ),
+            (
+                "lag window",
+                LagWindowSensitivity::new(base_pcmci(), Arc::from([1u32, 2, 3]))
+                    .run(&data, &vars, &mut ws, &ctx)
+                    .unwrap(),
+                3,
+            ),
+            (
+                "ci test",
+                CiTestSensitivity::new(base_pcmci(), names)
+                    .run(&data, &vars, &mut ws, &ctx)
+                    .unwrap(),
+                2,
+            ),
+        ];
+        for (name, report, cells) in cases {
+            assert_eq!(report.replicates, cells, "{name}: one replicate per grid cell");
+            assert_eq!(report.block_size, 0, "{name}: a parameter sweep has no block");
+            assert!(true_link_freq(&report) > 0.0, "{name}: the true link is retained");
+        }
+    }
+
+    #[test]
     fn empty_grids_not_applicable() {
         let (data, vars) = linked_series();
         let mut ws = DiscoveryWorkspace::default();

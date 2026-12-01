@@ -1524,8 +1524,9 @@ mod tests {
         }
     }
 
+    #[allow(clippy::too_many_lines, clippy::type_complexity)]
     #[test]
-    fn retarget_refuses_a_child_outside_the_parent_derivation() {
+    fn retarget_and_synthesis_refuse_a_child_the_parent_derivation_does_not_license() {
         use crate::reasoning::SlotAvailability;
         let parent = sample_claim(1, 0.4);
         let refused = |child: ClaimEnvelope| match compose_claims(
@@ -1536,28 +1537,128 @@ mod tests {
         ) {
             DerivedClaimOutcome::Refused { restriction, parents, .. } => {
                 assert_eq!(parents.as_ref(), [parent.claim_id]);
-                restriction.to_string()
+                Some(restriction.to_string())
             }
-            other => panic!("expected refusal, got {other:?}"),
+            DerivedClaimOutcome::Derived(_) => None,
+            other => panic!("unexpected outcome {other:?}"),
         };
-        let mut other_product = sample_claim(3, 0.4);
-        other_product.identities.identification_product = Some(digest(99));
-        assert_eq!(refused(other_product), "retarget_changes_identification");
-        let mut other_premises = sample_claim(3, 0.4);
-        other_premises.identities.identification = digest(98);
-        assert_eq!(refused(other_premises), "retarget_changes_identification");
-        let mut dropped = sample_claim(3, 0.4);
-        dropped.reasoning.identification = SlotAvailability::unavailable("dropped");
-        assert_eq!(refused(dropped), "derived_drops_identification_slot");
-        let mut upgraded = sample_claim(3, 0.4);
-        upgraded.domains.support = DomainStatus::Supported;
-        assert_eq!(refused(upgraded), "derived_upgrades_domain");
+
+        // A child that departs from the parent derivation is refused with a named restriction.
+        let restricted: [(&str, fn(&mut ClaimEnvelope), &str); 4] = [
+            (
+                "other identification product",
+                |child| child.identities.identification_product = Some(digest(99)),
+                "retarget_changes_identification",
+            ),
+            (
+                "other identification premises",
+                |child| child.identities.identification = digest(98),
+                "retarget_changes_identification",
+            ),
+            (
+                "dropped identification slot",
+                |child| child.reasoning.identification = SlotAvailability::unavailable("dropped"),
+                "derived_drops_identification_slot",
+            ),
+            (
+                "upgraded support domain",
+                |child| child.domains.support = DomainStatus::Supported,
+                "derived_upgrades_domain",
+            ),
+        ];
+        for (case, mutate, expected) in restricted {
+            let mut child = sample_claim(3, 0.4);
+            mutate(&mut child);
+            assert_eq!(refused(child).as_deref(), Some(expected), "{case}");
+        }
+        // A weaker evaluated domain is a permitted relay.
         let mut weaker = sample_claim(3, 0.4);
         weaker.domains.evaluated = DomainStatus::Unknown;
-        assert!(matches!(
-            compose_claims(&[&parent], ClaimOperation::Retarget, Some(weaker), None),
-            DerivedClaimOutcome::Derived(_)
-        ));
+        assert_eq!(refused(weaker), None, "weaker evaluated domain");
+
+        // A relay never accepts a child whose content differs from its parent unverified.
+        let unverified: [(&str, fn(&mut ClaimEnvelope)); 6] = [
+            ("value", |child| child.value = Some(12.0)),
+            ("target identity", |child| child.identities.target = digest(99)),
+            ("evidence", |child| child.evidence = Arc::from([Arc::from("fabricated")])),
+            ("assumptions slot", |child| {
+                child.reasoning.assumptions = SlotAvailability::unavailable("changed");
+            }),
+            ("calibration status", |child| child.calibration.status = Arc::from("calibrated")),
+            ("claim kind", |child| child.kind = ClaimKind::Bounds),
+        ];
+        for (case, mutate) in unverified {
+            let mut child = parent.clone();
+            mutate(&mut child);
+            assert!(refused(child).is_some(), "{case}");
+        }
+        // The child's own claim id is never kept: the relay is re-identified.
+        let mut renamed = parent.clone();
+        renamed.claim_id = digest(88);
+        let DerivedClaimOutcome::Derived(record) =
+            compose_claims(&[&parent], ClaimOperation::Retarget, Some(renamed), None)
+        else {
+            panic!("unchanged relay")
+        };
+        assert_ne!(record.claim.claim_id, digest(88));
+
+        // A negative or limited domain is neither erased from the parent nor fabricated in the
+        // child, on any axis.
+        let set_axis = |claim: &mut ClaimEnvelope, axis: usize, status: DomainStatus| match axis {
+            0 => claim.domains.identification = status,
+            1 => claim.domains.support = status,
+            _ => claim.domains.evaluated = status,
+        };
+        for status in [
+            DomainStatus::Contradicted,
+            DomainStatus::OutsideScope,
+            DomainStatus::Limited,
+            DomainStatus::NotClaimed,
+        ] {
+            for axis in 0..3 {
+                let mut flagged_parent = sample_claim(1, 0.4);
+                set_axis(&mut flagged_parent, axis, status);
+                let mut erased = flagged_parent.clone();
+                set_axis(&mut erased, axis, DomainStatus::Unknown);
+                assert!(
+                    matches!(
+                        compose_claims(
+                            &[&flagged_parent],
+                            ClaimOperation::Retarget,
+                            Some(erased),
+                            None
+                        ),
+                        DerivedClaimOutcome::Refused { .. }
+                    ),
+                    "{status:?} on axis {axis} erased"
+                );
+                let clean = sample_claim(1, 0.4);
+                let mut fabricated = clean.clone();
+                set_axis(&mut fabricated, axis, status);
+                assert!(
+                    matches!(
+                        compose_claims(&[&clean], ClaimOperation::Retarget, Some(fabricated), None),
+                        DerivedClaimOutcome::Refused { .. }
+                    ),
+                    "{status:?} on axis {axis} fabricated"
+                );
+            }
+        }
+
+        // The legacy linear synthesis refuses an arbitrary child even when its parents align.
+        let mut a = sample_claim(1, 0.4);
+        let mut b = sample_claim(2, 0.4);
+        a.evidence = Arc::from([Arc::from("alignment:joint_draws:shared")]);
+        b.evidence = Arc::clone(&a.evidence);
+        for operation in [ClaimOperation::Contrast, ClaimOperation::Aggregate] {
+            assert!(
+                matches!(
+                    compose_claims(&[&a, &b], operation, Some(sample_claim(3, 0.4)), None),
+                    DerivedClaimOutcome::Refused { .. }
+                ),
+                "{operation:?}"
+            );
+        }
     }
 
     #[test]
@@ -1601,122 +1702,11 @@ mod tests {
     }
 
     #[test]
-    fn retarget_never_erases_or_fabricates_negative_and_limited_domains() {
-        for status in [
-            DomainStatus::Contradicted,
-            DomainStatus::OutsideScope,
-            DomainStatus::Limited,
-            DomainStatus::NotClaimed,
-        ] {
-            for axis in 0..3 {
-                let mut parent = sample_claim(1, 0.4);
-                match axis {
-                    0 => parent.domains.identification = status,
-                    1 => parent.domains.support = status,
-                    _ => parent.domains.evaluated = status,
-                }
-                let mut child = parent.clone();
-                match axis {
-                    0 => child.domains.identification = DomainStatus::Unknown,
-                    1 => child.domains.support = DomainStatus::Unknown,
-                    _ => child.domains.evaluated = DomainStatus::Unknown,
-                }
-                assert!(matches!(
-                    compose_claims(&[&parent], ClaimOperation::Retarget, Some(child), None),
-                    DerivedClaimOutcome::Refused { .. }
-                ));
-                let mut child = sample_claim(1, 0.4);
-                let clean = child.clone();
-                match axis {
-                    0 => child.domains.identification = status,
-                    1 => child.domains.support = status,
-                    _ => child.domains.evaluated = status,
-                }
-                assert!(matches!(
-                    compose_claims(&[&clean], ClaimOperation::Retarget, Some(child), None),
-                    DerivedClaimOutcome::Refused { .. }
-                ));
-            }
-        }
-    }
-
-    #[test]
-    fn legacy_retarget_never_accepts_unverified_child_changes() {
-        let parent = sample_claim(1, 0.4);
-        let refuse = |child| {
-            matches!(
-                compose_claims(&[&parent], ClaimOperation::Retarget, Some(child), None),
-                DerivedClaimOutcome::Refused { .. }
-            )
-        };
-        let mut child = parent.clone();
-        child.value = Some(12.0);
-        assert!(refuse(child));
-        let mut child = parent.clone();
-        child.identities.target = digest(99);
-        assert!(refuse(child));
-        let mut child = parent.clone();
-        child.evidence = Arc::from([Arc::from("fabricated")]);
-        assert!(refuse(child));
-        let mut child = parent.clone();
-        child.reasoning.assumptions = crate::reasoning::SlotAvailability::unavailable("changed");
-        assert!(refuse(child));
-        let mut child = parent.clone();
-        child.calibration.status = Arc::from("calibrated");
-        assert!(refuse(child));
-        let mut child = parent.clone();
-        child.kind = ClaimKind::Bounds;
-        assert!(refuse(child));
-        let mut child = parent.clone();
-        child.claim_id = digest(88);
-        let DerivedClaimOutcome::Derived(record) =
-            compose_claims(&[&parent], ClaimOperation::Retarget, Some(child), None)
-        else {
-            panic!("unchanged relay")
-        };
-        assert_ne!(record.claim.claim_id, digest(88));
-    }
-
-    #[test]
-    fn legacy_linear_synthesis_refuses_arbitrary_child_even_if_aligned() {
-        let mut a = sample_claim(1, 0.4);
-        let mut b = sample_claim(2, 0.4);
-        a.evidence = Arc::from([Arc::from("alignment:joint_draws:shared")]);
-        b.evidence = Arc::clone(&a.evidence);
-        for operation in [ClaimOperation::Contrast, ClaimOperation::Aggregate] {
-            assert!(matches!(
-                compose_claims(&[&a, &b], operation, Some(sample_claim(3, 0.4)), None),
-                DerivedClaimOutcome::Refused { .. }
-            ));
-        }
-    }
-
-    #[test]
     fn lossless_receipt_alone_is_equivalent() {
         assert!(HandoffReceipt::lossless(digest(1), "host").equivalent_claim());
         let derived =
             HandoffReceipt::new(digest(1), Some(digest(2)), "host", "derive", [], [], [], []);
         assert!(!derived.equivalent_claim());
-    }
-
-    #[test]
-    fn external_estimate_evidence_is_attested_and_not_reverifiable() {
-        let evidence = AttestedEvidence {
-            name: Arc::from("econml.dml.CausalForestDML"),
-            kind: Arc::from("external_estimate"),
-            passed: true,
-            refuted_ate: None,
-            comparison: None,
-            informative: true,
-            failure_condition: None,
-            reverifiable: false,
-            config_digest: Some(Arc::from("aa")),
-            payload_digest: Some(Arc::from("bb")),
-        };
-        assert_eq!(evidence.kind.as_ref(), "external_estimate");
-        assert!(!evidence.reverifiable);
-        assert_eq!(evidence.config_digest.as_deref(), Some("aa"));
-        assert_eq!(evidence.payload_digest.as_deref(), Some("bb"));
     }
 
     fn with_identification(

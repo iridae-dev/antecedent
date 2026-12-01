@@ -31,11 +31,6 @@ def test_every_runtime_reason_code_is_in_the_vocabulary():
         assert code in vocab, code
 
 
-def test_unsupported_error_carries_code():
-    err = CausalUnsupportedError("no study", reason_code="not_executed")
-    assert err.reason_code == "not_executed"
-
-
 def test_native_runtime_codes_match_the_registry():
     from antecedent import _native
 

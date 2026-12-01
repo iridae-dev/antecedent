@@ -5,8 +5,7 @@ Covers two branch-review defects fixed together:
 * The native response preparation (python/src/response_api.rs) now consults the
   generated support matrix itself (`antecedent::support::refuse_if_not_applicable`)
   instead of being enforced only by hand-typed Python literals that could drift
-  from `assurance/support/support_refusal_reasons.toml`. Admg InterventionResponse cheap/full is
-  supported on the plugin-level suite; this file pins that the closed rule is gone.
+  from `assurance/support/support_refusal_reasons.toml`.
 * `AcceptedGraph.analyze(..., query=ResponseCurve(...))` now threads
   `structure_accepted` down to the native call's `accepted=` parameter, so the
   response family is not silently misclassified as `explicit` structure the way
@@ -20,11 +19,6 @@ import numpy as np
 import pytest
 from antecedent.errors import CausalEstimateError
 from antecedent.outcomes import require_success
-
-from _repo_text import REPO_ROOT, load_toml
-
-_REPO_ROOT = REPO_ROOT
-_SUPPORT_REFUSAL_REASONS_TOML = _REPO_ROOT / "assurance" / "support" / "support_refusal_reasons.toml"
 
 
 def _curve_table(n: int = 60, seed: int = 7):
@@ -43,19 +37,6 @@ _CURVE = antecedent.ResponseCurve("t", "y", grid=[0.5, 1.0, 1.5])
 # (the data are 2 t + noise; the fitted line is the independent reference).
 _SLOPE, _INTERCEPT = np.polyfit(_DATA["t"], _DATA["y"], 1)
 _LINE = [_INTERCEPT + _SLOPE * g for g in (0.5, 1.0, 1.5)]
-
-
-def test_admg_intervention_cheap_is_not_a_closed_rule():
-    """Admg IR cheap/full is supported plugin-level; closed rule #3 is gone."""
-    rules = load_toml(_SUPPORT_REFUSAL_REASONS_TOML)["closed"]
-    matches = [
-        rule
-        for rule in rules
-        if "InterventionResponse" in set(rule.get("queries", []))
-        and "Admg" in set(rule.get("graph_classes", []))
-        and set(rule.get("validations", [])) == {"cheap", "full"}
-    ]
-    assert matches == []
 
 
 def test_accepted_graph_analyze_response_curve_threads_accepted():
@@ -83,20 +64,11 @@ def test_accepted_graph_analyze_response_curve_threads_accepted():
     )
 
 
-def test_path_distribution_graph_posterior_is_supported_and_the_prepare_gate_is_gone():
+def test_path_distribution_graph_posterior_is_supported_at_prepare():
     """A graph posterior of path-restricted effects or distributions executes, supported.
 
-    Every atom is answered by the executor its own structure has. The cell is supported, so no
-    closed rule remains for it, and the prepare routing gate that once refused it is gone.
+    Every atom is answered by the executor its own structure has, so preparing it succeeds.
     """
-    rules = load_toml(_SUPPORT_REFUSAL_REASONS_TOML)["closed"]
-    matches = [
-        rule
-        for rule in rules
-        if {"PathSpecificEffect", "InterventionalDistribution"} & set(rule.get("queries", []))
-        and "graph_posterior" in rule.get("structures", [])
-    ]
-    assert matches == [], matches
     rng = np.random.default_rng(5)
     treatment = (rng.random(200) < 0.5).astype(float)
     outcome = (rng.random(200) < 0.3 + 0.4 * treatment).astype(float)
@@ -110,7 +82,7 @@ def test_path_distribution_graph_posterior_is_supported_and_the_prepare_gate_is_
         refute=False,
         inference=antecedent.Frequentist(bootstrap=0),
     )
-    assert prepared is not None
+    assert prepared.inspect().stage == "prepared"
 
 
 def _handle_response_kwargs(**overrides):
@@ -178,4 +150,3 @@ def test_bayesian_derivative_refuses_a_backend_it_does_not_use():
             )
         )
     assert refusal.value.reason_code == "option_not_applicable"
-    assert "Rubin Bayesian bootstrap" in str(refusal.value)

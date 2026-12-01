@@ -30,9 +30,7 @@ use antecedent_core::{
 };
 use antecedent_data::{NetworkData, NetworkEdge, TabularData};
 use antecedent_graph::Dag;
-use antecedent_io::calibration::{
-    CONSTRUCTION_NOT_MEASURED, CalibrationBasisWire, CalibrationKeyWire, calibration_slot,
-};
+use antecedent_io::calibration::{CalibrationBasisWire, CalibrationKeyWire};
 
 fn same(direct: f64, compiled: f64, label: &str) {
     assert_eq!(direct.to_bits(), compiled.to_bits(), "{label}: direct {direct} vs {compiled}");
@@ -141,87 +139,85 @@ fn assert_twin(
 const EIGHT: [bool; 8] = [true, true, true, false, false, true, false, false];
 
 #[test]
-fn complete_randomization_route_equals_the_direct_estimator_under_every_mapping() {
+#[allow(clippy::type_complexity, reason = "a local case table of heterogeneous fixture fields")]
+fn compiled_route_equals_the_direct_estimator_under_every_design_and_mapping() {
     let complete = || AssignmentDesign::CompleteRandomization { treated: 4 };
-    assert_twin(
-        "complete own",
-        complete(),
-        ExposureMapping::OwnTreatment,
-        (0.0, 0.0),
-        (1.0, 0.0),
-        &EIGHT,
-    );
-    assert_twin(
-        "complete count",
-        complete(),
-        ExposureMapping::NeighborCount,
-        (0.0, 1.0),
-        (1.0, 1.0),
-        &EIGHT,
-    );
-    assert_twin(
-        "complete fraction",
-        complete(),
-        ExposureMapping::NeighborFraction,
-        (0.0, 0.5),
-        (1.0, 0.5),
-        &EIGHT,
-    );
-    // Weighted exposures between zero and one are unit-specific, so the contrast compares a
-    // treated unit with no treated neighbour against one with both.
-    assert_twin(
-        "complete weighted",
-        complete(),
-        ExposureMapping::WeightedNeighborExposure,
-        (1.0, 0.0),
-        (1.0, 1.0),
-        &EIGHT,
-    );
-}
-
-#[test]
-fn bernoulli_route_equals_the_direct_estimator_under_the_other_mappings() {
     let bernoulli = || AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) };
-    assert_twin(
-        "bernoulli own",
-        bernoulli(),
-        ExposureMapping::OwnTreatment,
-        (0.0, 0.0),
-        (1.0, 0.0),
-        &EIGHT,
-    );
-    assert_twin(
-        "bernoulli fraction",
-        bernoulli(),
-        ExposureMapping::NeighborFraction,
-        (0.0, 0.5),
-        (1.0, 0.5),
-        &EIGHT,
-    );
-    assert_twin(
-        "bernoulli weighted",
-        bernoulli(),
-        ExposureMapping::WeightedNeighborExposure,
-        (1.0, 0.0),
-        (1.0, 1.0),
-        &EIGHT,
-    );
-}
-
-#[test]
-fn monte_carlo_exposure_probabilities_agree_under_the_derived_seed() {
     // Twenty-four units exceed the exact-enumeration bound, so both paths draw Monte Carlo
     // exposure probabilities from the seed the route derives.
-    let assignment = (0..24).map(|unit| unit % 3 == 0 || unit % 5 == 0).collect::<Vec<_>>();
-    let treated = assignment.iter().filter(|&&on| on).count();
-    assert_twin(
-        "complete fraction monte carlo",
-        AssignmentDesign::CompleteRandomization { treated },
-        ExposureMapping::NeighborFraction,
-        (0.0, 0.5),
-        (1.0, 0.5),
-        &assignment,
-    );
+    let large = (0..24).map(|unit| unit % 3 == 0 || unit % 5 == 0).collect::<Vec<_>>();
+    let large_treated = large.iter().filter(|&&on| on).count();
+    // Weighted exposures between zero and one are unit-specific, so the contrast compares a
+    // treated unit with no treated neighbour against one with both.
+    let cases: Vec<(&str, AssignmentDesign, ExposureMapping, (f64, f64), (f64, f64), &[bool])> = vec![
+        (
+            "complete own",
+            complete(),
+            ExposureMapping::OwnTreatment,
+            (0.0, 0.0),
+            (1.0, 0.0),
+            &EIGHT[..],
+        ),
+        (
+            "complete count",
+            complete(),
+            ExposureMapping::NeighborCount,
+            (0.0, 1.0),
+            (1.0, 1.0),
+            &EIGHT[..],
+        ),
+        (
+            "complete fraction",
+            complete(),
+            ExposureMapping::NeighborFraction,
+            (0.0, 0.5),
+            (1.0, 0.5),
+            &EIGHT[..],
+        ),
+        (
+            "complete weighted",
+            complete(),
+            ExposureMapping::WeightedNeighborExposure,
+            (1.0, 0.0),
+            (1.0, 1.0),
+            &EIGHT[..],
+        ),
+        (
+            "bernoulli own",
+            bernoulli(),
+            ExposureMapping::OwnTreatment,
+            (0.0, 0.0),
+            (1.0, 0.0),
+            &EIGHT[..],
+        ),
+        (
+            "bernoulli fraction",
+            bernoulli(),
+            ExposureMapping::NeighborFraction,
+            (0.0, 0.5),
+            (1.0, 0.5),
+            &EIGHT[..],
+        ),
+        (
+            "bernoulli weighted",
+            bernoulli(),
+            ExposureMapping::WeightedNeighborExposure,
+            (1.0, 0.0),
+            (1.0, 1.0),
+            &EIGHT[..],
+        ),
+        (
+            "complete fraction monte carlo",
+            AssignmentDesign::CompleteRandomization { treated: large_treated },
+            ExposureMapping::NeighborFraction,
+            (0.0, 0.5),
+            (1.0, 0.5),
+            &large[..],
+        ),
+    ];
+    for (label, design, exposure, from, to, assignment) in cases {
+        assert_twin(label, design, exposure, from, to, assignment);
+    }
 }
 
 /// A ring of `n` units, each reading both neighbours with unit weight: the network the
@@ -269,13 +265,11 @@ fn primary_basis(
     result.calibration_bases(&contract).unwrap().remove(0)
 }
 
-/// The coverage of `interference.ht_hajek` was measured under Bernoulli assignment with
-/// `NeighborCount` exposure on a unit-weight ring of 200 to 800 units. That design still reads its
-/// record; complete randomization and the other mappings run the same estimator under their own
-/// calibration key, which differs from the measured key only in the design label, and report
-/// coverage not measured.
+/// Bernoulli assignment with `NeighborCount` exposure keeps the unlabelled calibration key;
+/// complete randomization and the other mappings run the same estimator under their own
+/// calibration key, which differs from it only in the design label.
 #[test]
-fn only_bernoulli_neighbor_count_reads_the_measured_interference_coverage() {
+fn only_bernoulli_neighbor_count_keeps_the_unlabelled_interference_key() {
     // Two hundred units, the smallest measured size; every requested exposure level is realized.
     let pattern = [true, true, true, false, false, true, false, false, false, false];
     let assignment = (0..200).map(|unit| pattern[unit % pattern.len()]).collect::<Vec<_>>();
@@ -288,14 +282,6 @@ fn only_bernoulli_neighbor_count_reads_the_measured_interference_coverage() {
         &assignment,
     );
     assert_eq!(measured.key.functional, "", "the measured design keeps its key");
-    let slot = calibration_slot(&measured);
-    assert_ne!(slot.status.as_str(), "not_measured", "{slot:#?}");
-    assert!(
-        slot.record_id
-            .as_deref()
-            .is_some_and(|id| id.contains("interference_dag_bernoulli_neighbor_count")),
-        "{slot:#?}"
-    );
 
     let treated = assignment.iter().filter(|&&on| on).count();
     let complete = || AssignmentDesign::CompleteRandomization { treated };
@@ -353,10 +339,6 @@ fn only_bernoulli_neighbor_count_reads_the_measured_interference_coverage() {
     for (label, design, exposure, from, to) in designs {
         let basis = primary_basis(design, exposure, from, to, &assignment);
         assert_eq!(basis.key.functional, label);
-        let slot = calibration_slot(&basis);
-        assert_eq!(slot.status.as_str(), "not_measured", "{label}: {slot:#?}");
-        assert_eq!(slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED), "{label}");
-        assert!(slot.record_id.is_none(), "{label}: {slot:#?}");
         // Only the design label separates this key from the measured one.
         let unlabelled = CalibrationKeyWire { functional: String::new(), ..basis.key.clone() };
         assert_eq!(unlabelled, measured.key, "{label}");

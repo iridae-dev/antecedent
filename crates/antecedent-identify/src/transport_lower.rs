@@ -238,6 +238,67 @@ mod tests {
     }
 
     #[test]
+    fn population_or_regime_swap_is_a_different_id_and_fails_bind() {
+        let mut arena = CausalExprArena::new();
+        let source = lower_transport_formula(
+            &mut arena,
+            &TransportFormula::Direct(factor("source", &[1], &[], &[0])),
+        );
+        let target = lower_transport_formula(
+            &mut arena,
+            &TransportFormula::Direct(factor("target", &[1], &[], &[0])),
+        );
+        assert_ne!(source, target);
+        let expected = arena.leaf_bindings(source);
+        assert_eq!(arena.bind_certificate(source, &expected), Ok(()));
+        assert_eq!(
+            arena.bind_certificate(target, &expected),
+            Err(ExprError::CertificateBindFailed)
+        );
+
+        // A regime swap on the same population is likewise a different id that fails bind.
+        {
+            let mut arena = CausalExprArena::new();
+            let y = arena.intern_var_set([VariableId::from_raw(1)]);
+            let empty = arena.empty_var_set();
+            let empty_i = arena.empty_intervention_set();
+            let a = arena
+                .intern_distribution_tagged(
+                    DistributionLeaf {
+                        variables: y,
+                        conditioned_on: empty,
+                        intervention: empty_i,
+                        domain: DomainRef::Observational,
+                    },
+                    "target",
+                    Some(RegimeId::from_raw(1)),
+                    Some(DomainRef::Observational),
+                )
+                .unwrap();
+            let b = arena
+                .intern_distribution_tagged(
+                    DistributionLeaf {
+                        variables: y,
+                        conditioned_on: empty,
+                        intervention: empty_i,
+                        domain: DomainRef::Observational,
+                    },
+                    "target",
+                    Some(RegimeId::from_raw(2)),
+                    Some(DomainRef::Observational),
+                )
+                .unwrap();
+            assert_ne!(a, b);
+            let expected = vec![LeafBinding {
+                population: Arc::from("target"),
+                regime: Some(RegimeId::from_raw(1)),
+            }];
+            assert_eq!(arena.bind_certificate(a, &expected), Ok(()));
+            assert_eq!(arena.bind_certificate(b, &expected), Err(ExprError::CertificateBindFailed));
+        }
+    }
+
+    #[test]
     fn nested_kernel_round_trip_keeps_free_vars() {
         let mut arena = CausalExprArena::new();
         let formula = TransportFormula::RecursiveFactorization {

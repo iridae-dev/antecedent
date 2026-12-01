@@ -170,16 +170,6 @@ def test_changed_seed_or_rows_cannot_replace_retained_artifact_identity():
             )
 
 
-def test_query_and_fake_stage_do_not_gain_native_candidate_authority():
-    changed = transport.ObservationRecoveryQuery(
-        "clinic", "observed", query().partially_observed, fully_observed=["t"]
-    )
-    with pytest.raises(CausalValueError, match="query differs"):
-        produce(declaration=changed)
-    with pytest.raises(CausalTypeError, match="use the internal candidate hook"):
-        transport.SampledRecoveryCandidate()
-
-
 def test_reordered_query_roles_and_bits_preserve_original_canonical_authority():
     original = produce()
     swapped = [
@@ -193,10 +183,21 @@ def test_reordered_query_roles_and_bits_preserve_original_canonical_authority():
     assert reordered.inspect() == original.inspect()
 
 
-def test_fake_stage_callback_cannot_issue_candidate_authority():
+def _refuse_changed_query():
+    changed = transport.ObservationRecoveryQuery(
+        "clinic", "observed", query().partially_observed, fully_observed=["t"]
+    )
+    produce(declaration=changed)
+
+
+def _refuse_direct_construction():
+    transport.SampledRecoveryCandidate()
+
+
+def _refuse_fake_stage():
     calls = []
     fake = SimpleNamespace(outcome="recovered", sampled_candidate=lambda *args: calls.append(args))
-    with pytest.raises(CausalTypeError, match="original native recovery stage"):
+    try:
         _sampled_observation_recovery_candidate(
             stage=fake,
             query=query(),
@@ -206,7 +207,24 @@ def test_fake_stage_callback_cannot_issue_candidate_authority():
             interval_method="bootstrap_bca",
             seed=7,
         )
-    assert calls == []
+    finally:
+        assert calls == [], "the fake stage callback was invoked"
+
+
+@pytest.mark.parametrize(
+    ("attempt", "error", "message"),
+    [
+        (_refuse_changed_query, CausalValueError, "query differs"),
+        (_refuse_direct_construction, CausalTypeError, "use the internal candidate hook"),
+        (_refuse_fake_stage, CausalTypeError, "original native recovery stage"),
+    ],
+    ids=["query_mismatch", "direct_construction", "fake_stage"],
+)
+def test_candidate_authority_is_refused_without_the_original_native_stage(
+    attempt, error, message
+):
+    with pytest.raises(error, match=message):
+        attempt()
 
 
 def test_oversized_row_sequence_refuses_before_materializing_patterns():
@@ -258,48 +276,71 @@ def test_malformed_retained_recovery_identity_is_typed(digest):
         transport.SampledRecoveryIdentity(digest, "0" * 64)
 
 
-def test_original_recovery_consumer_enforces_identity_bytes_and_work_budgets():
+def test_original_recovery_consumer_refuses_a_foreign_identity_and_malformed_bytes():
     result = produce()
-    expected = result.expected_identity
     with pytest.raises(CausalValueError, match="identity"):
         transport.SampledRecoveryCandidate.load(
             bytes(result.export()),
             expected=transport.SampledRecoveryIdentity("0" * 64, "0" * 64),
         )
     with pytest.raises(CausalSerializationError):
-        transport.SampledRecoveryCandidate.load(b"not-cbor", expected=expected)
+        transport.SampledRecoveryCandidate.load(b"not-cbor", expected=result.expected_identity)
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [{"max_rows": 1999}, {"max_rows": 2000, "max_replicates": 1999}],
+    ids=["row_cap", "replicate_cap"],
+)
+def test_original_recovery_consumer_refuses_replay_work_above_the_stored_work(limits):
     # The replay work is replicates times rows (2000 x 2000 here): the row cap alone, or a
     # replicate cap whose product with the row cap falls below the stored work, refuses.
-    for limits in ({"max_rows": 1999}, {"max_rows": 2000, "max_replicates": 1999}):
-        with pytest.raises(CausalValueError, match="consumer limit exceeded") as caught:
-            transport.SampledRecoveryCandidate.load(
-                bytes(result.export()), expected=expected, **limits
-            )
-        assert caught.value.reason_code == "invalid_argument"
+    result = produce()
+    with pytest.raises(CausalValueError, match="consumer limit exceeded") as caught:
+        transport.SampledRecoveryCandidate.load(
+            bytes(result.export()), expected=result.expected_identity, **limits
+        )
+    assert caught.value.reason_code == "invalid_argument"
+
+
+def test_original_recovery_consumer_refuses_a_memory_budget_below_the_replay():
+    result = produce()
     with pytest.raises(CausalError, match="budget") as caught:
         transport.SampledRecoveryCandidate.load(
             bytes(result.export()),
-            expected=expected,
+            expected=result.expected_identity,
             execution=Execution(limits=ResourceLimits(memory_bytes=1)),
         )
     assert caught.value.reason_code == "transport_budget_cancel"
+
+
+def test_original_recovery_consumer_refuses_a_cancelled_token():
+    result = produce()
     token = _native.CancellationToken()
     token.cancel()
     with pytest.raises(CausalError, match="budget") as caught:
         transport.SampledRecoveryCandidate.load(
-            bytes(result.export()), expected=expected, execution=Execution(cancel=token)
+            bytes(result.export()),
+            expected=result.expected_identity,
+            execution=Execution(cancel=token),
         )
     assert caught.value.reason_code == "transport_budget_cancel"
-    for limits in (
-        {"max_rows": True},
-        {"max_rows": 100001},
-        {"max_replicates": 0},
-        {"max_replicates": True},
-    ):
-        with pytest.raises(CausalValueError):
-            transport.SampledRecoveryCandidate.load(
-                bytes(result.export()), expected=expected, **limits
-            )
+
+
+@pytest.mark.parametrize(
+    "limits",
+    [{"max_rows": True}, {"max_rows": 100001}, {"max_replicates": 0}, {"max_replicates": True}],
+    ids=["boolean_rows", "rows_above_ceiling", "zero_replicates", "boolean_replicates"],
+)
+def test_original_recovery_consumer_validates_its_limit_arguments(limits):
+    result = produce()
+    with pytest.raises(CausalValueError):
+        transport.SampledRecoveryCandidate.load(
+            bytes(result.export()), expected=result.expected_identity, **limits
+        )
+
+
+def test_resource_limits_are_validated_when_the_execution_is_built():
     # Physical controls are owned by Execution and validated when it is built.
     with pytest.raises(CausalTypeError):
         ResourceLimits(memory_bytes=True)

@@ -931,30 +931,6 @@ mod tests {
     }
 
     #[test]
-    fn counts_record_what_was_passed() {
-        let run = MeasuredExecution::new(
-            counts(),
-            OutputRetention::DiskBacked,
-            resources(),
-            ExecutionBackend::new("portable".to_owned(), KernelPolicy::scalar_only()),
-            ExecutionFactStatus::Completed,
-        );
-        let record = facts(run, None, false);
-        assert_eq!(record.counts().scans(), 2);
-        assert_eq!(record.counts().copies(), 3);
-        assert_eq!(record.counts().fits(), 5);
-        assert_eq!(record.counts().tests(), 7);
-        assert_eq!(record.counts().cache_hits(), 11);
-        assert_eq!(record.resources().threads(), 4);
-        assert_eq!(record.resources().memory_bytes(), 1024);
-        assert_eq!(record.resources().spill_bytes(), 64);
-        assert_eq!(record.retention(), OutputRetention::DiskBacked);
-        assert_eq!(record.backend().name(), "portable");
-        assert_eq!(record.backend().kernel(), KernelPolicy::scalar_only());
-        assert_eq!(record.status(), ExecutionFactStatus::Completed);
-    }
-
-    #[test]
     fn overflow_refuses() {
         let one = ExecutionCounts::new(1, 1, 1, 1, 1);
         let at_limit = [

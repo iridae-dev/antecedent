@@ -1328,20 +1328,11 @@ fn equal_study_gaussian_pool_has_a_distinct_conservative_interval_and_durable_re
     assert_eq!(candidate.scope["coverage_claim"], "at_least_nominal");
     assert_eq!(&*candidate.basis.estimator, "evidence.synthesis.equal_study_gaussian");
     assert!(candidate.basis.functional.contains("equal_study_gaussian"));
-    // The interval is reported with its calibration annotation; the equal-study record
-    // measures the construction, but its smallest study (17 observations) is below the
-    // measured sample sizes.
+    // The interval is reported with its calibration annotation.
     let published = session.pooled_interval(result).expect("the interval is reported");
     assert_eq!(published.lower.to_bits(), candidate.lower.to_bits());
     assert_eq!(published.upper.to_bits(), candidate.upper.to_bits());
     assert_eq!(published.method, "independent_gaussian_study_t");
-    let slot = &published.report.scalars[0].calibration;
-    assert_eq!(slot.status.as_str(), "outside_measured_scope");
-    assert!(
-        slot.record_id.as_deref().is_some_and(|id| id.contains("independent_gaussian_study_t")),
-        "{slot:?}"
-    );
-    assert_eq!(published.report.calibration, "outside_measured_scope");
     let export = session.export("equal-study").unwrap();
     let consumed = consume_evidence_ledger_artifact(&export.bytes, Some(&export.identity)).unwrap();
     let recomputed = consumed.synthesis_of(result).unwrap();

@@ -751,6 +751,7 @@ mod tests {
         assert!(sk_xz > 0.4, "P(X—Z)={sk_xz}");
         assert!(crate::graph_posterior::allows_graph_posterior(post.diagnostics()));
     }
+
     #[test]
     fn mask_samplers_start_inside_required_edge_support() {
         let (data, vars) = fork_data(100);

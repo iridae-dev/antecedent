@@ -724,6 +724,194 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn proof_obstruction_snapshots_are_structural_survive_replay_and_reject_tampering() {
+        // line 11 obstruction is structural with or without the experiment family
+        {
+            let mut graph = Admg::with_variables(3);
+            graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            let diagram = SelectionDiagram::try_new(
+                graph,
+                Arc::<[VariableId]>::from([VariableId::from_raw(1)]),
+            )
+            .unwrap();
+            let query = ZTransportQuery {
+                outcomes: Arc::from([VariableId::from_raw(1)]),
+                treatments: Arc::from([VariableId::from_raw(0)]),
+                controllable: Arc::from([VariableId::from_raw(2)]),
+                experiment_assignment: Arc::from([InterventionAssignment {
+                    variable: VariableId::from_raw(2),
+                    value: Value::Bool(false),
+                }]),
+                source: Arc::from("source"),
+                target: Arc::from("target"),
+            };
+            let coords = (0..3)
+                .map(|raw| VariableCoordinate {
+                    variable: VariableId::from_raw(raw),
+                    domain: VariableDomain::Binary,
+                    unit: None,
+                })
+                .collect::<Vec<_>>();
+            let source =
+                Environment::try_new("source", coords.clone(), Arc::<[VariableId]>::from([]))
+                    .unwrap();
+            let target =
+                Environment::try_new("target", coords, Arc::<[VariableId]>::from([])).unwrap();
+            let regimes = (0..3)
+                .map(|raw| {
+                    let intervention =
+                        if raw == 0 { vec![] } else { vec![VariableId::from_raw(2)] };
+                    let values = if raw == 0 {
+                        vec![]
+                    } else {
+                        vec![InterventionAssignment {
+                            variable: VariableId::from_raw(2),
+                            value: Value::Bool(raw == 2),
+                        }]
+                    };
+                    EvidenceRegime::try_new(
+                        RegimeId::from_raw(raw),
+                        if raw == 0 { RegimeKind::Observational } else { RegimeKind::Experimental },
+                        EvidenceKind::Available,
+                        intervention,
+                        values,
+                        [VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2)],
+                        if raw == 0 { "target" } else { "source" },
+                        DistributionAvailability::Joint,
+                    )
+                    .unwrap()
+                })
+                .collect::<Vec<_>>();
+            let bindings = (0..3)
+                .map(|raw| RegimeBinding {
+                    dataset_identity: None,
+                    regime: RegimeId::from_raw(raw),
+                    snapshot_identity: Arc::from(format!("obstruction-{raw}")),
+                    schema_names: Arc::from([]),
+                    sampling: SamplingDesign::Independent,
+                    weights: None,
+                    dependence: DependenceGroup::IndependentStudies,
+                })
+                .collect::<Vec<_>>();
+            let complete =
+                EvidenceCatalog::try_new([source, target], regimes, bindings, None).unwrap();
+            let checked = snapshot(&diagram, &query, &complete);
+            assert_eq!(checked.status(), &ZTransportFailureStatus::ProofObstruction);
+            let wire = checked.to_wire().unwrap();
+            assert!(wire.z_obstruction.is_some());
+            assert!(wire.obstruction.is_none());
+            ZTransportFailureSnapshot::from_wire(&wire, SidLimits::default(), &ctx()).unwrap();
+
+            let mut incomplete = complete;
+            incomplete.regimes = incomplete.regimes[..2].to_vec().into();
+            incomplete.bindings = incomplete.bindings[..2].to_vec().into();
+            let unresolved = snapshot(&diagram, &query, &incomplete);
+            assert_eq!(unresolved.status(), &ZTransportFailureStatus::ProofObstruction);
+            assert!(unresolved.to_wire().unwrap().z_obstruction.is_some());
+        }
+
+        // restricted family obstruction survives snapshot replay and rejects tampering
+        {
+            let mut graph = Admg::with_variables(3);
+            graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            let diagram = SelectionDiagram::try_new(graph, Arc::<[VariableId]>::from([])).unwrap();
+            let query = ZTransportQuery {
+                outcomes: Arc::from([VariableId::from_raw(1)]),
+                treatments: Arc::from([VariableId::from_raw(0)]),
+                controllable: Arc::from([VariableId::from_raw(2)]),
+                experiment_assignment: Arc::from([]),
+                source: Arc::from("source"),
+                target: Arc::from("target"),
+            };
+            let variables = (0..3)
+                .map(|raw| VariableCoordinate {
+                    variable: VariableId::from_raw(raw),
+                    domain: VariableDomain::Binary,
+                    unit: None,
+                })
+                .collect::<Vec<_>>();
+            let environments = [
+                Environment::try_new("source", variables.clone(), []).unwrap(),
+                Environment::try_new("target", variables, []).unwrap(),
+            ];
+            let measured: Vec<_> = (0..3).map(VariableId::from_raw).collect();
+            let regimes = (0..3)
+                .map(|raw| {
+                    EvidenceRegime::try_new(
+                        RegimeId::from_raw(raw),
+                        if raw == 0 { RegimeKind::Observational } else { RegimeKind::Experimental },
+                        EvidenceKind::Available,
+                        if raw == 0 { vec![] } else { vec![VariableId::from_raw(2)] },
+                        if raw == 0 {
+                            vec![]
+                        } else {
+                            vec![InterventionAssignment {
+                                variable: VariableId::from_raw(2),
+                                value: Value::Bool(raw == 2),
+                            }]
+                        },
+                        measured.clone(),
+                        if raw == 0 { "target" } else { "source" },
+                        DistributionAvailability::Joint,
+                    )
+                    .unwrap()
+                })
+                .collect::<Vec<_>>();
+            let bindings = (0..3)
+                .map(|raw| RegimeBinding {
+                    dataset_identity: None,
+                    regime: RegimeId::from_raw(raw),
+                    snapshot_identity: Arc::from(format!("restricted-{raw}")),
+                    schema_names: Arc::from([]),
+                    sampling: SamplingDesign::Independent,
+                    weights: None,
+                    dependence: DependenceGroup::IndependentStudies,
+                })
+                .collect::<Vec<_>>();
+            let catalog = EvidenceCatalog::try_new(environments, regimes, bindings, None).unwrap();
+            let snapshot = snapshot(&diagram, &query, &catalog);
+            assert_eq!(snapshot.status(), &ZTransportFailureStatus::ProofObstruction);
+            let wire = snapshot.to_wire().unwrap();
+            assert_eq!(wire.version, 2);
+            assert!(wire.obstruction.is_none());
+            assert!(wire.z_obstruction.is_some());
+            ZTransportFailureSnapshot::from_wire(&wire, SidLimits::default(), &ctx()).unwrap();
+
+            let mut tampered = wire.clone();
+            tampered.z_obstruction.as_mut().unwrap().terminal.treatments.clear();
+            let error =
+                ZTransportFailureSnapshot::from_wire(&tampered, SidLimits::default(), &ctx())
+                    .unwrap_err();
+            assert!(
+                matches!(
+                    error,
+                    ZTransportPlanningError::Identification(
+                        IdentificationError::InvalidDerivation { .. }
+                    )
+                ),
+                "{error}"
+            );
+            let mut future = wire.clone();
+            future.version = 3;
+            assert!(matches!(
+                ZTransportFailureSnapshot::from_wire(&future, SidLimits::default(), &ctx())
+                    .unwrap_err(),
+                ZTransportPlanningError::UnsupportedVersion { version: 3 }
+            ));
+            let mut digest = wire;
+            digest.snapshot_digest = "00".repeat(32);
+            assert!(matches!(
+                ZTransportFailureSnapshot::from_wire(&digest, SidLimits::default(), &ctx())
+                    .unwrap_err(),
+                ZTransportPlanningError::DigestMismatch
+            ));
+        }
+    }
+
+    #[test]
     fn exhausted_snapshot_carries_a_limits_receipt_that_survives_replay() {
         let mut graph = Admg::with_variables(3);
         graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
@@ -1266,6 +1454,339 @@ mod tests {
             ZTransportPlanningError::UnsupportedVersion { version: 2 }
         ));
 
+        let mut actual_regime = proposed;
+        actual_regime.evidence_kind = EvidenceKind::Available;
+        let actual_binding = RegimeBinding {
+            dataset_identity: None,
+            regime: RegimeId::from_raw(10),
+            snapshot_identity: Arc::from("source-low-arrival"),
+            schema_names: Arc::from([]),
+            sampling: SamplingDesign::Independent,
+            weights: None,
+            dependence: DependenceGroup::IndependentStudies,
+        };
+        let actual = EvidenceCatalog::try_new(
+            Arc::clone(&base.environments),
+            [base.regimes[0].clone(), actual_regime],
+            [base.bindings[0].clone(), actual_binding],
+            None,
+        )
+        .unwrap();
+        let arrived = proposal.receive(&actual, "source-low-arrival").unwrap();
+        assert_eq!(arrived.provider_snapshot.as_ref(), "source-low-arrival");
+        assert_eq!(arrived.functional.catalog().regimes.len(), 2);
+        assert!(restored.receive(&actual, "source-low-arrival").is_ok());
+        assert!(matches!(
+            proposal.receive(&actual, "source-high").unwrap_err(),
+            ZTransportPlanningError::Invalid(_)
+        ));
+
+        let changed_value = EvidenceRegime::try_new(
+            RegimeId::from_raw(10),
+            RegimeKind::Experimental,
+            EvidenceKind::Available,
+            [VariableId::from_raw(1)],
+            [InterventionAssignment {
+                variable: VariableId::from_raw(1),
+                value: Value::Bool(true),
+            }],
+            (0..4).map(VariableId::from_raw).collect::<Vec<_>>(),
+            "source",
+            DistributionAvailability::Joint,
+        )
+        .unwrap();
+        let mismatched = EvidenceCatalog::try_new(
+            Arc::clone(&base.environments),
+            [base.regimes[0].clone(), changed_value],
+            [
+                base.bindings[0].clone(),
+                RegimeBinding {
+                    dataset_identity: None,
+                    regime: RegimeId::from_raw(10),
+                    snapshot_identity: Arc::from("source-low-arrival"),
+                    schema_names: Arc::from([]),
+                    sampling: SamplingDesign::Independent,
+                    weights: None,
+                    dependence: DependenceGroup::IndependentStudies,
+                },
+            ],
+            None,
+        )
+        .unwrap();
+        assert!(matches!(
+            proposal.receive(&mismatched, "source-low-arrival").unwrap_err(),
+            ZTransportPlanningError::Invalid(_)
+        ));
+
+        let changed_source = EvidenceRegime::try_new(
+            RegimeId::from_raw(10),
+            RegimeKind::Experimental,
+            EvidenceKind::Available,
+            [VariableId::from_raw(1)],
+            [InterventionAssignment {
+                variable: VariableId::from_raw(1),
+                value: Value::Bool(false),
+            }],
+            (0..4).map(VariableId::from_raw).collect::<Vec<_>>(),
+            "other-source",
+            DistributionAvailability::Joint,
+        )
+        .unwrap();
+        let other_source = Environment::try_new(
+            "other-source",
+            (0..4)
+                .map(|raw| VariableCoordinate {
+                    variable: VariableId::from_raw(raw),
+                    domain: VariableDomain::Binary,
+                    unit: None,
+                })
+                .collect::<Vec<_>>(),
+            Arc::<[VariableId]>::from([]),
+        )
+        .unwrap();
+        let wrong_source = EvidenceCatalog::try_new(
+            [base.environments[0].clone(), other_source],
+            [base.regimes[0].clone(), changed_source],
+            [base.bindings[0].clone(), actual.bindings[1].clone()],
+            None,
+        )
+        .unwrap();
+        assert!(matches!(
+            proposal.receive(&wrong_source, "source-low-arrival").unwrap_err(),
+            ZTransportPlanningError::Invalid(_)
+        ));
+
+        let insufficient_law = EvidenceRegime::try_new(
+            RegimeId::from_raw(10),
+            RegimeKind::Experimental,
+            EvidenceKind::Available,
+            [VariableId::from_raw(1)],
+            [InterventionAssignment {
+                variable: VariableId::from_raw(1),
+                value: Value::Bool(false),
+            }],
+            [VariableId::from_raw(1)],
+            "source",
+            DistributionAvailability::Joint,
+        )
+        .unwrap();
+        let insufficient = EvidenceCatalog::try_new(
+            Arc::clone(&base.environments),
+            [base.regimes[0].clone(), insufficient_law],
+            [base.bindings[0].clone(), actual.bindings[1].clone()],
+            None,
+        )
+        .unwrap();
+        // An arriving regime that measures less than the proposed one is not
+        // the proposal's evidence; it is refused before the formula is bound,
+        // so a proposal that was checked against the hypothetical catalog can
+        // never reach binding with insufficient evidence.
+        assert!(matches!(
+            proposal.receive(&insufficient, "source-low-arrival").unwrap_err(),
+            ZTransportPlanningError::Invalid(message) if message.contains("differs from proposal")
+        ));
+    }
+
+    /// The proposal fixtures: a catalog missing the low-z regime, its failure snapshot, one
+    /// sufficient candidate, and a spec ranking it against tied, insufficient and
+    /// mismatched alternatives.
+    struct ProposalFixture {
+        base: EvidenceCatalog,
+        snapshot: Arc<ZTransportFailureSnapshot>,
+        proposed: EvidenceRegime,
+        mismatched_measurement: TransportEvidenceCandidate,
+        spec: ZTransportPlanSpec,
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one fixture building every candidate the proposal tests exercise"
+    )]
+    fn proposal_fixture() -> ProposalFixture {
+        let (diagram, query) = fixture();
+        let base = catalog_with_high_regime();
+        let snapshot = Arc::new(snapshot(&diagram, &query, &base));
+        let proposed = EvidenceRegime::try_new(
+            RegimeId::from_raw(10),
+            RegimeKind::Experimental,
+            EvidenceKind::Proposed,
+            [VariableId::from_raw(1)],
+            [InterventionAssignment {
+                variable: VariableId::from_raw(1),
+                value: Value::Bool(false),
+            }],
+            (0..4).map(VariableId::from_raw).collect::<Vec<_>>(),
+            "source",
+            DistributionAvailability::Joint,
+        )
+        .unwrap();
+        let candidate = TransportEvidenceCandidate {
+            id: Arc::from("low-z"),
+            delta: EvidenceCatalogDelta::try_new(&base, [proposed.clone()]).unwrap(),
+            design: CandidateDesign::Intervene(crate::ExperimentPlan {
+                targets: Arc::from([VariableId::from_raw(1)]),
+                cost: crate::DesignCost { amount: 1.0, sample_budget: 20 },
+                tag: 7,
+            }),
+            recruitment_sampling: Arc::from("source population, joint measurement"),
+            feasibility_constraints: Arc::from([]),
+            cost: crate::DesignCost { amount: 1.0, sample_budget: 20 },
+        };
+        let measurement_regime = EvidenceRegime::try_new(
+            RegimeId::from_raw(11),
+            RegimeKind::Observational,
+            EvidenceKind::Proposed,
+            [],
+            [],
+            [VariableId::from_raw(1), VariableId::from_raw(3)],
+            "source",
+            DistributionAvailability::Joint,
+        )
+        .unwrap();
+        let mismatched_measurement = TransportEvidenceCandidate {
+            id: Arc::from("incomplete-measurement-action"),
+            delta: EvidenceCatalogDelta::try_new(&base, [measurement_regime]).unwrap(),
+            design: CandidateDesign::Measure(crate::MeasurementPlan {
+                variables: Arc::from([VariableId::from_raw(1)]),
+                cost: crate::DesignCost { amount: 1.0, sample_budget: 20 },
+                tag: 8,
+            }),
+            recruitment_sampling: Arc::from("source population"),
+            feasibility_constraints: Arc::from([]),
+            cost: crate::DesignCost { amount: 1.0, sample_budget: 20 },
+        };
+        // A syntactically valid design can still fail to supply the exact
+        // factor: repeating the already available high-z regime is not a
+        // substitute for the missing low-z regime.
+        let redundant_high = EvidenceRegime::try_new(
+            RegimeId::from_raw(12),
+            RegimeKind::Experimental,
+            EvidenceKind::Proposed,
+            [VariableId::from_raw(1)],
+            [InterventionAssignment {
+                variable: VariableId::from_raw(1),
+                value: Value::Bool(true),
+            }],
+            (0..4).map(VariableId::from_raw).collect::<Vec<_>>(),
+            "source",
+            DistributionAvailability::Joint,
+        )
+        .unwrap();
+        let insufficient_but_valid = TransportEvidenceCandidate {
+            id: Arc::from("repeated-high-z"),
+            delta: EvidenceCatalogDelta::try_new(&base, [redundant_high]).unwrap(),
+            ..candidate.clone()
+        };
+        let tied_sufficient =
+            TransportEvidenceCandidate { id: Arc::from("also-low-z"), ..candidate.clone() };
+        let spec = ZTransportPlanSpec {
+            candidates: vec![
+                candidate.clone(),
+                tied_sufficient,
+                insufficient_but_valid,
+                mismatched_measurement.clone(),
+            ],
+            max_evaluated: 1,
+            identification_limits: SidLimits::default(),
+        };
+        ProposalFixture { base, snapshot, proposed, mismatched_measurement, spec }
+    }
+
+    #[test]
+    fn a_measurement_candidate_that_does_not_complete_its_regime_is_invalid() {
+        let ProposalFixture { snapshot, mismatched_measurement, .. } = proposal_fixture();
+        assert!(matches!(
+            validate_z_transport_candidate(&snapshot, &mismatched_measurement).unwrap_err(),
+            ZTransportPlanningError::Invalid(_)
+        ));
+    }
+
+    #[test]
+    fn planning_ranks_only_verified_candidates_and_reports_truncation() {
+        let ProposalFixture { snapshot, spec, .. } = proposal_fixture();
+        let plan = plan_z_transport_evidence(&snapshot, &spec, &ctx()).unwrap();
+        assert_eq!(
+            plan.ranked_sufficient,
+            [Arc::<str>::from("low-z")],
+            "assessments: {:?}",
+            plan.assessments
+        );
+        assert!(plan.truncated());
+        assert_eq!(plan.evaluated, [Arc::<str>::from("low-z")]);
+        assert_eq!(
+            plan.unevaluated,
+            [
+                Arc::<str>::from("also-low-z"),
+                Arc::from("repeated-high-z"),
+                Arc::from("incomplete-measurement-action"),
+            ]
+        );
+        assert_eq!(plan.candidate_universe_size, 4);
+        assert!(matches!(
+            plan_z_transport_evidence(
+                &snapshot,
+                &ZTransportPlanSpec { max_evaluated: 0, ..spec.clone() },
+                &ctx()
+            )
+            .unwrap_err(),
+            ZTransportPlanningError::InvalidSpec(_)
+        ));
+        let full = plan_z_transport_evidence(
+            &snapshot,
+            &ZTransportPlanSpec { max_evaluated: 4, ..spec },
+            &ctx(),
+        )
+        .unwrap();
+        assert!(!full.truncated());
+        assert_eq!(full.ranked_sufficient, [Arc::<str>::from("also-low-z"), Arc::from("low-z")]);
+        assert!(matches!(full.assessments[2].outcome, ZTransportCandidateOutcome::Rejected { .. }));
+        let ZTransportCandidateOutcome::Rejected { reason } = &full.assessments[2].outcome else {
+            panic!("a repeated high-z experiment cannot repair the missing low-z factor");
+        };
+        assert!(reason.contains("missing"), "unexpected rejection: {reason}");
+    }
+
+    #[test]
+    fn a_verified_proposal_replays_through_its_wire_and_refuses_stale_or_future_wires() {
+        let ProposalFixture { snapshot, spec, .. } = proposal_fixture();
+        let plan = plan_z_transport_evidence(&snapshot, &spec, &ctx()).unwrap();
+        let ZTransportCandidateOutcome::VerifiedSufficient(proposal) = &plan.assessments[0].outcome
+        else {
+            panic!("proposed joint evidence should complete the family");
+        };
+        proposal.replay().unwrap();
+        let proposal_wire = proposal.to_wire().unwrap();
+        let encoded = serde_json::to_vec(&proposal_wire).unwrap();
+        let decoded: ZTransportProposalWire = serde_json::from_slice(&encoded).unwrap();
+        let restored = decoded.replay(SidLimits::default(), &ctx()).unwrap();
+        restored.replay().unwrap();
+        let mut stale_proposal = decoded.clone();
+        stale_proposal.snapshot.query.source = "other-source".into();
+        assert!(stale_proposal.replay(SidLimits::default(), &ctx()).is_err());
+        let mut future = decoded;
+        future.version = 2;
+        assert!(matches!(
+            future.replay(SidLimits::default(), &ctx()).unwrap_err(),
+            ZTransportPlanningError::UnsupportedVersion { version: 2 }
+        ));
+    }
+
+    #[test]
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one proposal exercised through every arrival outcome"
+    )]
+    fn proposal_arrival_reidentifies_against_the_actual_provider() {
+        let ProposalFixture { base, snapshot, proposed, spec, .. } = proposal_fixture();
+        let plan = plan_z_transport_evidence(&snapshot, &spec, &ctx()).unwrap();
+        let ZTransportCandidateOutcome::VerifiedSufficient(proposal) = &plan.assessments[0].outcome
+        else {
+            panic!("proposed joint evidence should complete the family");
+        };
+        let decoded: ZTransportProposalWire =
+            serde_json::from_slice(&serde_json::to_vec(&proposal.to_wire().unwrap()).unwrap())
+                .unwrap();
+        let restored = decoded.replay(SidLimits::default(), &ctx()).unwrap();
         let mut actual_regime = proposed;
         actual_regime.evidence_kind = EvidenceKind::Available;
         let actual_binding = RegimeBinding {

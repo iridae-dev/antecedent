@@ -29,7 +29,7 @@ use antecedent_validate::PredictiveCheckKind;
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/pag_ate_envelope_identified/expected.json"
+        "../../../assurance/verification/conformance/estimate/pag_ate_envelope_identified/expected.json"
     ))
     .unwrap()
 }
@@ -508,7 +508,7 @@ fn pag_identified_envelope_conditional_effect_pins() {
 
 fn response_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/class_aware_envelope/pag_identified.json"
+        "../../../assurance/verification/conformance/response/class_aware_envelope/pag_identified.json"
     ))
     .unwrap()
 }

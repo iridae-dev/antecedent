@@ -39,40 +39,6 @@ fn arrow_load_copies_and_exposes_table_view() {
     }
 }
 
-#[test]
-fn arrow_load_fixed_size_list_float64() {
-    use arrow_array::FixedSizeListArray;
-    use arrow_buffer::NullBuffer;
-
-    let values = Float64Array::from(vec![1.0, 2.0, 3.0, 4.0, 5.0, 6.0]);
-    let list = FixedSizeListArray::new(
-        Arc::new(Field::new("item", DataType::Float64, true)),
-        2,
-        Arc::new(values),
-        Some(NullBuffer::from(vec![true, false, true])),
-    );
-    let schema = Schema::new(vec![Field::new(
-        "v",
-        DataType::FixedSizeList(Arc::new(Field::new("item", DataType::Float64, true)), 2),
-        true,
-    )]);
-    let batch = RecordBatch::try_new(Arc::new(schema), vec![Arc::new(list)]).unwrap();
-    let loaded = tabular_from_record_batch(&batch).unwrap();
-    assert_eq!(loaded.data.row_count(), 3);
-    match loaded.data.column(VariableId::from_raw(0)).unwrap() {
-        crate::column::ColumnView::FixedVector(c) => {
-            assert_eq!(c.dim, 2);
-            assert!(c.validity.is_valid(0));
-            assert!(!c.validity.is_valid(1));
-            assert!(c.validity.is_valid(2));
-            assert!((c.values[0] - 1.0).abs() < f64::EPSILON);
-            assert!((c.values[1] - 2.0).abs() < f64::EPSILON);
-            assert!((c.values[4] - 5.0).abs() < f64::EPSILON);
-        }
-        _ => panic!("expected FixedVector"),
-    }
-}
-
 fn float_col(data: &TabularData, id: u32) -> &Float64Column {
     match data.column(VariableId::from_raw(id)).unwrap() {
         crate::column::ColumnView::Float64(c) => c,
@@ -97,106 +63,104 @@ fn arrow_null_float64_cell_reads_nan_on_every_path() {
 }
 
 #[test]
-fn arrow_cdi_nulls_copy_with_nan_when_slots_hold_placeholders() {
-    // arrow-rs writes 0.0 under null slots, like most exporters.
-    let x = Float64Array::from(vec![Some(1.0), None, Some(3.0)]);
-    assert_eq!(x.values()[1], 0.0);
-    let loaded =
-        tabular_from_arrow_c_columns(vec![ArrowCColumn::from_arrow_array("x", &x).unwrap()])
-            .unwrap();
-    assert_eq!(loaded.bytes_borrowed, 0);
-    let c = float_col(&loaded.data, 0);
-    assert!(!c.values.is_foreign());
-    assert!(!c.validity.is_valid(1));
-    assert!(c.values[1].is_nan());
-    assert!(loaded.data.float64_slice(VariableId::from_raw(0)).unwrap()[1].is_nan());
-    assert!((c.values[2] - 3.0).abs() < f64::EPSILON);
-}
-
-#[test]
-fn arrow_cdi_nulls_stay_zero_copy_when_slots_hold_nan() {
+fn arrow_cdi_null_slots_copy_when_placeholders_and_borrow_when_nan() {
     use arrow_buffer::{NullBuffer, ScalarBuffer};
-    let x = Float64Array::new(
+    // arrow-rs writes 0.0 under null slots, like most exporters.
+    let placeholders = Float64Array::from(vec![Some(1.0), None, Some(3.0)]);
+    assert_eq!(placeholders.values()[1], 0.0);
+    let nan_slots = Float64Array::new(
         ScalarBuffer::from(vec![1.0, f64::NAN, 3.0]),
         Some(NullBuffer::from(vec![true, false, true])),
     );
-    let loaded =
-        tabular_from_arrow_c_columns(vec![ArrowCColumn::from_arrow_array("x", &x).unwrap()])
-            .unwrap();
-    assert!(loaded.bytes_borrowed > 0);
-    let c = float_col(&loaded.data, 0);
-    assert!(c.values.is_foreign());
-    assert!(!c.validity.is_valid(1));
-    assert!(c.values[1].is_nan());
-}
-
-#[test]
-fn arrow_fixed_size_list_null_component_invalidates_row() {
-    use arrow_array::FixedSizeListArray;
-    use arrow_buffer::NullBuffer;
-
-    let values =
-        Float64Array::from(vec![Some(1.0), Some(2.0), Some(3.0), None, Some(5.0), Some(6.0)]);
-    let item = Arc::new(Field::new("item", DataType::Float64, true));
-    let list = FixedSizeListArray::new(
-        Arc::clone(&item),
-        2,
-        Arc::new(values),
-        Some(NullBuffer::from(vec![true, true, false])),
-    );
-    let schema = Schema::new(vec![Field::new("v", DataType::FixedSizeList(item, 2), true)]);
-    let batch = RecordBatch::try_new(Arc::new(schema), vec![Arc::new(list)]).unwrap();
-    let loaded = tabular_from_record_batch(&batch).unwrap();
-    match loaded.data.column(VariableId::from_raw(0)).unwrap() {
-        crate::column::ColumnView::FixedVector(c) => {
-            assert!(c.validity.is_valid(0));
-            assert_eq!(&c.values[0..2], &[1.0, 2.0]);
-            // Row 1 has a null component; row 2 is a null list slot.
-            assert!(!c.validity.is_valid(1));
-            assert!(!c.validity.is_valid(2));
-            assert!(c.values[2..].iter().all(|v| v.is_nan()));
+    // (case, array, zero-copy expected)
+    let cases = [("placeholder slots", placeholders, false), ("nan slots", nan_slots, true)];
+    for (case, x, zero_copy) in cases {
+        let loaded =
+            tabular_from_arrow_c_columns(vec![ArrowCColumn::from_arrow_array("x", &x).unwrap()])
+                .unwrap();
+        let c = float_col(&loaded.data, 0);
+        if zero_copy {
+            assert!(loaded.bytes_borrowed > 0, "{case}: expected a borrowed buffer");
+        } else {
+            assert_eq!(loaded.bytes_borrowed, 0, "{case}: expected a copy");
         }
-        _ => panic!("expected FixedVector"),
+        assert_eq!(c.values.is_foreign(), zero_copy, "{case}: foreign flag");
+        assert!(!c.validity.is_valid(1), "{case}: null slot must be invalid");
+        assert!(c.values[1].is_nan(), "{case}: null slot must read NaN");
+        assert!(
+            loaded.data.float64_slice(VariableId::from_raw(0)).unwrap()[1].is_nan(),
+            "{case}: slice must read NaN"
+        );
+        assert!((c.values[0] - 1.0).abs() < f64::EPSILON, "{case}: first value");
+        assert!((c.values[2] - 3.0).abs() < f64::EPSILON, "{case}: last value");
     }
 }
 
 #[test]
-fn sliced_fixed_size_list_reads_the_logical_window() {
+fn arrow_fixed_size_list_imports_values_validity_and_logical_window() {
     use arrow_array::FixedSizeListArray;
     use arrow_buffer::NullBuffer;
 
-    let values = Float64Array::from(vec![
-        Some(9.0),
-        Some(8.0),
-        Some(1.0),
-        Some(2.0),
-        Some(3.0),
-        None,
-        Some(5.0),
-        Some(6.0),
-    ]);
     let item = Arc::new(Field::new("item", DataType::Float64, true));
-    let list = FixedSizeListArray::new(
-        Arc::clone(&item),
-        2,
-        Arc::new(values),
-        Some(NullBuffer::from(vec![true, true, true, false])),
+    let build = |values: Vec<Option<f64>>, valid: Vec<bool>| {
+        FixedSizeListArray::new(
+            Arc::clone(&item),
+            2,
+            Arc::new(Float64Array::from(values)),
+            Some(NullBuffer::from(valid)),
+        )
+    };
+    let nan = f64::NAN;
+    let sliced_source = build(
+        vec![Some(9.0), Some(8.0), Some(1.0), Some(2.0), Some(3.0), None, Some(5.0), Some(6.0)],
+        vec![true, true, true, false],
     );
-    let window = list.slice(1, 2);
-    let schema = Schema::new(vec![Field::new("v", DataType::FixedSizeList(item, 2), true)]);
-    let batch = RecordBatch::try_new(Arc::new(schema), vec![Arc::new(window)]).unwrap();
-    let loaded = tabular_from_record_batch(&batch).unwrap();
-    match loaded.data.column(VariableId::from_raw(0)).unwrap() {
-        crate::column::ColumnView::FixedVector(c) => {
-            assert_eq!(c.dim, 2);
-            assert_eq!(c.len(), 2);
-            assert!(c.validity.is_valid(0));
-            assert_eq!(&c.values[0..2], &[1.0, 2.0]);
-            assert!(!c.validity.is_valid(1));
-            assert!(c.values[2].is_nan() && c.values[3].is_nan());
-            assert!(c.values.iter().all(|v| *v != 9.0 && *v != 8.0));
+    // (case, list, expected row validity, expected flattened values; NaN means must read NaN)
+    let cases = [
+        (
+            "null list slot",
+            build(
+                vec![Some(1.0), Some(2.0), Some(3.0), Some(4.0), Some(5.0), Some(6.0)],
+                vec![true, false, true],
+            ),
+            vec![true, false, true],
+            vec![1.0, 2.0, nan, nan, 5.0, 6.0],
+        ),
+        (
+            "null component invalidates row",
+            build(
+                vec![Some(1.0), Some(2.0), Some(3.0), None, Some(5.0), Some(6.0)],
+                vec![true, true, false],
+            ),
+            vec![true, false, false],
+            vec![1.0, 2.0, nan, nan, nan, nan],
+        ),
+        ("sliced window", sliced_source.slice(1, 2), vec![true, false], vec![1.0, 2.0, nan, nan]),
+    ];
+    for (case, list, valid, expected) in cases {
+        let schema =
+            Schema::new(vec![Field::new("v", DataType::FixedSizeList(Arc::clone(&item), 2), true)]);
+        let batch = RecordBatch::try_new(Arc::new(schema), vec![Arc::new(list)]).unwrap();
+        let loaded = tabular_from_record_batch(&batch).unwrap();
+        assert_eq!(loaded.data.row_count(), valid.len(), "{case}: row count");
+        match loaded.data.column(VariableId::from_raw(0)).unwrap() {
+            crate::column::ColumnView::FixedVector(c) => {
+                assert_eq!(c.dim, 2, "{case}: dim");
+                assert_eq!(c.len(), valid.len(), "{case}: len");
+                for (i, v) in valid.iter().enumerate() {
+                    assert_eq!(c.validity.is_valid(i), *v, "{case}: validity of row {i}");
+                }
+                assert_eq!(c.values.len(), expected.len(), "{case}: value count");
+                for (i, e) in expected.iter().enumerate() {
+                    if e.is_nan() {
+                        assert!(c.values[i].is_nan(), "{case}: value {i} must be NaN");
+                    } else {
+                        assert!((c.values[i] - e).abs() < f64::EPSILON, "{case}: value {i}");
+                    }
+                }
+            }
+            _ => panic!("{case}: expected FixedVector"),
         }
-        _ => panic!("expected FixedVector"),
     }
 }
 

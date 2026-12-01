@@ -81,12 +81,33 @@ class CalibrationIdentityAliasTests(unittest.TestCase):
             ):
                 return aliases.validated_aliases(root)
 
-    def test_status_flag_alone_cannot_activate_mapping(self) -> None:
+    def test_a_pending_mapping_cannot_gain_authority_by_altered_metadata(self) -> None:
         metadata = self.pending_metadata()
-        with self.assertRaisesRegex(ValueError, "reviewed native construction"):
-            self.validate_modified(
-                metadata.replace("pending_identity_replay", "verified_identity_replay")
-            )
+        cases = [
+            (
+                "status flag alone cannot activate the mapping",
+                metadata.replace("pending_identity_replay", "verified_identity_replay"),
+                "reviewed native construction",
+            ),
+            (
+                "foreign record is refused",
+                metadata.replace(aliases.RECORD_ID, "cov.foreign"),
+                "exact original",
+            ),
+            (
+                "changed measurement sha is refused",
+                metadata.replace(aliases.MEASUREMENT_SHA, "0" * 40),
+                "exact original",
+            ),
+            (
+                "pending mapping cannot embed an unverified functional",
+                metadata + '\ncanonical_functional = "fabricated"\n',
+                "unchecked runtime claims",
+            ),
+        ]
+        for name, changed, message in cases:
+            with self.subTest(name), self.assertRaisesRegex(ValueError, message):
+                self.validate_modified(changed)
 
     def test_receipt_hash_and_path_cannot_be_forged_or_escape_registry(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -139,17 +160,6 @@ class CalibrationIdentityAliasTests(unittest.TestCase):
                 self.assertRaisesRegex(ValueError, "clean committed main"),
             ):
                 aliases.clean_main_source(root)
-
-    def test_foreign_record_and_changed_measurement_sha_refuse(self) -> None:
-        metadata = self.pending_metadata()
-        for old, new in ((aliases.RECORD_ID, "cov.foreign"), (aliases.MEASUREMENT_SHA, "0" * 40)):
-            with self.subTest(old=old), self.assertRaisesRegex(ValueError, "exact original"):
-                self.validate_modified(metadata.replace(old, new))
-
-    def test_pending_mapping_cannot_embed_an_unverified_functional(self) -> None:
-        metadata = self.pending_metadata()
-        with self.assertRaisesRegex(ValueError, "unchecked runtime claims"):
-            self.validate_modified(metadata + '\ncanonical_functional = "fabricated"\n')
 
     def test_verified_receipts_require_exact_native_protocol_and_all_replayed_values(self) -> None:
         import collect_coverage_records

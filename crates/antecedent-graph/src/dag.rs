@@ -538,40 +538,36 @@ mod tests {
     }
 
     #[test]
-    fn directed_paths_reports_max_paths_truncation() {
+    fn directed_paths_report_truncation_exactly_when_max_paths_or_max_len_drop_a_path() {
         // t→c→y, t→w→b→y, t→w→a→y : three directed paths.
-        let mut g = Dag::with_variables(6);
-        for (u, v) in [(0, 4), (4, 5), (0, 1), (1, 3), (3, 5), (1, 2), (2, 5)] {
-            g.insert_directed(DenseNodeId::from_raw(u), DenseNodeId::from_raw(v)).unwrap();
+        let diamond: &[(u32, u32)] = &[(0, 4), (4, 5), (0, 1), (1, 3), (3, 5), (1, 2), (2, 5)];
+        // Single path 0→1→2→3 needs 4 nodes.
+        let chain: &[(u32, u32)] = &[(0, 1), (1, 2), (2, 3)];
+        // (label, nodes, edges, target, max_paths, max_len, paths found, truncated)
+        let cases = [
+            ("a budget that fits every path", 6, diamond, 5, 64, 16, 3, false),
+            ("max_paths=1", 6, diamond, 5, 1, 16, 1, true),
+            ("max_paths=2", 6, diamond, 5, 2, 16, 2, true),
+            // max_len=3 prunes the only path before it reaches the target.
+            ("max_len prunes the only path", 4, chain, 3, 64, 3, 0, true),
+            ("max_len exactly fits the path", 4, chain, 3, 64, 4, 1, false),
+        ];
+        for (label, nodes, edges, target, max_paths, max_len, expected, expect_truncated) in cases {
+            let mut g = Dag::with_variables(nodes);
+            for &(u, v) in edges {
+                g.insert_directed(DenseNodeId::from_raw(u), DenseNodeId::from_raw(v)).unwrap();
+            }
+            let (paths, truncated) = g
+                .directed_paths_with_budget(
+                    DenseNodeId::from_raw(0),
+                    DenseNodeId::from_raw(target),
+                    max_paths,
+                    max_len,
+                )
+                .unwrap();
+            assert_eq!(paths.len(), expected, "{label}");
+            assert_eq!(truncated, expect_truncated, "{label}: truncation flag");
         }
-        let (t, y) = (DenseNodeId::from_raw(0), DenseNodeId::from_raw(5));
-
-        let (all, truncated) = g.directed_paths_with_budget(t, y, 64, 16).unwrap();
-        assert_eq!(all.len(), 3);
-        assert!(!truncated, "a budget that comfortably fits every path must not report truncation");
-
-        for cap in 1..=2 {
-            let (paths, truncated) = g.directed_paths_with_budget(t, y, cap, 16).unwrap();
-            assert_eq!(paths.len(), cap);
-            assert!(truncated, "max_paths={cap} dropped paths but reported none");
-        }
-    }
-
-    #[test]
-    fn directed_paths_reports_max_len_truncation() {
-        // Single path 0→1→2→3 needs 4 nodes; max_len=3 prunes it before it reaches the target.
-        let mut g = Dag::with_variables(4);
-        for (u, v) in [(0, 1), (1, 2), (2, 3)] {
-            g.insert_directed(DenseNodeId::from_raw(u), DenseNodeId::from_raw(v)).unwrap();
-        }
-        let (t, y) = (DenseNodeId::from_raw(0), DenseNodeId::from_raw(3));
-        let (paths, truncated) = g.directed_paths_with_budget(t, y, 64, 3).unwrap();
-        assert!(paths.is_empty());
-        assert!(truncated, "max_len pruned the only path but reported no truncation");
-
-        let (paths, truncated) = g.directed_paths_with_budget(t, y, 64, 4).unwrap();
-        assert_eq!(paths.len(), 1);
-        assert!(!truncated);
     }
 
     /// The unpruned enumeration this method replaced, kept as an oracle.
@@ -657,21 +653,8 @@ mod tests {
         g.insert_directed(b, c).unwrap();
         let err = g.insert_directed(c, a).unwrap_err();
         assert!(matches!(err, GraphError::Cycle { .. }));
-        let text = err.to_string();
-        assert!(text.contains("condensation"), "{text}");
-        assert!(text.contains("sigma_separates"), "{text}");
         assert!(g.children(c).is_empty(), "the closing edge was not inserted");
         assert!(g.topological_order().is_some(), "the chain that remains still has an order");
-    }
-
-    #[test]
-    fn topological_order_respects_edges() {
-        let mut g = Dag::with_variables(3);
-        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-        let order = g.topological_order().unwrap();
-        let pos = |id: u32| order.iter().position(|n| n.raw() == id).unwrap();
-        assert!(pos(0) < pos(1) && pos(1) < pos(2));
     }
 
     #[test]

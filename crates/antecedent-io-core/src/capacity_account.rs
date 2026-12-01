@@ -1139,6 +1139,47 @@ mod tests {
         assert_eq!(&*account.stored_bytes(first).unwrap(), &[1, 2]);
     }
 
+    #[test]
+    fn a_failed_disk_spill_leaves_the_account_and_the_directory_unchanged() {
+        // The second entry's target is an existing directory, so its rename fails after the
+        // first entry was already written. The first target is either free or caller-owned.
+        for (case, caller_owns_first_target) in
+            [("free first target", false), ("caller-owned first target", true)]
+        {
+            let dir = TempDir::new(if caller_owns_first_target {
+                "existing-file-rollback"
+            } else {
+                "failed-write"
+            });
+            let mut account = CapacityAccount::new(64);
+            let first = account.admit(AccountedKind::Cache, payload(&[1, 2])).expect("first");
+            let second = account.admit(AccountedKind::Scores, payload(&[3, 4])).expect("second");
+            let existing = dir.0.join(format!("entry-{first}.spill"));
+            if caller_owns_first_target {
+                std::fs::write(&existing, b"caller-owned data").unwrap();
+            }
+            std::fs::create_dir(dir.0.join(format!("entry-{second}.spill"))).expect("block target");
+            let before = dir.entries();
+            let refusal = account.retain_disk_backed(&dir.0).expect_err("rename onto a directory");
+            if !caller_owns_first_target {
+                assert!(matches!(refusal, CapacityError::SpillIo { .. }), "{case}: {refusal:?}");
+            }
+            assert_eq!(account.retention(), OutputRetention::FullReusable, "{case}");
+            assert_eq!(account.resident_bytes().expect("payloads kept"), 4, "{case}");
+            assert_eq!(&*account.stored_bytes(first).expect("first kept"), &[1, 2], "{case}");
+            assert_eq!(dir.entries(), before, "{case}: directory unchanged");
+            if caller_owns_first_target {
+                assert_eq!(
+                    std::fs::read(&existing).expect("preserve caller's file"),
+                    b"caller-owned data",
+                    "{case}"
+                );
+            } else {
+                assert_eq!(dir.entries(), vec![format!("entry-{second}.spill")], "{case}");
+            }
+        }
+    }
+
     #[cfg(unix)]
     #[test]
     fn disk_spill_permissions_are_owner_only() {

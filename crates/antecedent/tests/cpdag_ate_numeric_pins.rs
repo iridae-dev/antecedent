@@ -18,7 +18,7 @@ use antecedent_validate::PredictiveCheckKind;
 
 fn cpdag_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cpdag_ate_envelope/expected.json"
+        "../../../assurance/verification/conformance/estimate/cpdag_ate_envelope/expected.json"
     ))
     .unwrap()
 }

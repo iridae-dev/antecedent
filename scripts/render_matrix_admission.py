@@ -61,28 +61,33 @@ def render_matrix_admission(snapshot: dict) -> str:
     for start in range(0, len(order), 16):
         lines.append("    " + ", ".join(map(str, order[start:start + 16])) + ",")
     lines.extend(("];", STANDING_START, "const STANDING: &[MatrixStanding] = &["))
+    # A release build admits a cell whose compile recipe is admitted and whose records are
+    # current; a development build admits every cell with an admitted compile recipe and
+    # records, where it runs one, what a release build lacks for it.
     admitted = []
-    earning = []
+    development = []
     for index, row in enumerate(rows):
         status = row.get("status")
         if status not in ("supported", "not_supported", "n_a"):
             raise ValueError(f"invalid matrix standing for {coordinate[index]}: {status!r}")
         candidate = row.get("candidate") is True
         can_release = candidate and status == "supported"
-        can_earn = candidate and status in ("supported", "not_supported")
+        can_develop = candidate and status in ("supported", "not_supported")
         if can_release:
             admitted.append(index)
-        if can_earn:
-            earning.append(index)
-        missing = _strings(row.get("missing_evidence", []))
+        if can_develop:
+            development.append(index)
+        evidence = [] if can_release else list(row.get("missing_evidence", []))
+        if can_develop and not can_release and not evidence:
+            raise ValueError(f"owed matrix cell {coordinate[index]} lists no missing evidence")
         lines.append(
-            f"    MatrixStanding {{ admitted: {_bool(can_release)}, earning: {_bool(can_earn)},"
-            f" missing: {missing} }},"
+            f"    MatrixStanding {{ admitted: {_bool(can_release)}, development: {_bool(can_develop)},"
+            f" missing: {_strings(evidence)} }},"
         )
     lines.append("];")
     for attr, indices in (
-        ("not(antecedent_earning_candidate)", admitted),
-        ("antecedent_earning_candidate", earning),
+        ('not(feature = "development")', admitted),
+        ('feature = "development"', development),
     ):
         lines.extend((f"#[cfg({attr})]", "const PUBLISHED: &[SupportedCell] = &["))
         lines.extend(f"    MATRIX_ROWS[{index}].cell," for index in indices)

@@ -119,32 +119,29 @@ def test_delayed_entry_competing_risks_cif_known_truth():
     assert result.support_status == "unsupported_point_utility"
 
 
-@pytest.mark.parametrize("family", ["survival", "competing"])
-def test_delayed_entry_requires_supported_observation_contract(family: str):
+def _family(family: str):
     if family == "survival":
-        query_type = antecedent.survival.SurvivalOutcome
-        args = ("duration", "event", "treated", 4)
-        data = _survival_data()
-    else:
-        query_type = antecedent.survival.CompetingRisksOutcome
-        args = ("duration", "cause", "treated", 1, 3)
-        data = _competing_data()
-
-    with pytest.raises(CausalValueError, match="explicit IndependentGiven"):
-        no_assumption = query_type(*args, randomized=True, delayed_entry="entry")
-        require_success(antecedent.analyze(data, query=no_assumption))
-
-    with pytest.raises(CausalValueError, match="conditional delayed entry is unsupported"):
-        conditional = query_type(
-            *args,
-            randomized=True,
-            delayed_entry="entry",
-            observation_assumption=IndependentGiven(("z",)),
+        return (
+            antecedent.survival.SurvivalOutcome,
+            ("duration", "event", "treated", 4),
+            _survival_data(),
         )
-        require_success(antecedent.analyze(data, query=conditional))
+    return (
+        antecedent.survival.CompetingRisksOutcome,
+        ("duration", "cause", "treated", 1, 3),
+        _competing_data(),
+    )
 
 
-def test_delayed_entry_refuses_invalid_intervals_and_unanchored_origin():
+def _contract_case(family: str, assumption):
+    query_type, args, data = _family(family)
+    kwargs = {} if assumption is None else {"observation_assumption": assumption}
+    return data, query_type(*args, randomized=True, delayed_entry="entry", **kwargs)
+
+
+def _interval_case(damage):
+    data = _survival_data()
+    damage(data)
     query = antecedent.survival.SurvivalOutcome(
         "duration",
         "event",
@@ -154,17 +151,69 @@ def test_delayed_entry_refuses_invalid_intervals_and_unanchored_origin():
         delayed_entry="entry",
         observation_assumption=IndependentGiven(()),
     )
-    invalid = _survival_data()
-    invalid.loc[0, "entry"] = invalid.loc[0, "duration"]
-    with pytest.raises(CausalUnsupportedError, match="earlier than exit"):
-        require_success(antecedent.analyze(invalid, query=query))
+    return data, query
 
-    negative_entry = _survival_data()
-    negative_entry.loc[0, "entry"] = -0.5
-    with pytest.raises(CausalUnsupportedError, match="entry times must be finite, nonnegative"):
-        require_success(antecedent.analyze(negative_entry, query=query))
 
-    unanchored = _survival_data()
-    unanchored.loc[unanchored["treated"] == 0, "entry"] = 0.25
-    with pytest.raises(CausalUnsupportedError, match="time-zero entrant in each arm"):
-        require_success(antecedent.analyze(unanchored, query=query))
+def _entry_equals_exit(data):
+    data.loc[0, "entry"] = data.loc[0, "duration"]
+
+
+def _negative_entry(data):
+    data.loc[0, "entry"] = -0.5
+
+
+def _unanchored_origin(data):
+    data.loc[data["treated"] == 0, "entry"] = 0.25
+
+
+@pytest.mark.parametrize(
+    ("build", "error", "message"),
+    [
+        (
+            lambda: _contract_case("survival", None),
+            CausalValueError,
+            "explicit IndependentGiven",
+        ),
+        (
+            lambda: _contract_case("survival", IndependentGiven(("z",))),
+            CausalValueError,
+            "conditional delayed entry is unsupported",
+        ),
+        (
+            lambda: _contract_case("competing", None),
+            CausalValueError,
+            "explicit IndependentGiven",
+        ),
+        (
+            lambda: _contract_case("competing", IndependentGiven(("z",))),
+            CausalValueError,
+            "conditional delayed entry is unsupported",
+        ),
+        (lambda: _interval_case(_entry_equals_exit), CausalUnsupportedError, "earlier than exit"),
+        (
+            lambda: _interval_case(_negative_entry),
+            CausalUnsupportedError,
+            "entry times must be finite, nonnegative",
+        ),
+        (
+            lambda: _interval_case(_unanchored_origin),
+            CausalUnsupportedError,
+            "time-zero entrant in each arm",
+        ),
+    ],
+    ids=[
+        "survival-no-assumption",
+        "survival-conditional",
+        "competing-no-assumption",
+        "competing-conditional",
+        "entry-not-before-exit",
+        "negative-entry",
+        "unanchored-origin",
+    ],
+)
+def test_delayed_entry_refuses_an_unsupported_observation_contract_or_invalid_intervals(
+    build, error, message
+):
+    with pytest.raises(error, match=message):
+        data, query = build()
+        require_success(antecedent.analyze(data, query=query))

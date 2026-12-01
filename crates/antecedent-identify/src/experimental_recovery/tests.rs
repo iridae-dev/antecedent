@@ -176,108 +176,188 @@ fn rank_deficiency_names_unresolved_directions_and_leaves_the_goal_open() {
 }
 
 #[test]
-fn records_latent_variable_expansion_as_not_this_recipe() {
-    let as_attempt =
-        ExperimentDesign { nodes: three(), attempt: RecoveryAttempt::LatentVariableExpansion };
-    let decision = decide_experimental_recovery(&as_attempt);
-    assert!(!decision.goal_closed());
-    assert!(decision.coefficient_recovery().is_none());
-    let ExperimentalRecoveryDecision::NotThisRecipe(attempt) = decision else {
-        panic!("expected not_this_recipe");
-    };
-    assert_eq!(attempt, NotThisRecipe::LatentVariableExpansion);
-    assert_eq!(attempt.name(), LATENT_VARIABLE_EXPANSION_ATTEMPT);
-
-    let nodes = three();
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
-    clamp_set_mut(&mut design).noise = DeclaredNoiseLaw::LatentConfounding;
-    let decision = decide_experimental_recovery(&design);
-    assert!(matches!(
-        decision,
-        ExperimentalRecoveryDecision::NotThisRecipe(NotThisRecipe::LatentVariableExpansion)
-    ));
-}
-
-#[test]
-fn records_prior_regularization_as_not_this_recipe() {
-    let design = ExperimentDesign { nodes: three(), attempt: RecoveryAttempt::PriorRegularization };
-    let decision = decide_experimental_recovery(&design);
-    assert!(!decision.goal_closed());
-    assert!(decision.coefficient_recovery().is_none());
-    let ExperimentalRecoveryDecision::NotThisRecipe(attempt) = decision else {
-        panic!("expected not_this_recipe");
-    };
-    assert_eq!(attempt, NotThisRecipe::PriorRegularization);
-    assert_eq!(attempt.name(), PRIOR_REGULARIZATION_ATTEMPT);
-}
-
-#[test]
-fn refuses_a_clamp_conditioned_on_the_factual_disturbance() {
-    let nodes = three();
-    let mut experiments = all_but_one(&nodes);
-    experiments[0].exogeneity = ClampExogeneity::ConditionedOnFactualDisturbance;
-    let decision = decide_experimental_recovery(&clamp_design(nodes, experiments, Vec::new()));
-    assert!(decision.coefficient_recovery().is_none());
-    let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
-        panic!("expected an exogeneity refusal");
-    };
-    assert_eq!(refusal.reason, RefusalReason::ClampNotExogenous { experiment: 0 });
-    assert_eq!(refusal.next_attempt.name(), CLAMP_EXPERIMENT_RECIPE);
-}
-
-#[test]
-fn keeps_weak_stability_distinct_from_physical_dynamical_stability() {
-    let nodes = three();
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+fn unsupported_attempts_are_recorded_as_not_this_recipe() {
+    // records latent variable expansion as not this recipe.
     {
-        let set = clamp_set_mut(&mut design);
-        set.weak_stability = WeakStability::NotDeclared;
-        set.physical_dynamical_stability = PhysicalDynamicalStability::Declared;
+        let as_attempt =
+            ExperimentDesign { nodes: three(), attempt: RecoveryAttempt::LatentVariableExpansion };
+        let decision = decide_experimental_recovery(&as_attempt);
+        assert!(!decision.goal_closed());
+        assert!(decision.coefficient_recovery().is_none());
+        let ExperimentalRecoveryDecision::NotThisRecipe(attempt) = decision else {
+            panic!("expected not_this_recipe");
+        };
+        assert_eq!(attempt, NotThisRecipe::LatentVariableExpansion);
+        assert_eq!(attempt.name(), LATENT_VARIABLE_EXPANSION_ATTEMPT);
+
+        let nodes = three();
+        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+        clamp_set_mut(&mut design).noise = DeclaredNoiseLaw::LatentConfounding;
+        let decision = decide_experimental_recovery(&design);
+        assert!(matches!(
+            decision,
+            ExperimentalRecoveryDecision::NotThisRecipe(NotThisRecipe::LatentVariableExpansion)
+        ));
     }
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
-        panic!("physical dynamical stability must not stand in for invertibility");
-    };
-    assert_eq!(refusal.reason, RefusalReason::PhysicalDynamicalStabilityIsNotWeakStability);
-
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
-    clamp_set_mut(&mut design).weak_stability = WeakStability::NotDeclared;
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
-        panic!("missing invertibility must be refused");
-    };
-    assert_eq!(refusal.reason, RefusalReason::WeakStabilityNotDeclared);
-
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
-    clamp_set_mut(&mut design).physical_dynamical_stability = PhysicalDynamicalStability::Declared;
-    let decision = decide_experimental_recovery(&design);
-    assert!(matches!(decision, ExperimentalRecoveryDecision::Recovered(_)));
-    assert!(decision.goal_closed());
+    // records prior regularization as not this recipe.
+    {
+        let design =
+            ExperimentDesign { nodes: three(), attempt: RecoveryAttempt::PriorRegularization };
+        let decision = decide_experimental_recovery(&design);
+        assert!(!decision.goal_closed());
+        assert!(decision.coefficient_recovery().is_none());
+        let ExperimentalRecoveryDecision::NotThisRecipe(attempt) = decision else {
+            panic!("expected not_this_recipe");
+        };
+        assert_eq!(attempt, NotThisRecipe::PriorRegularization);
+        assert_eq!(attempt.name(), PRIOR_REGULARIZATION_ATTEMPT);
+    }
 }
 
 #[test]
-fn refuses_dependent_regimes() {
-    let nodes = three();
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
-    clamp_set_mut(&mut design).regimes = RegimeAssumption::Dependent;
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
-        panic!("expected a regime refusal");
-    };
-    assert_eq!(refusal.reason, RefusalReason::DependentRegimes);
-    assert_eq!(refusal.next_attempt, CLAMP_EXPERIMENT_RECIPE_ATTEMPT);
+fn invalid_clamp_designs_are_refused_with_their_reason() {
+    // refuses a clamp conditioned on the factual disturbance.
+    {
+        let nodes = three();
+        let mut experiments = all_but_one(&nodes);
+        experiments[0].exogeneity = ClampExogeneity::ConditionedOnFactualDisturbance;
+        let decision = decide_experimental_recovery(&clamp_design(nodes, experiments, Vec::new()));
+        assert!(decision.coefficient_recovery().is_none());
+        let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
+            panic!("expected an exogeneity refusal");
+        };
+        assert_eq!(refusal.reason, RefusalReason::ClampNotExogenous { experiment: 0 });
+        assert_eq!(refusal.next_attempt.name(), CLAMP_EXPERIMENT_RECIPE);
+    }
+    // refuses dependent regimes.
+    {
+        let nodes = three();
+        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+        clamp_set_mut(&mut design).regimes = RegimeAssumption::Dependent;
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
+            panic!("expected a regime refusal");
+        };
+        assert_eq!(refusal.reason, RefusalReason::DependentRegimes);
+        assert_eq!(refusal.next_attempt, CLAMP_EXPERIMENT_RECIPE_ATTEMPT);
+    }
+    // refuses an undeclared noise law.
+    {
+        let nodes = three();
+        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+        clamp_set_mut(&mut design).noise = DeclaredNoiseLaw::Undeclared;
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
+            panic!("expected a noise-law refusal");
+        };
+        assert_eq!(refusal.reason, RefusalReason::NoiseLawUndeclared);
+    }
+    // refuses a clamp set that does not partition the nodes.
+    {
+        let nodes = three();
+        let experiments = vec![DeclaredClampExperiment {
+            clamped: vec![node(0), node(1)],
+            passive: vec![node(1)],
+            exogeneity: ClampExogeneity::RandomizedIntervention,
+        }];
+        let decision = decide_experimental_recovery(&clamp_design(nodes, experiments, Vec::new()));
+        let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
+            panic!("expected a design fault");
+        };
+        assert_eq!(
+            refusal.reason,
+            RefusalReason::DesignFault(DesignFault::ExperimentDoesNotPartition { experiment: 0 })
+        );
+    }
 }
 
 #[test]
-fn refuses_an_undeclared_noise_law() {
-    let nodes = three();
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
-    clamp_set_mut(&mut design).noise = DeclaredNoiseLaw::Undeclared;
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
-        panic!("expected a noise-law refusal");
-    };
-    assert_eq!(refusal.reason, RefusalReason::NoiseLawUndeclared);
+fn stability_declarations_are_not_interchangeable() {
+    // keeps weak stability distinct from physical dynamical stability.
+    {
+        let nodes = three();
+        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+        {
+            let set = clamp_set_mut(&mut design);
+            set.weak_stability = WeakStability::NotDeclared;
+            set.physical_dynamical_stability = PhysicalDynamicalStability::Declared;
+        }
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
+            panic!("physical dynamical stability must not stand in for invertibility");
+        };
+        assert_eq!(refusal.reason, RefusalReason::PhysicalDynamicalStabilityIsNotWeakStability);
+
+        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+        clamp_set_mut(&mut design).weak_stability = WeakStability::NotDeclared;
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
+            panic!("missing invertibility must be refused");
+        };
+        assert_eq!(refusal.reason, RefusalReason::WeakStabilityNotDeclared);
+
+        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+        clamp_set_mut(&mut design).physical_dynamical_stability =
+            PhysicalDynamicalStability::Declared;
+        let decision = decide_experimental_recovery(&design);
+        assert!(matches!(decision, ExperimentalRecoveryDecision::Recovered(_)));
+        assert!(decision.goal_closed());
+    }
+    // uniqueness restriction is not a stability certificate.
+    {
+        for restriction in [
+            UniquenessRestriction::MinimumNormCompletion,
+            UniquenessRestriction::BackgroundZero,
+            UniquenessRestriction::Faithfulness,
+        ] {
+            let nodes = three();
+            let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+            {
+                let set = clamp_set_mut(&mut design);
+                set.weak_stability = WeakStability::NotDeclared;
+                set.uniqueness_restriction = restriction;
+            }
+            let decision = decide_experimental_recovery(&design);
+            assert!(decision.coefficient_recovery().is_none());
+            let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
+                panic!("a uniqueness restriction must not stand in for invertibility");
+            };
+            assert_eq!(
+                refusal.reason,
+                RefusalReason::UniquenessRestrictionIsNotAStabilityCertificate
+            );
+            assert_eq!(refusal.next_attempt, CLAMP_EXPERIMENT_RECIPE_ATTEMPT);
+        }
+
+        let nodes = three();
+        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+        {
+            let set = clamp_set_mut(&mut design);
+            set.weak_stability = WeakStability::NotDeclared;
+            set.physical_dynamical_stability = PhysicalDynamicalStability::Declared;
+            set.uniqueness_restriction = UniquenessRestriction::MinimumNormCompletion;
+        }
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
+            panic!("physical stability stays a distinct refusal");
+        };
+        assert_eq!(refusal.reason, RefusalReason::PhysicalDynamicalStabilityIsNotWeakStability);
+
+        let nodes = three();
+        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
+        clamp_set_mut(&mut design).uniqueness_restriction =
+            UniquenessRestriction::MinimumNormCompletion;
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Recovered(recovery) = decision else {
+            panic!("a restriction on a closed design is not a stability certificate");
+        };
+        assert!(recovery.goal_closed());
+        assert_eq!(recovery.uniqueness_restriction, UniquenessRestriction::MinimumNormCompletion);
+        assert_eq!(
+            clamp_set_mut(&mut design).physical_dynamical_stability,
+            PhysicalDynamicalStability::NotDeclared
+        );
+    }
 }
 
 #[test]
@@ -297,24 +377,6 @@ fn null_experiment_does_not_satisfy_pair_coverage() {
     assert_eq!(recovery.unresolved.len(), 3);
 }
 
-#[test]
-fn refuses_a_clamp_set_that_does_not_partition_the_nodes() {
-    let nodes = three();
-    let experiments = vec![DeclaredClampExperiment {
-        clamped: vec![node(0), node(1)],
-        passive: vec![node(1)],
-        exogeneity: ClampExogeneity::RandomizedIntervention,
-    }];
-    let decision = decide_experimental_recovery(&clamp_design(nodes, experiments, Vec::new()));
-    let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
-        panic!("expected a design fault");
-    };
-    assert_eq!(
-        refusal.reason,
-        RefusalReason::DesignFault(DesignFault::ExperimentDoesNotPartition { experiment: 0 })
-    );
-}
-
 fn deficient_into_zero() -> DeclaredEquationRank {
     DeclaredEquationRank {
         target: node(0),
@@ -332,85 +394,139 @@ fn one_passive_experiment() -> Vec<DeclaredClampExperiment> {
 }
 
 #[test]
-fn sample_full_column_rank_does_not_recover_a_weak_design() {
-    let nodes = three();
-    let mut design = clamp_design(nodes, one_passive_experiment(), Vec::new());
-    clamp_set_mut(&mut design).finite_sample_conditioning =
-        FiniteSampleConditioning::SampleFullColumnRank;
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
-        panic!("a sample full rank must not close an under-covered row");
-    };
-    assert!(!recovery.goal_closed());
-    assert_eq!(recovery.finite_sample_conditioning, FiniteSampleConditioning::SampleFullColumnRank);
-    assert_eq!(recovery.uniqueness_restriction, UniquenessRestriction::NotOffered);
-    assert_eq!(recovery.recoverable, vec![coefficient(0, 1), coefficient(0, 2)]);
-    assert_eq!(recovery.unresolved.len(), 2);
-    assert!(recovery.unresolved.iter().all(|direction| {
-        matches!(direction.reason, UnresolvedReason::IncompletePairCoverage { .. })
-    }));
-    assert!(!recovery.recoverable.contains(&coefficient(1, 0)));
-    assert!(!recovery.recoverable.contains(&coefficient(2, 0)));
+fn sample_full_column_rank_does_not_close_uncovered_rows() {
+    // sample full column rank does not recover a weak design.
+    {
+        let nodes = three();
+        let mut design = clamp_design(nodes, one_passive_experiment(), Vec::new());
+        clamp_set_mut(&mut design).finite_sample_conditioning =
+            FiniteSampleConditioning::SampleFullColumnRank;
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
+            panic!("a sample full rank must not close an under-covered row");
+        };
+        assert!(!recovery.goal_closed());
+        assert_eq!(
+            recovery.finite_sample_conditioning,
+            FiniteSampleConditioning::SampleFullColumnRank
+        );
+        assert_eq!(recovery.uniqueness_restriction, UniquenessRestriction::NotOffered);
+        assert_eq!(recovery.recoverable, vec![coefficient(0, 1), coefficient(0, 2)]);
+        assert_eq!(recovery.unresolved.len(), 2);
+        assert!(recovery.unresolved.iter().all(|direction| {
+            matches!(direction.reason, UnresolvedReason::IncompletePairCoverage { .. })
+        }));
+        assert!(!recovery.recoverable.contains(&coefficient(1, 0)));
+        assert!(!recovery.recoverable.contains(&coefficient(2, 0)));
+    }
+    // sample full column rank does not support a rank on an uncovered row.
+    {
+        let nodes = three();
+        let ranks =
+            vec![DeclaredEquationRank { target: node(1), column_rank: 2, nullspace: Vec::new() }];
+        let mut design = clamp_design(nodes, one_passive_experiment(), ranks);
+        clamp_set_mut(&mut design).finite_sample_conditioning =
+            FiniteSampleConditioning::SampleFullColumnRank;
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
+            panic!("an uncovered rank declaration is a partial report, not a refusal");
+        };
+        assert!(!recovery.goal_closed());
+        assert!(!recovery.generic);
+        assert_eq!(
+            recovery.warnings,
+            vec![RecoveryWarning::RankDeclarationOnUncoveredTarget { target: node(1) }]
+        );
+        assert_eq!(
+            recovery.warnings[0].design_fault(),
+            DesignFault::RankDeclarationOnUncoveredTarget
+        );
+        assert!(recovery.recoverable.iter().all(|coefficient| coefficient.into == node(0)));
+        assert!(recovery.unresolved.iter().any(|direction| {
+            matches!(
+                direction.reason,
+                UnresolvedReason::IncompletePairCoverage { target, .. } if target == node(1)
+            )
+        }));
+    }
 }
 
 #[test]
-fn sample_full_column_rank_does_not_support_a_rank_on_an_uncovered_row() {
-    let nodes = three();
-    let ranks =
-        vec![DeclaredEquationRank { target: node(1), column_rank: 2, nullspace: Vec::new() }];
-    let mut design = clamp_design(nodes, one_passive_experiment(), ranks);
-    clamp_set_mut(&mut design).finite_sample_conditioning =
-        FiniteSampleConditioning::SampleFullColumnRank;
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
-        panic!("an uncovered rank declaration is a partial report, not a refusal");
-    };
-    assert!(!recovery.goal_closed());
-    assert!(!recovery.generic);
-    assert_eq!(
-        recovery.warnings,
-        vec![RecoveryWarning::RankDeclarationOnUncoveredTarget { target: node(1) }]
-    );
-    assert_eq!(recovery.warnings[0].design_fault(), DesignFault::RankDeclarationOnUncoveredTarget);
-    assert!(recovery.recoverable.iter().all(|coefficient| coefficient.into == node(0)));
-    assert!(recovery.unresolved.iter().any(|direction| {
-        matches!(
-            direction.reason,
-            UnresolvedReason::IncompletePairCoverage { target, .. } if target == node(1)
-        )
-    }));
-}
-
-#[test]
-fn finite_condition_number_does_not_fill_a_rank_deficient_row() {
-    let nodes = three();
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), vec![deficient_into_zero()]);
-    clamp_set_mut(&mut design).finite_sample_conditioning =
-        FiniteSampleConditioning::FiniteConditionNumber;
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
-        panic!("a finite condition number must not fill a nullspace");
-    };
-    assert!(!recovery.goal_closed());
-    assert_eq!(
-        recovery.finite_sample_conditioning,
-        FiniteSampleConditioning::FiniteConditionNumber
-    );
-    assert_eq!(
-        recovery.recoverable,
-        vec![coefficient(1, 0), coefficient(1, 2), coefficient(2, 0), coefficient(2, 1)]
-    );
-    assert_eq!(recovery.unresolved.len(), 2);
-    assert_eq!(recovery.unresolved[0].support, vec![coefficient(0, 1)]);
-    assert_eq!(recovery.unresolved[1].support, vec![coefficient(0, 2)]);
-    assert!(recovery.unresolved.iter().all(|direction| {
-        direction.reason
-            == UnresolvedReason::DeficientConstraintRank {
-                target: node(0),
-                column_rank: 0,
-                width: 2,
-            }
-    }));
+fn conditioning_stability_and_uniqueness_do_not_fill_a_rank_deficient_row() {
+    // finite condition number does not fill a rank deficient row.
+    {
+        let nodes = three();
+        let mut design =
+            clamp_design(nodes.clone(), all_but_one(&nodes), vec![deficient_into_zero()]);
+        clamp_set_mut(&mut design).finite_sample_conditioning =
+            FiniteSampleConditioning::FiniteConditionNumber;
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
+            panic!("a finite condition number must not fill a nullspace");
+        };
+        assert!(!recovery.goal_closed());
+        assert_eq!(
+            recovery.finite_sample_conditioning,
+            FiniteSampleConditioning::FiniteConditionNumber
+        );
+        assert_eq!(
+            recovery.recoverable,
+            vec![coefficient(1, 0), coefficient(1, 2), coefficient(2, 0), coefficient(2, 1)]
+        );
+        assert_eq!(recovery.unresolved.len(), 2);
+        assert_eq!(recovery.unresolved[0].support, vec![coefficient(0, 1)]);
+        assert_eq!(recovery.unresolved[1].support, vec![coefficient(0, 2)]);
+        assert!(recovery.unresolved.iter().all(|direction| {
+            direction.reason
+                == UnresolvedReason::DeficientConstraintRank {
+                    target: node(0),
+                    column_rank: 0,
+                    width: 2,
+                }
+        }));
+    }
+    // physical stability does not resolve rank deficiency.
+    {
+        let nodes = three();
+        let mut design =
+            clamp_design(nodes.clone(), all_but_one(&nodes), vec![deficient_into_zero()]);
+        clamp_set_mut(&mut design).physical_dynamical_stability =
+            PhysicalDynamicalStability::Declared;
+        let decision = decide_experimental_recovery(&design);
+        let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
+            panic!("physical stability must not select the nullspace");
+        };
+        assert!(!recovery.goal_closed());
+        assert_eq!(recovery.uniqueness_restriction, UniquenessRestriction::NotOffered);
+        assert_eq!(recovery.unresolved.len(), 2);
+        assert!(!recovery.recoverable.contains(&coefficient(0, 1)));
+        assert!(!recovery.recoverable.contains(&coefficient(0, 2)));
+    }
+    // minimum norm and background zero do not fill rank deficiency.
+    {
+        for restriction in [
+            UniquenessRestriction::MinimumNormCompletion,
+            UniquenessRestriction::BackgroundZero,
+            UniquenessRestriction::Faithfulness,
+        ] {
+            let nodes = three();
+            let mut design =
+                clamp_design(nodes.clone(), all_but_one(&nodes), vec![deficient_into_zero()]);
+            clamp_set_mut(&mut design).uniqueness_restriction = restriction;
+            let decision = decide_experimental_recovery(&design);
+            let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
+                panic!("a uniqueness restriction must not fill the nullspace");
+            };
+            assert!(!recovery.goal_closed());
+            assert_eq!(recovery.uniqueness_restriction, restriction);
+            assert_eq!(
+                recovery.recoverable,
+                vec![coefficient(1, 0), coefficient(1, 2), coefficient(2, 0), coefficient(2, 1)]
+            );
+            assert_eq!(recovery.unresolved[0].support, vec![coefficient(0, 1)]);
+            assert_eq!(recovery.unresolved[1].support, vec![coefficient(0, 2)]);
+        }
+    }
 }
 
 #[test]
@@ -430,101 +546,6 @@ fn finite_condition_number_does_not_open_a_covered_full_rank_design() {
         recovery.finite_sample_conditioning,
         FiniteSampleConditioning::FiniteConditionNumber
     );
-}
-
-#[test]
-fn physical_stability_does_not_resolve_rank_deficiency() {
-    let nodes = three();
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), vec![deficient_into_zero()]);
-    clamp_set_mut(&mut design).physical_dynamical_stability = PhysicalDynamicalStability::Declared;
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
-        panic!("physical stability must not select the nullspace");
-    };
-    assert!(!recovery.goal_closed());
-    assert_eq!(recovery.uniqueness_restriction, UniquenessRestriction::NotOffered);
-    assert_eq!(recovery.unresolved.len(), 2);
-    assert!(!recovery.recoverable.contains(&coefficient(0, 1)));
-    assert!(!recovery.recoverable.contains(&coefficient(0, 2)));
-}
-
-#[test]
-fn uniqueness_restriction_is_not_a_stability_certificate() {
-    for restriction in [
-        UniquenessRestriction::MinimumNormCompletion,
-        UniquenessRestriction::BackgroundZero,
-        UniquenessRestriction::Faithfulness,
-    ] {
-        let nodes = three();
-        let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
-        {
-            let set = clamp_set_mut(&mut design);
-            set.weak_stability = WeakStability::NotDeclared;
-            set.uniqueness_restriction = restriction;
-        }
-        let decision = decide_experimental_recovery(&design);
-        assert!(decision.coefficient_recovery().is_none());
-        let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
-            panic!("a uniqueness restriction must not stand in for invertibility");
-        };
-        assert_eq!(refusal.reason, RefusalReason::UniquenessRestrictionIsNotAStabilityCertificate);
-        assert_eq!(refusal.next_attempt, CLAMP_EXPERIMENT_RECIPE_ATTEMPT);
-    }
-
-    let nodes = three();
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
-    {
-        let set = clamp_set_mut(&mut design);
-        set.weak_stability = WeakStability::NotDeclared;
-        set.physical_dynamical_stability = PhysicalDynamicalStability::Declared;
-        set.uniqueness_restriction = UniquenessRestriction::MinimumNormCompletion;
-    }
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Refused(refusal) = decision else {
-        panic!("physical stability stays a distinct refusal");
-    };
-    assert_eq!(refusal.reason, RefusalReason::PhysicalDynamicalStabilityIsNotWeakStability);
-
-    let nodes = three();
-    let mut design = clamp_design(nodes.clone(), all_but_one(&nodes), Vec::new());
-    clamp_set_mut(&mut design).uniqueness_restriction =
-        UniquenessRestriction::MinimumNormCompletion;
-    let decision = decide_experimental_recovery(&design);
-    let ExperimentalRecoveryDecision::Recovered(recovery) = decision else {
-        panic!("a restriction on a closed design is not a stability certificate");
-    };
-    assert!(recovery.goal_closed());
-    assert_eq!(recovery.uniqueness_restriction, UniquenessRestriction::MinimumNormCompletion);
-    assert_eq!(
-        clamp_set_mut(&mut design).physical_dynamical_stability,
-        PhysicalDynamicalStability::NotDeclared
-    );
-}
-
-#[test]
-fn minimum_norm_and_background_zero_do_not_fill_rank_deficiency() {
-    for restriction in [
-        UniquenessRestriction::MinimumNormCompletion,
-        UniquenessRestriction::BackgroundZero,
-        UniquenessRestriction::Faithfulness,
-    ] {
-        let nodes = three();
-        let mut design =
-            clamp_design(nodes.clone(), all_but_one(&nodes), vec![deficient_into_zero()]);
-        clamp_set_mut(&mut design).uniqueness_restriction = restriction;
-        let decision = decide_experimental_recovery(&design);
-        let ExperimentalRecoveryDecision::Partial(recovery) = decision else {
-            panic!("a uniqueness restriction must not fill the nullspace");
-        };
-        assert!(!recovery.goal_closed());
-        assert_eq!(recovery.uniqueness_restriction, restriction);
-        assert_eq!(
-            recovery.recoverable,
-            vec![coefficient(1, 0), coefficient(1, 2), coefficient(2, 0), coefficient(2, 1)]
-        );
-        assert_eq!(recovery.unresolved[0].support, vec![coefficient(0, 1)]);
-        assert_eq!(recovery.unresolved[1].support, vec![coefficient(0, 2)]);
-    }
 }
 
 fn clamp_set_mut(design: &mut ExperimentDesign) -> &mut ClampExperimentSet {
@@ -761,48 +782,49 @@ fn draw_from(block: AssembledCoefficientRecovery) -> Result<JointRecoveryDraw, U
 }
 
 #[test]
-fn block_with_mismatched_values_is_refused_and_named() {
-    let refused = draw_from(AssembledCoefficientRecovery::Coefficients {
-        target: node(1),
-        sources: vec![node(0)],
-        values: vec![0.5, 0.6],
-    })
-    .expect_err("a value list that does not match its sources");
-    assert_eq!(
-        refused,
-        UncertaintyFault::BlockShape { block: 0, target: node(1), sources: 1, values: 2 }
-    );
-}
-
-#[test]
-fn inconsistent_and_non_constraint_blocks_are_refused_and_named() {
-    let solved = AssembledCoefficientRecovery::Coefficients {
-        target: node(0),
-        sources: vec![node(1)],
-        values: vec![0.4],
-    };
-    let (noise_mean, noise_covariance) = paired_noise(1.0);
-    let refused = joint_draw_from_blocks(
-        &two_nodes(),
-        &[solved.clone(), AssembledCoefficientRecovery::Inconsistent { column_rank: 1 }],
-        vec![0.0, 0.0],
-        noise_mean.clone(),
-        noise_covariance.clone(),
-        1.0,
-    )
-    .expect_err("rows that disagree");
-    assert_eq!(refused, UncertaintyFault::BlockInconsistent { block: 1, column_rank: 1 });
-    let refused = joint_draw_from_blocks(
-        &two_nodes(),
-        &[solved, AssembledCoefficientRecovery::NotAConstraint],
-        vec![0.0, 0.0],
-        noise_mean,
-        noise_covariance,
-        1.0,
-    )
-    .expect_err("not a coefficient matrix");
-    assert_eq!(refused, UncertaintyFault::BlockNotAConstraint { block: 1 });
-    assert!(refused.to_string().contains("block 1"));
+fn malformed_uncertainty_blocks_are_refused_and_named() {
+    // block with mismatched values is refused and named.
+    {
+        let refused = draw_from(AssembledCoefficientRecovery::Coefficients {
+            target: node(1),
+            sources: vec![node(0)],
+            values: vec![0.5, 0.6],
+        })
+        .expect_err("a value list that does not match its sources");
+        assert_eq!(
+            refused,
+            UncertaintyFault::BlockShape { block: 0, target: node(1), sources: 1, values: 2 }
+        );
+    }
+    // inconsistent and non constraint blocks are refused and named.
+    {
+        let solved = AssembledCoefficientRecovery::Coefficients {
+            target: node(0),
+            sources: vec![node(1)],
+            values: vec![0.4],
+        };
+        let (noise_mean, noise_covariance) = paired_noise(1.0);
+        let refused = joint_draw_from_blocks(
+            &two_nodes(),
+            &[solved.clone(), AssembledCoefficientRecovery::Inconsistent { column_rank: 1 }],
+            vec![0.0, 0.0],
+            noise_mean.clone(),
+            noise_covariance.clone(),
+            1.0,
+        )
+        .expect_err("rows that disagree");
+        assert_eq!(refused, UncertaintyFault::BlockInconsistent { block: 1, column_rank: 1 });
+        let refused = joint_draw_from_blocks(
+            &two_nodes(),
+            &[solved, AssembledCoefficientRecovery::NotAConstraint],
+            vec![0.0, 0.0],
+            noise_mean,
+            noise_covariance,
+            1.0,
+        )
+        .expect_err("not a coefficient matrix");
+        assert_eq!(refused, UncertaintyFault::BlockNotAConstraint { block: 1 });
+    }
 }
 
 /// `x1 = 0.5 x0 + e1`, `x2 = 0.25 x0 + 0.4 x1 + e2`, `x0 = e0`.

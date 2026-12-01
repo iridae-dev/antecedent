@@ -28,9 +28,10 @@ fn execute(r: &ArrivalRequest, ctx: &ExecutionContext) -> Result<ArrivalPoint, I
     execute_with_limits(r, ctx, ArrivalLimits::default())
 }
 fn pin(key: &str) -> serde_json::Value {
-    let expected: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/proposals/arrival/expected.json"))
-            .unwrap();
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/proposals/arrival/expected.json"
+    ))
+    .unwrap();
     expected[key].clone()
 }
 fn v(i: u32) -> VariableId {

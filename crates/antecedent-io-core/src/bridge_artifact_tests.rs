@@ -298,6 +298,24 @@ fn a_propagated_variance_is_stored_and_replayed_bit_for_bit_by_a_fresh_consumer(
 }
 
 #[test]
+fn a_propagated_variance_matches_the_delta_method_by_hand() {
+    let declared = contract(ValueKind::Mean, true);
+    let (_, _, bridged, _) = sealed_propagated(&declared, 0.1, Some(NonlinearMap::Square));
+    // The delta method by hand: a = 0.06, b = 0.92, x = 0.8, se = 0.1, c = 0.001.
+    let (x, b, v, c) = (0.8_f64, 0.92_f64, 0.01_f64, 0.001_f64);
+    let by_hand = 0.0004
+        + x * x * 0.0025
+        + b * b * v
+        + 2.0 * x * b * c
+        + 2.0 * x * -0.0002
+        + 0.0025 * v
+        + c * c;
+    let propagation = bridged.propagation.as_ref().unwrap();
+    assert!((propagation.variance - by_hand).abs() <= 1e-12 * by_hand, "{}", propagation.variance);
+    assert!((propagation.mean - (0.06 + b * x + c)).abs() < 1e-12);
+}
+
+#[test]
 fn a_resealed_edit_of_the_propagation_does_not_replay() {
     let declared = contract(ValueKind::Mean, true);
     let (_, meta, bridged, _) = sealed_propagated(&declared, 0.1, None);
@@ -345,14 +363,6 @@ fn a_resealed_edit_of_the_propagation_does_not_replay() {
     assert!(plain.propagation.is_none());
     assert_ne!(plain.claim_id, meta.claim_id);
     assert_eq!(plain.value_bits, bridged.value.to_bits());
-}
-
-#[test]
-fn a_bridge_without_a_propagation_keeps_its_bytes() {
-    let (_, meta, _) = sealed(&contract(ValueKind::Mean, false));
-    assert!(meta.propagation.is_none());
-    let bytes = to_cbor(&meta).unwrap();
-    assert!(!bytes.windows(11).any(|window| window == b"propagation"));
 }
 
 // -- bridges of draws ------------------------------------------------------------------------------

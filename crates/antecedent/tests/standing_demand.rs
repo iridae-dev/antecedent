@@ -100,6 +100,7 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
     ("analysis/compiled_dose_grid_bias_aware.rs", "lower", "ClaimDemand", "response"),
     ("analysis/compiled_external_feedback.rs", "lower", "PointProgram", "point"),
     ("analysis/compiled_joint_cells_learners.rs", "lower", "ClaimDemand", "point"),
+    ("analysis/compiled_native_cohort_fit.rs", "lower_fit", "MeasuredIntervalProgram", "point"),
     ("analysis/compiled_measured_interval.rs", "lower", "ClaimDemand", "forwarded"),
     (
         "analysis/compiled_measurement_transport.rs",
@@ -127,6 +128,11 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
     ("analysis/compiled_trial_aipw_learners.rs", "lower", "PointProgram", "point"),
     ("analysis/composition.rs", "compile_bridge_bundle_recomputation", "ClaimDemand", "none"),
     ("analysis/composition_decision_terminal.rs", "compile_decision_bundle", "ClaimDemand", "none"),
+    ("analysis/composition_cohort_decision.rs", "lower", "ClaimDemand", "none"),
+    ("analysis/composition_integrated_schedule.rs", "lowered", "ClaimDemand", "bounds"),
+    ("analysis/joint_sensitivity.rs", "enter_joint_sensitivity", "TerminalSpec", "bounds"),
+    ("analysis/longitudinal_joint_sensitivity.rs", "lower", "ClaimDemand", "bounds"),
+    ("analysis/pag_identification.rs", "lower_pag", "ClaimDemand", "none"),
     (
         "analysis/composition_sequential_bundle.rs",
         "compile_sequential_reliability_node_bundle",
@@ -296,7 +302,7 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "ClaimDemand",
         "decision",
     ),
-    ("analysis/kernel_programs/mod.rs", "lower", "ClaimDemand", "none"),
+    ("analysis/kernel_programs/mod.rs", "lower", "ClaimDemand", "derived:Bounds,Mixture"),
     ("analysis/lowering/associational.rs", "lower_selected", "ClaimDemand", "association"),
     ("analysis/lowering/categorical_posterior_candidate.rs", "lower", "ClaimDemand", "none"),
     (
@@ -342,6 +348,7 @@ const ROUTES: &[(&str, &str, &str, &str)] = &[
         "point",
     ),
     ("analysis/observation_query.rs", "compile_joint_measured_observation", "ClaimDemand", "point"),
+    ("analysis/observation_query.rs", "seal_compiled", "TerminalSpec", "derived:Mixture,Point"),
     (
         "analysis/observational_policy.rs",
         "compile_observational_policy_as",
@@ -805,6 +812,9 @@ fn a_terminal_program_demands_the_kind_its_functional_publishes() {
             // A search, plan, chain adaptation or obligation list publishes no claim.
             "StructureSearch" | "PropagatedChain" | "InterventionalDistribution" => &["none"],
             "PolicyValue" | "RegimeValue" => &["decision", "point", "forwarded"],
+            // The declared-observation route picks its functional per query form (a variable,
+            // not a literal), and its claim is a mixture for a posterior reading, else a point.
+            "functional" => &["derived:Mixture,Point"],
             _ => &[],
         };
         if !admitted.contains(&publication.as_str())

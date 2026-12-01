@@ -834,6 +834,73 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::type_complexity)]
+    fn nonparametric_tests_order_a_copy_below_independent_draws() {
+        // (case, run seed, stream, sample size, discrete symbols, tests)
+        let knn = KnnDependence::new(3);
+        let mixed = MixedKnnDependence::new(3);
+        let symbolic = SymbolicCmi::new();
+        let gpdc = Gpdc::new();
+        let cases: [(&str, u64, u64, usize, bool, Vec<(&str, &dyn ConditionalIndependence)>); 2] = [
+            (
+                "continuous",
+                19,
+                0x4e4e,
+                80,
+                false,
+                vec![("knn", &knn as &dyn ConditionalIndependence)],
+            ),
+            (
+                "discrete",
+                29,
+                0x51,
+                100,
+                true,
+                vec![
+                    ("mixed", &mixed as &dyn ConditionalIndependence),
+                    ("symbolic", &symbolic as &dyn ConditionalIndependence),
+                    ("gpdc", &gpdc as &dyn ConditionalIndependence),
+                ],
+            ),
+        ];
+        for (case, run_seed, stream, n, discrete, tests) in cases {
+            let mut ws = CiWorkspace::default();
+            let ctx = ExecutionContext::for_tests(run_seed);
+            let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
+            let mut rng = ctx.rng.stream_for(StreamDomain::StatsCi, stream);
+            let mut draw = || {
+                let bits = rng.next_u64();
+                if discrete { (bits % 4) as f64 } else { (bits as f64) / (u64::MAX as f64) }
+            };
+            let x: Vec<f64> = (0..n).map(|_| draw()).collect();
+            let y_null: Vec<f64> = (0..n).map(|_| draw()).collect();
+            let cols_null: [&[f64]; 2] = [&x, &y_null];
+            let req = CiBatchRequest {
+                columns: &cols_null,
+                queries: &queries,
+                z_flat: &[],
+                significance: SignificanceMethod::Analytic,
+                confidence: ConfidenceMethod::default(),
+            };
+            let cols_alt: [&[f64]; 2] = [&x, &x];
+            let req_alt = CiBatchRequest {
+                columns: &cols_alt,
+                queries: &queries,
+                z_flat: &[],
+                significance: SignificanceMethod::Analytic,
+                confidence: ConfidenceMethod::default(),
+            };
+            for (name, ci) in tests {
+                let null = ci.test_batch_adhoc(&req, &mut ws, &ctx).unwrap().results[0].p_value;
+                let alt = ci.test_batch_adhoc(&req_alt, &mut ws, &ctx).unwrap().results[0].p_value;
+                assert!((0.0..=1.0).contains(&null), "{case}/{name} null p={null}");
+                assert!((0.0..=1.0).contains(&alt), "{case}/{name} alt p={alt}");
+                assert!(alt <= null + 1e-12, "{case}/{name}: alt p={alt} null p={null}");
+            }
+        }
+    }
+
+    #[test]
     fn multivariate_and_regression_match_parcorr_on_scalars() {
         let report_mv =
             calibrate_parcorr_like(&MultivariatePartialCorrelation::new(), 200, 80, 0.05, 23)

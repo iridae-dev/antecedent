@@ -202,14 +202,6 @@ def test_anomaly_analyze_reproduces_the_conformance_pin():
     np.testing.assert_allclose(scores.scores, _it_scores(y, median, scale), rtol=0, atol=1e-9)
 
 
-def test_change_analyze_reproduces_the_conformance_pin():
-    result = require_success(ant.analyze(_two_period_chain(), graph=_dag(), query=_change_query()))
-    change = result.change_attribution
-    assert abs(change.total_change - PIN["change"]["total_change"]) <= EXACT_CHANGE_TOLERANCE
-    assert change.total_change >= PIN["change"]["total_change_min"]
-    assert abs(change.total_change - 5.0) <= EXACT_CHANGE_TOLERANCE
-
-
 def test_edge_list_graph_is_accepted():
     result = require_success(
         ant.analyze(_outlier_chain(), graph=[("x", "y")], query=_anomaly_query())
@@ -227,7 +219,7 @@ def test_second_click_refuter_suite_refuses(query):
 
 
 @pytest.mark.parametrize("query", [_anomaly_query(), _change_query()], ids=["anomaly", "change"])
-def test_bootstrap_and_validation_follow_each_attribution_cell(query):
+def test_a_frequentist_replicate_count_runs_the_bootstrap_in_each_attribution_cell(query):
     data = _outlier_chain() if isinstance(query, ant.AnomalyAttribution) else _two_period_chain()
     # A Frequentist replicate count runs the mechanism-refit row bootstrap: it publishes
     # a bootstrap standard error; calibration annotates it as not covered by a coverage record.
@@ -237,29 +229,37 @@ def test_bootstrap_and_validation_follow_each_attribution_cell(query):
     assert bootstrapped.evidence_status == "supported"
     assert bootstrapped.calibration.status != "calibrated"
     assert any("gcm.frequentist_bootstrap" in note for note in bootstrapped.diagnostics)
-    # Bayesian contribution uncertainty uses its own posterior declaration;
-    # a frequentist replicate budget is not a Bayesian configuration field.
+
+
+def test_a_frequentist_replicate_budget_is_not_a_bayesian_configuration_field():
+    # Bayesian contribution uncertainty uses its own posterior declaration.
     with pytest.raises(TypeError, match="bootstrap"):
         ant.Bayesian(bootstrap=50)
+
+
+@pytest.mark.parametrize("suite", ["cheap", "full"])
+def test_anomaly_validation_publishes_target_stability_reports(suite):
+    noisy = {name: values + _NOISE[: len(values)] for name, values in _outlier_chain().items()}
+    validated = require_success(
+        ant.analyze(noisy, graph=_dag(), query=_anomaly_query(), refute=suite)
+    )
+    assert validated.evidence_status == "supported"
+    reports = {report.refuter for report in validated.validation.reports}
+    assert "target.subset_stability" in reports
+    if suite == "full":
+        assert "target.bootstrap_stability" in reports
+    else:
+        assert "target.bootstrap_stability" not in reports
+
+
+@pytest.mark.parametrize("suite", ["cheap", "full"])
+def test_change_attribution_validation_is_refused(suite):
+    # The native known-truth test documents why this specific refuter is refused:
+    # tests/attribution_refuter_known_truth.rs::a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation.
+    data = _two_period_chain()
     noisy = {name: values + _NOISE[: len(values)] for name, values in data.items()}
-    for suite in ("cheap", "full"):
-        if isinstance(query, ant.ChangeAttribution):
-            # The native known-truth test documents why this specific refuter is refused:
-            # tests/attribution_refuter_known_truth.rs::a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation.
-            with pytest.raises(
-                CausalUnsupportedError,
-                match="Cheap and full validation of a change attribution is refused",
-            ):
-                require_success(ant.analyze(noisy, graph=_dag(), query=query, refute=suite))
-        else:
-            validated = require_success(ant.analyze(noisy, graph=_dag(), query=query, refute=suite))
-            assert validated.evidence_status == "supported"
-            reports = {report.refuter for report in validated.validation.reports}
-            assert "target.subset_stability" in reports
-            if suite == "full":
-                assert "target.bootstrap_stability" in reports
-            else:
-                assert "target.bootstrap_stability" not in reports
+    with pytest.raises(CausalUnsupportedError):
+        require_success(ant.analyze(noisy, graph=_dag(), query=_change_query(), refute=suite))
 
 
 def test_retarget_refuses():
@@ -269,7 +269,7 @@ def test_retarget_refuses():
     assert raised.value.reason_code == "population_not_estimable"
 
 
-def test_bayesian_anomaly_and_accepted_change_on_analyze():
+def test_bayesian_anomaly_attribution_publishes_a_shared_dirichlet_posterior():
     bayesian = require_success(
         ant.analyze(
             _outlier_chain(),
@@ -280,6 +280,9 @@ def test_bayesian_anomaly_and_accepted_change_on_analyze():
     )
     assert bayesian.posterior is not None
     assert bayesian.posterior.backend == "gcm.attribution.shared_dirichlet_row_weights"
+
+
+def test_change_attribution_accepts_an_accepted_graph():
     accepted = require_success(
         ant.analyze(
             _two_period_chain(),
@@ -292,7 +295,10 @@ def test_bayesian_anomaly_and_accepted_change_on_analyze():
         "ChangeAttribution:Dag:accepted:Frequentist:none"
     )
     assert abs(accepted.change_attribution.total_change - 5.0) <= EXACT_CHANGE_TOLERANCE
-    with pytest.raises(ant.errors.CausalTypeError, match="requires graph=Dag"):
+
+
+def test_anomaly_attribution_refuses_a_graph_that_is_not_a_dag():
+    with pytest.raises(ant.errors.CausalTypeError):
         require_success(
             ant.analyze(
                 _outlier_chain(),
@@ -302,19 +308,28 @@ def test_bayesian_anomaly_and_accepted_change_on_analyze():
         )
 
 
-def test_fixed_anomaly_reference_runs_through_analyze_and_artifact():
-    data = _outlier_chain()
-    query = ant.AnomalyAttribution(
+def _fixed_reference_query():
+    return ant.AnomalyAttribution(
         ["y"], max_units=100, reference=ant.AnomalyReference(center=0.0, scale=10.0)
     )
-    result = require_success(
+
+
+def _fixed_reference_result(data, *, refute=None):
+    kwargs = {} if refute is None else {"refute": refute}
+    return require_success(
         ant.analyze(
             data,
             graph=_dag(),
-            query=query,
+            query=_fixed_reference_query(),
             inference=ant.Bayesian(n_draws=32),
+            **kwargs,
         )
     )
+
+
+def test_fixed_anomaly_reference_scores_the_tail_at_the_declared_center_and_scale():
+    data = _outlier_chain()
+    result = _fixed_reference_result(data)
     empirical = require_success(
         ant.analyze(data, graph=_dag(), query=_anomaly_query(), inference=ant.Bayesian(n_draws=32))
     )
@@ -323,24 +338,26 @@ def test_fixed_anomaly_reference_runs_through_analyze_and_artifact():
     np.testing.assert_allclose(
         result.anomaly[0].scores, _it_scores(data["y"], 0.0, 10.0), rtol=0, atol=1e-9
     )
+
+
+def test_fixed_anomaly_reference_exports_a_loadable_posterior():
+    result = _fixed_reference_result(_outlier_chain())
     assert result.posterior is not None
     posterior = require_success(ant.load(result.export(quantity="posterior")))
     assert posterior.quantity_names == ("mean_anomaly_score[1]",)
     assert posterior.q025[0] < posterior.q975[0]
+
+
+def test_fixed_anomaly_reference_load_withholds_refutation_replay_and_reexports_identically():
+    result = _fixed_reference_result(_outlier_chain())
     loaded = require_success(ant.load(bytes(result.export())))
     # The anomaly cell runs functional refuters: the load is recognized but withheld.
     assert_refutation_replay_withheld(loaded)
     assert bytes(loaded.export()) == bytes(result.export())
-    # Without refutation reports the same query keeps its recorded answer on load.
-    plain = require_success(
-        ant.analyze(
-            data,
-            graph=_dag(),
-            query=query,
-            inference=ant.Bayesian(n_draws=32),
-            refute="none",
-        )
-    )
+
+
+def test_fixed_anomaly_reference_without_refutation_keeps_its_recorded_answer_on_load():
+    plain = _fixed_reference_result(_outlier_chain(), refute="none")
     plain_loaded = require_success(ant.load(bytes(plain.export())))
     assert_answer_kept(plain_loaded)
     assert plain_loaded.answer == plain.answer

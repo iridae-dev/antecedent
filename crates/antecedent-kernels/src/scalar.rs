@@ -387,23 +387,7 @@ mod tests {
     }
 
     #[test]
-    fn short_mask_is_a_shape_error_not_a_silent_tail_drop() {
-        let x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0];
-        let bytes = [0xFFu8];
-        let mask = BitMaskView::new(&bytes, 8).unwrap();
-        let err = masked_sum(F64VectorView::contiguous(&x), Some(mask)).unwrap_err();
-        assert_eq!(
-            err,
-            ViewError::InvalidShape { message: "mask length must equal vector length" }
-        );
-        assert_eq!(
-            x.map(f64::to_bits),
-            [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0].map(f64::to_bits)
-        );
-    }
-
-    #[test]
-    fn length_mismatches_are_shape_errors_and_leave_outputs_unchanged() {
+    fn shape_mismatches_are_shape_errors_and_leave_outputs_unchanged() {
         let x = F64VectorView::contiguous(&[1.0, 2.0]);
         let y = F64VectorView::contiguous(&[1.0]);
         assert_eq!(
@@ -438,24 +422,38 @@ mod tests {
             weighted_mean(&[1.0], &[1.0, 1.0]).unwrap_err(),
             ViewError::InvalidShape { message: "weighted_mean length mismatch" }
         );
+        // A mask shorter than the vector is a shape error, not a silent tail drop.
+        {
+            let x = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0];
+            let bytes = [0xFFu8];
+            let mask = BitMaskView::new(&bytes, 8).unwrap();
+            let err = masked_sum(F64VectorView::contiguous(&x), Some(mask)).unwrap_err();
+            assert_eq!(
+                err,
+                ViewError::InvalidShape { message: "mask length must equal vector length" }
+            );
+            assert_eq!(
+                x.map(f64::to_bits),
+                [1.0_f64, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0].map(f64::to_bits)
+            );
+        }
     }
 
     #[test]
     #[allow(
         clippy::float_cmp,
-        reason = "the hand sum of these finite weights is exactly representable"
+        reason = "the sum of these small integer products is exactly representable"
     )]
-    fn weighted_sum_mismatch_is_invalid_shape_and_a_match_is_the_hand_sum() {
+    fn weighted_sum_mismatch_is_invalid_shape_and_a_match_drops_negative_weights() {
         assert_eq!(
             weighted_sum(&[1.0, 2.0], &[1.0]).unwrap_err(),
             ViewError::InvalidShape { message: "weighted_sum length mismatch" }
         );
         let x = [1.0, 2.0, 3.0];
         let w = [1.0, -2.0, 4.0];
-        let hand =
-            sanitize_weight(1.0) * 1.0 + sanitize_weight(-2.0) * 2.0 + sanitize_weight(4.0) * 3.0;
-        assert_eq!(weighted_sum(&x, &w).unwrap(), hand);
-        assert_eq!(crate::portable::weighted_sum(&x, &w).unwrap(), hand);
+        // The negative weight is dropped: 1 * 1 + 0 * 2 + 4 * 3.
+        assert_eq!(weighted_sum(&x, &w).unwrap(), 13.0);
+        assert_eq!(crate::portable::weighted_sum(&x, &w).unwrap(), 13.0);
     }
 
     #[test]

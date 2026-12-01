@@ -358,9 +358,18 @@ fn compile_observes_cancellation_and_a_refused_compile_holds_no_lease() {
     assert_eq!(pool.available().bytes(), 1_000_000, "a refused compile holds no lease");
 }
 
-#[test]
-fn a_design_over_the_resident_budget_streams_through_the_closed_form_reduction() {
-    let rows = 100_000_usize;
+struct StreamedColumns {
+    t: Vec<f64>,
+    y: Vec<f64>,
+    z: Vec<f64>,
+}
+
+const STREAMED_ROWS: usize = 100_000;
+const STREAMED_BUDGET: u64 = 1_500_000;
+
+/// A confounded linear study whose resident design exceeds [`STREAMED_BUDGET`].
+fn streamed_design_study() -> (Study, StreamedColumns) {
+    let rows = STREAMED_ROWS;
     let noise = |i: usize| ((i as f64 * 12.9898).sin() * 43758.5453).fract().abs() - 0.5;
     let z: Vec<f64> = (0..rows).map(|i| noise(i + 17) * 4.0).collect();
     let t: Vec<f64> = (0..rows).map(|i| f64::from(z[i] + 2.0 * noise(i + 31) > 0.0)).collect();
@@ -390,9 +399,15 @@ fn a_design_over_the_resident_budget_streams_through_the_closed_form_reduction()
         .bootstrap_replicates(0)
         .build()
         .unwrap();
+    (study, StreamedColumns { t, y, z })
+}
 
+#[test]
+fn a_design_over_the_resident_budget_compiles_a_streaming_plan_and_a_cancelled_run_stops() {
+    let (study, _columns) = streamed_design_study();
+    let rows = STREAMED_ROWS;
     let mut ctx = ExecutionContext::for_tests(1);
-    ctx.set_memory_limit(Some(1_500_000));
+    ctx.set_memory_limit(Some(STREAMED_BUDGET));
     let plan = study.compile(&ctx).unwrap();
     assert!(plan.streams_design(), "the resident design cannot fit, so the plan streams");
     assert!(plan.compiled_linear_program().is_none(), "a streamed plan retains no design");
@@ -407,6 +422,18 @@ fn a_design_over_the_resident_budget_streams_through_the_closed_form_reduction()
     assert_eq!(scan.estimates().scratch(), Some((3 + 2) * 8192 * 8));
     assert!(scan.estimates().scratch().unwrap() < 3 * rows as u64 * 3 * 8);
 
+    // A cancelled run stops before it reads a batch.
+    let cancelled = ExecutionContext::for_tests(1);
+    cancelled.cancellation.cancel();
+    assert!(matches!(study.run(&cancelled), Err(crate::CausalError::Cancelled { .. })));
+}
+
+#[test]
+fn a_streamed_design_estimates_the_closed_form_least_squares_slope() {
+    let (study, StreamedColumns { t, y, z }) = streamed_design_study();
+    let rows = STREAMED_ROWS;
+    let mut ctx = ExecutionContext::for_tests(1);
+    ctx.set_memory_limit(Some(STREAMED_BUDGET));
     let result = study.run(&ctx).unwrap();
     // The normal equations of [1 | t | z], solved by Cramer's rule.
     let n = rows as f64;
@@ -431,9 +458,4 @@ fn a_design_over_the_resident_budget_streams_through_the_closed_form_reduction()
     }
     let slope = det(with_rhs) / det(gram);
     assert!((result.effect() - slope).abs() < 1e-6 * slope.abs(), "{} vs {slope}", result.effect());
-
-    // A cancelled run stops before it reads a batch.
-    let cancelled = ExecutionContext::for_tests(1);
-    cancelled.cancellation.cancel();
-    assert!(matches!(study.run(&cancelled), Err(crate::CausalError::Cancelled { .. })));
 }

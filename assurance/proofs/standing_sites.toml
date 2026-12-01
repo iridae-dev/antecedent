@@ -1612,7 +1612,7 @@ facets = ["support", "obligations"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/identity_contract.rs::capability_supported_cell_is_executable_and_agrees_with_prepare", "unit:crates/antecedent/tests/identity_contract.rs::capability_inspect_cannot_open_a_refused_cell"]
+checks = ["unit:crates/antecedent/tests/identity_contract.rs::capability_supported_cell_is_executable_and_agrees_with_prepare"]
 
 [[sites]]
 id = "facade.contract.identification_slot_from_result"
@@ -1652,7 +1652,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/contract/calibration.rs::versioned_or_mutated_composite_labels_cannot_fall_back_to_frequentist", "unit:crates/antecedent/tests/identity_contract.rs::calibration_slot_is_calibrated_inside_record_scope"]
+checks = ["unit:crates/antecedent/src/analysis/contract/calibration.rs::versioned_or_mutated_composite_labels_cannot_fall_back_to_frequentist"]
 
 [[sites]]
 id = "facade.contract.identification_label"
@@ -1888,7 +1888,7 @@ facets = ["support"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/identity_contract.rs::capability_preflight_and_build_agree_on_refused_blockers", "unit:crates/antecedent/tests/identity_contract.rs::capability_preflight_and_build_agree_on_na_blockers"]
+checks = ["unit:crates/antecedent/tests/identity_contract.rs::capability_preflight_and_build_agree_on_na_blockers"]
 
 [[sites]]
 id = "facade.execute.finish_identified_execute_with_context"

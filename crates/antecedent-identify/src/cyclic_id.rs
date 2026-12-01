@@ -572,11 +572,6 @@ mod numerical_tests {
             assert!((found - expected).abs() < 1e-12, "frontdoor {found} vs {expected}");
         }
     }
-}
-
-#[cfg(test)]
-mod invalid_refusal_tests {
-    use super::{CyclicIdError, invalid};
 
     #[test]
     fn cyclic_invalid_keeps_error_variant_and_display_text() {

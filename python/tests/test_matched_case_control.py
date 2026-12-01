@@ -171,19 +171,6 @@ def refusal(call):
     return caught.value
 
 
-def test_risk_scale_estimands_are_refused_without_prevalence():
-    for estimand in ("population_risk", "absolute_risk", "risk_difference", "risk_ratio"):
-        error = refusal(lambda estimand=estimand: fit(pairs(7, 3), estimand=estimand))
-        assert error.reason_code == "effect_not_identified"
-        assert reason_details.matched_case_control.ABSOLUTE_RISK_NOT_IDENTIFIED in str(error)
-
-
-def test_another_estimand_is_not_supported():
-    error = refusal(lambda: fit(pairs(7, 3), estimand="hazard_ratio"))
-    assert error.reason_code == "route_not_supported"
-    assert reason_details.matched_case_control.ESTIMAND_NOT_SUPPORTED in str(error)
-
-
 def test_an_interval_is_reported_with_its_calibration_status():
     result = fit(pairs(7, 3), level=0.95)
     lower, upper = result.interval
@@ -193,45 +180,131 @@ def test_an_interval_is_reported_with_its_calibration_status():
     assert fit(pairs(7, 3)).interval is None
 
 
-def test_the_sampling_design_must_be_declared_and_be_the_matched_design():
-    stratum, case, exposed = rows(pairs(7, 3))
-    with pytest.raises(TypeError, match="sampling"):
-        matched_case_control_odds_ratio(stratum=stratum, case=case, exposed=exposed)
-    error = refusal(
-        lambda: matched_case_control_odds_ratio(
-            stratum=stratum, case=case, exposed=exposed, sampling="cohort"
-        )
+def _matched_rows():
+    return rows(pairs(7, 3))
+
+
+def _undeclared_sampling():
+    stratum, case, exposed = _matched_rows()
+    return matched_case_control_odds_ratio(stratum=stratum, case=case, exposed=exposed)
+
+
+def _cohort_sampling():
+    stratum, case, exposed = _matched_rows()
+    return matched_case_control_odds_ratio(
+        stratum=stratum, case=case, exposed=exposed, sampling="cohort"
     )
-    assert error.reason_code == "invalid_argument"
-    assert reason_details.matched_case_control.SAMPLING_DESIGN in str(error)
 
 
-def test_no_informative_set_and_a_monotone_likelihood_are_refused():
-    error = refusal(lambda: fit(pairs(0, 0, both=3, neither=2) + [[(1, 1)]]))
-    assert error.reason_code == "effect_not_identified"
-    assert reason_details.matched_case_control.NO_INFORMATIVE_SETS in str(error)
-    for sets in (pairs(4, 0), pairs(0, 4)):
-        error = refusal(lambda sets=sets: fit(sets))
-        assert error.reason_code == "route_not_supported"
-        assert reason_details.matched_case_control.ESTIMATE_NOT_FINITE in str(error)
-
-
-def test_malformed_rows_are_refused():
+def _malformed(**override):
     base = {"stratum": ["a", "a"], "case": [1, 0], "exposed": [1, 0], "sampling": DECLARED}
-    for override in (
-        {"exposed": [1]},
-        {"case": [1, 2]},
-        {"exposed": [float("nan"), 0]},
-        {"case": [1, 0.5]},
-        {"stratum": [], "case": [], "exposed": []},
-    ):
-        error = refusal(
-            lambda override=override: matched_case_control_odds_ratio(**{**base, **override})
-        )
-        assert error.reason_code == "invalid_argument"
-        assert reason_details.matched_case_control.INVALID_DATA in str(error)
-    with pytest.raises(CausalTypeError):
-        matched_case_control_odds_ratio(**{**base, "case": [1, None]})
+    return lambda: matched_case_control_odds_ratio(**{**base, **override})
+
+
+_RISK = reason_details.matched_case_control.ABSOLUTE_RISK_NOT_IDENTIFIED
+_INVALID_DATA = reason_details.matched_case_control.INVALID_DATA
+
+
+@pytest.mark.parametrize(
+    ("run", "error_type", "reason_code", "detail"),
+    [
+        *[
+            pytest.param(
+                lambda estimand=estimand: fit(pairs(7, 3), estimand=estimand),
+                CausalUnsupportedError,
+                "effect_not_identified",
+                _RISK,
+                id=f"{estimand}-without-prevalence",
+            )
+            for estimand in ("population_risk", "absolute_risk", "risk_difference", "risk_ratio")
+        ],
+        pytest.param(
+            lambda: fit(pairs(7, 3), estimand="hazard_ratio"),
+            CausalUnsupportedError,
+            "route_not_supported",
+            reason_details.matched_case_control.ESTIMAND_NOT_SUPPORTED,
+            id="another-estimand",
+        ),
+        pytest.param(_undeclared_sampling, TypeError, None, "sampling", id="sampling-not-declared"),
+        pytest.param(
+            _cohort_sampling,
+            CausalUnsupportedError,
+            "invalid_argument",
+            reason_details.matched_case_control.SAMPLING_DESIGN,
+            id="sampling-not-the-matched-design",
+        ),
+        pytest.param(
+            lambda: fit(pairs(0, 0, both=3, neither=2) + [[(1, 1)]]),
+            CausalUnsupportedError,
+            "effect_not_identified",
+            reason_details.matched_case_control.NO_INFORMATIVE_SETS,
+            id="no-informative-set",
+        ),
+        pytest.param(
+            lambda: fit(pairs(4, 0)),
+            CausalUnsupportedError,
+            "route_not_supported",
+            reason_details.matched_case_control.ESTIMATE_NOT_FINITE,
+            id="monotone-likelihood-all-cases-exposed",
+        ),
+        pytest.param(
+            lambda: fit(pairs(0, 4)),
+            CausalUnsupportedError,
+            "route_not_supported",
+            reason_details.matched_case_control.ESTIMATE_NOT_FINITE,
+            id="monotone-likelihood-no-case-exposed",
+        ),
+        pytest.param(
+            _malformed(exposed=[1]),
+            CausalUnsupportedError,
+            "invalid_argument",
+            _INVALID_DATA,
+            id="unequal-lengths",
+        ),
+        pytest.param(
+            _malformed(case=[1, 2]),
+            CausalUnsupportedError,
+            "invalid_argument",
+            _INVALID_DATA,
+            id="case-not-binary",
+        ),
+        pytest.param(
+            _malformed(exposed=[float("nan"), 0]),
+            CausalUnsupportedError,
+            "invalid_argument",
+            _INVALID_DATA,
+            id="exposed-nan",
+        ),
+        pytest.param(
+            _malformed(case=[1, 0.5]),
+            CausalUnsupportedError,
+            "invalid_argument",
+            _INVALID_DATA,
+            id="case-fractional",
+        ),
+        pytest.param(
+            _malformed(stratum=[], case=[], exposed=[]),
+            CausalUnsupportedError,
+            "invalid_argument",
+            _INVALID_DATA,
+            id="no-rows",
+        ),
+        pytest.param(
+            _malformed(case=[1, None]), CausalTypeError, None, None, id="case-missing-value"
+        ),
+    ],
+)
+def test_an_invalid_matched_case_control_request_is_refused_with_its_code_and_detail(
+    run, error_type, reason_code, detail
+):
+    with pytest.raises(error_type) as caught:
+        run()
+    if error_type is CausalUnsupportedError:
+        assert_registered_refusal(caught.value)
+    if reason_code is not None:
+        assert caught.value.reason_code == reason_code
+    if detail is not None:
+        assert detail in str(caught.value)
 
 
 def test_a_cancelled_solve_is_a_budget_stop_never_a_verdict():

@@ -123,7 +123,7 @@ fn original_glm_nonconvergence_retains_completed_solves_and_old_model() {
 fn response() -> antecedent::analysis::recalc_static::StaticResponseRequest {
     use antecedent_graph::{Admg, DenseNodeId};
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let mut columns: Vec<(String, Vec<f64>)> =
@@ -163,7 +163,7 @@ fn original_static_mid_execution_cancellation_preserves_completed_work_and_old_s
     // Independent truth: the front-door contrast of the fixture's contingency table (benefit 1,
     // cost 0 makes the utility contrast the ATE).
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     assert!(

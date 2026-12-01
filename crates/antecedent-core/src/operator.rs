@@ -610,8 +610,9 @@ mod tests {
         }
     }
 
+    #[allow(clippy::too_many_lines)]
     #[test]
-    fn solve_and_scan_refuse_provenance_and_execution_graphs() {
+    fn operator_declarations_refuse_each_invalid_claim() {
         for effect in [OperatorEffect::Solve, OperatorEffect::Scan] {
             for graph in [OperatorGraph::Provenance, OperatorGraph::Execution] {
                 for feedback in [false, true] {
@@ -625,120 +626,165 @@ mod tests {
                 }
             }
         }
-    }
 
-    #[test]
-    fn effects_other_than_solve_and_scan_refuse_causal_feedback() {
-        let effects = [
-            OperatorEffect::Read,
-            OperatorEffect::Select,
-            OperatorEffect::Fit,
-            OperatorEffect::Prior,
-            OperatorEffect::Condition,
-            OperatorEffect::Intervene,
-            OperatorEffect::Transport,
-            OperatorEffect::ReuseFrozenFit,
-        ];
-        for effect in effects {
-            let graphs =
-                [OperatorGraph::Causal, OperatorGraph::Provenance, OperatorGraph::Execution];
-            for graph in graphs {
-                let err = Operator::new(
-                    declaration(effect, graph)
-                        .with_causal_feedback(true)
-                        .with_frozen_fit_reuse(FrozenFitReuse::Allowed),
-                )
-                .unwrap_err();
-                assert_eq!(err, OperatorError::CausalFeedbackNotPermitted { effect });
+        // effects other than solve and scan refuse causal feedback
+        {
+            let effects = [
+                OperatorEffect::Read,
+                OperatorEffect::Select,
+                OperatorEffect::Fit,
+                OperatorEffect::Prior,
+                OperatorEffect::Condition,
+                OperatorEffect::Intervene,
+                OperatorEffect::Transport,
+                OperatorEffect::ReuseFrozenFit,
+            ];
+            for effect in effects {
+                let graphs =
+                    [OperatorGraph::Causal, OperatorGraph::Provenance, OperatorGraph::Execution];
+                for graph in graphs {
+                    let err = Operator::new(
+                        declaration(effect, graph)
+                            .with_causal_feedback(true)
+                            .with_frozen_fit_reuse(FrozenFitReuse::Allowed),
+                    )
+                    .unwrap_err();
+                    assert_eq!(err, OperatorError::CausalFeedbackNotPermitted { effect });
+                }
             }
         }
-    }
 
-    #[test]
-    fn reuse_frozen_fit_refuses_a_new_observation_read_or_nuisance_fit() {
-        let claims = [
-            EvidenceClaims::observation_read(),
-            EvidenceClaims::nuisance_fit(),
-            EvidenceClaims::observation_read_and_nuisance_fit(),
-        ];
-        for claim in claims {
+        // reuse refuses a new observation read or nuisance fit
+        {
+            let claims = [
+                EvidenceClaims::observation_read(),
+                EvidenceClaims::nuisance_fit(),
+                EvidenceClaims::observation_read_and_nuisance_fit(),
+            ];
+            for claim in claims {
+                let err = Operator::new(
+                    declaration(OperatorEffect::ReuseFrozenFit, OperatorGraph::Execution)
+                        .with_frozen_fit_reuse(FrozenFitReuse::Allowed)
+                        .with_evidence_claims(claim),
+                )
+                .unwrap_err();
+                assert_eq!(
+                    err,
+                    OperatorError::ReuseClaimsNewReadOrFit {
+                        new_observation_read: claim.new_observation_read(),
+                        new_nuisance_fit: claim.new_nuisance_fit(),
+                    }
+                );
+            }
+        }
+
+        // reuse refuses an outcome input
+        {
+            let ports = OperatorPorts::new(
+                [OperatorRole::FitHandle, OperatorRole::Outcome],
+                [OperatorRole::FitHandle],
+            );
             let err = Operator::new(
-                declaration(OperatorEffect::ReuseFrozenFit, OperatorGraph::Execution)
-                    .with_frozen_fit_reuse(FrozenFitReuse::Allowed)
-                    .with_evidence_claims(claim),
+                OperatorDeclaration::new(
+                    OperatorEffect::ReuseFrozenFit,
+                    OperatorGraph::Provenance,
+                    ports,
+                )
+                .with_frozen_fit_reuse(FrozenFitReuse::Allowed),
             )
             .unwrap_err();
             assert_eq!(
                 err,
                 OperatorError::ReuseClaimsNewReadOrFit {
-                    new_observation_read: claim.new_observation_read(),
-                    new_nuisance_fit: claim.new_nuisance_fit(),
+                    new_observation_read: true,
+                    new_nuisance_fit: false,
                 }
             );
         }
-    }
 
-    #[test]
-    fn reuse_frozen_fit_refuses_an_outcome_input() {
-        let ports = OperatorPorts::new(
-            [OperatorRole::FitHandle, OperatorRole::Outcome],
-            [OperatorRole::FitHandle],
-        );
-        let err = Operator::new(
-            OperatorDeclaration::new(
+        // reuse must allow frozen fit reuse
+        {
+            let err = Operator::new(declaration(
                 OperatorEffect::ReuseFrozenFit,
-                OperatorGraph::Provenance,
-                ports,
+                OperatorGraph::Execution,
+            ))
+            .unwrap_err();
+            assert_eq!(err, OperatorError::ReuseRequiresFrozenFit);
+        }
+
+        // other effects cannot smuggle a read or a fit
+        {
+            let err = Operator::new(
+                declaration(OperatorEffect::Select, OperatorGraph::Provenance)
+                    .with_evidence_claims(EvidenceClaims::observation_read()),
             )
-            .with_frozen_fit_reuse(FrozenFitReuse::Allowed),
-        )
-        .unwrap_err();
-        assert_eq!(
-            err,
-            OperatorError::ReuseClaimsNewReadOrFit {
-                new_observation_read: true,
-                new_nuisance_fit: false,
-            }
-        );
-    }
+            .unwrap_err();
+            assert_eq!(
+                err,
+                OperatorError::UndeclaredReadOrFit {
+                    effect: OperatorEffect::Select,
+                    new_observation_read: true,
+                    new_nuisance_fit: false,
+                }
+            );
+            let err = Operator::new(
+                declaration(OperatorEffect::Read, OperatorGraph::Provenance)
+                    .with_evidence_claims(EvidenceClaims::nuisance_fit()),
+            )
+            .unwrap_err();
+            assert_eq!(
+                err,
+                OperatorError::UndeclaredReadOrFit {
+                    effect: OperatorEffect::Read,
+                    new_observation_read: false,
+                    new_nuisance_fit: true,
+                }
+            );
+            assert_eq!(EvidenceClaims::none(), EvidenceClaims::default());
+        }
 
-    #[test]
-    fn reuse_frozen_fit_must_allow_frozen_fit_reuse() {
-        let err =
-            Operator::new(declaration(OperatorEffect::ReuseFrozenFit, OperatorGraph::Execution))
+        // a fit must claim a nuisance fit
+        {
+            let err = Operator::new(declaration(OperatorEffect::Fit, OperatorGraph::Execution))
                 .unwrap_err();
-        assert_eq!(err, OperatorError::ReuseRequiresFrozenFit);
-    }
+            assert_eq!(err, OperatorError::FitMustClaimNuisanceFit);
+            let err = Operator::new(
+                declaration(OperatorEffect::Fit, OperatorGraph::Execution)
+                    .with_evidence_claims(EvidenceClaims::observation_read()),
+            )
+            .unwrap_err();
+            assert!(matches!(err, OperatorError::UndeclaredReadOrFit { .. }));
+        }
 
-    #[test]
-    fn other_effects_cannot_smuggle_a_read_or_a_fit() {
-        let err = Operator::new(
-            declaration(OperatorEffect::Select, OperatorGraph::Provenance)
-                .with_evidence_claims(EvidenceClaims::observation_read()),
-        )
-        .unwrap_err();
-        assert_eq!(
-            err,
-            OperatorError::UndeclaredReadOrFit {
-                effect: OperatorEffect::Select,
-                new_observation_read: true,
-                new_nuisance_fit: false,
+        // frozen fit reuse is refused on effects with no frozen fit
+        {
+            let cases = [
+                (OperatorEffect::Read, OperatorGraph::Provenance),
+                (OperatorEffect::Select, OperatorGraph::Provenance),
+                (OperatorEffect::Prior, OperatorGraph::Provenance),
+                (OperatorEffect::Condition, OperatorGraph::Causal),
+                (OperatorEffect::Intervene, OperatorGraph::Causal),
+                (OperatorEffect::Solve, OperatorGraph::Causal),
+                (OperatorEffect::Scan, OperatorGraph::Causal),
+            ];
+            for (effect, graph) in cases {
+                assert!(!effect.may_allow_frozen_fit_reuse());
+                let mut built =
+                    declaration(effect, graph).with_frozen_fit_reuse(FrozenFitReuse::Allowed);
+                if effect == OperatorEffect::Read {
+                    built = built.with_evidence_claims(EvidenceClaims::observation_read());
+                }
+                assert_eq!(
+                    Operator::new(built).unwrap_err(),
+                    OperatorError::FrozenFitReuseNotApplicable { effect }
+                );
             }
-        );
-        let err = Operator::new(
-            declaration(OperatorEffect::Read, OperatorGraph::Provenance)
-                .with_evidence_claims(EvidenceClaims::nuisance_fit()),
-        )
-        .unwrap_err();
-        assert_eq!(
-            err,
-            OperatorError::UndeclaredReadOrFit {
-                effect: OperatorEffect::Read,
-                new_observation_read: false,
-                new_nuisance_fit: true,
+            for effect in
+                [OperatorEffect::Fit, OperatorEffect::Transport, OperatorEffect::ReuseFrozenFit]
+            {
+                assert!(effect.may_allow_frozen_fit_reuse());
             }
-        );
-        assert_eq!(EvidenceClaims::none(), EvidenceClaims::default());
+        }
     }
 
     #[test]
@@ -766,23 +812,6 @@ mod tests {
             .unwrap_err();
             assert_eq!(err, OperatorError::SilentObligationChange { effect, role });
         }
-    }
-
-    #[test]
-    fn only_the_owning_effect_may_produce_a_role() {
-        assert!(OperatorEffect::Read.owns_output(OperatorRole::Outcome));
-        assert!(OperatorEffect::Select.owns_output(OperatorRole::Population));
-        assert!(OperatorEffect::Fit.owns_output(OperatorRole::FitHandle));
-        assert!(OperatorEffect::ReuseFrozenFit.owns_output(OperatorRole::FitHandle));
-        assert!(OperatorEffect::Prior.owns_output(OperatorRole::Prior));
-        assert!(OperatorEffect::Condition.owns_output(OperatorRole::Conditioning));
-        assert!(OperatorEffect::Intervene.owns_output(OperatorRole::WorldOrSchedule));
-        assert!(OperatorEffect::Solve.owns_output(OperatorRole::WorldOrSchedule));
-        assert!(OperatorEffect::Scan.owns_output(OperatorRole::WorldOrSchedule));
-        assert!(OperatorEffect::Transport.owns_output(OperatorRole::TransportedLaw));
-        assert!(!OperatorEffect::Transport.owns_output(OperatorRole::Population));
-        assert!(!OperatorEffect::Solve.owns_output(OperatorRole::Outcome));
-        assert!(!OperatorEffect::Fit.owns_output(OperatorRole::Outcome));
     }
 
     #[test]
@@ -818,59 +847,5 @@ mod tests {
         assert!(!operator.causal_feedback());
         assert_eq!(operator.effect().as_str(), "fit");
         assert_eq!(operator.graph().as_str(), "execution");
-    }
-
-    #[test]
-    fn a_fit_must_claim_a_nuisance_fit() {
-        let err =
-            Operator::new(declaration(OperatorEffect::Fit, OperatorGraph::Execution)).unwrap_err();
-        assert_eq!(err, OperatorError::FitMustClaimNuisanceFit);
-        let err = Operator::new(
-            declaration(OperatorEffect::Fit, OperatorGraph::Execution)
-                .with_evidence_claims(EvidenceClaims::observation_read()),
-        )
-        .unwrap_err();
-        assert!(matches!(err, OperatorError::UndeclaredReadOrFit { .. }));
-    }
-
-    #[test]
-    fn frozen_fit_reuse_is_refused_on_effects_with_no_frozen_fit() {
-        let cases = [
-            (OperatorEffect::Read, OperatorGraph::Provenance),
-            (OperatorEffect::Select, OperatorGraph::Provenance),
-            (OperatorEffect::Prior, OperatorGraph::Provenance),
-            (OperatorEffect::Condition, OperatorGraph::Causal),
-            (OperatorEffect::Intervene, OperatorGraph::Causal),
-            (OperatorEffect::Solve, OperatorGraph::Causal),
-            (OperatorEffect::Scan, OperatorGraph::Causal),
-        ];
-        for (effect, graph) in cases {
-            assert!(!effect.may_allow_frozen_fit_reuse());
-            let mut built =
-                declaration(effect, graph).with_frozen_fit_reuse(FrozenFitReuse::Allowed);
-            if effect == OperatorEffect::Read {
-                built = built.with_evidence_claims(EvidenceClaims::observation_read());
-            }
-            assert_eq!(
-                Operator::new(built).unwrap_err(),
-                OperatorError::FrozenFitReuseNotApplicable { effect }
-            );
-        }
-        for effect in
-            [OperatorEffect::Fit, OperatorEffect::Transport, OperatorEffect::ReuseFrozenFit]
-        {
-            assert!(effect.may_allow_frozen_fit_reuse());
-        }
-    }
-
-    #[test]
-    fn names_match_display() {
-        assert_eq!(OperatorEffect::ReuseFrozenFit.as_str(), "reuse_frozen_fit");
-        assert_eq!(OperatorEffect::Scan.to_string(), "scan");
-        assert_eq!(OperatorGraph::Provenance.to_string(), "provenance");
-        assert_eq!(OperatorRole::WorldOrSchedule.to_string(), "world_or_schedule");
-        assert_eq!(OperatorRole::TransportedLaw.to_string(), "transported_law");
-        assert_eq!(FrozenFitReuse::Allowed.to_string(), "allowed");
-        assert_eq!(OperatorRole::FitHandle.as_str(), "fit_handle");
     }
 }

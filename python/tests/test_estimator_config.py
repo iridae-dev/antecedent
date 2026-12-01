@@ -425,30 +425,41 @@ def test_public_analyze_rejects_bad_estimator_config(config, needle):
 # ---------------------------------------------------------------------------
 
 
-def test_estimator_config_reaches_estimator_on_discovery_path():
+_TYPED_CONFIG = {"estimator": PropensityWeighting(glm_options=GlmOptions(max_iter=3))}
+_DICT_CONFIG = {
+    "estimator": "propensity.weighting",
+    "estimator_config": {"glm_options": {"max_iter": 3}},
+}
+
+
+@pytest.mark.parametrize(
+    "spelling", [_TYPED_CONFIG, _DICT_CONFIG], ids=["typed_dataclass", "raw_dict"]
+)
+def test_estimator_config_reaches_estimator_on_discovery_path(spelling):
     names, columns, edges = _confounded_data()
     data = dict(zip(names, columns, strict=True))
     query = antecedent.AverageEffect(treatment="t", outcome="y")
-    cfg = PropensityWeighting(glm_options=GlmOptions(max_iter=3))
 
-    # Reference case: on the graph= path, the config is already known to reach
-    # the estimator and force non-convergence.
-    with pytest.raises(antecedent.errors.CausalEstimateError, match="did not converge"):
-        require_success(
+    def analyze(graph):
+        return require_success(
             antecedent.analyze(
                 data,
-                graph=edges,
+                graph=graph,
                 query=query,
-                estimator=cfg,
                 refute=False,
                 inference=antecedent.Frequentist(bootstrap=0),
                 execution=antecedent.Execution(seed=1),
+                **spelling,
             )
         )
 
-    # Regression case: the same config object, reached through an explicitly
-    # discovered structure instead of a declared graph, must raise identically —
-    # not silently fall back to estimator defaults and succeed.
+    # Reference case: on the graph= path, the config reaches the estimator and forces
+    # non-convergence.
+    with pytest.raises(antecedent.errors.CausalEstimateError, match="did not converge"):
+        analyze(edges)
+
+    # Regression case: the same config, reached through an explicitly discovered structure
+    # instead of a declared graph, must raise identically, not silently fall back to defaults.
     discovered = antecedent.discovery.discover(
         data,
         method=antecedent.discovery.LiNGAM(),
@@ -456,44 +467,4 @@ def test_estimator_config_reaches_estimator_on_discovery_path():
         accept_discovered=True,
     )
     with pytest.raises(antecedent.errors.CausalEstimateError, match="did not converge"):
-        require_success(
-            antecedent.analyze(
-                data,
-                graph=discovered,
-                query=query,
-                estimator=cfg,
-                refute=False,
-                inference=antecedent.Frequentist(bootstrap=0),
-                execution=antecedent.Execution(seed=1),
-            )
-        )
-
-
-def test_estimator_config_dict_reaches_estimator_on_discovery_path():
-    """Same regression as above, but through the raw `estimator_config=` dict
-    spelling (rather than a typed `antecedent.estimators` dataclass), to pin the
-    fix at the `_analyze.py` dispatch layer independent of `estimator._wire()`.
-    """
-    names, columns, edges = _confounded_data()
-    data = dict(zip(names, columns, strict=True))
-    query = antecedent.AverageEffect(treatment="t", outcome="y")
-
-    discovered = antecedent.discovery.discover(
-        data,
-        method=antecedent.discovery.LiNGAM(),
-        execution=antecedent.Execution(seed=1),
-        accept_discovered=True,
-    )
-    with pytest.raises(antecedent.errors.CausalEstimateError, match="did not converge"):
-        require_success(
-            antecedent.analyze(
-                data,
-                graph=discovered,
-                query=query,
-                estimator="propensity.weighting",
-                estimator_config={"glm_options": {"max_iter": 3}},
-                refute=False,
-                inference=antecedent.Frequentist(bootstrap=0),
-                execution=antecedent.Execution(seed=1),
-            )
-        )
+        analyze(discovered)

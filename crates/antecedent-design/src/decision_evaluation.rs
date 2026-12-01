@@ -1209,6 +1209,80 @@ mod tests {
     }
 
     #[test]
+    fn evaluating_on_means_refuses_what_means_cannot_supply() {
+        // nonlinear utility given only means names the missing draws
+        {
+            let squared = UtilityExpr::product(UtilityExpr::Input(0), UtilityExpr::Input(0));
+            let error = evaluate_on_means(&contract_with(squared), &source()).unwrap_err();
+            assert_missing(&error, "draws", ONLY_DRAWS);
+            let text = error.to_string();
+            assert!(!text.contains("predictions"), "{text}");
+            let EvaluationError::MeansInsufficient { needed, .. } = &error else {
+                panic!("expected MeansInsufficient, got {error:?}");
+            };
+            assert!(needed.contains(&SourceRepresentation::JointDraws));
+        }
+
+        // a risk demand given only means names the missing predictions or draws
+        {
+            let mut quantile = contract_with(UtilityExpr::Input(0));
+            quantile.actions[0].utility = UtilityExpr::Input(0);
+            quantile.criterion = DecisionCriterion::Quantile { p: 0.5 };
+            let error = evaluate_on_means(&quantile, &source()).unwrap_err();
+            assert_missing(&error, "predictions or draws", PREDICTIONS_OR_DRAWS);
+
+            let mut constrained = contract();
+            constrained.constraints.push(HardConstraint {
+                id: "cap".into(),
+                expr: UtilityExpr::Input(0),
+                bound: 10.0,
+                min_probability: 0.9,
+                units: "mmHg".into(),
+                applies_to: vec![],
+            });
+            let error = evaluate_on_means(&constrained, &source()).unwrap_err();
+            assert_missing(&error, "predictions or draws", PREDICTIONS_OR_DRAWS);
+            let text = error.to_string();
+            assert!(text.contains("predictions"), "{text}");
+            assert!(text.contains("draws"), "{text}");
+
+            let mut regret = contract();
+            regret.criterion = DecisionCriterion::ExpectedRegret;
+            let error = evaluate_on_means(&regret, &source()).unwrap_err();
+            assert_missing(&error, "draws", ONLY_DRAWS);
+        }
+
+        // an identified set is not formed from means
+        {
+            for criterion in [
+                DecisionCriterion::MinimaxOverIdentifiedSet,
+                DecisionCriterion::MaximinOverStructures,
+            ] {
+                let mut robust = contract();
+                robust.criterion = criterion;
+                let error = evaluate_on_means(&robust, &source()).unwrap_err();
+                assert_eq!(error, EvaluationError::IdentifiedSet);
+                let text = error.to_string();
+                assert!(!text.contains("predictions"), "{text}");
+                assert!(!text.contains("draws"), "{text}");
+                assert!(!text.contains("posterior"), "{text}");
+            }
+        }
+
+        // a missing mean coordinate is a quantity-not-found error, not a request for draws
+        {
+            let mut missing = source();
+            missing.coordinates.pop();
+            missing.means.pop();
+            let error = evaluate_on_means(&contract(), &missing).unwrap_err();
+            assert!(matches!(
+                error,
+                EvaluationError::Evaluation(DecisionEvalError::QuantityNotFound { .. })
+            ));
+        }
+    }
+
+    #[test]
     fn batching_and_retention_record_what_was_requested() {
         let record = evaluate_on_means(&contract(), &source()).unwrap();
         assert_eq!(record.batching, BatchRecord::means(2));

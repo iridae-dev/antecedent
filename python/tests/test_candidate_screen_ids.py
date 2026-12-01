@@ -6,15 +6,17 @@ from antecedent._batch import CandidateScreen
 from antecedent.errors import CausalValueError
 
 
-def test_fractional_entity_id_refused():
-    entities = [1, 1.9, 2, 2, 3, 3, 4, 4]
-    with pytest.raises(CausalValueError, match=r"entity_ids\[1\]"):
-        CandidateScreen.from_units("s", "max_t", entity_ids=entities, seed=5)
-
-
-def test_fractional_dyad_endpoint_refused():
-    with pytest.raises(CausalValueError, match=r"first\[0\]"):
-        CandidateScreen.from_units("s", "max_t", first=[0.5, 1], second=[2, 3], seed=5)
+@pytest.mark.parametrize(
+    ("kwargs", "match"),
+    [
+        ({"entity_ids": [1, 1.9, 2, 2, 3, 3, 4, 4]}, r"entity_ids\[1\]"),
+        ({"first": [0.5, 1], "second": [2, 3]}, r"first\[0\]"),
+    ],
+    ids=["entity-id", "dyad-endpoint"],
+)
+def test_fractional_ids_are_refused_not_truncated(kwargs, match):
+    with pytest.raises(CausalValueError, match=match):
+        CandidateScreen.from_units("s", "max_t", seed=5, **kwargs)
 
 
 def test_integral_ids_still_split():

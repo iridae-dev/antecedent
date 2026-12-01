@@ -571,40 +571,66 @@ mod tests {
     }
 
     #[test]
-    fn a_nonpositive_censoring_weight_is_refused() {
-        let mut data = fixture();
-        data.censoring_weight[5] = 0.0;
-        let zero = trajectory_survival_contrast(&rows(&data), &ACTIVE, &CONTROL).unwrap_err();
-        assert_eq!(zero, "censoring weights must be finite and positive");
-        data.censoring_weight[5] = -1.0;
-        let negative =
-            trajectory_hazard_posterior(&rows(&data), &ACTIVE, &CONTROL, HazardPrior::uniform())
-                .unwrap_err();
-        assert_eq!(negative, "censoring weights must be finite and positive");
-    }
-
-    #[test]
-    fn a_broken_trajectory_is_refused() {
-        let data = fixture();
-        let empty =
-            trajectory_survival_contrast(&rows(&data), &[false, true], &CONTROL).unwrap_err();
-        assert_eq!(empty, "a trajectory risk set has no positive weight");
-
-        let mut returned = fixture();
-        returned.at_risk[5] = true;
-        let reentered =
-            trajectory_survival_contrast(&rows(&returned), &ACTIVE, &CONTROL).unwrap_err();
-        assert_eq!(reentered, "leaving the risk set is permanent");
-
-        let mut off_risk = fixture();
-        off_risk.event[5] = true;
-        let event = trajectory_survival_contrast(&rows(&off_risk), &ACTIVE, &CONTROL).unwrap_err();
-        assert_eq!(event, "an event requires the subject to be at risk");
-
-        let mut thin = fixture();
-        thin.treatment_probability[0] = 0.1;
-        let floor = trajectory_survival_contrast(&rows(&thin), &ACTIVE, &CONTROL).unwrap_err();
-        assert_eq!(floor, "treatment probabilities must lie inside the declared positivity floor");
+    fn a_broken_trajectory_or_nonpositive_censoring_weight_is_refused() {
+        let with = |edit: fn(&mut Fixture)| {
+            let mut data = fixture();
+            edit(&mut data);
+            data
+        };
+        // (case, data, active strategy, whether the hazard posterior is the caller, refusal)
+        let cases = [
+            (
+                "zero censoring weight",
+                with(|data| data.censoring_weight[5] = 0.0),
+                ACTIVE,
+                false,
+                "censoring weights must be finite and positive",
+            ),
+            (
+                "negative censoring weight, hazard posterior",
+                with(|data| data.censoring_weight[5] = -1.0),
+                ACTIVE,
+                true,
+                "censoring weights must be finite and positive",
+            ),
+            (
+                "empty risk set",
+                fixture(),
+                [false, true],
+                false,
+                "a trajectory risk set has no positive weight",
+            ),
+            (
+                "subject re-entering the risk set",
+                with(|data| data.at_risk[5] = true),
+                ACTIVE,
+                false,
+                "leaving the risk set is permanent",
+            ),
+            (
+                "event while off the risk set",
+                with(|data| data.event[5] = true),
+                ACTIVE,
+                false,
+                "an event requires the subject to be at risk",
+            ),
+            (
+                "treatment probability under the positivity floor",
+                with(|data| data.treatment_probability[0] = 0.1),
+                ACTIVE,
+                false,
+                "treatment probabilities must lie inside the declared positivity floor",
+            ),
+        ];
+        for (label, data, active, posterior, expected) in &cases {
+            let refusal = if *posterior {
+                trajectory_hazard_posterior(&rows(data), active, &CONTROL, HazardPrior::uniform())
+                    .map(|_| ())
+            } else {
+                trajectory_survival_contrast(&rows(data), active, &CONTROL).map(|_| ())
+            };
+            assert_eq!(refusal, Err(*expected), "{label}");
+        }
     }
 
     #[test]

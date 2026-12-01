@@ -51,7 +51,7 @@ def test_mechanism_and_assumption_constructors():
         IndependentGiven(["x", ""])
 
 
-def test_stage_helpers_fail_closed_before_native():
+def test_stage_inputs_fail_closed_before_native():
     with pytest.raises(CausalValueError, match="scalar response query"):
         _stage_inputs(object())
     query = ResponseCurve("a", "y", grid=[0.0, 1.0])
@@ -78,6 +78,8 @@ def test_stage_helpers_fail_closed_before_native():
             )
         )
 
+
+def test_mechanism_kwargs_name_each_kind_and_refuse_complete():
     right = RightCensored("y", "obs", "c", "e")
     left = LeftCensored("y", "obs", "c", "e")
     interval = IntervalCensored("y", "lo", "hi")
@@ -91,6 +93,8 @@ def test_stage_helpers_fail_closed_before_native():
     with pytest.raises(CausalValueError, match="unsupported observation mechanism"):
         _mechanism_kwargs(Complete())
 
+
+def test_assumption_kwargs_name_each_kind_and_refuse_unknown():
     assert _assumption_kwargs(IndependentGiven(["x"]))["assumption_kind"] == "independent_given"
     assert (
         _assumption_kwargs(OutcomeIndependentGiven(["x"]))["assumption_kind"]
@@ -100,6 +104,9 @@ def test_stage_helpers_fail_closed_before_native():
     with pytest.raises(CausalValueError, match="unsupported observation assumption"):
         _assumption_kwargs(object())
 
+
+def test_latent_schema_column_is_added_only_when_missing():
+    selected = Selected("y", "obs", "r")
     names, cols = _ensure_latent_schema_column(
         ["a", "y"],
         [np.array([1.0, 2.0]), np.array([3.0, 4.0])],
@@ -112,6 +119,9 @@ def test_stage_helpers_fail_closed_before_native():
     with pytest.raises(CausalValueError, match="at least one recorded"):
         _ensure_latent_schema_column([], [], selected)
 
+
+def test_gaussian_log_likelihood_refuses_interval_censoring_without_structural_assumption():
+    interval = IntervalCensored("y", "lo", "hi")
     with pytest.raises(CausalValueError, match="Structural"):
         gaussian_log_likelihood(
             {"a": [0.0], "y": [0.0], "lo": [-1.0], "hi": [1.0]},

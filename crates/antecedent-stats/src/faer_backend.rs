@@ -1402,74 +1402,62 @@ mod tests {
         ));
     }
 
+    /// A design that identifies no coefficient vector is refused as rank deficient, not as a
+    /// shape error, whatever its rows are; the explicit minimum-norm solve of `X b = [1, 1]`
+    /// on two independent rows and three columns is `(1/3, 1/3, 2/3)`.
     #[test]
-    fn qr_recovers_known_line() {
-        let n = 50usize;
-        let mut x = vec![0.0; n * 2];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            x[i] = 1.0;
-            x[n + i] = i as f64;
-            y[i] = 3.0 + 4.0 * (i as f64);
-        }
-        let mut ws = LeastSquaresWorkspace::default();
-        let fit = FaerBackend.least_squares(&x, n, 2, &y, &mut ws).unwrap();
-        assert!((fit.coefficients[0] - 3.0).abs() < 1e-10);
-        assert!((fit.coefficients[1] - 4.0).abs() < 1e-10);
-        assert_eq!(fit.rank, 2);
-        assert!(fit.rss < 1e-20);
-    }
-
-    #[test]
-    fn rank_deficient_rejected() {
+    #[allow(clippy::items_after_statements)]
+    #[allow(clippy::type_complexity)]
+    fn rank_deficient_and_short_designs_are_refused_and_minimum_norm_is_explicit() {
         let n = 10usize;
-        let mut x = vec![0.0; n * 2];
-        let y = vec![1.0; n];
+        let mut dup_x = vec![0.0; n * 2];
         for i in 0..n {
-            x[i] = 1.0;
-            x[n + i] = 2.0; // duplicate of intercept up to scale
+            dup_x[i] = 1.0;
+            dup_x[n + i] = 2.0; // duplicate of intercept up to scale
+        }
+        let dup_y = vec![1.0; n];
+        let short_x = [1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
+        let short_y = [1.0, 1.0];
+        let ones_x = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
+        type Check = fn(&StatsError) -> bool;
+        let cases: [(&str, &[f64], usize, usize, &[f64], Check); 3] = [
+            ("duplicate column up to scale", &dup_x, n, 2, &dup_y, |e| {
+                matches!(e, StatsError::RankDeficient { .. })
+            }),
+            ("two independent rows, three columns", &short_x, 2, 3, &short_y, |e| {
+                matches!(e, StatsError::RankDeficient { rank: 2, ncols: 3 })
+            }),
+            ("short all-ones design", &ones_x, 2, 3, &short_y, |e| {
+                matches!(e, StatsError::RankDeficient { ncols: 3, .. })
+            }),
+        ];
+        for (case, x, nrows, ncols, y, check) in cases {
+            let mut ws = LeastSquaresWorkspace::default();
+            let err = FaerBackend.least_squares(x, nrows, ncols, y, &mut ws).unwrap_err();
+            assert!(check(&err), "{case}: {err:?}");
         }
         let mut ws = LeastSquaresWorkspace::default();
-        let err = FaerBackend.least_squares(&x, n, 2, &y, &mut ws).unwrap_err();
-        assert!(matches!(err, StatsError::RankDeficient { .. }));
-    }
-
-    /// Two independent rows and three columns identify no coefficient vector: the default
-    /// solve refuses, and the explicit minimum-norm solve of `X β = [1, 1]` is
-    /// `(1/3, 1/3, 2/3)`.
-    #[test]
-    fn short_design_is_refused_and_minimum_norm_is_explicit() {
-        let x = [1.0, 0.0, 0.0, 1.0, 1.0, 1.0];
-        let y = [1.0, 1.0];
-        let mut ws = LeastSquaresWorkspace::default();
-        assert!(matches!(
-            FaerBackend.least_squares(&x, 2, 3, &y, &mut ws),
-            Err(StatsError::RankDeficient { rank: 2, ncols: 3 })
-        ));
-        assert!(matches!(
-            FaerBackend.least_squares_coefficients(&x, 2, 3, &y),
-            Err(StatsError::RankDeficient { .. })
-        ));
-        let fit = FaerBackend.min_norm_least_squares(&x, 2, 3, &y).expect("minimum norm");
+        assert!(
+            matches!(
+                FaerBackend.least_squares_coefficients(&short_x, 2, 3, &short_y),
+                Err(StatsError::RankDeficient { .. })
+            ),
+            "coefficients-only solve of the short design"
+        );
+        assert!(
+            matches!(
+                FaerBackend.least_squares(&ones_x, 2, 3, &short_y[..1], &mut ws),
+                Err(StatsError::Shape { .. })
+            ),
+            "a genuinely mismatched response is still a shape error"
+        );
+        let fit =
+            FaerBackend.min_norm_least_squares(&short_x, 2, 3, &short_y).expect("minimum norm");
         assert_eq!(fit.rank, 2);
         let expect = [1.0 / 3.0, 1.0 / 3.0, 2.0 / 3.0];
         for (got, want) in fit.coefficients.iter().zip(expect) {
             assert!((got - want).abs() < 1e-10, "{got} vs {want}");
         }
         assert!(fit.rss < 1e-18, "rss {}", fit.rss);
-    }
-
-    /// A short design is rank deficient, not a shape error, whatever its rows are.
-    #[test]
-    fn short_rank_deficiency_is_not_a_shape_error() {
-        let x = [1.0, 1.0, 1.0, 1.0, 1.0, 1.0];
-        let y = [1.0, 1.0];
-        let mut ws = LeastSquaresWorkspace::default();
-        let err = FaerBackend.least_squares(&x, 2, 3, &y, &mut ws).unwrap_err();
-        assert!(matches!(err, StatsError::RankDeficient { ncols: 3, .. }), "{err:?}");
-        assert!(matches!(
-            FaerBackend.least_squares(&x, 2, 3, &y[..1], &mut ws),
-            Err(StatsError::Shape { .. })
-        ));
     }
 }

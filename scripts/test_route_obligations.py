@@ -153,13 +153,13 @@ class RouteObligationTest(unittest.TestCase):
         not_a_route[0]["kind"] = "execution_only"
         self.assertTrue(any("is not a supported row" in p for p in run(not_a_route)))
 
-    def test_a_closed_route_cannot_be_supported_by_its_recipe(self) -> None:
+    def test_a_closed_rule_does_not_override_a_supported_coordinate(self) -> None:
         src = sources()
         src["supported"].append(dict(src["supported"][0], query="Counterfactual", graph_class="Admg"))
         src["matrix"]["supported"].append(
             dict(src["matrix"]["supported"][0], query="Counterfactual", graph_class="Admg")
         )
-        self.assertTrue(any("stays closed" in p for p in run(rows_of(src), src)))
+        self.assertEqual(run(rows_of(src), src), [])
 
     def test_the_committed_file_matches_the_sources(self) -> None:
         text = (Path(REPO_ROOT) / gen.OUTPUT).read_text(encoding="utf-8")

@@ -563,12 +563,10 @@ mod tests {
         assert_eq!(prepared.lags_of(VariableId::from_raw(1)), vec![0]);
     }
 
-    #[test]
-    fn replicate_refits_on_anchors_and_uses_outcome_replacements() {
+    fn prepared_level() -> (TimeSeriesData, PreparedSequenceLevel) {
         let (data, graph) = fixture();
         let overlays = overlays();
         let (estimand, indexer) = identify(&graph, &overlays);
-        let ctx = ExecutionContext::for_tests(5);
         let prepared = prepare_sequence_level(
             &crate::temporal_sequential::SequentialProblem {
                 data: &data,
@@ -582,14 +580,29 @@ mod tests {
                 overlays: &overlays,
             },
             IdentificationStatus::NonparametricallyIdentified,
-            &ctx,
+            &ExecutionContext::for_tests(5),
         )
         .unwrap();
-        let first = prepared.first_anchor();
-        let anchors: Vec<usize> =
-            (first..antecedent_data::TableView::row_count(&data)).step_by(2).collect();
+        (data, prepared)
+    }
+
+    fn every_other_anchor(data: &TimeSeriesData, prepared: &PreparedSequenceLevel) -> Vec<usize> {
+        (prepared.first_anchor()..antecedent_data::TableView::row_count(data)).step_by(2).collect()
+    }
+
+    #[test]
+    fn replicate_on_a_different_anchor_set_refits() {
+        let (data, prepared) = prepared_level();
+        let anchors = every_other_anchor(&data, &prepared);
         let half = prepared.replicate(&anchors, &[]).unwrap().unwrap();
         assert!((half - prepared.point()).abs() > 1e-8, "a different row set refits");
+    }
+
+    #[test]
+    fn replicate_outcome_replacement_shifts_the_level_by_the_added_constant() {
+        let (data, prepared) = prepared_level();
+        let anchors = every_other_anchor(&data, &prepared);
+        let half = prepared.replicate(&anchors, &[]).unwrap().unwrap();
         // Adding a constant to the outcome column shifts the level by that constant.
         let y = match antecedent_data::TableView::column(&data, VariableId::from_raw(1)).unwrap() {
             antecedent_data::ColumnView::Float64(column) => column.values.to_vec(),
@@ -608,7 +621,14 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!((moved - half - 3.0).abs() < 1e-8, "{moved} vs {half}");
+    }
+
+    #[test]
+    fn replicate_refuses_too_few_anchors_and_anchors_before_the_first_usable_row() {
+        let (_data, prepared) = prepared_level();
+        let first = prepared.first_anchor();
+        assert!(first > 0, "the lagged design leaves no usable row before anchor 0");
         assert!(prepared.replicate(&[first, first + 1], &[]).is_err());
-        assert!(prepared.replicate(&[0, first, first + 1], &[]).is_err() || first == 0);
+        assert!(prepared.replicate(&[0, first, first + 1], &[]).is_err());
     }
 }

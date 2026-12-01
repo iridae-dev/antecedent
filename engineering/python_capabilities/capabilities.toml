@@ -3302,12 +3302,12 @@ behavior = "antecedent::analysis::learned_joint_scope::learned_joint_transport_s
 python = "antecedent.transport._learned_joint.learned_joint_transport"
 required_dimensions = ["refusal"]
 [[capability.evidence]]
-test = "python/tests/test_learned_joint_scope.py::test_learned_in_scope_request_without_identification_asks_for_it"
+test = "python/tests/test_learned_joint_scope.py::test_learned_scope_preflight_refuses_with_its_own_code_and_detail"
 assertion_scopes = ["assert_refused"]
 dimensions = ["refusal"]
 assertion_contract = "An in-scope learned joint request without an identification is refused transport_missing_evidence / learned_joint_transport.identification_required."
 [[capability.evidence]]
-test = "python/tests/test_learned_joint_scope.py::test_learned_adjacent_graph_refuses_before_the_producer"
+test = "python/tests/test_learned_joint_scope.py::test_learned_scope_preflight_refuses_with_its_own_code_and_detail"
 assertion_scopes = ["assert_refused"]
 dimensions = ["refusal"]
 assertion_contract = "An adjacent ADMG or graph-posterior class is route_not_supported / unsupported_graph while a bidirected-free graph stays the frozen route."
@@ -6883,28 +6883,28 @@ composed_caller = "antecedent.analyze -> PreparedAnalysis.estimate -> native Ate
 required_dimensions = ["success", "branch"]
 legacy_internal = ["antecedent::result::circular_block_dependence"]
 [[capability.evidence]]
-test = "python/tests/test_interval_bindings.py::test_a_single_window_fit_reports_a_single_window_circular_block_interval"
-assertion_scopes = ["test_a_single_window_fit_reports_a_single_window_circular_block_interval", "_assert_block_interval", "_primary"]
+test = "python/tests/test_interval_bindings.py::test_each_temporal_route_reports_the_circular_block_interval_of_its_family"
+assertion_scopes = ["test_each_temporal_route_reports_the_circular_block_interval_of_its_family", "_assert_block_interval", "_primary"]
 dimensions = ["success", "inspection"]
 assertion_contract = "A Frequentist bootstrap pulse effect on a TemporalDag reports a circular_block_se primary interval at level 0.95 labelled circular_block:single_window, with 0 < replicates_ok <= 40 and no posterior draws."
 [[capability.evidence]]
-test = "python/tests/test_interval_bindings.py::test_a_sequential_window_reports_a_sequential_circular_block_interval"
-assertion_scopes = ["test_a_sequential_window_reports_a_sequential_circular_block_interval", "_assert_block_interval", "_primary"]
+test = "python/tests/test_interval_bindings.py::test_each_temporal_route_reports_the_circular_block_interval_of_its_family"
+assertion_scopes = ["test_each_temporal_route_reports_the_circular_block_interval_of_its_family", "_assert_block_interval", "_primary"]
 dimensions = ["success", "branch"]
 assertion_contract = "A two-step sustained window reports circular_block_se labelled circular_block:sequential."
 [[capability.evidence]]
-test = "python/tests/test_interval_bindings.py::test_a_temporal_mediation_reports_a_mediation_circular_block_interval"
-assertion_scopes = ["test_a_temporal_mediation_reports_a_mediation_circular_block_interval", "_assert_block_interval", "_primary"]
+test = "python/tests/test_interval_bindings.py::test_each_temporal_route_reports_the_circular_block_interval_of_its_family"
+assertion_scopes = ["test_each_temporal_route_reports_the_circular_block_interval_of_its_family", "_assert_block_interval", "_primary"]
 dimensions = ["success", "branch"]
 assertion_contract = "A bootstrap temporal mediation reports circular_block_se labelled circular_block:mediation."
 [[capability.evidence]]
-test = "python/tests/test_interval_bindings.py::test_a_graph_posterior_mixture_reports_a_mixture_circular_block_interval"
-assertion_scopes = ["test_a_graph_posterior_mixture_reports_a_mixture_circular_block_interval", "_assert_block_interval", "_primary"]
+test = "python/tests/test_interval_bindings.py::test_each_temporal_route_reports_the_circular_block_interval_of_its_family"
+assertion_scopes = ["test_each_temporal_route_reports_the_circular_block_interval_of_its_family", "_assert_block_interval", "_primary"]
 dimensions = ["success", "branch"]
 assertion_contract = "A Frequentist DBN graph-posterior pulse mixture reports circular_block_se labelled circular_block:mixture."
 [[capability.evidence]]
-test = "python/tests/test_interval_bindings.py::test_a_temporal_admg_window_reports_a_row_block_circular_block_interval"
-assertion_scopes = ["test_a_temporal_admg_window_reports_a_row_block_circular_block_interval", "_assert_block_interval", "_primary"]
+test = "python/tests/test_interval_bindings.py::test_each_temporal_route_reports_the_circular_block_interval_of_its_family"
+assertion_scopes = ["test_each_temporal_route_reports_the_circular_block_interval_of_its_family", "_assert_block_interval", "_primary"]
 dimensions = ["success", "branch"]
 assertion_contract = "A bootstrap pulse window on a TemporalAdmg reports circular_block_se labelled circular_block:row_block."
 [[capability.evidence]]
@@ -9489,8 +9489,8 @@ behavior = "antecedent::analysis::joint_panel::PreparedJointDesign: public type 
 python = "antecedent.joint_panel.PreparedJointDesign"
 required_dimensions = ["success", "refusal"]
 [[capability.evidence]]
-test = "python/tests/test_joint_panel_reference_decomposition.py::test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"
-assertion_scopes = ["test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"]
+test = "python/tests/test_joint_panel_reference_decomposition.py::test_population_reference_decomposition_matches_the_independent_truth"
+assertion_scopes = ["test_population_reference_decomposition_matches_the_independent_truth"]
 dimensions = ["success", "artifact", "lifecycle", "refusal"]
 assertion_contract = "The randomized sixteen-arm proof prepares and executes under frequentist and Bayesian inference; hybrid-world point values and Shapley contributions equal an independently computed closed form (1e-12 frequentist, 0.04 Bayesian), exports replay historically and currently, and a changed declaration or a different statistical execution is refused as not caller-current."
 [[capability.evidence]]
@@ -9534,8 +9534,8 @@ behavior = "antecedent::analysis::joint_panel::decompose_population_reference: p
 python = "antecedent._joint_panel_designs.JointDesignResult.decompose_population_reference"
 required_dimensions = ["success", "refusal"]
 [[capability.evidence]]
-test = "python/tests/test_joint_panel_reference_decomposition.py::test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"
-assertion_scopes = ["test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"]
+test = "python/tests/test_joint_panel_reference_decomposition.py::test_population_reference_decomposition_matches_the_independent_truth"
+assertion_scopes = ["test_population_reference_decomposition_matches_the_independent_truth"]
 dimensions = ["success", "artifact", "refusal"]
 assertion_contract = "Population-reference decomposition under a selection diagram reproduces the 16 hybrid world values and 4 Shapley contributions of an independent closed form, Shapley sums to the total in point and in every draw, 24 orderings are reported, scope is identified_population_reference with selection target 3 and no unique causal attribution, and its export replays and refuses a changed declaration or other execution."
 [[capability.evidence]]
@@ -9554,8 +9554,8 @@ behavior = "antecedent::analysis::joint_panel::decompose_scientific_reference: p
 python = "antecedent._joint_panel_designs.JointDesignResult.decompose_reference_components"
 required_dimensions = ["success", "refusal"]
 [[capability.evidence]]
-test = "python/tests/test_joint_panel_reference_decomposition.py::test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"
-assertion_scopes = ["test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"]
+test = "python/tests/test_joint_panel_reference_decomposition.py::test_reference_decompositions_replay_historically_and_bind_the_current_execution"
+assertion_scopes = ["test_reference_decompositions_replay_historically_and_bind_the_current_execution"]
 dimensions = ["success", "artifact", "lifecycle"]
 assertion_contract = "The component decomposition from the live result equals its historical replay and its current consumption, replay carries no current authorization, and a different statistical execution is refused."
 [[capability.evidence]]
@@ -9643,8 +9643,8 @@ behavior = "antecedent::analysis::joint_panel::replay_population_reference: publ
 python = "antecedent.joint_panel.replay_population_reference"
 required_dimensions = ["success", "refusal"]
 [[capability.evidence]]
-test = "python/tests/test_joint_panel_reference_decomposition.py::test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"
-assertion_scopes = ["test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"]
+test = "python/tests/test_joint_panel_reference_decomposition.py::test_reference_decompositions_replay_historically_and_bind_the_current_execution"
+assertion_scopes = ["test_reference_decompositions_replay_historically_and_bind_the_current_execution"]
 dimensions = ["success", "artifact", "lifecycle"]
 assertion_contract = "Historical replay of the population-reference export equals both the live and the current-consumed decomposition and grants no current authorization."
 [[capability.evidence]]
@@ -9663,8 +9663,8 @@ behavior = "antecedent::analysis::joint_panel::replay_reference_decomposition: p
 python = "antecedent.joint_panel.replay_reference_decomposition"
 required_dimensions = ["success", "refusal"]
 [[capability.evidence]]
-test = "python/tests/test_joint_panel_reference_decomposition.py::test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"
-assertion_scopes = ["test_parameter_and_population_reference_decomposition_with_actual_source_and_replay"]
+test = "python/tests/test_joint_panel_reference_decomposition.py::test_reference_decompositions_replay_historically_and_bind_the_current_execution"
+assertion_scopes = ["test_reference_decompositions_replay_historically_and_bind_the_current_execution"]
 dimensions = ["success", "artifact", "lifecycle"]
 assertion_contract = "Historical replay of the component-recipe export equals the live and current-consumed decomposition and states current_authorization is false."
 [[capability.evidence]]
@@ -13997,8 +13997,8 @@ assertion_scopes = ["test_the_view_reads_the_native_json_without_rederiving_it"]
 dimensions = ["success", "inspection"]
 assertion_contract = "The view built from the native JSON preserves method, level (None when no interval), dependence, block family, replicate ok/failed counts and tolerates a missing payload as the empty tuple."
 [[capability.evidence]]
-test = "python/tests/test_interval_bindings.py::test_a_single_window_fit_reports_a_single_window_circular_block_interval"
-assertion_scopes = ["test_a_single_window_fit_reports_a_single_window_circular_block_interval", "_assert_block_interval", "_primary"]
+test = "python/tests/test_interval_bindings.py::test_each_temporal_route_reports_the_circular_block_interval_of_its_family"
+assertion_scopes = ["test_each_temporal_route_reports_the_circular_block_interval_of_its_family", "_assert_block_interval", "_primary"]
 dimensions = ["success"]
 assertion_contract = "The circular-block binding of a single-window fit carries its method, level, dependence label and replicate count."
 
@@ -15166,8 +15166,8 @@ assertion_scopes = ["test_an_exported_result_loads_with_the_same_identified_set"
 dimensions = ["artifact", "lifecycle"]
 assertion_contract = "An exported result loads with an equal answer of kind bounds."
 [[capability.evidence]]
-test = "python/tests/test_iv_bounds_compiled.py::test_a_column_that_is_not_coded_zero_one_is_refused"
-assertion_scopes = ["test_a_column_that_is_not_coded_zero_one_is_refused"]
+test = "python/tests/test_iv_bounds_compiled.py::test_invalid_iv_bounds_requests_are_refused"
+assertion_scopes = ["test_invalid_iv_bounds_requests_are_refused"]
 dimensions = ["refusal"]
 assertion_contract = "A treatment column not coded 0/1 refuses."
 
@@ -15621,13 +15621,13 @@ assertion_scopes = ["test_the_answer_is_an_identified_set_never_a_point"]
 dimensions = ["inspection"]
 assertion_contract = "The answer is an identified set, never a point."
 [[capability.evidence]]
-test = "python/tests/test_iv_bounds_compiled.py::test_a_declared_dependent_design_refuses_the_row_level_draw"
-assertion_scopes = ["test_a_declared_dependent_design_refuses_the_row_level_draw"]
+test = "python/tests/test_iv_bounds_compiled.py::test_invalid_iv_bounds_requests_are_refused"
+assertion_scopes = ["test_invalid_iv_bounds_requests_are_refused"]
 dimensions = ["refusal"]
 assertion_contract = "A declared dependent design refuses the row-level draw."
 [[capability.evidence]]
-test = "python/tests/test_iv_bounds_compiled.py::test_a_column_that_is_not_coded_zero_one_is_refused"
-assertion_scopes = ["test_a_column_that_is_not_coded_zero_one_is_refused"]
+test = "python/tests/test_iv_bounds_compiled.py::test_invalid_iv_bounds_requests_are_refused"
+assertion_scopes = ["test_invalid_iv_bounds_requests_are_refused"]
 dimensions = ["refusal"]
 assertion_contract = "A column not coded zero or one is refused."
 [[capability.evidence]]

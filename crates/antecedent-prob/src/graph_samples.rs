@@ -199,7 +199,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn unidentified_mass_preserved() {
+    fn identified_and_unidentified_mass_are_preserved_exactly() {
         let g = WeightedGraphSamples::new(
             vec![0.5, 0.3, 0.2],
             vec![
@@ -212,21 +212,28 @@ mod tests {
         .unwrap();
         assert!((g.unidentified_mass() - 0.3).abs() < 1e-12);
         assert!((g.identified_mass() - 0.7).abs() < 1e-12);
-    }
 
-    #[test]
-    fn empty_mass_is_positive_zero() {
-        let g = WeightedGraphSamples::new(
+        // An empty mass is positive zero, not a negative zero or rounding residue.
+        let all_identified = WeightedGraphSamples::new(
             vec![0.5, 0.5],
             vec![GraphIdentFlag::Identified, GraphIdentFlag::Identified],
             vec![1, 2],
         )
         .unwrap();
-        assert_eq!(g.unidentified_mass().to_bits(), 0.0_f64.to_bits());
+        assert_eq!(all_identified.unidentified_mass().to_bits(), 0.0_f64.to_bits());
         let none =
             WeightedGraphSamples::new(vec![1.0], vec![GraphIdentFlag::Unidentified], vec![1])
                 .unwrap();
         assert_eq!(none.identified_mass().to_bits(), 0.0_f64.to_bits());
+
+        // A tiny identified mass does not cancel against a large unidentified mass.
+        let small = WeightedGraphSamples::new(
+            vec![1e-20, 1.0],
+            vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
+            vec![0, 1],
+        )
+        .unwrap();
+        assert_eq!(small.identified_mass(), 1e-20);
     }
 
     #[test]
@@ -255,7 +262,7 @@ mod tests {
     }
 
     #[test]
-    fn subsample_keeps_the_dominant_graphs_whatever_the_seed() {
+    fn subsample_retains_graphs_by_weight_not_position_or_seed() {
         // Weights [0.90, 0.01 x 10], all identified, budget 5: a uniform subset
         // drops the 0.90 graph with probability 6/11; a weight-aware one never does.
         let mut w = vec![0.90];
@@ -277,10 +284,9 @@ mod tests {
             assert!((sub.leftover_identified_mass - 0.06).abs() < 1e-12);
             assert!(sub.approximate);
         }
-    }
 
-    #[test]
-    fn subsample_orders_by_weight_not_position() {
+        // Retention follows weight, not position: of [0.1, 0.4, 0.2, 0.3] the two
+        // heaviest (indices 1 and 3) are kept.
         let g = WeightedGraphSamples::new(
             vec![0.1, 0.4, 0.2, 0.3],
             vec![GraphIdentFlag::Identified; 4],
@@ -324,16 +330,5 @@ mod weight_validation_tests {
                     .is_err()
             );
         }
-    }
-
-    #[test]
-    fn small_identified_mass_does_not_cancel_against_unidentified_mass() {
-        let graphs = WeightedGraphSamples::new(
-            vec![1e-20, 1.0],
-            vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
-            vec![0, 1],
-        )
-        .unwrap();
-        assert_eq!(graphs.identified_mass(), 1e-20);
     }
 }

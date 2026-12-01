@@ -381,32 +381,39 @@ mod tests {
     }
 
     #[test]
-    fn adaptive_scores_refuse_overflowed_augmented_scores() {
-        let result = adaptive_scores(
-            2,
-            &[0, 1],
-            &[0.5, 0.5, 0.5, 0.5],
-            &[1e308, 0.0],
-            OutcomeModelPrior { mean: -1e308, strength: 1.0 },
-            &|| false,
-        );
-        assert!(matches!(result, Err(Error::Numerical(_))));
-    }
-
-    #[test]
-    fn weighted_estimate_refuses_overflowed_effective_unit_diagnostics() {
+    fn overflowed_intermediates_are_refused_as_numerical_errors() {
         let probabilities = [0.5; 10];
         let scores = [0.0; 10];
         let unit_multiplier = [6e153; 5];
-        let result = weighted_estimate(
-            2,
-            &probabilities,
-            &scores,
-            Estimand::ArmMean(0),
-            WeightScheme::Uniform,
-            Some(&unit_multiplier),
-            0.1,
-        );
-        assert!(matches!(result, Err(Error::Numerical(_))));
+        let cases = [
+            (
+                "overflowed augmented scores",
+                adaptive_scores(
+                    2,
+                    &[0, 1],
+                    &[0.5, 0.5, 0.5, 0.5],
+                    &[1e308, 0.0],
+                    OutcomeModelPrior { mean: -1e308, strength: 1.0 },
+                    &|| false,
+                )
+                .map(|_| ()),
+            ),
+            (
+                "overflowed effective-unit diagnostics",
+                weighted_estimate(
+                    2,
+                    &probabilities,
+                    &scores,
+                    Estimand::ArmMean(0),
+                    WeightScheme::Uniform,
+                    Some(&unit_multiplier),
+                    0.1,
+                )
+                .map(|_| ()),
+            ),
+        ];
+        for (case, result) in cases {
+            assert!(matches!(result, Err(Error::Numerical(_))), "{case}");
+        }
     }
 }

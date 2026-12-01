@@ -1177,27 +1177,30 @@ mod passed_route_record_tests {
     }
 
     #[test]
-    fn conjugate_and_laplace_posteriors_record_passed_checks_with_the_measured_mass() {
-        let bits = 0.25_f64.to_bits();
-        let conjugate = InferenceDiagnostics::analytic("conjugate_gaussian");
-        assert_eq!(summary(&passed_route_records(&conjugate, 0.25)), [("convergence", bits)]);
-        let laplace =
-            InferenceDiagnostics::laplace("laplace", true, 4, 1e-6, 10.0, false, Vec::new());
-        assert_eq!(summary(&passed_route_records(&laplace, 0.25)), [("convergence", bits)]);
-    }
+    fn passed_route_records_report_the_measured_mass_and_none_for_a_refused_fit() {
+        // conjugate and laplace posteriors record passed checks with the measured mass
+        {
+            let bits = 0.25_f64.to_bits();
+            let conjugate = InferenceDiagnostics::analytic("conjugate_gaussian");
+            assert_eq!(summary(&passed_route_records(&conjugate, 0.25)), [("convergence", bits)]);
+            let laplace =
+                InferenceDiagnostics::laplace("laplace", true, 4, 1e-6, 10.0, false, Vec::new());
+            assert_eq!(summary(&passed_route_records(&laplace, 0.25)), [("convergence", bits)]);
+        }
 
-    #[test]
-    fn an_unrefused_unmeasurable_mass_is_unreported_not_zero() {
-        let conjugate = InferenceDiagnostics::analytic("conjugate_gaussian");
-        let records = passed_route_records(&conjugate, f64::NAN);
-        assert!(records.iter().all(|record| record.unevaluable_mass().is_unreported()));
-    }
+        // an unrefused unmeasurable mass is unreported, not zero
+        {
+            let conjugate = InferenceDiagnostics::analytic("conjugate_gaussian");
+            let records = passed_route_records(&conjugate, f64::NAN);
+            assert!(records.iter().all(|record| record.unevaluable_mass().is_unreported()));
+        }
 
-    #[test]
-    fn a_fit_that_would_be_refused_records_no_passed_checks() {
-        let unconverged =
-            InferenceDiagnostics::laplace("laplace", false, 4, 1e-6, 10.0, false, Vec::new());
-        assert!(passed_route_records(&unconverged, 0.0).is_empty());
+        // a fit that would be refused records no passed checks
+        {
+            let unconverged =
+                InferenceDiagnostics::laplace("laplace", false, 4, 1e-6, 10.0, false, Vec::new());
+            assert!(passed_route_records(&unconverged, 0.0).is_empty());
+        }
     }
 }
 
@@ -1206,30 +1209,34 @@ mod unsupported_inference_tests {
     use super::unsupported_inference_error;
 
     #[test]
-    fn every_unified_refusal_carries_the_unsupported_inference_record() {
-        for summary in [
-            "execute_pag_bayesian requires inference=Bayesian",
-            "execute_graph_posterior_frequentist requires inference=Frequentist",
-            "bayesian.basis.gcomp requires inference=Bayesian",
-            "bayesian.robust_ate requires Bayesian inference",
-        ] {
-            let error = crate::CausalError::unsupported_inference(summary);
-            assert_eq!(error.to_string(), summary);
-            let records = error.route_diagnostics();
-            assert_eq!(records.len(), 1, "{summary}: {records:?}");
-            assert!(records[0].is_unsupported_inference(), "{summary}");
-            assert!(records[0].unevaluable_mass().is_unreported(), "{summary}");
+    fn an_unsupported_inference_refusal_carries_one_record_that_is_not_a_failed_check() {
+        // every unified refusal carries the unsupported-inference record
+        {
+            for summary in [
+                "execute_pag_bayesian requires inference=Bayesian",
+                "execute_graph_posterior_frequentist requires inference=Frequentist",
+                "bayesian.basis.gcomp requires inference=Bayesian",
+                "bayesian.robust_ate requires Bayesian inference",
+            ] {
+                let error = crate::CausalError::unsupported_inference(summary);
+                assert_eq!(error.to_string(), summary);
+                let records = error.route_diagnostics();
+                assert_eq!(records.len(), 1, "{summary}: {records:?}");
+                assert!(records[0].is_unsupported_inference(), "{summary}");
+                assert!(records[0].unevaluable_mass().is_unreported(), "{summary}");
+            }
         }
-    }
 
-    #[test]
-    fn an_unsupported_inference_refusal_is_not_a_failed_check_or_a_computational_failure() {
-        let error = unsupported_inference_error("inference mode is not performed by this route");
-        let records = error.route_diagnostics();
-        assert_eq!(records.len(), 1, "{records:?}");
-        assert!(records[0].is_unsupported_inference());
-        assert!(!records[0].failed());
-        assert!(!records[0].is_computational_failure());
-        assert!(records[0].unevaluable_mass().is_unreported());
+        // an unsupported-inference refusal is not a failed check or a computational failure
+        {
+            let error =
+                unsupported_inference_error("inference mode is not performed by this route");
+            let records = error.route_diagnostics();
+            assert_eq!(records.len(), 1, "{records:?}");
+            assert!(records[0].is_unsupported_inference());
+            assert!(!records[0].failed());
+            assert!(!records[0].is_computational_failure());
+            assert!(records[0].unevaluable_mass().is_unreported());
+        }
     }
 }

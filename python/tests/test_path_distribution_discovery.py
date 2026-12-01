@@ -209,12 +209,23 @@ def test_path_specific_accept_discovered_false_review_attrs():
     assert isinstance(getattr(raised.value, "pending_edge_count", None), int)
 
 
-def test_analyze_path_specific_graph_cpdag_fully_oriented():
+# With no t -> y arrow the path effect is the total effect E[y|t=1] - E[y|t=0] = 0.8 - 0.5.
+# Orienting m <- y in the undirected case would add the unshielded collider t -> m <- y, so
+# t -> m -> y is the class's only member and the class reads the same path effect.
+@pytest.mark.parametrize(
+    ("directed", "undirected"),
+    [
+        ([("t", "m"), ("m", "y")], []),
+        ([("t", "m")], [("m", "y")]),
+    ],
+    ids=["fully-oriented", "with-an-undirected-edge"],
+)
+def test_analyze_path_specific_graph_cpdag_reads_the_path_effect(directed, undirected):
     data = _discrete_chain()
     cpdag = antecedent.Cpdag.from_directed_undirected(
         ["t", "m", "y"],
-        directed=[("t", "m"), ("m", "y")],
-        undirected=[],
+        directed=directed,
+        undirected=undirected,
     )
     result = require_success(
         antecedent.analyze(
@@ -225,33 +236,8 @@ def test_analyze_path_specific_graph_cpdag_fully_oriented():
             inference=antecedent.Frequentist(bootstrap=0),
         )
     )
-    # No t -> y arrow, so the path effect is the total effect E[y|t=1] - E[y|t=0] = 0.8 - 0.5.
     assert result.ate == pytest.approx(0.3, abs=1e-9)
     # The class is executed as itself: the result names the Cpdag, not a Dag it was coerced to.
-    assert result.inspect().support.payload["matrix_coordinate"] == (
-        "PathSpecificEffect:Cpdag:explicit:Frequentist:none"
-    )
-
-
-def test_analyze_path_specific_graph_cpdag_with_an_undirected_edge():
-    data = _discrete_chain()
-    cpdag = antecedent.Cpdag.from_directed_undirected(
-        ["t", "m", "y"],
-        directed=[("t", "m")],
-        undirected=[("m", "y")],
-    )
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=cpdag,
-            query=antecedent.PathSpecificEffect("t", "y", path_nodes=["m"]),
-            refute=False,
-            inference=antecedent.Frequentist(bootstrap=0),
-        )
-    )
-    # Orienting m <- y would add the unshielded collider t -> m <- y, so t -> m -> y is the
-    # class's only member and the class reads its path effect, 0.8 - 0.5.
-    assert result.ate == pytest.approx(0.3, abs=1e-9)
     assert result.inspect().support.payload["matrix_coordinate"] == (
         "PathSpecificEffect:Cpdag:explicit:Frequentist:none"
     )

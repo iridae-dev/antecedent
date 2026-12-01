@@ -36,15 +36,11 @@ def test_analyze_refute_full_runs():
     # seeing an aggregate pass/fail across the suite.
     reports = result.validation.reports
     assert len(reports) == result.validation.count
-    refuter_names = {r.refuter for r in reports}
-    # The graph adjusts for the confounder z and the generating effect is 2: the estimate
-    # recovers it, and the two refuters that a correct adjustment must survive pass.
-    assert result.ate == pytest.approx(2.0, abs=0.06)
+    # The two refuters a correct adjustment must survive are present and pass; the effect's
+    # numeric recovery is checked in the scientific lane, not here.
     by_name = {r.refuter: r for r in reports}
     assert by_name["placebo.treatment"].passed is True
     assert by_name["random.common_cause"].passed is True
-    assert "placebo.treatment" in refuter_names
-    assert "random.common_cause" in refuter_names
     for r in reports:
         assert isinstance(r.refuter, str) and r.refuter
         assert isinstance(r.passed, bool)

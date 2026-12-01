@@ -595,7 +595,7 @@ mod tests {
     }
 
     #[test]
-    fn a_weight_column_stands_for_repeated_rows_and_a_column_not_coded_zero_one_is_refused() {
+    fn a_weight_column_stands_for_repeated_rows() {
         // The perfect-compliance design as four weighted rows.
         let compact = TabularData::from_f64_columns([
             ("z", &[0.0, 0.0, 1.0, 1.0][..]),
@@ -612,23 +612,33 @@ mod tests {
         assert!((estimate.lower - 0.3).abs() < 1e-9 && (estimate.upper - 0.3).abs() < 1e-9);
         assert!(estimate.arm_weights.iter().all(|w| (w - 100.0).abs() < 1e-9));
         assert_eq!(estimate.rows, 4);
+    }
+
+    #[test]
+    fn a_column_not_coded_zero_one_is_refused() {
         let bad = TabularData::from_f64_columns([
             ("z", &[0.0, 1.0, 2.0, 1.0][..]),
             ("d", &[0.0, 1.0, 0.0, 1.0][..]),
             ("y", &[0.0, 1.0, 0.0, 1.0][..]),
         ])
         .unwrap();
-        let error = estimator.prepare(&bad, &query()).unwrap_err();
+        let error = IvBoundsEstimator::new().prepare(&bad, &query()).unwrap_err();
+        assert!(matches!(error, EstimationError::Data(_)), "{error}");
         assert!(error.to_string().contains("coded exactly 0 and 1"), "{error}");
+    }
+
+    #[test]
+    fn a_table_in_which_the_instrument_does_not_vary_has_no_second_arm() {
         let one_arm = TabularData::from_f64_columns([
             ("z", &[1.0, 1.0, 1.0][..]),
             ("d", &[0.0, 1.0, 0.0][..]),
             ("y", &[0.0, 1.0, 0.0][..]),
         ])
         .unwrap();
+        let estimator = IvBoundsEstimator::new();
         let prepared = estimator.prepare(&one_arm, &query()).unwrap();
-        let error = estimator.estimate(&prepared, &ctx).unwrap_err();
-        assert!(error.to_string().contains("next attempt"), "{error}");
+        let error = estimator.estimate(&prepared, &ExecutionContext::for_tests(45)).unwrap_err();
+        assert_eq!(error.reason_code(), Some("positivity_violated"), "{error}");
     }
 
     #[test]
@@ -647,23 +657,35 @@ mod tests {
         let data = table([[[50, 20], [10, 20]], [[20, 10], [20, 50]]]);
         let estimator = IvBoundsEstimator::new().with_bootstrap_replicates(60);
         let prepared = estimator.prepare(&data, &query()).unwrap();
-        let ctx = ExecutionContext::for_tests(43);
-        let estimate = estimator.estimate(&prepared, &ctx).unwrap();
+        let estimate = estimator.estimate(&prepared, &ExecutionContext::for_tests(43)).unwrap();
         assert!(estimate.upper > estimate.lower);
         let interval = estimate.interval.expect("an interval was requested");
         assert_eq!(interval.method, IvBoundsIntervalMethod::ImbensManskiRowBootstrap);
         assert!(interval.lower <= estimate.lower && interval.upper >= estimate.upper);
         assert!(interval.lower_se > 0.0 && interval.upper_se > 0.0);
+    }
+
+    #[test]
+    fn a_fixed_seed_reproduces_the_bootstrap_interval() {
+        let data = table([[[50, 20], [10, 20]], [[20, 10], [20, 50]]]);
+        let estimator = IvBoundsEstimator::new().with_bootstrap_replicates(60);
+        let prepared = estimator.prepare(&data, &query()).unwrap();
+        let estimate = estimator.estimate(&prepared, &ExecutionContext::for_tests(43)).unwrap();
         let again = estimator.estimate(&prepared, &ExecutionContext::for_tests(43)).unwrap();
         assert_eq!(again, estimate, "a fixed seed reproduces the interval");
-        // A declared cluster design refuses a row-level draw.
+    }
+
+    #[test]
+    fn a_declared_cluster_design_refuses_a_row_level_bootstrap() {
+        let data = table([[[50, 20], [10, 20]], [[20, 10], [20, 50]]]);
+        let prepared = IvBoundsEstimator::new().prepare(&data, &query()).unwrap();
         let clustered = IvBoundsEstimator::new()
             .with_bootstrap_replicates(30)
             .with_sampling_design(SamplingDeclaration::Declared(
                 antecedent_core::DeclaredSamplingDesign::ClusteredPanel,
             ));
-        let refusal = clustered.estimate(&prepared, &ctx).unwrap_err();
-        assert!(refusal.to_string().contains("next attempt"), "{refusal}");
+        let refusal = clustered.estimate(&prepared, &ExecutionContext::for_tests(43)).unwrap_err();
+        assert_eq!(refusal.reason_code(), Some("route_not_supported"), "{refusal}");
     }
 
     #[test]
@@ -686,7 +708,7 @@ mod tests {
     }
 
     #[test]
-    fn row_bootstrap_replicates_of_neighbouring_bases_are_distinct_streams() {
+    fn bootstrap_and_posterior_replicate_streams_are_distinct() {
         // A base combined with the replicate id by exclusive-or maps every (base, replicate)
         // pair with equal XOR to one stream: 0x...5001 ^ 3 == 0x...5002 ^ 0.
         let ctx = ExecutionContext::for_tests(46);
@@ -706,6 +728,7 @@ mod tests {
             out.iter().map(|id| id.get()).collect::<Vec<_>>()
         };
         let mut seen = std::collections::HashSet::new();
+        // Row-bootstrap replicates of neighbouring bases are distinct streams.
         for base in [BOOTSTRAP_STREAM, POSTERIOR_STREAM, BOOTSTRAP_STREAM + 0x10] {
             for replicate in 0..16_u64 {
                 assert!(
@@ -714,10 +737,8 @@ mod tests {
                 );
             }
         }
-    }
 
-    #[test]
-    fn posterior_draws_do_not_reuse_the_bootstrap_replicate_streams() {
+        // Posterior draws do not reuse the bootstrap replicate streams.
         let ctx = ExecutionContext::for_tests(49);
         let posterior = |draw: u64| {
             ctx.rng

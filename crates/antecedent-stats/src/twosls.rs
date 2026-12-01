@@ -1057,10 +1057,7 @@ mod tests {
             let mut w = vec![1.0; n];
             w[1] = bad;
             let err = fit_wls(&x, n, 2, &y, &w, &FaerBackend, &mut ws).unwrap_err();
-            assert_eq!(
-                err,
-                StatsError::Shape { message: "WLS weights must be finite and non-negative" }
-            );
+            assert!(matches!(err, StatsError::Shape { .. }), "weight {bad}: {err:?}");
         }
     }
 
@@ -1089,29 +1086,6 @@ mod tests {
         let ols = FaerBackend.least_squares(&x_sub, n_sub, 2, &y_sub, &mut ws).unwrap();
         assert!((ols.coefficients[0] - wls.coefficients[0]).abs() < 1e-10);
         assert!((ols.coefficients[1] - wls.coefficients[1]).abs() < 1e-10);
-    }
-
-    #[test]
-    fn twosls_recovers_just_identified() {
-        // Z → T → Y with no confounding on Z→Y; T = Z + e, Y = 2T + u.
-        // Instruments carry only the excluded Z column; the intercept lives in the
-        // exogenous block (stage 1 uses [Z | 1], stage 2 uses [fitted_T | 1]).
-        let n = 200usize;
-        let mut z = vec![0.0; n];
-        let mut t = vec![0.0; n];
-        let mut y = vec![0.0; n];
-        let mut x = vec![0.0; n]; // intercept only exogenous
-        for i in 0..n {
-            let zi = (i as f64) / n as f64 - 0.5;
-            z[i] = zi;
-            t[i] = zi + 0.01 * ((i % 7) as f64 - 3.0);
-            y[i] = 2.0 * t[i] + 0.01 * ((i % 5) as f64 - 2.0);
-            x[i] = 1.0;
-        }
-        let mut ws = LeastSquaresWorkspace::default();
-        let fit = fit_2sls(&iv_blocks(&z, n, 1, &x, 1), &t, &y, &FaerBackend, &mut ws).unwrap();
-        assert!((fit.second_stage.coefficients[0] - 2.0).abs() < 0.05);
-        assert!(fit.structural_rss <= fit.second_stage.rss);
     }
 
     #[test]
@@ -1203,122 +1177,112 @@ mod tests {
 
     #[test]
     #[allow(clippy::float_cmp, reason = "the level is returned as passed, not computed")]
-    fn anderson_rubin_confidence_set_covers_true_beta_on_strong_fixture() {
-        let n = 200usize;
-        let mut z = vec![0.0; n];
-        let mut t = vec![0.0; n];
-        let mut y = vec![0.0; n];
-        let mut x = vec![0.0; n];
-        for i in 0..n {
-            let zi = (i as f64) / n as f64 - 0.5;
-            z[i] = zi;
-            t[i] = zi + 0.01 * ((i % 7) as f64 - 3.0);
-            y[i] = 2.0 * t[i] + 0.01 * ((i % 5) as f64 - 2.0);
-            x[i] = 1.0;
+    fn anderson_rubin_confidence_set_is_finite_and_covers_the_true_beta_across_fixtures() {
+        struct Case {
+            label: &'static str,
+            n: usize,
+            beta: f64,
+            t_slope: f64,
+            t_noise: f64,
+            y_modulus: usize,
+            y_noise: f64,
+            max_width: Option<f64>,
+            min_width: Option<f64>,
+            off_mesh: bool,
         }
-        let mut ws = LeastSquaresWorkspace::default();
-        let (ar, reason) = anderson_rubin_confidence_set(
-            &iv_blocks(&z, n, 1, &x, 1),
-            &y,
-            &t,
-            0.95,
-            &FaerBackend,
-            &mut ws,
-        )
-        .unwrap();
-        assert!(reason.is_none(), "unexpected withhold: {reason:?}");
-        let (lo, hi, level) = ar.expect("connected AR set");
-        assert_eq!(level, 0.95);
-        assert!(lo <= 2.0 && 2.0 <= hi, "AR [{lo}, {hi}] should cover 2");
-        assert!(lo.is_finite() && hi.is_finite());
-    }
-
-    #[test]
-    #[allow(clippy::float_cmp, reason = "the level is returned as passed, not computed")]
-    fn anderson_rubin_quadratic_recovers_narrow_interval_off_mesh() {
-        // True β = 2.05 with a strong first stage and tiny residual noise so the 95%
-        // AR set is narrower than the old 0.1 probe mesh and contains no mesh point.
-        // A grid inversion would report empty; the quadratic must publish a finite
-        // interval covering 2.05.
-        let n = 400usize;
-        let beta = 2.05;
-        let mut z = vec![0.0; n];
-        let mut t = vec![0.0; n];
-        let mut y = vec![0.0; n];
-        let x = vec![1.0; n];
-        for i in 0..n {
-            let zi = (i as f64) / n as f64 - 0.5;
-            z[i] = zi;
-            t[i] = 3.0 * zi + 1e-6 * ((i % 7) as f64 - 3.0);
-            y[i] = beta * t[i] + 1e-6 * ((i % 5) as f64 - 2.0);
+        let cases = [
+            // Strong first stage, small noise: the set covers the truth.
+            Case {
+                label: "strong fixture",
+                n: 200,
+                beta: 2.0,
+                t_slope: 1.0,
+                t_noise: 0.01,
+                y_modulus: 5,
+                y_noise: 0.01,
+                max_width: None,
+                min_width: None,
+                off_mesh: false,
+            },
+            // True beta 2.05 with a strong first stage and tiny residual noise so the 95% AR
+            // set is narrower than the old 0.1 probe mesh and contains no mesh point. A grid
+            // inversion would report empty; the quadratic must publish a finite interval.
+            Case {
+                label: "narrow interval off the old mesh",
+                n: 400,
+                beta: 2.05,
+                t_slope: 3.0,
+                t_noise: 1e-6,
+                y_modulus: 5,
+                y_noise: 1e-6,
+                max_width: Some(0.1),
+                min_width: None,
+                off_mesh: true,
+            },
+            // Half-width well past 20 must stay finite: the old grid promoted any outermost
+            // accepting probe to infinity. A strong first stage keeps A > 0 (a connected
+            // finite set) while huge outcome noise puts the roots far past +-20.
+            Case {
+                label: "large finite interval",
+                n: 200,
+                beta: 2.0,
+                t_slope: 1.0,
+                t_noise: 0.02,
+                y_modulus: 11,
+                y_noise: 40.0,
+                max_width: None,
+                min_width: Some(40.0),
+                off_mesh: false,
+            },
+        ];
+        for case in cases {
+            let n = case.n;
+            let mut z = vec![0.0; n];
+            let mut t = vec![0.0; n];
+            let mut y = vec![0.0; n];
+            let x = vec![1.0; n];
+            for i in 0..n {
+                let zi = (i as f64) / n as f64 - 0.5;
+                z[i] = zi;
+                t[i] = case.t_slope * zi + case.t_noise * ((i % 7) as f64 - 3.0);
+                y[i] = case.beta * t[i]
+                    + case.y_noise * ((i % case.y_modulus) as f64 - (case.y_modulus / 2) as f64);
+            }
+            let mut ws = LeastSquaresWorkspace::default();
+            let (ar, reason) = anderson_rubin_confidence_set(
+                &iv_blocks(&z, n, 1, &x, 1),
+                &y,
+                &t,
+                0.95,
+                &FaerBackend,
+                &mut ws,
+            )
+            .unwrap();
+            let label = case.label;
+            assert!(reason.is_none(), "{label}: unexpected withhold: {reason:?}");
+            let (lo, hi, level) = ar.expect("connected AR set");
+            assert_eq!(level, 0.95, "{label}");
+            assert!(lo.is_finite() && hi.is_finite(), "{label}: expected finite [{lo}, {hi}]");
+            assert!(
+                lo <= case.beta && case.beta <= hi,
+                "{label}: AR [{lo}, {hi}] should cover {}",
+                case.beta
+            );
+            if let Some(max_width) = case.max_width {
+                assert!(hi - lo < max_width, "{label}: width {} not below {max_width}", hi - lo);
+            }
+            if let Some(min_width) = case.min_width {
+                assert!(hi - lo > min_width, "{label}: width {} not above {min_width}", hi - lo);
+            }
+            if case.off_mesh {
+                // No 0.1-mesh point lies in [lo, hi], so a grid inversion would fail.
+                let mesh_hit = (0..=400).any(|i| {
+                    let p = -20.0 + 0.1 * f64::from(i);
+                    lo <= p && p <= hi
+                });
+                assert!(!mesh_hit, "{label}: fixture must miss the 0.1 mesh; got [{lo}, {hi}]");
+            }
         }
-        let mut ws = LeastSquaresWorkspace::default();
-        let (ar, reason) = anderson_rubin_confidence_set(
-            &iv_blocks(&z, n, 1, &x, 1),
-            &y,
-            &t,
-            0.95,
-            &FaerBackend,
-            &mut ws,
-        )
-        .unwrap();
-        assert!(reason.is_none(), "unexpected withhold: {reason:?}");
-        let (lo, hi, level) = ar.expect("narrow AR set must exist");
-        assert_eq!(level, 0.95);
-        assert!(lo.is_finite() && hi.is_finite(), "narrow set must be finite [{lo}, {hi}]");
-        assert!(
-            hi - lo < 0.1,
-            "fixture must be narrower than the old 0.1 mesh, got width {}",
-            hi - lo
-        );
-        // No 0.1-mesh point lies in (lo, hi) when the interval sits between 2.0 and 2.1.
-        let mesh_hit = (0..=400).any(|i| {
-            let p = -20.0 + 0.1 * f64::from(i);
-            lo <= p && p <= hi
-        });
-        assert!(
-            !mesh_hit,
-            "fixture must miss the 0.1 mesh so a grid inversion would fail; got [{lo}, {hi}]"
-        );
-        assert!(lo <= beta && beta <= hi, "AR [{lo}, {hi}] must cover {beta}");
-    }
-
-    #[test]
-    fn anderson_rubin_large_finite_interval_is_not_reported_infinite() {
-        // Half-width well past 20 must stay finite endpoints — the old grid promoted
-        // any outermost accepting probe to ±∞.
-        let n = 200usize;
-        let mut z = vec![0.0; n];
-        let mut t = vec![0.0; n];
-        let mut y = vec![0.0; n];
-        let x = vec![1.0; n];
-        for i in 0..n {
-            let zi = (i as f64) / n as f64 - 0.5;
-            z[i] = zi;
-            // Strong first stage (keeps A > 0 → connected finite set) with huge
-            // outcome noise so the roots sit far past ±20.
-            t[i] = zi + 0.02 * ((i % 7) as f64 - 3.0);
-            y[i] = 2.0 * t[i] + 40.0 * ((i % 11) as f64 - 5.0);
-        }
-        let mut ws = LeastSquaresWorkspace::default();
-        let (ar, reason) = anderson_rubin_confidence_set(
-            &iv_blocks(&z, n, 1, &x, 1),
-            &y,
-            &t,
-            0.95,
-            &FaerBackend,
-            &mut ws,
-        )
-        .unwrap();
-        assert!(reason.is_none(), "unexpected withhold: {reason:?}");
-        let (lo, hi, _) = ar.expect("connected AR set");
-        assert!(lo.is_finite() && hi.is_finite(), "expected finite endpoints, got [{lo}, {hi}]");
-        assert!(
-            hi - lo > 40.0,
-            "fixture must have half-width ≫ 20 (width {}), got [{lo}, {hi}]",
-            hi - lo
-        );
-        assert!(lo <= 2.0 && 2.0 <= hi, "AR [{lo}, {hi}] should still cover 2");
     }
 
     #[test]

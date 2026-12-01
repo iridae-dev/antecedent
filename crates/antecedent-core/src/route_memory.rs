@@ -963,20 +963,6 @@ mod tests {
         assert_eq!(RouteBudget::from_limit(Some(7)).bytes(), 7);
     }
 
-    #[test]
-    fn a_design_without_columns_is_not_a_zero_byte_design() {
-        assert_eq!(
-            RouteMemoryProfile::design(100, 0).estimate(),
-            Err(RouteMemoryError::MissingComponent {
-                component: RouteMemoryComponent::EncodedWidth,
-            })
-        );
-        assert_eq!(
-            RouteMemoryProfile::design(u64::MAX, 2).estimate(),
-            Err(RouteMemoryError::Unrepresentable)
-        );
-    }
-
     fn fully_declared() -> RouteMemoryEstimate {
         RouteMemoryDeclaration::new()
             .rows(10)
@@ -1036,7 +1022,7 @@ mod tests {
     }
 
     #[test]
-    fn missing_component_refuses() {
+    fn route_memory_refuses_missing_components_and_unrepresentable_sizes() {
         let absent = RouteMemoryDeclaration::new().estimate();
         assert_eq!(
             absent,
@@ -1079,6 +1065,41 @@ mod tests {
             })
         );
         assert_eq!(missing_workers.workers(0).estimate(), Err(RouteMemoryError::ZeroWorkers));
+
+        // A design without columns is not a zero-byte design.
+        {
+            assert_eq!(
+                RouteMemoryProfile::design(100, 0).estimate(),
+                Err(RouteMemoryError::MissingComponent {
+                    component: RouteMemoryComponent::EncodedWidth,
+                })
+            );
+            assert_eq!(
+                RouteMemoryProfile::design(u64::MAX, 2).estimate(),
+                Err(RouteMemoryError::Unrepresentable)
+            );
+        }
+
+        // A worker-scratch product that wraps to zero is refused.
+        {
+            let scratch = (u64::MAX / 2) + 1;
+            assert_eq!(scratch.wrapping_mul(2), 0);
+            let declaration = RouteMemoryDeclaration::new()
+                .rows(1)
+                .encoded_column(EncodedWidth::float32())
+                .masks(0)
+                .design_expansion(0)
+                .learner_fold_copies(0, 0)
+                .solver_scratch(scratch)
+                .retained_scores_draws(0)
+                .output(0)
+                .workers(3);
+            assert_eq!(declaration.estimate(), Err(RouteMemoryError::Unrepresentable));
+            assert_eq!(
+                declaration.admit(RouteBudget::new(u64::MAX)),
+                Err(RouteMemoryError::Unrepresentable)
+            );
+        }
     }
 
     #[test]
@@ -1147,26 +1168,5 @@ mod tests {
         assert_eq!(two.scratch_copy_bytes(), 2 * scratch);
         assert_eq!(two.total() - one.total(), scratch);
         assert_eq!(two.concurrent_workers(), scratch);
-    }
-
-    #[test]
-    fn worker_scratch_product_overflow_is_refused() {
-        let scratch = (u64::MAX / 2) + 1;
-        assert_eq!(scratch.wrapping_mul(2), 0);
-        let declaration = RouteMemoryDeclaration::new()
-            .rows(1)
-            .encoded_column(EncodedWidth::float32())
-            .masks(0)
-            .design_expansion(0)
-            .learner_fold_copies(0, 0)
-            .solver_scratch(scratch)
-            .retained_scores_draws(0)
-            .output(0)
-            .workers(3);
-        assert_eq!(declaration.estimate(), Err(RouteMemoryError::Unrepresentable));
-        assert_eq!(
-            declaration.admit(RouteBudget::new(u64::MAX)),
-            Err(RouteMemoryError::Unrepresentable)
-        );
     }
 }

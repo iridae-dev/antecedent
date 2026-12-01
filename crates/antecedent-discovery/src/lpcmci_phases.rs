@@ -1396,4 +1396,160 @@ mod tests {
         assert!(scored.is_empty());
         assert!(sepsets.is_empty());
     }
+
+    #[test]
+    #[allow(clippy::too_many_lines, reason = "one linear list of cases")]
+    fn reconcile_evidence_with_pag_reconciles_scored_links_and_sepsets_against_the_final_pag() {
+        // Each case builds a two-variable PAG, seeds the scored/sepset accumulators and
+        // checks what survives reconciliation against the final PAG.
+        let cases: [(&str, fn()); 6] = [
+            (
+                // A `scored` entry for a link removed from the PAG (by a later phase, or a
+                // fresh preliminary-iteration rebuild undoing an earlier removal) must not
+                // survive reconciliation.
+                "drops a scored link absent from the final PAG",
+                || {
+                    let vars = two_vars();
+                    let (mut pag, idx) = init_complete_pag(&vars, 1).unwrap();
+                    let a = idx[&(vars[0].raw(), 0)];
+                    let b = idx[&(vars[1].raw(), 0)];
+                    assert!(pag.has_edge(a, b));
+                    let _ = pag.remove_edge(a, b);
+                    assert!(!pag.has_edge(a, b));
+
+                    let mut scored = vec![scored_link(vars[0], 0, vars[1], 0, 0.1, 0.9)];
+                    let mut sepsets = PcSepsets::default();
+                    reconcile_evidence_with_pag(&pag, &idx, &mut scored, &mut sepsets);
+                    assert!(scored.is_empty(), "removed edge must not surface as a retained link");
+                },
+            ),
+            (
+                // A `scored` entry for a link that survives to the final PAG keeps its
+                // statistic/p_value unchanged.
+                "keeps a scored link present in the final PAG",
+                || {
+                    let vars = two_vars();
+                    let (pag, idx) = init_complete_pag(&vars, 1).unwrap();
+                    // Lagged X_{t-1} o-> Y_t: never removed here, so it must still be an edge.
+                    let a = idx[&(vars[0].raw(), 1)];
+                    let b = idx[&(vars[1].raw(), 0)];
+                    assert!(pag.has_edge(a, b));
+
+                    let mut scored = vec![scored_link(vars[0], 1, vars[1], 0, 0.42, 0.03)];
+                    let mut sepsets = PcSepsets::default();
+                    reconcile_evidence_with_pag(&pag, &idx, &mut scored, &mut sepsets);
+                    assert_eq!(scored.len(), 1, "keeps a scored link present in the final PAG");
+                    assert!(
+                        (scored[0].statistic - 0.42).abs() < 1e-12,
+                        "keeps a scored link present in the final PAG: statistic"
+                    );
+                    assert!(
+                        (scored[0].p_value - 0.03).abs() < 1e-12,
+                        "keeps a scored link present in the final PAG: p_value"
+                    );
+                },
+            ),
+            (
+                // The stale-removal-undone case: a sepset recorded for a pair whose edge was
+                // later reintroduced would misreport the surviving edge's conditioning set.
+                "drops a sepset for a pair still edged in the final PAG",
+                || {
+                    let vars = two_vars();
+                    let (pag, idx) = init_complete_pag(&vars, 1).unwrap();
+                    let key: SepsetKey =
+                        (vars[0], Lag::CONTEMPORANEOUS, vars[1], Lag::CONTEMPORANEOUS);
+                    let a = idx[&(vars[0].raw(), 0)];
+                    let b = idx[&(vars[1].raw(), 0)];
+                    assert!(pag.has_edge(a, b));
+
+                    let mut scored = Vec::new();
+                    let mut sepsets = PcSepsets::default();
+                    sepsets.insert(key, Arc::from(Vec::<LaggedParent>::new()));
+                    reconcile_evidence_with_pag(&pag, &idx, &mut scored, &mut sepsets);
+                    assert!(
+                        sepsets.is_empty(),
+                        "sepset attached to a surviving edge must be dropped"
+                    );
+                },
+            ),
+            (
+                // A sepset is evidence for a removal that held in the final PAG, so the
+                // surviving separation must keep its conditioning set.
+                "keeps a sepset for a genuinely separated pair",
+                || {
+                    let vars = two_vars();
+                    let (mut pag, idx) = init_complete_pag(&vars, 1).unwrap();
+                    let key: SepsetKey =
+                        (vars[0], Lag::CONTEMPORANEOUS, vars[1], Lag::CONTEMPORANEOUS);
+                    let a = idx[&(vars[0].raw(), 0)];
+                    let b = idx[&(vars[1].raw(), 0)];
+                    let _ = pag.remove_edge(a, b);
+                    assert!(!pag.has_edge(a, b));
+
+                    let mut scored = Vec::new();
+                    let mut sepsets = PcSepsets::default();
+                    let cond: Arc<[LaggedParent]> = Arc::from(vec![(vars[0], Lag::from_raw(1))]);
+                    sepsets.insert(key, cond.clone());
+                    reconcile_evidence_with_pag(&pag, &idx, &mut scored, &mut sepsets);
+                    assert_eq!(
+                        sepsets.get(&key),
+                        Some(&cond),
+                        "keeps a sepset for a genuinely separated pair"
+                    );
+                },
+            ),
+            (
+                // The same link pushed by multiple phases collapses to one entry carrying the
+                // LAST (most current) statistic/p_value, since later phases supersede earlier.
+                "collapses duplicate scored entries, last wins",
+                || {
+                    let vars = two_vars();
+                    let (pag, idx) = init_complete_pag(&vars, 1).unwrap();
+                    let a = idx[&(vars[0].raw(), 1)];
+                    let b = idx[&(vars[1].raw(), 0)];
+                    assert!(pag.has_edge(a, b));
+
+                    let mut scored = vec![
+                        scored_link(vars[0], 1, vars[1], 0, 0.11, 0.10),
+                        scored_link(vars[0], 1, vars[1], 0, 0.22, 0.02),
+                    ];
+                    let mut sepsets = PcSepsets::default();
+                    reconcile_evidence_with_pag(&pag, &idx, &mut scored, &mut sepsets);
+                    assert_eq!(scored.len(), 1, "collapses duplicate scored entries");
+                    assert!(
+                        (scored[0].p_value - 0.02).abs() < 1e-12,
+                        "must keep the later (second-pushed) entry's p_value"
+                    );
+                    assert!(
+                        (scored[0].statistic - 0.22).abs() < 1e-12,
+                        "must keep the later (second-pushed) entry's statistic"
+                    );
+                },
+            ),
+            (
+                // A link/sepset whose endpoint isn't in `idx` cannot correspond to an edge in
+                // this graph and must be dropped, not kept by some permissive fallback.
+                "drops unresolvable endpoints from both accumulators",
+                || {
+                    let vars = two_vars();
+                    let (pag, idx) = init_complete_pag(&vars, 1).unwrap();
+                    let ghost = VariableId::from_raw(99);
+
+                    let mut scored = vec![scored_link(ghost, 0, vars[1], 0, 0.1, 0.5)];
+                    let mut sepsets = PcSepsets::default();
+                    sepsets.insert(
+                        (ghost, Lag::CONTEMPORANEOUS, vars[1], Lag::CONTEMPORANEOUS),
+                        Arc::from(Vec::<LaggedParent>::new()),
+                    );
+                    reconcile_evidence_with_pag(&pag, &idx, &mut scored, &mut sepsets);
+                    assert!(scored.is_empty(), "unresolvable endpoint dropped from scored");
+                    assert!(sepsets.is_empty(), "unresolvable endpoint dropped from sepsets");
+                },
+            ),
+        ];
+        for (case, run_case) in cases {
+            eprintln!("case: {case}");
+            run_case();
+        }
+    }
 }

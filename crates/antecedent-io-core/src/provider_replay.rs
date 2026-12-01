@@ -127,64 +127,47 @@ mod tests {
     }
 
     #[test]
-    fn complete_equal_declaration_is_fresh() {
-        let previous = complete(4);
-        assert_eq!(previous.fresh_against(&previous), ReplayFreshness::Fresh);
-        assert_eq!(complete(0).fresh_against(&complete(0)), ReplayFreshness::Fresh);
-    }
-
-    #[test]
-    fn same_function_and_columns_with_a_new_seed_is_stale() {
-        let previous = complete(1);
-        let current = complete(2);
-        assert_eq!(current.function, previous.function);
-        assert_eq!(current.column_list, previous.column_list);
-        assert_eq!(current.state, previous.state);
-        assert_eq!(current.provider_version, previous.provider_version);
-        assert_eq!(current.fresh_against(&previous), ReplayFreshness::Stale);
-    }
-
-    #[test]
-    fn missing_version_is_opaque_invalidation() {
-        let previous = complete(9);
-        let missing = ProviderReplay { provider_version: None, ..previous };
-        assert_eq!(missing.function, previous.function);
-        assert_eq!(missing.column_list, previous.column_list);
-        assert_eq!(missing.seed, previous.seed);
-        assert_eq!(missing.state, previous.state);
-        assert_eq!(missing.fresh_against(&previous), ReplayFreshness::OpaqueInvalidation);
-        assert_eq!(previous.fresh_against(&missing), ReplayFreshness::OpaqueInvalidation);
-        assert_eq!(missing.fresh_against(&missing), ReplayFreshness::OpaqueInvalidation);
-    }
-
-    #[test]
-    fn missing_seed_is_not_treated_as_seed_zero() {
-        let zero = complete(0);
-        let missing = ProviderReplay { seed: None, ..zero };
-        assert_eq!(zero.fresh_against(&zero), ReplayFreshness::Fresh);
-        assert_eq!(missing.fresh_against(&zero), ReplayFreshness::OpaqueInvalidation);
-        assert_eq!(zero.fresh_against(&missing), ReplayFreshness::OpaqueInvalidation);
-        assert_eq!(missing.fresh_against(&missing), ReplayFreshness::OpaqueInvalidation);
-        let other = ProviderReplay { seed: None, ..complete(7) };
-        assert_eq!(missing.fresh_against(&other), ReplayFreshness::OpaqueInvalidation);
-    }
-
-    #[test]
-    fn missing_state_is_opaque_invalidation() {
-        let previous = complete(3);
-        let missing = ProviderReplay { state: None, ..previous };
-        assert_eq!(missing.function, previous.function);
-        assert_eq!(missing.column_list, previous.column_list);
-        assert_eq!(missing.fresh_against(&previous), ReplayFreshness::OpaqueInvalidation);
-        assert_eq!(missing.fresh_against(&missing), ReplayFreshness::OpaqueInvalidation);
-    }
-
-    #[test]
-    fn changed_function_or_columns_is_stale() {
+    fn replay_freshness_follows_declared_seed_state_version_function_and_columns() {
+        use ReplayFreshness::{Fresh, OpaqueInvalidation, Stale};
         let previous = complete(5);
-        let other_function = ProviderReplay { function: digest(9), ..previous };
-        let other_columns = ProviderReplay { column_list: digest(8), ..previous };
-        assert_eq!(other_function.fresh_against(&previous), ReplayFreshness::Stale);
-        assert_eq!(other_columns.fresh_against(&previous), ReplayFreshness::Stale);
+        let no_version = ProviderReplay { provider_version: None, ..complete(9) };
+        let no_state = ProviderReplay { state: None, ..complete(3) };
+        let zero = complete(0);
+        let no_seed = ProviderReplay { seed: None, ..zero };
+        let cases: [(&str, ProviderReplay, ProviderReplay, ReplayFreshness); 15] = [
+            ("complete equal declaration", previous, previous, Fresh),
+            ("seed zero equals seed zero", zero, zero, Fresh),
+            ("new seed with the same function and columns", complete(2), complete(1), Stale),
+            (
+                "changed function",
+                ProviderReplay { function: digest(9), ..previous },
+                previous,
+                Stale,
+            ),
+            (
+                "changed columns",
+                ProviderReplay { column_list: digest(8), ..previous },
+                previous,
+                Stale,
+            ),
+            ("missing version against complete", no_version, complete(9), OpaqueInvalidation),
+            ("complete against missing version", complete(9), no_version, OpaqueInvalidation),
+            ("missing version on both", no_version, no_version, OpaqueInvalidation),
+            ("missing seed against seed zero", no_seed, zero, OpaqueInvalidation),
+            ("seed zero against missing seed", zero, no_seed, OpaqueInvalidation),
+            ("missing seed on both", no_seed, no_seed, OpaqueInvalidation),
+            (
+                "missing seed against another missing seed",
+                no_seed,
+                ProviderReplay { seed: None, ..complete(7) },
+                OpaqueInvalidation,
+            ),
+            ("missing state against complete", no_state, complete(3), OpaqueInvalidation),
+            ("complete against missing state", complete(3), no_state, OpaqueInvalidation),
+            ("missing state on both", no_state, no_state, OpaqueInvalidation),
+        ];
+        for (case, current, previous, expected) in cases {
+            assert_eq!(current.fresh_against(&previous), expected, "{case}");
+        }
     }
 }

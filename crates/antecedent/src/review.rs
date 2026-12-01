@@ -212,7 +212,8 @@ mod tests {
         let pending = PendingGraphReview::new(r);
         let missing_from = TemporalNodeKey { variable: VariableId::from_raw(9), offset: 0 };
         let missing_to = TemporalNodeKey { variable: VariableId::from_raw(8), offset: 0 };
-        assert!(pending.require_edge(missing_from, missing_to).is_err());
+        let err = pending.require_edge(missing_from, missing_to).unwrap_err();
+        assert!(matches!(err, CausalError::ReviewRequired { .. }), "{err:?}");
     }
 
     #[test]

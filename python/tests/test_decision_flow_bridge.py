@@ -313,58 +313,86 @@ def test_design_decision_lowers_fixed_named_values_and_refuses_ranged_preference
     assert refused.value.detail == reason_details.preference_contract.NO_ORDINARY_FORM
 
 
-def test_from_contract_names_the_action_that_is_not_affine() -> None:
-    state = _state()
-    contract = decision.Contract(
-        actions=(
-            decision.Action("flat", inputs=(state,), utility=decision.const(1.0)),
-            decision.Action("square", inputs=(state,), utility=decision.x(0) * decision.x(0)),
-        ),
-        utility_units="utility",
-        criterion=decision.Criterion.expected_utility(),
-        target_population="target",
-    )
-    with pytest.raises(CausalValueError, match="'square' utility is not affine"):
-        dr.DesignDecision.from_contract(contract, prior=dr.StatePrior.draws([0.0, 1.0]))
-
-
-def test_from_contract_refuses_other_state_quantities_criteria_and_constraints() -> None:
+def _from_contract_refusal_cases() -> dict:
     state, other = _state(), _quantity("other")
     prior = dr.StatePrior.draws([0.0, 1.0])
-    two = decision.Contract(
-        actions=(
+    guess_actions = _guess_contract().actions
+
+    def contract(actions, **declared):
+        return decision.Contract(
+            actions=actions,
+            utility_units="utility",
+            criterion=declared.pop("criterion", decision.Criterion.expected_utility()),
+            target_population="target",
+            **declared,
+        )
+
+    square = contract(
+        (
+            decision.Action("flat", inputs=(state,), utility=decision.const(1.0)),
+            decision.Action("square", inputs=(state,), utility=decision.x(0) * decision.x(0)),
+        )
+    )
+    two = contract(
+        (
             decision.Action("a", inputs=(state,), utility=decision.x(0)),
             decision.Action("b", inputs=(other,), utility=decision.x(0)),
+        )
+    )
+    quantile = contract(guess_actions, criterion=decision.Criterion.quantile(0.5))
+    constrained = contract(
+        guess_actions, constraints=(decision.Constraint("c", decision.x(0), 1.0, "utility"),)
+    )
+    from_contract = dr.DesignDecision.from_contract
+    return {
+        "non_affine_action_is_named": (
+            lambda: from_contract(square, prior=prior),
+            CausalValueError,
+            "'square' utility is not affine",
         ),
-        utility_units="utility",
-        criterion=decision.Criterion.expected_utility(),
-        target_population="target",
-    )
-    with pytest.raises(CausalValueError, match="state= is required"):
-        dr.DesignDecision.from_contract(two, prior=prior)
-    with pytest.raises(CausalValueError, match="'b' utility is not affine"):
-        dr.DesignDecision.from_contract(two, prior=prior, state=state)
+        "two_state_quantities_need_state": (
+            lambda: from_contract(two, prior=prior),
+            CausalValueError,
+            "state= is required",
+        ),
+        "other_state_quantity_is_not_affine": (
+            lambda: from_contract(two, prior=prior, state=state),
+            CausalValueError,
+            "'b' utility is not affine",
+        ),
+        "criterion_must_be_expected_utility": (
+            lambda: from_contract(quantile, prior=prior),
+            CausalValueError,
+            "expected utility",
+        ),
+        "hard_constraints_are_refused": (
+            lambda: from_contract(constrained, prior=prior),
+            CausalValueError,
+            "hard constraints",
+        ),
+        "non_contract_is_a_type_error": (
+            lambda: from_contract("contract-1", prior=prior),
+            CausalTypeError,
+            "decision.Contract",
+        ),
+    }
 
-    quantile = decision.Contract(
-        actions=_guess_contract().actions,
-        utility_units="utility",
-        criterion=decision.Criterion.quantile(0.5),
-        target_population="target",
-    )
-    with pytest.raises(CausalValueError, match="expected utility"):
-        dr.DesignDecision.from_contract(quantile, prior=prior)
 
-    constrained = decision.Contract(
-        actions=_guess_contract().actions,
-        utility_units="utility",
-        criterion=decision.Criterion.expected_utility(),
-        target_population="target",
-        constraints=(decision.Constraint("c", decision.x(0), 1.0, "utility"),),
-    )
-    with pytest.raises(CausalValueError, match="hard constraints"):
-        dr.DesignDecision.from_contract(constrained, prior=prior)
-    with pytest.raises(CausalTypeError, match="decision.Contract"):
-        dr.DesignDecision.from_contract("contract-1", prior=prior)  # type: ignore[arg-type]
+@pytest.mark.parametrize(
+    "case",
+    [
+        "non_affine_action_is_named",
+        "two_state_quantities_need_state",
+        "other_state_quantity_is_not_affine",
+        "criterion_must_be_expected_utility",
+        "hard_constraints_are_refused",
+        "non_contract_is_a_type_error",
+    ],
+)
+def test_from_contract_refuses_what_it_cannot_lower_to_an_affine_expected_utility(case) -> None:
+    call, error, match = _from_contract_refusal_cases()[case]
+    with pytest.raises(error, match=match):
+        call()
 
 
 def _belief(semantic: str = "parameter_posterior") -> JointDistributionArtifact:

@@ -189,19 +189,26 @@ def test_notears_refuses_then_runs_on_declared_complete_cases():
         ant.discovery.NOTEARS(missing="pairwise")  # type: ignore[arg-type]
 
 
-def test_temporal_gaps_refuse_then_drop_only_the_windows_that_read_them():
-    n = 300
+_GAPS = [100, 101, 202]
+_GAP_ROWS = 300
+
+
+def _gapped_series():
+    n = _GAP_ROWS
     t = np.arange(n)
     x = np.sin(0.37 * t) + 0.3 * np.cos(1.9 * t)
     y = np.zeros(n)
     y[1:] = 2.0 * x[:-1] + 0.3 * np.sin(7.0 * t[1:])
-    gaps = [100, 101, 202]
     x_obs = x.copy()
-    x_obs[gaps] = np.nan
-    data = {"x": x_obs, "y": y}
+    x_obs[_GAPS] = np.nan
     kwargs = dict(
         graph=[("x", 1, "y", 0)], query=ant.PulseEffect("x", "y", treatment_lag=1, horizon_steps=1)
     )
+    return x, y, {"x": x_obs, "y": y}, kwargs
+
+
+def test_temporal_gaps_are_refused_without_a_declared_policy():
+    _, _, data, kwargs = _gapped_series()
     with pytest.raises(CausalError, match="IncompleteSeries|incomplete series"):
         require_success(
             ant.analyze(data, inference=ant.Frequentist(bootstrap=0), refute="none", **kwargs)
@@ -218,6 +225,10 @@ def test_temporal_gaps_refuse_then_drop_only_the_windows_that_read_them():
         )
     assert getattr(raised.value, "reason_code", None) == "missing_policy_required"
     assert "column `x` at row 100" in str(raised.value)
+
+
+def test_temporal_gaps_complete_case_runs_the_cheap_refutation():
+    _, _, data, kwargs = _gapped_series()
     refuted = require_success(
         ant.analyze(
             data,
@@ -228,6 +239,10 @@ def test_temporal_gaps_refuse_then_drop_only_the_windows_that_read_them():
         )
     )
     assert refuted.validation.ran
+
+
+def test_temporal_gaps_complete_case_supports_the_bootstrap():
+    _, _, data, kwargs = _gapped_series()
     boot = require_success(
         ant.analyze(
             data,
@@ -239,6 +254,10 @@ def test_temporal_gaps_refuse_then_drop_only_the_windows_that_read_them():
     )
     assert boot.estimate.se_bootstrap and boot.estimate.se_bootstrap > 0
 
+
+def test_temporal_gaps_drop_only_the_windows_that_read_them():
+    n = _GAP_ROWS
+    x, y, data, kwargs = _gapped_series()
     result = require_success(
         ant.analyze(
             data,
@@ -248,7 +267,7 @@ def test_temporal_gaps_refuse_then_drop_only_the_windows_that_read_them():
             **kwargs,
         )
     )
-    kept = [i for i in range(1, n) if (i - 1) not in gaps]
+    kept = [i for i in range(1, n) if (i - 1) not in _GAPS]
     xs = x[[i - 1 for i in kept]]
     ys = y[kept]
     slope = np.cov(xs, ys, bias=True)[0, 1] / np.var(xs)

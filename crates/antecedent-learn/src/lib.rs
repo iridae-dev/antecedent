@@ -116,18 +116,7 @@ mod tests {
     }
 
     #[test]
-    fn ridge_default_is_a_positive_penalty() {
-        assert_eq!(RidgeSpec::default().lambda, 1.0);
-        assert_eq!(LearnerSpec::parse("ridge").unwrap(), LearnerSpec::Ridge(RidgeSpec::default()));
-    }
-
-    #[test]
-    fn elastic_net_default_is_a_positive_mix() {
-        assert_eq!(ElasticNetSpec::default(), ElasticNetSpec { lambda: 1.0, l1_ratio: 0.5 });
-        assert_eq!(
-            LearnerSpec::parse("elastic_net").unwrap(),
-            LearnerSpec::ElasticNet(ElasticNetSpec::default())
-        );
+    fn the_default_elastic_net_fits_and_differs_from_ols() {
         let n = 20usize;
         let (x, y) = line_design(n);
         let ctx = ExecutionContext::for_tests(1);
@@ -148,60 +137,62 @@ mod tests {
     }
 
     #[test]
-    fn logistic_refuses_non_binary_labels() {
-        let x = [1.0, 1.0, 0.0, 1.0];
-        let y = [0.2, 0.8];
-        let ctx = ExecutionContext::for_tests(1);
-        let view = DesignView::from_column_major(&x, 2, 2).unwrap();
-        let Err(err) = LogisticLearner::default().fit(view, TargetView::new(&y), None, &ctx) else {
-            panic!("non-binary labels should fail");
-        };
-        assert!(matches!(err, LearnError::Shape { message } if message.contains("0 or 1")));
-    }
-
-    #[test]
-    fn linear_rejects_binary_probability() {
-        let err = LinearLearner::for_task(PredictionTask::BinaryProbability).unwrap_err();
-        assert!(matches!(
-            err,
-            LearnError::TaskMismatch { requested: PredictionTask::BinaryProbability, .. }
-        ));
-        assert!(!LinearLearner.capabilities().binary_probability);
-        assert_eq!(LinearLearner.task(), PredictionTask::Regression);
-    }
-
-    #[test]
-    fn resolve_linear_and_refuse_unbuilt_specs() {
-        let factory = resolve(LearnerSpec::Linear(LinearSpec::default())).unwrap();
-        assert_eq!(factory.task(), PredictionTask::Regression);
-        let ridge = resolve(LearnerSpec::Ridge(RidgeSpec { lambda: 0.1 })).unwrap();
-        assert_eq!(ridge.task(), PredictionTask::Regression);
-        let logistic = resolve(LearnerSpec::Logistic(LogisticSpec::default())).unwrap();
-        assert_eq!(logistic.task(), PredictionTask::BinaryProbability);
-        match resolve(LearnerSpec::NeuralNet(NeuralSpec::default())) {
-            #[cfg(feature = "ml-neural")]
-            Ok(factory) => assert_eq!(factory.task(), PredictionTask::Regression),
-            #[cfg(not(feature = "ml-neural"))]
-            Ok(_) => panic!("neural_net should be unresolved"),
-            #[cfg(feature = "ml-neural")]
-            Err(e) => panic!("neural_net should resolve: {e}"),
-            #[cfg(not(feature = "ml-neural"))]
-            Err(e) => {
-                assert!(matches!(e, LearnError::ProviderUnavailable { spec: "neural_net", .. }))
-            }
+    fn learners_refuse_mismatched_tasks_and_labels_and_unbuilt_specs() {
+        // Logistic refuses non-binary labels.
+        {
+            let x = [1.0, 1.0, 0.0, 1.0];
+            let y = [0.2, 0.8];
+            let ctx = ExecutionContext::for_tests(1);
+            let view = DesignView::from_column_major(&x, 2, 2).unwrap();
+            let Err(err) = LogisticLearner::default().fit(view, TargetView::new(&y), None, &ctx)
+            else {
+                panic!("non-binary labels should fail");
+            };
+            assert!(matches!(err, LearnError::Shape { .. }), "non-binary labels: {err:?}");
         }
-        match resolve(LearnerSpec::GradientBoostedTrees(GbtSpec::default())) {
-            #[cfg(feature = "ml-gbdt")]
-            Ok(factory) => assert_eq!(factory.task(), PredictionTask::Regression),
-            #[cfg(not(feature = "ml-gbdt"))]
-            Ok(_) => panic!("gbt should be unresolved"),
-            #[cfg(feature = "ml-gbdt")]
-            Err(e) => panic!("gbt should resolve: {e}"),
-            #[cfg(not(feature = "ml-gbdt"))]
-            Err(e) => assert!(matches!(
-                e,
-                LearnError::ProviderUnavailable { spec: "gradient_boosted_trees", .. }
-            )),
+        // Linear refuses the binary-probability task.
+        {
+            let err = LinearLearner::for_task(PredictionTask::BinaryProbability).unwrap_err();
+            assert!(matches!(
+                err,
+                LearnError::TaskMismatch { requested: PredictionTask::BinaryProbability, .. }
+            ));
+            assert!(!LinearLearner.capabilities().binary_probability);
+            assert_eq!(LinearLearner.task(), PredictionTask::Regression);
+        }
+        // Resolution routes built specs and refuses unbuilt ones.
+        {
+            let factory = resolve(LearnerSpec::Linear(LinearSpec::default())).unwrap();
+            assert_eq!(factory.task(), PredictionTask::Regression);
+            let ridge = resolve(LearnerSpec::Ridge(RidgeSpec { lambda: 0.1 })).unwrap();
+            assert_eq!(ridge.task(), PredictionTask::Regression);
+            let logistic = resolve(LearnerSpec::Logistic(LogisticSpec::default())).unwrap();
+            assert_eq!(logistic.task(), PredictionTask::BinaryProbability);
+            match resolve(LearnerSpec::NeuralNet(NeuralSpec::default())) {
+                #[cfg(feature = "ml-neural")]
+                Ok(factory) => assert_eq!(factory.task(), PredictionTask::Regression),
+                #[cfg(not(feature = "ml-neural"))]
+                Ok(_) => panic!("neural_net should be unresolved"),
+                #[cfg(feature = "ml-neural")]
+                Err(e) => panic!("neural_net should resolve: {e}"),
+                #[cfg(not(feature = "ml-neural"))]
+                Err(e) => {
+                    assert!(matches!(e, LearnError::ProviderUnavailable { spec: "neural_net", .. }))
+                }
+            }
+            match resolve(LearnerSpec::GradientBoostedTrees(GbtSpec::default())) {
+                #[cfg(feature = "ml-gbdt")]
+                Ok(factory) => assert_eq!(factory.task(), PredictionTask::Regression),
+                #[cfg(not(feature = "ml-gbdt"))]
+                Ok(_) => panic!("gbt should be unresolved"),
+                #[cfg(feature = "ml-gbdt")]
+                Err(e) => panic!("gbt should resolve: {e}"),
+                #[cfg(not(feature = "ml-gbdt"))]
+                Err(e) => assert!(matches!(
+                    e,
+                    LearnError::ProviderUnavailable { spec: "gradient_boosted_trees", .. }
+                )),
+            }
         }
     }
 
@@ -240,7 +231,7 @@ mod tests {
     }
 
     #[test]
-    fn logistic_probabilities_are_clamped() {
+    fn logistic_probabilities_lie_strictly_inside_the_unit_interval_and_rise_with_the_signal() {
         let n = 40usize;
         let mut x = vec![0.0; n * 2];
         let mut y = vec![0.0; n];
@@ -281,7 +272,12 @@ mod tests {
             assert!(*p > 0.0 && *p < 1.0);
         }
         assert!(out[n - 1] > out[0]);
-        assert!(LogisticLearner::for_task(PredictionTask::Regression).is_err());
+    }
+
+    #[test]
+    fn the_logistic_learner_refuses_the_regression_task() {
+        let err = LogisticLearner::for_task(PredictionTask::Regression).unwrap_err();
+        assert!(matches!(err, LearnError::TaskMismatch { .. }), "{err:?}");
     }
 
     /// A ridge spec asked for on a probability nuisance must fit a *penalized* logistic
@@ -363,20 +359,28 @@ mod tests {
     }
 
     #[test]
-    fn ols_fit_predict_and_provenance() {
+    fn ols_recovers_a_noiseless_line() {
         let n = 20usize;
         let (x, y) = line_design(n);
         let ctx = ExecutionContext::for_tests(1);
         let view = DesignView::from_column_major(&x, n, 2).unwrap();
         let fitted = LinearLearner.fit(view, TargetView::new(&y), None, &ctx).unwrap();
-        assert_eq!(fitted.provenance().implementation, "faer");
-        assert_eq!(fitted.provenance().spec, "linear");
-        assert_eq!(fitted.provenance().version, learner::FAER_VERSION);
         let mut out = vec![0.0; n];
         fitted.predict(view, &mut out, &ctx).unwrap();
         for i in 0..n {
             assert!((out[i] - y[i]).abs() < 1e-10);
         }
+    }
+
+    #[test]
+    fn ols_provenance_names_its_implementation() {
+        let (x, y) = line_design(20);
+        let ctx = ExecutionContext::for_tests(1);
+        let view = DesignView::from_column_major(&x, 20, 2).unwrap();
+        let fitted = LinearLearner.fit(view, TargetView::new(&y), None, &ctx).unwrap();
+        assert_eq!(fitted.provenance().implementation, "faer");
+        assert_eq!(fitted.provenance().spec, "linear");
+        assert_eq!(fitted.provenance().version, learner::FAER_VERSION);
     }
 
     #[test]
@@ -416,87 +420,113 @@ mod tests {
         assert_eq!(train.dense().values().as_ptr(), x.as_ptr());
     }
 
-    #[test]
-    fn identity_transform_is_stateless() {
-        let x = [1.0, 1.0, 0.0, 1.0];
-        let ctx = ExecutionContext::for_tests(1);
-        let view = DesignView::from_column_major(&x, 2, 2).unwrap();
-        let rows = [0_u64, 1];
-        let fitted = Identity.fit(view, RowSelection::new(&rows), &ctx).unwrap();
-        let (buf, nrows, ncols) = fitted.transform(view, &ctx).unwrap();
-        assert_eq!((nrows, ncols), (2, 2));
-        assert_eq!(buf, x);
-    }
-
-    #[cfg(feature = "ml-gbdt")]
-    #[test]
-    fn gbt_fits_line_and_probabilities() {
-        let n = 30usize;
+    /// Fits `spec` on a line (regression) and on a half/half label (probability), checks the
+    /// provenance label and that every probability is strictly inside the unit interval, and
+    /// returns the regression and probability predictions.
+    #[cfg(any(feature = "ml-gbdt", feature = "ml-neural", feature = "ml-forest"))]
+    fn fit_line_and_probabilities(
+        case: &str,
+        spec: LearnerSpec,
+        n: usize,
+        implementation: &str,
+    ) -> (Vec<f64>, Vec<f64>) {
         let (x, y) = line_design(n);
         let ctx = ExecutionContext::for_tests(1);
         let view = DesignView::from_column_major(&x, n, 2).unwrap();
-        let spec = GbtSpec { trees: 20, depth: 3, learning_rate: 0.2 };
-        let factory =
-            resolve_for(LearnerSpec::GradientBoostedTrees(spec), PredictionTask::Regression)
-                .unwrap();
+        let factory = resolve_for(spec, PredictionTask::Regression).unwrap();
         let fitted = factory.fit(view, TargetView::new(&y), None, &ctx).unwrap();
-        assert_eq!(fitted.provenance().implementation, "forust-ml");
-        let mut out = vec![0.0; n];
-        fitted.predict(view, &mut out, &ctx).unwrap();
-        // The target is the line 3 + 4i (range 116): every prediction is finite, the fit
-        // tracks the line to within a leaf width, and it spans most of the range.
-        assert!(out.iter().all(|v| v.is_finite()));
-        let mae = out.iter().zip(&y).map(|(p, t)| (p - t).abs()).sum::<f64>() / n as f64;
-        assert!(mae < 8.0, "mean absolute error {mae}");
-        assert!(out[n - 1] - out[0] > 90.0, "span {}", out[n - 1] - out[0]);
-
-        let mut t = vec![0.0; n];
-        for (i, value) in t.iter_mut().enumerate() {
-            *value = if i >= 15 { 1.0 } else { 0.0 };
-        }
-        let clf =
-            resolve_for(LearnerSpec::GradientBoostedTrees(spec), PredictionTask::BinaryProbability)
-                .unwrap();
+        assert_eq!(fitted.provenance().implementation, implementation, "{case}: label");
+        let mut line = vec![0.0; n];
+        fitted.predict(view, &mut line, &ctx).unwrap();
+        assert!(line.iter().all(|v| v.is_finite()), "{case}: finite line predictions");
+        let t: Vec<f64> = (0..n).map(|i| if i >= n / 2 { 1.0 } else { 0.0 }).collect();
+        let clf = resolve_for(spec, PredictionTask::BinaryProbability).unwrap();
         let fitted = clf.fit(view, TargetView::new(&t), None, &ctx).unwrap();
-        fitted.predict(view, &mut out, &ctx).unwrap();
-        assert!(out.iter().all(|p| *p > 0.0 && *p < 1.0));
-        // Labels are 0 for i < 15 and 1 from 15 on: the classes are recovered.
-        assert!(out[..10].iter().all(|p| *p < 0.5), "{:?}", &out[..10]);
-        assert!(out[20..].iter().all(|p| *p > 0.5), "{:?}", &out[20..]);
+        let mut probabilities = vec![0.0; n];
+        fitted.predict(view, &mut probabilities, &ctx).unwrap();
+        assert!(
+            probabilities.iter().all(|p| *p > 0.0 && *p < 1.0),
+            "{case}: probabilities inside (0, 1)"
+        );
+        (line, probabilities)
+    }
 
-        let even: Vec<u64> = (0..n).step_by(2).map(|i| u64::try_from(i).expect("row")).collect();
-        let train = view.with_rows(RowSelection::new(&even)).unwrap();
-        let folded = factory.fit(train, TargetView::new(&y), None, &ctx).unwrap();
-        let mut fold_out = vec![0.0; train.nrows()];
-        folded.predict(train, &mut fold_out, &ctx).unwrap();
-        assert_eq!(fold_out.len(), even.len());
+    #[cfg(any(feature = "ml-gbdt", feature = "ml-neural", feature = "ml-forest"))]
+    #[test]
+    fn each_provider_learner_fits_a_line_and_probabilities() {
+        #[cfg(feature = "ml-gbdt")]
+        {
+            let n = 30usize;
+            let (x, y) = line_design(n);
+            let spec = GbtSpec { trees: 20, depth: 3, learning_rate: 0.2 };
+            let (out, probabilities) = fit_line_and_probabilities(
+                "gbt",
+                LearnerSpec::GradientBoostedTrees(spec),
+                n,
+                "forust-ml",
+            );
+            // The target is the line 3 + 4i (range 116): the fit tracks the line to within a
+            // leaf width, and it spans most of the range.
+            let mae = out.iter().zip(&y).map(|(p, t)| (p - t).abs()).sum::<f64>() / n as f64;
+            assert!(mae < 8.0, "gbt: mean absolute error {mae}");
+            assert!(out[n - 1] - out[0] > 90.0, "gbt: span {}", out[n - 1] - out[0]);
+            // Labels are 0 for i < 15 and 1 from 15 on: the classes are recovered.
+            assert!(
+                probabilities[..10].iter().all(|p| *p < 0.5),
+                "gbt: {:?}",
+                &probabilities[..10]
+            );
+            assert!(
+                probabilities[20..].iter().all(|p| *p > 0.5),
+                "gbt: {:?}",
+                &probabilities[20..]
+            );
+
+            let ctx = ExecutionContext::for_tests(1);
+            let view = DesignView::from_column_major(&x, n, 2).unwrap();
+            let factory =
+                resolve_for(LearnerSpec::GradientBoostedTrees(spec), PredictionTask::Regression)
+                    .unwrap();
+            let even: Vec<u64> =
+                (0..n).step_by(2).map(|i| u64::try_from(i).expect("row")).collect();
+            let train = view.with_rows(RowSelection::new(&even)).unwrap();
+            let folded = factory.fit(train, TargetView::new(&y), None, &ctx).unwrap();
+            let mut fold_out = vec![0.0; train.nrows()];
+            folded.predict(train, &mut fold_out, &ctx).unwrap();
+            assert_eq!(fold_out.len(), even.len(), "gbt: fold predictions");
+        }
+        #[cfg(feature = "ml-neural")]
+        {
+            let spec =
+                NeuralSpec { hidden: 8, epochs: 60, learning_rate: 0.05, ..NeuralSpec::default() };
+            fit_line_and_probabilities("neural", LearnerSpec::NeuralNet(spec), 24, "burn");
+        }
+        #[cfg(feature = "ml-forest")]
+        {
+            fit_line_and_probabilities(
+                "forest",
+                LearnerSpec::RandomForest(ForestSpec::default()),
+                40,
+                forest::PER_TREE_FOREST,
+            );
+        }
     }
 
     #[cfg(feature = "ml-neural")]
-    #[test]
-    fn neural_net_fits_line_and_probabilities() {
+    fn fit_neural_with_device(
+        device: crate::DevicePolicy,
+    ) -> Result<Box<dyn FittedPredictor>, LearnError> {
         let n = 24usize;
         let (x, y) = line_design(n);
         let ctx = ExecutionContext::for_tests(1);
         let view = DesignView::from_column_major(&x, n, 2).unwrap();
-        let spec =
-            NeuralSpec { hidden: 8, epochs: 60, learning_rate: 0.05, ..NeuralSpec::default() };
-        let factory =
-            resolve_for(LearnerSpec::NeuralNet(spec), PredictionTask::Regression).unwrap();
-        let fitted = factory.fit(view, TargetView::new(&y), None, &ctx).unwrap();
-        assert_eq!(fitted.provenance().implementation, "burn");
-        let mut out = vec![0.0; n];
-        fitted.predict(view, &mut out, &ctx).unwrap();
-        assert!(out.iter().all(|v| v.is_finite()));
-        let mut t = vec![0.0; n];
-        for (i, value) in t.iter_mut().enumerate() {
-            *value = if i >= n / 2 { 1.0 } else { 0.0 };
-        }
-        let clf =
-            resolve_for(LearnerSpec::NeuralNet(spec), PredictionTask::BinaryProbability).unwrap();
-        let fitted = clf.fit(view, TargetView::new(&t), None, &ctx).unwrap();
-        fitted.predict(view, &mut out, &ctx).unwrap();
-        assert!(out.iter().all(|p| *p > 0.0 && *p < 1.0));
+        let spec = NeuralSpec { hidden: 4, epochs: 5, device, ..NeuralSpec::default() };
+        resolve_for(LearnerSpec::NeuralNet(spec), PredictionTask::Regression).unwrap().fit(
+            view,
+            TargetView::new(&y),
+            None,
+            &ctx,
+        )
     }
 
     #[cfg(feature = "ml-neural")]
@@ -504,20 +534,14 @@ mod tests {
     fn neural_device_policy_labels_the_route_that_ran() {
         use crate::DevicePolicy;
         let n = 24usize;
-        let (x, y) = line_design(n);
+        let (x, _) = line_design(n);
         let ctx = ExecutionContext::for_tests(1);
         let view = DesignView::from_column_major(&x, n, 2).unwrap();
-        let with = |device| NeuralSpec { hidden: 4, epochs: 5, device, ..NeuralSpec::default() };
-        let fit = |device| {
-            resolve_for(LearnerSpec::NeuralNet(with(device)), PredictionTask::Regression)
-                .unwrap()
-                .fit(view, TargetView::new(&y), None, &ctx)
-        };
         // The default request keeps the plain label and the same weights.
-        let cpu = fit(DevicePolicy::Cpu).unwrap();
+        let cpu = fit_neural_with_device(DevicePolicy::Cpu).unwrap();
         assert_eq!(cpu.provenance().implementation, "burn");
         // A small fit under `auto` stays on the host and says why. It never claims a device.
-        let auto = fit(DevicePolicy::Auto).unwrap();
+        let auto = fit_neural_with_device(DevicePolicy::Auto).unwrap();
         let label = auto.provenance().implementation;
         assert!(label.contains("device=host-cpu") && label.contains("requested=auto"), "{label}");
         assert!(label.contains("fallback="), "{label}");
@@ -526,22 +550,33 @@ mod tests {
         cpu.predict(view, &mut a, &ctx).unwrap();
         auto.predict(view, &mut b, &ctx).unwrap();
         assert_eq!(a, b, "the fallback is the same seeded cpu fit");
-        // `gpu` without a linked device runtime is refused with its reason.
-        #[cfg(not(feature = "ml-neural-wgpu"))]
-        {
-            let Err(error) = fit(DevicePolicy::Gpu) else { panic!("gpu must be refused") };
-            let text = error.to_string();
-            assert!(text.contains("runtime_not_compiled"), "{text}");
-            assert!(text.contains("device=gpu"), "{text}");
-        }
-        // Device selection is part of the spec identity; the default is not.
-        assert_eq!(LearnerSpec::NeuralNet(with(DevicePolicy::Cpu)).identity(), {
+    }
+
+    /// `gpu` without a linked device runtime is refused with its reason code.
+    #[cfg(all(feature = "ml-neural", not(feature = "ml-neural-wgpu")))]
+    #[test]
+    fn a_gpu_request_without_a_device_runtime_is_a_backend_refusal_with_its_code() {
+        let Err(error) = fit_neural_with_device(crate::DevicePolicy::Gpu) else {
+            panic!("gpu must be refused")
+        };
+        let LearnError::Backend(text) = error else { panic!("expected a backend refusal") };
+        assert!(text.contains("runtime_not_compiled"), "{text}");
+    }
+
+    /// Device selection is part of the spec identity and the wire form; the default is not.
+    #[cfg(feature = "ml-neural")]
+    #[test]
+    fn neural_device_selection_is_part_of_identity_and_serde() {
+        use crate::DevicePolicy;
+        let with = |device| NeuralSpec { hidden: 4, epochs: 5, device, ..NeuralSpec::default() };
+        assert_eq!(
+            LearnerSpec::NeuralNet(with(DevicePolicy::Cpu)).identity(),
             LearnerSpec::NeuralNet(NeuralSpec {
                 device: DevicePolicy::Cpu,
                 ..with(DevicePolicy::Cpu)
             })
             .identity()
-        });
+        );
         assert_ne!(
             LearnerSpec::NeuralNet(with(DevicePolicy::Cpu)).identity(),
             LearnerSpec::NeuralNet(with(DevicePolicy::Gpu)).identity()
@@ -553,65 +588,33 @@ mod tests {
         assert!(matches!(round, LearnerSpec::NeuralNet(s) if s.device == DevicePolicy::Auto));
     }
 
-    #[cfg(feature = "ml-forest")]
     #[test]
-    fn forest_fits_line_and_probabilities() {
-        let n = 40usize;
-        let (x, y) = line_design(n);
-        let ctx = ExecutionContext::for_tests(1);
-        let view = DesignView::from_column_major(&x, n, 2).unwrap();
-        let factory = resolve_for(
-            LearnerSpec::RandomForest(ForestSpec::default()),
-            PredictionTask::Regression,
-        )
-        .unwrap();
-        let fitted = factory.fit(view, TargetView::new(&y), None, &ctx).unwrap();
-        assert_eq!(fitted.provenance().implementation, forest::PER_TREE_FOREST);
-        let mut out = vec![0.0; n];
-        fitted.predict(view, &mut out, &ctx).unwrap();
-        assert!(out.iter().any(|v| v.is_finite()));
-        let mut t = vec![0.0; n];
-        for (i, value) in t.iter_mut().enumerate() {
-            *value = if i >= n / 2 { 1.0 } else { 0.0 };
-        }
-        let clf = resolve_for(
-            LearnerSpec::RandomForest(ForestSpec::default()),
-            PredictionTask::BinaryProbability,
-        )
-        .unwrap();
-        let fitted = clf.fit(view, TargetView::new(&t), None, &ctx).unwrap();
-        fitted.predict(view, &mut out, &ctx).unwrap();
-        assert!(out.iter().all(|p| *p > 0.0 && *p < 1.0));
-    }
-
-    #[test]
-    fn auto_prefers_ridge_on_a_line() {
-        let n = 40usize;
-        let (x, y) = line_design(n);
-        let ctx = ExecutionContext::for_tests(1);
-        let view = DesignView::from_column_major(&x, n, 2).unwrap();
-        let (factory, diag) =
-            resolve_auto(PredictionTask::Regression, view, TargetView::new(&y), &ctx).unwrap();
-        assert_eq!(factory.task(), PredictionTask::Regression);
-        assert_eq!(diag.winner, Some("ridge"));
-    }
-
-    #[cfg(feature = "ml-gbdt")]
-    #[test]
-    fn auto_prefers_gbt_on_nonlinear_outcome() {
-        let n = 80usize;
-        let mut x = vec![0.0; n * 2];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let t = (i as f64) / 10.0;
-            x[i] = 1.0;
-            x[n + i] = t;
-            y[i] = (t * 2.0).sin();
+    fn auto_picks_the_expected_winner_per_fixture() {
+        // (case, design, target, expected winner)
+        let mut cases: Vec<(&str, Vec<f64>, Vec<f64>, &str)> = Vec::new();
+        let (x, y) = line_design(40);
+        cases.push(("line", x, y, "ridge"));
+        #[cfg(feature = "ml-gbdt")]
+        {
+            let n = 80usize;
+            let mut x = vec![0.0; n * 2];
+            let mut y = vec![0.0; n];
+            for i in 0..n {
+                let t = (i as f64) / 10.0;
+                x[i] = 1.0;
+                x[n + i] = t;
+                y[i] = (t * 2.0).sin();
+            }
+            cases.push(("nonlinear outcome", x, y, "gradient_boosted_trees"));
         }
         let ctx = ExecutionContext::for_tests(1);
-        let view = DesignView::from_column_major(&x, n, 2).unwrap();
-        let (_factory, diag) =
-            resolve_auto(PredictionTask::Regression, view, TargetView::new(&y), &ctx).unwrap();
-        assert_eq!(diag.winner, Some("gradient_boosted_trees"));
+        for (case, x, y, winner) in cases {
+            let n = y.len();
+            let view = DesignView::from_column_major(&x, n, 2).unwrap();
+            let (factory, diag) =
+                resolve_auto(PredictionTask::Regression, view, TargetView::new(&y), &ctx).unwrap();
+            assert_eq!(factory.task(), PredictionTask::Regression, "{case}");
+            assert_eq!(diag.winner, Some(winner), "{case}");
+        }
     }
 }

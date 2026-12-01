@@ -138,40 +138,37 @@ fn bits(values: &[f64]) -> Vec<u64> {
 }
 
 #[test]
-fn the_direct_solve_and_abduction_equal_the_compiled_local_cyclic_program() {
+fn the_direct_solve_equals_the_compiled_local_cyclic_program_clamped_or_not() {
     let ctx = ExecutionContext::for_tests(1);
     let model = direct_model();
-    let factual = vec![0.7, 0.1];
-    let request = run(Vec::new(), Some(factual.clone()));
-
-    let direct = model.solve(&request.noise, &[], &request.initial, request.policy, &ctx).unwrap();
-    let shared = model.abduce(&factual, request.policy, &ctx).unwrap();
-    let direct_counterfactual = model.solve(&shared, &[], &factual, request.policy, &ctx).unwrap();
-
-    let compiled = compile_local_cyclic(&declared(true), &request, &ctx).unwrap();
-    assert_eq!(compiled.lowered().route(), "LocalCyclicCallback");
-    assert_eq!(bits(&compiled.result().values), bits(&direct.values));
-    assert_eq!(compiled.result().residual.to_bits(), direct.residual.to_bits());
-    assert_eq!(compiled.result().iterations, direct.iterations);
-    let counterfactual = compiled.counterfactual().expect("a factual state gives a counterfactual");
-    assert_eq!(bits(&counterfactual.values), bits(&direct_counterfactual.values));
-    // With no clamp the abduced noise replays the factual state.
-    for (value, factual) in counterfactual.values.iter().zip(&factual) {
-        assert!((value - factual).abs() < 1e-8);
+    let cases = [
+        ("unclamped with a factual state", Vec::new(), Some(vec![0.7, 0.1])),
+        ("clamped without a factual state", vec![Clamp { variable: 1, value: 0.5 }], None),
+    ];
+    for (label, clamps, factual) in cases {
+        let request = run(clamps.clone(), factual.clone());
+        let direct =
+            model.solve(&request.noise, &clamps, &request.initial, request.policy, &ctx).unwrap();
+        let compiled = compile_local_cyclic(&declared(true), &request, &ctx).unwrap();
+        assert_eq!(compiled.lowered().route(), "LocalCyclicCallback", "{label}");
+        assert_eq!(bits(&compiled.result().values), bits(&direct.values), "{label}");
+        assert_eq!(compiled.result().residual.to_bits(), direct.residual.to_bits(), "{label}");
+        assert_eq!(compiled.result().iterations, direct.iterations, "{label}");
+        let Some(factual) = factual else {
+            assert!(compiled.counterfactual().is_none(), "{label}");
+            continue;
+        };
+        let shared = model.abduce(&factual, request.policy, &ctx).unwrap();
+        let direct_counterfactual =
+            model.solve(&shared, &[], &factual, request.policy, &ctx).unwrap();
+        let counterfactual =
+            compiled.counterfactual().expect("a factual state gives a counterfactual");
+        assert_eq!(bits(&counterfactual.values), bits(&direct_counterfactual.values), "{label}");
+        // With no clamp the abduced noise replays the factual state.
+        for (value, factual) in counterfactual.values.iter().zip(&factual) {
+            assert!((value - factual).abs() < 1e-8, "{label}");
+        }
     }
-}
-
-#[test]
-fn a_clamped_solve_equals_the_direct_clamped_solve() {
-    let ctx = ExecutionContext::for_tests(1);
-    let model = direct_model();
-    let clamps = vec![Clamp { variable: 1, value: 0.5 }];
-    let request = run(clamps.clone(), None);
-    let direct =
-        model.solve(&request.noise, &clamps, &request.initial, request.policy, &ctx).unwrap();
-    let compiled = compile_local_cyclic(&declared(true), &request, &ctx).unwrap();
-    assert_eq!(bits(&compiled.result().values), bits(&direct.values));
-    assert!(compiled.counterfactual().is_none());
 }
 
 #[test]

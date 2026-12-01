@@ -379,7 +379,7 @@ mod tests {
     }
 
     #[test]
-    fn autocorrelated_innovations_are_refused_and_the_tempered_posterior_is_wider() {
+    fn autocorrelated_innovations_are_refused_with_the_residual_autocorrelation_detail() {
         let (t, z, y) = series(400, 0.8, 0.8, 3);
         let prep = prepared(&t, &z, &y);
         let err = fit_white_innovation_posterior(
@@ -390,10 +390,18 @@ mod tests {
             &ExecutionContext::for_tests(1),
         )
         .unwrap_err();
-        let text = err.to_string();
-        assert!(text.contains("white_innovation.residual_autocorrelation"), "{text}");
-        assert!(text.contains("tempered posterior"), "{text}");
-        // The iid posterior this refusal withholds is narrower than the tempered one: the
+        let crate::error::EstimationError::Refused { code, message } = err else {
+            panic!("expected a coded refusal");
+        };
+        assert_eq!(code, antecedent_core::reason_code!("route_not_supported"));
+        assert_eq!(message.detail(), Some("white_innovation.residual_autocorrelation"));
+    }
+
+    #[test]
+    fn the_tempered_posterior_is_wider_than_the_iid_posterior_the_refusal_withholds() {
+        let (t, z, y) = series(400, 0.8, 0.8, 3);
+        let prep = prepared(&t, &z, &y);
+        // The iid posterior the refusal withholds is narrower than the tempered one: the
         // likelihood the refusal protects against would understate the spread.
         let ctx = ExecutionContext::for_tests(1);
         let iid = estimator()

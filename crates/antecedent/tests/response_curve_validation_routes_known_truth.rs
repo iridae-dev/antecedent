@@ -50,7 +50,7 @@ use serde_json::Value;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/curve_refuter_route_states/expected.json"
+        "../../../assurance/verification/conformance/response/curve_refuter_route_states/expected.json"
     ))
     .expect("curve_refuter_route_states fixture parses")
 }
@@ -744,7 +744,7 @@ fn multi_environment_dag_effect_validation_known_truth() {
 /// Returns the table, the template, the curve query on the grid `[0, 1]` and the fixture document.
 fn temporal_admg_frontdoor() -> (TabularData, TemporalAdmg, ResponseQuery, Value) {
     let pin: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let columns: Vec<&str> =

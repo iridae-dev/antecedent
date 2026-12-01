@@ -77,35 +77,27 @@ def test_native_projection_and_reordered_columns_preserve_analysis_mask():
     assert _analyze(projected, batch).effect == pytest.approx(6, abs=0.05)
 
 
-@pytest.mark.parametrize("transform", ["copy", "slice", "reverse", "arithmetic"])
-def test_transformed_arrays_never_inherit_native_table_mask(transform):
+@pytest.mark.parametrize(
+    "transform", ["copy", "slice", "reverse", "arithmetic", "one_copied_column"]
+)
+def test_transformed_or_mixed_arrays_never_inherit_native_table_mask(transform):
     batch, member = _screened_member()
     table = member.study._data
     transforms = {
-        "copy": lambda column: column.copy(),
-        "slice": lambda column: column[::2],
-        "reverse": lambda column: column[::-1],
-        "arithmetic": lambda column: column + 0.0,
+        "copy": lambda name, column: column.copy(),
+        "slice": lambda name, column: column[::2],
+        "reverse": lambda name, column: column[::-1],
+        "arithmetic": lambda name, column: column + 0.0,
+        # One materialized column among native ones: the table mask is not inferred.
+        "one_copied_column": lambda name, column: column.copy() if name == "y" else column,
     }
-    columns = {name: transforms[transform](table[name]) for name in table.column_names}
+    columns = {name: transforms[transform](name, table[name]) for name in table.column_names}
     # Explicitly copied values provide the oracle for this new, unmasked dataset.
     expected = _analyze({name: column.copy() for name, column in columns.items()}, batch)
     result = _analyze(ant.data.table(columns), batch)
     assert result.effect == expected.effect
     assert result.effect == pytest.approx(4, abs=0.2)
     assert abs(result.effect - _analyze(table, batch).effect) > 1
-    assert result.data_snapshot_id != require_success(member).data_snapshot_id
-
-
-def test_mixed_native_and_materialized_columns_do_not_infer_a_table_mask():
-    batch, member = _screened_member()
-    table = member.study._data
-    columns = {name: table[name] for name in table.column_names}
-    columns["y"] = columns["y"].copy()
-    result = _analyze(ant.data.table(columns), batch)
-    expected = _analyze({name: column.copy() for name, column in columns.items()}, batch)
-    assert result.effect == expected.effect
-    assert result.effect == pytest.approx(4, abs=0.2)
     assert result.data_snapshot_id != require_success(member).data_snapshot_id
 
 

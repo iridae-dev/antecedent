@@ -1377,6 +1377,156 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines, reason = "one linear list of refusal cases")]
+    fn moment_assembly_refuses_incoherent_regimes_and_samples() {
+        // Inadequate intervention coverage.
+        {
+            let x = [1.0, -1.0];
+            let y = [0.5, -0.5];
+            let z = [0.5, -0.5];
+            let columns = [
+                UnitColumn { unit: unit(0), values: &x },
+                UnitColumn { unit: unit(1), values: &y },
+                UnitColumn { unit: unit(2), values: &z },
+            ];
+            let contract = accepted(
+                vec![regime(&[0, 1, 2], &[0], DependencePremise::Independence, 1, 1)],
+                &[],
+            );
+            let refusal =
+                assemble_experiment_constraints(&contract, &[sample(&columns, 1)], u64::MAX)
+                    .expect_err("one clamp does not cover every ordered pair");
+            let MomentAssemblyRefusal::InadequateInterventionCoverage { missing } = refusal else {
+                panic!("expected inadequate coverage");
+            };
+            let pairs: Vec<(u32, u32)> =
+                missing.iter().map(|pair| (pair.from.raw(), pair.into.raw())).collect();
+            assert_eq!(pairs, vec![(1, 0), (1, 2), (2, 0), (2, 1)]);
+        }
+        // A dependent regime.
+        {
+            let contract = accepted(
+                vec![
+                    regime(&[0, 1], &[0], DependencePremise::Dependence, 1, 1),
+                    regime(&[0, 1], &[1], DependencePremise::Dependence, 1, 1),
+                ],
+                &[],
+            );
+            let x = [1.0, -1.0];
+            let y = [0.5, -0.5];
+            let columns = [
+                UnitColumn { unit: unit(0), values: &x },
+                UnitColumn { unit: unit(1), values: &y },
+            ];
+            let samples = [sample(&columns, 1), sample(&columns, 1)];
+            let refusal = assemble_experiment_constraints(&contract, &samples, u64::MAX)
+                .expect_err("a dependence premise is not this recipe");
+            assert_eq!(
+                refusal,
+                MomentAssemblyRefusal::InconsistentRegime(
+                    RegimeInconsistency::DependentDisturbance { regime: 0 }
+                )
+            );
+        }
+        // A mismatched population and unit set.
+        {
+            let populations = accepted(
+                vec![
+                    regime(&[0, 1], &[0], DependencePremise::Independence, 1, 1),
+                    regime(&[0, 1], &[1], DependencePremise::Independence, 2, 2),
+                ],
+                &[],
+            );
+            let x = [1.0, -1.0];
+            let y = [1.0, -1.0];
+            let columns = [
+                UnitColumn { unit: unit(0), values: &x },
+                UnitColumn { unit: unit(1), values: &y },
+            ];
+            let samples = [sample(&columns, 1), sample(&columns, 2)];
+            assert_eq!(
+                assemble_experiment_constraints(&populations, &samples, u64::MAX).unwrap_err(),
+                MomentAssemblyRefusal::InconsistentRegime(
+                    RegimeInconsistency::PopulationMismatch { left: 0, right: 1 }
+                )
+            );
+
+            let units = accepted(
+                vec![
+                    regime(&[0, 1], &[0], DependencePremise::Independence, 1, 1),
+                    regime(&[0, 1, 2], &[1], DependencePremise::Independence, 2, 1),
+                ],
+                &[],
+            );
+            let z = [0.0, 0.0];
+            let wider = [
+                UnitColumn { unit: unit(0), values: &x },
+                UnitColumn { unit: unit(1), values: &y },
+                UnitColumn { unit: unit(2), values: &z },
+            ];
+            assert_eq!(
+                assemble_experiment_constraints(
+                    &units,
+                    &[sample(&columns, 1), sample(&wider, 2)],
+                    u64::MAX,
+                )
+                .expect_err("unit sets differ"),
+                MomentAssemblyRefusal::InconsistentRegime(RegimeInconsistency::UnitSetMismatch {
+                    left: 0,
+                    right: 1,
+                })
+            );
+        }
+        // A dropped passive unit is refused by name.
+        {
+            // The mask drops unit 2, which no regime clamps. The row for target 1 would
+            // omit the term b_12 t_2j for the dropped passive unit.
+            let independent = DependencePremise::Independence;
+            let contract = accepted(
+                vec![
+                    regime(&[0, 1, 2], &[0], independent, 1, 1),
+                    regime(&[0, 1, 2], &[1], independent, 2, 1),
+                ],
+                &[2],
+            );
+            let (x, y) = ([1.0, -1.0], [0.5, -0.5]);
+            let columns = [
+                UnitColumn { unit: unit(0), values: &x },
+                UnitColumn { unit: unit(1), values: &y },
+            ];
+            let refusal = assemble_experiment_constraints(
+                &contract,
+                &[sample(&columns, 1), sample(&columns, 2)],
+                u64::MAX,
+            )
+            .expect_err("a dropped passive unit loses its term");
+            assert_eq!(refusal, MomentAssemblyRefusal::DroppedUnitNotClamped { unit: unit(2) });
+        }
+        // A sample source that disagrees with the regime.
+        {
+            let x = [1.0, -1.0];
+            let y = [0.5, -0.5];
+            let columns = [
+                UnitColumn { unit: unit(0), values: &x },
+                UnitColumn { unit: unit(1), values: &y },
+            ];
+            let contract =
+                accepted(vec![regime(&[0, 1], &[0], DependencePremise::Independence, 4, 1)], &[]);
+            let refusal =
+                assemble_experiment_constraints(&contract, &[sample(&columns, 9)], u64::MAX)
+                    .expect_err("the sample source is not the declared source");
+            assert_eq!(
+                refusal,
+                MomentAssemblyRefusal::SourceMismatch {
+                    regime: 0,
+                    declared: SourceIdentity::from_raw(4),
+                    sample: SourceIdentity::from_raw(9),
+                }
+            );
+        }
+    }
+
+    #[test]
     fn repeated_covering_rows_are_kept_without_a_rank_test() {
         let x = [1.0, -1.0];
         let y = [0.5, -0.5];

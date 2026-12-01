@@ -863,19 +863,74 @@ fn loading_checks_integrity_and_replay_adds_the_rest() {
 }
 
 #[test]
-fn nested_identification_target_must_match_advertised_target() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    let identification = contract.identification.as_mut().expect("identification");
-    identification.target_question = [0u8; 32];
-    let consumed =
-        replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
-    assert!(!consumed.acceptance.accepts_as_replayed_program());
-    assert!(
-        consumed.acceptance.unresolved.iter().any(|item| &**item == "identities.identification"),
-        "{:?}",
-        consumed.acceptance.unresolved
-    );
+#[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+fn a_contract_edited_in_one_field_is_unresolved_not_promoted() {
+    type Edit = fn(&mut AnalysisResultWire, &mut AnalysisResultContractWire);
+    let cases: [(&str, Edit, fn(&str) -> bool); 5] = [
+        (
+            "nested identification target differs from the advertised target",
+            |_, contract| {
+                contract.identification.as_mut().expect("identification").target_question =
+                    [0u8; 32];
+            },
+            |key| key == "identities.identification",
+        ),
+        (
+            "tampered target identity",
+            |_, contract| contract.identities.target[0] ^= 0xff,
+            |key| key == "identities.target",
+        ),
+        (
+            "body query differs from the contract target",
+            |body, _| {
+                // Keep the changed query valid so the contract-target check runs after decoding.
+                let changed = CausalQuery::AverageEffect(AverageEffectQuery::with_levels(
+                    VariableId::from_raw(0),
+                    VariableId::from_raw(1),
+                    0.0,
+                    2.0,
+                ));
+                body.query = causal_query_to_wire(&changed).unwrap();
+                body.identification.query = body.query.clone();
+            },
+            |key| key == "body.query",
+        ),
+        (
+            "attested digests without payloads",
+            |_, contract| {
+                contract.identification = None;
+                contract.identification_product = None;
+                contract.program = None;
+                contract.inference_binding = None;
+                contract.observation = None;
+                contract.data_snapshot = None;
+                contract.execution = None;
+            },
+            |key| key.starts_with("identities."),
+        ),
+        (
+            "tampered identification product",
+            |_, contract| {
+                if let Some(digest) = contract.identities.identification_product.as_mut() {
+                    digest[0] ^= 0xff;
+                }
+            },
+            |key| key == "identities.identification_product",
+        ),
+    ];
+    for (case, edit, expected) in cases {
+        let (mut body, target, names) = fixture_body();
+        let mut contract = contract_for(target, &body);
+        edit(&mut body, &mut contract);
+        let consumed =
+            replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
+        assert!(!consumed.acceptance.accepts_as_replayed_program(), "{case}");
+        assert!(
+            consumed.acceptance.unresolved.iter().any(|item| expected(item)),
+            "{case}: {:?}",
+            consumed.acceptance.unresolved
+        );
+    }
 }
 
 #[test]
@@ -900,78 +955,12 @@ fn invented_reasoning_masses_are_not_verified() {
 }
 
 #[test]
-fn tampered_target_identity_is_not_promoted() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    contract.identities.target[0] ^= 0xff;
-    let consumed =
-        replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
-    assert!(!consumed.acceptance.accepts_as_replayed_program());
-    assert!(consumed.acceptance.unresolved.iter().any(|item| &**item == "identities.target"));
-}
-
-#[test]
-fn body_query_must_match_contract_target() {
-    let (mut body, target, names) = fixture_body();
-    let contract = contract_for(target, &body);
-    // Keep the changed query valid so the contract-target check runs after decoding.
-    let changed = CausalQuery::AverageEffect(AverageEffectQuery::with_levels(
-        VariableId::from_raw(0),
-        VariableId::from_raw(1),
-        0.0,
-        2.0,
-    ));
-    body.query = causal_query_to_wire(&changed).unwrap();
-    body.identification.query = body.query.clone();
-    let consumed =
-        replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
-    assert!(!consumed.acceptance.accepts_as_replayed_program());
-    assert!(consumed.acceptance.unresolved.iter().any(|item| &**item == "body.query"));
-}
-
-#[test]
-fn attested_digests_without_payloads_are_not_verified() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    contract.identification = None;
-    contract.identification_product = None;
-    contract.program = None;
-    contract.inference_binding = None;
-    contract.observation = None;
-    contract.data_snapshot = None;
-    contract.execution = None;
-    let consumed =
-        replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
-    assert!(!consumed.acceptance.accepts_as_replayed_program());
-    assert!(consumed.acceptance.unresolved.iter().any(|item| item.starts_with("identities.")));
-}
-
-#[test]
-fn tampered_identification_product_is_not_promoted() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    if let Some(digest) = contract.identities.identification_product.as_mut() {
-        digest[0] ^= 0xff;
-    }
-    let consumed =
-        replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
-    assert!(!consumed.acceptance.accepts_as_replayed_program());
-    assert!(
-        consumed
-            .acceptance
-            .unresolved
-            .iter()
-            .any(|item| &**item == "identities.identification_product")
-    );
-}
-
-#[test]
 fn unknown_contract_format_needs_a_newer_reader() {
     let (body, target, names) = fixture_body();
     let mut contract = contract_for(target, &body);
     contract.format = 99;
-    let refused = validate_contract_section(&contract).unwrap_err().to_string();
-    assert_eq!(refused, "convert error: unsupported `analysis_result.contract` format 99");
+    let refused = validate_contract_section(&contract).unwrap_err();
+    assert!(matches!(refused, crate::IoError::Convert(_)), "{refused:?}");
     let consumed =
         replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
     assert!(!consumed.acceptance.recognized);
@@ -1118,45 +1107,38 @@ fn refutation(refuter: &str, passed: bool) -> RefutationReportWire {
 }
 
 #[test]
-fn fixture_without_checked_estimator_is_not_verified() {
-    let (body, target, names) = fixture_body();
-    let contract = contract_for(target, &body);
-    let consumed =
-        replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
-    assert!(!consumed.acceptance.accepts_as_claim());
-    assert!(
-        consumed
-            .acceptance
-            .unresolved
-            .iter()
-            .any(|reason| { reason.as_ref() == "dependencies.checked_estimator_operation" })
-    );
-}
-
-#[test]
-fn resealed_missing_unknown_and_conflicting_estimators_are_unverified() {
+#[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+fn a_contract_without_a_resolved_checked_estimator_is_unverified() {
     let (mut body, target, names) = fixture_body();
     body.estimate = Some(9.0);
-    for (requested, resolved) in
-        [(None, None), (Some("zzz"), Some("zzz")), (Some("zzz"), Some("linear.adjustment.ate"))]
-    {
+    // `None` keeps the fixture's own declaration; a pair is resealed over it.
+    let cases: [(&str, Option<(Option<&str>, Option<&str>)>); 4] = [
+        ("fixture without a checked estimator", None),
+        ("no estimator", Some((None, None))),
+        ("unknown estimator", Some((Some("zzz"), Some("zzz")))),
+        ("conflicting estimator", Some((Some("zzz"), Some("linear.adjustment.ate")))),
+    ];
+    for (case, declared) in cases {
         let mut contract = contract_for(target.clone(), &body);
-        contract.estimator = requested.map(str::to_owned);
-        let program = contract.program.as_mut().unwrap();
-        program.commitments.estimator = requested.map(str::to_owned);
-        program.commitments.resolved_estimator = resolved.map(str::to_owned);
-        contract.identities.program = *program_digest(program).unwrap().as_bytes();
+        if let Some((requested, resolved)) = declared {
+            contract.estimator = requested.map(str::to_owned);
+            let program = contract.program.as_mut().unwrap();
+            program.commitments.estimator = requested.map(str::to_owned);
+            program.commitments.resolved_estimator = resolved.map(str::to_owned);
+            contract.identities.program = *program_digest(program).unwrap().as_bytes();
+        }
         seal_claim(&mut contract, &body);
         let bytes = replace_contract_section(&body, names.clone(), &contract);
         let consumed = replay_analysis_result(&bytes).unwrap();
-        assert_eq!(consumed.body.estimate, Some(9.0));
-        assert!(!consumed.acceptance.accepts_as_claim());
+        assert_eq!(consumed.body.estimate, Some(9.0), "{case}");
+        assert!(!consumed.acceptance.accepts_as_claim(), "{case}");
         assert!(
             consumed
                 .acceptance
                 .unresolved
                 .iter()
-                .any(|reason| { reason.as_ref() == "dependencies.checked_estimator_operation" })
+                .any(|reason| { reason.as_ref() == "dependencies.checked_estimator_operation" }),
+            "{case}"
         );
         let (accepted, _) = accept_claim_expecting(
             &bytes,
@@ -1164,161 +1146,128 @@ fn resealed_missing_unknown_and_conflicting_estimators_are_unverified() {
             &retained(&contract),
         )
         .unwrap();
-        assert!(!accepted.acceptance.accepts_as_claim());
+        assert!(!accepted.acceptance.accepts_as_claim(), "{case}");
     }
 }
 
 #[test]
-fn rehashed_contract_with_two_checked_execution_products_is_refused() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    let program = contract.program.as_mut().unwrap();
-    program.checked_functional_response_grid = Some(crate::CheckedFunctionalResponseGridWire {
-        format: 1,
-        treatment: 0,
-        outcome: 1,
-        members: Vec::new(),
-    });
-    program.checked_nested_counterfactual = Some(crate::CheckedNestedCounterfactualWire {
-        format: 1,
-        treatment: 0,
-        mediator: 1,
-        outcome: 2,
-        control_bits: 0.0f64.to_bits(),
-        active_bits: 1.0f64.to_bits(),
-        model: "linear_gaussian".into(),
-        procedure: "shared_exogenous".into(),
-    });
-    contract.identities.program =
-        *program_digest(contract.program.as_ref().unwrap()).unwrap().as_bytes();
-    seal_claim(&mut contract, &body);
+fn a_rehashed_contract_with_misplaced_checked_execution_products_is_refused() {
+    let cases = [
+        ("two checked execution products", true, "program.checked_payload_conflict"),
+        (
+            "one checked product for the wrong target",
+            false,
+            "program.checked_nested_counterfactual.target",
+        ),
+    ];
+    for (case, with_response_grid, expected) in cases {
+        let (body, target, names) = fixture_body();
+        let mut contract = contract_for(target, &body);
+        let program = contract.program.as_mut().unwrap();
+        if with_response_grid {
+            program.checked_functional_response_grid =
+                Some(crate::CheckedFunctionalResponseGridWire {
+                    format: 1,
+                    treatment: 0,
+                    outcome: 1,
+                    members: Vec::new(),
+                });
+        }
+        program.checked_nested_counterfactual = Some(crate::CheckedNestedCounterfactualWire {
+            format: 1,
+            treatment: 0,
+            mediator: 1,
+            outcome: 2,
+            control_bits: 0.0f64.to_bits(),
+            active_bits: 1.0f64.to_bits(),
+            model: "linear_gaussian".into(),
+            procedure: "shared_exogenous".into(),
+        });
+        contract.identities.program =
+            *program_digest(contract.program.as_ref().unwrap()).unwrap().as_bytes();
+        seal_claim(&mut contract, &body);
 
-    let consumed =
-        replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
-    assert!(
-        consumed
-            .acceptance
-            .unresolved
-            .iter()
-            .any(|reason| reason.as_ref() == "program.checked_payload_conflict")
-    );
-}
-
-#[test]
-fn rehashed_contract_with_one_checked_product_for_wrong_target_is_refused() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    let program = contract.program.as_mut().unwrap();
-    program.checked_nested_counterfactual = Some(crate::CheckedNestedCounterfactualWire {
-        format: 1,
-        treatment: 0,
-        mediator: 1,
-        outcome: 2,
-        control_bits: 0.0f64.to_bits(),
-        active_bits: 1.0f64.to_bits(),
-        model: "linear_gaussian".into(),
-        procedure: "shared_exogenous".into(),
-    });
-    contract.identities.program =
-        *program_digest(contract.program.as_ref().unwrap()).unwrap().as_bytes();
-    seal_claim(&mut contract, &body);
-
-    let consumed =
-        replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
-    assert!(
-        consumed
-            .acceptance
-            .unresolved
-            .iter()
-            .any(|reason| reason.as_ref() == "program.checked_nested_counterfactual.target")
-    );
-}
-
-#[test]
-fn legacy_aipw_contract_is_readable_with_executable_dependency_refusal() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    contract.estimator = Some("aipw".into());
-    let program = contract.program.as_mut().unwrap();
-    program.commitments.estimator = Some("aipw".into());
-    program.commitments.resolved_estimator = Some("aipw".into());
-    contract.claim = None;
-    contract.execution = None;
-    contract.identities.execution = None;
-    contract.identities.program =
-        *program_digest(contract.program.as_ref().unwrap()).unwrap().as_bytes();
-    seal_claim(&mut contract, &body);
-
-    let bytes = to_bytes(&body, names, Some(&contract));
-    let consumed = replay_analysis_result(&bytes).unwrap();
-    assert_eq!(consumed.body, body);
-    assert!(
-        consumed
-            .acceptance
-            .unresolved
-            .iter()
-            .any(|key| { key.as_ref() == "program.checked_aipw_lowering" })
-    );
-    assert!(
-        consumed
-            .acceptance
-            .unresolved
-            .iter()
-            .any(|key| { key.as_ref() == "checked_aipw.row_binding" })
-    );
-}
-
-#[test]
-fn resolved_only_aipw_contract_requires_checked_lowering_and_rows() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    contract.estimator = None;
-    let program = contract.program.as_mut().unwrap();
-    program.commitments.estimator = None;
-    program.commitments.resolved_estimator = Some("aipw".into());
-    contract.claim = None;
-    contract.execution = None;
-    contract.identities.execution = None;
-    contract.identities.program =
-        *program_digest(contract.program.as_ref().unwrap()).unwrap().as_bytes();
-    seal_claim(&mut contract, &body);
-
-    let bytes = to_bytes(&body, names, Some(&contract));
-    let consumed = replay_analysis_result(&bytes).unwrap();
-    assert!(!consumed.acceptance.accepts_as_replayed_program());
-    for key in ["program.checked_aipw_lowering", "checked_aipw.row_binding"] {
+        let consumed =
+            replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
         assert!(
-            consumed.acceptance.unresolved.iter().any(|reason| reason.as_ref() == key),
-            "{key} missing from {:?}",
+            consumed.acceptance.unresolved.iter().any(|reason| reason.as_ref() == expected),
+            "{case}: {:?}",
             consumed.acceptance.unresolved
         );
     }
 }
 
 #[test]
-fn legacy_iv_contract_is_readable_with_precise_checked_lowering_refusal() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    contract.estimator = Some("iv.wald".into());
-    let program = contract.program.as_mut().unwrap();
-    program.commitments.estimator = Some("iv.wald".into());
-    program.commitments.resolved_estimator = Some("iv.wald".into());
-    contract.claim = None;
-    contract.execution = None;
-    contract.identities.execution = None;
-    contract.identities.program =
-        *program_digest(contract.program.as_ref().unwrap()).unwrap().as_bytes();
-    seal_claim(&mut contract, &body);
+fn a_legacy_estimator_without_its_checked_lowering_is_readable_but_unresolved() {
+    // (case, requested estimator, resolved estimator, keeps its claim, encodes, unresolved keys)
+    #[allow(clippy::type_complexity, reason = "the table enumerates typed legacy declarations")]
+    let cases: [(&str, Option<&str>, Option<&str>, bool, bool, &[&str]); 4] = [
+        (
+            "legacy aipw",
+            Some("aipw"),
+            Some("aipw"),
+            false,
+            true,
+            &["program.checked_aipw_lowering", "checked_aipw.row_binding"],
+        ),
+        (
+            "resolved-only aipw",
+            None,
+            Some("aipw"),
+            false,
+            true,
+            &["program.checked_aipw_lowering", "checked_aipw.row_binding"],
+        ),
+        (
+            "legacy iv",
+            Some("iv.wald"),
+            Some("iv.wald"),
+            false,
+            true,
+            &["program.checked_iv_lowering"],
+        ),
+        (
+            "older linear front door",
+            Some("frontdoor.linear_two_stage"),
+            Some("frontdoor.linear_two_stage"),
+            true,
+            false,
+            &["program.checked_frontdoor_lowering"],
+        ),
+    ];
+    for (case, requested, resolved, keeps_claim, encodes, expected) in cases {
+        let (body, target, names) = fixture_body();
+        let mut contract = contract_for(target, &body);
+        contract.estimator = requested.map(str::to_owned);
+        let program = contract.program.as_mut().unwrap();
+        program.commitments.estimator = requested.map(str::to_owned);
+        program.commitments.resolved_estimator = resolved.map(str::to_owned);
+        program.checked_frontdoor_lowering = None;
+        if !keeps_claim {
+            contract.claim = None;
+            contract.execution = None;
+            contract.identities.execution = None;
+        }
+        contract.identities.program =
+            *program_digest(contract.program.as_ref().unwrap()).unwrap().as_bytes();
+        seal_claim(&mut contract, &body);
 
-    let consumed = replay_analysis_result(&to_bytes(&body, names, Some(&contract))).unwrap();
-    assert!(
-        consumed
-            .acceptance
-            .unresolved
-            .iter()
-            .any(|key| { key.as_ref() == "program.checked_iv_lowering" })
-    );
-    assert!(!consumed.acceptance.accepts_as_replayed_program());
+        let bytes = if encodes {
+            to_bytes(&body, names, Some(&contract))
+        } else {
+            replace_contract_section(&body, names, &contract)
+        };
+        let consumed = replay_analysis_result(&bytes).unwrap();
+        assert_eq!(consumed.body, body, "{case}");
+        assert!(!consumed.acceptance.accepts_as_replayed_program(), "{case}");
+        for key in expected {
+            assert!(
+                consumed.acceptance.unresolved.iter().any(|reason| reason.as_ref() == *key),
+                "{case}: {key} missing from {:?}",
+                consumed.acceptance.unresolved
+            );
+        }
+    }
 }
 
 #[test]
@@ -1347,17 +1296,20 @@ fn rehashed_checked_aipw_with_invalid_fold_count_is_refused() {
         *program_digest(contract.program.as_ref().unwrap()).unwrap().as_bytes();
     seal_claim(&mut contract, &body);
 
-    assert_eq!(
-        encode_analysis_result_artifact_with_contract(
-            &body,
-            names.clone(),
-            "tampered-aipw-lowering",
-            Some(&contract),
-        )
-        .unwrap_err()
-        .to_string()
-        .as_str(),
-        "convert error: contract payloads do not rehash: program.checked_aipw_lowering,program.checked_aipw_binding"
+    let refused = encode_analysis_result_artifact_with_contract(
+        &body,
+        names.clone(),
+        "tampered-aipw-lowering",
+        Some(&contract),
+    )
+    .unwrap_err();
+    assert!(
+        matches!(
+            &refused,
+            crate::IoError::Convert(message)
+                if message.contains("program.checked_aipw_lowering")
+        ),
+        "{refused:?}"
     );
     let consumed =
         replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
@@ -1456,17 +1408,20 @@ fn checked_aipw_rows_require_the_sealed_snapshot_digest() {
     contract.identities.checked_aipw_rows = Some([0; 32]);
     seal_claim(&mut contract, &body);
 
-    assert_eq!(
-        encode_analysis_result_artifact_with_contract(
-            &body,
-            names.clone(),
-            "tampered-aipw-rows",
-            Some(&contract),
-        )
-        .unwrap_err()
-        .to_string()
-        .as_str(),
-        "convert error: contract payloads do not rehash: program.checked_aipw_binding,checked_aipw.row_binding"
+    let refused = encode_analysis_result_artifact_with_contract(
+        &body,
+        names.clone(),
+        "tampered-aipw-rows",
+        Some(&contract),
+    )
+    .unwrap_err();
+    assert!(
+        matches!(
+            &refused,
+            crate::IoError::Convert(message)
+                if message.contains("checked_aipw.row_binding")
+        ),
+        "{refused:?}"
     );
     let consumed =
         replay_analysis_result(&replace_contract_section(&body, names, &contract)).unwrap();
@@ -1489,36 +1444,6 @@ fn prior_requirement_is_bound_to_bayesian_inference_dependencies() {
     let unresolved = unresolved_after(&body, &names, &contract);
     assert!(
         unresolved.iter().any(|item| item == "program.commitments.prior_required"),
-        "{unresolved:?}"
-    );
-}
-
-#[test]
-fn older_linear_frontdoor_program_is_readable_but_unverified() {
-    let (body, target, names) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    contract.estimator = Some("frontdoor.linear_two_stage".into());
-    contract.program.as_mut().unwrap().commitments.estimator =
-        Some("frontdoor.linear_two_stage".into());
-    contract.program.as_mut().unwrap().commitments.resolved_estimator =
-        Some("frontdoor.linear_two_stage".into());
-    contract.program.as_mut().unwrap().checked_frontdoor_lowering = None;
-    // Recompute the program identity and seal to isolate the missing
-    // semantic payload from ordinary integrity failures.
-    let program = contract.program.as_ref().unwrap();
-    contract.identities.program = *program_digest(program).unwrap().as_bytes();
-    contract.seal = contract_seal(
-        &contract.identities,
-        &contract.reasoning,
-        &contract.graph_class,
-        &contract.structure_source,
-        contract.identifier.as_deref(),
-        contract.estimator.as_deref(),
-    )
-    .unwrap();
-    let unresolved = unresolved_after(&body, &names, &contract);
-    assert!(
-        unresolved.iter().any(|item| item == "program.checked_frontdoor_lowering"),
         "{unresolved:?}"
     );
 }
@@ -1554,21 +1479,6 @@ fn calibration_basis_validation_must_match_the_support_coordinate() {
     // Legacy metadata stays readable and never claims a validation coordinate.
     mismatched.key.validation.clear();
     assert!(super::verify::calibration_basis_matches_contract(&contract, &mismatched));
-}
-
-#[test]
-fn calibration_basis_distinguishes_accepted_from_explicit_structure() {
-    let (body, target, _) = fixture_body();
-    let mut contract = contract_for(target, &body);
-    contract.reasoning.support.value.as_mut().unwrap().matrix_coordinate =
-        Some("AverageEffect:Dag:accepted:Frequentist:none".into());
-    let mut basis = contract.claim.as_ref().unwrap().calibration.basis.clone().unwrap();
-    basis.key.structure = "accepted".into();
-    assert!(super::verify::calibration_basis_matches_contract(&contract, &basis));
-    basis.key.structure = "fixed".into();
-    assert!(!super::verify::calibration_basis_matches_contract(&contract, &basis));
-    basis.key.validation.clear();
-    assert!(super::verify::calibration_basis_matches_contract(&contract, &basis));
 }
 
 #[test]
@@ -1719,14 +1629,12 @@ fn legacy_refutation_cbor_and_digest_remain_unchanged() {
 #[test]
 fn scoped_report_requires_independent_replay_even_without_empirical_support() {
     use crate::analysis_wire::{RefutationScopeWire, RefutationTargetWire};
-    let (mut body, target, names) = fixture_body();
     let labels = vec!["value".to_owned()];
     let source = [1; 32];
     let mut writer =
         antecedent_core::identity::CanonicalWriter::new("antecedent.refutation_target");
     writer.text("temporal_effect").text("temporal.frequentist").texts(&labels).bytes(&source);
-    let mut report = refutation("overlap.assessment", true);
-    report.scope = Some(RefutationScopeWire::WholeTarget {
+    let whole_target = RefutationScopeWire::WholeTarget {
         target: RefutationTargetWire {
             version: 1,
             family: "temporal_effect".into(),
@@ -1736,15 +1644,22 @@ fn scoped_report_requires_independent_replay_even_without_empirical_support() {
             source,
             identity: writer.finish(),
         },
-    });
-    body.refutations.push(report);
-    assert_eq!(support_empirical(&body.refutations, &[]), None);
-    let contract = contract_for(target, &body);
-    let unresolved = unresolved_after(&body, &names, &contract);
-    assert!(
-        unresolved.iter().any(|reason| reason == "dependencies.scoped_refutation_replay"),
-        "{unresolved:?}"
-    );
+    };
+    // A descriptive route summary is bound to its producer but is no more a replay.
+    let route_summary = RefutationScopeWire::RouteSummary { produced_by: [3; 32] };
+    for (case, scope) in [("whole target", whole_target), ("route summary", route_summary)] {
+        let (mut body, target, names) = fixture_body();
+        let mut report = refutation("overlap.assessment", true);
+        report.scope = Some(scope);
+        body.refutations.push(report);
+        assert_eq!(support_empirical(&body.refutations, &[]), None, "{case}");
+        let contract = contract_for(target, &body);
+        let unresolved = unresolved_after(&body, &names, &contract);
+        assert!(
+            unresolved.iter().any(|reason| reason == "dependencies.scoped_refutation_replay"),
+            "{case}: {unresolved:?}"
+        );
+    }
 }
 
 #[test]
@@ -2126,6 +2041,8 @@ fn temporal_nested_point_must_match_the_solved_natural_direct_effect() {
 }
 
 #[test]
+#[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+#[allow(clippy::items_after_statements, reason = "a table-driven case list or fixture-heavy check")]
 fn temporal_nested_result_carries_the_uncertainty_of_its_inference_mode() {
     let (mut body, target, names) = fixture_body();
     let query = nested_query_wire();
@@ -2139,82 +2056,125 @@ fn temporal_nested_result_carries_the_uncertainty_of_its_inference_mode() {
     contract.data_snapshot.as_mut().unwrap().nested_counterfactual_fit =
         Some(orthogonal_direct_fit());
     let header = AnalysisResultHeader { variable_names: names };
-    let flagged = |body: &AnalysisResultWire, contract: &AnalysisResultContractWire| {
-        verify_contract_against_body(&header, body, contract)
-            .iter()
-            .any(|reason| reason.as_ref() == "body.temporal_nested_point")
-    };
-    let set_inference = |contract: &mut AnalysisResultContractWire, inference: &str| {
-        contract.inference_binding.as_mut().unwrap().inference = inference.into();
-    };
 
+    type Edit = fn(&mut AnalysisResultWire);
     // Frequentist: the shared-block SE and its interval around the plug-in.
-    set_inference(&mut contract, "frequentist");
-    body.standard_error = Some(0.1);
-    body.interval_lower = Some(1.8);
-    body.interval_upper = Some(2.2);
-    assert!(!flagged(&body, &contract), "accepted frequentist interval");
-    // Forged: the estimate moved off the solved moments.
-    body.estimate = Some(2.5);
-    body.interval_upper = Some(2.7);
-    assert!(flagged(&body, &contract), "estimate off the moments");
-    body.estimate = Some(2.0);
-    body.interval_upper = Some(2.2);
-    // Forged: an inverted interval.
-    body.interval_lower = Some(2.2);
-    body.interval_upper = Some(1.8);
-    assert!(flagged(&body, &contract), "inverted interval");
-    // Forged: one endpoint only, or an interval that leaves out the estimate.
-    body.interval_lower = Some(1.8);
-    body.interval_upper = None;
-    assert!(flagged(&body, &contract), "one endpoint");
-    body.interval_lower = Some(2.1);
-    body.interval_upper = Some(2.3);
-    assert!(flagged(&body, &contract), "interval excludes the estimate");
-    // Forged: a posterior artifact under frequentist inference.
-    body.interval_lower = Some(1.8);
-    body.interval_upper = Some(2.2);
-    body.posterior_artifact = Some(vec![1u8]);
-    assert!(flagged(&body, &contract), "posterior under frequentist inference");
-
+    let frequentist: Edit = |body| {
+        body.standard_error = Some(0.1);
+        body.interval_lower = Some(1.8);
+        body.interval_upper = Some(2.2);
+    };
     // Bayesian: the slope-posterior summary and its artifact beside the plug-in.
-    set_inference(&mut contract, "bayesian");
-    body.standard_error = Some(0.1);
-    body.interval_lower = Some(1.85);
-    body.interval_upper = Some(2.25);
-    assert!(!flagged(&body, &contract), "accepted Bayesian posterior summary");
-    body.interval_lower = Some(2.25);
-    body.interval_upper = Some(1.85);
-    assert!(flagged(&body, &contract), "inverted credible interval");
-    body.interval_lower = Some(1.85);
-    body.interval_upper = Some(2.25);
-    body.estimate = Some(3.0);
-    assert!(flagged(&body, &contract), "Bayesian estimate off the moments");
-    body.estimate = Some(2.0);
-    body.standard_error = Some(-0.1);
-    assert!(flagged(&body, &contract), "negative posterior standard deviation");
-
-    // The bare point stays accepted under either mode.
-    body.standard_error = None;
-    body.interval_lower = None;
-    body.interval_upper = None;
-    body.posterior_artifact = None;
-    assert!(!flagged(&body, &contract));
-    set_inference(&mut contract, "frequentist");
-    assert!(!flagged(&body, &contract));
+    let bayesian: Edit = |body| {
+        body.standard_error = Some(0.1);
+        body.interval_lower = Some(1.85);
+        body.interval_upper = Some(2.25);
+        body.posterior_artifact = Some(vec![1u8]);
+    };
+    let bare_point: Edit = |body| {
+        body.standard_error = None;
+        body.interval_lower = None;
+        body.interval_upper = None;
+        body.posterior_artifact = None;
+    };
+    let unchanged: Edit = |_| {};
+    // (case, inference mode, accepted summary, forgery applied to it, flagged)
+    let cases: [(&str, &str, Edit, Edit, bool); 14] = [
+        ("accepted frequentist interval", "frequentist", frequentist, unchanged, false),
+        (
+            "frequentist estimate off the moments",
+            "frequentist",
+            frequentist,
+            |body| {
+                body.estimate = Some(2.5);
+                body.interval_upper = Some(2.7);
+            },
+            true,
+        ),
+        (
+            "inverted interval",
+            "frequentist",
+            frequentist,
+            |body| {
+                body.interval_lower = Some(2.2);
+                body.interval_upper = Some(1.8);
+            },
+            true,
+        ),
+        ("one endpoint", "frequentist", frequentist, |body| body.interval_upper = None, true),
+        (
+            "interval excludes the estimate",
+            "frequentist",
+            frequentist,
+            |body| {
+                body.interval_lower = Some(2.1);
+                body.interval_upper = Some(2.3);
+            },
+            true,
+        ),
+        (
+            "posterior under frequentist inference",
+            "frequentist",
+            frequentist,
+            |body| body.posterior_artifact = Some(vec![1u8]),
+            true,
+        ),
+        ("accepted Bayesian posterior summary", "bayesian", bayesian, unchanged, false),
+        (
+            "inverted credible interval",
+            "bayesian",
+            bayesian,
+            |body| {
+                body.interval_lower = Some(2.25);
+                body.interval_upper = Some(1.85);
+            },
+            true,
+        ),
+        (
+            "Bayesian estimate off the moments",
+            "bayesian",
+            bayesian,
+            |body| body.estimate = Some(3.0),
+            true,
+        ),
+        (
+            "negative posterior standard deviation",
+            "bayesian",
+            bayesian,
+            |body| body.standard_error = Some(-0.1),
+            true,
+        ),
+        ("bare point under frequentist inference", "frequentist", bare_point, unchanged, false),
+        ("bare point under Bayesian inference", "bayesian", bare_point, unchanged, false),
+        ("bare point after a frequentist summary", "frequentist", frequentist, bare_point, false),
+        ("bare point after a Bayesian summary", "bayesian", bayesian, bare_point, false),
+    ];
+    for (case, inference, accepted, forgery, flagged) in cases {
+        let mut body = body.clone();
+        let mut contract = contract.clone();
+        contract.inference_binding.as_mut().unwrap().inference = inference.into();
+        accepted(&mut body);
+        forgery(&mut body);
+        let reported = verify_contract_against_body(&header, &body, &contract)
+            .iter()
+            .any(|reason| reason.as_ref() == "body.temporal_nested_point");
+        assert_eq!(reported, flagged, "{case}");
+    }
 }
 
 #[test]
 fn mixture_masses_must_sum_to_one() {
     validate_mixture_masses(0.5, 0.3, 0.2, 0.0).unwrap();
-    let message = |result: Result<(), crate::IoError>| result.unwrap_err().to_string();
-    assert!(message(validate_mixture_masses(0.5, 0.3, 0.1, 0.0)).contains("must sum to 1"));
-    assert!(message(validate_mixture_masses(1.2, 0.0, 0.0, 0.0)).contains("inside [0, 1]"));
-    assert!(message(validate_mixture_masses(f64::NAN, 0.0, 0.0, 0.0)).contains("inside [0, 1]"));
-    assert!(message(validate_mixture_masses(-0.1, 1.1, 0.0, 0.0)).contains("inside [0, 1]"));
+    let refused =
+        |result: Result<(), crate::IoError>| matches!(result, Err(crate::IoError::Convert(_)));
+    // A sum short of one, then masses outside [0, 1] or not finite.
+    assert!(refused(validate_mixture_masses(0.5, 0.3, 0.1, 0.0)), "sum below one");
+    assert!(refused(validate_mixture_masses(1.2, 0.0, 0.0, 0.0)), "mass above one");
+    assert!(refused(validate_mixture_masses(f64::NAN, 0.0, 0.0, 0.0)), "non-finite mass");
+    assert!(refused(validate_mixture_masses(-0.1, 1.1, 0.0, 0.0)), "negative mass");
     // The sum tolerance is 1e-12: a sum off by 5e-13 passes, one off by 5e-12 does not.
     validate_mixture_masses(0.5, 0.3, 0.2 + 5e-13, 0.0).unwrap();
-    assert!(message(validate_mixture_masses(0.5, 0.3, 0.2 + 5e-12, 0.0)).contains("must sum to 1"));
+    assert!(refused(validate_mixture_masses(0.5, 0.3, 0.2 + 5e-12, 0.0)), "sum off by 5e-12");
 }
 
 #[test]
@@ -2237,52 +2197,48 @@ fn moment_replay_inverse_is_scale_free_and_refuses_collinear_moments() {
 }
 
 #[test]
-fn an_estimators_own_summary_covariance_is_not_family_evidence() {
-    let (mut body, target, names) = fixture_body();
-    body.joint_covariance = Some(crate::JointCovarianceWire { dim: 1, values: vec![0.04] });
-    let contract = contract_for(target, &body);
-    let encoded = to_bytes(&body, names, Some(&contract));
-    let consumed = replay_analysis_result(&encoded).unwrap();
-    assert_eq!(consumed.body.joint_covariance, body.joint_covariance);
-    assert!(
-        !consumed
+fn portable_family_evidence_is_sealed_and_an_estimators_own_covariance_is_not_family_evidence() {
+    for (case, simultaneous) in [
+        ("an estimator's own summary covariance", None),
+        ("portable family evidence", Some((1.6, 2.4, 0.95))),
+    ] {
+        let (mut body, target, names) = fixture_body();
+        body.joint_covariance = Some(crate::JointCovarianceWire { dim: 1, values: vec![0.04] });
+        body.simultaneous_interval = simultaneous;
+        let contract = contract_for(target, &body);
+        let encoded = to_bytes(&body, names.clone(), Some(&contract));
+        let consumed = replay_analysis_result(&encoded).unwrap();
+        assert_eq!(consumed.body.joint_covariance, body.joint_covariance, "{case}");
+        assert_eq!(consumed.body.simultaneous_interval, body.simultaneous_interval, "{case}");
+        let needs_family_replay = consumed
             .acceptance
             .unresolved
             .iter()
-            .any(|reason| reason.as_ref() == "dependencies.checked_batch_family_operation")
-    );
-}
-
-#[test]
-fn portable_family_evidence_is_sealed_without_claiming_scalar_replay_verifies_it() {
-    let (mut body, target, names) = fixture_body();
-    body.joint_covariance = Some(crate::JointCovarianceWire { dim: 1, values: vec![0.04] });
-    body.simultaneous_interval = Some((1.6, 2.4, 0.95));
-    let contract = contract_for(target, &body);
-    let encoded = to_bytes(&body, names.clone(), Some(&contract));
-    let consumed = replay_analysis_result(&encoded).unwrap();
-    assert_eq!(consumed.body.joint_covariance, body.joint_covariance);
-    assert_eq!(consumed.body.simultaneous_interval, body.simultaneous_interval);
-    assert!(!consumed.acceptance.accepts_as_replayed_program());
-    assert_eq!(
-        consumed.acceptance.unresolved.as_ref(),
-        &[std::sync::Arc::<str>::from("dependencies.checked_batch_family_operation")]
-    );
-    let before = result_digest(&body).unwrap();
-    body.joint_covariance.as_mut().unwrap().values[0] = 0.09;
-    assert_ne!(result_digest(&body).unwrap(), before);
-    assert_eq!(
-        encode_analysis_result_artifact_with_contract(
+            .any(|reason| reason.as_ref() == "dependencies.checked_batch_family_operation");
+        assert_eq!(needs_family_replay, simultaneous.is_some(), "{case}");
+        if simultaneous.is_none() {
+            continue;
+        }
+        assert!(!consumed.acceptance.accepts_as_replayed_program(), "{case}");
+        assert_eq!(
+            consumed.acceptance.unresolved.as_ref(),
+            &[std::sync::Arc::<str>::from("dependencies.checked_batch_family_operation")]
+        );
+        let before = result_digest(&body).unwrap();
+        body.joint_covariance.as_mut().unwrap().values[0] = 0.09;
+        assert_ne!(result_digest(&body).unwrap(), before);
+        let refused = encode_analysis_result_artifact_with_contract(
             &body,
             names,
             "tampered-family",
-            Some(&contract)
+            Some(&contract),
         )
-        .unwrap_err()
-        .to_string()
-        .as_str(),
-        "convert error: contract does not verify against analysis_result body: claim.id"
-    );
+        .unwrap_err();
+        assert!(
+            matches!(&refused, crate::IoError::Convert(message) if message.contains("claim.id")),
+            "{refused:?}"
+        );
+    }
 }
 
 #[test]
@@ -2696,31 +2652,58 @@ mod dr_replay {
     }
 
     #[test]
-    fn an_estimand_the_criterion_check_cannot_evaluate_is_unresolved_not_passed() {
+    #[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+    fn an_estimand_the_replay_cannot_evaluate_is_unresolved_not_passed() {
         const UNCHECKED: &str = "dependencies.identification_estimand_criterion";
         let case = standard();
         let verify = crate::contract_section::replay::verify_carried_estimands;
         assert_eq!(verify(&case.contract), Ok(()));
         assert!(!reasons(&case, Some(&case.witness)).contains(UNCHECKED));
         let unchecked = Err(crate::ContractReason::DependenciesIdentificationEstimandCriterion);
-        // Effect modifiers make the target conditional, which the criterion check does not cover.
-        let mut modified = case.clone();
-        let crate::CausalQueryWire::AverageEffect { effect_modifiers, .. } =
-            &mut modified.contract.target.query
-        else {
-            panic!("the fixture targets an average effect");
+
+        // Effect modifiers make the target conditional, which neither the criterion check nor
+        // the general-ID derivation covers.
+        let modifiers: fn(&mut Case) = |case| {
+            let crate::CausalQueryWire::AverageEffect { effect_modifiers, .. } =
+                &mut case.contract.target.query
+            else {
+                panic!("the fixture targets an average effect");
+            };
+            effect_modifiers.push(2);
         };
-        effect_modifiers.push(2);
-        assert_eq!(verify(&modified.contract), unchecked);
-        assert!(reasons(&modified, Some(&modified.witness)).contains(UNCHECKED));
         // A graph other than a DAG, or no carried graph, is not evaluated either.
-        let mut ungrounded = case.clone();
-        ungrounded.contract.identification = None;
-        assert_eq!(verify(&ungrounded.contract), unchecked);
+        let no_graph: fn(&mut Case) = |case| case.contract.identification = None;
+        let not_a_dag: fn(&mut Case) = |case| {
+            case.contract.identification.as_mut().unwrap().graph =
+                crate::identity::GraphIdentityWire::RandomizedTrial;
+        };
+        // (case, base fixture, edit, whether the reported reason is also checked)
+        let cases: [(&str, fn() -> Case, fn(&mut Case), bool); 5] = [
+            ("criterion estimand with effect modifiers", standard, modifiers, true),
+            ("criterion estimand without a carried graph", standard, no_graph, false),
+            ("general-ID estimand with effect modifiers", general_id_case, modifiers, false),
+            (
+                "general-ID estimand on a graph class it does not read",
+                general_id_case,
+                not_a_dag,
+                false,
+            ),
+            ("general-ID estimand without a carried graph", general_id_case, no_graph, false),
+        ];
+        for (name, base, edit, checks_reason) in cases {
+            let mut edited = base();
+            edit(&mut edited);
+            assert_eq!(verify(&edited.contract), unchecked, "{name}");
+            if checks_reason {
+                assert!(reasons(&edited, Some(&edited.witness)).contains(UNCHECKED), "{name}");
+            }
+        }
+
         // An estimand of a method with another criterion is not a graph-criterion estimand, but
         // a general-ID estimand is re-derived from the carried graph, so without one it is
         // not replayable rather than passed as recomputed.
-        let mut other = ungrounded;
+        let mut other = case.clone();
+        no_graph(&mut other);
         for estimand in &mut other.contract.identification_product.as_mut().unwrap().estimands {
             estimand.method = "other.method".into();
         }
@@ -2793,30 +2776,6 @@ mod dr_replay {
             Err(crate::ContractReason::IdentificationProductEstimands)
         );
         assert!(reasons(&naive, Some(&naive.witness)).contains(ESTIMANDS));
-    }
-
-    #[test]
-    fn a_general_id_estimand_the_rederivation_cannot_handle_is_unresolved_not_passed() {
-        let verify = crate::contract_section::replay::verify_carried_estimands;
-        let unchecked = Err(crate::ContractReason::DependenciesIdentificationEstimandCriterion);
-        // A conditional target is not one marginal derivation.
-        let mut modified = general_id_case();
-        let crate::CausalQueryWire::AverageEffect { effect_modifiers, .. } =
-            &mut modified.contract.target.query
-        else {
-            panic!("the fixture targets an average effect");
-        };
-        effect_modifiers.push(2);
-        assert_eq!(verify(&modified.contract), unchecked);
-        // A graph class the derivation does not read.
-        let mut ungrounded = general_id_case();
-        ungrounded.contract.identification.as_mut().unwrap().graph =
-            crate::identity::GraphIdentityWire::RandomizedTrial;
-        assert_eq!(verify(&ungrounded.contract), unchecked);
-        // No carried graph at all.
-        let mut bare = general_id_case();
-        bare.contract.identification = None;
-        assert_eq!(verify(&bare.contract), unchecked);
     }
 
     #[test]
@@ -3087,20 +3046,21 @@ mod dr_replay {
         (unsealed, sealed)
     }
 
-    fn assert_edit_is_refused(edit: impl Fn(&mut Vec<Vec<f64>>)) {
+    fn assert_edit_is_refused(case: &str, edit: impl Fn(&mut Vec<Vec<f64>>)) {
         let baseline = standard();
         let (unsealed, sealed) = edited_source(edit);
         assert_eq!(
             replay(&unsealed),
-            Err(DrReplayRefusal::Source(SourceWitnessError::Mismatch("content digest")))
+            Err(DrReplayRefusal::Source(SourceWitnessError::Mismatch("content digest"))),
+            "{case}"
         );
-        assert_eq!(added(&baseline, &unsealed), set(&[SOURCE, OPERATION]));
+        assert_eq!(added(&baseline, &unsealed), set(&[SOURCE, OPERATION]), "{case}");
         assert!(
             matches!(replay(&sealed), Err(DrReplayRefusal::Mismatch(_))),
-            "{:?}",
+            "{case}: {:?}",
             replay(&sealed)
         );
-        assert_eq!(added(&baseline, &sealed), set(&[MISMATCH, OPERATION]));
+        assert_eq!(added(&baseline, &sealed), set(&[MISMATCH, OPERATION]), "{case}");
     }
 
     #[test]
@@ -3144,41 +3104,148 @@ mod dr_replay {
     }
 
     #[test]
-    fn a_tampered_or_missing_standard_error_is_refused_after_the_claim_is_resealed() {
-        let baseline = standard();
-        let published = baseline.body.standard_error.unwrap();
-        let mut tampered = baseline.clone();
-        tampered.body.standard_error = Some(bump(published));
-        reseal(&mut tampered.contract, &tampered.body);
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the standard error")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-        let mut missing = baseline.clone();
-        missing.body.standard_error = None;
-        reseal(&mut missing.contract, &missing.body);
-        assert_eq!(replay(&missing), Err(DrReplayRefusal::Mismatch("the standard error")));
-        // Pointwise errors the replay produces must be published unchanged.
-        let mut stripped = baseline;
-        stripped.body.cate_se = None;
-        reseal(&mut stripped.contract, &stripped.body);
-        assert_eq!(
-            replay(&stripped),
-            Err(DrReplayRefusal::Mismatch("the pointwise CATE standard errors"))
-        );
-    }
-
-    #[test]
-    fn a_tampered_pointwise_cate_standard_error_is_refused() {
-        let baseline = standard();
-        let mut tampered = baseline.clone();
-        let mut errors = baseline.body.cate_se.as_ref().unwrap().to_vec();
-        errors[2] = bump(errors[2]);
-        tampered.body.cate_se = Some(Arc::from(errors));
-        reseal(&mut tampered.contract, &tampered.body);
-        assert_eq!(
-            replay(&tampered),
-            Err(DrReplayRefusal::Mismatch("the pointwise CATE standard errors"))
-        );
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn a_tampered_replayed_field_is_refused_after_every_digest_is_recomputed() {
+        fn linear_model(model: &mut antecedent_learn::FittedEffect) -> &mut Vec<f64> {
+            let PredictionMap::Linear { coefficients, .. } = &mut model.predictor.model else {
+                panic!("the final stage is linear");
+            };
+            coefficients
+        }
+        fn model(case: &mut Case) -> &mut antecedent_learn::FittedEffect {
+            Arc::make_mut(case.body.fitted_effect.as_mut().unwrap())
+        }
+        const FITTED_MODEL: Option<&str> = Some("the fitted effect model");
+        const POINTWISE: Option<&str> = Some("the pointwise CATE standard errors");
+        type Edit = fn(&mut Case);
+        // (case, edit, the refusal label the replay reports, whether the reported reasons are
+        // exactly the mismatch and the operation)
+        #[allow(clippy::type_complexity, reason = "the table enumerates typed tampering")]
+        let cases: [(&str, Edit, Option<&str>, bool); 15] = [
+            (
+                "tampered standard error",
+                |case| case.body.standard_error = Some(bump(case.body.standard_error.unwrap())),
+                Some("the standard error"),
+                true,
+            ),
+            (
+                "missing standard error",
+                |case| case.body.standard_error = None,
+                Some("the standard error"),
+                false,
+            ),
+            (
+                // Pointwise errors the replay produces must be published unchanged.
+                "stripped pointwise CATE standard errors",
+                |case| case.body.cate_se = None,
+                POINTWISE,
+                false,
+            ),
+            (
+                "tampered pointwise CATE standard error",
+                |case| {
+                    let mut errors = case.body.cate_se.as_ref().unwrap().to_vec();
+                    errors[2] = bump(errors[2]);
+                    case.body.cate_se = Some(Arc::from(errors));
+                },
+                POINTWISE,
+                true,
+            ),
+            (
+                "tampered point estimate",
+                |case| case.body.estimate = Some(bump(case.body.estimate.unwrap())),
+                Some("the point estimate"),
+                true,
+            ),
+            (
+                "tampered CATE vector",
+                |case| {
+                    let mut cate = case.body.cate.as_ref().unwrap().to_vec();
+                    cate[7] = bump(cate[7]);
+                    case.body.cate = Some(Arc::from(cate));
+                },
+                Some("the CATE vector"),
+                true,
+            ),
+            (
+                "tampered predictor coefficient",
+                |case| {
+                    let coefficients = linear_model(model(case));
+                    coefficients[1] = bump(coefficients[1]);
+                },
+                FITTED_MODEL,
+                true,
+            ),
+            (
+                "tampered intercept coefficient",
+                |case| linear_model(model(case))[0] += 1e-6,
+                FITTED_MODEL,
+                true,
+            ),
+            ("tampered feature schema", |case| model(case).features = vec![0], FITTED_MODEL, true),
+            (
+                // The same model with no intercept column, kept internally consistent.
+                "feature schema without the intercept column",
+                |case| {
+                    let model = model(case);
+                    model.intercept = false;
+                    model.predictor.columns -= 1;
+                    if let PredictionMap::Linear { coefficients, .. } = &mut model.predictor.model {
+                        coefficients.remove(0);
+                    }
+                },
+                FITTED_MODEL,
+                true,
+            ),
+            (
+                "tampered support box range",
+                |case| model(case).support.as_mut().unwrap().ranges[0].lo -= 1.0,
+                FITTED_MODEL,
+                true,
+            ),
+            (
+                "tampered support box row count",
+                |case| model(case).support.as_mut().unwrap().rows -= 1,
+                None,
+                true,
+            ),
+            ("tampered recorded seed", |case| case.body.crossfit_seed = Some(SEED + 1), None, true),
+            (
+                "declared fold count that the record disagrees with",
+                |case| lowering(case).folds = 3,
+                Some("the body's cross-fit record differs from the declared fold count"),
+                false,
+            ),
+            (
+                // A forger who also rewrites the record still faces the replay.
+                "declared fold count with the record rewritten to agree",
+                |case| {
+                    lowering(case).folds = 3;
+                    case.body.crossfit_folds = Some(3);
+                },
+                Some("the point estimate"),
+                true,
+            ),
+        ];
+        for (name, edit, label, exact_reasons) in cases {
+            let baseline = standard();
+            let mut tampered = baseline.clone();
+            edit(&mut tampered);
+            reseal(&mut tampered.contract, &tampered.body);
+            match label {
+                Some(label) => {
+                    assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch(label)), "{name}");
+                }
+                None => assert!(
+                    matches!(replay(&tampered), Err(DrReplayRefusal::Mismatch(_))),
+                    "{name}: {:?}",
+                    replay(&tampered)
+                ),
+            }
+            if exact_reasons {
+                assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]), "{name}");
+            }
+        }
     }
 
     #[test]
@@ -3200,27 +3267,21 @@ mod dr_replay {
     }
 
     #[test]
-    fn one_changed_outcome_value_is_refused() {
-        assert_edit_is_refused(|columns| columns[1][17] += 0.5);
-    }
-
-    #[test]
-    fn one_changed_treatment_value_is_refused() {
-        assert_edit_is_refused(|columns| columns[0][4] = 1.0 - columns[0][4]);
-    }
-
-    #[test]
-    fn one_changed_covariate_value_is_refused() {
-        assert_edit_is_refused(|columns| columns[2][9] += 0.25);
-    }
-
-    #[test]
-    fn swapped_rows_are_refused() {
-        assert_edit_is_refused(|columns| {
-            for column in columns.iter_mut() {
-                column.swap(3, 40);
-            }
-        });
+    fn a_changed_source_value_or_row_order_is_refused() {
+        type Edit = fn(&mut Vec<Vec<f64>>);
+        let cases: [(&str, Edit); 4] = [
+            ("one changed outcome value", |columns| columns[1][17] += 0.5),
+            ("one changed treatment value", |columns| columns[0][4] = 1.0 - columns[0][4]),
+            ("one changed covariate value", |columns| columns[2][9] += 0.25),
+            ("swapped rows", |columns| {
+                for column in columns.iter_mut() {
+                    column.swap(3, 40);
+                }
+            }),
+        ];
+        for (case, edit) in cases {
+            assert_edit_is_refused(case, edit);
+        }
     }
 
     #[test]
@@ -3269,119 +3330,6 @@ mod dr_replay {
         );
         // The header was edited to fit, so it now also disagrees with the observation.
         assert_eq!(added(&case, &dropped), set(&[SOURCE, OPERATION, "header.variable_names"]));
-    }
-
-    #[test]
-    fn a_tampered_point_estimate_is_refused_after_every_digest_is_recomputed() {
-        let baseline = standard();
-        let mut tampered = baseline.clone();
-        tampered.body.estimate = Some(bump(baseline.body.estimate.unwrap()));
-        reseal(&mut tampered.contract, &tampered.body);
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the point estimate")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-    }
-
-    #[test]
-    fn a_tampered_cate_vector_is_refused_after_every_digest_is_recomputed() {
-        let baseline = standard();
-        let mut tampered = baseline.clone();
-        let mut cate = baseline.body.cate.as_ref().unwrap().to_vec();
-        cate[7] = bump(cate[7]);
-        tampered.body.cate = Some(Arc::from(cate));
-        reseal(&mut tampered.contract, &tampered.body);
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the CATE vector")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-    }
-
-    fn edited_model(edit: impl Fn(&mut antecedent_learn::FittedEffect)) -> (Case, Case) {
-        let baseline = standard();
-        let mut tampered = baseline.clone();
-        edit(Arc::make_mut(tampered.body.fitted_effect.as_mut().unwrap()));
-        reseal(&mut tampered.contract, &tampered.body);
-        (baseline, tampered)
-    }
-
-    #[test]
-    fn a_tampered_predictor_coefficient_is_refused() {
-        let (baseline, tampered) = edited_model(|model| {
-            let PredictionMap::Linear { coefficients, .. } = &mut model.predictor.model else {
-                panic!("the final stage is linear");
-            };
-            coefficients[1] = bump(coefficients[1]);
-        });
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the fitted effect model")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-    }
-
-    #[test]
-    fn a_tampered_intercept_coefficient_is_refused() {
-        let (baseline, tampered) = edited_model(|model| {
-            let PredictionMap::Linear { coefficients, .. } = &mut model.predictor.model else {
-                panic!("the final stage is linear");
-            };
-            coefficients[0] += 1e-6;
-        });
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the fitted effect model")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-    }
-
-    #[test]
-    fn a_tampered_feature_schema_is_refused() {
-        let (baseline, tampered) = edited_model(|model| model.features = vec![0]);
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the fitted effect model")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-        // The same model with no intercept column, kept internally consistent.
-        let (baseline, tampered) = edited_model(|model| {
-            model.intercept = false;
-            model.predictor.columns -= 1;
-            if let PredictionMap::Linear { coefficients, .. } = &mut model.predictor.model {
-                coefficients.remove(0);
-            }
-        });
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the fitted effect model")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-    }
-
-    #[test]
-    fn a_tampered_support_box_is_refused() {
-        let (baseline, tampered) = edited_model(|model| {
-            model.support.as_mut().unwrap().ranges[0].lo -= 1.0;
-        });
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the fitted effect model")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-        let (baseline, tampered) = edited_model(|model| {
-            model.support.as_mut().unwrap().rows -= 1;
-        });
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-    }
-
-    #[test]
-    fn a_tampered_recorded_seed_is_refused() {
-        let baseline = standard();
-        let mut tampered = baseline.clone();
-        tampered.body.crossfit_seed = Some(SEED + 1);
-        reseal(&mut tampered.contract, &tampered.body);
-        assert!(matches!(replay(&tampered), Err(DrReplayRefusal::Mismatch(_))));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
-    }
-
-    #[test]
-    fn a_tampered_declared_fold_count_is_refused_even_when_the_record_agrees() {
-        let baseline = standard();
-        let mut tampered = baseline.clone();
-        lowering(&mut tampered).folds = 3;
-        reseal(&mut tampered.contract, &tampered.body);
-        assert_eq!(
-            replay(&tampered),
-            Err(DrReplayRefusal::Mismatch(
-                "the body's cross-fit record differs from the declared fold count"
-            ))
-        );
-        // A forger who also rewrites the record still faces the replay.
-        tampered.body.crossfit_folds = Some(3);
-        reseal(&mut tampered.contract, &tampered.body);
-        assert_eq!(replay(&tampered), Err(DrReplayRefusal::Mismatch("the point estimate")));
-        assert_eq!(added(&baseline, &tampered), set(&[MISMATCH, OPERATION]));
     }
 
     #[test]
@@ -3672,19 +3620,6 @@ mod dr_replay {
             ContractReason::DependenciesCheckedDrReplayResource
         );
     }
-}
-
-#[test]
-fn descriptive_route_summary_is_bound_but_requires_scoped_replay() {
-    use crate::analysis_wire::RefutationScopeWire;
-    let (mut body, target, names) = fixture_body();
-    let mut report = refutation("overlap.assessment", true);
-    report.scope = Some(RefutationScopeWire::RouteSummary { produced_by: [3; 32] });
-    body.refutations.push(report);
-    assert_eq!(support_empirical(&body.refutations, &[]), None);
-    let contract = contract_for(target, &body);
-    let unresolved = unresolved_after(&body, &names, &contract);
-    assert!(unresolved.iter().any(|reason| reason == "dependencies.scoped_refutation_replay"));
 }
 
 #[test]

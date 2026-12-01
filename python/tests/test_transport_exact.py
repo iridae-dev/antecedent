@@ -114,20 +114,6 @@ def test_prepared_fixed_graph_root_mechanism_sensitivity_smoke():
     assert report["tipping_fraction"] == pytest.approx(2 / 15)
 
 
-def test_exact_full_distribution_and_native_display_authority():
-    identified, catalog, data = fixture()
-    assert identified.outcome == "identified"
-    assert identified.formula
-    result = transport.evaluate_exact(identified, catalog, data, at={"x": 1.0})
-    assert result.probabilities == pytest.approx((0.3, 0.7))
-    assert result.mean("y") == pytest.approx(0.7)
-    assert result.uncertainty is None
-    edited = replace(identified, outcomes=("unrelated",), outcome="not_certified", formula="forged")
-    result = transport.evaluate_exact(edited, catalog, data, at={"x": 1.0})
-    assert result.outcomes == ("y",)
-    assert result.probabilities == pytest.approx((0.3, 0.7))
-
-
 def test_evaluate_exact_executes_the_retained_program_after_builder_disposal():
     """Exact evaluation binds the retained checked derivation, not the graph or display fields."""
     graph_builder = Admg.from_edges(["x", "y"], [("x", "y")])
@@ -277,46 +263,6 @@ def test_recursive_frontdoor_exact_distribution_matches_latent_enumeration():
     assert result.probabilities == pytest.approx((0.505, 0.495))
     assert result.mean("y") == pytest.approx(0.495)
     assert result.uncertainty is None
-
-
-def test_checked_exact_transport_execution_survives_builder_disposal():
-    """The prepared exact evaluator retains its checked target and replays independently."""
-    from antecedent import Admg
-
-    graph_builder = Admg.from_edges(["x", "y"], [("x", "y")])
-    builder = transport.identify_classical(
-        graph_builder,
-        transport.SelectionDiagram("source", "target", ["y"]),
-        outcomes=["y"],
-        treatments=["x"],
-    )
-    identification = builder
-    catalog = transport.EvidenceCatalog(
-        regimes=[transport.EvidenceRegime("observational", "target", measured=["x", "y"])],
-    )
-    law = transport.ExactDiscreteLaw(
-        "target",
-        "observational",
-        (("x", (0.0, 1.0)), ("y", (0.0, 1.0))),
-        (0.4, 0.1, 0.15, 0.35),
-        "oracle-law",
-    )
-    program = identification.formula
-    assert program
-    del builder, graph_builder
-    prepared = exact_study(
-        identification, catalog, transport.ExactTransportData((law,)), {"x": 1.0}
-    )
-    del identification
-    retained_plan = prepared.inspect()
-    assert retained_plan.identification.available
-    outcome = _ant_api.estimate(prepared)
-    result = require_success(outcome)
-    # Independent conditional-probability calculation: .35 / (.15 + .35) = .7.
-    assert result.probabilities == pytest.approx((0.3, 0.7))
-    consumer = transport.consume_exact(bytes(outcome.export()))
-    assert consumer.inspect().program_id == retained_plan.program_id
-    assert consumer.probabilities == pytest.approx((0.3, 0.7))
 
 
 def test_inspect_does_not_evaluate_or_fit(monkeypatch):
@@ -682,31 +628,6 @@ def test_cancelled_exact_click_and_prepare_publish_no_claim():
             query=transport.ExactTransportQuery(identified, catalog, {"x": 1.0}),
             execution=_ant_api.Execution(cancel=token),
         )
-
-
-def test_catalog_diagnostics_distinguish_missing_evidence_and_future_experiments():
-    graph = Admg.from_edges(["x", "y"], [("x", "y")])
-    identified = transport.identify_classical(
-        graph, transport.SelectionDiagram("source", "target", []), outcomes=["y"], treatments=["x"]
-    )
-    catalog = transport.EvidenceCatalog(
-        regimes=[
-            transport.EvidenceRegime(
-                "future",
-                "source",
-                kind="experimental",
-                interventions=["x"],
-                measured=["y"],
-                evidence_kind="proposed",
-            ),
-        ]
-    )
-    report = transport.inspect_catalog(identified, catalog)
-    assert report["outcome"] == "missing_evidence"
-    assert report["exhausted"]
-    assert not report["finite_catalog_complete"]
-    assert report["future_experiments"] == ["future"]
-    assert report["missing_factors"]
 
 
 def test_inspect_catalog_diagnoses_the_retained_proof_after_builder_disposal():

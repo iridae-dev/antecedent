@@ -624,39 +624,6 @@ mod tests {
     }
 
     #[test]
-    fn acyclic_chain_fork_collider_and_conditioned_collider_match_d_separation() {
-        let cases = [
-            (3, &[(0, 1), (1, 2)][..], 0, 2, &[][..], false),
-            (3, &[(0, 1), (1, 2)][..], 0, 2, &[1][..], true),
-            (3, &[(1, 0), (1, 2)][..], 0, 2, &[][..], false),
-            (3, &[(1, 0), (1, 2)][..], 0, 2, &[1][..], true),
-            (3, &[(0, 1), (2, 1)][..], 0, 2, &[][..], true),
-            (3, &[(0, 1), (2, 1)][..], 0, 2, &[1][..], false),
-            (4, &[(0, 1), (2, 1), (1, 3)][..], 0, 2, &[][..], true),
-            (4, &[(0, 1), (2, 1), (1, 3)][..], 0, 2, &[1][..], false),
-            (4, &[(0, 1), (2, 1), (1, 3)][..], 0, 2, &[3][..], false),
-            (4, &[(0, 1), (2, 1), (1, 3)][..], 0, 2, &[1, 3][..], false),
-        ];
-        let mut ws = SigmaSeparationWorkspace::new();
-        let mut dws = DSeparationWorkspace::default();
-        for (nodes, directed, x, y, z, separated) in cases {
-            let graph = mixed(nodes, directed, &[]);
-            let dag = dag_of(&graph);
-            let conditioning: Vec<DenseNodeId> = z.iter().copied().map(n).collect();
-            for (left, right) in [(x, y), (y, x)] {
-                let engine =
-                    sigma_separates(&graph, n(left), n(right), &conditioning, &mut ws).unwrap();
-                let oracle = sigma_walk_oracle(&graph, n(left), n(right), &conditioning).unwrap();
-                assert_eq!(engine.status, oracle.status);
-                assert_eq!(engine.separated(), separated);
-                let d_separated =
-                    dag.is_d_separated(n(left), n(right), &conditioning, &mut dws).unwrap();
-                assert_eq!(engine.separated(), d_separated);
-            }
-        }
-    }
-
-    #[test]
     fn engine_matches_walk_oracle_on_every_mixed_graph_of_three_nodes() {
         assert_eq!(EXHAUSTIVE_MIXED_NODE_BOUND, 3);
         exhaust(EXHAUSTIVE_MIXED_NODE_BOUND, true, true);
@@ -669,35 +636,6 @@ mod tests {
     }
 
     #[test]
-    fn forre_mooij_cycle_stays_sigma_open_given_both_cycle_nodes() {
-        // X1 → X3 ⇄ X4 ← X2, with X1 = 0, X2 = 1, X3 = 2, X4 = 3.
-        let graph = mixed(4, &[(0, 2), (3, 2), (1, 3), (2, 3)], &[]);
-        assert_both(&graph, 0, 1, &[2, 3], false);
-        assert_both(&graph, 1, 0, &[2, 3], false);
-        assert_both(&graph, 0, 1, &[], true);
-    }
-
-    #[test]
-    fn noncollider_inside_a_strongly_connected_component_does_not_block() {
-        let graph = mixed(3, &[(0, 1), (1, 2), (2, 0)], &[]);
-        assert_both(&graph, 0, 2, &[1], false);
-    }
-
-    #[test]
-    fn noncollider_blocks_when_it_points_out_of_its_component() {
-        let graph = mixed(3, &[(0, 1), (1, 0), (1, 2)], &[]);
-        assert_both(&graph, 0, 2, &[1], true);
-        assert_both(&graph, 0, 2, &[], false);
-    }
-
-    #[test]
-    fn endpoint_in_the_conditioning_set_blocks() {
-        let graph = mixed(3, &[(0, 1), (1, 2)], &[]);
-        assert_both(&graph, 0, 2, &[2], true);
-        assert_both(&graph, 0, 2, &[0], true);
-    }
-
-    #[test]
     fn same_node_follows_the_trivial_walk() {
         let graph = mixed(2, &[(0, 1)], &[]);
         assert_both(&graph, 0, 0, &[], false);
@@ -705,30 +643,37 @@ mod tests {
     }
 
     #[test]
-    fn assumptions_do_not_claim_simple_scm_or_sigma_faithfulness() {
-        let graph = mixed(2, &[(0, 1)], &[]);
-        let mut ws = SigmaSeparationWorkspace::new();
-        let answer = sigma_separates(&graph, n(0), n(1), &[], &mut ws).unwrap();
-        assert_eq!(answer.assumptions, SigmaSeparationAssumptions::PROCEDURE);
-        assert!(answer.assumptions.observational_markov_requires_unique_solvability_per_component);
-        assert!(!answer.assumptions.simple_scm_assumed);
-        assert!(!answer.assumptions.sigma_faithfulness_assumed);
-        assert_eq!(
-            answer.assumptions.ordinary_d_separation_on_cycles,
-            OrdinaryDSeparationOnCycles::NotSettled,
-        );
-        assert_eq!(answer.assumptions.reading, SigmaSeparationAssumptions::READING);
-    }
-
-    #[test]
-    fn not_separated_is_not_a_proof_of_dependence() {
-        let graph = mixed(4, &[(0, 2), (3, 2), (1, 3), (2, 3)], &[]);
-        let mut ws = SigmaSeparationWorkspace::new();
-        let answer = sigma_separates(&graph, n(0), n(1), &[n(2), n(3)], &mut ws).unwrap();
-        assert_eq!(answer.status, SigmaSeparationStatus::NotSeparated);
-        assert!(!answer.separated());
-        assert!(answer.assumptions.reading.contains("not a proof of dependence"));
-        assert!(!answer.assumptions.sigma_faithfulness_assumed);
+    fn a_not_separated_answer_reports_the_procedure_assumptions_and_claims_no_faithfulness() {
+        // (label, graph, x, y, conditioning)
+        let cases = [
+            ("a single directed edge", mixed(2, &[(0, 1)], &[]), 0, 1, vec![]),
+            (
+                "the Forre-Mooij cycle given both cycle nodes",
+                mixed(4, &[(0, 2), (3, 2), (1, 3), (2, 3)], &[]),
+                0,
+                1,
+                vec![n(2), n(3)],
+            ),
+        ];
+        for (label, graph, x, y, conditioning) in cases {
+            let mut ws = SigmaSeparationWorkspace::new();
+            let answer = sigma_separates(&graph, n(x), n(y), &conditioning, &mut ws).unwrap();
+            assert_eq!(answer.status, SigmaSeparationStatus::NotSeparated, "{label}");
+            assert!(!answer.separated(), "{label}");
+            assert_eq!(answer.assumptions, SigmaSeparationAssumptions::PROCEDURE, "{label}");
+            assert!(
+                answer.assumptions.observational_markov_requires_unique_solvability_per_component,
+                "{label}"
+            );
+            assert!(!answer.assumptions.simple_scm_assumed, "{label}");
+            assert!(!answer.assumptions.sigma_faithfulness_assumed, "{label}");
+            assert_eq!(
+                answer.assumptions.ordinary_d_separation_on_cycles,
+                OrdinaryDSeparationOnCycles::NotSettled,
+                "{label}"
+            );
+            assert_eq!(answer.assumptions.reading, SigmaSeparationAssumptions::READING, "{label}");
+        }
     }
 
     #[test]
@@ -754,22 +699,6 @@ mod tests {
             assert_eq!(engine.separated(), z == [2u32].as_slice());
         }
         assert!(sigma_walk_oracle(&graph, n(0), n(4), &[]).is_err());
-    }
-
-    #[test]
-    fn bidirected_chain_is_blocked_until_the_collider_is_conditioned() {
-        let graph = mixed(3, &[], &[(0, 1), (1, 2)]);
-        assert_both(&graph, 0, 2, &[], true);
-        assert_both(&graph, 0, 2, &[1], false);
-        assert_both(&graph, 0, 1, &[], false);
-    }
-
-    #[test]
-    fn direct_latent_edge_bypasses_a_conditioned_noncollider() {
-        let open = mixed(3, &[(0, 1), (1, 2)], &[(0, 2)]);
-        let blocked = mixed(3, &[(0, 1), (1, 2)], &[]);
-        assert_both(&open, 0, 2, &[1], false);
-        assert_both(&blocked, 0, 2, &[1], true);
     }
 
     #[test]

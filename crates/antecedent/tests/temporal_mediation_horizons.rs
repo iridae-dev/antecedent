@@ -34,7 +34,7 @@ const C_PRIME: f64 = 0.25;
 /// The fixture's stated coefficients must be this file's data-generating ones.
 fn mediation_truth() -> serde_json::Value {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_mediation_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_mediation_truth/expected.json"
     ))
     .unwrap();
     assert!((truth["structural"]["a"].as_f64().unwrap() - A).abs() < 1e-12);

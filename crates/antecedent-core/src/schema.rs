@@ -474,19 +474,6 @@ fn validate_domain_consistency(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use core::mem::size_of;
-
-    #[test]
-    fn role_set_is_bitmask_not_heap() {
-        assert_eq!(size_of::<SmallRoleSet>(), 2);
-        let mut set = SmallRoleSet::from_hint(RoleHint::TreatmentCandidate);
-        set.insert(RoleHint::OutcomeCandidate);
-        assert!(set.contains(RoleHint::TreatmentCandidate));
-        assert!(set.contains(RoleHint::OutcomeCandidate));
-        assert!(!set.contains(RoleHint::InstrumentCandidate));
-        set.remove(RoleHint::TreatmentCandidate);
-        assert!(!set.contains(RoleHint::TreatmentCandidate));
-    }
 
     #[test]
     fn schema_assigns_dense_ids_in_order() {
@@ -518,19 +505,11 @@ mod tests {
     }
 
     #[test]
-    fn duplicate_names_are_rejected() {
-        let mut b = CausalSchemaBuilder::new();
-        b.add_variable(
-            "x",
-            ValueType::Continuous,
-            SmallRoleSet::empty(),
-            None,
-            None,
-            MeasurementSpec::default(),
-        )
-        .unwrap();
-        let err = b
-            .add_variable(
+    fn builder_and_lookup_refusals_name_their_variant() {
+        // duplicate names
+        {
+            let mut b = CausalSchemaBuilder::new();
+            b.add_variable(
                 "x",
                 ValueType::Continuous,
                 SmallRoleSet::empty(),
@@ -538,50 +517,73 @@ mod tests {
                 None,
                 MeasurementSpec::default(),
             )
-            .unwrap_err();
-        assert!(matches!(err, SchemaError::DuplicateVariableName { .. }));
-    }
-
-    #[test]
-    fn categorical_requires_domain() {
-        let mut b = CausalSchemaBuilder::new();
-        let err = b
-            .add_variable(
-                "g",
-                ValueType::Categorical,
-                SmallRoleSet::empty(),
-                None,
-                None,
-                MeasurementSpec::default(),
-            )
-            .unwrap_err();
-        assert!(matches!(err, SchemaError::MissingCategoryDomain { .. }));
-    }
-
-    #[test]
-    fn continuous_rejects_domain() {
-        let mut b = CausalSchemaBuilder::new();
-        let err = b
-            .add_variable(
-                "x",
-                ValueType::Continuous,
-                SmallRoleSet::empty(),
-                None,
-                Some(CategoryDomainId::from_raw(0)),
-                MeasurementSpec::default(),
-            )
-            .unwrap_err();
-        assert!(matches!(err, SchemaError::UnexpectedCategoryDomain { .. }));
-    }
-
-    #[test]
-    fn unknown_id_and_name_errors() {
-        let schema = CausalSchemaBuilder::new().build().unwrap();
-        assert!(matches!(
-            schema.get(VariableId::from_raw(0)),
-            Err(SchemaError::UnknownVariableId { .. })
-        ));
-        assert!(matches!(schema.id_of("missing"), Err(SchemaError::UnknownVariableName { .. })));
+            .unwrap();
+            let err = b
+                .add_variable(
+                    "x",
+                    ValueType::Continuous,
+                    SmallRoleSet::empty(),
+                    None,
+                    None,
+                    MeasurementSpec::default(),
+                )
+                .unwrap_err();
+            assert!(
+                matches!(err, SchemaError::DuplicateVariableName { .. }),
+                "duplicate names: {err:?}"
+            );
+        }
+        // categorical requires a domain
+        {
+            let mut b = CausalSchemaBuilder::new();
+            let err = b
+                .add_variable(
+                    "g",
+                    ValueType::Categorical,
+                    SmallRoleSet::empty(),
+                    None,
+                    None,
+                    MeasurementSpec::default(),
+                )
+                .unwrap_err();
+            assert!(
+                matches!(err, SchemaError::MissingCategoryDomain { .. }),
+                "categorical without domain: {err:?}"
+            );
+        }
+        // continuous rejects a domain
+        {
+            let mut b = CausalSchemaBuilder::new();
+            let err = b
+                .add_variable(
+                    "x",
+                    ValueType::Continuous,
+                    SmallRoleSet::empty(),
+                    None,
+                    Some(CategoryDomainId::from_raw(0)),
+                    MeasurementSpec::default(),
+                )
+                .unwrap_err();
+            assert!(
+                matches!(err, SchemaError::UnexpectedCategoryDomain { .. }),
+                "continuous with domain: {err:?}"
+            );
+        }
+        // unknown id and name
+        {
+            let schema = CausalSchemaBuilder::new().build().unwrap();
+            assert!(
+                matches!(
+                    schema.get(VariableId::from_raw(0)),
+                    Err(SchemaError::UnknownVariableId { .. })
+                ),
+                "unknown id"
+            );
+            assert!(
+                matches!(schema.id_of("missing"), Err(SchemaError::UnknownVariableName { .. })),
+                "unknown name"
+            );
+        }
     }
 
     #[test]

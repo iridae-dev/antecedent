@@ -169,12 +169,22 @@ mod tests {
         InferenceDiagnostics, PosteriorDraws, PosteriorQuantityKind, PosteriorSchema,
     };
 
-    use super::{EndpointMonteCarloError, endpoint_monte_carlo_error};
+    use super::{EndpointMonteCarloError, RouteNativeDiagnostic, endpoint_monte_carlo_error};
     use crate::CausalPosterior;
     use antecedent_core::diagnostic::RouteKind;
 
+    /// A failed endpoint check is recorded as Monte Carlo error carrying the unevaluable mass,
+    /// never as a convergence or model-restriction route.
+    fn assert_monte_carlo_error_record(record: &RouteNativeDiagnostic, mass: f64, case: &str) {
+        assert!(record.failed(), "{case}: the check must fail");
+        assert_eq!(record.route_name(), "monte_carlo_error", "{case}");
+        assert_eq!(record.unevaluable_mass().bits(), Some(mass.to_bits()), "{case}");
+        assert_ne!(record.kind(), Some(RouteKind::Convergence), "{case}");
+    }
+
     #[test]
     fn an_endpoint_error_above_tolerance_is_monte_carlo_error_not_convergence() {
+        // Case: a hand-built endpoint error above tolerance.
         let error = EndpointMonteCarloError {
             draws: 4,
             effective_draws: 4.0,
@@ -183,19 +193,14 @@ mod tests {
             width_fraction: 1.0,
         };
         let record = error.route_record(0.25).expect("the check failed");
-        assert!(record.failed());
-        assert_eq!(record.route_name(), "monte_carlo_error");
-        assert_eq!(record.unevaluable_mass().bits(), Some(0.25_f64.to_bits()));
-        assert_ne!(record.kind(), Some(RouteKind::Convergence));
+        assert_monte_carlo_error_record(&record, 0.25, "hand-built error");
         assert!(!record.is_model_restriction());
         assert!(!record.is_unsupported_inference());
         let not_measured = error.route_record(f64::NAN).expect("the check failed");
         assert!(not_measured.failed());
         assert!(not_measured.unevaluable_mass().is_unreported());
-    }
 
-    #[test]
-    fn a_posterior_whose_endpoints_are_not_set_by_the_posterior_fails_monte_carlo_error() {
+        // Case: a posterior whose endpoints are not set by the posterior fails the same way.
         let schema = PosteriorSchema {
             quantities: Arc::from([PosteriorQuantityKind::Effect { name: Arc::from("effect") }]),
         };
@@ -219,9 +224,6 @@ mod tests {
         };
         let error = endpoint_monte_carlo_error(&posterior).expect("endpoint error");
         let record = error.route_record(posterior.unevaluable_mass).expect("failed check");
-        assert_eq!(record.route_name(), "monte_carlo_error");
-        assert!(record.failed());
-        assert_eq!(record.unevaluable_mass().bits(), Some(0.25_f64.to_bits()));
-        assert_ne!(record.kind(), Some(RouteKind::Convergence));
+        assert_monte_carlo_error_record(&record, 0.25, "posterior-derived error");
     }
 }

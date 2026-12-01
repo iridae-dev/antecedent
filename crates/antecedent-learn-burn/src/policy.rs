@@ -1018,51 +1018,63 @@ mod tests {
         assert!(matches!(error, PolicyError::Refused(FallbackReason::RuntimeNotCompiled)));
     }
 
-    #[cfg(not(feature = "wgpu"))]
     #[test]
-    fn a_device_failure_after_selection_falls_back_for_auto_and_refuses_for_gpu() {
-        let n = 20;
-        let (x, y) = data(n);
-        let fp = admission::footprint(n, 2, 4).unwrap();
-        let pool = DeviceReservationPool::fixed(fp.device_bytes, 0);
-        // The probe claims a device, but this build links none, so the run fails after the
-        // lease was granted. The lease must come back either way.
-        let claims = present();
-        let ctx = context(&claims, Some(&pool), EAGER);
-        let fit =
-            fit_with_policy(&request(ComputePolicy::Auto, n), &x, n, 2, &y, &spec(), &ctx).unwrap();
-        assert_eq!(fit.provenance.backend, LearnerBackend::NdArrayCpu);
-        assert_eq!(
-            fit.provenance.fallback.as_ref().map(FallbackReason::code),
-            Some("device_failure")
-        );
-        assert_eq!(pool.available().device_bytes(), fp.device_bytes);
-        let error = fit_with_policy(&request(ComputePolicy::Gpu, n), &x, n, 2, &y, &spec(), &ctx)
-            .unwrap_err();
-        assert!(matches!(error, PolicyError::Refused(FallbackReason::DeviceFailure(_))));
-        assert_eq!(pool.available().device_bytes(), fp.device_bytes);
-    }
-
-    #[test]
-    fn a_lease_held_elsewhere_makes_auto_fall_back_and_gpu_refuse() {
-        let n = 20;
-        let (x, y) = data(n);
-        let fp = admission::footprint(n, 2, 4).unwrap();
-        let pool = DeviceReservationPool::fixed(fp.device_bytes, 0);
-        let other = pool.try_grant(fp.device_bytes, 0, false).unwrap();
-        let claims = present();
-        let ctx = context(&claims, Some(&pool), EAGER);
-        let auto =
-            fit_with_policy(&request(ComputePolicy::Auto, n), &x, n, 2, &y, &spec(), &ctx).unwrap();
-        assert_eq!(auto.provenance.backend, LearnerBackend::NdArrayCpu);
-        assert_eq!(
-            auto.provenance.fallback.as_ref().map(FallbackReason::code),
-            Some("device_memory")
-        );
-        let gpu = fit_with_policy(&request(ComputePolicy::Gpu, n), &x, n, 2, &y, &spec(), &ctx);
-        assert!(matches!(gpu, Err(PolicyError::Refused(FallbackReason::DeviceMemory { .. }))));
-        drop(other);
-        assert_eq!(pool.available().device_bytes(), fp.device_bytes);
+    fn a_device_that_cannot_run_makes_auto_fall_back_and_gpu_refuse_and_returns_the_lease() {
+        struct Case {
+            name: &'static str,
+            lease_held_elsewhere: bool,
+            fallback_code: &'static str,
+            gpu_refusal_matches: fn(&PolicyError) -> bool,
+        }
+        #[cfg_attr(feature = "wgpu", allow(unused_mut))]
+        let mut cases = vec![Case {
+            name: "lease held elsewhere",
+            lease_held_elsewhere: true,
+            fallback_code: "device_memory",
+            gpu_refusal_matches: |error| {
+                matches!(error, PolicyError::Refused(FallbackReason::DeviceMemory { .. }))
+            },
+        }];
+        // The probe claims a device, but a build without `wgpu` links none, so the run fails
+        // after the lease was granted.
+        #[cfg(not(feature = "wgpu"))]
+        cases.push(Case {
+            name: "device failure after selection",
+            lease_held_elsewhere: false,
+            fallback_code: "device_failure",
+            gpu_refusal_matches: |error| {
+                matches!(error, PolicyError::Refused(FallbackReason::DeviceFailure(_)))
+            },
+        });
+        for case in cases {
+            let n = 20;
+            let (x, y) = data(n);
+            let fp = admission::footprint(n, 2, 4).unwrap();
+            let pool = DeviceReservationPool::fixed(fp.device_bytes, 0);
+            let other = case
+                .lease_held_elsewhere
+                .then(|| pool.try_grant(fp.device_bytes, 0, false).unwrap());
+            let free_now = if case.lease_held_elsewhere { 0 } else { fp.device_bytes };
+            let claims = present();
+            let ctx = context(&claims, Some(&pool), EAGER);
+            let auto =
+                fit_with_policy(&request(ComputePolicy::Auto, n), &x, n, 2, &y, &spec(), &ctx)
+                    .unwrap();
+            assert_eq!(auto.provenance.backend, LearnerBackend::NdArrayCpu, "{}", case.name);
+            assert_eq!(
+                auto.provenance.fallback.as_ref().map(FallbackReason::code),
+                Some(case.fallback_code),
+                "{}",
+                case.name
+            );
+            assert_eq!(pool.available().device_bytes(), free_now, "{}", case.name);
+            let gpu = fit_with_policy(&request(ComputePolicy::Gpu, n), &x, n, 2, &y, &spec(), &ctx)
+                .unwrap_err();
+            assert!((case.gpu_refusal_matches)(&gpu), "{}: {gpu:?}", case.name);
+            assert_eq!(pool.available().device_bytes(), free_now, "{}", case.name);
+            drop(other);
+            assert_eq!(pool.available().device_bytes(), fp.device_bytes, "{}", case.name);
+        }
     }
 
     #[test]

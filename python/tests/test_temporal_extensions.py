@@ -13,7 +13,6 @@ import pytest
 from antecedent import _reason_details as reason_details
 from antecedent.errors import CausalSerializationError, CausalUnsupportedError
 from antecedent.outcomes import require_success
-from antecedent.transport import advanced
 from antecedent.transport._temporal_extensions import _temporal_dependent_interval_candidate
 from antecedent.transport.advanced import (
     InitialStateLaw,
@@ -203,50 +202,59 @@ def test_initial_state_consumer_refuses_tampered_or_foreign_bytes():
         consume_temporal_initial_state_artifact(bytes(refreshed.export()))
 
 
-def test_source_state_only_refuses_a_source_law_and_a_point_state():
+def _initial_state_refusal_cases():
     source = InitialStateLaw("source-state", {0: 0.5, 1: 0.5}, population="source")
-    for law in (source, 1):
-        error = refusal_of(
-            lambda law=law: temporal_initial_state(
-                make_panel("p"), sequence=SEQUENCE, target_law=law, premises=premises()
-            )
-        )
-        assert error.reason_code == "transport_missing_evidence"
-        assert error.detail == reason_details.initial_state.TARGET_LAW_MISSING
-        assert reason_details.initial_state.TARGET_LAW_MISSING in str(error)
-
-
-def test_source_state_only_refuses_support_gaps_and_bad_premises():
     gap = InitialStateLaw("target-state", {0: 0.5, 7: 0.5})
-    error = refusal_of(
-        lambda: temporal_initial_state(
-            make_panel("p"), sequence=SEQUENCE, target_law=gap, premises=premises()
-        )
-    )
-    assert error.reason_code == "transport_support_failure"
-    assert error.detail == reason_details.initial_state.SUPPORT_GAP
 
-    error = refusal_of(
-        lambda: temporal_initial_state(
-            make_panel("p"),
+    def call(panel=None, law=None, **overrides):
+        return lambda: temporal_initial_state(
+            panel if panel is not None else make_panel("p"),
             sequence=SEQUENCE,
-            target_law=target_law(),
-            premises=premises(time_order=["a1", "s0"]),
+            target_law=law if law is not None else target_law(),
+            premises=premises(**overrides),
         )
-    )
-    assert error.reason_code == "invalid_argument"
-    assert error.detail == reason_details.initial_state.INVALID_PREMISES
 
-    error = refusal_of(
-        lambda: temporal_initial_state(
-            TemporalUnitPanel("p", None),
-            sequence=SEQUENCE,
-            target_law=target_law(),
-            premises=premises(),
-        )
-    )
-    assert error.detail == reason_details.temporal_interval.UNKNOWN_UNITS
-    assert error.reason_code == "route_not_supported"
+    missing = reason_details.initial_state.TARGET_LAW_MISSING
+    return [
+        pytest.param(
+            call(law=source), "transport_missing_evidence", missing, True, id="source-law"
+        ),
+        pytest.param(call(law=1), "transport_missing_evidence", missing, True, id="point-state"),
+        pytest.param(
+            call(law=gap),
+            "transport_support_failure",
+            reason_details.initial_state.SUPPORT_GAP,
+            False,
+            id="support-gap",
+        ),
+        pytest.param(
+            call(time_order=["a1", "s0"]),
+            "invalid_argument",
+            reason_details.initial_state.INVALID_PREMISES,
+            False,
+            id="bad-premises",
+        ),
+        pytest.param(
+            call(panel=TemporalUnitPanel("p", None)),
+            "route_not_supported",
+            reason_details.temporal_interval.UNKNOWN_UNITS,
+            False,
+            id="unknown-units",
+        ),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("call", "reason_code", "detail", "named_in_message"), _initial_state_refusal_cases()
+)
+def test_initial_state_refuses_missing_laws_support_gaps_bad_premises_and_unknown_units(
+    call, reason_code, detail, named_in_message
+):
+    error = refusal_of(call)
+    assert error.reason_code == reason_code
+    assert error.detail == detail
+    if named_in_message:
+        assert detail in str(error)
 
 
 # --- new-period refresh ------------------------------------------------------------------
@@ -363,42 +371,54 @@ def test_third_period_invalidates_with_a_typed_refusal(overrides, detail):
     assert detail in str(error)
 
 
-def test_third_period_a_replacement_that_is_not_new_is_stale():
-    same_snapshot = new_panel(snapshot="snap_old")
-    error = refusal_of(
-        lambda: temporal_new_period_refresh(held(), same_snapshot, window=window((1000, 2000)))
-    )
-    assert error.reason_code == "route_not_supported"
-    assert error.detail == reason_details.temporal_refresh.STALE_SNAPSHOT
-    same_period = make_panel("snap_new", first_unit=10, start=0, lift=1)
-    error = refusal_of(
-        lambda: temporal_new_period_refresh(held(), same_period, window=window((0, 1000)))
-    )
-    assert error.detail == reason_details.temporal_refresh.STALE_SNAPSHOT
-
-
-def test_third_period_invalid_replacements_and_missing_windows_refuse():
-    # A period that does not cover the panel's time ids.
-    error = refusal_of(
-        lambda: temporal_new_period_refresh(held(), new_panel(), window=window((1000, 1500)))
-    )
-    assert error.reason_code == "invalid_argument"
-    assert error.detail == reason_details.temporal_refresh.INVALID_REPLACEMENT
-    error = refusal_of(
-        lambda: temporal_new_period_refresh(held(), new_panel(), window=window((2000, 2000)))
-    )
-    assert error.detail == reason_details.temporal_refresh.INVALID_REPLACEMENT
-    # A held result that never declared its window has nothing to refresh.
-    error = refusal_of(
-        lambda: temporal_new_period_refresh(
-            held(with_window=False), new_panel(), window=window((1000, 2000))
+def _refresh_refusal_cases():
+    def refresh(prior=None, panel=None, period=(1000, 2000)):
+        return lambda: temporal_new_period_refresh(
+            prior if prior is not None else held(),
+            panel if panel is not None else new_panel(),
+            window=window(period),
         )
-    )
-    assert error.reason_code == "invalid_argument"
-    assert error.detail == reason_details.temporal_refresh.WINDOW_MISSING
-    # A result that was not produced by a refresh has no refresh artifact.
-    error = refusal_of(held().export_refresh)
-    assert error.detail == reason_details.temporal_refresh.NO_REFRESH
+
+    stale = reason_details.temporal_refresh.STALE_SNAPSHOT
+    invalid = reason_details.temporal_refresh.INVALID_REPLACEMENT
+    return [
+        pytest.param(
+            refresh(panel=new_panel(snapshot="snap_old")),
+            "route_not_supported",
+            stale,
+            id="same-snapshot",
+        ),
+        pytest.param(
+            refresh(panel=make_panel("snap_new", first_unit=10, start=0, lift=1), period=(0, 1000)),
+            None,
+            stale,
+            id="same-period",
+        ),
+        pytest.param(refresh(period=(1000, 1500)), "invalid_argument", invalid, id="short-period"),
+        pytest.param(refresh(period=(2000, 2000)), None, invalid, id="empty-period"),
+        pytest.param(
+            refresh(prior=held(with_window=False)),
+            "invalid_argument",
+            reason_details.temporal_refresh.WINDOW_MISSING,
+            id="held-result-has-no-window",
+        ),
+        pytest.param(
+            lambda: held().export_refresh(),
+            None,
+            reason_details.temporal_refresh.NO_REFRESH,
+            id="no-refresh-artifact",
+        ),
+    ]
+
+
+@pytest.mark.parametrize(("call", "reason_code", "detail"), _refresh_refusal_cases())
+def test_third_period_stale_or_invalid_replacements_and_missing_windows_refuse(
+    call, reason_code, detail
+):
+    error = refusal_of(call)
+    if reason_code is not None:
+        assert error.reason_code == reason_code
+    assert error.detail == detail
 
 
 def test_period_reseal_consumer_refuses_tampered_refresh_bytes():
@@ -516,13 +536,6 @@ def test_dependent_interval_validates_its_arguments():
     )
     assert error.reason_code == "route_not_supported"
     assert error.detail == reason_details.temporal_interval.UNSUPPORTED_HISTORY
-
-
-def test_the_two_step_sequence_route_is_unchanged():
-    # The point-only sequence route keeps its own symbols (and its interval refusal).
-    assert callable(advanced.prepare_temporal_transport_sequence)
-    assert callable(advanced.consume_temporal_transport_artifact)
-    assert advanced.TemporalSequenceSpec.__name__ == "TemporalSequenceSpec"
 
 
 # --- period refresh of a linear Gaussian mechanism ----------------------------------------------

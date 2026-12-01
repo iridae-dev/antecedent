@@ -31,6 +31,15 @@ def record(test: str) -> dict:
     return {"id": f"cov.{test}", "test": f"crates/antecedent/tests/{test}"}
 
 
+def recorded_groups(records: list[dict]) -> set[str]:
+    """The group each fixture record measures: `suite_a.rs::first` measures `suite_a: first`."""
+    labels = set()
+    for row in records:
+        target, _, name = row["test"].rpartition("/")[2].partition("::")
+        labels.add(f"{target.removesuffix('.rs')}: {name}")
+    return labels
+
+
 class LedgerItemTests(unittest.TestCase):
     ROWS = [
         {"id": "pending:A", "groups": ["suite_a: first", "suite_a: second"]},
@@ -38,22 +47,22 @@ class LedgerItemTests(unittest.TestCase):
         {"id": "cell:C", "groups": []},
     ]
 
-    def test_a_row_owes_the_groups_that_have_no_record(self):
-        records = [record("suite_a.rs::first"), record("suite_b.rs::only")]
-        items = status.ledger_items(self.ROWS, records)
-        self.assertEqual(
-            [(i["id"], i["groups"], i["unwired"]) for i in items],
-            [("pending:A", ["suite_a: second"], False), ("cell:C", [], True)],
-        )
-        self.assertTrue(all(i["kind"] == "ledger" and i["reason"] == "no_record" for i in items))
-
-    def test_a_row_whose_groups_all_have_records_is_not_owed(self):
-        records = [record("suite_a.rs::first"), record("suite_a.rs::second"), record("suite_b.rs::only")]
-        self.assertEqual([i["id"] for i in status.ledger_items(self.ROWS[:2], records)], [])
-
-    def test_a_row_naming_no_group_is_owed_and_unwired(self):
-        (item,) = status.ledger_items([{"id": "pending:X", "groups": []}], [])
-        self.assertEqual((item["groups"], item["unwired"]), ([], True))
+    @patch.object(status, "recorded_groups", recorded_groups)
+    def test_ledger_items_owe_only_rows_with_missing_or_unnamed_groups(self):
+        with self.subTest(case="a row owes the groups that have no record"):
+            records = [record("suite_a.rs::first"), record("suite_b.rs::only")]
+            items = status.ledger_items(self.ROWS, records)
+            self.assertEqual(
+                [(i["id"], i["groups"], i["unwired"]) for i in items],
+                [("pending:A", ["suite_a: second"], False), ("cell:C", [], True)],
+            )
+            self.assertTrue(all(i["kind"] == "ledger" and i["reason"] == "no_record" for i in items))
+        with self.subTest(case="a row whose groups all have records is not owed"):
+            records = [record("suite_a.rs::first"), record("suite_a.rs::second"), record("suite_b.rs::only")]
+            self.assertEqual([i["id"] for i in status.ledger_items(self.ROWS[:2], records)], [])
+        with self.subTest(case="a row naming no group is owed and unwired"):
+            (item,) = status.ledger_items([{"id": "pending:X", "groups": []}], [])
+            self.assertEqual((item["groups"], item["unwired"]), ([], True))
 
 
 class CandidateGroupTests(unittest.TestCase):
@@ -63,16 +72,16 @@ class CandidateGroupTests(unittest.TestCase):
         ("grid", "mediation_effect_temporal_pag_graph_posterior_bayesian_coverage"),
     ]
 
-    def test_a_graph_posterior_coordinate_is_not_measured_by_the_given_structure(self):
-        key = ("MediationEffect", "Pag", "graph_posterior", "Bayesian")
-        self.assertEqual(
-            status.candidate_groups(key, self.GROUPS),
-            ["grid: mediation_effect_pag_graph_posterior_bayesian_coverage"],
-        )
-
-    def test_a_given_coordinate_keeps_every_group_of_its_class(self):
-        key = ("MediationEffect", "Pag", "fixed", "Bayesian")
-        self.assertEqual(len(status.candidate_groups(key, self.GROUPS)), 2)
+    def test_candidate_groups_follow_the_coordinate_class(self):
+        with self.subTest(case="a graph posterior coordinate is not measured by the given structure"):
+            key = ("MediationEffect", "Pag", "graph_posterior", "Bayesian")
+            self.assertEqual(
+                status.candidate_groups(key, self.GROUPS),
+                ["grid: mediation_effect_pag_graph_posterior_bayesian_coverage"],
+            )
+        with self.subTest(case="a given coordinate keeps every group of its class"):
+            key = ("MediationEffect", "Pag", "fixed", "Bayesian")
+            self.assertEqual(len(status.candidate_groups(key, self.GROUPS)), 2)
 
 
 class OwedSelectionTests(unittest.TestCase):

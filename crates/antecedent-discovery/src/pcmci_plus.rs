@@ -1048,6 +1048,67 @@ mod tests {
     }
 
     #[test]
+    fn pcmci_plus_records_its_declared_configuration_and_evidence_shape() {
+        let cases: [(&str, fn()); 2] = [
+            ("default lag-only FDR uses the declared MCI family", || {
+                let (data, variables) = tiny_xy(50);
+                let result = PcmciPlus::new()
+                    .with_constraints(DiscoveryConstraints {
+                        temporal: TemporalConstraints {
+                            min_lag: Lag::CONTEMPORANEOUS,
+                            max_lag: Lag::from_raw(1),
+                        },
+                        max_cond_size: 0,
+                        ..DiscoveryConstraints::default()
+                    })
+                    .run(
+                        &data,
+                        &variables,
+                        &mut DiscoveryWorkspace::default(),
+                        &ExecutionContext::for_tests(8),
+                    )
+                    .unwrap();
+                assert!(
+                    result
+                        .algorithm
+                        .config
+                        .contains("multiplicity_family=all_allowed_edges_mci_max_p_missing_p1.v1"),
+                    "default lag-only FDR uses the declared MCI family"
+                );
+            }),
+            ("evidence is a CPDAG with the majority collider and Meek rule config", || {
+                let (data, vars) = tiny_xy(200);
+                let plus =
+                    PcmciPlus::new().with_fdr(false).with_constraints(DiscoveryConstraints {
+                        temporal: TemporalConstraints {
+                            max_lag: Lag::from_raw(1),
+                            min_lag: Lag::CONTEMPORANEOUS,
+                        },
+                        alpha: 0.2,
+                        max_cond_size: 2,
+                        ..DiscoveryConstraints::default()
+                    });
+                let mut ws = DiscoveryWorkspace::default();
+                let ctx = ExecutionContext::for_tests(7);
+                let result = plus.run(&data, &vars, &mut ws, &ctx).unwrap();
+                assert_eq!(result.algorithm.id.as_ref(), "pcmci_plus");
+                assert!(result.evidence.graph.node_count() >= 2, "evidence has both variables");
+                assert_eq!(
+                    result.review.graph.node_count(),
+                    result.evidence.graph.node_count(),
+                    "review graph matches evidence graph"
+                );
+                assert!(result.algorithm.config.as_ref().contains("collider=majority"));
+                assert!(result.algorithm.config.as_ref().contains("meek=r1-r4-contemp"));
+            }),
+        ];
+        for (case, run_case) in cases {
+            eprintln!("case: {case}");
+            run_case();
+        }
+    }
+
+    #[test]
     #[allow(clippy::float_cmp, reason = "the fixture checks an exact boundary")]
     fn declared_mci_phase_family_respects_its_search_predicate() {
         let (data, variables) = tiny_abc(10);
@@ -1368,6 +1429,55 @@ mod tests {
 
         assert_eq!(graph.edge_between(a, c).unwrap().parent_child(), Some((a, c)));
         assert_eq!(graph.edge_between(b, c).unwrap().parent_child(), Some((b, c)));
+    }
+
+    /// End-to-end: a true chain/fork `a — c — b` must NOT be oriented as a collider by
+    /// [`orient_majority_colliders`] (before the fix this always fired, since `frac` was stuck
+    /// at 0.0 regardless of ground truth), while a true collider `a → c ← b` IS oriented.
+    #[test]
+    fn majority_vote_orients_a_true_collider_and_leaves_a_chain_undirected() {
+        for (case, independent_iff_c_present, is_collider) in
+            [("chain/fork", true, false), ("collider", false, true)]
+        {
+            let ctx = ExecutionContext::for_tests(1);
+            let (data, vars) = tiny_abc(5);
+            let frame = LaggedFrame::from_series(&data, &vars, 0, &ctx.kernel_policy).unwrap();
+            let c_col = frame.column_index(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+            let (mut graph, a, c, b) = unshielded_triple();
+            let engine = PcmciEngine::new()
+                .with_ci(Arc::new(SepGivenC { c_col, independent_iff_c_present }))
+                .with_constraints(DiscoveryConstraints {
+                    alpha: 0.05,
+                    max_cond_size: 1,
+                    ..DiscoveryConstraints::default()
+                });
+            let mut state = OrientationState::default();
+            let mut ws = DiscoveryWorkspace::default();
+            orient_majority_colliders(&engine, &frame, &[], &mut graph, &mut state, &mut ws, &ctx)
+                .unwrap();
+
+            if is_collider {
+                assert_eq!(
+                    graph.edge_between(a, c).unwrap().parent_child(),
+                    Some((a, c)),
+                    "{case}: a→c must be oriented"
+                );
+                assert_eq!(
+                    graph.edge_between(b, c).unwrap().parent_child(),
+                    Some((b, c)),
+                    "{case}: b→c must be oriented"
+                );
+            } else {
+                assert!(
+                    graph.edge_between(a, c).unwrap().parent_child().is_none(),
+                    "{case}: a—c must stay undirected"
+                );
+                assert!(
+                    graph.edge_between(b, c).unwrap().parent_child().is_none(),
+                    "{case}: b—c must stay undirected"
+                );
+            }
+        }
     }
 
     struct MarginalOnly;

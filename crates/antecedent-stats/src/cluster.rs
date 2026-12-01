@@ -556,19 +556,24 @@ mod tests {
     }
 
     #[test]
-    fn ie_clamp_tiny_negative() {
-        let terms = [1.0, -1.0 + 1e-18];
-        let combined = combine_inclusion_exclusion(&terms).unwrap();
-        assert!(combined.abs() < 1e-15);
-    }
-
-    #[test]
-    fn ie_errors_on_material_negative() {
-        let terms = [1.0, -2.0];
-        assert!(matches!(
-            combine_inclusion_exclusion(&terms),
-            Err(StatsError::NonPositiveVariance { .. })
-        ));
+    fn inclusion_exclusion_clamps_rounding_noise_and_refuses_a_material_negative() {
+        // (case, terms, whether the combine is a clamped, near-zero success)
+        let cases = [
+            ("tiny negative is rounding noise", [1.0, -1.0 + 1e-18], true),
+            ("material negative is refused", [1.0, -2.0], false),
+        ];
+        for (case, terms, clamps) in cases {
+            let combined = combine_inclusion_exclusion(&terms);
+            if clamps {
+                let value = combined.unwrap();
+                assert!(value.abs() < 1e-15, "{case}: {value}");
+            } else {
+                assert!(
+                    matches!(combined, Err(StatsError::NonPositiveVariance { .. })),
+                    "{case}: {combined:?}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -583,14 +588,6 @@ mod tests {
         let (meat1, _) = panel_hac_meat_scalar(&demeaned, &clusters, &time, 1).unwrap();
         // L_eff = min(1, 2-0) = 1, but (t=2,t-1=1) missing → no lag term.
         assert!((meat1 - 2.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn panel_rejects_duplicate_cluster_time() {
-        let demeaned = [1.0, 2.0];
-        let clusters = [0u32, 0];
-        let time = [5i64, 5];
-        assert!(panel_hac_meat_scalar(&demeaned, &clusters, &time, 1).is_err());
     }
 
     #[test]

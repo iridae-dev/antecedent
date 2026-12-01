@@ -70,35 +70,36 @@ def _containers(columns: dict[str, object]):
     return {"mapping": columns, "pandas": frame, "arrow": pa.Table.from_pandas(frame)}
 
 
-# --- extra columns ---------------------------------------------------------------------
+# --- extra and reordered columns -------------------------------------------------------
 
 
-@pytest.mark.parametrize("kind", ["mapping", "pandas", "arrow"])
-def test_unused_string_date_and_identifier_columns_are_ignored(kind):
-    numeric = _numeric()
-    baseline = _run(numeric)
-    table = _containers(_with_extras(numeric))[kind]
-    _same(_run(table), baseline)
+def _extra_columns_case(numeric):
+    return _with_extras(numeric), EDGES
 
 
-# --- reordered columns -----------------------------------------------------------------
-
-
-@pytest.mark.parametrize("kind", ["mapping", "pandas", "arrow"])
-def test_reordered_columns_are_matched_by_name(kind):
-    numeric = _numeric()
-    baseline = _run(numeric)
+def _reordered_columns_case(numeric):
     reordered = {"y": numeric["y"], "who": ["a"] * 120, "z": numeric["z"], "t": numeric["t"]}
-    _same(_run(_containers(reordered)[kind]), baseline)
+    return reordered, EDGES
+
+
+def _typed_graph_case(numeric):
+    shuffled = {"y": numeric["y"], "who": ["a"] * 120, "t": numeric["t"], "z": numeric["z"]}
+    return shuffled, Admg.from_edges(["z", "t", "y"], EDGES, [])
 
 
 @pytest.mark.parametrize("kind", ["mapping", "pandas", "arrow"])
-def test_a_typed_graph_binds_columns_by_name_and_graph_order(kind):
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(_extra_columns_case, id="unused_string_date_identifier_columns_ignored"),
+        pytest.param(_reordered_columns_case, id="reordered_columns_matched_by_name"),
+        pytest.param(_typed_graph_case, id="typed_graph_binds_by_name_and_graph_order"),
+    ],
+)
+def test_columns_are_bound_by_name_whatever_their_position_or_extras(case, kind):
     numeric = _numeric()
-    graph = Admg.from_edges(["z", "t", "y"], EDGES, [])
-    baseline = _run(numeric, graph=graph)
-    shuffled = {"y": numeric["y"], "who": ["a"] * 120, "t": numeric["t"], "z": numeric["z"]}
-    _same(_run(_containers(shuffled)[kind], graph=graph), baseline)
+    columns, graph = case(numeric)
+    _same(_run(_containers(columns)[kind], graph=graph), _run(numeric, graph=graph))
 
 
 def test_refresh_accepts_reordered_and_extra_columns():
@@ -224,17 +225,6 @@ def test_a_named_cluster_column_reads_from_every_table_kind(kind):
     _same(_run(table, estimator=LinearAdjustment(se="cluster", cluster="site")), expected)
 
 
-def test_the_glm_estimator_aligns_a_named_cluster_the_same_way():
-    data = _clustered()
-    data["y"] = np.where(np.isfinite(data["y"]), (np.nan_to_num(data["y"]) > 0.5) * 1.0, np.nan)
-    keep = np.isfinite(data["y"])
-    first_seen = {label: i for i, label in enumerate(dict.fromkeys(data["site"]))}
-    aligned = [first_seen[label] for label, kept in zip(data["site"], keep, strict=True) if kept]
-    named = _run(data, estimator=GlmAdjustment(se="cluster", cluster="site"))
-    by_ids = _run(data, estimator=GlmAdjustment(se="cluster", cluster_ids=aligned))
-    _same(named, by_ids)
-
-
 def test_one_shot_and_prepared_agree_on_a_named_cluster():
     data = _clustered()
     estimator = LinearAdjustment(se="cluster", cluster="site")
@@ -280,69 +270,10 @@ def test_refresh_with_changed_identifiers_is_refused_and_leaves_the_study_unchan
     _same(require_success(study.estimate()), first)
 
 
-def test_cluster_misuse_is_refused_with_a_precise_message():
-    data = _clustered()
-    with pytest.raises(ValueError, match="requires se='cluster'"):
-        LinearAdjustment(cluster="site")
-    with pytest.raises(ValueError, match="do not also pass cluster_ids"):
-        LinearAdjustment(se="cluster", cluster="site", cluster_ids=[0])
-    with pytest.raises(CausalUnsupportedError, match="carries no cluster-robust variance"):
-        _run(data, estimator="iv.wald", estimator_config={"cluster": "site"})
-    with pytest.raises(CausalValueError, match="missing"):
-        _run(
-            {**data, "site": [None, *data["site"][1:]]},
-            estimator=LinearAdjustment(se="cluster", cluster="site"),
-        )
-    with pytest.raises(CausalValueError, match=r"columns are missing: \['region'\]"):
-        _run(data, estimator=LinearAdjustment(se="cluster", cluster="region"))
-
-
 def _aligned_codes(data: dict[str, object]) -> list[int]:
     keep = np.isfinite(data["y"])
     first_seen = {label: i for i, label in enumerate(dict.fromkeys(data["site"]))}
     return [first_seen[label] for label, kept in zip(data["site"], keep, strict=True) if kept]
-
-
-def test_aipw_aligns_a_named_cluster_to_its_complete_case_rows():
-    data = _clustered()
-    named = _run(data, estimator=Aipw(se="cluster", cluster="site"))
-    by_ids = _run(data, estimator=Aipw(se="cluster", cluster_ids=_aligned_codes(data)))
-    _same(named, by_ids)
-
-
-def test_frontdoor_aligns_a_named_cluster_to_its_complete_case_rows():
-    rng = np.random.default_rng(5)
-    n = 90
-    t = rng.normal(size=n)
-    m = 0.8 * t + rng.normal(size=n) * 0.5
-    y = 1.2 * m + rng.normal(size=n) * 0.5
-    y[[1, 8, 30, 55]] = np.nan
-    site = [f"s{k}" for k in rng.permutation(np.arange(n) % 9)]
-    data = {"t": t, "m": m, "y": y, "site": site}
-    options = {"identifier": "frontdoor", "graph": [("t", "m"), ("m", "y")]}
-    named = _run(data, estimator=FrontdoorLinearTwoStage(se="cluster", cluster="site"), **options)
-    by_ids = _run(
-        data,
-        estimator=FrontdoorLinearTwoStage(se="cluster", cluster_ids=_aligned_codes(data)),
-        **options,
-    )
-    _same(named, by_ids)
-
-
-def test_estimators_without_a_cluster_variance_refuse_a_named_cluster_precisely():
-    data = _clustered()
-    for estimator, phrase in (
-        ("propensity.matching", "no clustered influence function"),
-        ("dml", "no cluster standard error that reads cluster labels per row"),
-    ):
-        with pytest.raises(CausalUnsupportedError, match=phrase):
-            _run(data, estimator=estimator, estimator_config={"cluster": "site"})
-    with pytest.raises(CausalUnsupportedError, match="names its own unit column"):
-        _run(
-            data,
-            estimator="aipw",
-            estimator_config={"cluster": "site", "cluster_dml": {"cluster_ids": [0]}},
-        )
 
 
 def test_batch_routes_refuse_a_named_cluster_before_reading_the_table():
@@ -449,36 +380,167 @@ def _many_clusters(n: int = 240, groups: int = 20, seed: int = 21):
     return {**data, "y": y, "site": site}
 
 
+def _glm_case():
+    data = _clustered()
+    data["y"] = np.where(np.isfinite(data["y"]), (np.nan_to_num(data["y"]) > 0.5) * 1.0, np.nan)
+    named = _run(data, estimator=GlmAdjustment(se="cluster", cluster="site"))
+    by_ids = _run(
+        data, estimator=GlmAdjustment(se="cluster", cluster_ids=_aligned_codes(data))
+    )
+    return named, by_ids
+
+
+def _aipw_case():
+    data = _clustered()
+    named = _run(data, estimator=Aipw(se="cluster", cluster="site"))
+    by_ids = _run(data, estimator=Aipw(se="cluster", cluster_ids=_aligned_codes(data)))
+    return named, by_ids
+
+
+def _frontdoor_case():
+    rng = np.random.default_rng(5)
+    n = 90
+    t = rng.normal(size=n)
+    m = 0.8 * t + rng.normal(size=n) * 0.5
+    y = 1.2 * m + rng.normal(size=n) * 0.5
+    y[[1, 8, 30, 55]] = np.nan
+    site = [f"s{k}" for k in rng.permutation(np.arange(n) % 9)]
+    data = {"t": t, "m": m, "y": y, "site": site}
+    options = {"identifier": "frontdoor", "graph": [("t", "m"), ("m", "y")]}
+    named = _run(data, estimator=FrontdoorLinearTwoStage(se="cluster", cluster="site"), **options)
+    by_ids = _run(
+        data,
+        estimator=FrontdoorLinearTwoStage(se="cluster", cluster_ids=_aligned_codes(data)),
+        **options,
+    )
+    return named, by_ids
+
+
+def _cluster_dml_case(build):
+    def case():
+        data = _many_clusters()
+        named = _run(data, estimator=build(ClusterDml(cluster="site", min_clusters=10)))
+        by_ids = _run(
+            data,
+            estimator=build(ClusterDml(cluster_ids=_aligned_codes(data), min_clusters=10)),
+        )
+        return named, by_ids
+
+    return case
+
+
 @pytest.mark.parametrize(
-    "build",
+    "case",
     [
-        lambda unit: Aipw(bootstrap=0, cluster_dml=unit),
-        lambda unit: DML(cluster_dml=unit),
-        lambda unit: DRLearner(cluster_dml=unit),
+        pytest.param(_glm_case, id="glm"),
+        pytest.param(_aipw_case, id="aipw"),
+        pytest.param(_frontdoor_case, id="frontdoor"),
+        pytest.param(
+            _cluster_dml_case(lambda unit: Aipw(bootstrap=0, cluster_dml=unit)),
+            id="cluster_dml_aipw",
+        ),
+        pytest.param(_cluster_dml_case(lambda unit: DML(cluster_dml=unit)), id="cluster_dml_dml"),
+        pytest.param(
+            _cluster_dml_case(lambda unit: DRLearner(cluster_dml=unit)),
+            id="cluster_dml_dr_learner",
+        ),
     ],
-    ids=["aipw", "dml", "dr_learner"],
 )
-def test_a_named_cluster_dml_unit_matches_hand_aligned_unit_ids(build):
-    data = _many_clusters()
-    named = _run(data, estimator=build(ClusterDml(cluster="site", min_clusters=10)))
-    first_seen = {label: i for i, label in enumerate(dict.fromkeys(data["site"]))}
-    keep = np.isfinite(data["y"])
-    aligned = [first_seen[s] for s, kept in zip(data["site"], keep, strict=True) if kept]
-    by_ids = _run(data, estimator=build(ClusterDml(cluster_ids=aligned, min_clusters=10)))
-    assert named.estimate.ate == pytest.approx(by_ids.estimate.ate, rel=1e-12)
-    assert named.estimate.se_analytic == pytest.approx(by_ids.estimate.se_analytic, rel=1e-12)
+def test_a_named_cluster_is_aligned_to_the_complete_case_rows_like_hand_aligned_ids(case):
+    named, by_ids = case()
+    _same(named, by_ids)
     assert np.isfinite(named.estimate.se_analytic)
 
 
-def test_cluster_dml_validation_names_one_kind_of_labels():
-    with pytest.raises(CausalValueError, match="exactly one of cluster_ids and cluster"):
-        ClusterDml(cluster_ids=[0, 1], cluster="site")
-    with pytest.raises(CausalValueError, match="exactly one of cluster_ids and cluster"):
-        ClusterDml()
-    with pytest.raises(CausalValueError, match="requires second_cluster"):
-        ClusterDml(cluster="a", unit="dyad")
-    with pytest.raises(CausalValueError, match="AIPW score"):
-        DML(score="partially_linear", cluster_dml=ClusterDml(cluster="site"))
+def _misuse_cases():
+    data = _clustered()
+    run_with = lambda estimator, **kw: lambda: _run(data, estimator=estimator, **kw)  # noqa: E731
+    return [
+        pytest.param(
+            lambda: LinearAdjustment(cluster="site"),
+            ValueError,
+            "requires se='cluster'",
+            id="cluster_without_cluster_se",
+        ),
+        pytest.param(
+            lambda: LinearAdjustment(se="cluster", cluster="site", cluster_ids=[0]),
+            ValueError,
+            "do not also pass cluster_ids",
+            id="cluster_and_cluster_ids",
+        ),
+        pytest.param(
+            run_with("iv.wald", estimator_config={"cluster": "site"}),
+            CausalUnsupportedError,
+            "carries no cluster-robust variance",
+            id="iv_wald_has_no_cluster_variance",
+        ),
+        pytest.param(
+            lambda: _run(
+                {**data, "site": [None, *data["site"][1:]]},
+                estimator=LinearAdjustment(se="cluster", cluster="site"),
+            ),
+            CausalValueError,
+            "missing",
+            id="missing_cluster_label",
+        ),
+        pytest.param(
+            run_with(LinearAdjustment(se="cluster", cluster="region")),
+            CausalValueError,
+            r"columns are missing: \['region'\]",
+            id="cluster_column_absent",
+        ),
+        pytest.param(
+            run_with("propensity.matching", estimator_config={"cluster": "site"}),
+            CausalUnsupportedError,
+            "no clustered influence function",
+            id="matching_has_no_clustered_influence_function",
+        ),
+        pytest.param(
+            run_with("dml", estimator_config={"cluster": "site"}),
+            CausalUnsupportedError,
+            "no cluster standard error that reads cluster labels per row",
+            id="dml_has_no_per_row_cluster_labels",
+        ),
+        pytest.param(
+            run_with(
+                "aipw",
+                estimator_config={"cluster": "site", "cluster_dml": {"cluster_ids": [0]}},
+            ),
+            CausalUnsupportedError,
+            "names its own unit column",
+            id="cluster_dml_names_its_own_unit_column",
+        ),
+        pytest.param(
+            lambda: ClusterDml(cluster_ids=[0, 1], cluster="site"),
+            CausalValueError,
+            "exactly one of cluster_ids and cluster",
+            id="cluster_dml_both_label_kinds",
+        ),
+        pytest.param(
+            lambda: ClusterDml(),
+            CausalValueError,
+            "exactly one of cluster_ids and cluster",
+            id="cluster_dml_no_labels",
+        ),
+        pytest.param(
+            lambda: ClusterDml(cluster="a", unit="dyad"),
+            CausalValueError,
+            "requires second_cluster",
+            id="cluster_dml_dyad_without_second_cluster",
+        ),
+        pytest.param(
+            lambda: DML(score="partially_linear", cluster_dml=ClusterDml(cluster="site")),
+            CausalValueError,
+            "AIPW score",
+            id="cluster_dml_with_partially_linear_score",
+        ),
+    ]
+
+
+@pytest.mark.parametrize(("misuse", "error", "message"), _misuse_cases())
+def test_cluster_misuse_is_refused_by_kind(misuse, error, message):
+    with pytest.raises(error, match=message):
+        misuse()
 
 
 @pytest.mark.parametrize("kind", ["pandas", "arrow"])

@@ -51,11 +51,12 @@ def test_the_same_graph_as_a_dag_adjusts_on_the_unmeasurable_node() -> None:
     assert result.adjustment_set == tuple(["U"])
 
 
-def test_frontdoor_is_identified_through_an_admg() -> None:
+def test_frontdoor_is_identified_through_an_admg_that_identification_carries_forward() -> None:
     admg = _frontdoor_dag().latent_project(["T", "M", "Y"])
     result = antecedent.identify(graph=admg, query=QUERY)
     assert bool(result)
     assert result.method == "general.id"
+    assert result.graph is admg
 
 
 def test_an_admg_without_bidirected_edges_is_treated_as_a_dag() -> None:
@@ -69,19 +70,10 @@ def test_an_admg_without_bidirected_edges_is_treated_as_a_dag() -> None:
     admg_result = antecedent.identify(graph=admg, query=QUERY)
     assert admg_result.adjustment_set == dag_result.adjustment_set == tuple(["Z"])
     assert admg_result.method == dag_result.method
-
-
-def test_an_explicit_identifier_survives_the_dag_coercion() -> None:
-    admg = _observed_dag().latent_project(["Z", "T", "Y"])
-    result = antecedent.identify(graph=admg, query=QUERY, identifier="backdoor.adjustment")
-    assert result.method == "backdoor.adjustment"
-    assert result.adjustment_set == tuple(["Z"])
-
-
-def test_staged_identification_carries_the_admg_forward() -> None:
-    admg = _frontdoor_dag().latent_project(["T", "M", "Y"])
-    result = antecedent.identify(graph=admg, query=QUERY)
-    assert result.graph is admg
+    # An explicit identifier survives the coercion.
+    explicit = antecedent.identify(graph=admg, query=QUERY, identifier="backdoor.adjustment")
+    assert explicit.method == "backdoor.adjustment"
+    assert explicit.adjustment_set == tuple(["Z"])
 
 
 @pytest.mark.parametrize("observed", [["T", "M", "Y"], ["Y", "M", "T"]])

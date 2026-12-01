@@ -577,16 +577,6 @@ def test_count_fitted_interval_is_reported_with_its_calibration_status():
     assert not_measured.calibration in CALIBRATION_STATUSES
 
 
-def test_a_declared_model_interval_has_no_sampling_distribution():
-    claim = oq.condition_on(confounded(), "Y", {"S": "1"})
-    with pytest.raises(ObservationQueryRefusal) as interval:
-        claim.interval()
-    assert (
-        interval.value.detail
-        == reason_details.observation_query.DECLARED_MODEL_HAS_NO_SAMPLING_INTERVAL
-    )
-
-
 # ------------------------------------------------ continuous evidence, mixed queries, redraw
 
 

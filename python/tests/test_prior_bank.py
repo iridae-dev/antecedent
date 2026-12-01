@@ -517,116 +517,104 @@ def test_transport_propensity_without_weights_zeros_alpha():
     assert "external_transport_prior" in composed.assumption_ids
 
 
-def test_ess_accounting_power_path_sums_when_all_sources_declare_it():
-    """Single power-path source with a declared ess: effective_ess = alpha*ess,
-    composed_ess sums it (only contributor), kish_ess=1 for one active weight.
-    """
-    src = antecedent.priors.ExternalPriorSourceSpec(
-        id="old",
-        mean=(2.0,),
-        variance=(1.0,),
-        weight=antecedent.priors.ExternalPriorWeight(alpha=0.5),
-        ess=40.0,
-    )
-    composed = antecedent.priors.compose_external_priors([src], baseline=([0.0], [4.0]))
-    assert composed.effective_ess == (20.0,)
-    assert composed.composed_ess == pytest.approx(20.0)
-    assert composed.kish_ess == pytest.approx(1.0)
-
-
-def test_ess_accounting_power_path_partial_coverage_is_none():
-    """One contributing source lacks ess: composed_ess must be None (a partial
-    sum would misstate composed strength) even though the other source's own
-    effective_ess is reported.
-    """
-    src_a = antecedent.priors.ExternalPriorSourceSpec(
-        id="a",
-        mean=(2.0,),
-        variance=(1.0,),
-        weight=antecedent.priors.ExternalPriorWeight(alpha=0.5),
-        ess=40.0,
-    )
-    src_b = antecedent.priors.ExternalPriorSourceSpec(
-        id="b",
-        mean=(3.0,),
-        variance=(1.0,),
-        weight=antecedent.priors.ExternalPriorWeight(alpha=0.25),
-        ess=None,
-    )
-    composed = antecedent.priors.compose_external_priors([src_a, src_b], baseline=([0.0], [4.0]))
-    assert composed.effective_ess[0] == pytest.approx(20.0)
-    assert composed.effective_ess[1] is None
-    assert composed.composed_ess is None
+_ESS_ACCOUNTING_CASES = [
+    # Single power-path source with a declared ess: effective_ess = alpha*ess, composed_ess
+    # sums it (only contributor), kish_ess = 1 for one active weight.
+    pytest.param(
+        [{"id": "old", "mean": 2.0, "alpha": 0.5, "ess": 40.0}],
+        4.0,
+        {"effective_ess": (20.0,), "composed_ess": 20.0, "kish_ess": 1.0},
+        id="power-path-sums-when-all-sources-declare-ess",
+    ),
+    # One contributing source lacks ess: composed_ess must be None (a partial sum would
+    # misstate composed strength) though the other source's effective_ess is reported.
     # kish_ess over alphas_applied=[0.5, 0.25]: (0.75)^2 / (0.25+0.0625) = 1.8.
-    assert composed.kish_ess == pytest.approx(1.8)
+    pytest.param(
+        [
+            {"id": "a", "mean": 2.0, "alpha": 0.5, "ess": 40.0},
+            {"id": "b", "mean": 3.0, "alpha": 0.25, "ess": None},
+        ],
+        4.0,
+        {"effective_ess": (20.0, None), "composed_ess": None, "kish_ess": 1.8},
+        id="power-path-partial-coverage-is-none",
+    ),
+    # A dropped (alpha=0) source reports effective_ess=0 despite a large declared ess and
+    # does not block composed_ess for the other source.
+    pytest.param(
+        [
+            {"id": "a", "mean": 2.0, "alpha": 0.5, "ess": 40.0},
+            {"id": "b", "mean": 5.0, "alpha": 0.0, "ess": 999.0},
+        ],
+        4.0,
+        {"effective_ess": (20.0, 0.0), "composed_ess": 20.0},
+        id="dropped-power-source-contributes-nothing",
+    ),
+    # Mixture path: composed_ess is always None (moment matching folds in between-component
+    # spread), but the source's own effective_ess is still reported.
+    pytest.param(
+        [{"id": "s", "mean": 10.0, "alpha": 1.0, "ess": 50.0, "mixture_weight": 0.4}],
+        100.0,
+        {"effective_ess": (50.0,), "composed_ess": None, "kish_ess": 1.0},
+        id="mixture-path-never-sums-but-reports-per-source",
+    ),
+    # Neither source declares an ess: every effective_ess entry and composed_ess are None,
+    # but kish_ess (weight-only) is reported: (0.8)^2 / (0.25 + 0.09) = 32/17. The
+    # precision-weighted product with baseline N(0, 4) has precision 0.25 + 0.5 + 0.3 = 1.05.
+    pytest.param(
+        [
+            {"id": "a", "mean": 2.0, "alpha": 0.5},
+            {"id": "b", "mean": 3.0, "alpha": 0.3},
+        ],
+        4.0,
+        {
+            "effective_ess": (None, None),
+            "composed_ess": None,
+            "kish_ess": 32.0 / 17.0,
+            "mean": (1.9 / 1.05,),
+            "variance": (1.0 / 1.05,),
+        },
+        id="no-ess-declared-reports-none-but-kish-present",
+    ),
+]
 
 
-def test_ess_accounting_dropped_power_source_contributes_nothing():
-    """A dropped (alpha=0) power-path source reports effective_ess=0 despite a
-    large declared ess, and does not block composed_ess for the other source.
-    """
-    src_a = antecedent.priors.ExternalPriorSourceSpec(
-        id="a",
-        mean=(2.0,),
-        variance=(1.0,),
-        weight=antecedent.priors.ExternalPriorWeight(alpha=0.5),
-        ess=40.0,
+@pytest.mark.parametrize(("declarations", "baseline_variance", "expected"), _ESS_ACCOUNTING_CASES)
+def test_ess_accounting_over_source_declarations(declarations, baseline_variance, expected):
+    sources = []
+    for declared in declarations:
+        weight = antecedent.priors.ExternalPriorWeight(
+            alpha=declared["alpha"],
+            **(
+                {"mixture_weight": declared["mixture_weight"]}
+                if "mixture_weight" in declared
+                else {}
+            ),
+        )
+        sources.append(
+            antecedent.priors.ExternalPriorSourceSpec(
+                id=declared["id"],
+                mean=(declared["mean"],),
+                variance=(1.0,),
+                weight=weight,
+                ess=declared.get("ess"),
+            )
+        )
+    composed = antecedent.priors.compose_external_priors(
+        sources, baseline=([0.0], [baseline_variance])
     )
-    src_b = antecedent.priors.ExternalPriorSourceSpec(
-        id="b",
-        mean=(5.0,),
-        variance=(1.0,),
-        weight=antecedent.priors.ExternalPriorWeight(alpha=0.0),
-        ess=999.0,
-    )
-    composed = antecedent.priors.compose_external_priors([src_a, src_b], baseline=([0.0], [4.0]))
-    assert composed.effective_ess[0] == pytest.approx(20.0)
-    assert composed.effective_ess[1] == pytest.approx(0.0)
-    assert composed.composed_ess == pytest.approx(20.0)
-
-
-def test_ess_accounting_mixture_path_never_sums_but_reports_per_source():
-    """Mixture path: composed_ess is always None (moment-matching folds in
-    between-component spread, so summing source ESS would overstate composed
-    strength), but the source's own effective_ess is still reported.
-    """
-    src = antecedent.priors.ExternalPriorSourceSpec(
-        id="s",
-        mean=(10.0,),
-        variance=(1.0,),
-        weight=antecedent.priors.ExternalPriorWeight(alpha=1.0, mixture_weight=0.4),
-        ess=50.0,
-    )
-    composed = antecedent.priors.compose_external_priors([src], baseline=([0.0], [100.0]))
-    assert composed.composed_ess is None
-    assert composed.effective_ess == (50.0,)
-    assert composed.kish_ess == pytest.approx(1.0)
-
-
-def test_ess_accounting_no_ess_declared_reports_none_but_kish_present():
-    """Neither source declares an ess: every effective_ess entry and
-    composed_ess are None, but kish_ess (weight-only) is still reported.
-    """
-    src_a = antecedent.priors.ExternalPriorSourceSpec(
-        id="a",
-        mean=(2.0,),
-        variance=(1.0,),
-        weight=antecedent.priors.ExternalPriorWeight(alpha=0.5),
-    )
-    src_b = antecedent.priors.ExternalPriorSourceSpec(
-        id="b",
-        mean=(3.0,),
-        variance=(1.0,),
-        weight=antecedent.priors.ExternalPriorWeight(alpha=0.3),
-    )
-    composed = antecedent.priors.compose_external_priors([src_a, src_b], baseline=([0.0], [4.0]))
-    assert composed.effective_ess == (None, None)
-    assert composed.composed_ess is None
-    # Kish ESS of the applied alphas (0.5, 0.3): 0.8^2 / (0.25 + 0.09) = 32/17.
-    assert composed.kish_ess == pytest.approx(32.0 / 17.0, abs=1e-12)
-    # Precision-weighted product with baseline N(0, 4): precision 0.25 + 0.5 + 0.3 = 1.05.
-    assert composed.mean == pytest.approx((1.9 / 1.05,), abs=1e-12)
-    assert composed.variance == pytest.approx((1.0 / 1.05,), abs=1e-12)
+    for name, value in expected.items():
+        actual = getattr(composed, name)
+        if value is None:
+            assert actual is None, name
+        elif isinstance(value, tuple):
+            assert len(actual) == len(value), name
+            for got, want in zip(actual, value, strict=True):
+                if want is None:
+                    assert got is None, name
+                else:
+                    assert got == pytest.approx(want, abs=1e-12), name
+        else:
+            assert actual == pytest.approx(value, abs=1e-12), name
 
 
 def test_composed_prior_retains_nondefault_baseline_and_rejects_legacy_missing():
@@ -721,152 +709,240 @@ def test_alpha_prior_sensitivity_on_composed_prior():
     assert abs(m1 - 8.0) < abs(m0 - 8.0)
 
 
-def test_beta_from_moments_round_trips_input_moments():
-    """from_moments matches both moments exactly — no rescale to undo.
-
-    mean=0.3, variance=0.02: mean*(1-mean)=0.21 > 0.02, so kappa =
-    0.21/0.02 - 1 = 9.5, alpha=2.85, beta=6.65, ess = kappa - 2 = 7.5.
-    """
-    h = antecedent.priors.beta_from_moments(0.3, 0.02)
-    assert h.alpha == pytest.approx(2.85)
-    assert h.beta == pytest.approx(6.65)
-    assert h.mean == pytest.approx(0.3)
-    assert h.variance == pytest.approx(0.02)
-    assert h.ess == pytest.approx(7.5)
-
-
-def test_beta_from_moments_can_report_negative_ess():
-    """mean=0.5, variance=0.24 sits just inside the support bound (0.25):
-    kappa = 0.25/0.24 - 1 ~= 0.041667 < 2, so ess = kappa - 2 < 0. alpha and
-    beta stay positive and proper -- a negative ess here is a truthful
-    report of a prior weaker than the flat reference, not an error.
-    """
-    h = antecedent.priors.beta_from_moments(0.5, 0.24)
-    assert h.alpha > 0.0
-    assert h.beta > 0.0
-    assert h.ess < 0.0
-    assert h.mean == pytest.approx(0.5)
-    assert h.variance == pytest.approx(0.24, abs=1e-6)
-
-
-def test_beta_from_moments_rejects_out_of_support_variance():
-    """No Beta has moments (mean, variance) once variance reaches the
-    support bound mean*(1-mean); the comparison is exact, no epsilon slack.
-    """
-    with pytest.raises(ValueError, match="variance"):
-        antecedent.priors.beta_from_moments(0.5, 0.25)
-    with pytest.raises(ValueError, match="variance"):
-        antecedent.priors.beta_from_moments(0.5, 0.3)
-
-
-def test_beta_from_moments_rejects_mean_outside_open_interval():
-    with pytest.raises(ValueError, match="mean"):
-        antecedent.priors.beta_from_moments(0.0, 0.01)
-    with pytest.raises(ValueError, match="mean"):
-        antecedent.priors.beta_from_moments(1.0, 0.01)
-
-
-def test_beta_from_mean_and_ess_zero_is_beta_1_1_strength():
-    """ess=0 degrades to Beta(1,1)-equivalent strength at the requested
-    mean, never a vanishing or improper prior. There is no variance
-    argument here to satisfy any support check.
-    """
-    h = antecedent.priors.beta_from_mean_and_ess(0.3, ess=0.0)
-    assert h.alpha == pytest.approx(0.6)
-    assert h.beta == pytest.approx(1.4)
-    assert h.mean == pytest.approx(0.3)
-    assert h.ess == pytest.approx(0.0)
-    assert h.alpha > 0.0
-    assert h.beta > 0.0
-
-
-def test_beta_from_mean_and_ess_matches_any_nonnegative_request():
-    """Every (mean, ess >= 0) request is satisfiable -- no support gate to
-    violate, including a value from_moments would reject as an
-    out-of-support variance.
-    """
-    h = antecedent.priors.beta_from_mean_and_ess(0.5, ess=10.0)
-    assert h.alpha == pytest.approx(6.0)
-    assert h.beta == pytest.approx(6.0)
-    assert h.mean == pytest.approx(0.5)
-    assert h.ess == pytest.approx(10.0)
-
-
-def test_beta_from_mean_and_ess_rejects_mean_outside_open_interval():
-    with pytest.raises(ValueError, match="mean"):
-        antecedent.priors.beta_from_mean_and_ess(0.0, ess=1.0)
-    with pytest.raises(ValueError, match="mean"):
-        antecedent.priors.beta_from_mean_and_ess(1.0, ess=1.0)
-
-
-def test_beta_from_mean_and_ess_rejects_negative_ess():
-    with pytest.raises(ValueError, match="ess"):
-        antecedent.priors.beta_from_mean_and_ess(0.3, ess=-1.0)
-
-
-def test_gamma_from_moments_round_trips_input_moments():
-    """mean=4.0, variance=2.0: shape = 16/2 = 8, rate = 4/2 = 2, ess = 7."""
-    h = antecedent.priors.gamma_from_moments(4.0, 2.0)
-    assert h.shape == pytest.approx(8.0)
-    assert h.rate == pytest.approx(2.0)
-    assert h.mean == pytest.approx(4.0)
-    assert h.variance == pytest.approx(2.0)
-    assert h.ess == pytest.approx(7.0)
-
-
-def test_gamma_from_moments_can_report_negative_ess():
-    """mean=4.0, variance=32.0: shape = 16/32 = 0.5 < 1, so ess = shape - 1
-    < 0. shape and rate stay positive and proper -- a negative ess here is
-    a truthful report of a prior weaker than the reference exponential.
-    """
-    h = antecedent.priors.gamma_from_moments(4.0, 32.0)
-    assert h.shape > 0.0
-    assert h.rate > 0.0
-    assert h.ess < 0.0
-    assert h.mean == pytest.approx(4.0)
-    assert h.variance == pytest.approx(32.0, abs=1e-6)
-
-
-def test_gamma_from_moments_rejects_nonpositive_mean_or_variance():
-    with pytest.raises(ValueError, match="mean"):
-        antecedent.priors.gamma_from_moments(0.0, 1.0)
-    with pytest.raises(ValueError, match="mean"):
-        antecedent.priors.gamma_from_moments(-1.0, 1.0)
-    with pytest.raises(ValueError, match="variance"):
-        antecedent.priors.gamma_from_moments(4.0, 0.0)
-    with pytest.raises(ValueError, match="variance"):
-        antecedent.priors.gamma_from_moments(4.0, -1.0)
+_HAND_VALUE_CASES = [
+    # from_moments matches both moments exactly. mean=0.3, variance=0.02:
+    # kappa = 0.21/0.02 - 1 = 9.5, alpha=2.85, beta=6.65, ess = kappa - 2 = 7.5.
+    pytest.param(
+        "beta_from_moments",
+        (0.3, 0.02),
+        {},
+        {
+            "alpha": pytest.approx(2.85),
+            "beta": pytest.approx(6.65),
+            "mean": pytest.approx(0.3),
+            "variance": pytest.approx(0.02),
+            "ess": pytest.approx(7.5),
+        },
+        False,
+        id="beta-from-moments-round-trips-input-moments",
+    ),
+    # mean=0.5, variance=0.24 sits just inside the support bound (0.25): kappa < 2, so
+    # ess < 0 while alpha and beta stay positive: a truthful weaker-than-flat report.
+    pytest.param(
+        "beta_from_moments",
+        (0.5, 0.24),
+        {},
+        {"mean": pytest.approx(0.5), "variance": pytest.approx(0.24, abs=1e-6)},
+        True,
+        id="beta-from-moments-can-report-negative-ess",
+    ),
+    # ess=0 degrades to Beta(1,1)-equivalent strength at the requested mean.
+    pytest.param(
+        "beta_from_mean_and_ess",
+        (0.3,),
+        {"ess": 0.0},
+        {
+            "alpha": pytest.approx(0.6),
+            "beta": pytest.approx(1.4),
+            "mean": pytest.approx(0.3),
+            "ess": pytest.approx(0.0),
+        },
+        False,
+        id="beta-from-mean-and-ess-zero-is-beta-1-1-strength",
+    ),
+    # Every (mean, ess >= 0) request is satisfiable: no support gate to violate.
+    pytest.param(
+        "beta_from_mean_and_ess",
+        (0.5,),
+        {"ess": 10.0},
+        {
+            "alpha": pytest.approx(6.0),
+            "beta": pytest.approx(6.0),
+            "mean": pytest.approx(0.5),
+            "ess": pytest.approx(10.0),
+        },
+        False,
+        id="beta-from-mean-and-ess-matches-nonnegative-request",
+    ),
+    # mean=4.0, variance=2.0: shape = 16/2 = 8, rate = 4/2 = 2, ess = 7.
+    pytest.param(
+        "gamma_from_moments",
+        (4.0, 2.0),
+        {},
+        {
+            "shape": pytest.approx(8.0),
+            "rate": pytest.approx(2.0),
+            "mean": pytest.approx(4.0),
+            "variance": pytest.approx(2.0),
+            "ess": pytest.approx(7.0),
+        },
+        False,
+        id="gamma-from-moments-round-trips-input-moments",
+    ),
+    # mean=4.0, variance=32.0: shape = 0.5 < 1, so ess = shape - 1 < 0 with proper shape, rate.
+    pytest.param(
+        "gamma_from_moments",
+        (4.0, 32.0),
+        {},
+        {"mean": pytest.approx(4.0), "variance": pytest.approx(32.0, abs=1e-6)},
+        True,
+        id="gamma-from-moments-can-report-negative-ess",
+    ),
+    # ess=0 degrades to Gamma(shape=1, .), the reference exponential, at the requested mean.
+    pytest.param(
+        "gamma_from_mean_and_ess",
+        (4.0,),
+        {"ess": 0.0},
+        {
+            "shape": pytest.approx(1.0),
+            "rate": pytest.approx(0.25),
+            "mean": pytest.approx(4.0),
+            "ess": pytest.approx(0.0),
+        },
+        False,
+        id="gamma-from-mean-and-ess-zero-is-reference-exponential",
+    ),
+    pytest.param(
+        "gamma_from_mean_and_ess",
+        (4.0,),
+        {"ess": 7.0},
+        {
+            "shape": pytest.approx(8.0),
+            "rate": pytest.approx(2.0),
+            "mean": pytest.approx(4.0),
+            "ess": pytest.approx(7.0),
+        },
+        False,
+        id="gamma-from-mean-and-ess-matches-nonnegative-request",
+    ),
+]
 
 
-def test_gamma_from_mean_and_ess_zero_is_reference_exponential():
-    """ess=0 degrades to Gamma(shape=1, .), the reference exponential
-    prior, at the requested mean. There is no variance argument here.
-    """
-    h = antecedent.priors.gamma_from_mean_and_ess(4.0, ess=0.0)
-    assert h.shape == pytest.approx(1.0)
-    assert h.rate == pytest.approx(0.25)
-    assert h.mean == pytest.approx(4.0)
-    assert h.ess == pytest.approx(0.0)
+@pytest.mark.parametrize(
+    ("constructor", "args", "kwargs", "expected", "negative_ess"), _HAND_VALUE_CASES
+)
+def test_hyperparameter_constructors_report_hand_derived_values(
+    constructor, args, kwargs, expected, negative_ess
+):
+    h = getattr(antecedent.priors, constructor)(*args, **kwargs)
+    for name, value in expected.items():
+        assert getattr(h, name) == value, name
+    # Shape parameters stay positive and proper, including a truthful negative ess.
+    proper = ("alpha", "beta") if constructor.startswith("beta") else ("shape", "rate")
+    assert all(getattr(h, name) > 0.0 for name in proper)
+    if negative_ess:
+        assert h.ess < 0.0
 
 
-def test_gamma_from_mean_and_ess_matches_any_nonnegative_request():
-    h = antecedent.priors.gamma_from_mean_and_ess(4.0, ess=7.0)
-    assert h.shape == pytest.approx(8.0)
-    assert h.rate == pytest.approx(2.0)
-    assert h.mean == pytest.approx(4.0)
-    assert h.ess == pytest.approx(7.0)
+_HYPERPARAMETER_REFUSAL_CASES = [
+    # No Beta has moments (mean, variance) once variance reaches mean*(1-mean); exact, no slack.
+    pytest.param(
+        "beta_from_moments",
+        (0.5, 0.25),
+        {},
+        "variance",
+        id="beta-moments-variance-at-bound",
+    ),
+    pytest.param(
+        "beta_from_moments",
+        (0.5, 0.3),
+        {},
+        "variance",
+        id="beta-moments-variance-past-bound",
+    ),
+    pytest.param(
+        "beta_from_moments",
+        (0.0, 0.01),
+        {},
+        "mean",
+        id="beta-moments-mean-zero",
+    ),
+    pytest.param(
+        "beta_from_moments",
+        (1.0, 0.01),
+        {},
+        "mean",
+        id="beta-moments-mean-one",
+    ),
+    pytest.param(
+        "beta_from_mean_and_ess",
+        (0.0,),
+        {"ess": 1.0},
+        "mean",
+        id="beta-mean-ess-mean-zero",
+    ),
+    pytest.param(
+        "beta_from_mean_and_ess",
+        (1.0,),
+        {"ess": 1.0},
+        "mean",
+        id="beta-mean-ess-mean-one",
+    ),
+    pytest.param(
+        "beta_from_mean_and_ess",
+        (0.3,),
+        {"ess": -1.0},
+        "ess",
+        id="beta-mean-ess-negative-ess",
+    ),
+    pytest.param(
+        "gamma_from_moments",
+        (0.0, 1.0),
+        {},
+        "mean",
+        id="gamma-moments-mean-zero",
+    ),
+    pytest.param(
+        "gamma_from_moments",
+        (-1.0, 1.0),
+        {},
+        "mean",
+        id="gamma-moments-mean-negative",
+    ),
+    pytest.param(
+        "gamma_from_moments",
+        (4.0, 0.0),
+        {},
+        "variance",
+        id="gamma-moments-variance-zero",
+    ),
+    pytest.param(
+        "gamma_from_moments",
+        (4.0, -1.0),
+        {},
+        "variance",
+        id="gamma-moments-variance-negative",
+    ),
+    pytest.param(
+        "gamma_from_mean_and_ess",
+        (0.0,),
+        {"ess": 1.0},
+        "mean",
+        id="gamma-mean-ess-mean-zero",
+    ),
+    pytest.param(
+        "gamma_from_mean_and_ess",
+        (-1.0,),
+        {"ess": 1.0},
+        "mean",
+        id="gamma-mean-ess-mean-negative",
+    ),
+    pytest.param(
+        "gamma_from_mean_and_ess",
+        (4.0,),
+        {"ess": -1.0},
+        "ess",
+        id="gamma-mean-ess-negative-ess",
+    ),
+]
 
 
-def test_gamma_from_mean_and_ess_rejects_nonpositive_mean():
-    with pytest.raises(ValueError, match="mean"):
-        antecedent.priors.gamma_from_mean_and_ess(0.0, ess=1.0)
-    with pytest.raises(ValueError, match="mean"):
-        antecedent.priors.gamma_from_mean_and_ess(-1.0, ess=1.0)
-
-
-def test_gamma_from_mean_and_ess_rejects_negative_ess():
-    with pytest.raises(ValueError, match="ess"):
-        antecedent.priors.gamma_from_mean_and_ess(4.0, ess=-1.0)
+@pytest.mark.parametrize(
+    ("constructor", "args", "kwargs", "match"), _HYPERPARAMETER_REFUSAL_CASES
+)
+def test_hyperparameter_constructors_refuse_invalid_arguments(constructor, args, kwargs, match):
+    with pytest.raises(ValueError, match=match):
+        getattr(antecedent.priors, constructor)(*args, **kwargs)
 
 
 @pytest.mark.parametrize("contrast", [2.0, -2.0])
@@ -1055,22 +1131,26 @@ def _single_source() -> antecedent.priors.ExternalPriorSourceSpec:
     )
 
 
-def test_conflict_signals_without_policy_refused():
+@pytest.mark.parametrize(
+    "declaration",
+    [
+        pytest.param(
+            {"conflict_signals": [{"p_value": 1e-9}]},
+            id="signals-without-policy",
+        ),
+        pytest.param(
+            {
+                "conflict": antecedent.priors.ConflictPolicy(p_min=0.05, kl_scale=1.0),
+                "conflict_signals": [{"p_value": 0.4}, {"p_value": 1e-9}],
+            },
+            id="signals-length-differs-from-sources",
+        ),
+    ],
+)
+def test_invalid_conflict_signals_declarations_are_refused(declaration):
     with pytest.raises(ValueError, match="conflict_signals"):
         antecedent.priors.compose_external_priors(
-            [_single_source()],
-            baseline=([0.0], [4.0]),
-            conflict_signals=[{"p_value": 1e-9}],
-        )
-
-
-def test_conflict_signals_length_must_match_sources():
-    with pytest.raises(ValueError, match="conflict_signals"):
-        antecedent.priors.compose_external_priors(
-            [_single_source()],
-            baseline=([0.0], [4.0]),
-            conflict=antecedent.priors.ConflictPolicy(p_min=0.05, kl_scale=1.0),
-            conflict_signals=[{"p_value": 0.4}, {"p_value": 1e-9}],
+            [_single_source()], baseline=([0.0], [4.0]), **declaration
         )
 
 

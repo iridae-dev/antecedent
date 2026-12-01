@@ -73,9 +73,7 @@ def original_law(p):
 
 
 @pytest.mark.parametrize("level", [0.90, 0.95])
-def test_nested_fisher_actual_public_candidate_has_independent_full_covariance_and_fresh_consumer(
-    level, tmp_path
-):
+def test_nested_fisher_actual_public_candidate_has_independent_full_covariance(level):
     result = produce(level)
     assert isinstance(result, NestedFisherCandidate)
     assert result.calibration == "not_measured"
@@ -117,6 +115,12 @@ def test_nested_fisher_actual_public_candidate_has_independent_full_covariance_a
         atol=2e-12,
         rtol=1e-8,
     )
+
+
+@pytest.mark.parametrize("level", [0.90, 0.95])
+def test_nested_fisher_actual_public_candidate_is_consumed_by_a_fresh_process(level, tmp_path):
+    result = produce(level)
+    payload = result.to_dict()
     artifact = tmp_path / "nested-fisher.cbor"
     artifact.write_bytes(bytes(result.export()))
     code = """
@@ -179,17 +183,14 @@ def test_nested_fisher_python_validation_preserves_domain_errors_for_overflow_an
 
 
 def test_nested_fisher_candidate_cannot_be_constructed_from_caller_fields():
+    from dataclasses import replace
+
     from antecedent.errors import CausalTypeError
 
     with pytest.raises(CausalTypeError):
         NestedFisherCandidate()
     with pytest.raises(CausalTypeError):
         NestedFisherCandidate._from_native(object())
-
-
-def test_nested_fisher_candidate_cannot_replace_native_values_with_display_values():
-    from dataclasses import replace
-
-    result = produce(0.95)
+    # Display values cannot stand in for the native ones.
     with pytest.raises(TypeError, match="unexpected keyword"):
-        replace(result, values=(999.0, 999.0, 0.0))
+        replace(produce(0.95), values=(999.0, 999.0, 0.0))

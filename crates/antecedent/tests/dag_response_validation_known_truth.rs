@@ -52,7 +52,7 @@ fn with_graph(data: &TabularData, graph: &Dag, accepted: bool) -> antecedent::St
 /// `response.intervention_gcomp` on the fixture's exact design.
 fn gcomp_matches_the_closed_form() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/intervention_response/expected.json"
+        "../../../assurance/verification/conformance/response/intervention_response/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(fixture["generation"]["n"].as_u64().unwrap()).unwrap();

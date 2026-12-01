@@ -18,6 +18,13 @@ struct NamedUnit {
 #[cfg(not(antecedent_trace_attribution))]
 include!("../data/unit_admission.rs");
 
+/// Whether this build admits a unit, and the evidence a release build lacks for it.
+///
+/// A release build admits a unit whose compile recipe is admitted and whose records are
+/// current. A development build admits every unit with an admitted compile recipe, whatever
+/// the currency of its records, and still lists what a release build lacks: a gate that passes
+/// such a unit records that list as its would-refuse entry. A unit a release build refuses
+/// lists at least its own id.
 #[cfg(not(antecedent_trace_attribution))]
 fn compiled_admission(
     rows: &'static [NamedUnit],
@@ -25,8 +32,15 @@ fn compiled_admission(
 ) -> Option<(bool, &'static [&'static str])> {
     let position = rows.binary_search_by(|row| row.id.cmp(id)).ok()?;
     let row = &rows[position];
-    let admitted = if cfg!(antecedent_earning_candidate) { row.candidate } else { row.admitted };
-    Some((admitted, if admitted { &[] } else { row.missing }))
+    let admitted = if cfg!(feature = "development") { row.candidate } else { row.admitted };
+    let missing: &'static [&'static str] = if row.admitted {
+        &[]
+    } else if row.missing.is_empty() {
+        std::slice::from_ref(&row.id)
+    } else {
+        row.missing
+    };
+    Some((admitted, missing))
 }
 
 /// One named unit's derived status.
@@ -47,8 +61,10 @@ impl SnapshotUnit {
     }
 
     fn missing(&self) -> Vec<&str> {
-        if self.admitted() {
+        if crate::graphless_support::release_admits_snapshot_row(&self.status, self.candidate) {
             Vec::new()
+        } else if self.missing_evidence.is_empty() {
+            vec![self.id.as_str()]
         } else {
             self.missing_evidence.iter().map(String::as_str).collect()
         }
@@ -96,8 +112,9 @@ fn capability_unit(id: &str) -> Option<&'static SnapshotUnit> {
     named_unit(&embedded_units()?.capabilities, id)
 }
 
-/// The admission and evidence debt of one capability. An absent row or invalid
-/// embedded snapshot yields `None`.
+/// Whether this build admits one capability, and the evidence a release build lacks for it
+/// (empty exactly when a release build admits it; see `compiled_admission`). An absent row or
+/// invalid embedded snapshot yields `None`.
 #[must_use]
 pub fn capability_status(id: &str) -> Option<(bool, Vec<&'static str>)> {
     #[cfg(not(antecedent_trace_attribution))]
@@ -110,7 +127,8 @@ pub fn capability_status(id: &str) -> Option<(bool, Vec<&'static str>)> {
     }
 }
 
-/// The admission and evidence debt of one construction, independently of its parent.
+/// Whether this build admits one construction, independently of its parent, and the evidence
+/// a release build lacks for it, as [`capability_status`].
 #[must_use]
 pub fn construction_status(id: &str) -> Option<(bool, Vec<&'static str>)> {
     #[cfg(not(antecedent_trace_attribution))]
@@ -125,8 +143,11 @@ pub fn construction_status(id: &str) -> Option<(bool, Vec<&'static str>)> {
 
 /// Admit an exact capability before producing a fresh result.
 ///
+/// A development build runs a capability a release build would refuse and records the
+/// would-refuse entry, including one it admits on its compile recipe alone.
+///
 /// # Errors
-/// The capability is absent or lacks release evidence.
+/// The capability is absent or lacks release evidence (a release build).
 pub fn require_capability(
     ctx: &ExecutionContext,
     capability: &'static str,
@@ -139,11 +160,11 @@ pub fn require_capability(
     #[cfg(antecedent_trace_attribution)]
     let standing = owned.as_ref().map(|(admitted, missing)| (*admitted, missing.as_slice()));
     match standing {
-        Some((true, _)) => Ok(()),
-        Some((false, missing)) if !missing.is_empty() => {
+        Some((_, [])) => Ok(()),
+        Some((_, missing)) => {
             antecedent_core::support_gate::require_supported(ctx, detail, missing)
         }
-        _ => antecedent_core::support_gate::require_supported(ctx, detail, &[capability]),
+        None => antecedent_core::support_gate::require_supported(ctx, detail, &[capability]),
     }
 }
 

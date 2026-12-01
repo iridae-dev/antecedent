@@ -521,53 +521,52 @@ mod tests {
     }
 
     #[test]
-    fn repeated_fits_reuse_workspace_capacity() {
-        let t = vec![0.0, 1.0, 0.0, 1.0];
-        let y = vec![1.0, 3.0, 1.5, 2.5];
-        let design = CompiledDesign::linear_adjustment(&t, &[], &y, &[]).unwrap();
-        let backend = FaerBackend;
-        let mut ws = LeastSquaresWorkspace::default();
-        let _ = design.fit_ols(&backend, &mut ws).unwrap();
-        let cap_scratch = ws.scratch.capacity();
-        let ptr = ws.scratch.as_ptr();
-        let res_ptr = ws.residuals.as_ptr();
-        let res_cap = ws.residuals.capacity();
-        for _ in 0..20 {
-            let _ = design.fit_ols(&backend, &mut ws).unwrap();
-            assert_eq!(ws.scratch.as_ptr(), ptr);
-            assert_eq!(ws.scratch.capacity(), cap_scratch);
-            assert_eq!(ws.residuals.as_ptr(), res_ptr);
-            assert_eq!(ws.residuals.capacity(), res_cap);
-        }
-    }
-
-    #[test]
-    fn hot_path_allocation_gate_no_scratch_growth() {
+    fn repeated_fits_reuse_workspace_buffers_without_growth() {
         // Prepared OLS hot path performs no repeated scratch allocation.
+        let small_t = vec![0.0, 1.0, 0.0, 1.0];
+        let small_y = vec![1.0, 3.0, 1.5, 2.5];
         let n = 400usize;
         let t: Vec<f64> = (0..n).map(|i| (i % 2) as f64).collect();
         let z: Vec<f64> = (0..n).map(|i| i as f64 / n as f64).collect();
         let y: Vec<f64> = (0..n).map(|i| 1.0 + 2.0 * t[i] + z[i]).collect();
-        let design = CompiledDesign::linear_adjustment(
-            &t,
-            &[(VariableId::from_raw(2), z.as_slice())],
-            &y,
-            &[],
-        )
-        .unwrap();
-        let backend = FaerBackend;
-        let mut ws = LeastSquaresWorkspace::default();
-        let _ = design.fit_ols(&backend, &mut ws).unwrap();
-        let scratch_ptr = ws.scratch.as_ptr();
-        let scratch_cap = ws.scratch.capacity();
-        let rhs_ptr = ws.rhs.as_ptr();
-        let rhs_cap = ws.rhs.capacity();
-        for _ in 0..250 {
+        // (case, design, repeated fits)
+        let cases = [
+            (
+                "four rows, treatment only",
+                CompiledDesign::linear_adjustment(&small_t, &[], &small_y, &[]).unwrap(),
+                20usize,
+            ),
+            (
+                "larger prepared hot path",
+                CompiledDesign::linear_adjustment(
+                    &t,
+                    &[(VariableId::from_raw(2), z.as_slice())],
+                    &y,
+                    &[],
+                )
+                .unwrap(),
+                250,
+            ),
+        ];
+        for (case, design, fits) in cases {
+            let backend = FaerBackend;
+            let mut ws = LeastSquaresWorkspace::default();
             let _ = design.fit_ols(&backend, &mut ws).unwrap();
-            assert_eq!(ws.scratch.as_ptr(), scratch_ptr);
-            assert_eq!(ws.scratch.capacity(), scratch_cap);
-            assert_eq!(ws.rhs.as_ptr(), rhs_ptr);
-            assert_eq!(ws.rhs.capacity(), rhs_cap);
+            let scratch_ptr = ws.scratch.as_ptr();
+            let scratch_cap = ws.scratch.capacity();
+            let res_ptr = ws.residuals.as_ptr();
+            let res_cap = ws.residuals.capacity();
+            let rhs_ptr = ws.rhs.as_ptr();
+            let rhs_cap = ws.rhs.capacity();
+            for fit in 0..fits {
+                let _ = design.fit_ols(&backend, &mut ws).unwrap();
+                assert_eq!(ws.scratch.as_ptr(), scratch_ptr, "{case}: scratch moved at fit {fit}");
+                assert_eq!(ws.scratch.capacity(), scratch_cap, "{case}: scratch grew at fit {fit}");
+                assert_eq!(ws.residuals.as_ptr(), res_ptr, "{case}: residuals moved at fit {fit}");
+                assert_eq!(ws.residuals.capacity(), res_cap, "{case}: residuals grew at fit {fit}");
+                assert_eq!(ws.rhs.as_ptr(), rhs_ptr, "{case}: rhs moved at fit {fit}");
+                assert_eq!(ws.rhs.capacity(), rhs_cap, "{case}: rhs grew at fit {fit}");
+            }
         }
     }
 }

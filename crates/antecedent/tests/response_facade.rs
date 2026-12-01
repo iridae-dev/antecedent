@@ -153,7 +153,7 @@ fn simultaneous_curve_band_runs_through_public_study_facade() {
 #[test]
 fn selected_outcome_curve_runs_through_facade_without_complete_data_bands() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/observation_primitives/expected.json"
+        "../../../assurance/verification/conformance/response/observation_primitives/expected.json"
     ))
     .unwrap();
     let sel = &pin["selected_outcome"];
@@ -289,7 +289,7 @@ fn intervention_response_runs_through_public_study_facade_with_its_own_strategy(
 #[test]
 fn intervention_response_conforms_to_known_truth_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/intervention_response/expected.json"
+        "../../../assurance/verification/conformance/response/intervention_response/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(fixture["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -365,7 +365,7 @@ fn intervention_response_conforms_to_known_truth_fixture() {
 )]
 fn two_point_curve_contrast_conforms_to_average_effect_under_shared_linear_contract() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/two_point_curve_average_effect/expected.json"
+        "../../../assurance/verification/conformance/response/two_point_curve_average_effect/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(fixture["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -396,7 +396,7 @@ fn two_point_curve_contrast_conforms_to_average_effect_under_shared_linear_contr
     });
 
     let bayes_pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/response_surfaces/expected.json"
+        "../../../assurance/verification/conformance/bayesian/response_surfaces/expected.json"
     ))
     .unwrap();
     for accepted in [false, true] {
@@ -668,7 +668,7 @@ fn prepared_graph_posterior_response_reuses_identification() {
 #[test]
 fn graph_posterior_intervention_response_cheap_and_full_run_plugin_refuters() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["static_response"];
@@ -903,7 +903,7 @@ fn response_values(value: &ResponseValue) -> Vec<f64> {
 )]
 fn graph_posterior_response_known_truth_conditional_on_identified() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["static_response"];
@@ -1054,7 +1054,7 @@ fn graph_posterior_response_known_truth_conditional_on_identified() {
 #[test]
 fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let data = known_truth_response_data(&expected["static_response"]);
@@ -1485,17 +1485,12 @@ fn interactive_graph_posterior_response_subsamples_like_the_ate_path() {
     assert!(full_mix.subsampled_out_mass.abs() < 1e-12);
 
     let interactive = run(antecedent::LatencyMode::Interactive);
-    let note = interactive
-        .diagnostics
-        .iter()
-        .find(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC)
-        .expect("subsample diagnostic");
+    assert!(
+        interactive.diagnostics.iter().any(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC),
+        "the subsample is disclosed"
+    );
     let admitted = interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes());
     let dropped = n_identified - admitted;
-    assert!(note.message.contains(&format!("subsampled_out_atoms={dropped}")), "{}", note.message);
-    assert!(note.message.contains(&format!("admitted_identified={admitted}")), "{}", note.message);
-    assert!(note.message.contains("Interactive latency tier"), "{}", note.message);
-    assert!(note.message.contains("reported as subsampled_out_mass"), "{}", note.message);
     let mix = interactive.structural_response.as_ref().unwrap();
     let evaluated = mix.atoms.iter().filter(|atom| atom.value.is_some()).count();
     assert_eq!(evaluated, admitted);
@@ -1532,164 +1527,160 @@ fn interactive_graph_posterior_response_subsamples_like_the_ate_path() {
             .abs()
             < 1e-9
     );
-    let envelope = interactive
-        .diagnostics
-        .iter()
-        .find(|d| d.code.as_ref() == "estimate.response.graph_posterior")
-        .unwrap();
-    assert!(envelope.message.contains("subsampled_out_mass="), "{}", envelope.message);
     assert_eq!(
         interactive.identification.status,
         antecedent_core::IdentificationStatus::GraphDependent
     );
 }
 
-/// The Frequentist graph-posterior ATE reports atoms the Interactive subsample
-/// dropped as subsampled-out mass, separate from structural unidentified mass,
-/// and stays graph-dependent.
+/// The graph-posterior ATE reports atoms the Interactive subsample dropped as subsampled-out
+/// mass, separate from structural unidentified mass, and stays graph-dependent: under
+/// Frequentist inference through its envelope diagnostic, and under Bayesian inference as
+/// posterior subsampled-out mass that the posterior artifact carries.
 #[test]
+#[allow(clippy::too_many_lines, reason = "one scenario compared across both inference modes")]
 fn interactive_graph_posterior_ate_reports_subsampled_out_mass_separately() {
     use antecedent::analysis::interactive_admitted_envelope_atoms;
 
-    let (data, gp, n_identified) = interactive_budget_fixture();
-    let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-    let ctx = ExecutionContext::for_tests(9);
-    let run = |latency: antecedent::LatencyMode| {
-        Study::tabular(data.clone())
-            .graph_posterior(gp.clone())
-            .query(query.clone())
-            .inference(InferenceMode::Frequentist)
-            .latency_mode(latency)
-            .refute(RefuteSuite::None)
-            .bootstrap_replicates(0)
-            .build()
-            .unwrap()
-            .run(&ctx)
-            .unwrap()
-    };
-    let envelope_masses = |result: &antecedent::StudyResult| {
-        let message = &result
+    // Frequentist inference.
+    {
+        let (data, gp, n_identified) = interactive_budget_fixture();
+        let query =
+            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+        let ctx = ExecutionContext::for_tests(9);
+        let run = |latency: antecedent::LatencyMode| {
+            Study::tabular(data.clone())
+                .graph_posterior(gp.clone())
+                .query(query.clone())
+                .inference(InferenceMode::Frequentist)
+                .latency_mode(latency)
+                .refute(RefuteSuite::None)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap()
+                .run(&ctx)
+                .unwrap()
+        };
+        let envelope_masses = |result: &antecedent::StudyResult| {
+            let message = &result
+                .diagnostics
+                .iter()
+                .find(|d| d.code.as_ref() == "estimate.graph_posterior.envelope")
+                .expect("envelope diagnostic")
+                .message;
+            let field = |name: &str| -> f64 {
+                let tail = message.split(&format!(" {name}=")).nth(1).expect(name);
+                tail.split([',', ' ']).next().unwrap().parse().unwrap()
+            };
+            (field("unidentified_mass"), field("subsampled_out_mass"))
+        };
+        let unidentified = 1.0 / (n_identified + 1) as f64;
+
+        let full = run(antecedent::LatencyMode::Standard);
+        let (full_unidentified, full_dropped) = envelope_masses(&full);
+        assert!((full_unidentified - unidentified).abs() < 1e-12);
+        assert!(full_dropped.abs() < 1e-12);
+
+        let interactive = run(antecedent::LatencyMode::Interactive);
+        assert!(interactive.diagnostics.iter().any(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC));
+        let (interactive_unidentified, dropped_mass) = envelope_masses(&interactive);
+        let admitted = interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes());
+        let dropped = n_identified - admitted;
+        assert!(
+            (interactive_unidentified - unidentified).abs() < 1e-12,
+            "dropped atoms must not be reported as unidentified: {interactive_unidentified}"
+        );
+        assert!((dropped_mass - dropped as f64 / (n_identified + 1) as f64).abs() < 1e-12);
+        assert_eq!(
+            interactive.identification.status,
+            antecedent_core::IdentificationStatus::GraphDependent
+        );
+    }
+
+    // Bayesian inference.
+    {
+        let (data, gp, n_identified) = interactive_budget_fixture();
+        let n_atoms = n_identified + 1;
+        let query =
+            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+        let ctx = ExecutionContext::for_tests(9);
+        let run = |latency: antecedent::LatencyMode| {
+            Study::tabular(data.clone())
+                .graph_posterior(gp.clone())
+                .query(query.clone())
+                .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64)))
+                .latency_mode(latency)
+                .refute(RefuteSuite::None)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap()
+                .run(&ctx)
+                .unwrap()
+        };
+        let unidentified = 1.0 / n_atoms as f64;
+
+        let full = run(antecedent::LatencyMode::Standard);
+        assert!(full.diagnostics.iter().all(|d| d.code.as_ref() != SUBSAMPLE_DIAGNOSTIC));
+        let full_post = full.posterior.as_ref().unwrap();
+        assert!((full_post.unidentified_mass - unidentified).abs() < 1e-12);
+        assert!(full_post.subsampled_out_mass.abs() < 1e-12);
+
+        let interactive = run(antecedent::LatencyMode::Interactive);
+        let note = interactive
+            .diagnostics
+            .iter()
+            .find(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC)
+            .expect("subsample diagnostic");
+        assert!(note.message.contains("reported as subsampled_out_mass"), "{}", note.message);
+        assert!(
+            note.message.contains(&format!(
+                "admitted_identified={}",
+                interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes())
+            )),
+            "{}",
+            note.message
+        );
+        assert!(!note.message.contains("folds"), "{}", note.message);
+        let post = interactive.posterior.as_ref().unwrap();
+        let admitted = interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes());
+        let dropped = n_identified - admitted;
+        assert!(
+            (post.unidentified_mass - unidentified).abs() < 1e-12,
+            "dropped atoms must not be reported as unidentified: {}",
+            post.unidentified_mass
+        );
+        assert!(
+            (post.subsampled_out_mass - dropped as f64 / n_atoms as f64).abs() < 1e-12,
+            "{}",
+            post.subsampled_out_mass
+        );
+        let mixed = admitted as f64 / n_atoms as f64;
+        assert!((mixed + post.unidentified_mass + post.subsampled_out_mass - 1.0).abs() < 1e-12);
+        assert_eq!(post.identification, antecedent_core::IdentificationStatus::GraphDependent);
+        let envelope = interactive
             .diagnostics
             .iter()
             .find(|d| d.code.as_ref() == "estimate.graph_posterior.envelope")
-            .expect("envelope diagnostic")
-            .message;
-        let field = |name: &str| -> f64 {
-            let tail = message.split(&format!(" {name}=")).nth(1).expect(name);
-            tail.split([',', ' ']).next().unwrap().parse().unwrap()
-        };
-        (field("unidentified_mass"), field("subsampled_out_mass"))
-    };
-    let unidentified = 1.0 / (n_identified + 1) as f64;
-
-    let full = run(antecedent::LatencyMode::Standard);
-    let (full_unidentified, full_dropped) = envelope_masses(&full);
-    assert!((full_unidentified - unidentified).abs() < 1e-12);
-    assert!(full_dropped.abs() < 1e-12);
-
-    let interactive = run(antecedent::LatencyMode::Interactive);
-    assert!(interactive.diagnostics.iter().any(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC));
-    let (interactive_unidentified, dropped_mass) = envelope_masses(&interactive);
-    let admitted = interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes());
-    let dropped = n_identified - admitted;
-    assert!(
-        (interactive_unidentified - unidentified).abs() < 1e-12,
-        "dropped atoms must not be reported as unidentified: {interactive_unidentified}"
-    );
-    assert!((dropped_mass - dropped as f64 / (n_identified + 1) as f64).abs() < 1e-12);
-    assert_eq!(
-        interactive.identification.status,
-        antecedent_core::IdentificationStatus::GraphDependent
-    );
-}
-
-/// The Bayesian graph-posterior ATE reports atoms the Interactive subsample
-/// dropped as posterior subsampled-out mass, keeps unidentified mass at the
-/// full ensemble's share, and stays graph-dependent.
-#[test]
-fn interactive_bayesian_graph_posterior_ate_reports_subsampled_out_mass_separately() {
-    use antecedent::analysis::interactive_admitted_envelope_atoms;
-
-    let (data, gp, n_identified) = interactive_budget_fixture();
-    let n_atoms = n_identified + 1;
-    let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-    let ctx = ExecutionContext::for_tests(9);
-    let run = |latency: antecedent::LatencyMode| {
-        Study::tabular(data.clone())
-            .graph_posterior(gp.clone())
-            .query(query.clone())
-            .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(64)))
-            .latency_mode(latency)
-            .refute(RefuteSuite::None)
-            .bootstrap_replicates(0)
-            .build()
-            .unwrap()
-            .run(&ctx)
-            .unwrap()
-    };
-    let unidentified = 1.0 / n_atoms as f64;
-
-    let full = run(antecedent::LatencyMode::Standard);
-    assert!(full.diagnostics.iter().all(|d| d.code.as_ref() != SUBSAMPLE_DIAGNOSTIC));
-    let full_post = full.posterior.as_ref().unwrap();
-    assert!((full_post.unidentified_mass - unidentified).abs() < 1e-12);
-    assert!(full_post.subsampled_out_mass.abs() < 1e-12);
-
-    let interactive = run(antecedent::LatencyMode::Interactive);
-    let note = interactive
-        .diagnostics
-        .iter()
-        .find(|d| d.code.as_ref() == SUBSAMPLE_DIAGNOSTIC)
-        .expect("subsample diagnostic");
-    assert!(note.message.contains("reported as subsampled_out_mass"), "{}", note.message);
-    assert!(
-        note.message.contains(&format!(
-            "admitted_identified={}",
-            interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes())
-        )),
-        "{}",
-        note.message
-    );
-    assert!(!note.message.contains("folds"), "{}", note.message);
-    let post = interactive.posterior.as_ref().unwrap();
-    let admitted = interactive_admitted_envelope_atoms(n_identified, ctx.memory_limit_bytes());
-    let dropped = n_identified - admitted;
-    assert!(
-        (post.unidentified_mass - unidentified).abs() < 1e-12,
-        "dropped atoms must not be reported as unidentified: {}",
-        post.unidentified_mass
-    );
-    assert!(
-        (post.subsampled_out_mass - dropped as f64 / n_atoms as f64).abs() < 1e-12,
-        "{}",
-        post.subsampled_out_mass
-    );
-    let mixed = admitted as f64 / n_atoms as f64;
-    assert!((mixed + post.unidentified_mass + post.subsampled_out_mass - 1.0).abs() < 1e-12);
-    assert_eq!(post.identification, antecedent_core::IdentificationStatus::GraphDependent);
-    let envelope = interactive
-        .diagnostics
-        .iter()
-        .find(|d| d.code.as_ref() == "estimate.graph_posterior.envelope")
-        .expect("envelope diagnostic");
-    assert!(
-        envelope.message.contains(&format!("subsampled_out_mass={}", post.subsampled_out_mass)),
-        "{}",
-        envelope.message
-    );
-
-    // The posterior artifact carries the split.
-    let bytes = antecedent_io::encode_causal_posterior_bytes(post, "subsampled").unwrap();
-    let (wire, _) = antecedent_io::decode_causal_posterior_bytes(&bytes).unwrap();
-    assert!((wire.subsampled_out_mass - post.subsampled_out_mass).abs() < f64::EPSILON);
-    assert!((wire.unidentified_mass - post.unidentified_mass).abs() < f64::EPSILON);
-    // The result's status follows the posterior's: uncovered mass of either
-    // kind leaves the mixture graph-dependent, at every tier.
-    for result in [&full, &interactive] {
-        assert_eq!(
-            result.identification.status,
-            antecedent_core::IdentificationStatus::GraphDependent
+            .expect("envelope diagnostic");
+        assert!(
+            envelope.message.contains(&format!("subsampled_out_mass={}", post.subsampled_out_mass)),
+            "{}",
+            envelope.message
         );
+
+        // The posterior artifact carries the split.
+        let bytes = antecedent_io::encode_causal_posterior_bytes(post, "subsampled").unwrap();
+        let (wire, _) = antecedent_io::decode_causal_posterior_bytes(&bytes).unwrap();
+        assert!((wire.subsampled_out_mass - post.subsampled_out_mass).abs() < f64::EPSILON);
+        assert!((wire.unidentified_mass - post.unidentified_mass).abs() < f64::EPSILON);
+        // The result's status follows the posterior's: uncovered mass of either
+        // kind leaves the mixture graph-dependent, at every tier.
+        for result in [&full, &interactive] {
+            assert_eq!(
+                result.identification.status,
+                antecedent_core::IdentificationStatus::GraphDependent
+            );
+        }
     }
 }
 

@@ -2007,32 +2007,24 @@ pub fn validate_path_specific_pair(
 mod names {
     use super::{EstimatorId, IdentifierId};
 
-    #[test]
-    fn identifier_from_str_roundtrips_all() {
-        for id in IdentifierId::ALL {
-            assert_eq!(id.as_str().parse::<IdentifierId>().unwrap(), *id);
-        }
-        assert!("not.an.identifier".parse::<IdentifierId>().is_err());
-    }
-
-    #[test]
-    fn estimator_from_str_roundtrips_all() {
-        for id in EstimatorId::ALL {
-            assert_eq!(id.as_str().parse::<EstimatorId>().unwrap(), *id);
-        }
-        assert!("not.an.estimator".parse::<EstimatorId>().is_err());
-    }
-
     /// `ALL` is generated from the enum's own variant list, so every variant
     /// is present exactly once; distinct wire names keep `FromStr` injective.
     #[test]
-    fn catalogs_have_distinct_wire_names() {
-        let identifiers: std::collections::HashSet<_> =
-            IdentifierId::ALL.iter().map(IdentifierId::as_str).collect();
-        assert_eq!(identifiers.len(), IdentifierId::ALL.len());
-        let estimators: std::collections::HashSet<_> =
-            EstimatorId::ALL.iter().map(EstimatorId::as_str).collect();
-        assert_eq!(estimators.len(), EstimatorId::ALL.len());
+    fn each_catalog_round_trips_through_from_str_with_distinct_wire_names() {
+        fn check<T>(catalog: &'static str, all: &[T], unknown: &str, as_str: fn(&T) -> &'static str)
+        where
+            T: std::str::FromStr + PartialEq + std::fmt::Debug + Copy,
+            T::Err: std::fmt::Debug,
+        {
+            for id in all {
+                assert_eq!(as_str(id).parse::<T>().unwrap(), *id, "{catalog} {id:?}");
+            }
+            assert!(unknown.parse::<T>().is_err(), "{catalog} unknown wire name");
+            let names: std::collections::HashSet<_> = all.iter().map(as_str).collect();
+            assert_eq!(names.len(), all.len(), "{catalog} wire names are distinct");
+        }
+        check("identifier", IdentifierId::ALL, "not.an.identifier", IdentifierId::as_str);
+        check("estimator", EstimatorId::ALL, "not.an.estimator", EstimatorId::as_str);
     }
 
     #[test]

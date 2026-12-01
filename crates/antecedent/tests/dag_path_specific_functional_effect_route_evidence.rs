@@ -19,7 +19,7 @@ const BAYESIAN_TOLERANCE: f64 = 2.5e-3;
 
 fn pin() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/path_specific_edge_gformula/expected.json"
+        "../../../assurance/verification/conformance/estimate/path_specific_edge_gformula/expected.json"
     ))
     .unwrap()
 }

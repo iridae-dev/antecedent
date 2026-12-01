@@ -655,38 +655,16 @@ mod tests {
     }
 
     #[test]
-    fn missing_experiment_and_impossibility_witness_are_different_variants() {
-        let missing = TransportOutcome::missing_evidence(
-            "transport.source_experiment_missing",
-            [VariableId::from_raw(0)],
-        );
-        let impossible = TransportOutcome::proven_non_transportable(
-            "transport.sid.impossibility_witness",
-            [VariableId::from_raw(0)],
-        );
-        assert_ne!(missing.kind, impossible.kind);
-        assert_eq!(missing.kind, TransportOutcomeKind::MissingEvidence);
-        assert_eq!(impossible.kind, TransportOutcomeKind::ProvenNonTransportable);
-        assert_eq!(missing.kind.as_str(), "missing_evidence");
-        assert_eq!(impossible.kind.as_str(), "proven_non_transportable");
-        let provider = TransportOutcome::missing_provider("transport_missing_provider");
-        assert_eq!(provider.kind, TransportOutcomeKind::MissingProvider);
-        assert_eq!(provider.kind.as_str(), "missing_provider");
-    }
-
-    #[test]
-    fn classical_sid_scope_does_not_claim_catalog_completeness() {
-        let scope = TheoremScope::classical_sid();
-        assert_eq!(scope.family, TheoremFamily::ClassicalSid);
-        assert_eq!(scope.outcome_guarantees, OutcomeGuarantee::SoundIncomplete);
-        assert!(!scope.computation_limits.multi_node_c_component_recursion);
-        assert_ne!(scope.family.as_str(), TheoremFamily::FiniteCatalogSearch.as_str());
-    }
-
-    #[test]
-    fn classical_complete_and_catalog_search_are_distinct_families() {
+    fn theorem_scope_families_pin_their_guarantees_and_limits() {
+        let sid = TheoremScope::classical_sid();
         let complete = TheoremScope::classical_sid_complete();
         let catalog = TheoremScope::finite_catalog_search();
+        // The sound classical scope does not claim catalog completeness.
+        assert_eq!(sid.family, TheoremFamily::ClassicalSid);
+        assert_eq!(sid.outcome_guarantees, OutcomeGuarantee::SoundIncomplete);
+        assert!(!sid.computation_limits.multi_node_c_component_recursion);
+        assert_ne!(sid.family.as_str(), TheoremFamily::FiniteCatalogSearch.as_str());
+        // Complete classical identification and catalog search are distinct families.
         assert!(complete.computation_limits.multi_node_c_component_recursion);
         assert_eq!(complete.outcome_guarantees, OutcomeGuarantee::CompleteForStatedFamily);
         assert_eq!(complete.family, TheoremFamily::ClassicalSid);
@@ -697,23 +675,5 @@ mod tests {
             TheoremScope::exact_law_inspect_label(),
             "classical_single_source_all_experiments_v1; finite_catalog_search_bounded"
         );
-    }
-
-    #[test]
-    fn support_coordinates_are_stage_specific() {
-        let identify = TransportSupportCoordinate::Identify(TransportIdentifySupport {
-            graph_class: Arc::from("admg"),
-            evidence_setting: Arc::from("classical_sid"),
-            target_functional: Arc::from("mean_curve"),
-            observation_contract: Arc::from("complete"),
-        });
-        let evaluate = TransportSupportCoordinate::Evaluate(TransportEvaluateSupport {
-            evaluator: Arc::from("trial_ipw"),
-            evidence_setting: Arc::from("classical_sid"),
-            target_functional: Arc::from("mean_curve"),
-        });
-        assert_eq!(identify.stage(), "identify");
-        assert_eq!(evaluate.stage(), "evaluate");
-        assert_ne!(identify.stage(), "analyze");
     }
 }

@@ -196,29 +196,40 @@ def test_retained_bayesian_result_exports_and_loads_without_refitting(monkeypatc
     assert bytes(loaded.export()) == bytes(exported)
 
 
-@pytest.mark.parametrize(
-    "change, message",
-    [
-        ({"mean": []}, "summaries must match"),
-        ({"sd": []}, "summaries must match"),
-        ({"q025": []}, "summaries must match"),
-        ({"q975": []}, "summaries must match"),
-        ({"quantity_names": []}, "summaries must match"),
-        ({"mean": [float("nan")]}, "summaries must be finite"),
-        ({"sd": [float("inf")]}, "summaries must be finite"),
-        ({"q025": [float("nan")]}, "summaries must be finite"),
-        ({"q975": [float("inf")]}, "summaries must be finite"),
-        ({"sd": [-0.1]}, "non-negative SD"),
-        ({"q025": [3.0], "q975": [1.0]}, "ordered quantiles"),
-        ({"n_draws": 0}, "draw count must be positive"),
-        ({"n_draws": 2**32}, "n_draws exceeds u32"),
-        ({"unidentified_mass": float("nan")}, "unidentified mass"),
-        ({"unidentified_mass": 0.8, "subsampled_out_mass": 0.3}, "subsampled-out mass"),
-        ({"backend_id": "  "}, "backend id"),
-        ({"identification": "invented"}, "identification status"),
-    ],
-)
-def test_moments_constructor_refuses_invalid_summaries(change, message):
+_MOMENTS_REFUSALS = [
+    ({"mean": []}, "summaries must match"),
+    ({"sd": []}, "summaries must match"),
+    ({"q025": []}, "summaries must match"),
+    ({"q975": []}, "summaries must match"),
+    ({"quantity_names": []}, "summaries must match"),
+    ({"mean": [float("nan")]}, "summaries must be finite"),
+    ({"sd": [float("inf")]}, "summaries must be finite"),
+    ({"q025": [float("nan")]}, "summaries must be finite"),
+    ({"q975": [float("inf")]}, "summaries must be finite"),
+    ({"sd": [-0.1]}, "non-negative SD"),
+    ({"q025": [3.0], "q975": [1.0]}, "ordered quantiles"),
+    ({"n_draws": 0}, "draw count must be positive"),
+    ({"n_draws": 2**32}, "n_draws exceeds u32"),
+    ({"unidentified_mass": float("nan")}, "unidentified mass"),
+    ({"unidentified_mass": 0.8, "subsampled_out_mass": 0.3}, "subsampled-out mass"),
+    ({"backend_id": "  "}, "backend id"),
+    ({"identification": "invented"}, "identification status"),
+]
+
+_DRAW_REFUSALS = [
+    ({"draws": [1.0, 2.0]}, "draws length"),
+    ({"n_draws": 2}, "draws length"),
+    ({"draws": [1.0, float("nan"), 3.0]}, "draws must be finite"),
+    ({"draws": [1.0, 2.0, float("inf")]}, "draws must be finite"),
+    ({"mean": [3.0]}, "disagree with the embedded draws"),
+    ({"sd": [-1.0]}, "non-negative SD"),
+    ({"q975": []}, "summaries must match"),
+    ({"n_draws": 0}, "draw count must be positive"),
+    ({"n_draws": 2**32}, "n_draws exceeds u32"),
+]
+
+
+def _construct_moments(**change):
     kwargs = dict(
         n_draws=3,
         mean=[2.0],
@@ -230,66 +241,10 @@ def test_moments_constructor_refuses_invalid_summaries(change, message):
         quantity_names=["ate"],
     )
     kwargs.update(change)
-    with pytest.raises(CausalValueError, match=message):
-        _native.PosteriorArtifact.from_moments(**kwargs)
+    return _native.PosteriorArtifact.from_moments(**kwargs)
 
 
-def test_moments_constructor_accepts_deterministic_and_skewed_summaries():
-    # Zero SD is a legitimate point mass; a nonzero-SD mean need not lie
-    # inside its central quantile interval for a skewed distribution.
-    artifact = _native.PosteriorArtifact.from_moments(
-        n_draws=3,
-        mean=[2.0, 2.0],
-        sd=[0.0, 10.0],
-        q025=[2.0, 0.0],
-        q975=[2.0, 1.0],
-        backend_id="conjugate",
-        identification="NonparametricallyIdentified",
-        quantity_names=["ate", "skewed"],
-    )
-    assert np.isnan(artifact.hessian_condition)
-    decoded = _native.decode_posterior_artifact(_native.encode_posterior_artifact(artifact))
-    assert decoded.mean == [2.0, 2.0]
-    assert decoded.sd == [0.0, 10.0]
-    assert decoded.q025 == [2.0, 0.0]
-    assert decoded.q975 == [2.0, 1.0]
-    assert decoded.quantity_names == ["ate", "skewed"]
-    assert len(decoded.draws) == 0
-
-
-def test_moments_accept_zero_sd_with_distinct_tiny_quantiles():
-    # A variance calculation can underflow to zero while values remain distinct.
-    artifact = _native.PosteriorArtifact.from_moments(
-        n_draws=2,
-        mean=[0.0],
-        sd=[0.0],
-        q025=[-1e-200],
-        q975=[1e-200],
-        backend_id="conjugate",
-        identification="NonparametricallyIdentified",
-        quantity_names=["ate"],
-    )
-    decoded = _native.decode_posterior_artifact(_native.encode_posterior_artifact(artifact))
-    assert decoded.sd == [0.0]
-    assert decoded.q025 == [-1e-200]
-    assert decoded.q975 == [1e-200]
-
-
-@pytest.mark.parametrize(
-    "change, message",
-    [
-        ({"draws": [1.0, 2.0]}, "draws length"),
-        ({"n_draws": 2}, "draws length"),
-        ({"draws": [1.0, float("nan"), 3.0]}, "draws must be finite"),
-        ({"draws": [1.0, 2.0, float("inf")]}, "draws must be finite"),
-        ({"mean": [3.0]}, "disagree with the embedded draws"),
-        ({"sd": [-1.0]}, "non-negative SD"),
-        ({"q975": []}, "summaries must match"),
-        ({"n_draws": 0}, "draw count must be positive"),
-        ({"n_draws": 2**32}, "n_draws exceeds u32"),
-    ],
-)
-def test_draw_constructor_refuses_invalid_metadata_and_draws(change, message):
+def _construct_draws(**change):
     kwargs = dict(
         n_draws=3,
         mean=[2.0],
@@ -302,29 +257,95 @@ def test_draw_constructor_refuses_invalid_metadata_and_draws(change, message):
         quantity_names=["ate"],
     )
     kwargs.update(change)
+    return _native.PosteriorArtifact(**kwargs)
+
+
+@pytest.mark.parametrize(
+    ("construct", "change", "message"),
+    [
+        pytest.param(_construct_moments, change, message, id=f"moments-{index}")
+        for index, (change, message) in enumerate(_MOMENTS_REFUSALS)
+    ]
+    + [
+        pytest.param(_construct_draws, change, message, id=f"draws-{index}")
+        for index, (change, message) in enumerate(_DRAW_REFUSALS)
+    ],
+)
+def test_posterior_constructors_refuse_invalid_summaries_metadata_and_draws(
+    construct, change, message
+):
     with pytest.raises(CausalValueError, match=message):
-        _native.PosteriorArtifact(**kwargs)
+        construct(**change)
 
 
-def test_draw_constructor_accepts_valid_draws_and_explicit_empty_summary():
-    kwargs = dict(
-        n_draws=3,
-        mean=[2.0],
-        sd=[1.0],
-        q025=[1.05],
-        q975=[2.95],
-        backend_id="conjugate",
-        identification="NonparametricallyIdentified",
-        quantity_names=["ate"],
-    )
-    full = _native.PosteriorArtifact(**kwargs, draws=[1.0, 2.0, 3.0])
-    roundtrip = _native.decode_posterior_artifact(_native.encode_posterior_artifact(full))
-    np.testing.assert_array_equal(roundtrip.draws, [1.0, 2.0, 3.0])
-    assert np.isnan(roundtrip.hessian_condition)
-    summary = _native.PosteriorArtifact(**kwargs, draws=[])
-    decoded = _native.decode_posterior_artifact(_native.encode_posterior_artifact(summary))
-    assert len(decoded.draws) == 0
-    assert decoded.mean == [2.0]
+def _decoded(artifact):
+    return _native.decode_posterior_artifact(_native.encode_posterior_artifact(artifact))
+
+
+# Zero SD is a legitimate point mass; a nonzero-SD mean need not lie inside its central quantile
+# interval for a skewed distribution; a variance calculation can underflow to zero while
+# quantiles remain distinct; names and draws survive an encode/decode round trip.
+_ROUND_TRIPS = [
+    pytest.param(
+        lambda: _construct_moments(
+            mean=[2.0, 2.0],
+            sd=[0.0, 10.0],
+            q025=[2.0, 0.0],
+            q975=[2.0, 1.0],
+            quantity_names=["ate", "skewed"],
+        ),
+        {
+            "mean": [2.0, 2.0],
+            "sd": [0.0, 10.0],
+            "q025": [2.0, 0.0],
+            "q975": [2.0, 1.0],
+            "quantity_names": ["ate", "skewed"],
+            "draws": [],
+        },
+        True,
+        id="deterministic-and-skewed-summaries",
+    ),
+    pytest.param(
+        lambda: _construct_moments(n_draws=2, mean=[0.0], sd=[0.0], q025=[-1e-200], q975=[1e-200]),
+        {"sd": [0.0], "q025": [-1e-200], "q975": [1e-200]},
+        False,
+        id="zero-sd-with-tiny-quantiles",
+    ),
+    pytest.param(
+        lambda: _construct_draws(),
+        {"draws": [1.0, 2.0, 3.0]},
+        True,
+        id="valid-draws",
+    ),
+    pytest.param(
+        lambda: _construct_draws(draws=[]),
+        {"draws": [], "mean": [2.0]},
+        False,
+        id="explicit-empty-draws-summary",
+    ),
+    pytest.param(
+        lambda: _construct_moments(
+            mean=[2.0, 3.0],
+            sd=[1.0, 0.5],
+            q025=[1.0, 2.0],
+            q975=[3.0, 4.0],
+            quantity_names=["coef_7", "my_named_effect"],
+        ),
+        {"quantity_names": ["coef_7", "my_named_effect"], "mean": [2.0, 3.0]},
+        False,
+        id="indexed-coefficient-and-named-effect",
+    ),
+]
+
+
+@pytest.mark.parametrize(("construct", "expected", "no_hessian"), _ROUND_TRIPS)
+def test_valid_posterior_artifacts_round_trip_through_the_encoding(construct, expected, no_hessian):
+    decoded = _decoded(construct())
+    for field, value in expected.items():
+        np.testing.assert_array_equal(getattr(decoded, field), value, err_msg=field)
+        assert len(getattr(decoded, field)) == len(value), field
+    if no_hessian:
+        assert np.isnan(decoded.hessian_condition)
 
 
 @pytest.mark.parametrize(
@@ -343,19 +364,3 @@ def test_posterior_encoding_refuses_invalid_reserved_coefficient_indices(name):
     )
     with pytest.raises(CausalValueError, match="invalid indexed coefficient quantity"):
         _native.encode_posterior_artifact(artifact)
-
-
-def test_posterior_encoding_preserves_indexed_coefficient_and_named_effect():
-    artifact = _native.PosteriorArtifact.from_moments(
-        n_draws=3,
-        mean=[2.0, 3.0],
-        sd=[1.0, 0.5],
-        q025=[1.0, 2.0],
-        q975=[3.0, 4.0],
-        backend_id="conjugate",
-        identification="NonparametricallyIdentified",
-        quantity_names=["coef_7", "my_named_effect"],
-    )
-    decoded = _native.decode_posterior_artifact(_native.encode_posterior_artifact(artifact))
-    assert decoded.quantity_names == ["coef_7", "my_named_effect"]
-    assert decoded.mean == [2.0, 3.0]

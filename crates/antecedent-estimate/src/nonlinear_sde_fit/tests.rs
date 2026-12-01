@@ -118,7 +118,7 @@ fn epidemic(start: [f64; 3], extra: usize) -> SdeSystem {
 
 fn reference() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../../conformance/gcm/nonlinear_sde_ensemble/expected.json"
+        "../../../../assurance/verification/conformance/gcm/nonlinear_sde_ensemble/expected.json"
     ))
     .unwrap()
 }
@@ -451,8 +451,7 @@ fn trajectories_under_a_known_hold_exclude_the_held_component_from_the_likelihoo
     }
 }
 
-#[test]
-fn partial_noisy_observation_uses_the_extended_kalman_likelihood_and_says_so() {
+fn partial_noisy_fit() -> SdeFit {
     let compiled = epidemic([0.55, 0.3, 0.3], 0).compile().unwrap();
     let truth = simulated(SdeWorld { id: "baseline".into(), ..SdeWorld::default() }, 10, 23, 2);
     let noise = 5.0;
@@ -478,7 +477,7 @@ fn partial_noisy_observation_uses_the_extended_kalman_likelihood_and_says_so() {
     };
     let mut filter_policy = policy();
     filter_policy.filter_step = 0.05;
-    let fit = fit_sde_quasi_likelihood(
+    fit_sde_quasi_likelihood(
         &compiled,
         &[0, 2],
         Some(&model),
@@ -487,7 +486,12 @@ fn partial_noisy_observation_uses_the_extended_kalman_likelihood_and_says_so() {
         filter_policy,
         &ctx(11),
     )
-    .unwrap();
+    .unwrap()
+}
+
+#[test]
+fn partial_noisy_observation_recovers_the_parameters_within_their_standard_errors() {
+    let fit = partial_noisy_fit();
     assert!(fit.log_quasi_likelihood.is_finite());
     // The two fitted parameters (beta, gamma) recover the generating values within their
     // reported standard errors (observed 0.6 and 0.7 standard errors).
@@ -495,6 +499,11 @@ fn partial_noisy_observation_uses_the_extended_kalman_likelihood_and_says_so() {
     for ((value, truth), se) in fit.values.iter().zip([TRUTH[0], TRUTH[2]]).zip(errors) {
         assert!((value - truth).abs() <= 3.0 * se, "{value} vs {truth} (se {se})");
     }
+}
+
+#[test]
+fn partial_noisy_observation_uses_the_extended_kalman_likelihood_and_says_so() {
+    let fit = partial_noisy_fit();
     assert_eq!(fit.discretization.likelihood, "extended_kalman_euler_innovation");
     assert_eq!(fit.identification.unobserved_components, vec!["S", "R"]);
     for condition in ["extended_kalman_linearization", "unobserved_state_filtered"] {

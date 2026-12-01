@@ -573,8 +573,9 @@ fn lower_tail_objective_is_no_larger_than_the_mean() {
 #[test]
 #[allow(clippy::float_cmp, reason = "the fixture checks the exact boundary")]
 fn the_in_test_closed_forms_match_the_conformance_document() {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/design/adaptive_policy_search/expected.json");
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(
+        "../../assurance/verification/conformance/design/adaptive_policy_search/expected.json",
+    );
     let doc: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let get = |a: &str, b: &str| doc[a][b].as_f64().unwrap();

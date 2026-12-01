@@ -919,17 +919,17 @@ mod tests {
     }
 
     #[test]
-    fn grid_allocation_is_fallible_and_large_grids_stay_canonical() {
+    fn grid_allocation_and_configuration_cap_are_resource_limits_and_large_grids_stay_canonical() {
+        // A 128-value grid is accepted and canonically ordered.
         let values = (1_u32..=128).rev().map(f64::from).collect::<Vec<_>>();
         let tuning = RidgeTuning::new(&values, 3).unwrap();
         assert_eq!(tuning.lambdas(), &(1_u32..=128).map(f64::from).collect::<Vec<_>>());
+        // Allocation is fallible.
         let error = allocate_penalty_grid(usize::MAX).unwrap_err();
         assert_eq!(error.reason_code(), Some("execution_resource_limit"));
-    }
-
-    #[test]
-    fn grid_configuration_cap_precedes_input_validation_and_copying() {
+        // The configuration cap precedes input validation and copying.
         let max = usize::try_from(RidgeTuning::context_free_max_grid_len()).unwrap();
+        assert!(max > values.len(), "the cap admits the canonical grid above");
         assert!(RidgeTuning::check_context_free_grid_len(max).is_ok());
         assert!(RidgeTuning::check_context_free_grid_len(max + 1).is_err());
         let oversized = vec![f64::NAN; max + 1];
@@ -937,7 +937,6 @@ mod tests {
             RidgeTuning::new(&oversized, 3).unwrap_err().reason_code(),
             Some("execution_resource_limit")
         );
-        assert!(max > 128);
     }
 
     #[test]
@@ -1237,46 +1236,42 @@ mod tests {
     }
 
     #[test]
-    fn a_cancelled_penalty_selection_is_a_stop_never_a_verdict() {
-        let d = duplicated();
-        let input = RidgeFoldInput {
-            design_train: &d.train,
-            n_train: 80,
-            design_valid: &d.valid,
-            n_valid: 20,
-            ncols: 4,
-            t_train: &d.t,
-            units: &d.units,
-            fold: 0,
-            seed: 5,
-            weights: None,
-        };
-        let ctx = ExecutionContext::for_tests(5);
-        ctx.cancellation.cancel();
-        let error = fit_ridge_fold(&RidgeTuning::default(), &input, &ctx).unwrap_err();
-        assert!(error.to_string().contains("cancelled_no_claim"), "{error}");
-    }
-
-    #[test]
-    fn a_design_without_a_leading_intercept_is_refused() {
+    fn a_ridge_fold_refuses_a_cancelled_selection_and_a_design_without_a_leading_intercept() {
         let d = duplicated();
         let shifted: Vec<f64> = d.train.iter().map(|v| v + 3.0).collect();
-        let input = RidgeFoldInput {
-            design_train: &shifted,
-            n_train: 80,
-            design_valid: &d.valid,
-            n_valid: 20,
-            ncols: 4,
-            t_train: &d.t,
-            units: &d.units,
-            fold: 0,
-            seed: 5,
-            weights: None,
-        };
-        let error =
-            fit_ridge_fold(&RidgeTuning::default(), &input, &ExecutionContext::for_tests(5))
-                .unwrap_err();
-        assert!(error.to_string().contains("intercept"), "{error}");
+        for (case, design_train, cancelled) in
+            [("cancelled selection", &d.train, true), ("no leading intercept", &shifted, false)]
+        {
+            let input = RidgeFoldInput {
+                design_train,
+                n_train: 80,
+                design_valid: &d.valid,
+                n_valid: 20,
+                ncols: 4,
+                t_train: &d.t,
+                units: &d.units,
+                fold: 0,
+                seed: 5,
+                weights: None,
+            };
+            let ctx = ExecutionContext::for_tests(5);
+            if cancelled {
+                ctx.cancellation.cancel();
+            }
+            let error = fit_ridge_fold(&RidgeTuning::default(), &input, &ctx).unwrap_err();
+            if cancelled {
+                // A stop, never a verdict.
+                assert_eq!(error.reason_code(), Some("cancelled_no_claim"), "{case}: {error}");
+            } else {
+                assert!(
+                    matches!(
+                        error,
+                        EstimationError::Data(antecedent_data::DataError::InvalidArgument { .. })
+                    ),
+                    "{case}: {error:?}"
+                );
+            }
+        }
     }
 
     /// The lasso fold keeps only the covariates with a nonzero coefficient: a penalty far

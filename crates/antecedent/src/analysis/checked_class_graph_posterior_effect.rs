@@ -567,7 +567,7 @@ mod tests {
     }
 
     #[test]
-    fn refuses_wrong_atom_kind_procedure_and_cache_weight_binding() {
+    fn refuses_wrong_atom_kind_procedure_weight_binding_and_a_missing_completion_envelope() {
         let graphs = posterior(GraphPosteriorAtomKind::Dag);
         assert!(
             prepare(
@@ -594,24 +594,24 @@ mod tests {
             prepare(graphs, cache, EstimatorSpec::Default(EstimatorId::LinearAdjustmentAte),)
                 .is_err()
         );
-    }
 
-    #[test]
-    fn refuses_an_identified_sample_without_a_retained_completion_envelope() {
-        let graphs = posterior(GraphPosteriorAtomKind::Pag);
-        let cache = Arc::new(CachedGraphPosteriorIdentification {
-            graphs: WeightedGraphSamples::new(
-                graphs.weights().to_vec(),
-                vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
-                graphs.graph_keys().to_vec(),
-            )
-            .unwrap(),
-            atoms: Arc::from([]),
-            class_atoms: Arc::from([]),
-        });
-        assert!(
-            prepare(graphs, cache, EstimatorSpec::Default(EstimatorId::LinearAdjustmentAte),)
-                .is_err()
-        );
+        // an identified sample without a retained completion envelope
+        {
+            let graphs = posterior(GraphPosteriorAtomKind::Pag);
+            let cache = Arc::new(CachedGraphPosteriorIdentification {
+                graphs: WeightedGraphSamples::new(
+                    graphs.weights().to_vec(),
+                    vec![GraphIdentFlag::Identified, GraphIdentFlag::Unidentified],
+                    graphs.graph_keys().to_vec(),
+                )
+                .unwrap(),
+                atoms: Arc::from([]),
+                class_atoms: Arc::from([]),
+            });
+            assert!(
+                prepare(graphs, cache, EstimatorSpec::Default(EstimatorId::LinearAdjustmentAte),)
+                    .is_err()
+            );
+        }
     }
 }

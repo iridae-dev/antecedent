@@ -346,6 +346,94 @@ mod tests {
     }
 
     #[test]
+    fn instrument_graph_cases_report_their_status_and_instruments() {
+        // (case, variable count, directed edges, treatment, outcome, identified instrument,
+        //  instruments that must never be reported)
+        type Case =
+            (&'static str, u32, &'static [(u32, u32)], u32, u32, Option<u32>, &'static [u32]);
+        let cases: [Case; 4] = [
+            // Z -> T -> Y, U -> T, U -> Y (U unmeasured confounder); U is never an instrument.
+            (
+                "confounded treatment with a valid instrument",
+                4,
+                &[(0, 1), (1, 2), (3, 1), (3, 2)],
+                1,
+                2,
+                Some(0),
+                &[3],
+            ),
+            // Z <- C -> T -> Y: Z does not reach T, but is associated with T and is a valid IV.
+            (
+                "relevance via a common cause, not a directed path",
+                4,
+                &[(1, 0), (1, 2), (2, 3)],
+                2,
+                3,
+                Some(0),
+                &[],
+            ),
+            // Z -> T -> Y, Z -> Y: the direct edge violates exclusion.
+            (
+                "direct edge to the outcome rejects the instrument",
+                4,
+                &[(0, 1), (1, 2), (0, 2), (3, 1), (3, 2)],
+                1,
+                2,
+                None,
+                &[],
+            ),
+            // U -> T -> Y, U -> Y, T -> Z: Z is a treatment descendant, not an IV.
+            (
+                "treatment descendant rejects the instrument",
+                4,
+                &[(2, 0), (2, 1), (0, 1), (0, 3)],
+                0,
+                1,
+                None,
+                &[],
+            ),
+        ];
+        for (case, n, edges, treatment, outcome, instrument, forbidden) in cases {
+            let mut g = Dag::with_variables(n);
+            for &(from, to) in edges {
+                g.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+            }
+            let id = InstrumentalVariableIdentifier::new();
+            let prep = id.prepare(&g).unwrap();
+            let q = CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+                VariableId::from_raw(treatment),
+                VariableId::from_raw(outcome),
+            ));
+            let mut ws = IdentificationWorkspace::default();
+            let res = id.identify(&prep, &q, &mut ws).unwrap();
+            if let Some(z) = instrument {
+                assert_eq!(
+                    res.status,
+                    IdentificationStatus::IdentifiedUnderParametricRestrictions,
+                    "{case}"
+                );
+                assert!(
+                    res.estimands
+                        .iter()
+                        .any(|e| e.instruments.as_ref() == [VariableId::from_raw(z)]),
+                    "{case}"
+                );
+            } else {
+                assert_eq!(res.status, IdentificationStatus::NotIdentified, "{case}");
+                assert!(res.estimands.is_empty(), "{case}");
+            }
+            for &bad in forbidden {
+                assert!(
+                    !res.estimands
+                        .iter()
+                        .any(|e| e.instruments.as_ref() == [VariableId::from_raw(bad)]),
+                    "{case}: variable {bad} must never be reported as a valid instrument"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn each_instrument_claims_its_own_exclusion_and_the_wald_restriction() {
         // Z1 -> T <- Z2, T -> Y, U -> T, U -> Y: two valid instruments, one estimand each.
         let mut g = Dag::with_variables(5);

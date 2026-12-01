@@ -16,14 +16,14 @@ use antecedent_graph::{TemporalCpdag, TemporalPag};
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_observation/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_observation/expected.json"
     ))
     .unwrap()
 }
 
 fn class_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_class_observation/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_class_observation/expected.json"
     ))
     .unwrap()
 }

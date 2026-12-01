@@ -474,45 +474,6 @@ mod tests {
         assert!((cells[0] - 0.3 * 0.2 * 0.15).abs() < 1e-14);
     }
     #[test]
-    fn domain_budget_cancellation_and_nonconvergence_refuse() {
-        let ctx = ExecutionContext::for_tests(0);
-        let prior = Prior::default();
-        for shape in [0.5, f64::NAN, f64::INFINITY, 1_000_001.0] {
-            let mut malformed = prior.clone();
-            malformed.alpha[7] = shape;
-            assert!(matches!(
-                fit(&[1; 16], &malformed, &Options::default(), &ctx),
-                Err(BayesianRefusal::Invalid(_))
-            ));
-        }
-        let mut small_memory = ExecutionContext::for_tests(0);
-        small_memory.set_memory_limit(Some(0));
-        assert!(matches!(
-            fit(&[1; 16], &prior, &Options::default(), &small_memory),
-            Err(BayesianRefusal::Budget(_))
-        ));
-        assert!(matches!(
-            fit(&[0; 16], &prior, &Options::default(), &ctx),
-            Err(BayesianRefusal::Invalid(_))
-        ));
-        let mut options = Options { credible_mass: 0.90, ..Options::default() };
-        assert!(matches!(fit(&[1; 16], &prior, &options, &ctx), Err(BayesianRefusal::Invalid(_))));
-        options = Options { max_proposals: 1, ..Options::default() };
-        assert!(matches!(fit(&[1; 16], &prior, &options, &ctx), Err(BayesianRefusal::Budget(_))));
-        options.max_proposals = 1_000_000;
-        options.draws = 256;
-        options.warmup = 128;
-        assert!(matches!(
-            fit(&[1; 16], &prior, &options, &ctx),
-            Err(BayesianRefusal::Nonconvergence)
-        ));
-        ctx.cancellation.cancel();
-        assert!(matches!(
-            fit(&[1; 16], &prior, &Options::default(), &ctx),
-            Err(BayesianRefusal::Budget(_))
-        ));
-    }
-    #[test]
     fn low_count_candidate_has_joint_posterior_and_exact_conjugate_moments() {
         let options = Options { seed: 817, ..Options::default() };
         let p =

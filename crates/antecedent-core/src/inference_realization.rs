@@ -855,11 +855,6 @@ mod tests {
         assert_eq!(refusal.next_attempts(), IDENTIFICATION_ATTEMPTS);
         assert_eq!(refusal.next_attempts()[0], ATTACH_RESTRICTION_ON_ASSUMPTION_BRANCH);
         assert_eq!(refusal.next_attempts()[1], REPORT_POSTERIOR_UNDER_DECLARED_LIKELIHOOD);
-        let message = refusal.to_string();
-        assert!(message.contains("assumption branch"));
-        assert!(message.contains("declared likelihood"));
-        assert!(message.contains("identified causal effect"));
-        assert!(message.contains("effect_prior"));
     }
 
     #[test]

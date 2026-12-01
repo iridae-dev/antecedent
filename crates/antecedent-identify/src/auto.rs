@@ -891,7 +891,7 @@ mod tests {
     #[test]
     fn auto_finds_backdoor_on_chain() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/auto_envelopes/expected.json"
+            "../../../assurance/verification/conformance/identify/auto_envelopes/expected.json"
         ))
         .unwrap();
         assert_eq!(fixture["cases"][0]["expected_method_family"].as_str(), Some("backdoor"));
@@ -1372,95 +1372,6 @@ mod tests {
         );
     }
 
-    /// Exact law of a binary `T -> Y` SCM with no confounding: `P(T=1) = p_t`,
-    /// `P(Y=1 | T=t) = f(t)`. Used to pin the true stochastic-intervention
-    /// estimand against the functional Auto actually returns.
-    struct BinaryTyLaw {
-        p_t: f64,
-        f: [f64; 2],
-    }
-
-    impl BinaryTyLaw {
-        fn bit(assignment: &antecedent_expr::Assignment, var: VariableId) -> f64 {
-            assignment.get(var).and_then(Value::as_f64).expect("bound")
-        }
-    }
-
-    #[allow(
-        clippy::float_cmp,
-        clippy::map_unwrap_or,
-        clippy::cast_possible_truncation,
-        clippy::precedence,
-        reason = "the fixture compares exact 0/1 binary values and casts a bit already masked to 0 or 1 into u8"
-    )]
-    impl antecedent_expr::DistributionProvider for BinaryTyLaw {
-        fn probability(
-            &self,
-            spec: &antecedent_expr::FactorSpec<'_>,
-            assignment: &antecedent_expr::Assignment,
-            _ctx: &antecedent_expr::EvalContext,
-        ) -> Result<f64, antecedent_expr::EvalError> {
-            let t = VariableId::from_raw(0);
-            let y = VariableId::from_raw(1);
-            // The empty-adjustment marginal `P(\emptyset)` used by backdoor's
-            // Z-marginal factor when the adjustment set is empty.
-            if spec.variables.is_empty() {
-                return Ok(1.0);
-            }
-            // Every leaf here is either the marginal of T or the conditional of Y
-            // given T (the only two factors a backdoor/general-ID functional on
-            // this graph can ask for).
-            if spec.variables.contains(&t) {
-                let tv = Self::bit(assignment, t);
-                return Ok(if tv == 1.0 { self.p_t } else { 1.0 - self.p_t });
-            }
-            if spec.variables.contains(&y) {
-                let tv = spec
-                    .conditioned_on
-                    .iter()
-                    .copied()
-                    .chain(spec.intervention.iter().map(|a| a.variable))
-                    .find(|&v| v == t)
-                    .map(|_| Self::bit(assignment, t))
-                    .unwrap_or(self.p_t);
-                let yv = Self::bit(assignment, y);
-                let p1 = self.f[usize::from(tv == 1.0)];
-                return Ok(if yv == 1.0 { p1 } else { 1.0 - p1 });
-            }
-            Err(antecedent_expr::EvalError::MissingBinding(t))
-        }
-
-        fn support(
-            &self,
-            vars: &[VariableId],
-            _ctx: &antecedent_expr::EvalContext,
-        ) -> Result<Arc<[Arc<[Value]>]>, antecedent_expr::EvalError> {
-            Ok((0..1usize << vars.len())
-                .map(|row| {
-                    (0..vars.len())
-                        .map(|i| Value::f64(f64::from((row >> i & 1) as u8)))
-                        .collect::<Arc<[_]>>()
-                })
-                .collect())
-        }
-
-        fn outcome(
-            &self,
-            var: VariableId,
-            assignment: &antecedent_expr::Assignment,
-            _ctx: &antecedent_expr::EvalContext,
-        ) -> Result<f64, antecedent_expr::EvalError> {
-            assignment
-                .get(var)
-                .and_then(Value::as_f64)
-                .ok_or(antecedent_expr::EvalError::MissingBinding(var))
-        }
-
-        fn n_draws(&self) -> Option<usize> {
-            None
-        }
-    }
-
     #[test]
     fn auto_bernoulli_mixture_ate_matches_the_true_stochastic_contrast() {
         // T -> Y, no confounding: Y = T exactly (f(0)=0, f(1)=1), so the true
@@ -1561,6 +1472,209 @@ mod tests {
                 "estimand {} evaluated to {value}",
                 estimand.method
             );
+        }
+    }
+
+    #[test]
+    fn auto_refuses_the_cutoff_effect_without_a_usable_design() {
+        // T has a second cause, so assignment is not a function of R alone.
+        let mut contradicting = Dag::with_variables(4);
+        for (u, v) in [(2, 0), (3, 0), (0, 1), (3, 1)] {
+            contradicting
+                .insert_directed(DenseNodeId::from_raw(u), DenseNodeId::from_raw(v))
+                .unwrap();
+        }
+        let cases = [
+            (
+                "no design configured",
+                sharp_design_dag(),
+                AutoIdentifier::new(),
+                "auto.rd.missing_config",
+                true,
+            ),
+            (
+                "graph contradicts the design",
+                contradicting,
+                AutoIdentifier::new().with_rd(rd_config()),
+                "identify.rd.graph_incompatible",
+                false,
+            ),
+        ];
+        for (case, dag, auto, code, no_estimands) in cases {
+            let prep = auto.prepare(&dag).unwrap();
+            let q = CausalQuery::AverageEffect(
+                AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
+                    .with_target_population(rd_config().target_population()),
+            );
+            let mut ws = IdentificationWorkspace::default();
+            let res = auto.identify(&prep, &q, &mut ws).unwrap();
+            assert_eq!(res.status, IdentificationStatus::NotIdentified, "{case}");
+            if no_estimands {
+                assert!(res.estimands.is_empty(), "{case}");
+            }
+            assert!(
+                res.diagnostics.iter().any(|d| d.code.as_ref() == code),
+                "{case}: missing diagnostic {code}"
+            );
+        }
+    }
+
+    /// Exact law of a binary `T -> Y` SCM with no confounding: `P(T=1) = p_t`,
+    /// `P(Y=1 | T=t) = f(t)`. Used to pin the true stochastic-intervention
+    /// estimand against the functional Auto actually returns.
+    struct BinaryTyLaw {
+        p_t: f64,
+        f: [f64; 2],
+    }
+
+    impl BinaryTyLaw {
+        fn bit(assignment: &antecedent_expr::Assignment, var: VariableId) -> f64 {
+            assignment.get(var).and_then(Value::as_f64).expect("bound")
+        }
+    }
+
+    #[allow(
+        clippy::float_cmp,
+        clippy::map_unwrap_or,
+        clippy::cast_possible_truncation,
+        clippy::precedence,
+        reason = "the fixture compares exact 0/1 binary values and casts a bit already masked to 0 or 1 into u8"
+    )]
+    impl antecedent_expr::DistributionProvider for BinaryTyLaw {
+        fn probability(
+            &self,
+            spec: &antecedent_expr::FactorSpec<'_>,
+            assignment: &antecedent_expr::Assignment,
+            _ctx: &antecedent_expr::EvalContext,
+        ) -> Result<f64, antecedent_expr::EvalError> {
+            let t = VariableId::from_raw(0);
+            let y = VariableId::from_raw(1);
+            // The empty-adjustment marginal `P(\emptyset)` used by backdoor's
+            // Z-marginal factor when the adjustment set is empty.
+            if spec.variables.is_empty() {
+                return Ok(1.0);
+            }
+            // Every leaf here is either the marginal of T or the conditional of Y
+            // given T (the only two factors a backdoor/general-ID functional on
+            // this graph can ask for).
+            if spec.variables.contains(&t) {
+                let tv = Self::bit(assignment, t);
+                return Ok(if tv == 1.0 { self.p_t } else { 1.0 - self.p_t });
+            }
+            if spec.variables.contains(&y) {
+                let tv = spec
+                    .conditioned_on
+                    .iter()
+                    .copied()
+                    .chain(spec.intervention.iter().map(|a| a.variable))
+                    .find(|&v| v == t)
+                    .map(|_| Self::bit(assignment, t))
+                    .unwrap_or(self.p_t);
+                let yv = Self::bit(assignment, y);
+                let p1 = self.f[usize::from(tv == 1.0)];
+                return Ok(if yv == 1.0 { p1 } else { 1.0 - p1 });
+            }
+            Err(antecedent_expr::EvalError::MissingBinding(t))
+        }
+
+        fn support(
+            &self,
+            vars: &[VariableId],
+            _ctx: &antecedent_expr::EvalContext,
+        ) -> Result<Arc<[Arc<[Value]>]>, antecedent_expr::EvalError> {
+            Ok((0..1usize << vars.len())
+                .map(|row| {
+                    (0..vars.len())
+                        .map(|i| Value::f64(f64::from((row >> i & 1) as u8)))
+                        .collect::<Arc<[_]>>()
+                })
+                .collect())
+        }
+
+        fn outcome(
+            &self,
+            var: VariableId,
+            assignment: &antecedent_expr::Assignment,
+            _ctx: &antecedent_expr::EvalContext,
+        ) -> Result<f64, antecedent_expr::EvalError> {
+            assignment
+                .get(var)
+                .and_then(Value::as_f64)
+                .ok_or(antecedent_expr::EvalError::MissingBinding(var))
+        }
+
+        fn n_draws(&self) -> Option<usize> {
+            None
+        }
+    }
+
+    #[test]
+    fn auto_bernoulli_pairs_are_scaled_or_refused_against_the_true_contrast() {
+        // T -> Y, no confounding: Y = T exactly (f(0)=0, f(1)=1), so the true hard contrast
+        // E[Y|do(1)] - E[Y|do(0)] is 1 and E[Y|do(Bernoulli(p))] = p is linear in p.
+        // Cases: (name, control p, active p, true contrast). A genuine mixture (0.2 vs 0.7)
+        // has contrast 0.5 and must be refused rather than shipped as the unscaled 1.0; the
+        // degenerate pair (0 vs 1) is exactly do(1) vs do(0) (scale = 1) and must keep
+        // identifying the hard contrast without the refusal firing.
+        let cases = [("mixture", 0.2, 0.7, 0.5, false), ("degenerate", 0.0, 1.0, 1.0, true)];
+        for (case, p_control, p_active, true_contrast, identified) in cases {
+            let mut dag = Dag::with_variables(2);
+            dag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            let auto = AutoIdentifier::new();
+            let prep = auto.prepare(&dag).unwrap();
+            let q = CausalQuery::AverageEffect(AverageEffectQuery::new(
+                VariableId::from_raw(0),
+                VariableId::from_raw(1),
+                Arc::from([]),
+                Intervention::stochastic(
+                    VariableId::from_raw(0),
+                    antecedent_core::StochasticPolicy::Bernoulli { p: p_control },
+                ),
+                Intervention::stochastic(
+                    VariableId::from_raw(0),
+                    antecedent_core::StochasticPolicy::Bernoulli { p: p_active },
+                ),
+                antecedent_core::TargetPopulation::AllObserved,
+            ));
+            let mut ws = IdentificationWorkspace::default();
+            let res = auto.identify(&prep, &q, &mut ws).unwrap();
+
+            let law = BinaryTyLaw { p_t: 0.5, f: [0.0, 1.0] };
+            let ctx = antecedent_expr::EvalContext::default();
+            // Whatever the status, no returned estimand may evaluate to the wrong number.
+            for estimand in &res.estimands {
+                let plan = res.arena.compile(estimand.functional).unwrap();
+                let value = plan.evaluate(&res.arena, &law, &ctx).unwrap();
+                assert!(
+                    (value - true_contrast).abs() < 1e-9,
+                    "{case}: estimand {} evaluated to {value}, true stochastic contrast is \
+                     {true_contrast}",
+                    estimand.method
+                );
+            }
+            if identified {
+                assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified, "{case}");
+                assert!(!res.estimands.is_empty(), "{case}");
+                assert!(
+                    res.diagnostics
+                        .iter()
+                        .any(|d| d.code.as_ref() == "auto.stochastic.bernoulli_scale"),
+                    "{case}: {:?}",
+                    res.diagnostics
+                );
+            } else {
+                // The crate cannot yet scale a functional by the mixture weight, so it must
+                // refuse rather than mislabel the unscaled hard contrast.
+                assert_eq!(res.status, IdentificationStatus::NotIdentified, "{case}");
+                assert!(res.estimands.is_empty(), "{case}");
+                assert!(
+                    res.diagnostics
+                        .iter()
+                        .any(|d| d.code.as_ref() == "auto.stochastic.bernoulli_scale_unsupported"),
+                    "{case}: {:?}",
+                    res.diagnostics
+                );
+            }
         }
     }
 }

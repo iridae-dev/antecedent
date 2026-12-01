@@ -23,15 +23,26 @@ def _panel():
     return frames.panel([unit, unit])
 
 
-@pytest.mark.parametrize("bad", [0.5, True, -1, 2**32])
-def test_panel_unit_ids_must_be_integers_in_range(bad):
-    with pytest.raises(CausalValueError):
-        dataclasses.replace(_panel(), unit_ids=(bad, 7))
-
-
-def test_panel_unit_ids_accept_integral_values_and_normalise_them():
-    rebuilt = dataclasses.replace(_panel(), unit_ids=(np.int64(3), 4.0))
-    assert rebuilt.unit_ids == (3, 4)
+@pytest.mark.parametrize(
+    ("unit_ids", "expected"),
+    [
+        ((0.5, 7), None),
+        ((True, 7), None),
+        ((-1, 7), None),
+        ((2**32, 7), None),
+        ((np.int64(3), 4.0), (3, 4)),
+    ],
+    ids=["fraction", "bool", "negative", "too-large", "integral-values-normalised"],
+)
+def test_panel_unit_ids_must_be_integers_in_range_and_integral_values_are_normalised(
+    unit_ids, expected
+):
+    if expected is None:
+        with pytest.raises(CausalValueError):
+            dataclasses.replace(_panel(), unit_ids=unit_ids)
+        return
+    rebuilt = dataclasses.replace(_panel(), unit_ids=unit_ids)
+    assert rebuilt.unit_ids == expected
     assert all(type(i) is int for i in rebuilt.unit_ids)
 
 

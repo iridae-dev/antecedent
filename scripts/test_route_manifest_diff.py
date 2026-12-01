@@ -39,30 +39,26 @@ def registries(supported=(), closed=(), n_a=(), graphless=()) -> dict:
     }
 
 
-def test_a_supported_coordinate_that_stops_running_is_a_lost_capability():
-    old = registries(supported=[("AverageEffect", "Dag")])
-    new = registries()
-    result = rmd.diff(old, new)
-    assert [e["coordinate"][:2] for e in result["lost"]] == [("AverageEffect", "Dag")]
+def test_diff_classifies_lost_gained_and_changed_coordinates():
+    # A supported coordinate that stops running is a lost capability.
+    result = rmd.diff(registries(supported=[("AverageEffect", "Dag")]), registries())
+    assert [e["coordinate"][:2] for e in result["lost"]] == [("AverageEffect", "Dag")], "stopped-running coordinate"
     assert result["lost"][0]["before"] == "supported" and result["lost"][0]["after"] == "not_supported"
 
-
-def test_a_refusal_that_becomes_a_capability_is_gained_and_a_class_change_is_listed():
+    # A refusal that becomes a capability is gained, and a refusal class change is listed.
     old = registries(n_a=[{"queries": ["PulseEffect"], "graph_classes": ["Dag"], "reason": "a"}])
     new = registries(
         supported=[("AverageEffect", "Dag")],
         closed=[{"queries": ["PulseEffect"], "graph_classes": ["Dag"], "reason": "b"}],
     )
     result = rmd.diff(old, new)
-    assert result["lost"] == []
+    assert result["lost"] == [], "refusal turned capability"
     assert [(e["before"], e["after"]) for e in result["changed_refusals"]] == [("n_a", "not_supported")]
     assert [e["coordinate"][:2] for e in result["gained"]] == [("AverageEffect", "Dag")]
 
-
-def test_a_dropped_graphless_support_is_a_lost_capability():
-    old = registries(graphless=[("interference", "cluster", "m")])
-    result = rmd.diff(old, registries())
-    assert [e["before"] for e in result["lost"]] == ["graphless_support"]
+    # A dropped graphless support is a lost capability.
+    result = rmd.diff(registries(graphless=[("interference", "cluster", "m")]), registries())
+    assert [e["before"] for e in result["lost"]] == ["graphless_support"], "dropped graphless support"
 
 
 def test_the_working_tree_loses_no_capability_the_published_predecessor_had():
@@ -73,9 +69,7 @@ def test_the_working_tree_loses_no_capability_the_published_predecessor_had():
 
 
 _CASES = [
-    test_a_supported_coordinate_that_stops_running_is_a_lost_capability,
-    test_a_refusal_that_becomes_a_capability_is_gained_and_a_class_change_is_listed,
-    test_a_dropped_graphless_support_is_a_lost_capability,
+    test_diff_classifies_lost_gained_and_changed_coordinates,
     test_the_working_tree_loses_no_capability_the_published_predecessor_had,
 ]
 

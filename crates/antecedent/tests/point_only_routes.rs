@@ -223,7 +223,7 @@ fn the_default_frequentist_dag_change_attribution_publishes_the_change_and_no_in
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_class_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_class_truth/expected.json"
     ))
     .unwrap()
 }

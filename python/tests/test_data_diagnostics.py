@@ -103,23 +103,27 @@ def test_suite_selection_and_threshold_boundaries():
 
 
 @pytest.mark.parametrize(
-    "kwargs,error",
+    "build,error",
     [
-        ({"missing_share": float("nan")}, CausalValueError),
-        ({"missing_share": 2}, CausalValueError),
-        ({"min_observations": 1}, CausalValueError),
-        ({"max_sample_rows": 0}, CausalValueError),
-        ({"distribution": 1}, CausalTypeError),
+        (lambda: DataDiagnostics(missing_share=float("nan")), CausalValueError),
+        (lambda: DataDiagnostics(missing_share=2), CausalValueError),
+        (lambda: DataDiagnostics(min_observations=1), CausalValueError),
+        (lambda: DataDiagnostics(max_sample_rows=0), CausalValueError),
+        (lambda: DataDiagnostics(distribution=1), CausalTypeError),
+        (lambda: prepare(diagnostics={"distribution": True}), CausalTypeError),
+    ],
+    ids=[
+        "missing_share_nan",
+        "missing_share_above_one",
+        "min_observations_too_small",
+        "max_sample_rows_zero",
+        "distribution_not_a_setting",
+        "preparation_rejects_invalid_setting",
     ],
 )
-def test_invalid_policy_uses_domain_errors(kwargs, error):
+def test_invalid_diagnostic_settings_use_domain_errors(build, error):
     with pytest.raises(error):
-        DataDiagnostics(**kwargs)
-
-
-def test_preparation_rejects_invalid_setting():
-    with pytest.raises(CausalTypeError):
-        prepare(diagnostics={"distribution": True})
+        build()
 
 
 def test_batch_reports_and_optout():

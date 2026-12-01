@@ -542,4 +542,21 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn joint_mahalanobis_refuses_too_few_replicates_and_a_non_finite_expectation() {
+        // Too few replicates.
+        assert!(
+            joint_mahalanobis(&[0.0, 0.0], &[1.0, 2.0, 3.0, 4.0, 5.0, 6.0], 2).is_err(),
+            "too few replicates"
+        );
+        // A non-finite expectation is an error, not a refuter verdict.
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(
+                joint_mahalanobis_with_bias(&[value], &[0.0, 1.0, 2.0, 3.0], 1),
+                Err(ValidationError::estimation_msg("the expected target vector is not finite")),
+                "expectation {value}"
+            );
+        }
+    }
 }

@@ -861,59 +861,65 @@ mod admitted_unroll_tests {
         ));
     }
     #[test]
-    fn long_window_charges_boundary_candidates_not_all_replicated_edges() {
-        let mut graph = TemporalAdmg::empty();
-        let past = graph.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
-        let one = graph.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
-        let two = graph.add_lagged(VariableId::from_raw(2), Lag::CONTEMPORANEOUS).unwrap();
-        graph.insert_directed(past, one).unwrap();
-        graph.insert_directed(past, two).unwrap();
-        let bounds = TemporalMaterializationLimits {
-            max_offsets: 1000,
-            max_work: 250_000,
-            max_bytes: 512_000,
-            max_graph_nodes: 300,
-            max_graph_edges: 300,
-        };
-        let ctx = antecedent_core::ExecutionContext::for_tests(8)
-            .with_admission(AdmissionPool::fixed(1, 512_000));
-        let window = graph
-            .unroll_window_over_within(
-                100,
-                3,
-                &mut antecedent_core::TemporalBudget::new(bounds),
-                &ctx,
-            )
-            .unwrap();
-        assert_eq!(window.admg().node_count(), 300);
-    }
+    fn windows_charge_boundary_candidates_not_all_replicated_edges_or_phantom_cliques() {
+        // One lagged source feeding two contemporaneous targets, over a long window.
+        let mut long_window = TemporalAdmg::empty();
+        let past = long_window.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+        let one = long_window.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+        let two = long_window.add_lagged(VariableId::from_raw(2), Lag::CONTEMPORANEOUS).unwrap();
+        long_window.insert_directed(past, one).unwrap();
+        long_window.insert_directed(past, two).unwrap();
 
-    #[test]
-    fn unrelated_boundary_sources_do_not_create_phantom_cliques() {
-        let mut graph = TemporalAdmg::empty();
+        // Many unrelated boundary sources, each with its own target.
+        let mut unrelated = TemporalAdmg::empty();
         for id in 0..100 {
-            let source = graph.add_lagged(VariableId::from_raw(id), Lag::from_raw(1)).unwrap();
+            let source = unrelated.add_lagged(VariableId::from_raw(id), Lag::from_raw(1)).unwrap();
             let target =
-                graph.add_lagged(VariableId::from_raw(100 + id), Lag::CONTEMPORANEOUS).unwrap();
-            graph.insert_directed(source, target).unwrap();
+                unrelated.add_lagged(VariableId::from_raw(100 + id), Lag::CONTEMPORANEOUS).unwrap();
+            unrelated.insert_directed(source, target).unwrap();
         }
-        let bounds = TemporalMaterializationLimits {
-            max_offsets: 4,
-            max_work: 300_000,
-            max_bytes: 512_000,
-            max_graph_nodes: 400,
-            max_graph_edges: 200,
-        };
-        let ctx = antecedent_core::ExecutionContext::for_tests(8)
-            .with_admission(AdmissionPool::fixed(1, 512_000));
-        let window = graph
-            .unroll_window_over_within(
-                2,
-                200,
-                &mut antecedent_core::TemporalBudget::new(bounds),
-                &ctx,
-            )
-            .unwrap();
-        assert_eq!(window.admg().node_count(), 400);
+
+        // (label, graph, limits, window arguments, expected node count)
+        let cases = [
+            (
+                "long window",
+                long_window,
+                TemporalMaterializationLimits {
+                    max_offsets: 1000,
+                    max_work: 250_000,
+                    max_bytes: 512_000,
+                    max_graph_nodes: 300,
+                    max_graph_edges: 300,
+                },
+                (100, 3),
+                300,
+            ),
+            (
+                "unrelated boundary sources",
+                unrelated,
+                TemporalMaterializationLimits {
+                    max_offsets: 4,
+                    max_work: 300_000,
+                    max_bytes: 512_000,
+                    max_graph_nodes: 400,
+                    max_graph_edges: 200,
+                },
+                (2, 200),
+                400,
+            ),
+        ];
+        for (label, graph, bounds, (first, second), expected_nodes) in cases {
+            let ctx = antecedent_core::ExecutionContext::for_tests(8)
+                .with_admission(AdmissionPool::fixed(1, 512_000));
+            let window = graph
+                .unroll_window_over_within(
+                    first,
+                    second,
+                    &mut antecedent_core::TemporalBudget::new(bounds),
+                    &ctx,
+                )
+                .unwrap();
+            assert_eq!(window.admg().node_count(), expected_nodes, "{label}");
+        }
     }
 }

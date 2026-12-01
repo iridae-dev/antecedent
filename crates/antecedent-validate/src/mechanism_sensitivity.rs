@@ -792,6 +792,64 @@ mod tests {
         (diagram, query, *functional)
     }
 
+    fn known_truth_spec() -> FixedGraphMechanismSensitivitySpec {
+        FixedGraphMechanismSensitivitySpec {
+            outcome_values: vec![0.0, 1.0],
+            parent_cardinalities: vec![2, 2],
+            treatment_levels: [0, 1],
+            max_fraction: 0.2,
+            decision_threshold: Some(0.3),
+            source_kernel_regime: RegimeId::from_raw(1),
+            source_kernel_snapshot: "source-snapshot".into(),
+            target_parent_regime: RegimeId::from_raw(2),
+            target_parent_snapshot: "target-snapshot".into(),
+            source_kernel: vec![
+                SourceOutcomeKernelRow {
+                    parent_levels: vec![0, 0],
+                    outcome_probabilities: vec![0.8, 0.2],
+                },
+                SourceOutcomeKernelRow {
+                    parent_levels: vec![0, 1],
+                    outcome_probabilities: vec![0.2, 0.8],
+                },
+                SourceOutcomeKernelRow {
+                    parent_levels: vec![1, 0],
+                    outcome_probabilities: vec![0.7, 0.3],
+                },
+                SourceOutcomeKernelRow {
+                    parent_levels: vec![1, 1],
+                    outcome_probabilities: vec![0.3, 0.7],
+                },
+            ],
+            source_parent_law: vec![
+                SourceParentLawRow { parent_levels: vec![0], probability: 0.75 },
+                SourceParentLawRow { parent_levels: vec![1], probability: 0.25 },
+            ],
+            target_parent_law: vec![
+                TargetParentLawRow {
+                    treatment_level: 0,
+                    parent_levels: vec![0],
+                    probability: 0.75,
+                },
+                TargetParentLawRow {
+                    treatment_level: 0,
+                    parent_levels: vec![1],
+                    probability: 0.25,
+                },
+                TargetParentLawRow {
+                    treatment_level: 1,
+                    parent_levels: vec![0],
+                    probability: 0.75,
+                },
+                TargetParentLawRow {
+                    treatment_level: 1,
+                    parent_levels: vec![1],
+                    probability: 0.25,
+                },
+            ],
+        }
+    }
+
     #[test]
     #[allow(clippy::too_many_lines, reason = "one cohesive known-truth stratum-weight assertion")]
     fn fixed_graph_route_derives_stratum_weights_and_matches_known_truth() {
@@ -946,6 +1004,108 @@ mod tests {
                 &functional,
                 &spec,
                 2,
+                &antecedent_core::ExecutionContext::for_tests(1),
+            )
+            .unwrap_err(),
+            FixedGraphSensitivityError::InvalidQuery
+        );
+    }
+
+    #[test]
+    fn treatment_level_route_perturbs_one_slice_and_refuses_an_unknown_level() {
+        let (diagram, query, functional) = checked_transport_fixture();
+        let mut spec = FixedGraphMechanismSensitivitySpec {
+            decision_threshold: Some(0.5),
+            ..known_truth_spec()
+        };
+        // A one-factor intervention on the active treatment slice leaves the
+        // control mechanism exactly fixed while preserving the full contrast.
+        let active_only = fixed_graph_treatment_level_sensitivity(
+            &diagram,
+            &query,
+            &functional,
+            &spec,
+            1,
+            &antecedent_core::ExecutionContext::for_tests(1),
+        )
+        .unwrap();
+        assert!((active_only.response.baseline - 0.55).abs() < 1e-12);
+        assert!((active_only.response.minimum - 0.395).abs() < 1e-12);
+        assert!((active_only.response.maximum - 0.595).abs() < 1e-12);
+        assert!((active_only.response.tipping_fraction.unwrap() - (0.05 / 0.775)).abs() < 1e-12);
+
+        // A zero fraction leaves the response at its baseline.
+        spec.max_fraction = 0.0;
+        let zero = fixed_graph_treatment_level_sensitivity(
+            &diagram,
+            &query,
+            &functional,
+            &spec,
+            1,
+            &antecedent_core::ExecutionContext::for_tests(1),
+        )
+        .unwrap();
+        assert!((zero.response.minimum - 0.55).abs() < 1e-12);
+        assert!((zero.response.maximum - 0.55).abs() < 1e-12);
+
+        assert_eq!(
+            fixed_graph_treatment_level_sensitivity(
+                &diagram,
+                &query,
+                &functional,
+                &spec,
+                2,
+                &antecedent_core::ExecutionContext::for_tests(1),
+            )
+            .unwrap_err(),
+            FixedGraphSensitivityError::InvalidQuery
+        );
+    }
+
+    #[test]
+    fn root_mechanism_route_replaces_the_target_marginal_and_refuses_a_non_root() {
+        let (diagram, query, functional) = checked_transport_fixture();
+        // The root U mechanism is available as a distinct one-factor family:
+        // replace its target marginal while preserving the Y|X,U kernel.
+        let spec = FixedGraphMechanismSensitivitySpec {
+            decision_threshold: Some(0.53),
+            ..known_truth_spec()
+        };
+        let root_mechanism = fixed_graph_root_mechanism_sensitivity(
+            &diagram,
+            &query,
+            &functional,
+            &spec,
+            VariableId::from_raw(0),
+            &antecedent_core::ExecutionContext::for_tests(1),
+        )
+        .unwrap();
+        assert!((root_mechanism.baseline - 0.55).abs() < 1e-12);
+        assert!((root_mechanism.minimum - 0.52).abs() < 1e-12);
+        assert!((root_mechanism.maximum - 0.56).abs() < 1e-12);
+        assert!((root_mechanism.tipping_fraction.unwrap() - (0.02 / 0.15)).abs() < 1e-12);
+        assert_eq!(root_mechanism.minimizing_mechanism_level, 1);
+        assert_eq!(root_mechanism.maximizing_mechanism_level, 0);
+        let zero_fraction_spec =
+            FixedGraphMechanismSensitivitySpec { max_fraction: 0.0, ..spec.clone() };
+        let root_zero = fixed_graph_root_mechanism_sensitivity(
+            &diagram,
+            &query,
+            &functional,
+            &zero_fraction_spec,
+            VariableId::from_raw(0),
+            &antecedent_core::ExecutionContext::for_tests(1),
+        )
+        .unwrap();
+        assert!((root_zero.minimum - root_zero.baseline).abs() < 1e-12);
+        assert!((root_zero.maximum - root_zero.baseline).abs() < 1e-12);
+        assert_eq!(
+            fixed_graph_root_mechanism_sensitivity(
+                &diagram,
+                &query,
+                &functional,
+                &spec,
+                VariableId::from_raw(1),
                 &antecedent_core::ExecutionContext::for_tests(1),
             )
             .unwrap_err(),

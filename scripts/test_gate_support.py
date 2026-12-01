@@ -33,9 +33,64 @@ class FakeLedger(gate_support.Ledger):
         return len(self.current), 0
 
 
-def first_cell():
-    cells = tomllib.loads((gate_support.ROOT / gate_support.CELLS).read_text(encoding="utf-8"))["cell"]
-    return cells[0]
+class FakeProvenance:
+    """Provenance that resolves every synthetic estimator, module and capability."""
+
+    def __init__(self, stems=("cap.synthetic",)):
+        self.stems = set(stems)
+        self.estimators = {"synthetic.est": {"variant": "Synthetic", "identifiers": [],
+                                             "provenance": ("synthetic", "synthetic")}}
+
+    def estimator(self, wire_id):
+        return None if wire_id in self.estimators else f"estimator {wire_id!r} is not a closed EstimatorId"
+
+    def module(self, module):
+        return ["synthetic"]
+
+
+SYNTHETIC_CHECKS = {
+    ("tests/truth.py", "cell_truth"),
+    ("tests/truth.py", "row_truth"),
+    ("tests/truth.py", "cap_truth_a"),
+    ("tests/truth.py", "cap_truth_b"),
+}
+
+
+class SyntheticEvidence(unittest.TestCase):
+    """A temporary tree with synthetic claims, inline truth and checks; no live evidence."""
+
+    def setUp(self):
+        directory = TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        (root / "tests").mkdir()
+        (root / "tests/truth.py").write_text("def cell_truth():\n    assert True\n", encoding="utf-8")
+        for target, value in (
+            ("ROOT", root),
+            ("calibration_simulations", lambda: set()),
+            ("test_problems", lambda path, name, scientific=False:
+                [] if (path, name) in SYNTHETIC_CHECKS else [f"{path}: no test {name}"]),
+        ):
+            patcher = patch.object(gate_support, target, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        self.prov = FakeProvenance()
+        self.cell = {
+            "query": "AverageEffect", "graph_class": "Dag", "structure": "explicit",
+            "inference": "Frequentist", "validation": "none", "estimators": ["synthetic.est"],
+            "evidence_kind": "internal_known_truth", "known_truth_fixture": "tests/truth.py",
+            "evidence_test": "tests/truth.py", "evidence_assertion": "cell_truth",
+        }
+        self.cited = ("tests/truth.py", "cell_truth")
+        self.row = {"family": "fam", "design": "des", "method": "meth", "inference_claim": "point",
+                    "independent_check": "tests/truth.py::row_truth"}
+        self.manifest = {"route": [{"id": "graphless.fam.des.meth",
+                                    "owning_module": "crates/synthetic/src/lib.rs", "notes": ""}]}
+        self.record = {"id": "cap.synthetic", "fixtures": [
+            {"id": f"fx.{name}", "role": "truth", "evidence_kind": "internal_known_truth",
+             "evidence_test": "tests/truth.py", "evidence_assertion": name}
+            for name in ("cap_truth_a", "cap_truth_b")
+        ]}
 
 
 class CompilerOwnedCapabilities(unittest.TestCase):
@@ -247,13 +302,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
             ])
 
 
-class OwedRecordsMakeUnitsNotSupported(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.prov = gate_support.Provenance()
-        cls.cell = first_cell()
-        cls.cited = (cls.cell["evidence_test"], cls.cell["evidence_assertion"])
-
+class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
     def test_an_owed_record_makes_the_cell_not_supported_with_its_selector(self):
         unit = gate_support.check_cell(self.cell, self.prov, FakeLedger())
         self.assertFalse(unit.supported)
@@ -273,41 +322,20 @@ class OwedRecordsMakeUnitsNotSupported(unittest.TestCase):
         self.assertFalse(unit.owed_only)
 
     def test_a_graphless_row_follows_its_record(self):
-        rows = tomllib.loads((gate_support.ROOT / gate_support.GRAPHLESS).read_text(encoding="utf-8"))["support"]
-        manifest = gate_support._load(gate_support.MANIFEST)
-        row = rows[0]
-        path, name = (row.get("independent_check") or row["known_truth_test"]).split("::", 1)
-        owed = gate_support.check_graphless(row, self.prov, manifest, FakeLedger())
-        current = gate_support.check_graphless(row, self.prov, manifest, FakeLedger([(path, name)]))
-        self.assertTrue(owed.owed_only)
+        owed = gate_support.check_graphless(self.row, self.prov, self.manifest, FakeLedger())
+        current = gate_support.check_graphless(
+            self.row, self.prov, self.manifest, FakeLedger([("tests/truth.py", "row_truth")]),
+        )
+        self.assertTrue(owed.owed_only, owed.problems)
         self.assertTrue(current.supported, current.problems)
 
-    def test_every_graphless_row_resolves_to_its_routes_and_their_provenance(self):
-        rows = tomllib.loads((gate_support.ROOT / gate_support.GRAPHLESS).read_text(encoding="utf-8"))["support"]
-        manifest = gate_support._load(gate_support.MANIFEST)
-        self.assertNotIn("method", manifest)
-        for row in rows:
-            self.assertTrue(gate_support.graphless_routes(row, manifest), gate_support.graphless_ident(row))
-        route = {"id": "x.route", "notes": "Runs estimator bayesian.gcomp on the model."}
-        self.assertEqual(
-            gate_support.route_estimator(route, self.prov.estimators), self.prov.estimators["bayesian.gcomp"]
-        )
-        self.assertIsNone(gate_support.route_estimator({"id": "y", "notes": ""}, self.prov.estimators))
-
     def test_a_capability_needs_every_independent_fixture_current(self):
-        records = tomllib.loads((gate_support.ROOT / gate_support.RECORDS).read_text(encoding="utf-8"))["record"]
-        rec = next(
-            r for r in records
-            if r.get("status") == "supported" and not r.get("matrix_units") and not r.get("graphless_units")
-            and r.get("support_unit") is not False
-            and len(gate_support.independent_fixtures(r)[0]) >= 1
-        )
-        good = gate_support.independent_fixtures(rec)[0]
+        good = gate_support.independent_fixtures(self.record)[0]
         pairs = [(f["evidence_test"], f["evidence_assertion"]) for f in good]
-        self.assertTrue(gate_support.check_capability(rec, self.prov, FakeLedger(pairs)).supported)
-        if len(set(pairs)) > 1:
-            partial = gate_support.check_capability(rec, self.prov, FakeLedger(pairs[:1]))
-            self.assertTrue(partial.owed_only)
+        self.assertEqual(len(set(pairs)), 2)
+        self.assertTrue(gate_support.check_capability(self.record, self.prov, FakeLedger(pairs)).supported)
+        partial = gate_support.check_capability(self.record, self.prov, FakeLedger(pairs[:1]))
+        self.assertTrue(partial.owed_only)
 
     def test_summary_splits_owed_from_other_reasons(self):
         owed = gate_support.check_cell(self.cell, self.prov, FakeLedger())
@@ -318,6 +346,33 @@ class OwedRecordsMakeUnitsNotSupported(unittest.TestCase):
         )
         self.assertEqual((summary["total"], summary["not_supported"]), (1, 2))
         self.assertEqual((summary["not_supported_owed"], summary["not_supported_other"]), (1, 1))
+
+    def test_derived_status_is_pure_function_of_the_unit(self):
+        owed = gate_support.derived_status(gate_support.check_cell(self.cell, self.prov, FakeLedger()))
+        current = gate_support.derived_status(
+            gate_support.check_cell(self.cell, self.prov, FakeLedger([self.cited])),
+        )
+        self.assertEqual(owed["status"], "not_supported")
+        self.assertTrue(owed["missing_evidence"][0].startswith("flagged: "))
+        self.assertEqual(current, {"status": "supported", "missing_evidence": []})
+        self.assertEqual(set(owed), set(gate_support.DERIVED_STATUS_FIELDS))
+
+
+class GraphlessRoutesResolve(unittest.TestCase):
+    """The route manifest and the closed estimator set are code, not evidence."""
+
+    def test_every_graphless_row_resolves_to_its_routes(self):
+        rows = tomllib.loads((gate_support.ROOT / gate_support.GRAPHLESS).read_text(encoding="utf-8"))["support"]
+        manifest = gate_support._load(gate_support.MANIFEST)
+        self.assertNotIn("method", manifest)
+        for row in rows:
+            self.assertTrue(gate_support.graphless_routes(row, manifest), gate_support.graphless_ident(row))
+        estimators = gate_support.parse_estimators(
+            (gate_support.ROOT / gate_support.IDS).read_text(encoding="utf-8"),
+        )
+        route = {"id": "x.route", "notes": "Runs estimator bayesian.gcomp on the model."}
+        self.assertEqual(gate_support.route_estimator(route, estimators), estimators["bayesian.gcomp"])
+        self.assertIsNone(gate_support.route_estimator({"id": "y", "notes": ""}, estimators))
 
 
 class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
@@ -438,17 +493,6 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
         }])
         self.assertFalse(foreign["capabilities"][0]["candidate"])
 
-    def test_derived_status_is_pure_function_of_the_unit(self):
-        prov = gate_support.Provenance()
-        cell = first_cell()
-        cited = (cell["evidence_test"], cell["evidence_assertion"])
-        owed = gate_support.derived_status(gate_support.check_cell(cell, prov, FakeLedger()))
-        current = gate_support.derived_status(gate_support.check_cell(cell, prov, FakeLedger([cited])))
-        self.assertEqual(owed["status"], "not_supported")
-        self.assertTrue(owed["missing_evidence"][0].startswith("flagged: "))
-        self.assertEqual(current, {"status": "supported", "missing_evidence": []})
-        self.assertEqual(set(owed), set(gate_support.DERIVED_STATUS_FIELDS))
-
     def test_snapshot_emits_the_derived_status_and_keeps_evidence_separate(self):
         cell = dict(query="AverageEffect", graph_class="Dag", structure="explicit",
                     inference="Frequentist", validation="none", calibration=[], estimators=["explicit"])
@@ -485,6 +529,47 @@ class EvidenceOnlyMode(unittest.TestCase):
         self.assertEqual(result["records_current_owed"], (0, 0))
         self.assertTrue(gate_support.headline(summary).startswith("Structurally eligible candidate units"))
         self.assertEqual(summary["constructions"], sum(u.supported for u in result["constructions"]))
+
+
+class DevelopmentStandingReadsTheRecipeOnly(unittest.TestCase):
+    def test_evidence_problems_never_remove_a_recipe(self):
+        evidence = [
+            "no provenance: estimator 'x': no provenance record for x",
+            "no independent check: reference_review stale fixture inputs",
+            "flagged: exact assertion",
+        ]
+        result = {
+            "matrix": [
+                gate_support.Unit("matrix", "covered", list(evidence)),
+                gate_support.Unit("matrix", "bare", ["no provenance: the cell names no estimator"],
+                                  recipe=["the cell names no estimator"]),
+            ],
+            "graphless": [gate_support.Unit("graphless", "row", list(evidence))],
+            "capabilities": [gate_support.Unit("capability", "cap", list(evidence))],
+            "constructions": [],
+        }
+        self.assertEqual(unit_index.recipe_states(result), {
+            ("matrix", "covered"): "supported",
+            ("matrix", "bare"): "not_supported",
+            ("graphless", "row"): "supported",
+            ("capability", "cap"): "supported",
+        })
+        self.assertTrue(all(state == "not_supported"
+                            for state in unit_index.structural_states(result).values()))
+
+    def test_route_gaps_are_recipe_gaps(self):
+        prov = FakeProvenance()
+        cell = gate_support.check_cell({"estimators": ["no_such_estimator"]}, prov)
+        self.assertTrue(cell.recipe)
+        row = {"family": "none", "design": "none", "method": "none", "inference_claim": "none"}
+        unit = gate_support.check_graphless(row, prov, {"route": []})
+        self.assertEqual(unit.recipe, ["the route manifest has no route for this row"])
+
+
+def earned(links):
+    """The exact-pass links a verified record store would earn: here, the given ones."""
+    return patch.object(unit_index, "earned_publication_links",
+                        return_value={name: dict(entry) for name, entry in links["passes"].items()})
 
 
 class ExecutableLinkCurrency(unittest.TestCase):
@@ -548,6 +633,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={parent: {pass_id}}),
             patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+            earned(links),
         ):
             data = unit_index.build(attesting_ids=[], candidates=candidates, links=links,
                                     verified_links=links, ledger_current={pass_id})
@@ -584,7 +670,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
                 (credited, empty, "flagged", False),
             ]
             for stored, verified, science, supported in expected:
-                with self.subTest(stored=stored, verified=verified, science=science):
+                with self.subTest(stored=stored, verified=verified, science=science), earned(verified):
                     data = unit_index.build(
                         attesting_ids=[], candidates=candidates, links=stored,
                         verified_links=verified, ledger_current={pass_id},
@@ -614,6 +700,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
             patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+            earned(links),
         ):
             data = unit_index.build(attesting_ids=[], candidates={key: "supported"}, links=links,
                                     verified_links=links, ledger_current={pass_id})

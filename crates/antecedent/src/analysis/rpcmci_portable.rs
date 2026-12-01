@@ -628,8 +628,9 @@ impl NodeVerifier for Verifier {
 mod source_schema_tests {
     use super::*;
 
-    const OLD_BYTES: &[u8] =
-        include_bytes!("../../../../conformance/discovery/rpcmci_learned_v1.artifact");
+    const OLD_BYTES: &[u8] = include_bytes!(
+        "../../../../assurance/verification/conformance/discovery/rpcmci_learned_v1.artifact"
+    );
     const OLD_ID: &str = "d1873b241ac72b140a2b06ab6d8494396d7ddb3ab3863d60027bd93a3fb57b10";
     const OLD_DATA: &str = "7a299295a8283a4c75afa108418a6b96895821504a38a6be02c476b2b279b87e";
     const CONTEXT_DATA: &str = "2918d6e1d9d1c7e529c80f9295b463bfbf3908e7c4a98bde88d1a942c74ddbcf";

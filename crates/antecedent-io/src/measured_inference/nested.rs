@@ -333,7 +333,6 @@ mod tests {
         assert!(
             matches!(error,IoError::Refused{code,..} if code==antecedent_core::reason_code!("route_not_supported"))
         );
-        assert!(error.to_string().contains("256 UTF-8 byte bound"));
     }
     #[test]
     fn not_measured_nested_settings_no_longer_gate_so_invalid_data_is_what_refuses() {

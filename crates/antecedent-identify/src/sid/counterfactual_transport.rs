@@ -2240,6 +2240,111 @@ mod tests {
         drop_iteratively(derivation.positivity_guard.take().unwrap());
     }
 
+    fn nested_complements(depth: usize) -> CounterfactualFunctional {
+        let mut result = CounterfactualFunctional::Sum(CounterfactualSum {
+            symbols: Vec::new(),
+            factors: Vec::new(),
+        });
+        for _ in 0..depth {
+            result = CounterfactualFunctional::Complement {
+                variable: CounterfactualVariableIndex::new(0),
+                whole: Box::new(result),
+                flipped: Box::new(CounterfactualFunctional::Zero),
+            };
+        }
+        result
+    }
+
+    /// Drop a deeply nested functional without recursing through the derived destructor.
+    fn drop_iteratively(root: CounterfactualFunctional) {
+        let mut pending = vec![root];
+        while let Some(item) = pending.pop() {
+            if let CounterfactualFunctional::Complement { whole, flipped, .. } = item {
+                pending.push(*whole);
+                pending.push(*flipped);
+            }
+        }
+    }
+
+    /// A derivation whose numerator, denominator and guard are complement towers of the
+    /// given depths.
+    fn derivation_with_complement_depths(
+        numerator: usize,
+        denominator: usize,
+        guard: usize,
+    ) -> CounterfactualTransportDerivation {
+        let problem =
+            CounterfactualTransportProblem::new(&binary(&[0, 1]), &[(v(0), v(1))], &[]).unwrap();
+        let query = interventional_query(0, 1.0, 1, vec![]);
+        let cat = catalog(vec![regime(0, "target", &[], &[0, 1])]);
+        let decision = decide(&problem, &query, &cat);
+        let mut derivation = decision.derivation().unwrap().clone();
+        derivation.numerator = nested_complements(numerator);
+        derivation.denominator = nested_complements(denominator);
+        derivation.positivity_guard = Some(nested_complements(guard));
+        derivation
+    }
+
+    fn drop_derivation_iteratively(mut derivation: CounterfactualTransportDerivation) {
+        drop_iteratively(std::mem::replace(
+            &mut derivation.numerator,
+            CounterfactualFunctional::Zero,
+        ));
+        drop_iteratively(std::mem::replace(
+            &mut derivation.denominator,
+            CounterfactualFunctional::Zero,
+        ));
+        drop_iteratively(derivation.positivity_guard.take().unwrap());
+    }
+
+    #[test]
+    fn checked_functional_debug_preserves_the_derived_debug_bytes() {
+        let shallow = nested_complements(2);
+        let mut actual = String::new();
+        write_functional_debug(&mut actual, &shallow).unwrap();
+        assert_eq!(
+            actual,
+            "Complement { variable: 0, whole: Complement { variable: 0, whole: Sum(CounterfactualSum { symbols: [], factors: [] }), flipped: Zero }, flipped: Zero }"
+        );
+        assert_eq!(actual, format!("{shallow:?}"));
+        let derivation = derivation_with_complement_depths(2, 1, 1);
+        assert_eq!(
+            derivation.try_canonical_text(|_| Ok::<(), ()>(())).unwrap(),
+            derivation.canonical_text()
+        );
+    }
+
+    #[test]
+    fn checked_canonical_text_handles_deep_complements() {
+        let derivation = derivation_with_complement_depths(4096, 4096, 4096);
+        let text = derivation.try_canonical_text(|_| Ok::<(), ()>(())).unwrap();
+        assert!(text.contains(";denominator=Complement {"));
+        assert!(text.contains(";guard=Some(Complement {"));
+        drop_derivation_iteratively(derivation);
+    }
+
+    #[test]
+    fn checked_canonical_text_of_deep_complements_stops_on_budget_and_cancellation() {
+        let derivation = derivation_with_complement_depths(4096, 4096, 4096);
+        let mut remaining = 10_000usize;
+        assert_eq!(
+            derivation.try_canonical_text(|amount| {
+                remaining = remaining.checked_sub(amount).ok_or("budget")?;
+                Ok(())
+            }),
+            Err("budget")
+        );
+        let mut spent = 0usize;
+        assert_eq!(
+            derivation.try_canonical_text(|amount| {
+                spent += amount;
+                if spent > 10_000 { Err("cancelled") } else { Ok(()) }
+            }),
+            Err("cancelled")
+        );
+        drop_derivation_iteratively(derivation);
+    }
+
     #[test]
     fn confounded_effect_needs_the_declared_experiment_and_otherwise_has_a_witness() {
         // 0 -> 1 with 0 <-> 1.

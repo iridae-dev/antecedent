@@ -774,16 +774,6 @@ def test_public_members_match_the_snapshot(surface: str, live: dict[str, set[str
     )
 
 
-def test_duplicate_spellings_stay_retired(live: dict[str, set[str]]) -> None:
-    """The five lines have one spelling each; their retired duplicates do not return."""
-    assert (
-        not {"export_contracted_artifact", "contract", "reasoning", "calibration"}
-        & (live["PreparedAnalysis"])
-    )
-    assert "preview_intent" not in live["PreparedAnalysis"]
-    assert not {"display_effect", "display_mass", "data_version"} & live["AnalysisResult"]
-
-
 def test_only_rpcmci_accept_takes_regimes() -> None:
     import inspect
 

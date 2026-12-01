@@ -74,15 +74,7 @@ def test_direct_posterior_warns_and_equals_the_compiled_family():
         warnings.simplefilter("error", AntecedentDeprecationWarning)
         compiled = _compiled(7)
     assert direct == compiled
-
-
-def test_direct_posterior_still_returns_its_draws_after_the_warning():
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", AntecedentDeprecationWarning)
-        first = _direct(9)
-        second = _direct(9)
-    assert first == second
-    assert len(first["samples"]) == OPTIONS["chains"] * OPTIONS["draws"]
+    assert len(direct["samples"]) == OPTIONS["chains"] * OPTIONS["draws"]
 
 
 def test_compiled_posterior_recovers_the_planted_weight():

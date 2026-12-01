@@ -214,31 +214,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn classification_counts_each_level_and_the_exclusions() {
+    fn classification_counts_levels_exclusions_and_refuses_undeclared_rows_without_a_policy() {
+        // Undeclared rows excluded by policy: each level and the exclusions are counted.
         let t = [2.0, 1.0, 3.0, 2.0, 1.0, 1.0, 4.0];
         let (keep, levels) =
             classify_treatment_levels(&t, 2.0, 1.0, OtherLevels::ExcludeUndeclared).unwrap();
-        assert_eq!(keep, [true, true, false, true, true, true, false]);
+        assert_eq!(keep, [true, true, false, true, true, true, false], "excluded undeclared");
         assert_eq!(
             (levels.rows_at_active, levels.rows_at_control, levels.excluded_rows),
-            (2, 3, 2)
+            (2, 3, 2),
+            "excluded undeclared counts"
         );
-        assert_eq!(levels.rows_used(), 5);
-        assert_eq!(levels.restricted_population(), Some("rows at the two declared levels"));
-    }
+        assert_eq!(levels.rows_used(), 5, "excluded undeclared rows used");
+        assert_eq!(
+            levels.restricted_population(),
+            Some("rows at the two declared levels"),
+            "excluded undeclared restriction"
+        );
 
-    #[test]
-    fn undeclared_rows_are_refused_without_a_policy() {
+        // Undeclared rows without a policy are refused.
         let err =
             classify_treatment_levels(&[0.0, 1.0, 2.0], 1.0, 0.0, OtherLevels::Refuse).unwrap_err();
-        assert!(err.to_string().starts_with("reason=treatment_level_undeclared:"), "{err}");
-    }
+        assert_eq!(err.reason_code(), Some("treatment_level_undeclared"), "{err}");
 
-    #[test]
-    fn a_fully_declared_column_reports_no_restriction() {
+        // A fully declared column reports no restriction.
         let (keep, levels) =
             classify_treatment_levels(&[0.0, 1.0], 1.0, 0.0, OtherLevels::Refuse).unwrap();
-        assert_eq!(keep, [true, true]);
-        assert_eq!(levels.restricted_population(), None);
+        assert_eq!(keep, [true, true], "fully declared keeps every row");
+        assert_eq!(levels.restricted_population(), None, "fully declared restriction");
     }
 }

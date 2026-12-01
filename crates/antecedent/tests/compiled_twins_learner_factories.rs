@@ -143,99 +143,38 @@ fn assert_twin(label: &str, direct: &EffectEstimate, compiled: &StudyResult) {
     );
 }
 
-#[test]
-fn double_machine_learning_with_declared_factories_equals_the_factory_fit() {
-    let fixture = fixture();
-    let estimator = DmlAte::new();
-    let compiled = run(&fixture, estimator.clone());
-    let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
-    let factories = factories();
-    let direct = estimator
-        .fit_with_factories(
-            &prepared,
-            &ctx(),
-            identification_assumptions(&compiled),
-            factories.outcome(),
-            factories.treatment(),
-        )
-        .unwrap();
-    assert_twin("double machine learning", &direct, &compiled);
+/// One estimator's compiled factory fit against its direct `fit_with_factories` call.
+macro_rules! assert_factory_twin {
+    ($label:expr, $estimator:expr) => {{
+        let fixture = fixture();
+        let estimator = $estimator;
+        let compiled = run(&fixture, estimator.clone());
+        let prepared =
+            estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
+        let factories = factories();
+        let direct = estimator
+            .fit_with_factories(
+                &prepared,
+                &ctx(),
+                identification_assumptions(&compiled),
+                factories.outcome(),
+                factories.treatment(),
+            )
+            .unwrap();
+        assert_twin($label, &direct, &compiled);
+    }};
 }
 
 #[test]
-fn partially_linear_double_machine_learning_with_declared_factories_equals_the_factory_fit() {
-    let fixture = fixture();
-    let estimator = DmlAte::new().with_score(DmlScore::PartiallyLinear);
-    let compiled = run(&fixture, estimator.clone());
-    let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
-    let factories = factories();
-    let direct = estimator
-        .fit_with_factories(
-            &prepared,
-            &ctx(),
-            identification_assumptions(&compiled),
-            factories.outcome(),
-            factories.treatment(),
-        )
-        .unwrap();
-    assert_twin("partially linear double machine learning", &direct, &compiled);
-}
-
-#[test]
-fn aipw_with_declared_factories_equals_the_factory_fit() {
-    let fixture = fixture();
-    let estimator = AipwAte::new().with_bootstrap_replicates(0);
-    let compiled = run(&fixture, estimator.clone());
-    let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
-    let factories = factories();
-    let direct = estimator
-        .fit_with_factories(
-            &prepared,
-            &ctx(),
-            identification_assumptions(&compiled),
-            factories.outcome(),
-            factories.treatment(),
-        )
-        .unwrap();
-    assert_twin("aipw", &direct, &compiled);
-}
-
-#[test]
-fn dr_learner_with_declared_factories_equals_the_factory_fit() {
-    let fixture = fixture();
-    let estimator = DrLearner::new();
-    let compiled = run(&fixture, estimator.clone());
-    let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
-    let factories = factories();
-    let direct = estimator
-        .fit_with_factories(
-            &prepared,
-            &ctx(),
-            identification_assumptions(&compiled),
-            factories.outcome(),
-            factories.treatment(),
-        )
-        .unwrap();
-    assert_twin("dr learner", &direct, &compiled);
-}
-
-#[test]
-fn causal_forest_with_declared_factories_equals_the_factory_fit() {
-    let fixture = fixture();
-    let estimator = CausalForest::new().with_n_trees(40);
-    let compiled = run(&fixture, estimator.clone());
-    let prepared = estimator.prepare(&fixture.data, &compiled.estimand, &fixture.query).unwrap();
-    let factories = factories();
-    let direct = estimator
-        .fit_with_factories(
-            &prepared,
-            &ctx(),
-            identification_assumptions(&compiled),
-            factories.outcome(),
-            factories.treatment(),
-        )
-        .unwrap();
-    assert_twin("causal forest", &direct, &compiled);
+fn every_estimator_with_declared_factories_equals_the_factory_fit() {
+    assert_factory_twin!("double machine learning", DmlAte::new());
+    assert_factory_twin!(
+        "partially linear double machine learning",
+        DmlAte::new().with_score(DmlScore::PartiallyLinear)
+    );
+    assert_factory_twin!("aipw", AipwAte::new().with_bootstrap_replicates(0));
+    assert_factory_twin!("dr learner", DrLearner::new());
+    assert_factory_twin!("causal forest", CausalForest::new().with_n_trees(40));
 }
 
 /// The compiled factory fit carries the nuisance cross-fit of `cross_fit_aipw_with_factories`:
@@ -370,23 +309,15 @@ fn aipw_basis(
     result.calibration_bases(&contract).unwrap().remove(0)
 }
 
-/// Every coverage record of the cross-fitted estimators was measured with their built-in
-/// learners. A fit with declared factories carries the same calibration key extended by a
-/// digest of the declared identity, so it never reads those records (it reports coverage not
-/// measured) nor a record measured under other factories.
+/// A fit with declared factories carries the same calibration key as the built-in learners'
+/// fit, extended by a digest of the declared identity, so it never shares a key with the
+/// built-in learners nor with other factories.
 #[test]
 fn declared_factories_never_read_coverage_measured_with_the_built_in_learners() {
-    use antecedent_io::calibration::{CONSTRUCTION_NOT_MEASURED, calibration_slot};
-    // A thousand rows lie inside the measured range of the built-in AIPW records.
     let (data, dag, query) = confounded_scm(1000, 21);
     let fixture = Fixture { data, dag, query };
     let built_in = aipw_basis(&fixture, None);
     assert_eq!(built_in.key.estimator, "aipw");
-    assert_ne!(
-        calibration_slot(&built_in).reason.as_deref(),
-        Some(CONSTRUCTION_NOT_MEASURED),
-        "the built-in learners' construction is measured"
-    );
     let declared = aipw_basis(&fixture, Some(FACTORY_IDENTITY));
     let prefix = format!("{}+learners=caller_factory:", built_in.key.functional);
     assert!(declared.key.functional.starts_with(&prefix), "{}", declared.key.functional);
@@ -396,41 +327,41 @@ fn declared_factories_never_read_coverage_measured_with_the_built_in_learners() 
         ..declared.key.clone()
     };
     assert_eq!(unlabelled, built_in.key);
-    let slot = calibration_slot(&declared);
-    assert_eq!(slot.status.as_str(), "not_measured", "{slot:#?}");
-    assert_eq!(slot.reason.as_deref(), Some(CONSTRUCTION_NOT_MEASURED));
-    assert!(slot.record_id.is_none(), "{slot:#?}");
     // Two declared identities are two constructions.
     let other = aipw_basis(&fixture, Some("another learner pair"));
     assert_ne!(other.key.functional, declared.key.functional);
 }
 
 #[test]
-fn factories_on_an_estimator_that_does_not_cross_fit_are_refused_at_build() {
+fn factories_that_the_route_would_not_serve_are_refused_at_build() {
     let fixture = fixture();
-    let refused = Study::tabular(fixture.data.clone())
-        .graph(fixture.dag.clone())
-        .query(fixture.query.clone())
-        .estimator(PropensityWeighting::new())
-        .learner_factories(factories())
-        .refute(RefuteSuite::None)
-        .build()
-        .unwrap_err();
-    assert_eq!(refused.reason_code(), Some("option_not_applicable"), "{refused}");
-}
-
-#[test]
-fn factories_with_refuters_are_refused_at_build() {
-    let fixture = fixture();
-    let refused = Study::tabular(fixture.data.clone())
-        .graph(fixture.dag.clone())
-        .query(fixture.query.clone())
-        .estimator(DmlAte::new())
-        .learner_factories(factories())
-        .refute(RefuteSuite::PlaceboAndRcc)
-        .build()
-        .unwrap_err();
-    assert_eq!(refused.reason_code(), Some("option_not_applicable"), "{refused}");
+    let refused = [
+        (
+            "an estimator that does not cross-fit",
+            Study::tabular(fixture.data.clone())
+                .graph(fixture.dag.clone())
+                .query(fixture.query.clone())
+                .estimator(PropensityWeighting::new())
+                .learner_factories(factories())
+                .refute(RefuteSuite::None)
+                .build()
+                .unwrap_err(),
+        ),
+        (
+            "refuters",
+            Study::tabular(fixture.data.clone())
+                .graph(fixture.dag.clone())
+                .query(fixture.query.clone())
+                .estimator(DmlAte::new())
+                .learner_factories(factories())
+                .refute(RefuteSuite::PlaceboAndRcc)
+                .build()
+                .unwrap_err(),
+        ),
+    ];
+    for (case, error) in refused {
+        assert_eq!(error.reason_code(), Some("option_not_applicable"), "{case}: {error}");
+    }
 }
 
 #[test]

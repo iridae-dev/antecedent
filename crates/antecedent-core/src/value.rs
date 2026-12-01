@@ -182,34 +182,6 @@ mod tests {
     use std::collections::HashSet;
 
     #[test]
-    fn display_renders_each_variant() {
-        assert_eq!(Value::Float64(1.5).to_string(), "1.5");
-        assert_eq!(Value::Int64(42).to_string(), "42");
-        assert_eq!(Value::Bool(true).to_string(), "true");
-        assert_eq!(Value::Category(3).to_string(), "cat(3)");
-        assert_eq!(Value::Label(Arc::from("foo")).to_string(), "foo");
-        assert_eq!(Value::symbolic_intervention().to_string(), "·");
-    }
-
-    #[test]
-    fn symbolic_intervention_marker_is_eq_stable() {
-        let a = Value::symbolic_intervention();
-        let b = Value::symbolic_intervention();
-        assert!(a.is_symbolic_intervention());
-        assert_eq!(a, b);
-        let mut set = HashSet::new();
-        assert!(set.insert(a));
-        assert!(!set.insert(b));
-    }
-
-    #[test]
-    fn nan_is_not_the_symbolic_marker() {
-        let nan = Value::f64(f64::NAN);
-        assert!(!nan.is_symbolic_intervention());
-        assert_ne!(nan, Value::symbolic_intervention());
-    }
-
-    #[test]
     fn non_finite_intervention_level_is_validation_error() {
         assert_eq!(
             Value::f64(f64::NAN).validate_concrete_intervention_level(),
@@ -228,22 +200,35 @@ mod tests {
     }
 
     #[test]
-    fn signed_zero_eq_and_hash_agree() {
+    fn value_equality_and_hash_agree_for_markers_nan_and_signed_zero() {
         use std::hash::{Hash, Hasher};
         let hash = |v: &Value| {
             let mut h = std::collections::hash_map::DefaultHasher::new();
             v.hash(&mut h);
             h.finish()
         };
-        let (pos, neg) = (Value::f64(0.0), Value::f64(-0.0));
+
+        // The symbolic intervention marker is equal to itself and set-stable.
+        let a = Value::symbolic_intervention();
+        let b = Value::symbolic_intervention();
+        assert!(a.is_symbolic_intervention());
+        assert_eq!(a, b);
+        let mut set = HashSet::new();
+        assert!(set.insert(a));
+        assert!(!set.insert(b));
+
+        // NaN is not the symbolic marker.
+        let nan = Value::f64(f64::NAN);
+        assert!(!nan.is_symbolic_intervention());
+        assert_ne!(nan, Value::symbolic_intervention());
+
         // Equality is by bits, exactly like the hash and the identity encoding.
+        let (pos, neg) = (Value::f64(0.0), Value::f64(-0.0));
         assert_ne!(pos, neg);
         assert_ne!(hash(&pos), hash(&neg));
         assert_eq!(hash(&pos), hash(&Value::f64(0.0)));
-    }
 
-    #[test]
-    fn float_eq_uses_bits_so_nan_matches_itself() {
+        // Float equality uses bits, so NaN matches itself.
         let a = Value::f64(f64::NAN);
         let b = Value::f64(f64::NAN);
         assert_eq!(a, b);

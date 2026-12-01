@@ -24,7 +24,7 @@ fn chain_dag() -> Dag {
 #[test]
 fn backdoor_chain_identified() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/identify/general_id_backdoor_chain/expected.json"
+        "../../../../assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json"
     ))
     .unwrap();
     assert_eq!(fixture["case"], "identifiable_backdoor");
@@ -121,12 +121,12 @@ fn general_id_records_causal_markov() {
 #[test]
 fn hedge_not_identified() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/identify/id_hedge/expected.json"
+        "../../../../assurance/verification/conformance/identify/id_hedge/expected.json"
     ))
     .unwrap();
     assert_eq!(fixture["cases"][1]["certificate"].as_str(), Some("hedge"));
     let external: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/identify/general_id_hedge/expected.json"
+        "../../../../assurance/verification/conformance/identify/general_id_hedge/expected.json"
     ))
     .unwrap();
     assert_eq!(external["case"], "nonidentifiable_or_unidentified");
@@ -155,7 +155,7 @@ fn hedge_not_identified() {
 #[test]
 fn frontdoor_admg_identified() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/identify/general_id_frontdoor/expected.json"
+        "../../../../assurance/verification/conformance/identify/general_id_frontdoor/expected.json"
     ))
     .unwrap();
     assert_eq!(fixture["expected_status_family"], "identified");
@@ -201,6 +201,52 @@ fn soft_constant_and_shift_ate_reduce_to_set() {
         matches!(err, IdentificationError::UnsupportedQuery { message } if message.contains("Shift")),
         "{err}"
     );
+}
+
+#[test]
+fn only_a_constant_soft_intervention_reduces_to_set() {
+    let id = IdIdentifier::new();
+    let prep = id.prepare_dag(&chain_dag()).unwrap();
+    let mut ws = IdentificationWorkspace::default();
+
+    // (case, active intervention, message fragment of the refusal; None when supported)
+    let cases = [
+        (
+            "soft constant",
+            Intervention::soft(VariableId::from_raw(1), MechanismOverride::constant(1.0)),
+            None,
+        ),
+        ("shift", Intervention::shift(VariableId::from_raw(1), Value::f64(1.0)), Some("Shift")),
+        (
+            "soft linear gaussian",
+            Intervention::soft(
+                VariableId::from_raw(1),
+                MechanismOverride::named("linear_gaussian", vec![1.0, 0.0]),
+            ),
+            Some("Soft"),
+        ),
+    ];
+    for (case, active, refusal) in cases {
+        let query = CausalQuery::AverageEffect(AverageEffectQuery::new(
+            VariableId::from_raw(1),
+            VariableId::from_raw(2),
+            Arc::from([]),
+            Intervention::set(VariableId::from_raw(1), Value::f64(0.0)),
+            active,
+            TargetPopulation::AllObserved,
+        ));
+        let result = id.identify(&prep, &query, &mut ws);
+        if let Some(fragment) = refusal {
+            let err = result.unwrap_err();
+            assert!(
+                matches!(&err, IdentificationError::UnsupportedQuery { message } if message.contains(fragment)),
+                "{case}: expected UnsupportedQuery naming {fragment}, got {err}"
+            );
+        } else {
+            let res = result.unwrap();
+            assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified, "{case}");
+        }
+    }
 }
 
 #[test]

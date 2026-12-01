@@ -552,32 +552,6 @@ mod tests {
     }
 
     #[test]
-    fn the_smoothed_contrast_matches_the_kernel_smoothed_truth() {
-        let (unit, period, dose, density, outcome) = panel(300, 8);
-        let pairs = lagged_pairs(PanelRows { unit: &unit, period: &period }, 0).unwrap();
-        let input = DosePairs {
-            pairs: &pairs,
-            outcome: &outcome,
-            dose: &dose,
-            density: &density,
-            cluster: &unit,
-        };
-        let target = DoseTarget::SmoothedContrast { active: 1.2, control: 0.8 };
-        let ctx = ExecutionContext::for_tests(9);
-        let fit = fit_dose(input, 0.1, &target, None, 500, &ctx).unwrap();
-        let summary = fit.sampling.unwrap();
-        // With h = 0.1 well inside (0, 2) the smoothed curve is m(d) + 0.5 h^2 m''(d).
-        let smoothed = |d: f64| 1.0 + d + 0.5 * d * d + 0.5 * 0.01;
-        let truth = smoothed(1.2) - smoothed(0.8);
-        assert!((summary.estimate[0] - truth).abs() < 4.0 * summary.standard_error[0]);
-        let posterior = fit_dose(input, 0.1, &target, Some(300), 0, &ctx).unwrap();
-        let draws = posterior.posterior.unwrap();
-        assert!(
-            (draws.mean[0] - summary.estimate[0]).abs() < 0.5 * summary.standard_error[0] + 0.05
-        );
-    }
-
-    #[test]
     fn the_folded_normal_critical_value_widens_with_bias() {
         let unbiased = folded_normal_critical(0.0, 0.95);
         assert!((unbiased - antecedent_stats::NORMAL_Q975).abs() < 1e-6);

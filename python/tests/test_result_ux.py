@@ -166,7 +166,7 @@ def test_analyze_refusal_report_next():
     assert "Review required" in next_step
     sources = {edge.source for edge in named_pending_edges(pending, ["t", "y", "z"])}
     # Resolved against the data columns, not V0/V1.
-    assert sources <= {"t", "y", "z"} or any(not s.startswith("V") for s in sources)
+    assert sources and sources <= {"t", "y", "z"}
 
 
 def test_identification_view_html():

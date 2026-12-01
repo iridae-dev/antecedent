@@ -348,93 +348,88 @@ fn family_declarations_that_do_not_match_the_panel_are_refused() {
     let p = truth(&base_family);
     let good = simulate(base_family.clone(), &p, 4, 6, 3);
     good.validate().unwrap();
-    let mut data = good.clone();
-    data.lag_order = 0;
-    let message = data.validate().unwrap_err().to_string();
-    assert!(
-        message.contains("geometric adstock requires carryover lag order two"),
-        "geometric adstock needs carryover: {message}"
-    );
-    let mut data = good.clone();
-    data.family.scope = PanelSaturationScope::Classes { assignment: vec![0, 2, 2, 0] };
-    let message = data.validate().unwrap_err().to_string();
-    assert!(
-        message.contains(
-            "saturation classes must assign every group and use classes 0..m contiguously"
-        ),
-        "classes must be contiguous: {message}"
-    );
-    let mut data = good.clone();
-    data.family.scope = PanelSaturationScope::Classes { assignment: vec![0, 1, 1] };
-    let message = data.validate().unwrap_err().to_string();
-    assert!(
-        message.contains(
-            "saturation classes must assign every group and use classes 0..m contiguously"
-        ),
-        "every group needs a class: {message}"
-    );
-    let mut data = good.clone();
-    data.family.spatial.as_mut().unwrap().groups.swap(0, 1);
-    let message = data.validate().unwrap_err().to_string();
-    assert!(
-        message.contains("spatial structure needs identity-aligned groups"),
-        "spatial alignment is by identity: {message}"
-    );
-    let mut data = good.clone();
-    data.family.spatial.as_mut().unwrap().distances[1] = 9.0;
-    let message = data.validate().unwrap_err().to_string();
-    assert!(
-        message.contains("a symmetric nonnegative distance matrix with zero diagonal"),
-        "distances must be symmetric: {message}"
-    );
-    let mut data = good.clone();
-    data.family.spatial.as_mut().unwrap().distances[0] = 1.0;
-    let message = data.validate().unwrap_err().to_string();
-    assert!(message.contains("zero diagonal"), "the diagonal is zero: {message}");
-    // Parameter vectors must follow the declared family.
     let compiled = CompiledPanel::new(&good).unwrap();
     likelihood::validate_parameters(&compiled, &p).unwrap();
+    let classes = "saturation classes must assign every group and use classes 0..m contiguously";
+    let spatial_shape = "a symmetric nonnegative distance matrix with zero diagonal";
+    let family_shape =
+        "Hill shapes, class half-saturations and spatial range must match the declared family";
+    let geometric = "lag weights must be a decaying geometric adstock";
+
+    // (case, declaration refused, a fragment naming which declaration it is). Every refusal is
+    // the invalid-input variant; the fragment tells the causes apart.
+    let mut cases: Vec<(&str, Result<(), PanelError>, &str)> = Vec::new();
+    let mut data = good.clone();
+    data.lag_order = 0;
+    cases.push((
+        "geometric adstock needs carryover",
+        data.validate(),
+        "geometric adstock requires carryover lag order two",
+    ));
+    let mut data = good.clone();
+    data.family.scope = PanelSaturationScope::Classes { assignment: vec![0, 2, 2, 0] };
+    cases.push(("classes must be contiguous", data.validate(), classes));
+    let mut data = good.clone();
+    data.family.scope = PanelSaturationScope::Classes { assignment: vec![0, 1, 1] };
+    cases.push(("every group needs a class", data.validate(), classes));
+    let mut data = good.clone();
+    data.family.spatial.as_mut().unwrap().groups.swap(0, 1);
+    cases.push((
+        "spatial alignment is by identity",
+        data.validate(),
+        "spatial structure needs identity-aligned groups",
+    ));
+    let mut data = good.clone();
+    data.family.spatial.as_mut().unwrap().distances[1] = 9.0;
+    cases.push(("distances must be symmetric", data.validate(), spatial_shape));
+    let mut data = good.clone();
+    data.family.spatial.as_mut().unwrap().distances[0] = 1.0;
+    cases.push(("the diagonal is zero", data.validate(), "zero diagonal"));
+    // Parameter vectors must follow the declared family.
     let mut bad = p.clone();
     bad.family.hill_shape.pop();
-    let message = likelihood::validate_parameters(&compiled, &bad).unwrap_err().to_string();
-    assert!(
-        message.contains(
-            "Hill shapes, class half-saturations and spatial range must match the declared family"
-        ),
-        "param: {message}"
-    );
+    cases.push((
+        "a missing Hill shape",
+        likelihood::validate_parameters(&compiled, &bad),
+        family_shape,
+    ));
     let mut bad = p.clone();
     bad.family.class_half_saturation.push(1.0);
-    let message = likelihood::validate_parameters(&compiled, &bad).unwrap_err().to_string();
-    assert!(
-        message.contains(
-            "Hill shapes, class half-saturations and spatial range must match the declared family"
-        ),
-        "param: {message}"
-    );
+    cases.push((
+        "an extra class half-saturation",
+        likelihood::validate_parameters(&compiled, &bad),
+        family_shape,
+    ));
     let mut bad = p.clone();
     bad.family.spatial_range = 0.0;
-    let message = likelihood::validate_parameters(&compiled, &bad).unwrap_err().to_string();
-    assert!(
-        message.contains(
-            "Hill shapes, class half-saturations and spatial range must match the declared family"
-        ),
-        "param: {message}"
-    );
+    cases.push((
+        "a zero spatial range",
+        likelihood::validate_parameters(&compiled, &bad),
+        family_shape,
+    ));
     let mut bad = p.clone();
     bad.channels[0].lag = [0.6, 0.3, 0.1];
-    let message = likelihood::validate_parameters(&compiled, &bad).unwrap_err().to_string();
-    assert!(
-        message.contains("lag weights must be a decaying geometric adstock"),
-        "not geometric: {message}"
-    );
+    cases.push((
+        "lag weights not geometric",
+        likelihood::validate_parameters(&compiled, &bad),
+        geometric,
+    ));
     let mut bad = p;
     bad.channels[0].lag = [0.2, 0.3, 0.5];
-    let message = likelihood::validate_parameters(&compiled, &bad).unwrap_err().to_string();
-    assert!(
-        message.contains("lag weights must be a decaying geometric adstock"),
-        "must decay: {message}"
-    );
+    cases.push((
+        "lag weights must decay",
+        likelihood::validate_parameters(&compiled, &bad),
+        geometric,
+    ));
+
+    for (case, outcome, fragment) in cases {
+        match outcome {
+            Err(PanelError::Invalid(message)) => {
+                assert!(message.contains(fragment), "{case}: {message}");
+            }
+            other => panic!("{case}: expected an invalid-input refusal, got {other:?}"),
+        }
+    }
 }
 
 #[test]
@@ -1435,8 +1430,7 @@ fn with_gaps_and_weights(mut data: PanelData) -> PanelData {
     data
 }
 
-#[test]
-fn analytic_score_matches_central_differences_in_every_independent_family() {
+fn central_difference_score_in_every_independent_family() {
     let geometric_hill_classes = PanelFamily {
         adstock: PanelAdstock::Geometric,
         saturation: PanelSaturation::Hill,
@@ -1464,8 +1458,7 @@ fn analytic_score_matches_central_differences_in_every_independent_family() {
     }
 }
 
-#[test]
-fn analytic_score_matches_central_differences_without_carryover() {
+fn central_difference_score_without_carryover() {
     let family = PanelFamily::default();
     let mut p = truth(&family);
     p.rho = 0.0;
@@ -1478,8 +1471,7 @@ fn analytic_score_matches_central_differences_without_carryover() {
     assert_static_score(&data, &start, 300, "static mechanism");
 }
 
-#[test]
-fn analytic_score_matches_central_differences_through_interactions_and_seasons() {
+fn central_difference_score_through_interactions_and_seasons() {
     use antecedent_core::{ArithOp, ValueExpr, VariableId};
     let (mut data, mut draw, _) = super::tests::fixture();
     let variable = |raw| ValueExpr::var(VariableId::from_raw(raw));
@@ -1536,6 +1528,13 @@ fn analytic_score_matches_central_differences_through_interactions_and_seasons()
     gapped.groups[0].outcome[2] = f64::NAN;
     gapped.groups[1].weight = 1.7;
     assert_static_score(&gapped, &start, 401, "interactions with gaps");
+}
+
+#[test]
+fn analytic_score_matches_central_differences_across_families_carryover_and_interactions() {
+    central_difference_score_in_every_independent_family();
+    central_difference_score_without_carryover();
+    central_difference_score_through_interactions_and_seasons();
 }
 
 #[test]

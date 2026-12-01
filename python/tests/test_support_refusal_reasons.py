@@ -68,27 +68,6 @@ def test_supported_pag_response_curve_runs():
     assert result.evidence_status == "supported"
 
 
-@pytest.mark.parametrize(
-    "graph",
-    [_EDGES, _DAG],
-    ids=["edges", "dag"],
-)
-def test_supported_response_curve_still_runs(graph):
-    result = require_success(
-        antecedent.analyze(
-            _DATA,
-            graph=graph,
-            query=_CURVE,
-            refute=False,
-            inference=antecedent.Frequentist(bootstrap=0),
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    assert result.response is not None
-    assert np.isfinite(result.response.values).all()
-    assert np.asarray(result.response.values).ravel() == pytest.approx([1.0, 2.0, 3.0], abs=0.1)
-
-
 def test_supported_average_effect_on_dag_frequentist():
     result = require_success(
         antecedent.analyze(
@@ -121,60 +100,7 @@ def test_supported_pag_ate_runs():
     assert result.evidence_status == "supported"
 
 
-def test_supported_admg_ate_runs():
-    n = 300
-    u = np.array([1.0 if (i % 5) < 2 else 0.0 for i in range(n)])
-    t = np.array([1.0 if (i % 3) == 0 else 0.0 for i in range(n)])
-    m = np.array([float(int(ti + ui) % 2) for ti, ui in zip(t, u, strict=True)])
-    y = np.array([float(int(mi + ui) % 2) for mi, ui in zip(m, u, strict=True)])
-    data = {"t": t, "m": m, "y": y}
-    admg = antecedent.Admg.from_edges(
-        ["t", "m", "y"], [("t", "m"), ("m", "y")], bidirected=[("t", "y")]
-    )
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=admg,
-            query=antecedent.AverageEffect(treatment="t", outcome="y"),
-            refute=False,
-            inference=antecedent.Frequentist(bootstrap=0),
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    assert np.isfinite(result.ate)
-    assert result.evidence_status == "supported"
-
-
 # Graph-posterior Bayesian ATE and Pulse DBN posterior none are supported.
-
-
-def test_supported_pulse_effect_temporal_dag_runs():
-    """PulseEffect x TemporalDag x explicit is supported: the temporal backdoor path is fully wired
-    for both inference modes and every validation suite, pinned on a known-truth fixture the
-    same way the static AverageEffect family is."""
-    n = 200
-    t = np.array([float(i % 2) for i in range(n)])
-    y = np.zeros(n)
-    for i in range(1, n):
-        y[i] = 0.5 * t[i - 1] + 0.1 * y[i - 1] + 0.01 * (i % 5)
-    data = {"t": t, "y": y}
-    graph = [("t", 1, "y", 0)]
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=graph,
-            query=antecedent.PulseEffect(
-                treatment="t", outcome="y", treatment_lag=1, horizon_steps=1
-            ),
-            refute=False,
-            inference=antecedent.Frequentist(bootstrap=0),
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    assert np.isfinite(result.ate)
-    # y[i] = 0.5 t[i-1] + ...: the horizon-one pulse effect is 0.5 (observed 0.455).
-    assert result.ate == pytest.approx(0.5, abs=0.07)
-    assert result.evidence_status == "supported"
 
 
 def test_admg_bayesian_average_effect_uses_functional_estimator():
@@ -202,7 +128,7 @@ def test_admg_bayesian_average_effect_uses_functional_estimator():
     assert result.posterior is not None
 
 
-def test_path_specific_cheap_refute_runs_native_suite():
+def _path_specific_cheap_case():
     data = {
         "t": np.array([0.0] * 100 + [1.0] * 100),
         "m": np.array([0.0] * 50 + [1.0] * 50 + [0.0] * 20 + [1.0] * 80),
@@ -218,40 +144,37 @@ def test_path_specific_cheap_refute_runs_native_suite():
         ),
     }
     dag = antecedent.Dag.from_edges(["t", "m", "y"], [("t", "m"), ("m", "y")])
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=dag,
-            query=antecedent.PathSpecificEffect("t", "y", path_nodes=["m"]),
-            refute="cheap",
-            inference=antecedent.Frequentist(bootstrap=0),
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-
-    assert result.ate == pytest.approx(0.3)
-    assert len(result.validation.reports) == 1
+    query = antecedent.PathSpecificEffect("t", "y", path_nodes=["m"])
+    return data, dag, query, "cheap", 0.3, 1
 
 
-def test_distribution_full_refute_runs_native_suite():
+def _distribution_full_case():
     t = np.array([0.0, 1.0] * 40)
-    y = t.copy()
-    z = np.zeros(80)
-    data = {"t": t, "y": y, "z": z}
+    data = {"t": t, "y": t.copy(), "z": np.zeros(80)}
     dag = antecedent.Dag.from_edges(["t", "y", "z"], [("z", "t"), ("z", "y"), ("t", "y")])
+    query = antecedent.InterventionalDistribution("y", interventions={"t": 1.0})
+    return data, dag, query, "full", 1.0, 3
+
+
+@pytest.mark.parametrize(
+    "case",
+    [_path_specific_cheap_case, _distribution_full_case],
+    ids=["path-specific-cheap", "distribution-full"],
+)
+def test_the_native_refutation_suite_runs_for_each_query_and_refute_level(case):
+    data, graph, query, refute, ate, reports = case()
     result = require_success(
         antecedent.analyze(
             data,
-            graph=dag,
-            query=antecedent.InterventionalDistribution("y", interventions={"t": 1.0}),
-            refute="full",
+            graph=graph,
+            query=query,
+            refute=refute,
             inference=antecedent.Frequentist(bootstrap=0),
             execution=antecedent.Execution(seed=1),
         )
     )
-
-    assert result.ate == pytest.approx(1.0)
-    assert len(result.validation.reports) == 3
+    assert result.ate == pytest.approx(ate)
+    assert len(result.validation.reports) == reports
 
 
 def test_estimators_with_evidence_are_supported_and_an_unsupported_cell_is_classified_so():

@@ -36,7 +36,12 @@ class TemporalTransfer(unittest.TestCase):
         self.assertIsNone(transfer.prove_sources(transfer.PATH, old, new))
         proof = transfer.verify_input_transfer(ROOT, transfer.CORRECTION_SOURCE)
         self.assertEqual(proof["changed_inputs"], [transfer.PATH])
-        self.assertGreater(proof["compiled_input_entries"], 1000)
+        inputs = transfer.compiled_inputs(ROOT, transfer.ORIGINAL_SOURCE)
+        # The proof covers the whole compiled tree, not only the corrected file.
+        self.assertEqual(proof["compiled_input_entries"], len(inputs))
+        self.assertIn(transfer.PATH, inputs)
+        self.assertIn("Cargo.toml", inputs)
+        self.assertGreater(len(inputs), 2)
 
     def test_source_body_literals_unknown_fields_and_wrong_paths_fail(self):
         old, new = source(transfer.ORIGINAL_SOURCE), source(transfer.CORRECTION_SOURCE)

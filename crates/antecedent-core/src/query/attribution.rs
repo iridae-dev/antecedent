@@ -737,21 +737,27 @@ mod tests {
     use crate::ComponentId;
 
     #[test]
-    fn nonfinite_declarations_remain_invalid_after_bit_encoding() {
+    fn nan_bit_encoding_is_canonical_and_distinct_from_zero() {
         let nan = OrderedFloatBits::from_f64(f64::NAN);
         assert!(nan.to_f64().is_nan());
         assert_eq!(nan, OrderedFloatBits::from_f64(f64::from_bits(0x7ff0_0000_0000_0001)));
         assert_ne!(nan, OrderedFloatBits::from_f64(0.0));
-        assert!(crate::OutcomeFunctional::exceedance(f64::NAN).validate().is_err());
-        assert!(crate::OutcomeFunctional::exceedance_grid([f64::NAN, 1.0]).validate().is_err());
+    }
+
+    #[test]
+    fn nonfinite_anomaly_reference_is_invalid() {
+        let query = AnomalyAttributionQuery::new([crate::VariableId::from_raw(0)], 10)
+            .with_reference(AnomalyReference::fixed(f64::NAN, 1.0));
+        assert!(query.validate().is_err());
+    }
+
+    #[test]
+    fn nonfinite_cutoff_population_is_invalid() {
         assert!(
             crate::TargetPopulation::local_at_cutoff(crate::VariableId::from_raw(0), f64::NAN)
                 .validate()
                 .is_err()
         );
-        let query = AnomalyAttributionQuery::new([crate::VariableId::from_raw(0)], 10)
-            .with_reference(AnomalyReference::fixed(f64::NAN, 1.0));
-        assert!(query.validate().is_err());
     }
 
     #[test]

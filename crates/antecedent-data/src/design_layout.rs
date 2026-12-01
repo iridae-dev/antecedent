@@ -909,7 +909,7 @@ fn selected_f64(
 mod tests {
     use antecedent_core::VariableId;
 
-    use super::{DesignLayout, OwnershipCopy};
+    use super::{DesignLayout, LayoutFailure, OwnershipCopy};
     use crate::column::{
         BooleanColumn, ColumnView, Float64Column, Int64Column, TimestampColumn, ValidityBitmap,
     };
@@ -1021,9 +1021,7 @@ mod tests {
             .expect_err("2^53 + 1 is not an exact f64");
         assert_eq!(error.inexact_value(), Some(exact + 1));
         assert_eq!(error.column_index(), 0);
-        let message = error.to_string();
-        assert!(message.contains("DesignLayout::with_time_index"), "{message}");
-        assert!(message.contains("is not cast"), "{message}");
+        assert_eq!(error.kind, LayoutFailure::InexactInteger { value: exact + 1 });
         let negative = ints(vec![-exact - 1, 0]);
         assert_eq!(
             DesignLayout::from_views(&[ColumnView::Int64(&negative)], &rows)
@@ -1087,7 +1085,7 @@ mod tests {
     }
 
     #[test]
-    fn nanosecond_epoch_uses_the_time_index_path_and_is_not_cast() {
+    fn timestamp_and_beyond_two_to_the_53_int_columns_are_refused_as_design_casts() {
         let epoch = 1_700_000_000_000_000_000_i64;
         let beyond = (1_i64 << 53) + 1;
         let stamps = TimestampColumn::new(
@@ -1099,9 +1097,7 @@ mod tests {
         let rows = [GlobalId::new(0), GlobalId::new(1), GlobalId::new(2)];
         let refused = DesignLayout::from_views(&[ColumnView::Timestamp(&stamps)], &rows)
             .expect_err("timestamp is not a design cast");
-        let message = refused.to_string();
-        assert!(message.contains("DesignLayout::with_time_index"), "{message}");
-        assert!(message.contains("instead of casting"), "{message}");
+        assert_eq!(refused.kind, LayoutFailure::EpochColumn);
         assert_eq!(refused.column_index(), 0);
 
         let ints = Int64Column::new(
@@ -1113,7 +1109,27 @@ mod tests {
         let int_rows = [GlobalId::new(0)];
         let cast_refused = DesignLayout::from_views(&[ColumnView::Int64(&ints)], &int_rows)
             .expect_err("above 2^53");
-        assert!(cast_refused.to_string().contains("DesignLayout::with_time_index"));
+        assert_eq!(cast_refused.kind, LayoutFailure::InexactInteger { value: beyond });
+    }
+
+    #[test]
+    fn with_time_index_keeps_exact_nanosecond_epochs_without_casting() {
+        let epoch = 1_700_000_000_000_000_000_i64;
+        let beyond = (1_i64 << 53) + 1;
+        let stamps = TimestampColumn::new(
+            VariableId::from_raw(3),
+            vec![epoch, epoch + 1, epoch + 2],
+            ValidityBitmap::all_valid(3),
+        )
+        .expect("timestamp column");
+        let rows = [GlobalId::new(0), GlobalId::new(1), GlobalId::new(2)];
+        let ints = Int64Column::new(
+            VariableId::from_raw(1),
+            vec![beyond, epoch],
+            ValidityBitmap::all_valid(2),
+        )
+        .expect("epoch ints");
+        let int_rows = [GlobalId::new(0)];
 
         let kept = DesignLayout::with_time_index(&[], &rows, ColumnView::Timestamp(&stamps))
             .expect("time index");
@@ -1131,7 +1147,11 @@ mod tests {
         let int_kept =
             DesignLayout::with_time_index(&[], &int_rows, ColumnView::Int64(&ints)).expect("ints");
         assert_eq!(int_kept.time_index_ns(), Some(&[beyond][..]));
+    }
 
+    #[test]
+    fn with_time_index_refuses_a_missing_epoch_and_a_non_epoch_column() {
+        let epoch = 1_700_000_000_000_000_000_i64;
         let masked = TimestampColumn::new(
             VariableId::from_raw(3),
             vec![epoch, epoch + 1],
@@ -1142,12 +1162,13 @@ mod tests {
         let error = DesignLayout::with_time_index(&[], &invalid, ColumnView::Timestamp(&masked))
             .expect_err("missing epoch");
         assert_eq!(error.global_id(), Some(GlobalId::new(1)));
-        assert!(error.to_string().contains("does not cast"));
+        assert_eq!(error.kind, LayoutFailure::InvalidEpoch { id: GlobalId::new(1) });
 
         let floats = float_column(&[1.0, 2.0]);
+        let int_rows = [GlobalId::new(0)];
         let wrong = DesignLayout::with_time_index(&[], &int_rows, ColumnView::Float64(&floats))
             .expect_err("float is not an epoch");
-        assert!(wrong.to_string().contains("DesignLayout::with_time_index"));
+        assert_eq!(wrong.kind, LayoutFailure::NotAnEpoch);
     }
 
     #[test]

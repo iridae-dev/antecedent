@@ -717,10 +717,6 @@ pub(crate) fn noise_replace_refute(
     })
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
     #[test]
     #[allow(
         clippy::float_cmp,
@@ -740,6 +736,23 @@ mod tests {
     fn replicate_p_value_zero_sd_away_from_hypothesis_is_zero() {
         let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], 0.0).unwrap();
         assert_eq!(p, 0.0);
+    }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "a zero-spread replicate set yields exactly p = 1 or p = 0 by construction, so exact equality is intended"
+    )]
+    fn replicate_p_value_zero_sd_is_one_at_the_hypothesis_and_zero_away_from_it() {
+        // All replicates identical (SD = 0): p = 1 at the hypothesized value, 0 away from it.
+        for (hypothesis, expected) in [(1.5, 1.0), (0.0, 0.0)] {
+            let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], hypothesis).unwrap();
+            assert_eq!(p, expected, "hypothesis {hypothesis}");
+        }
     }
 
     #[test]
@@ -831,6 +844,86 @@ mod tests {
         assert!(check_replicate_count(1).is_err());
         assert!(check_replicate_count(2).is_ok());
         assert!(check_replicate_count(1 << 20).is_ok());
+        let base = crate::streams::PLACEBO_REFIT;
+        // Historical streams are unchanged below the aliasing distance.
+        assert_eq!(crate::streams::replicate_stream(base, 7), base + 7);
+        // Beyond it a replicate never reuses the neighbouring refuter's base-plus-offset.
+        let neighbour = crate::streams::PLACEBO_SHUFFLE;
+        assert_ne!(crate::streams::replicate_stream(base, 0x1000), neighbour);
+        assert_ne!(
+            crate::streams::replicate_stream(base, 0x1001),
+            crate::streams::replicate_stream(base, 0x1000)
+        );
+    }
+
+    #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    )]
+    fn replicate_p_value_is_invariant_to_units_offsets_and_roundoff() {
+        let expected = replicate_p_value(&[-1.0, 1.0], 2.0).unwrap();
+        // Positive and negative unit scaling, including extreme units.
+        for scale in [1e-14, -1e-14, 1e14, -1e14, 1e-200, -1e-200, 1e200, -1e200] {
+            let actual = replicate_p_value(&[-scale, scale], 2.0 * scale).unwrap();
+            assert!((actual - expected).abs() < 1e-12, "scale {scale}: {actual} vs {expected}");
+        }
+        // A large common offset.
+        let actual = replicate_p_value(&[1e12 - 1.0, 1e12 + 1.0], 1e12 + 2.0).unwrap();
+        assert!((actual - expected).abs() < 1e-12, "offset: {actual} vs {expected}");
+        // Extreme magnitudes of the spread and the hypothesis.
+        assert_eq!(replicate_p_value(&[-f64::MAX, f64::MAX], 0.0).unwrap(), 1.0);
+        assert_eq!(replicate_p_value(&[0.0, f64::from_bits(1)], f64::MAX).unwrap(), 0.0);
+        // A set with no spread: equal to the hypothesis is p = 1, any real difference is p = 0.
+        assert_eq!(replicate_p_value(&[0.0, 0.0], 0.0).unwrap(), 1.0);
+        assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-14).unwrap(), 0.0);
+        assert_eq!(replicate_p_value(&[0.0, 0.0], 1e-200).unwrap(), 0.0);
+        // Round-off degeneracy is relative and does not hide real tiny effects.
+        let base = 2.0_f64.to_bits();
+        let samples = [
+            f64::from_bits(base - 64),
+            f64::from_bits(base - 65),
+            f64::from_bits(base - 63),
+            f64::from_bits(base - 64),
+        ];
+        assert_eq!(replicate_p_value(&samples, 2.0).unwrap(), 1.0);
+        assert!(replicate_p_value(&samples, f64::from_bits(base - 1024)).unwrap() < 0.05);
+        for units in [1e-200, -1e-200, 1e100, -1e100] {
+            let converted = samples.map(|x| x * units);
+            assert_eq!(replicate_p_value(&converted, 2.0 * units).unwrap(), 1.0, "units {units}");
+            assert!(
+                replicate_p_value(&[-units, units], 10.0 * units).unwrap() < 0.05,
+                "units {units}"
+            );
+        }
+    }
+
+    #[test]
+    fn replicate_p_value_refuses_non_finite_inputs_and_too_few_samples() {
+        // A blown-up refit is neither a pass (p = 1) nor a refutation (p = 0): it is an
+        // operational failure the caller must see as an error.
+        for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            let err = replicate_p_value(&[1.0, 2.0, bad, 3.0], 0.0).unwrap_err();
+            assert!(matches!(err, ValidationError::Refused { .. }), "replicate {bad}: {err:?}");
+        }
+        let samples = [1.0, 2.0, 3.0, 4.0];
+        assert!(replicate_p_value(&samples, f64::NAN).is_err(), "NaN hypothesis");
+        assert!(replicate_p_value(&samples, f64::INFINITY).is_err(), "infinite hypothesis");
+        assert!(
+            matches!(replicate_p_value(&[1.0], 0.0), Err(ValidationError::NotApplicable { .. })),
+            "a single sample"
+        );
+    }
+
+    #[test]
+    fn replicate_count_has_only_a_lower_bound() {
+        assert!(check_replicate_count(1).is_err());
+        assert!(check_replicate_count(2).is_ok());
+        assert!(check_replicate_count(1 << 20).is_ok());
+    }
+
+    #[test]
+    fn replicate_streams_stay_disjoint_beyond_the_aliasing_distance() {
         let base = crate::streams::PLACEBO_REFIT;
         // Historical streams are unchanged below the aliasing distance.
         assert_eq!(crate::streams::replicate_stream(base, 7), base + 7);

@@ -213,6 +213,12 @@ fn latent_mixture_average_is_the_weighted_sum_of_class_effects() {
     close(weighted, 0.6 - 0.4 * 2.0, 1e-8);
 }
 
+fn bootstrap_config() -> LatentClassConfig {
+    let mut cfg = config(7);
+    cfg.bootstrap_replicates = 60;
+    cfg
+}
+
 #[test]
 fn latent_deterministic_replay_given_seed_and_bootstrap_uncertainty() {
     let data = build();
@@ -261,6 +267,51 @@ fn latent_deterministic_replay_given_seed_and_bootstrap_uncertainty() {
     close(other.classes[0].effect, first.classes[0].effect, 1e-9);
 
     // Honest scope: calibration not_measured, premises declared vs checked are distinguished.
+    assert_eq!(first.calibration, CalibrationStatus::NotMeasured);
+    let randomization = first
+        .premises
+        .iter()
+        .find(|p| p.name == "conditional_randomization_within_class")
+        .expect("premise");
+    assert_eq!(randomization.status, PremiseStatus::Declared);
+}
+
+#[test]
+fn latent_bootstrap_standard_errors_match_the_closed_forms() {
+    let data = build();
+    let first = fit(&data, &bootstrap_config()).expect("fit");
+    // Closed-form OLS standard error of tau within an exactly balanced class:
+    // sigma^2 / (n_k * Var(a)) with Var(a) = 0.25 (a is orthogonal to x).
+    let closed_form_q = (NOISE_VARIANCE / (16.0 * 0.25)).sqrt();
+    let closed_form_p = (NOISE_VARIANCE / (24.0 * 0.25)).sqrt();
+    let se_q = first.classes[0].effect_se.expect("se q");
+    let se_p = first.classes[1].effect_se.expect("se p");
+    // The bootstrap SE of a 60-replicate run scatters by about 10 percent around the closed form
+    // (observed ratios 1.06 and 1.00; across seeds 7-10 the ratio stays within 0.96-1.24).
+    assert!(se_q > 0.8 * closed_form_q && se_q < 1.3 * closed_form_q, "{se_q} vs {closed_form_q}");
+    assert!(se_p > 0.8 * closed_form_p && se_p < 1.3 * closed_form_p, "{se_p} vs {closed_form_p}");
+    // Delta-method SE of the mixture average sum_k pi_k tau_k when the rows are resampled:
+    // Var = sum pi_k^2 Var(tau_k) + (tau_P - tau_Q)^2 Var(pi) with Var(pi) = 0.4 * 0.6 / 40 and
+    // the class effects independent, giving 0.264 (observed 0.25-0.29 across seeds 7-10).
+    let avg_se = first.mixture_average_se.expect("average se");
+    let delta_method =
+        (0.36 * closed_form_p.powi(2) + 0.16 * closed_form_q.powi(2) + 9.0 * (0.4 * 0.6 / 40.0))
+            .sqrt();
+    assert!(
+        avg_se > 0.8 * delta_method && avg_se < 1.25 * delta_method,
+        "{avg_se} vs {delta_method}"
+    );
+    // Binomial SE of a class weight under row resampling: sqrt(0.4 * 0.6 / 40) = 0.0775
+    // (observed 0.070-0.086), identical for the two classes because the weights sum to one.
+    let weight_se = first.classes[0].weight_se.expect("weight se");
+    assert!((weight_se - (0.4_f64 * 0.6 / 40.0).sqrt()).abs() < 0.02, "{weight_se}");
+    assert!((first.classes[1].weight_se.expect("weight se") - weight_se).abs() < 1e-9);
+}
+
+#[test]
+fn latent_calibration_is_not_measured_and_premises_distinguish_declared_from_checked() {
+    let data = build();
+    let first = fit(&data, &bootstrap_config()).expect("fit");
     assert_eq!(first.calibration, CalibrationStatus::NotMeasured);
     let randomization = first
         .premises

@@ -198,10 +198,22 @@ fn before_any_participant_completes_the_posterior_is_the_resolved_prior() {
     close(mean, a / (a + b), 1e-10, "prior mean");
     close(sd, (a * b / ((a + b).powi(2) * (a + b + 1.0))).sqrt(), 1e-10, "prior sd");
     close(s.design_effect().unwrap(), 1.6, 1e-12, "design effect");
+}
+
+#[test]
+fn a_posterior_of_the_wrong_shape_is_refused() {
+    let s = spec(|d| {
+        d.responses = Some(3);
+        d.correlation = Some(0.3);
+        d.borrowing = Some(BorrowingPlan::uniform(3, BetaPrior { alpha: 2.5, beta: 4.0 }));
+    });
     let counts = vec![vec![0_u64; 4]; 2];
-    assert!(matches!(s.posterior(&counts, None, &never), Err(Error::Shape(_))));
+    assert!(matches!(s.posterior(&counts, None, &never), Err(Error::Shape(_))), "too few arms");
     let wrong = vec![vec![0_u64; 3]; 3];
-    assert!(matches!(s.posterior(&wrong, None, &never), Err(Error::Shape(_))));
+    assert!(
+        matches!(s.posterior(&wrong, None, &never), Err(Error::Shape(_))),
+        "too few response counts"
+    );
 }
 
 #[test]
@@ -690,13 +702,10 @@ fn a_retained_mixture_hoeffding_procedure_keeps_its_construction() {
     check_sequence_readings(&released, 0.06 / 4.0, 0.03, &|v| {
         running_intersection(v, 0.06 / 4.0, 25.0)
     });
-}
-
-#[test]
-fn borrowing_amendment_keeps_the_sequence_construction() {
-    let released = spec(|_| {}).with_sequence_kind(SequenceKind::MixtureHoeffding);
-    let amended = released.amend_borrowing(released.borrowing(), 0).unwrap();
-    assert_eq!(amended.sequence_kind(), SequenceKind::MixtureHoeffding);
+    // A borrowing amendment keeps the sequence kind.
+    let base = spec(|_| {}).with_sequence_kind(SequenceKind::MixtureHoeffding);
+    let amended = base.amend_borrowing(base.borrowing(), 0).unwrap();
+    assert_eq!(amended.sequence_kind(), SequenceKind::MixtureHoeffding, "after amendment");
 }
 
 fn check_sequence_readings(
@@ -1269,12 +1278,14 @@ fn a_procedure_that_estimates_the_correlation_reads_it_at_every_look() {
     close(reading.correlation_sd, 0.0, 0.0, "declared correlation sd");
     // A retained history does not replay under a different correlation model.
     let wrong = spec(|d| d.enrolment = Some(vec![30; 3]));
-    let replayed = wrong.read_history(&history, &never);
-    assert!(
-        replayed.is_err()
-            || replayed.unwrap().iter().zip(&readings).any(|(a, b)| a.posterior != b.posterior),
-        "a different correlation model reads the history differently"
-    );
+    // The retained allocations are the estimated model's policy, not the declared one's.
+    match wrong.read_history(&history, &never) {
+        Err(Error::PremiseFailed { detail, .. }) => assert_eq!(
+            detail,
+            antecedent_core::reason_details::adaptive_inference::ASSIGNMENT_NOT_REPLAYED
+        ),
+        other => panic!("a different correlation model must refuse the replay, got {other:?}"),
+    }
 }
 
 #[test]

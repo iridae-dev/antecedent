@@ -585,17 +585,6 @@ mod tests {
     }
 
     #[test]
-    fn round_trip_numeric_dot() {
-        let mut dag = Dag::with_variables(3);
-        dag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        dag.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-        let s = dag_to_dot(&dag, None).unwrap();
-        let back = dag_from_dot(&s).unwrap();
-        assert_eq!(back.node_count(), 3);
-        assert!(back.reaches(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)));
-    }
-
-    #[test]
     fn default_attribute_statements_are_not_variables() {
         let dot = "digraph G { graph [rankdir=LR]; node [shape=box]; edge [color=red]; \
                    a -> b; }";

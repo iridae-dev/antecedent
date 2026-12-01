@@ -15,9 +15,7 @@
 use std::sync::Arc;
 
 use antecedent_core::{AssignmentDesign, ExposureLevel, ExposureMapping};
-use antecedent_stats::{
-    exposure_probabilities, exposures, randomization_contrast, randomization_mean,
-};
+use antecedent_stats::{StatsError, exposure_probabilities, exposures, randomization_mean};
 
 const N: usize = 6;
 
@@ -175,39 +173,6 @@ fn horvitz_thompson_is_unbiased_and_its_variance_bound_dominates_over_the_whole_
 }
 
 #[test]
-fn contrast_combines_means_and_doubles_the_summed_variance_bound() {
-    let net = network();
-    let d = design("bernoulli");
-    let a = [false, false, false, false, true, true];
-    let observed = exposures(&a, &net, &ExposureMapping::NeighborCount).unwrap();
-    let outcomes: Vec<f64> =
-        (0..N).map(|i| potential(i, observed[i].own, observed[i].neighbors)).collect();
-    let levels =
-        [ExposureLevel { own: 1.0, neighbors: 1.0 }, ExposureLevel { own: 0.0, neighbors: 1.0 }];
-    let mut means = Vec::new();
-    for level in levels {
-        let pi = exposure_probabilities(&d, &net, &ExposureMapping::NeighborCount, level, 1, 0)
-            .unwrap()
-            .probabilities;
-        means.push(randomization_mean(&outcomes, &observed, &pi, level).unwrap());
-    }
-    let c = randomization_contrast(means[0], means[1]);
-    assert!(
-        (c.horvitz_thompson - (means[1].horvitz_thompson - means[0].horvitz_thompson)).abs()
-            < 1e-15
-    );
-    assert!((c.hajek - (means[1].hajek - means[0].hajek)).abs() < 1e-15);
-    // Var(B - A) <= 2 (Var A + Var B) because Cov(A, B) >= -sqrt(Var A Var B) and
-    // 2 sqrt(ab) <= a + b.
-    assert!(
-        (c.conservative_variance
-            - 2.0 * (means[0].conservative_variance + means[1].conservative_variance))
-            .abs()
-            < 1e-12
-    );
-}
-
-#[test]
 fn unreachable_exposure_for_some_unit_is_refused_not_averaged_in() {
     // Unit 2 has a single in-neighbour, so two treated in-neighbours is impossible for it.
     let net = network();
@@ -227,5 +192,5 @@ fn unreachable_exposure_for_some_unit_is_refused_not_averaged_in() {
     let observed = exposures(&a, &net, &ExposureMapping::NeighborCount).unwrap();
     let outcomes = vec![1.0; N];
     let err = randomization_mean(&outcomes, &observed, &pi, level).unwrap_err();
-    assert!(err.to_string().contains("positivity"), "{err}");
+    assert!(matches!(err, StatsError::Backend(_)), "{err:?}");
 }

@@ -30,7 +30,7 @@ fn fixture() -> serde_json::Value {
     serde_json::from_str(
         &std::fs::read_to_string(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../../conformance/bayesian/posterior_moments/expected.json"
+            "/../../assurance/verification/conformance/bayesian/posterior_moments/expected.json"
         ))
         .unwrap(),
     )

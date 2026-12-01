@@ -118,21 +118,14 @@ fn attach_equals_the_compiled_route(estimator: EstimatorId, label: &str) {
 }
 
 #[test]
-fn propensity_weighting_bootstrap_attachment_equals_the_compiled_route() {
-    attach_equals_the_compiled_route(EstimatorId::PropensityWeighting, "propensity weighting");
-}
-
-#[test]
-fn propensity_stratification_bootstrap_attachment_equals_the_compiled_route() {
-    attach_equals_the_compiled_route(
-        EstimatorId::PropensityStratification,
-        "propensity stratification",
-    );
-}
-
-#[test]
-fn aipw_bootstrap_attachment_equals_the_compiled_route() {
-    attach_equals_the_compiled_route(EstimatorId::Aipw, "aipw");
+fn bootstrap_attachment_equals_the_compiled_route_for_every_attaching_estimator() {
+    for (estimator, label) in [
+        (EstimatorId::PropensityWeighting, "propensity weighting"),
+        (EstimatorId::PropensityStratification, "propensity stratification"),
+        (EstimatorId::Aipw, "aipw"),
+    ] {
+        attach_equals_the_compiled_route(estimator, label);
+    }
 }
 
 #[test]
@@ -155,5 +148,8 @@ fn an_estimator_without_a_facade_bootstrap_is_refused() {
         &ctx(),
         &mut StaticEstimateWorkspaces::default(),
     );
-    assert!(refused.is_err(), "double ML owns its own uncertainty and is refused");
+    assert!(
+        matches!(refused, Err(antecedent::CausalError::Unsupported { .. })),
+        "double ML owns its own uncertainty and is refused as unsupported"
+    );
 }

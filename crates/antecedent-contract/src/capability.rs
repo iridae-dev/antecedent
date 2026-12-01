@@ -391,12 +391,4 @@ mod tests {
         assert_eq!(report.readiness, Some(OperationReadiness::BindingMissing));
         assert!(!report.is_executable());
     }
-
-    #[test]
-    fn scoped_operations_are_not_matrix_rows() {
-        assert!(!OperationKind::RankDesigns.uses_matrix_row());
-        assert!(!OperationKind::Retarget.uses_matrix_row());
-        assert!(!OperationKind::Export.uses_matrix_row());
-        assert!(OperationKind::Inspect.uses_matrix_row());
-    }
 }

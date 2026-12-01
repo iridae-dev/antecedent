@@ -348,9 +348,11 @@ fn original_native_source_chain_is_typed_and_independently_rederived() {
 fn original_external_attestation_retains_exact_support_request_and_source_without_native_authority()
 {
     use antecedent_io::external_claim_artifact::{ExternalClaimArtifact, ExternalClaimIdentity};
-    let bytes = include_bytes!("../../../conformance/cross_surface/rust_external_claim.bin");
+    let bytes = include_bytes!(
+        "../../../assurance/verification/conformance/cross_surface/rust_external_claim.bin"
+    );
     let expected: ExternalClaimIdentity = serde_json::from_str(include_str!(
-        "../../../conformance/cross_surface/rust_external_claim.identity.json"
+        "../../../assurance/verification/conformance/cross_surface/rust_external_claim.identity.json"
     ))
     .unwrap();
     let original = ExternalClaimArtifact::from_bytes(bytes, &expected).unwrap();

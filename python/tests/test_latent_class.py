@@ -200,6 +200,20 @@ def test_latent_bootstrap_is_seeded_label_aligned_and_not_measured() -> None:
     boot = first.bootstrap
     assert boot is not None and boot.requested == 60
     assert boot.succeeded + boot.failed == 60 and boot.succeeded >= 40
+    assert first.mixture_effect_se is not None
+    other = fit(seed=8, bootstrap_replicates=60)
+    assert other.classes[0].effect_se != first.classes[0].effect_se
+    assert other.classes[0].effect == pytest.approx(first.classes[0].effect, abs=1e-9)
+    assert first.calibration == "not_measured"
+    assert first.inference_claim == "point_with_bootstrap_se"
+    assert "not_measured" in first.caveat
+    status = {p.name: p.status for p in first.premises}
+    assert status["conditional_randomization_within_class"] == "declared"
+    assert status["class_weight_and_separation"] == "checked"
+
+
+def test_latent_bootstrap_standard_errors_track_the_closed_form() -> None:
+    first = fit(seed=7, bootstrap_replicates=60)
     # Closed-form OLS standard error of tau inside an exactly balanced class.
     closed_q = (NOISE_VARIANCE / (16.0 * 0.25)) ** 0.5
     closed_p = (NOISE_VARIANCE / (24.0 * 0.25)) ** 0.5
@@ -215,15 +229,6 @@ def test_latent_bootstrap_is_seeded_label_aligned_and_not_measured() -> None:
     ) ** 0.5
     assert first.mixture_effect_se is not None
     assert 0.75 * closed_mixture < first.mixture_effect_se < 1.3 * closed_mixture
-    other = fit(seed=8, bootstrap_replicates=60)
-    assert other.classes[0].effect_se != se_q
-    assert other.classes[0].effect == pytest.approx(first.classes[0].effect, abs=1e-9)
-    assert first.calibration == "not_measured"
-    assert first.inference_claim == "point_with_bootstrap_se"
-    assert "not_measured" in first.caveat
-    status = {p.name: p.status for p in first.premises}
-    assert status["conditional_randomization_within_class"] == "declared"
-    assert status["class_weight_and_separation"] == "checked"
 
 
 def test_latent_weak_class_weight_refuses() -> None:
@@ -235,10 +240,7 @@ def test_latent_weak_class_weight_refuses() -> None:
     assert_registered_refusal(caught.value)
 
 
-def test_latent_single_and_noise_free_regimes_are_degenerate() -> None:
-    with pytest.raises(LatentClassRefusal) as caught:
-        fit(classes=1)
-    assert caught.value.detail == reason_details.latent_class.DEGENERATE_CLASS
+def _noise_free_single_class():
     a, x, y = [], [], []
     for arm in (0.0, 1.0):
         for xv in (-1.0, 0.0, 1.0):
@@ -246,37 +248,75 @@ def test_latent_single_and_noise_free_regimes_are_degenerate() -> None:
                 y.append(arm + 0.5 * xv)
                 a.append(arm)
                 x.append(xv)
-    single = {"y": np.array(y), "a": np.array(a), "x": np.array(x)}
-    with pytest.raises(LatentClassRefusal) as caught:
-        fit(single, seed=1)
-    assert caught.value.detail == reason_details.latent_class.DEGENERATE_CLASS
-    assert caught.value.reason_code == "population_not_estimable"
+    return {"y": np.array(y), "a": np.array(a), "x": np.array(x)}
 
 
-def test_latent_premise_and_configuration_refusals() -> None:
+def _mislabelled_start():
     d = build()
+    return [int(1 - c) if i % 4 == 3 else int(c) for i, c in enumerate(d["cls"])]
+
+
+@pytest.mark.parametrize(
+    ("run", "detail", "reason_code", "registered"),
+    [
+        pytest.param(
+            lambda: fit(classes=1),
+            reason_details.latent_class.DEGENERATE_CLASS,
+            None,
+            False,
+            id="single-class",
+        ),
+        pytest.param(
+            lambda: fit(_noise_free_single_class(), seed=1),
+            reason_details.latent_class.DEGENERATE_CLASS,
+            "population_not_estimable",
+            False,
+            id="noise-free-regime",
+        ),
+        pytest.param(
+            lambda: latent_class_effects(
+                build()["y"], build()["a"], {"x": build()["x"]}, classes=2, seed=1
+            ),
+            reason_details.latent_class.RANDOMIZATION_NOT_DECLARED,
+            "required_option_missing",
+            True,
+            id="randomization-not-declared",
+        ),
+        pytest.param(
+            # The class count is declared, not capped: five classes need at least
+            # d + K - 1 = 7 distinct treatment-covariate points, and this design has six.
+            lambda: fit(classes=5),
+            reason_details.latent_class.DESIGN_SUPPORT_TOO_SMALL,
+            "design_rank_deficient",
+            True,
+            id="design-support-too-small",
+        ),
+        pytest.param(
+            lambda: fit({**build(), "a": np.ones_like(build()["a"])}),
+            reason_details.latent_class.TREATMENT_CONSTANT,
+            "effect_not_identified",
+            False,
+            id="treatment-constant",
+        ),
+        pytest.param(
+            lambda: fit(seed=1, initial_labels=_mislabelled_start(), max_iterations=1),
+            reason_details.latent_class.NOT_CONVERGED,
+            "mechanism_fit_not_converged",
+            False,
+            id="not-converged",
+        ),
+    ],
+)
+def test_latent_degenerate_premise_and_configuration_refusals(
+    run, detail, reason_code, registered
+) -> None:
     with pytest.raises(LatentClassRefusal) as caught:
-        latent_class_effects(d["y"], d["a"], {"x": d["x"]}, classes=2, seed=1)
-    assert caught.value.detail == reason_details.latent_class.RANDOMIZATION_NOT_DECLARED
-    assert caught.value.reason_code == "required_option_missing"
-    assert_registered_refusal(caught.value)
-    with pytest.raises(LatentClassRefusal) as caught:
-        fit(d, classes=5)
-    # The class count is declared, not capped: five classes need at least d + K - 1 = 7 distinct
-    # treatment-covariate points, and this design has six.
-    assert caught.value.detail == reason_details.latent_class.DESIGN_SUPPORT_TOO_SMALL
-    assert caught.value.reason_code == "design_rank_deficient"
-    assert_registered_refusal(caught.value)
-    constant = {**d, "a": np.ones_like(d["a"])}
-    with pytest.raises(LatentClassRefusal) as caught:
-        fit(constant)
-    assert caught.value.detail == reason_details.latent_class.TREATMENT_CONSTANT
-    assert caught.value.reason_code == "effect_not_identified"
-    labels = [int(1 - c) if i % 4 == 3 else int(c) for i, c in enumerate(d["cls"])]
-    with pytest.raises(LatentClassRefusal) as caught:
-        fit(d, seed=1, initial_labels=labels, max_iterations=1)
-    assert caught.value.detail == reason_details.latent_class.NOT_CONVERGED
-    assert caught.value.reason_code == "mechanism_fit_not_converged"
+        run()
+    assert caught.value.detail == detail
+    if reason_code is not None:
+        assert caught.value.reason_code == reason_code
+    if registered:
+        assert_registered_refusal(caught.value)
 
 
 def test_latent_artifact_round_trips_with_a_bit_for_bit_refit() -> None:

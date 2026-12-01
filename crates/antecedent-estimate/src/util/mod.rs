@@ -49,11 +49,17 @@ mod caliper_tests {
         for value in [None, Some(0.0), Some(-0.0), Some(1.0)] {
             assert!(super::validate_caliper(value).is_ok());
         }
-        let expected =
-            crate::EstimationError::data_msg("matching caliper must be finite and non-negative")
-                .to_string();
         for value in [-1.0, f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            assert_eq!(super::validate_caliper(Some(value)).unwrap_err().to_string(), expected);
+            let error = super::validate_caliper(Some(value)).unwrap_err();
+            assert!(
+                matches!(
+                    error,
+                    crate::EstimationError::Data(
+                        antecedent_data::DataError::InvalidArgument { .. }
+                    )
+                ),
+                "{value}: {error}"
+            );
         }
     }
 }

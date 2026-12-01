@@ -88,17 +88,19 @@ fn assert_matches_dense(rho: f64, sigma: f64, tau: f64) {
 }
 
 #[test]
-fn time_varying_serial_dependence_matches_the_dense_ar1_covariance() {
-    // Strong positive and negative serial correlation with a negligible shared intercept.
-    assert_matches_dense(0.7, 0.4, 0.02);
-    assert_matches_dense(-0.5, 0.35, 0.02);
-}
-
-#[test]
-fn time_varying_clustered_dependence_matches_the_dense_shared_intercept_covariance() {
-    // A dominant shared group intercept with weak serial correlation.
-    assert_matches_dense(0.05, 0.3, 0.9);
-    assert_matches_dense(0.3, 0.25, 0.6);
+fn time_varying_dependence_matches_the_dense_covariance() {
+    // (case, rho, sigma, tau): strong positive and negative serial correlation with a
+    // negligible shared intercept, then a dominant shared group intercept with weak serial
+    // correlation.
+    let cases = [
+        ("serial positive", 0.7, 0.4, 0.02),
+        ("serial negative", -0.5, 0.35, 0.02),
+        ("clustered dominant", 0.05, 0.3, 0.9),
+        ("clustered strong", 0.3, 0.25, 0.6),
+    ];
+    for (_case, rho, sigma, tau) in cases {
+        assert_matches_dense(rho, sigma, tau);
+    }
 }
 
 /// The per-period parameter table and the reused response buffers change no bit of the

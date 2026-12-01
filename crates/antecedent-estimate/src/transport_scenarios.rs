@@ -874,10 +874,12 @@ mod tests {
     }
 
     #[test]
-    fn weighted_report_never_renormalizes_over_identified_scenarios() {
+    fn weighted_report_keeps_unaccounted_mass_and_ranges_it_over_the_declared_domain() {
         let (a, b) = (binary(0.2), binary(0.6));
         let points = vec![(Arc::from("a"), 0.3, &a), (Arc::from("b"), 0.2, &b)];
         let outcomes = [(VariableId::from_raw(3), Some((0.0, 1.0)))];
+
+        // Never renormalizes over the identified scenarios.
         let report = weighted_scenario_report(&points, &outcomes).unwrap();
         assert!((report.identified_mass - 0.5).abs() < 1e-12);
         assert!((report.unaccounted_mass - 0.5).abs() < 1e-12);
@@ -892,14 +894,9 @@ mod tests {
         let none = weighted_scenario_report(&[], &outcomes).unwrap();
         assert!((none.unaccounted_mass - 1.0).abs() < 1e-12);
         assert!(none.ranges.is_none());
-    }
 
-    #[test]
-    fn weighted_ranges_use_the_declared_domain_not_the_observed_atoms() {
         // Both distributions carry atoms {0, 1}, but the outcome is declared
         // categorical with three levels: unaccounted mass may sit at 2.
-        let (a, b) = (binary(0.2), binary(0.6));
-        let points = vec![(Arc::from("a"), 0.3, &a), (Arc::from("b"), 0.2, &b)];
         let declared = [(VariableId::from_raw(3), Some((0.0, 2.0)))];
         let (_, lo, hi) = weighted_scenario_report(&points, &declared).unwrap().ranges.unwrap()[0];
         assert!((lo - 0.18).abs() < 1e-12 && (hi - (0.18 + 0.5 * 2.0)).abs() < 1e-12);

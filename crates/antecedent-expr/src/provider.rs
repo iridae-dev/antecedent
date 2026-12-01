@@ -1206,37 +1206,40 @@ mod tests {
     }
 
     #[test]
-    fn support_memoizes_and_invalidates_on_set_domain() {
-        // A repeated `support` query must be a cheap clone of the same shared
-        // rows (memoization), and `set_domain` — the only mutation that can
-        // change what `support` returns — must invalidate the cache.
-        let mut p = EmpiricalTableProvider::new();
-        let a = v(0);
-        let b = v(1);
-        p.set_domain(a, [f(0.0), f(1.0)]);
-        p.set_domain(b, [f(0.0), f(1.0), f(2.0)]);
-        let ctx = EvalContext::default();
-        let first = p.support(&[a, b], &ctx).unwrap();
-        assert_eq!(first.len(), 6);
-        let second = p.support(&[a, b], &ctx).unwrap();
-        assert!(Arc::ptr_eq(&first, &second), "cache hit must return the shared rows");
-        p.set_domain(b, [f(0.0), f(1.0)]);
-        let third = p.support(&[a, b], &ctx).unwrap();
-        assert!(!Arc::ptr_eq(&first, &third), "set_domain must invalidate the cache");
-        // Cartesian order (outer var major, domain order minor) is unchanged.
-        let rows: Vec<Vec<f64>> =
-            third.iter().map(|r| r.iter().map(|x| x.as_f64().unwrap()).collect()).collect();
-        assert_eq!(rows, vec![vec![0.0, 0.0], vec![0.0, 1.0], vec![1.0, 0.0], vec![1.0, 1.0]]);
-    }
+    fn support_enumeration_is_memoized_ordered_and_vacuous_for_the_empty_query() {
+        // Memoization, invalidation and Cartesian order.
+        {
+            // A repeated `support` query must be a cheap clone of the same shared
+            // rows (memoization), and `set_domain` — the only mutation that can
+            // change what `support` returns — must invalidate the cache.
+            let mut p = EmpiricalTableProvider::new();
+            let a = v(0);
+            let b = v(1);
+            p.set_domain(a, [f(0.0), f(1.0)]);
+            p.set_domain(b, [f(0.0), f(1.0), f(2.0)]);
+            let ctx = EvalContext::default();
+            let first = p.support(&[a, b], &ctx).unwrap();
+            assert_eq!(first.len(), 6);
+            let second = p.support(&[a, b], &ctx).unwrap();
+            assert!(Arc::ptr_eq(&first, &second), "cache hit must return the shared rows");
+            p.set_domain(b, [f(0.0), f(1.0)]);
+            let third = p.support(&[a, b], &ctx).unwrap();
+            assert!(!Arc::ptr_eq(&first, &third), "set_domain must invalidate the cache");
+            // Cartesian order (outer var major, domain order minor) is unchanged.
+            let rows: Vec<Vec<f64>> =
+                third.iter().map(|r| r.iter().map(|x| x.as_f64().unwrap()).collect()).collect();
+            assert_eq!(rows, vec![vec![0.0, 0.0], vec![0.0, 1.0], vec![1.0, 0.0], vec![1.0, 1.0]]);
+        }
 
-    #[test]
-    fn empty_support_query_yields_single_empty_row() {
-        // The empty query has one row (the empty assignment); the memoized
-        // path must preserve that vacuous-product convention.
-        let p = EmpiricalTableProvider::new();
-        let rows = p.support(&[], &EvalContext::default()).unwrap();
-        assert_eq!(rows.len(), 1);
-        assert!(rows[0].is_empty());
+        // The empty query has one empty row (vacuous-product convention).
+        {
+            // The empty query has one row (the empty assignment); the memoized
+            // path must preserve that vacuous-product convention.
+            let p = EmpiricalTableProvider::new();
+            let rows = p.support(&[], &EvalContext::default()).unwrap();
+            assert_eq!(rows.len(), 1);
+            assert!(rows[0].is_empty());
+        }
     }
 
     #[test]
@@ -1276,88 +1279,135 @@ mod tests {
     }
 
     #[test]
-    fn borrowed_key_lookup_matches_owned_insert() {
-        // `probability` looks up via the borrowed `FactorKeyView`; it must hit
-        // entries inserted via the owned `FactorKey` (same hash/equality
-        // identity across every component) and still miss when any component
-        // — value row or domain — differs.
-        let mut p = EmpiricalTableProvider::new();
-        let y = v(0);
-        let z = v(1);
-        let t = v(2);
-        let interv = [InterventionAssignment { variable: t, value: f(1.0) }];
-        let spec = FactorSpec {
-            variables: &[y],
-            conditioned_on: &[z],
-            intervention: &interv,
-            domain: DomainRef::Interventional,
-            population: "",
-            regime: None,
-        };
-        let assign = Assignment::from_pairs([(y, f(1.0)), (z, f(0.0))]);
-        p.insert_probability(&spec, &assign, 0.25).unwrap();
-        let ctx = EvalContext::default();
-        assert!((p.probability(&spec, &assign, &ctx).unwrap() - 0.25).abs() < 1e-15);
-        let other = Assignment::from_pairs([(y, f(1.0)), (z, f(1.0))]);
-        assert_eq!(p.probability(&spec, &other, &ctx).unwrap_err(), EvalError::MissingTableEntry);
-        let obs = FactorSpec { domain: DomainRef::Observational, ..spec.clone() };
-        assert_eq!(p.probability(&obs, &assign, &ctx).unwrap_err(), EvalError::MissingTableEntry);
+    fn table_lookup_key_identity_covers_every_component() {
+        // Borrowed lookup keys match owned inserts; any differing value row or domain misses.
+        {
+            // `probability` looks up via the borrowed `FactorKeyView`; it must hit
+            // entries inserted via the owned `FactorKey` (same hash/equality
+            // identity across every component) and still miss when any component
+            // — value row or domain — differs.
+            let mut p = EmpiricalTableProvider::new();
+            let y = v(0);
+            let z = v(1);
+            let t = v(2);
+            let interv = [InterventionAssignment { variable: t, value: f(1.0) }];
+            let spec = FactorSpec {
+                variables: &[y],
+                conditioned_on: &[z],
+                intervention: &interv,
+                domain: DomainRef::Interventional,
+                population: "",
+                regime: None,
+            };
+            let assign = Assignment::from_pairs([(y, f(1.0)), (z, f(0.0))]);
+            p.insert_probability(&spec, &assign, 0.25).unwrap();
+            let ctx = EvalContext::default();
+            assert!((p.probability(&spec, &assign, &ctx).unwrap() - 0.25).abs() < 1e-15);
+            let other = Assignment::from_pairs([(y, f(1.0)), (z, f(1.0))]);
+            assert_eq!(
+                p.probability(&spec, &other, &ctx).unwrap_err(),
+                EvalError::MissingTableEntry
+            );
+            let obs = FactorSpec { domain: DomainRef::Observational, ..spec.clone() };
+            assert_eq!(
+                p.probability(&obs, &assign, &ctx).unwrap_err(),
+                EvalError::MissingTableEntry
+            );
+        }
+
+        // Population and regime are part of the key.
+        {
+            // P^source(y) and P^target(y) share variables, domain and level; the table must keep
+            // them apart instead of letting the last insert answer both.
+            let mut p = EmpiricalTableProvider::new();
+            let y = v(0);
+            p.set_domain(y, [f(0.0), f(1.0)]);
+            let ys = [y];
+            let tagged = |population, regime| FactorSpec {
+                variables: &ys,
+                conditioned_on: &[],
+                intervention: &[],
+                domain: DomainRef::Observational,
+                population,
+                regime,
+            };
+            let assign = Assignment::from_pairs([(y, f(1.0))]);
+            let ctx = EvalContext::default();
+            let (r0, r1) = (Some(RegimeId::from_raw(0)), Some(RegimeId::from_raw(1)));
+            p.insert_probability(&tagged("source", r0), &assign, 0.2).unwrap();
+            p.insert_probability(&tagged("target", r0), &assign, 0.9).unwrap();
+            assert_eq!(p.probability(&tagged("source", r0), &assign, &ctx), Ok(0.2));
+            assert_eq!(p.probability(&tagged("target", r0), &assign, &ctx), Ok(0.9));
+            assert_eq!(
+                p.probability(&tagged("source", r1), &assign, &ctx),
+                Err(EvalError::MissingTableEntry)
+            );
+            assert_eq!(
+                p.probability(&tagged("", None), &assign, &ctx),
+                Err(EvalError::MissingTableEntry)
+            );
+        }
     }
 
     #[test]
-    fn gaussian_provider_rejects_conditional_query() {
-        // `GaussianDensityProvider` models independent Gaussians; it must error on a
-        // conditional query (non-empty `conditioned_on`) rather than silently
-        // returning the unconditional marginal P(variables).
-        let mut p = GaussianDensityProvider::new();
-        let y = v(0);
-        let z = v(1);
-        p.set_gaussian(y, 0.0, 1.0).unwrap();
-        p.set_gaussian(z, 0.0, 1.0).unwrap();
-        let spec = FactorSpec {
-            variables: &[y],
-            conditioned_on: &[z],
-            intervention: &[],
-            domain: DomainRef::Observational,
-            population: "",
-            regime: None,
-        };
-        let assignment = Assignment::from_pairs([(y, f(0.5)), (z, f(0.2))]);
-        let err = p.probability(&spec, &assignment, &EvalContext::default()).unwrap_err();
-        assert!(matches!(err, EvalError::UnsupportedConditioning(_)));
-    }
+    fn gaussian_provider_refuses_unsupported_factor_kinds() {
+        // Conditional queries are refused rather than returning the marginal.
+        {
+            // `GaussianDensityProvider` models independent Gaussians; it must error on a
+            // conditional query (non-empty `conditioned_on`) rather than silently
+            // returning the unconditional marginal P(variables).
+            let mut p = GaussianDensityProvider::new();
+            let y = v(0);
+            let z = v(1);
+            p.set_gaussian(y, 0.0, 1.0).unwrap();
+            p.set_gaussian(z, 0.0, 1.0).unwrap();
+            let spec = FactorSpec {
+                variables: &[y],
+                conditioned_on: &[z],
+                intervention: &[],
+                domain: DomainRef::Observational,
+                population: "",
+                regime: None,
+            };
+            let assignment = Assignment::from_pairs([(y, f(0.5)), (z, f(0.2))]);
+            let err = p.probability(&spec, &assignment, &EvalContext::default()).unwrap_err();
+            assert!(matches!(err, EvalError::UnsupportedConditioning(_)));
+        }
 
-    #[test]
-    fn table_rows_are_keyed_by_population_and_regime() {
-        // P^source(y) and P^target(y) share variables, domain and level; the table must keep
-        // them apart instead of letting the last insert answer both.
-        let mut p = EmpiricalTableProvider::new();
-        let y = v(0);
-        p.set_domain(y, [f(0.0), f(1.0)]);
-        let ys = [y];
-        let tagged = |population, regime| FactorSpec {
-            variables: &ys,
-            conditioned_on: &[],
-            intervention: &[],
-            domain: DomainRef::Observational,
-            population,
-            regime,
-        };
-        let assign = Assignment::from_pairs([(y, f(1.0))]);
-        let ctx = EvalContext::default();
-        let (r0, r1) = (Some(RegimeId::from_raw(0)), Some(RegimeId::from_raw(1)));
-        p.insert_probability(&tagged("source", r0), &assign, 0.2).unwrap();
-        p.insert_probability(&tagged("target", r0), &assign, 0.9).unwrap();
-        assert_eq!(p.probability(&tagged("source", r0), &assign, &ctx), Ok(0.2));
-        assert_eq!(p.probability(&tagged("target", r0), &assign, &ctx), Ok(0.9));
-        assert_eq!(
-            p.probability(&tagged("source", r1), &assign, &ctx),
-            Err(EvalError::MissingTableEntry)
-        );
-        assert_eq!(
-            p.probability(&tagged("", None), &assign, &ctx),
-            Err(EvalError::MissingTableEntry)
-        );
+        // Interventional and tagged factors are refused; the plain marginal still works.
+        {
+            let mut p = GaussianDensityProvider::new();
+            let (y, t) = (v(0), v(1));
+            p.set_gaussian(y, 0.0, 1.0).unwrap();
+            let assign = Assignment::from_pairs([(y, f(0.0))]);
+            let ctx = EvalContext::default();
+            let ys = [y];
+            let interv = [InterventionAssignment { variable: t, value: f(1.0) }];
+            let under_do = FactorSpec {
+                variables: &ys,
+                conditioned_on: &[],
+                intervention: &interv,
+                domain: DomainRef::Interventional,
+                population: "",
+                regime: None,
+            };
+            assert!(matches!(
+                p.probability(&under_do, &assign, &ctx),
+                Err(EvalError::ProviderKind(_))
+            ));
+            let tagged = FactorSpec {
+                population: "target",
+                ..FactorSpec::new(&ys, &[], &[], DomainRef::Observational)
+            };
+            assert!(matches!(
+                p.probability(&tagged, &assign, &ctx),
+                Err(EvalError::ProviderKind(_))
+            ));
+            // The untagged observational marginal is still the standard normal density at 0.
+            let plain = FactorSpec::new(&ys, &[], &[], DomainRef::Observational);
+            let density = p.probability(&plain, &assign, &ctx).unwrap();
+            assert!((density - 1.0 / (2.0 * std::f64::consts::PI).sqrt()).abs() < 1e-15);
+        }
     }
 
     #[test]
@@ -1388,35 +1438,6 @@ mod tests {
         let spec_pos = FactorSpec { intervention: &pos, ..spec_neg.clone() };
         p.insert_probability(&spec_neg, &Assignment::new(), 0.25).unwrap();
         assert_eq!(p.probability(&spec_pos, &Assignment::new(), &ctx), Ok(0.25));
-    }
-
-    #[test]
-    fn gaussian_provider_refuses_interventional_and_tagged_factors() {
-        let mut p = GaussianDensityProvider::new();
-        let (y, t) = (v(0), v(1));
-        p.set_gaussian(y, 0.0, 1.0).unwrap();
-        let assign = Assignment::from_pairs([(y, f(0.0))]);
-        let ctx = EvalContext::default();
-        let ys = [y];
-        let interv = [InterventionAssignment { variable: t, value: f(1.0) }];
-        let under_do = FactorSpec {
-            variables: &ys,
-            conditioned_on: &[],
-            intervention: &interv,
-            domain: DomainRef::Interventional,
-            population: "",
-            regime: None,
-        };
-        assert!(matches!(p.probability(&under_do, &assign, &ctx), Err(EvalError::ProviderKind(_))));
-        let tagged = FactorSpec {
-            population: "target",
-            ..FactorSpec::new(&ys, &[], &[], DomainRef::Observational)
-        };
-        assert!(matches!(p.probability(&tagged, &assign, &ctx), Err(EvalError::ProviderKind(_))));
-        // The untagged observational marginal is still the standard normal density at 0.
-        let plain = FactorSpec::new(&ys, &[], &[], DomainRef::Observational);
-        let density = p.probability(&plain, &assign, &ctx).unwrap();
-        assert!((density - 1.0 / (2.0 * std::f64::consts::PI).sqrt()).abs() < 1e-15);
     }
 
     #[test]

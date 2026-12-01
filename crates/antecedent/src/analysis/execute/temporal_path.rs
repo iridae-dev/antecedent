@@ -1207,12 +1207,6 @@ mod tests {
 
     #[test]
     fn multi_horizon_posterior_notes_all_reach_result_diagnostics() {
-        // A multi-horizon Sequence-overlay response used to keep only the LAST
-        // horizon's posterior (`attach_scalar_posterior = horizons.len() == 1`),
-        // so a disclosure raised at an earlier horizon never reached the
-        // result. This pins the fix: every horizon's notes are fed through
-        // `posterior_note_diagnostics`, regardless of which horizon carries
-        // the disclosure and regardless of the scalar-attachment decision.
         let inestimable_note: Arc<str> = Arc::from(
             "serial_dependence.long_run_tempering kappa=1.000000 raw_ratio=1.000000 \
              ar_ratio=1.000000 df_loss=2.000000 kappa_log_sd=0.000000 hac_ratio=1.000000 \
@@ -1230,14 +1224,6 @@ mod tests {
             "the first horizon's inestimable disclosure must reach the diagnostics even though \
              it is not the last horizon: {:?}",
             diagnostics.iter().map(|d| d.code.as_ref()).collect::<Vec<_>>()
-        );
-        // The old code fed only `extras.posterior` (the last horizon's posterior,
-        // attached only when there is a single horizon) into this helper; with
-        // two horizons and the disclosure on the first, that path saw nothing.
-        let old_behavior = posterior_note_diagnostics(std::iter::empty::<&CausalPosterior>());
-        assert!(
-            old_behavior.is_empty(),
-            "sanity check: the pre-fix input (no posterior attached) discloses nothing"
         );
     }
 
@@ -1268,46 +1254,50 @@ mod observation_bootstrap_tests {
     use super::*;
 
     #[test]
-    fn excessive_failures_withhold_band_but_retain_counts() {
-        let band = summarize_observation_bootstrap(&[vec![1.0], vec![3.0]], &[2.0], 5, false);
-        assert!(band.lower.is_empty());
-        assert!(band.upper.is_empty());
-        assert_eq!(band.completed, 2);
-        assert_eq!(band.attempted, 5);
-    }
+    fn observation_bootstrap_summary_publishes_a_band_only_at_the_earned_minimum_and_keeps_counts()
+    {
+        // excessive failures withhold the band but retain counts
+        {
+            let band = summarize_observation_bootstrap(&[vec![1.0], vec![3.0]], &[2.0], 5, false);
+            assert!(band.lower.is_empty());
+            assert!(band.upper.is_empty());
+            assert_eq!(band.completed, 2);
+            assert_eq!(band.attempted, 5);
+        }
 
-    #[test]
-    fn cancelled_bootstrap_keeps_attempted_denominator_and_status() {
-        let band = summarize_observation_bootstrap(&[vec![1.0], vec![3.0]], &[2.5], 2, true);
-        assert!(band.cancelled);
-        assert_eq!(band.completed, 2);
-        assert_eq!(band.attempted, 2);
-        // Two successes cannot earn a nominal 0.95 band under the (B+1) floor.
-        assert!(band.lower.is_empty());
-        assert!(band.upper.is_empty());
-        let empty = summarize_observation_bootstrap(&[], &[], 0, true);
-        assert!(empty.cancelled && empty.lower.is_empty());
-    }
+        // a cancelled bootstrap keeps the attempted denominator and status
+        {
+            let band = summarize_observation_bootstrap(&[vec![1.0], vec![3.0]], &[2.5], 2, true);
+            assert!(band.cancelled);
+            assert_eq!(band.completed, 2);
+            assert_eq!(band.attempted, 2);
+            // Two successes cannot earn a nominal 0.95 band under the (B+1) floor.
+            assert!(band.lower.is_empty());
+            assert!(band.upper.is_empty());
+            let empty = summarize_observation_bootstrap(&[], &[], 0, true);
+            assert!(empty.cancelled && empty.lower.is_empty());
+        }
 
-    #[test]
-    fn earned_minimum_successes_publish_pointwise_band() {
-        let draws: Vec<Vec<f64>> = (0..40).map(|i| vec![f64::from(i)]).collect();
-        let band = summarize_observation_bootstrap(&draws, &[19.5], 40, false);
-        assert!(!band.lower.is_empty());
-        assert!(!band.upper.is_empty());
-        assert_eq!(band.completed, 40);
-        assert_eq!(band.attempted, 40);
-    }
+        // earned-minimum successes publish a pointwise band
+        {
+            let draws: Vec<Vec<f64>> = (0..40).map(|i| vec![f64::from(i)]).collect();
+            let band = summarize_observation_bootstrap(&draws, &[19.5], 40, false);
+            assert!(!band.lower.is_empty());
+            assert!(!band.upper.is_empty());
+            assert_eq!(band.completed, 40);
+            assert_eq!(band.attempted, 40);
+        }
 
-    #[test]
-    fn cancelled_at_earned_minimum_withholds_band() {
-        let draws: Vec<Vec<f64>> = (0..40).map(|i| vec![f64::from(i)]).collect();
-        let band = summarize_observation_bootstrap(&draws, &[19.5], 40, true);
-        assert!(band.cancelled);
-        assert_eq!(band.completed, 40);
-        assert_eq!(band.attempted, 40);
-        assert!(band.lower.is_empty());
-        assert!(band.upper.is_empty());
+        // a bootstrap cancelled at the earned minimum withholds the band
+        {
+            let draws: Vec<Vec<f64>> = (0..40).map(|i| vec![f64::from(i)]).collect();
+            let band = summarize_observation_bootstrap(&draws, &[19.5], 40, true);
+            assert!(band.cancelled);
+            assert_eq!(band.completed, 40);
+            assert_eq!(band.attempted, 40);
+            assert!(band.lower.is_empty());
+            assert!(band.upper.is_empty());
+        }
     }
 }
 

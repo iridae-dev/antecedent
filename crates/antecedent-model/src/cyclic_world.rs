@@ -1616,10 +1616,6 @@ fn duplicate_world(world: ScientificWorldId, family: CyclicFamily) -> CyclicInte
     )
 }
 
-#[cfg(test)]
-mod admission_tests {
-    use super::*;
-
     #[test]
     fn the_nonlinear_work_bound_counts_draws_iterations_and_order_squared() {
         let policy = SolvePolicy {
@@ -1632,6 +1628,10 @@ mod admission_tests {
         let (work, _) = nonlinear_world_cost(4, 100, 500, &policy);
         assert_eq!(work, Some(100 * 1_000 * 16), "the total bound is lower over many blocks");
     }
+
+#[cfg(test)]
+mod admission_tests {
+    use super::*;
 
     #[test]
     fn a_world_over_the_work_limit_is_refused_before_any_draw_is_solved() {

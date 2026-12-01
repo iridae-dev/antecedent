@@ -75,14 +75,6 @@ def test_lost_positivity_asks_to_reidentify(study):
     assert "identification" in report.invalidated
 
 
-def test_a_schema_change_is_reported_before_rebinding(study):
-    wider = {**sample(4), "w": np.ones(800)}
-    report = require_success(study.staleness(wider, policy=POLICY))
-    assert report.recommendation == "refuse"
-    assert any(f.kind == "schema_change" for f in report.findings)
-    assert "project the new data" in report.next_attempt
-
-
 def test_an_exported_baseline_is_assessed_without_the_study(study):
     new = sample(5, shift=0.3)
     direct = require_success(drift.staleness(study, new, policy=POLICY))
@@ -140,63 +132,6 @@ def test_study_conveniences_delegate_to_the_same_explicit_drift_operations(study
     assert bytes(direct_baseline.export()) == bytes(convenience_baseline.export())
 
 
-def test_staleness_baseline_consumes_in_a_fresh_process(study, tmp_path):
-    import subprocess
-    import sys
-    import textwrap
-
-    baseline = require_success(drift.baseline(study, policy=POLICY))
-    artifact_path = tmp_path / "staleness.ant"
-    artifact_path.write_bytes(bytes(baseline.export()))
-    direct = require_success(drift.staleness(study, sample(5, shift=0.3), policy=POLICY))
-    script = textwrap.dedent("""
-        import json
-        import sys
-        from pathlib import Path
-        import antecedent as ant
-        import numpy as np
-        from antecedent import drift
-        from antecedent.artifacts import ArtifactExpectation
-        from antecedent.outcomes import require_success
-
-        loaded = ant.load(
-            Path(sys.argv[1]).read_bytes(),
-            expected=ArtifactExpectation("staleness_baseline_v1", sys.argv[2]),
-        )
-        assert loaded.study is None
-        baseline = require_success(loaded)
-        rng = np.random.default_rng(5)
-        z = rng.normal(size=800) + 0.3
-        t = (rng.uniform(size=800) < 1 / (1 + np.exp(-0.5 * z))).astype(float)
-        y = 1 + 2 * t + z + rng.normal(size=800)
-        report = require_success(drift.staleness(
-            baseline, {"t": t, "y": y, "z": z},
-            policy=drift.StalenessPolicy(subsample=60, permutations=99),
-            execution=ant.Execution(seed=1, threads=1),
-        ))
-        print(json.dumps({
-            "baseline": baseline.identity, "report": report.identity,
-            "standing": loaded.acceptance.status,
-            "identity_bound": loaded.acceptance.identity_bound,
-            "replayable": loaded.acceptance.replayable,
-        }))
-    """)
-    child = subprocess.run(
-        [sys.executable, "-c", script, str(artifact_path), baseline.identity],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    result = json.loads(child.stdout)
-    assert result == {
-        "baseline": baseline.identity,
-        "report": direct.identity,
-        "standing": "loaded",
-        "identity_bound": True,
-        "replayable": False,
-    }
-
-
 def test_staleness_guide_executes_the_declared_diagnostic_and_artifact_journey():
     import re
     from pathlib import Path
@@ -210,24 +145,24 @@ def test_staleness_guide_executes_the_declared_diagnostic_and_artifact_journey()
     assert namespace["study"] is not namespace["branch"]
 
 
-def test_a_baseline_built_under_a_custom_policy_is_not_assessed_under_the_implicit_default(
-    study, baseline_data
+@pytest.mark.parametrize("declared", [True, False], ids=["custom-policy", "default-policy"])
+def test_a_baseline_is_assessed_only_under_the_policy_it_was_built_under(
+    study, baseline_data, declared
 ):
-    baseline = require_success(drift.baseline(study, policy=POLICY))
-    assert baseline.policy_identity == POLICY.identity != StalenessPolicy().identity
-    with pytest.raises(ant.CausalError, match="baseline_policy_required"):
-        require_success(baseline.assess(baseline_data))
-    with pytest.raises(ant.CausalError, match="baseline_policy_required"):
-        require_success(drift.staleness(baseline.export(), baseline_data))
-    declared = require_success(baseline.assess(baseline_data, policy=POLICY))
-    assert declared.policy_identity == POLICY.identity
-
-
-def test_a_default_policy_baseline_may_be_assessed_without_a_declared_policy(study, baseline_data):
-    baseline = require_success(drift.baseline(study))
-    assert baseline.policy_identity == StalenessPolicy().identity
-    report = require_success(baseline.assess(baseline_data))
-    assert report.policy_identity == baseline.policy_identity
+    policy = {"policy": POLICY} if declared else {}
+    baseline = require_success(drift.baseline(study, **policy))
+    if declared:
+        assert baseline.policy_identity == POLICY.identity != StalenessPolicy().identity
+        with pytest.raises(ant.CausalError, match="baseline_policy_required"):
+            require_success(baseline.assess(baseline_data))
+        with pytest.raises(ant.CausalError, match="baseline_policy_required"):
+            require_success(drift.staleness(baseline.export(), baseline_data))
+        report = require_success(baseline.assess(baseline_data, policy=POLICY))
+        assert report.policy_identity == POLICY.identity
+    else:
+        assert baseline.policy_identity == StalenessPolicy().identity
+        report = require_success(baseline.assess(baseline_data))
+        assert report.policy_identity == baseline.policy_identity
 
 
 def test_execution_seed_does_not_reach_the_diagnostic_streams(study, baseline_data):

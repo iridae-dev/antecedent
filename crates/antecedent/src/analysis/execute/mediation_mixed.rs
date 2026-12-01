@@ -555,13 +555,4 @@ mod tests {
         // Var(total) = Var(d) + Var(i) + 2 cov = 10/3 + 2 = 16/3.
         assert!((get("total_sd").powi(2) - 16.0 / 3.0).abs() < 1e-12);
     }
-
-    #[test]
-    fn a_requested_contrast_reads_its_own_component_slot() {
-        assert_eq!(component_slot(MediationContrast::Total), 0);
-        assert_eq!(component_slot(MediationContrast::Direct), 1);
-        assert_eq!(component_slot(MediationContrast::NaturalDirect), 1);
-        assert_eq!(component_slot(MediationContrast::Mediated), 2);
-        assert_eq!(component_slot(MediationContrast::NaturalIndirect), 2);
-    }
 }

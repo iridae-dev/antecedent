@@ -375,7 +375,7 @@ fn fused_multinomial_score_matches_the_row_formula() {
     clippy::needless_range_loop,
     reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
 )]
-fn separation_rank_deficiency_and_nonfinite_updates_stay_visible() {
+fn a_perfectly_separating_covariate_is_reported_as_separated() {
     let n = 8usize;
     let mut x = vec![0.0; n * 2];
     let mut y = vec![0.0; n];
@@ -396,7 +396,16 @@ fn separation_rank_deficiency_and_nonfinite_updates_stay_visible() {
     .expect("separation is a fit with a refusal, not a dropped error");
     assert!(separated.separated, "a perfectly separating covariate must be reported as separated");
     assert!(separated.require_ok().is_err());
+}
 
+#[test]
+#[allow(
+    clippy::needless_range_loop,
+    reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
+)]
+fn a_collinear_design_stays_rank_deficient() {
+    let n = 8usize;
+    let mut y = vec![0.0; n];
     let mut collinear = vec![0.0; n * 3];
     for i in 0..n {
         let t = i as f64 / n as f64;
@@ -405,6 +414,7 @@ fn separation_rank_deficiency_and_nonfinite_updates_stay_visible() {
         collinear[2 * n + i] = t;
         y[i] = if i % 2 == 0 { 0.0 } else { 1.0 };
     }
+    let mut ws = LeastSquaresWorkspace::default();
     let rank = fit_glm(
         GlmFamily::BinomialLogit,
         GlmDesignRef { x_colmajor: &collinear, nrows: n, ncols: 3, y: &y },
@@ -416,8 +426,24 @@ fn separation_rank_deficiency_and_nonfinite_updates_stay_visible() {
         matches!(rank, Err(StatsError::RankDeficient { .. })),
         "collinear design must stay rank-deficient, got {rank:?}"
     );
+}
 
+#[test]
+#[allow(
+    clippy::needless_range_loop,
+    reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
+)]
+fn a_nonfinite_column_never_becomes_a_finite_converged_fit() {
+    let n = 8usize;
+    let mut x = vec![0.0; n * 2];
+    let mut y = vec![0.0; n];
+    for i in 0..n {
+        x[i] = 1.0;
+        x[n + i] = if i < n / 2 { 0.0 } else { 1.0 };
+        y[i] = if i % 2 == 0 { 0.0 } else { 1.0 };
+    }
     x[n] = f64::NAN;
+    let mut ws = LeastSquaresWorkspace::default();
     let nonfinite = fit_glm_ridge(
         GlmFamily::BinomialLogit,
         GlmDesignRef { x_colmajor: &x, nrows: n, ncols: 2, y: &y },
@@ -436,7 +462,10 @@ fn separation_rank_deficiency_and_nonfinite_updates_stay_visible() {
         }
         Err(other) => panic!("unexpected refusal {other:?}"),
     }
+}
 
+#[test]
+fn a_nonfinite_weight_stays_in_the_normal_equations() {
     let fisher = [1.0, f64::NAN];
     let working = [0.5, 0.5];
     let mut xtwx = [0.0; 4];

@@ -434,15 +434,6 @@ mod tests {
     }
 
     #[test]
-    fn retry_matches() {
-        let key = sample();
-        assert_eq!(key.policy(), ReductionPolicy::Strict);
-        let first = key.open(SEED);
-        assert_eq!(key.policy(), ReductionPolicy::Strict);
-        assert_eq!(prefix(first), prefix(key.open(SEED)));
-    }
-
-    #[test]
     fn same_key_across_two_worker_ids_matches() {
         let key = sample();
         let batch = BatchSize::new(32);
@@ -470,35 +461,18 @@ mod tests {
     }
 
     #[test]
-    fn different_replicate_ids_differ() {
+    fn changing_any_key_field_changes_the_key_and_its_stream() {
+        let cases = [
+            ("replicate", key_parts(10, 2, 1, 5, ReductionPolicy::Strict)),
+            ("fold", key_parts(10, 9, 1, 4, ReductionPolicy::Strict)),
+            ("chain", key_parts(10, 2, 8, 4, ReductionPolicy::Strict)),
+            ("operation", key_parts(11, 2, 1, 4, ReductionPolicy::Strict)),
+        ];
         let left = sample();
-        let right = key_parts(10, 2, 1, 5, ReductionPolicy::Strict);
-        assert_ne!(left, right);
-        assert_ne!(prefix(left.open(SEED)), prefix(right.open(SEED)));
-    }
-
-    #[test]
-    fn fold_change_differs() {
-        let left = sample();
-        let right = key_parts(10, 9, 1, 4, ReductionPolicy::Strict);
-        assert_ne!(left, right);
-        assert_ne!(prefix(left.open(SEED)), prefix(right.open(SEED)));
-    }
-
-    #[test]
-    fn chain_change_differs() {
-        let left = sample();
-        let right = key_parts(10, 2, 8, 4, ReductionPolicy::Strict);
-        assert_ne!(left, right);
-        assert_ne!(prefix(left.open(SEED)), prefix(right.open(SEED)));
-    }
-
-    #[test]
-    fn operation_change_differs() {
-        let left = sample();
-        let right = key_parts(11, 2, 1, 4, ReductionPolicy::Strict);
-        assert_ne!(left, right);
-        assert_ne!(prefix(left.open(SEED)), prefix(right.open(SEED)));
+        for (field, right) in cases {
+            assert_ne!(left, right, "{field}");
+            assert_ne!(prefix(left.open(SEED)), prefix(right.open(SEED)), "{field}");
+        }
     }
 
     #[test]

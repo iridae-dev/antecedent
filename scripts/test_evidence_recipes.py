@@ -46,14 +46,11 @@ class FormTests(unittest.TestCase):
             "ctx=Load()))], decorator_list=[], returns=Name(id='int', ctx=Load()))], type_ignores=[])",
         )
 
-    def test_nix_comments_and_layout_are_not_content(self):
+    def test_nix_digest_ignores_comments_and_layout_but_binds_code_and_string_contents(self):
         base = recipes.digest("nix", NIX.encode())
         edited = NIX.replace("# The evidence build.", "# Builds the evidence targets.\n#\n").replace(
             "/* pinned */", "").replace("{ pkgs, src }:", "{ pkgs\n, src\n}:")
         self.assertEqual(recipes.digest("nix", edited.encode()), base)
-
-    def test_nix_code_and_string_contents_are_content(self):
-        base = recipes.digest("nix", NIX.encode())
         for old, new in (('"aarch64-darwin"', '"x86_64-linux"'), ("--no-run", "--no-run --release"),
                          ("# a builder comment", "# another builder comment"), ("src == null", "src != null"),
                          ("pkgs.runCommand", "pkgs.runCommandLocal")):
@@ -115,11 +112,12 @@ class CurrencyTests(unittest.TestCase):
         self.assertIn(old, text)
         path.write_text(text.replace(old, new, 1), encoding="utf-8")
 
-    def test_an_entry_holds_the_bytes_it_was_read_from_and_its_content(self):
+    def test_an_entry_binds_the_bytes_it_was_read_from_and_refuses_an_external_form(self):
         nix, lock, policy = self.entries
-        self.assertEqual((nix["form"], lock["form"], policy["form"]), ("nix", "flake-lock", "python"))
-        self.assertEqual(lock["nodes"], ["nixpkgs"])
         self.assertEqual(nix["raw"], em.digest(NIX.encode()))
+        self.assertEqual(nix["digest"], recipes.digest("nix", NIX.encode()))
+        self.assertEqual(lock["digest"], recipes.digest("flake-lock", json.dumps(LOCK, indent=2).encode(), nodes=lock["nodes"]))
+        self.assertEqual(policy["digest"], recipes.digest("python", POLICY.encode()))
         self.assertIsNone(recipes.entry("rust-toolchain.toml", b"[toolchain]\n", "external"))
 
     def test_comment_and_layout_edits_leave_a_record_current(self):

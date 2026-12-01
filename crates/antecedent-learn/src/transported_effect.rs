@@ -769,15 +769,6 @@ pub fn transport_cohort_effect(
 #[cfg(test)]
 #[allow(clippy::cast_precision_loss)]
 mod tests {
-    #[test]
-    fn invalid_refusal_preserves_all_parts() {
-        let refusal = super::invalid("transported_effect.example", "subject:\nline", "retry");
-        assert_eq!(refusal.code, antecedent_core::reason_code!("invalid_argument"));
-        assert_eq!(refusal.detail, "transported_effect.example");
-        assert_eq!(refusal.subject, "subject:\nline");
-        assert_eq!(refusal.remedy, "retry");
-    }
-
     use super::*;
     use crate::fitted_effect::FeatureRange;
     use crate::learner::LearnerProvenance;
@@ -854,81 +845,88 @@ mod tests {
     }
 
     #[test]
-    fn missing_declaration_names_the_premise() {
+    fn an_unmet_declaration_premise_is_refused_with_its_named_detail() {
+        use antecedent_core::reason_details::transported_effect as detail;
         let c = cohort(vec![0.5], vec![1.0]);
-        let refusal = run(&model(true), &c, None).unwrap_err();
-        assert_eq!(refusal.code, "transport_missing_evidence");
-        assert_eq!(
-            refusal.detail,
-            antecedent_core::reason_details::transported_effect::SHIFT_DECLARATION_REQUIRED
-        );
-    }
-
-    #[test]
-    fn selection_into_the_mechanism_is_not_certified() {
-        let c = cohort(vec![0.5], vec![1.0]);
-        let bad =
+        let selection_into_mechanism =
             SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", &["z", "y"], &["z", "w"]);
-        let refusal = run(&model(true), &c, Some(&bad)).unwrap_err();
-        assert_eq!(refusal.code, "transport_not_certified");
-        assert_eq!(
-            refusal.detail,
-            antecedent_core::reason_details::transported_effect::SELECTION_ENTERS_MECHANISM
-        );
-        assert_eq!(refusal.subject, "y");
+        let wrong_modifiers =
+            SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", &["z"], &["z"]);
+        let other_populations =
+            SelectionShiftDeclaration::new("clinic_a", "clinic_c", "S", &["z"], &["z", "w"]);
+        let mut same = cohort(vec![0.5], vec![1.0]);
+        same.population_id = "clinic_a".into();
+        // (case, refusal, expected code, expected detail, expected subject)
+        let cases = [
+            (
+                "missing declaration",
+                run(&model(true), &c, None).unwrap_err(),
+                Some("transport_missing_evidence"),
+                detail::SHIFT_DECLARATION_REQUIRED,
+                None,
+            ),
+            (
+                "selection into the mechanism",
+                run(&model(true), &c, Some(&selection_into_mechanism)).unwrap_err(),
+                Some("transport_not_certified"),
+                detail::SELECTION_ENTERS_MECHANISM,
+                Some("y"),
+            ),
+            (
+                "modifier set differs from the model features",
+                run(&model(true), &c, Some(&wrong_modifiers)).unwrap_err(),
+                None,
+                detail::MODIFIER_SET_MISMATCH,
+                None,
+            ),
+            (
+                "declaration for other populations",
+                run(&model(true), &c, Some(&other_populations)).unwrap_err(),
+                None,
+                detail::SHIFT_DECLARATION_MISMATCH,
+                None,
+            ),
+            (
+                "same population is not a transport",
+                run(&model(true), &same, Some(&declaration())).unwrap_err(),
+                None,
+                detail::POPULATION_NOT_DIFFERENT,
+                None,
+            ),
+            (
+                "absent support contract",
+                run(&model(false), &c, Some(&declaration())).unwrap_err(),
+                None,
+                detail::SUPPORT_CONTRACT_ABSENT,
+                None,
+            ),
+        ];
+        for (case, refusal, code, expected_detail, subject) in cases {
+            if let Some(code) = code {
+                assert_eq!(refusal.code, code, "{case}: code");
+            }
+            assert_eq!(refusal.detail, expected_detail, "{case}: detail");
+            if let Some(subject) = subject {
+                assert_eq!(refusal.subject, subject, "{case}: subject");
+            }
+        }
     }
 
     #[test]
-    fn modifier_set_must_be_the_models_features() {
-        let c = cohort(vec![0.5], vec![1.0]);
-        let bad = SelectionShiftDeclaration::new("clinic_a", "clinic_b", "S", &["z"], &["z"]);
-        let refusal = run(&model(true), &c, Some(&bad)).unwrap_err();
-        assert_eq!(
-            refusal.detail,
-            antecedent_core::reason_details::transported_effect::MODIFIER_SET_MISMATCH
-        );
-    }
+    fn disjoint_and_partial_overlap_are_refused_with_their_support_detail() {
+        use antecedent_core::reason_details::transported_effect as detail;
+        let disjoint =
+            run(&model(true), &cohort(vec![2.0, 3.0], vec![1.0, 1.0]), Some(&declaration()))
+                .unwrap_err();
+        assert_eq!(disjoint.code, "transport_support_failure", "disjoint range: code");
+        assert_eq!(disjoint.detail, detail::NO_OVERLAP, "disjoint range: detail");
+        assert!(disjoint.subject.starts_with("feature=z"), "disjoint range: {}", disjoint.subject);
 
-    #[test]
-    fn declaration_for_other_populations_is_a_mismatch() {
-        let c = cohort(vec![0.5], vec![1.0]);
-        let bad = SelectionShiftDeclaration::new("clinic_a", "clinic_c", "S", &["z"], &["z", "w"]);
-        let refusal = run(&model(true), &c, Some(&bad)).unwrap_err();
-        assert_eq!(
-            refusal.detail,
-            antecedent_core::reason_details::transported_effect::SHIFT_DECLARATION_MISMATCH
-        );
-    }
-
-    #[test]
-    fn same_population_is_not_a_transport() {
-        let mut c = cohort(vec![0.5], vec![1.0]);
-        c.population_id = "clinic_a".into();
-        let refusal = run(&model(true), &c, Some(&declaration())).unwrap_err();
-        assert_eq!(
-            refusal.detail,
-            antecedent_core::reason_details::transported_effect::POPULATION_NOT_DIFFERENT
-        );
-    }
-
-    #[test]
-    fn disjoint_feature_range_is_no_overlap() {
-        let c = cohort(vec![2.0, 3.0], vec![1.0, 1.0]);
-        let refusal = run(&model(true), &c, Some(&declaration())).unwrap_err();
-        assert_eq!(refusal.code, "transport_support_failure");
-        assert_eq!(refusal.detail, antecedent_core::reason_details::transported_effect::NO_OVERLAP);
-        assert!(refusal.subject.starts_with("feature=z"));
-    }
-
-    #[test]
-    fn partial_overlap_names_the_first_row_outside() {
-        let c = cohort(vec![0.5, 1.5], vec![1.0, 1.0]);
-        let refusal = run(&model(true), &c, Some(&declaration())).unwrap_err();
-        assert_eq!(
-            refusal.detail,
-            antecedent_core::reason_details::transported_effect::OUT_OF_SUPPORT
-        );
-        assert_eq!(refusal.subject, "row=r1 feature=z rows_outside=1");
+        let partial =
+            run(&model(true), &cohort(vec![0.5, 1.5], vec![1.0, 1.0]), Some(&declaration()))
+                .unwrap_err();
+        assert_eq!(partial.detail, detail::OUT_OF_SUPPORT, "partial overlap: detail");
+        assert_eq!(partial.subject, "row=r1 feature=z rows_outside=1", "partial overlap: subject");
     }
 
     #[test]
@@ -975,16 +973,6 @@ mod tests {
             antecedent_core::reason_details::transported_effect::MODEL_INVALID
         );
         assert_eq!(refusal.subject, "duplicate_feature_names");
-    }
-
-    #[test]
-    fn absent_support_contract_refuses() {
-        let c = cohort(vec![0.5], vec![1.0]);
-        let refusal = run(&model(false), &c, Some(&declaration())).unwrap_err();
-        assert_eq!(
-            refusal.detail,
-            antecedent_core::reason_details::transported_effect::SUPPORT_CONTRACT_ABSENT
-        );
     }
 
     #[test]

@@ -109,9 +109,10 @@ fn with_invalid_treatment_row(data: &TabularData, row: usize) -> TabularData {
 
 #[test]
 fn placebo_ols_is_non_informative() {
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/validate/refuters/expected.json"))
-            .unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ))
+    .unwrap();
     let (data, estimand, _) = toy_confounded();
     let mut est = LinearAdjustmentAte::new();
     est.inference.bootstrap_replicates = 0;
@@ -142,9 +143,10 @@ fn placebo_ols_is_non_informative() {
 
 #[test]
 fn placebo_permute_ols_is_non_informative() {
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/validate/refuters/expected.json"))
-            .unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ))
+    .unwrap();
     let (data, estimand, _) = toy_confounded();
     let mut est = LinearAdjustmentAte::new();
     est.inference.bootstrap_replicates = 0;
@@ -175,9 +177,10 @@ fn placebo_permute_ols_is_non_informative() {
 
 #[test]
 fn rcc_ols_is_non_informative() {
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/validate/refuters/expected.json"))
-            .unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ))
+    .unwrap();
     let (data, estimand, _) = toy_confounded();
     let mut est = LinearAdjustmentAte::new();
     est.inference.bootstrap_replicates = 0;
@@ -210,9 +213,10 @@ fn rcc_ols_is_non_informative() {
 
 #[test]
 fn unobserved_common_cause_is_robust_to_mild_confounding() {
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/validate/refuters/expected.json"))
-            .unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ))
+    .unwrap();
     let (data, estimand, _) = toy_confounded();
     let mut est = LinearAdjustmentAte::new();
     est.inference.bootstrap_replicates = 0;
@@ -490,9 +494,10 @@ fn continuous_overlap_comparison_is_unsupported_mass() {
 
 #[test]
 fn data_subset_ols_is_non_informative() {
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/validate/refuters/expected.json"))
-            .unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ))
+    .unwrap();
     let (data, estimand, _) = toy_confounded();
     let mut est = LinearAdjustmentAte::new();
     est.inference.bootstrap_replicates = 0;
@@ -648,9 +653,10 @@ fn refit_effect_honors_caller_se_kind() {
 
 #[test]
 fn dummy_outcome_ols_is_non_informative() {
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/validate/refuters/expected.json"))
-            .unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ))
+    .unwrap();
     let (data, estimand, _) = toy_confounded();
     let mut est = LinearAdjustmentAte::new();
     est.inference.bootstrap_replicates = 0;
@@ -721,9 +727,10 @@ fn ols_refuters_do_not_earn_a_pass_from_p_equals_one() {
 
 #[test]
 fn bootstrap_refute_contains_original_ate() {
-    let fixture: serde_json::Value =
-        serde_json::from_str(include_str!("../../../conformance/validate/refuters/expected.json"))
-            .unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ))
+    .unwrap();
     // A noisy outcome: with the exactly linear toy data every refit returns 2 to within a
     // few ulps, so the bootstrap interval is ~1e-14 wide and whether it contains the
     // original estimate is decided by platform rounding (it did not on Linux CI).
@@ -923,7 +930,7 @@ fn evalue_of_a_binary_outcome_uses_the_arm_risk_ratio() {
 #[test]
 fn graph_refute_reports_the_confounder_dependence_descriptively() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/validate/overlap_graph_refutation/expected.json"
+        "../../../assurance/verification/conformance/validate/overlap_graph_refutation/expected.json"
     ))
     .unwrap();
     let (data, estimand, _) = toy_confounded();
@@ -960,7 +967,7 @@ fn graph_refute_reports_the_confounder_dependence_descriptively() {
 #[test]
 fn linear_sensitivity_reports_a_bounded_robustness_value() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/validate/confounding_sensitivity/expected.json"
+        "../../../assurance/verification/conformance/validate/confounding_sensitivity/expected.json"
     ))
     .unwrap();
     let (data, estimand, _) = toy_confounded();

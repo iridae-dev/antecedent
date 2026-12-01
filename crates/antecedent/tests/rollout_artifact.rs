@@ -23,7 +23,7 @@ use serde_json::json;
 
 fn pin(key: &str) -> serde_json::Value {
     let value: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/composition/rollout/expected.json"
+        "../../../assurance/verification/conformance/composition/rollout/expected.json"
     ))
     .unwrap();
     value[key].clone()

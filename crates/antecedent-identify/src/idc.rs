@@ -573,9 +573,10 @@ mod tests {
 
     #[test]
     fn unconditional_matches_id() {
-        let fixture: serde_json::Value =
-            serde_json::from_str(include_str!("../../../conformance/identify/idc/expected.json"))
-                .unwrap();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/identify/idc/expected.json"
+        ))
+        .unwrap();
         assert_eq!(fixture["cases"][0]["status"].as_str(), Some("identified"));
         let mut dag = Dag::with_variables(3);
         dag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
@@ -613,9 +614,10 @@ mod tests {
     /// exercised and a fixture/graph disagreement cannot pass unnoticed.
     #[test]
     fn idc_fixture_cases_drive_the_identifier() {
-        let fixture: serde_json::Value =
-            serde_json::from_str(include_str!("../../../conformance/identify/idc/expected.json"))
-                .unwrap();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/identify/idc/expected.json"
+        ))
+        .unwrap();
         let cases = fixture["cases"].as_array().unwrap();
         assert_eq!(cases.len(), 2);
         for case in cases {

@@ -10,6 +10,8 @@ compiled route itself receives and checks the limits.
 
 from __future__ import annotations
 
+from functools import partial
+
 import antecedent as ant
 import numpy as np
 import pytest
@@ -93,14 +95,6 @@ def _compiled(chosen, reference, available):
     ).policy_value
 
 
-def test_limits_that_hold_give_the_direct_values_bit_for_bit():
-    chosen, reference = _policies()
-    direct = _direct(chosen, reference, AVAILABLE)
-    compiled = _compiled(chosen, reference, AVAILABLE)
-    for name in POINTS:
-        assert getattr(compiled, name) == getattr(direct, name), name
-
-
 BROKEN = {
     "capacity": ({"capacity": TREATED - 1}, AVAILABLE),
     "budget": ({"budget": 0.1 * TREATED - 0.5}, AVAILABLE),
@@ -116,18 +110,6 @@ BROKEN = {
         ],
     ),
 }
-
-
-@pytest.mark.parametrize("case", sorted(BROKEN))
-def test_a_broken_limit_is_refused_by_both_paths_with_the_same_error(case):
-    overrides, available = BROKEN[case]
-    chosen, reference = _policies(**overrides)
-    with pytest.raises((CausalError, ValueError)) as direct:
-        _direct(chosen, reference, available)
-    with pytest.raises((CausalError, ValueError)) as compiled:
-        _compiled(chosen, reference, available)
-    assert type(compiled.value) is type(direct.value)
-    assert str(compiled.value) == str(direct.value)
 
 
 @pytest.mark.parametrize("case", ["capacity", "budget", "treatment rate", "policy availability"])
@@ -216,16 +198,47 @@ def _multi_compiled(chosen, available):
     ).policy_value
 
 
-def test_multi_action_limits_that_bind_give_the_direct_values_bit_for_bit():
+def _binary_held():
+    chosen, reference = _policies()
+    return (
+        lambda: _direct(chosen, reference, AVAILABLE),
+        lambda: _compiled(chosen, reference, AVAILABLE),
+    )
+
+
+def _multi_held():
     chosen = _multi_policy()
-    direct = _multi_direct(chosen, MULTI_AVAILABLE)
-    compiled = _multi_compiled(chosen, MULTI_AVAILABLE)
+    return (
+        lambda: _multi_direct(chosen, MULTI_AVAILABLE),
+        lambda: _multi_compiled(chosen, MULTI_AVAILABLE),
+    )
+
+
+@pytest.mark.parametrize(
+    "paths",
+    [
+        pytest.param(_binary_held, id="binary_limits_hold"),
+        pytest.param(_multi_held, id="multi_action_limits_bind"),
+    ],
+)
+def test_limits_that_hold_give_the_direct_values_bit_for_bit(paths):
+    direct_path, compiled_path = paths()
+    direct = direct_path()
+    compiled = compiled_path()
     for name in POINTS:
         assert getattr(compiled, name) == getattr(direct, name), name
 
 
-@pytest.mark.parametrize("case", ["capacity", "budget", "availability"])
-def test_a_broken_multi_action_limit_is_refused_by_both_paths_with_the_same_error(case):
+def _binary_broken(case):
+    overrides, available = BROKEN[case]
+    chosen, reference = _policies(**overrides)
+    return (
+        lambda: _direct(chosen, reference, available),
+        lambda: _compiled(chosen, reference, available),
+    )
+
+
+def _multi_broken(case):
     counts = [MULTI_RECOMMENDATIONS.count(label) for label in LABELS]
     available = MULTI_AVAILABLE
     if case == "capacity":
@@ -235,9 +248,27 @@ def test_a_broken_multi_action_limit_is_refused_by_both_paths_with_the_same_erro
     else:
         chosen = _multi_policy()
         available = [[True, row != 1, row % 4 == 3] for row in range(N)]
+    return (
+        lambda: _multi_direct(chosen, available),
+        lambda: _multi_compiled(chosen, available),
+    )
+
+
+@pytest.mark.parametrize(
+    "paths",
+    [
+        *(pytest.param(partial(_binary_broken, c), id=f"binary_{c}") for c in sorted(BROKEN)),
+        *(
+            pytest.param(partial(_multi_broken, c), id=f"multi_action_{c}")
+            for c in ("capacity", "budget", "availability")
+        ),
+    ],
+)
+def test_a_broken_limit_is_refused_by_both_paths_with_the_same_error(paths):
+    direct_path, compiled_path = paths()
     with pytest.raises((CausalError, ValueError)) as direct:
-        _multi_direct(chosen, available)
+        direct_path()
     with pytest.raises((CausalError, ValueError)) as compiled:
-        _multi_compiled(chosen, available)
+        compiled_path()
     assert type(compiled.value) is type(direct.value)
     assert str(compiled.value) == str(direct.value)

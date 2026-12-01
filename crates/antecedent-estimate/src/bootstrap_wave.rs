@@ -1571,37 +1571,41 @@ mod tests {
     }
 
     #[test]
-    fn cluster_index_buffer_is_rows_times_workers() {
+    fn retained_index_slots_are_rows_times_workers_and_every_overflow_is_refused() {
+        // Case: a cluster index buffer is rows times workers, below the groups-times-replicates
+        // cost of retaining every replicate.
         let n = 11usize;
         let workers = 4usize;
         let groups = 4usize;
         let replicates = 200usize;
         let slots = retained_index_slots(n, workers).unwrap();
-        assert_eq!(slots, n * workers);
-        assert!(slots < groups * replicates);
-    }
+        assert_eq!(slots, n * workers, "slots are rows times workers");
+        assert!(slots < groups * replicates, "retained slots stay below every replicate");
 
-    #[test]
-    fn index_product_wrap_is_refused_before_allocation() {
-        let n = (usize::MAX / 2) + 1;
-        assert_eq!(n.wrapping_mul(2), 0);
-        let refused = retained_index_slots(n, 2).unwrap_err();
-        assert!(refused.to_string().contains("addressable capacity"), "{refused}");
-        assert!(BootstrapIndexWave::allocate(n, 2).is_err());
-    }
+        // Case: a wrapping row-by-worker product is refused before any allocation.
+        let wrapping = (usize::MAX / 2) + 1;
+        assert_eq!(wrapping.wrapping_mul(2), 0);
+        let refused = retained_index_slots(wrapping, 2).unwrap_err();
+        assert!(
+            refused.to_string().contains("addressable capacity"),
+            "wrapping product: {refused}"
+        );
+        assert!(BootstrapIndexWave::allocate(wrapping, 2).is_err(), "wrapping product allocates");
 
-    #[test]
-    fn index_buffer_arithmetic_is_checked_beyond_a_wrapping_zero() {
+        // Case: checked arithmetic beyond a wrapping zero.
         let width = size_of::<u64>();
         // The slot product fits in `usize` but the byte product does not.
         let slots_ok_bytes_overflow = usize::MAX / width + 1;
         let refused = retained_index_slots(slots_ok_bytes_overflow, 1).unwrap_err();
-        assert!(refused.to_string().contains("addressable capacity"), "{refused}");
+        assert!(
+            refused.to_string().contains("addressable capacity"),
+            "byte product overflow: {refused}"
+        );
         // Slots that fit but exceed the addressable allocation limit.
         let unaddressable = usize::try_from(isize::MAX).unwrap() / width + 1;
-        assert!(retained_index_slots(unaddressable, 1).is_err());
+        assert!(retained_index_slots(unaddressable, 1).is_err(), "unaddressable slots");
         // Worker count pushes an otherwise valid row count over the limit.
-        assert!(retained_index_slots(unaddressable / 2 + 1, 2).is_err());
-        assert!(retained_index_slots(usize::MAX, usize::MAX).is_err());
+        assert!(retained_index_slots(unaddressable / 2 + 1, 2).is_err(), "worker count overflow");
+        assert!(retained_index_slots(usize::MAX, usize::MAX).is_err(), "maximal product");
     }
 }

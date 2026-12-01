@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
 from antecedent.estimation import _wrap_ate as _wrap_temporal
 
 
@@ -89,36 +90,23 @@ def _report(*, passed):
     )
 
 
-def test_failing_temporal_refuter_reports_validation_failed():
-    raw = _raw_temporal_result(refutations=[_report(passed=False)], passed=False, ran=True)
+@pytest.mark.parametrize(
+    ("refutations", "passed", "ran"),
+    [
+        pytest.param([_report(passed=False)], False, True, id="failing_refuter"),
+        pytest.param([_report(passed=True)], True, True, id="passing_refuter"),
+        # Any refuter failing must fail the whole validation, not just the last one checked.
+        pytest.param(
+            [_report(passed=True), _report(passed=False)], False, True, id="mixed_refuters"
+        ),
+        pytest.param([], False, False, id="no_refuters_ran"),
+    ],
+)
+def test_wrapped_temporal_validation_publishes_the_native_aggregate(refutations, passed, ran):
+    raw = _raw_temporal_result(refutations=refutations, passed=passed, ran=ran)
     result = _wrap_temporal(raw)
-    assert result.validation.ran is True
-    assert result.validation.count == 1
-    assert result.validation.passed is False, (
-        "a failing temporal refuter must not report validation.passed=True"
+    assert result.validation.ran is ran
+    assert result.validation.count == len(refutations)
+    assert result.validation.passed is passed, (
+        "the wrapper must publish the native validation aggregate unchanged"
     )
-
-
-def test_passing_temporal_refuter_reports_validation_passed():
-    raw = _raw_temporal_result(refutations=[_report(passed=True)], passed=True, ran=True)
-    result = _wrap_temporal(raw)
-    assert result.validation.ran is True
-    assert result.validation.passed is True
-
-
-def test_mixed_refuters_report_validation_failed():
-    """Any refuter failing must fail the whole validation, not just the last one checked."""
-    raw = _raw_temporal_result(
-        refutations=[_report(passed=True), _report(passed=False)], passed=False, ran=True
-    )
-    result = _wrap_temporal(raw)
-    assert result.validation.ran is True
-    assert result.validation.count == 2
-    assert result.validation.passed is False
-
-
-def test_no_refuters_ran_reports_validation_not_passed():
-    raw = _raw_temporal_result(refutations=[], passed=False, ran=False)
-    result = _wrap_temporal(raw)
-    assert result.validation.ran is False
-    assert result.validation.passed is False

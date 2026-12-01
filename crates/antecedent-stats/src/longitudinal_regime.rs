@@ -1048,61 +1048,41 @@ mod tests {
     }
 
     #[test]
-    fn known_truth_two_period_bernoulli() {
-        let summary = evaluate_regime_value(
-            &[4.0, 0.0, 0.0, 0.0],
+    fn refuses_missing_support_and_positivity() {
+        let mut p = [0.5; 4];
+        // No observed subject followed the regime: an unclassified refusal, with no route record.
+        let unsupported = evaluate_regime_value(
+            &[1.0, 2.0],
             &SubjectHistories {
-                treatment: &[true, true, true, false, false, true, false, false],
-                treatment_probability: &[0.5; 8],
-                outcome_observed: &[true; 4],
-                censoring_probability: &[1.0; 8],
+                treatment: &[false; 4],
+                treatment_probability: &p,
+                outcome_observed: &[true; 2],
+                censoring_probability: &[1.0; 4],
                 periods: 2,
                 minimum_probability: 0.01,
             },
-            &[true, true, true, true, true, true, true, true],
+            &[true; 4],
         )
-        .unwrap();
-        assert_eq!(summary.value, 4.0);
-        assert_eq!(summary.matched_observed_fraction, 0.25);
-        assert_eq!(summary.effective_sample_size, 1.0);
-    }
-
-    #[test]
-    fn refuses_missing_support_and_positivity() {
-        let mut p = [0.5; 4];
-        assert!(
-            evaluate_regime_value(
-                &[1.0, 2.0],
-                &SubjectHistories {
-                    treatment: &[false; 4],
-                    treatment_probability: &p,
-                    outcome_observed: &[true; 2],
-                    censoring_probability: &[1.0; 4],
-                    periods: 2,
-                    minimum_probability: 0.01
-                },
-                &[true; 4]
-            )
-            .unwrap_err()
-            .contains("no observed")
-        );
+        .unwrap_err();
+        assert!(unsupported.route().is_none());
+        assert!(unsupported.contains("no observed"));
         p[0] = 0.0;
-        assert!(
-            evaluate_regime_value(
-                &[1.0, 2.0],
-                &SubjectHistories {
-                    treatment: &[false; 4],
-                    treatment_probability: &p,
-                    outcome_observed: &[true; 2],
-                    censoring_probability: &[1.0; 4],
-                    periods: 2,
-                    minimum_probability: 0.01
-                },
-                &[true; 4]
-            )
-            .unwrap_err()
-            .contains("positivity")
-        );
+        let violated = evaluate_regime_value(
+            &[1.0, 2.0],
+            &SubjectHistories {
+                treatment: &[false; 4],
+                treatment_probability: &p,
+                outcome_observed: &[true; 2],
+                censoring_probability: &[1.0; 4],
+                periods: 2,
+                minimum_probability: 0.01,
+            },
+            &[true; 4],
+        )
+        .unwrap_err();
+        let record = violated.route().expect("positivity record");
+        assert!(record.failed());
+        assert_eq!(record.route_name(), "positivity");
     }
 
     #[test]

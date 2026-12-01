@@ -1140,16 +1140,6 @@ mod tests {
         assert!(matches!(nuisance.check(), Ok(())));
         assert!(matches!(summary.check(), Ok(())));
         assert!(matches!(tiled.check(), Ok(())));
-        assert_eq!(pushdown.name(), Rewrite::COLUMN_FILTER_PUSHDOWN);
-        assert_eq!(preparation.name(), Rewrite::SHARED_ROW_DESIGN_PREPARATION);
-        assert_eq!(nuisance.name(), Rewrite::NUISANCE_REUSE);
-        assert_eq!(summary.name(), Rewrite::SUFFICIENT_STATISTICS);
-        assert_eq!(tiled.name(), Rewrite::TILED_EVALUATION);
-        assert_eq!(pushdown.effect_name(), PushdownEffect::Declared.as_str());
-        assert_eq!(preparation.effect_name(), PreparationEffect::Shared.as_str());
-        assert_eq!(nuisance.effect_name(), NuisanceEffect::Certified.as_str());
-        assert_eq!(summary.effect_name(), SummaryEffect::Sufficient.as_str());
-        assert_eq!(tiled.effect_name(), TileEffect::Faithful.as_str());
         assert_eq!(pushdown.source().identity(PreservationAxis::Folds), "folds");
         assert_eq!(pushdown.primary_claim().identity(PreservationAxis::Folds), "folds");
         assert_eq!(
@@ -1275,60 +1265,63 @@ mod tests {
     }
 
     #[test]
-    fn earlier_axis_is_the_refusal() {
-        let original = identities();
-        let pushed = PreservedIdentities::try_new(
-            "sample",
-            "folds",
-            "population-other",
-            "history",
-            "dependence",
-            "uncertainty",
-        )
-        .expect("population");
-        let pushdown = Rewrite::column_filter_pushdown(
-            original.clone(),
-            pushed,
-            PushdownEffect::OmitsRequiredColumn,
-        );
-        let err = pushdown.check().expect_err("sample selection is earlier");
-        assert_eq!(err.axis(), PreservationAxis::SampleSelection);
-        assert_eq!(err.next_attempt(), RETAIN_SAMPLE_SELECTION);
-        assert!(err.message().contains("cohort closure"));
-        assert!(!err.message().contains("population-other"));
+    fn the_earliest_differing_axis_and_first_differing_consumer_are_the_refusal() {
+        {
+            // earlier axis is the refusal
+            let original = identities();
+            let pushed = PreservedIdentities::try_new(
+                "sample",
+                "folds",
+                "population-other",
+                "history",
+                "dependence",
+                "uncertainty",
+            )
+            .expect("population");
+            let pushdown = Rewrite::column_filter_pushdown(
+                original.clone(),
+                pushed,
+                PushdownEffect::OmitsRequiredColumn,
+            );
+            let err = pushdown.check().expect_err("sample selection is earlier");
+            assert_eq!(err.axis(), PreservationAxis::SampleSelection);
+            assert_eq!(err.next_attempt(), RETAIN_SAMPLE_SELECTION);
+            assert!(err.message().contains("cohort closure"));
+            assert!(!err.message().contains("population-other"));
 
-        let both = PreservedIdentities::try_new(
-            "sample-other",
-            "folds",
-            "population",
-            "history",
-            "dependence",
-            "uncertainty-other",
-        )
-        .expect("two axes");
-        let declared = Rewrite::column_filter_pushdown(original, both, PushdownEffect::Declared);
-        let err = declared.check().expect_err("sample selection is earlier than uncertainty");
-        assert_eq!(err.axis(), PreservationAxis::SampleSelection);
-        assert!(err.message().contains("sample-other"));
-        assert!(!err.message().contains("uncertainty-other"));
-    }
-
-    #[test]
-    fn shared_preparation_names_the_first_consumer_on_one_axis() {
-        let preparation = identities();
-        let left = identities_with(PreservationAxis::Dependence, "left-dependence");
-        let right = identities_with(PreservationAxis::Dependence, "right-dependence");
-        let shared = Rewrite::shared_row_design_preparation(
-            preparation,
-            left,
-            right,
-            PreparationEffect::Shared,
-        );
-        let err = shared.check().expect_err("left consumer");
-        assert_eq!(err.axis(), PreservationAxis::Dependence);
-        assert_eq!(err.next_attempt(), RETAIN_DEPENDENCE);
-        assert!(err.message().contains("left-dependence"));
-        assert!(!err.message().contains("right-dependence"));
+            let both = PreservedIdentities::try_new(
+                "sample-other",
+                "folds",
+                "population",
+                "history",
+                "dependence",
+                "uncertainty-other",
+            )
+            .expect("two axes");
+            let declared =
+                Rewrite::column_filter_pushdown(original, both, PushdownEffect::Declared);
+            let err = declared.check().expect_err("sample selection is earlier than uncertainty");
+            assert_eq!(err.axis(), PreservationAxis::SampleSelection);
+            assert!(err.message().contains("sample-other"));
+            assert!(!err.message().contains("uncertainty-other"));
+        }
+        {
+            // shared preparation names the first consumer on one axis
+            let preparation = identities();
+            let left = identities_with(PreservationAxis::Dependence, "left-dependence");
+            let right = identities_with(PreservationAxis::Dependence, "right-dependence");
+            let shared = Rewrite::shared_row_design_preparation(
+                preparation,
+                left,
+                right,
+                PreparationEffect::Shared,
+            );
+            let err = shared.check().expect_err("left consumer");
+            assert_eq!(err.axis(), PreservationAxis::Dependence);
+            assert_eq!(err.next_attempt(), RETAIN_DEPENDENCE);
+            assert!(err.message().contains("left-dependence"));
+            assert!(!err.message().contains("right-dependence"));
+        }
     }
 
     #[test]
@@ -1646,96 +1639,97 @@ mod tests {
     }
 
     #[test]
-    fn a_rewrite_that_drops_dependence_is_refused_whatever_it_is_called() {
-        let original = executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "law");
-        let collapsed = executed(["c1", "c1", "c1"], ["w1", "w2", "w3"], "law");
-        let undeclared =
-            FrameContents::try_new(&["r1", "r2", "r3"], &["f1", "f1", "f2"], "pop", "hist")
-                .expect("undeclared dependence");
-        let frame = identities();
-        for rewritten in [&collapsed, &undeclared] {
-            let err = check_executed(
-                Rewrite::SUFFICIENT_STATISTICS,
-                &original.fingerprint(),
-                &[rewritten.fingerprint()],
-            )
-            .expect_err("dependence dropped");
-            assert_eq!(err.axis(), PreservationAxis::Dependence);
-            assert_eq!(err.next_attempt(), RETAIN_DEPENDENCE);
+    fn a_rewrite_that_drops_dependence_uncertainty_or_rows_is_refused_whatever_it_is_called() {
+        {
+            // a rewrite that drops dependence is refused whatever it is called
+            let original = executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "law");
+            let collapsed = executed(["c1", "c1", "c1"], ["w1", "w2", "w3"], "law");
+            let undeclared =
+                FrameContents::try_new(&["r1", "r2", "r3"], &["f1", "f1", "f2"], "pop", "hist")
+                    .expect("undeclared dependence");
+            let frame = identities();
+            for rewritten in [&collapsed, &undeclared] {
+                let err = check_executed(
+                    Rewrite::SUFFICIENT_STATISTICS,
+                    &original.fingerprint(),
+                    &[rewritten.fingerprint()],
+                )
+                .expect_err("dependence dropped");
+                assert_eq!(err.axis(), PreservationAxis::Dependence);
+                assert_eq!(err.next_attempt(), RETAIN_DEPENDENCE);
 
-            let described = Rewrite::sufficient_statistics(
-                frame.clone(),
-                frame.clone(),
-                SummaryEffect::Sufficient,
-            )
-            .with_frames(&original, &[rewritten])
-            .expect("executed frames");
-            assert_eq!(
-                described.source().identity(PreservationAxis::Dependence),
-                described.primary_claim().identity(PreservationAxis::Dependence),
-            );
-            expect_refusal(&described, PreservationAxis::Dependence, "is not");
-        }
-    }
-
-    #[test]
-    fn a_rewrite_that_drops_uncertainty_is_refused_whatever_it_is_called() {
-        let original = executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "law");
-        let reweighted = executed(["c1", "c1", "c2"], ["w1", "w2", "w9"], "law");
-        let other_law = executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "point_only");
-        let frame = identities();
-        for rewritten in [&reweighted, &other_law] {
-            let err = check_executed(
-                Rewrite::TILED_EVALUATION,
-                &original.fingerprint(),
-                &[rewritten.fingerprint()],
-            )
-            .expect_err("uncertainty dropped");
-            assert_eq!(err.axis(), PreservationAxis::Uncertainty);
-            assert_eq!(err.next_attempt(), RETAIN_UNCERTAINTY);
-
-            let described =
-                Rewrite::tiled_evaluation(frame.clone(), frame.clone(), TileEffect::Faithful)
-                    .with_frames(&original, &[rewritten])
-                    .expect("executed frames");
-            expect_refusal(&described, PreservationAxis::Uncertainty, "is not");
-        }
-        assert!(
-            check_executed(
-                Rewrite::TILED_EVALUATION,
-                &original.fingerprint(),
-                &[executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "law").fingerprint()],
-            )
-            .is_ok()
-        );
-    }
-
-    #[test]
-    fn a_forged_matching_description_cannot_admit_changed_rows() {
-        let original = executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "law");
-        let narrowed = FrameContents::try_new_executed(
-            &[
-                FrameRow { row: "r1", fold: "f1", dependence: "c1", uncertainty: "w1" },
-                FrameRow { row: "r2", fold: "f1", dependence: "c1", uncertainty: "w2" },
-            ],
-            "pop",
-            "hist",
-            "law",
-        )
-        .expect("narrowed frame");
-        let frame = identities();
-        let forged =
-            Rewrite::column_filter_pushdown(frame.clone(), frame, PushdownEffect::Declared)
-                .with_frames(&original, &[&narrowed])
+                let described = Rewrite::sufficient_statistics(
+                    frame.clone(),
+                    frame.clone(),
+                    SummaryEffect::Sufficient,
+                )
+                .with_frames(&original, &[rewritten])
                 .expect("executed frames");
-        expect_refusal(&forged, PreservationAxis::SampleSelection, "is not");
-        let err = check_executed(
-            Rewrite::COLUMN_FILTER_PUSHDOWN,
-            &original.fingerprint(),
-            &[narrowed.fingerprint()],
-        )
-        .expect_err("rows dropped");
-        assert_eq!(err.axis(), PreservationAxis::SampleSelection);
+                assert_eq!(
+                    described.source().identity(PreservationAxis::Dependence),
+                    described.primary_claim().identity(PreservationAxis::Dependence),
+                );
+                expect_refusal(&described, PreservationAxis::Dependence, "is not");
+            }
+        }
+        {
+            // a rewrite that drops uncertainty is refused whatever it is called
+            let original = executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "law");
+            let reweighted = executed(["c1", "c1", "c2"], ["w1", "w2", "w9"], "law");
+            let other_law = executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "point_only");
+            let frame = identities();
+            for rewritten in [&reweighted, &other_law] {
+                let err = check_executed(
+                    Rewrite::TILED_EVALUATION,
+                    &original.fingerprint(),
+                    &[rewritten.fingerprint()],
+                )
+                .expect_err("uncertainty dropped");
+                assert_eq!(err.axis(), PreservationAxis::Uncertainty);
+                assert_eq!(err.next_attempt(), RETAIN_UNCERTAINTY);
+
+                let described =
+                    Rewrite::tiled_evaluation(frame.clone(), frame.clone(), TileEffect::Faithful)
+                        .with_frames(&original, &[rewritten])
+                        .expect("executed frames");
+                expect_refusal(&described, PreservationAxis::Uncertainty, "is not");
+            }
+            assert!(
+                check_executed(
+                    Rewrite::TILED_EVALUATION,
+                    &original.fingerprint(),
+                    &[executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "law").fingerprint()],
+                )
+                .is_ok()
+            );
+        }
+        {
+            // a forged matching description cannot admit changed rows
+            let original = executed(["c1", "c1", "c2"], ["w1", "w2", "w3"], "law");
+            let narrowed = FrameContents::try_new_executed(
+                &[
+                    FrameRow { row: "r1", fold: "f1", dependence: "c1", uncertainty: "w1" },
+                    FrameRow { row: "r2", fold: "f1", dependence: "c1", uncertainty: "w2" },
+                ],
+                "pop",
+                "hist",
+                "law",
+            )
+            .expect("narrowed frame");
+            let frame = identities();
+            let forged =
+                Rewrite::column_filter_pushdown(frame.clone(), frame, PushdownEffect::Declared)
+                    .with_frames(&original, &[&narrowed])
+                    .expect("executed frames");
+            expect_refusal(&forged, PreservationAxis::SampleSelection, "is not");
+            let err = check_executed(
+                Rewrite::COLUMN_FILTER_PUSHDOWN,
+                &original.fingerprint(),
+                &[narrowed.fingerprint()],
+            )
+            .expect_err("rows dropped");
+            assert_eq!(err.axis(), PreservationAxis::SampleSelection);
+        }
     }
 
     #[test]

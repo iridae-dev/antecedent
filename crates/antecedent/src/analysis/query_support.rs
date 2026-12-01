@@ -588,17 +588,16 @@ mod tests {
     }
 
     #[test]
-    fn the_static_average_effect_runs_on_every_supplied_static_class_only() {
+    fn support_classes_follow_the_query_kind_and_modality() {
+        // The static average effect runs on every supplied static class only.
         assert_eq!(supported_graph_classes(&ate(), DataModality::Tabular), STATIC_SUPPLIED);
         for temporal in TEMPORAL_ENVELOPES {
-            assert!(!STATIC_SUPPLIED.contains(temporal));
+            assert!(!STATIC_SUPPLIED.contains(temporal), "static average effect on {temporal:?}");
         }
         assert!(supported_graph_classes(&ate(), DataModality::TemporalOrEvent).is_empty());
         assert!(!is_graphless_design(&ate()));
-    }
 
-    #[test]
-    fn a_design_is_graphless_and_supported_on_the_randomized_trial_only() {
+        // A design is graphless and supported on the randomized trial only.
         let query = randomized();
         assert!(is_graphless_design(&query));
         assert_eq!(supported_graph_classes(&query, DataModality::Tabular), RANDOMIZED);
@@ -607,10 +606,8 @@ mod tests {
         assert!(rule.admits(GraphClass::RandomizedTrial, StructureSource::RandomizedTrial));
         assert!(!rule.admits(GraphClass::RandomizedTrial, StructureSource::Explicit));
         assert!(!rule.admits(GraphClass::Dag, StructureSource::RandomizedTrial));
-    }
 
-    #[test]
-    fn a_panel_refuses_every_query_kind_but_the_supported_pairs_with_the_panel_wording() {
+        // A panel supports the temporal effect and refuses every other query kind.
         let effect: CausalQuery =
             TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
                 .into();

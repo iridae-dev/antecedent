@@ -32,15 +32,11 @@ def _refusal_from_native() -> dict:
     return json.loads(refusal)
 
 
-def test_a_decision_binding_refusal_carries_the_capability_field() -> None:
+def test_a_decision_binding_refusal_carries_the_capability_field_and_python_reads_it() -> None:
     wire = _refusal_from_native()
     assert set(wire) == WIRE_FIELDS
     assert "capability" in wire
     assert wire["capability"] is None  # a malformed declaration names no missing operation
-
-
-def test_the_python_refusal_reads_the_capability_from_the_wire() -> None:
-    wire = _refusal_from_native()
     assert ExternalRefusal(wire).capability is None
     named = {**wire, "code": "external_capability_missing", "capability": "cdf"}
     assert ExternalRefusal(named).capability == "cdf"

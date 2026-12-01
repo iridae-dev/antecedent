@@ -65,7 +65,7 @@ use serde_json::Value;
 /// The committed fixture: declared inputs, hand-derived values and refusals.
 pub fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../../conformance/composition/release_boundary/expected.json"
+        "../../../../assurance/verification/conformance/composition/release_boundary/expected.json"
     ))
     .expect("expected.json parses")
 }

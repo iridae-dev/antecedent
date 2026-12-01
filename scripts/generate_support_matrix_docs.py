@@ -170,6 +170,9 @@ def main(release: bool = False, *, attesting_ids: list[str] | None = None) -> in
     # Use the same earned projection as the support gate and claim inventory.
     result = unit_index.candidate_result()
     candidates = unit_index.structural_states(result)
+    # A development build admits on the compile recipe alone; evidence decides only the
+    # release standing, through `candidates` and the ledger.
+    recipes = unit_index.recipe_states(result)
     data = unit_index.build(attesting_ids=attesting_ids, candidates=candidates)
     indexed = unit_index.resolve(data)
     public_result = deepcopy(result)
@@ -426,10 +429,10 @@ that class came from that discovery strategy.
         write_text(unit_index.OUT, unit_index.render(data))
         write_text(OUT, text)
     statuses = {u.ident: gate_support.derived_status(u) for u in public_result["matrix"]}
-    matrix = support_snapshot(na_rules, closed_rules, cells, statuses, candidates=candidates)
+    matrix = support_snapshot(na_rules, closed_rules, cells, statuses, candidates=recipes)
     write_snapshot(SUPPORT_SNAPSHOT, matrix)
     write_text(MATRIX_ADMISSION_SNAPSHOT, render_matrix_admission(matrix))
-    unit_status = unit_status_snapshot(public_result, indexed, candidates=candidates)
+    unit_status = unit_status_snapshot(public_result, indexed, candidates=recipes)
     write_snapshot(UNIT_STATUS_SNAPSHOT, unit_status)
     write_text(UNIT_ADMISSION_SNAPSHOT, render_unit_admission(unit_status))
     write_text(GRAPHLESS_ADMISSION_SNAPSHOT, render_graphless_admission(unit_status))
@@ -866,8 +869,9 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
                          constructions: list[dict] | None = None, *, candidates: dict | None = None) -> dict:
     """Derived status of the graphless rows and the capabilities outside the matrix.
 
-    The candidate bit identifies structurally executable units. Earned status and
-    missing evidence are ledger projections excluded from dependency fingerprints."""
+    The candidate bit identifies units an admitted compile recipe covers, whatever their
+    evidence. Earned status and missing evidence are ledger projections excluded from
+    dependency fingerprints."""
     rows = load("assurance/support/support_graphless.toml").get("support") or []
     graphless = [
         {
@@ -954,11 +958,13 @@ def render_graphless_admission(snapshot: dict) -> str:
         key = ", ".join(json.dumps(row[field]) for field in fields)
         candidate = row["candidate"] is True and row["status"] in ("supported", "not_supported")
         admitted = candidate and row["status"] == "supported"
-        missing = ", ".join(json.dumps(item) for item in row.get("missing_evidence", ()))
+        evidence = [] if admitted else list(row.get("missing_evidence", ()))
+        if candidate and not admitted and not evidence:
+            raise ValueError(f"owed graphless row {key} lists no missing evidence")
+        missing = ", ".join(json.dumps(item) for item in evidence)
         out.append(
-            f"    GraphlessStanding {{ key: ({key}),"
-            f" supported: if cfg!(antecedent_earning_candidate) {{ {str(candidate).lower()} }}"
-            f" else {{ {str(admitted).lower()} }}, missing: &[{missing}] }},"
+            f"    GraphlessStanding {{ key: ({key}), candidate: {str(candidate).lower()},"
+            f" admitted: {str(admitted).lower()}, missing: &[{missing}] }},"
         )
     return "\n".join(out + ["];"]) + "\n"
 
@@ -969,7 +975,7 @@ def write_attribution_snapshots(directory: Path) -> None:
 
     directory.mkdir(parents=True, exist_ok=True)
     result = unit_index.candidate_result()
-    candidates = unit_index.structural_states(result)
+    candidates = unit_index.recipe_states(result)
     statuses = {unit.ident: gate_support.derived_status(unit) for unit in result["matrix"]}
     constructions = [{"id": unit.ident, **gate_support.derived_status(unit)}
                      for unit in result["constructions"]]

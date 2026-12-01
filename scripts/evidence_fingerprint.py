@@ -277,9 +277,8 @@ _ADMISSION_ROW = re.compile(
 
 GRAPHLESS_ADMISSION_SOURCE = "crates/antecedent-io-core/data/graphless_admission.rs"
 _GRAPHLESS_ADMISSION_ROW = re.compile(
-    r'^(    GraphlessStanding \{ key: \((?:"[^"\\]+", ){3}"[^"\\]+"\),'
-    r' supported: if cfg!\(antecedent_earning_candidate\) \{ (?:true|false) \})'
-    r' else \{ (?:true|false) \}, missing: &\[(?:"(?:[^"\\]|\\.)*"(?:, )?)*\] \},$',
+    r'^(    GraphlessStanding \{ key: \((?:"[^"\\]+", ){3}"[^"\\]+"\), candidate: (?:true|false)),'
+    r' admitted: (?:true|false), missing: &\[(?:"(?:[^"\\]|\\.)*"(?:, )?)*\] \},$',
     re.MULTILINE,
 )
 

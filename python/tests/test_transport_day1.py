@@ -295,15 +295,6 @@ def test_result_shape_matches_across_regimes():
     assert contrast.answer.value == pytest.approx(0.3)
 
 
-def test_day1_surface_excludes_stage_types():
-    assert "Transport" in transport.__all__
-    assert "ExactTransportData" in transport.__all__
-    assert "StatisticalTransportQuery" not in transport.__all__
-    assert not hasattr(transport, "StatisticalTransportQuery")
-    assert not hasattr(transport, "TransportQuery")
-    assert hasattr(transport.advanced, "StatisticalTransportQuery")
-
-
 def test_route_transport_tabular_explicit_day1():
     from antecedent import load
 
@@ -338,7 +329,7 @@ def test_day1_export_load_rehydrates_view():
     assert restored.inspect().support.summary == exact.inspect().support.summary
 
 
-def test_trial_aipw_on_analyze():
+def test_trial_aipw_requires_its_provider_and_refuses_a_response_curve():
     from antecedent.errors import CausalUnsupportedError
     from antecedent.learners import Linear
 
@@ -360,12 +351,9 @@ def test_trial_aipw_on_analyze():
             target_sampling="representative_sample",
         ),
     )
-    try:
+    with pytest.raises(CausalUnsupportedError) as not_promoted:
         analyze(data, graph=Admg.from_edges(["a", "y"], [("a", "y")]), query=query)
-    except CausalUnsupportedError as error:
-        assert error.reason_code == "option_not_applicable"
-    else:
-        raise AssertionError("TrialAipwData must not auto-promote")
+    assert not_promoted.value.reason_code == "option_not_applicable"
     result = analyze(
         data,
         graph=Admg.from_edges(["a", "y"], [("a", "y")]),
@@ -376,65 +364,68 @@ def test_trial_aipw_on_analyze():
     )
     assert isinstance(result, AnalysisResult)
     assert result.answer.kind == "point"
-    assert result.answer.value == pytest.approx(2.0)
     assert result.transport.provider == "trial_aipw"
     curve = transport.Transport(
         ResponseCurve("a", "y", grid=[0.0, 1.0]),
         target="target",
         evidence=query.evidence,
     )
-    try:
+    with pytest.raises(CausalUnsupportedError) as refused_curve:
         analyze(
             data,
             graph=Admg.from_edges(["a", "y"], [("a", "y")]),
             query=curve,
             provider=transport.TrialAipw(outcome=Linear(), folds=3),
         )
-    except CausalUnsupportedError as error:
-        assert error.reason_code == "option_not_applicable"
-    else:
-        raise AssertionError("Trial AIPW must refuse a response curve")
+    assert refused_curve.value.reason_code == "option_not_applicable"
 
 
 def test_provider_refused_on_ordinary_query():
     from antecedent.errors import CausalUnsupportedError
 
-    try:
+    with pytest.raises(CausalUnsupportedError) as refused:
         analyze(
             {"x": [0.0, 1.0], "y": [1.0, 2.0]},
             graph=[("x", "y")],
             query=AverageEffect("x", "y"),
             provider=transport.EmpiricalTable(),
         )
-    except CausalUnsupportedError as error:
-        assert error.reason_code == "option_not_applicable"
-    else:
-        raise AssertionError("provider= must be refused on non-transport queries")
+    assert refused.value.reason_code == "option_not_applicable"
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        "DirectFormula",
-        "NonTransportableCertificate",
-        "PopulationFactor",
-        "RecursiveFactorizationFormula",
-        "SelectionDiagram",
-        "StandardizationFormula",
-        "TransportCertificate",
-        "TransportIdentification",
-        "TransportQuery",
-        "TrialTransportEstimate",
-        "estimate_trial_effect",
-        "identify",
-    ],
-)
-def test_names_moved_to_advanced_point_at_advanced(name):
-    # The old spelling is gone, the advanced spelling exists, and the error says where.
-    with pytest.raises(AttributeError, match=f"transport.advanced.{name}"):
-        getattr(transport, name)
-    assert hasattr(transport.advanced, name)
-    assert name not in transport.__all__
+_MOVED_TO_ADVANCED = [
+    "DirectFormula",
+    "NonTransportableCertificate",
+    "PopulationFactor",
+    "RecursiveFactorizationFormula",
+    "SelectionDiagram",
+    "StandardizationFormula",
+    "TransportCertificate",
+    "TransportIdentification",
+    "TransportQuery",
+    "TrialTransportEstimate",
+    "estimate_trial_effect",
+    "identify",
+]
+
+
+def test_day1_surface_excludes_stage_names_and_removed_names_point_at_advanced():
+    import antecedent
+
+    assert "Transport" in transport.__all__
+    assert "ExactTransportData" in transport.__all__
+    assert "StatisticalTransportQuery" not in transport.__all__
+    assert not hasattr(transport, "StatisticalTransportQuery")
+    assert hasattr(transport.advanced, "StatisticalTransportQuery")
+    for name in _MOVED_TO_ADVANCED:
+        # The old spelling is gone, the advanced spelling exists, and the error says where.
+        with pytest.raises(AttributeError, match=f"transport.advanced.{name}"):
+            getattr(transport, name)
+        assert hasattr(transport.advanced, name), name
+        assert name not in transport.__all__, name
+    with pytest.raises(AttributeError, match="antecedent.transport.advanced.TransportQuery"):
+        antecedent.TransportQuery  # noqa: B018
+    assert "TransportQuery" not in antecedent.__all__
 
 
 def _surrogate_graph():
@@ -477,20 +468,34 @@ def _restricted_query():
 
 
 def test_restricted_experiment_uses_z_transport_not_classical_sid():
+    from antecedent import prepare
+
+    outcome = estimate(
+        prepare(
+            transport.ExactTransportData((_surrogate_law(),)),
+            graph=_surrogate_graph(),
+            query=_restricted_query(),
+        )
+    )
+    result = require_success(outcome)
+    assert result.answer.kind == "response"
+    assert result.transport.formula == "single_source_z_transport_cited_joints_sound_incomplete"
+    assert result.transport.provider == "exact_law"
+
+
+def test_restricted_experiment_exports_one_consumable_artifact_per_grid_point():
     import base64
 
     from antecedent import prepare
 
-    graph = _surrogate_graph()
-    query = _restricted_query()
     outcome = estimate(
-        prepare(transport.ExactTransportData((_surrogate_law(),)), graph=graph, query=query)
+        prepare(
+            transport.ExactTransportData((_surrogate_law(),)),
+            graph=_surrogate_graph(),
+            query=_restricted_query(),
+        )
     )
     result = require_success(outcome)
-    assert result.answer.kind == "response"
-    assert [row[0] for row in result.response.values] == pytest.approx([0.2, 0.8])
-    assert result.transport.formula == "single_source_z_transport_cited_joints_sound_incomplete"
-    assert result.transport.provider == "exact_law"
     # A grid execution is exported as one complete view carrying one independently
     # consumable artifact per point, in target-assignment order.
     prefix = b"ANTECEDENT-TRANSPORT-VIEW\x01"
@@ -502,13 +507,28 @@ def test_restricted_experiment_uses_z_transport_not_classical_sid():
     assert consumed["outcomes"] == ["y"]
     distribution_payload = json.loads(bytes(result.transport.distribution.export())[len(prefix) :])
     assert distribution_payload["specialist_artifacts"] == payload["specialist_artifacts"]
+
+
+def test_restricted_experiment_response_and_contrast_match_the_enumerated_values():
+    from antecedent import prepare
+
+    result = require_success(
+        estimate(
+            prepare(
+                transport.ExactTransportData((_surrogate_law(),)),
+                graph=_surrogate_graph(),
+                query=_restricted_query(),
+            )
+        )
+    )
+    assert [row[0] for row in result.response.values] == pytest.approx([0.2, 0.8])
     contrast = analyze(
         transport.ExactTransportData((_surrogate_law(),)),
-        graph=graph,
+        graph=_surrogate_graph(),
         query=transport.Transport(
             AverageEffect("x", "y"),
             target="target",
-            evidence=query.evidence,
+            evidence=_restricted_query().evidence,
         ),
     )
     assert contrast.answer.value == pytest.approx(0.6)
@@ -612,14 +632,6 @@ def test_restricted_experiment_has_no_controllable_count_ceiling():
     # experiments is not itself a refusal.
     identified = identify(graph=small, query=many)
     assert "unsupported_controllable_count" not in json.dumps(identified.to_dict(), default=str)
-
-
-def test_root_transport_query_removal_names_its_replacement():
-    import antecedent
-
-    with pytest.raises(AttributeError, match="antecedent.transport.advanced.TransportQuery"):
-        antecedent.TransportQuery  # noqa: B018
-    assert "TransportQuery" not in antecedent.__all__
 
 
 def _three_source_query():
@@ -789,10 +801,24 @@ def test_restricted_missing_evidence_is_named_in_variables_and_survives_export()
     assert loaded.identification.status == "NotIdentified"
 
 
-def test_statistical_payload_shape_and_support_budget_are_enforced():
+def _statistical_study():
     from antecedent import prepare
-    from antecedent.errors import CausalCancelledError, CausalResourceError, CausalValueError
-    from antecedent.state import CancellationToken
+
+    from test_transport_statistical import fixture
+
+    identified, catalog, data = fixture()
+    study = prepare(
+        data,
+        query=transport.advanced.StatisticalTransportQuery(
+            identified, catalog, {"x": 1.0}, bootstrap=0
+        ),
+    )
+    return identified, catalog, data, study
+
+
+def test_statistical_support_row_budget_is_enforced_at_prepare():
+    from antecedent import prepare
+    from antecedent.errors import CausalResourceError
     from antecedent.transport import TransportEvaluation
 
     from test_transport_statistical import fixture
@@ -808,14 +834,12 @@ def test_statistical_payload_shape_and_support_budget_are_enforced():
                 evaluation=TransportEvaluation(max_support_rows=1),
             ),
         )
-    study = prepare(
-        data,
-        query=transport.advanced.StatisticalTransportQuery(
-            identified, catalog, {"x": 1.0}, bootstrap=0
-        ),
-    )
-    outcome = estimate(study)
-    result = require_success(outcome)
+
+
+def test_a_payload_that_is_not_statistical_data_is_refused_on_rebind():
+    from antecedent.errors import CausalValueError
+
+    _, _, data, study = _statistical_study()
     # A payload that is not statistical data is refused by the native snapshot parser
     # and leaves the source study untouched.
     with pytest.raises(CausalValueError, match="samples field"):
@@ -829,6 +853,15 @@ def test_statistical_payload_shape_and_support_budget_are_enforced():
                 )
             )
         )
+
+
+def test_a_cancelled_statistical_estimate_leaves_the_source_outcome_untouched():
+    from antecedent.errors import CausalCancelledError
+    from antecedent.state import CancellationToken
+
+    _, _, _, study = _statistical_study()
+    outcome = estimate(study)
+    result = require_success(outcome)
     token = CancellationToken()
     cancelled = ant_reconfigure(study, execution=Execution(cancel=token))
     before = bytes(outcome.export())

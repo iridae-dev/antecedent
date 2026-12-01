@@ -300,25 +300,36 @@ def test_a_directory_of_parquet_files_is_one_table(tmp_path):
     assert math.isclose(_analyze(folder).effect, _analyze(data).effect, abs_tol=1e-12)
 
 
-def test_paths_that_are_not_tables_are_refused():
-    with pytest.raises(CausalValueError) as refused:
-        _analyze("rows.csv")
-    assert refused.value.reason_code == "invalid_argument"
-    # The operating system words the missing file differently; its error number is portable.
-    with pytest.raises(
-        CausalDataError, match=r"cannot read does-not-exist\.parquet: .*\(os error 2\)"
-    ):
-        ant.data.from_parquet("does-not-exist.parquet")
+def _refuse_non_table_path(_tmp_path):
+    return _analyze("rows.csv")
 
 
-def test_unknown_columns_are_refused_before_reading(tmp_path):
+def _refuse_missing_file(_tmp_path):
+    return ant.data.from_parquet("does-not-exist.parquet")
+
+
+def _refuse_unknown_column(tmp_path):
     path = _write(tmp_path / "rows.parquet", _sample(n=10))
-    with pytest.raises(CausalValueError) as unknown:
-        ant.data.from_parquet(path, columns=["t", "absent"])
-    assert unknown.value.reason_code == "invalid_argument"
+    return ant.data.from_parquet(path, columns=["t", "absent"])
 
 
-def test_loader_execution_cancels_a_read_and_owns_the_memory_limit(tmp_path):
+@pytest.mark.parametrize(
+    ("open_table", "error_type", "reason_code"),
+    [
+        (_refuse_non_table_path, CausalValueError, "invalid_argument"),
+        (_refuse_missing_file, CausalDataError, None),
+        (_refuse_unknown_column, CausalValueError, "invalid_argument"),
+    ],
+    ids=["path-is-not-a-table", "missing-file", "unknown-column"],
+)
+def test_open_time_refusals_are_typed(tmp_path, open_table, error_type, reason_code):
+    with pytest.raises(error_type) as refused:
+        open_table(tmp_path)
+    if reason_code is not None:
+        assert refused.value.reason_code == reason_code
+
+
+def test_loader_execution_cancels_a_read(tmp_path):
     from antecedent import _native
     from antecedent.errors import CausalCancelledError
 
@@ -328,23 +339,30 @@ def test_loader_execution_cancels_a_read_and_owns_the_memory_limit(tmp_path):
     handle = ant.data.from_parquet(path, chunk_rows=128, execution=Execution(cancel=token))
     assert handle.read(["t"])["t"].shape == (2_000,)  # an unfired token changes nothing
     token.cancel()
-    with pytest.raises(CausalCancelledError, match=r"read\ was\ cancelled"):
+    with pytest.raises(CausalCancelledError):
         handle.read(["y", "z"])
-    with pytest.raises(CausalCancelledError, match=r"read\ was\ cancelled"):
+    with pytest.raises(CausalCancelledError):
         handle.content_identity()
-    with pytest.raises(CausalCancelledError, match=r"read\ was\ cancelled"):
+    with pytest.raises(CausalCancelledError):
         handle.summarize_weighted_gaussian(["t"], "y")
     # A table that was opened without an execution is unaffected by that token.
     free = ant.data.from_arrow_ipc(_arrow(tmp_path, data), chunk_rows=128)
     assert free.read()["y"].shape == (2_000,)
-    # The memory limit has one spelling; a loose keyword is not accepted.
+
+
+def test_loader_execution_owns_the_memory_limit(tmp_path):
+    path = _write(tmp_path / "rows.parquet", _sample(n=2_000), row_group_size=250)
+    with pytest.raises(CausalValueError):
+        ant.data.from_parquet(path, execution=Execution(limits=ResourceLimits(memory_bytes=0)))
+
+
+def test_a_loose_memory_limit_keyword_is_not_accepted(tmp_path):
+    path = _write(tmp_path / "rows.parquet", _sample(n=2_000), row_group_size=250)
     for opener in (ant.data.from_parquet, ant.data.TableFile.open):
         with pytest.raises(TypeError, match="unexpected keyword"):
             opener(path, memory_limit_bytes=1)
     with pytest.raises(TypeError, match="unexpected keyword"):
         ant.data.from_arrow_ipc(path, memory_limit_bytes=1)
-    with pytest.raises(CausalValueError, match=r"memory_limit_bytes\ must\ be\ positive"):
-        ant.data.from_parquet(path, execution=Execution(limits=ResourceLimits(memory_bytes=0)))
     with pytest.raises(Exception, match="Execution"):
         ant.data.from_parquet(path, execution={"limits": 1})
 

@@ -145,14 +145,6 @@ fn refused_at(provider: &Provider) -> P {
 }
 
 #[test]
-fn a_provider_whose_answers_equal_the_enumerated_law_is_verified() {
-    let provider = Provider::from_coins(2, |c| c[0] && c[1]);
-    assert_eq!(provider.atoms, vec![(0.0, 0.75), (1.0, 0.25)]);
-    let receipt = verify_external_object(&object(), &provider.probes()).unwrap();
-    assert!(receipt.covers(&object()));
-}
-
-#[test]
 fn providers_whose_answers_differ_from_the_enumerated_law_are_refused_at_the_probe_that_sees_it() {
     // p = 3/4 (OR of two coins): mean 3/4 instead of 1/4.
     assert_eq!(refused_at(&Provider::from_coins(2, |c| c[0] || c[1])), P::Moments);

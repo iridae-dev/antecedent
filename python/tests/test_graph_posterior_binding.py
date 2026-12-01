@@ -33,46 +33,41 @@ def _reordered(data: dict[str, np.ndarray], order: list[str]) -> dict[str, np.nd
     return {name: data[name] for name in order}
 
 
-def test_supplied_static_posterior_refuses_column_order_mismatch():
+def _static_column_order_mismatch():
     data = _reordered(static_data(int(STATIC["n"])), ["z", "t", "y"])
-    with pytest.raises(ValueError, match="names must match data column names and order"):
-        require_success(
-            antecedent.analyze(
-                data, discovery=static_posterior(), query=_ATE, inference=BAYES, refute=False
-            )
-        )
-    with pytest.raises(ValueError, match="names must match data column names and order"):
-        antecedent.prepare(
-            data, discovery=static_posterior(), query=_ATE, inference=BAYES, refute=False
-        )
+    return data, static_posterior(), _ATE, True
 
 
-def test_supplied_dbn_posterior_refuses_column_order_mismatch():
+def _dbn_column_order_mismatch():
     series = white_noise_pulse_series(int(TEMPORAL["n"]), int(TEMPORAL["seed"]))
-    data = _reordered(series, ["defect", "pressure"])
-    with pytest.raises(ValueError, match="names must match data column names and order"):
-        require_success(
-            antecedent.analyze(
-                data, discovery=temporal_posterior(), query=_PULSE, inference=BAYES, refute=False
-            )
-        )
-    with pytest.raises(ValueError, match="names must match data column names and order"):
-        antecedent.prepare(
-            data, discovery=temporal_posterior(), query=_PULSE, inference=BAYES, refute=False
-        )
+    return _reordered(series, ["defect", "pressure"]), temporal_posterior(), _PULSE, True
 
 
-def test_supplied_posterior_refuses_variable_count_mismatch():
-    data = static_data(int(STATIC["n"]))
+def _variable_count_mismatch():
     two_variable = antecedent.discovery.GraphPosterior.from_atoms(
         ["t", "y"], [1.0], [set_edge(0, 2, 0, 1)]
     )
+    return static_data(int(STATIC["n"])), two_variable, _ATE, False
+
+
+@pytest.mark.parametrize(
+    "build",
+    [_static_column_order_mismatch, _dbn_column_order_mismatch, _variable_count_mismatch],
+    ids=["static-column-order", "dbn-column-order", "variable-count"],
+)
+def test_supplied_posterior_refuses_a_schema_that_does_not_match_the_data(build):
+    data, posterior, query, also_prepare = build()
     with pytest.raises(ValueError, match="names must match data column names and order"):
         require_success(
             antecedent.analyze(
-                data, discovery=two_variable, query=_ATE, inference=BAYES, refute=False
+                data, discovery=posterior, query=query, inference=BAYES, refute=False
             )
         )
+    if also_prepare:
+        with pytest.raises(ValueError, match="names must match data column names and order"):
+            antecedent.prepare(
+                data, discovery=posterior, query=query, inference=BAYES, refute=False
+            )
 
 
 def test_from_atoms_validates_atoms_and_weights():

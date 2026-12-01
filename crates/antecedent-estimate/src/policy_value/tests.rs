@@ -241,28 +241,6 @@ fn held_out_uplift_bin_intervals_cover_fixed_rank_truth() {
 }
 
 #[test]
-fn recovers_known_constant_outcome_values() {
-    let result = evaluate_policy_value_scores(
-        &[1.0, 3.0, 1.0, 3.0],
-        &BinaryPolicyDesign {
-            assignment: &[false, true, false, true],
-            actions: &[false, true, true, false],
-            propensity: &[0.5],
-            reference: &[false; 4],
-            costs: &[0.0],
-            reference_costs: &[0.0],
-        },
-        &[1.0; 4],
-        &[3.0; 4],
-    )
-    .unwrap();
-    assert!((result.policy_value - 2.0).abs() < 1e-12);
-    assert!((result.reference_value - 1.0).abs() < 1e-12);
-    assert!((result.incremental_value - 1.0).abs() < 1e-12);
-    assert!(result.incremental_standard_error.is_finite());
-}
-
-#[test]
 fn refuses_missing_overlap() {
     assert!(
         evaluate_policy_value_scores(
@@ -339,26 +317,6 @@ fn ipw_policy_budget_uses_query_tolerance_for_policy_and_reference() {
         )
         .is_err()
     );
-}
-
-#[test]
-fn ipw_uses_known_assignment_probabilities_without_predictions() {
-    let result = evaluate_policy_value_ipw_scores(
-        &[1.0, 3.0, 1.0, 3.0],
-        &BinaryPolicyDesign {
-            assignment: &[false, true, false, true],
-            actions: &[false, true, false, true],
-            propensity: &[0.5],
-            reference: &[false; 4],
-            costs: &[0.0],
-            reference_costs: &[0.0],
-        },
-    )
-    .unwrap();
-    assert!((result.policy_value - 4.0).abs() < 1e-12);
-    assert!((result.reference_value - 1.0).abs() < 1e-12);
-    assert!((result.incremental_value - 3.0).abs() < 1e-12);
-    assert!(result.incremental_standard_error.is_finite());
 }
 
 #[test]

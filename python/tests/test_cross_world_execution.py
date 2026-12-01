@@ -618,7 +618,7 @@ def test_a_shared_exogenous_term_is_executed_and_equals_independent_enumeration(
     assert joint.value == pytest.approx(0.0, abs=1e-12)
 
 
-def test_shared_exogenous_execution_replays_and_the_bound_is_not_unidentification() -> None:
+def test_shared_exogenous_execution_replays_from_its_sealed_artifact() -> None:
     request = cw.CrossWorldRequest(
         scm=_shared_noise_scm(),
         units=(cw.FactualUnit("case", {"x": 1}),),
@@ -634,6 +634,8 @@ def test_shared_exogenous_execution_replays_and_the_bound_is_not_unidentificatio
     assert consumed.result.value == sealed.value == pytest.approx(1.0, abs=1e-12)
     assert sealed.result.matrix_row == "counterfactual.finite_shared_exogenous_scm.marginal"
 
+
+def test_an_oversized_exogenous_space_is_executed_by_variable_elimination() -> None:
     # A declared model whose joint exogenous space is too large to enumerate is executed exactly
     # by variable elimination, which enumerates no joint state.
     terms = tuple(cw.ExogenousTerm(f"u{k}", (0.125,) * 8) for k in range(6))

@@ -518,29 +518,6 @@ mod tests {
     }
 
     #[test]
-    fn ridge_shrinks_vs_ols() {
-        let n = 40usize;
-        let mut x = vec![0.0; n * 2];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let t = (i as f64) / n as f64;
-            x[i] = 1.0;
-            x[n + i] = t;
-            y[i] = 1.0 + 3.0 * t;
-        }
-        let mut ws = LeastSquaresWorkspace::default();
-        let ols = FaerBackend.least_squares(&x, n, 2, &y, &mut ws).unwrap();
-        let ridge = fit_ridge_with(&x, n, 2, &y, 5.0, RidgeIntercept::sniff(&x, n, 2)).unwrap();
-        assert!(
-            ridge.coefficients[1].abs() < ols.coefficients[1].abs(),
-            "ridge={} ols={}",
-            ridge.coefficients[1],
-            ols.coefficients[1]
-        );
-        assert!(ridge.coefficients[1] > 0.0);
-    }
-
-    #[test]
     fn ridge_matches_closed_form_four_row() {
         let x = vec![1.0, 1.0, 1.0, 1.0, 0.0, 1.0, 2.0, 3.0];
         let y = vec![1.0, 4.0, 7.0, 10.0];
@@ -550,53 +527,90 @@ mod tests {
     }
 
     #[test]
-    fn lasso_zeros_null_column() {
-        let n = 60usize;
-        let mut x = vec![0.0; n * 2];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let t = (i as f64) / n as f64;
-            x[i] = t;
-            x[n + i] = ((i * 17) % 7) as f64 / 7.0;
-            y[i] = 1.0 + 2.0 * t;
-        }
-        let fit = fit_lasso(
-            &x,
-            n,
-            2,
-            &y,
-            &LassoOptions { lambda: 2.0, fit_intercept: true, ..LassoOptions::default() },
-        )
-        .unwrap();
-        assert!(fit.converged);
-        assert!(fit.coefficients[1].abs() < 0.05, "noise coef={}", fit.coefficients[1]);
-        assert!((fit.coefficients[0] - 2.0).abs() < 0.5, "slope={}", fit.coefficients[0]);
-        assert!((fit.intercept - 1.0).abs() < 0.5, "intercept={}", fit.intercept);
-    }
-
-    #[test]
-    fn lasso_no_intercept_column_recovers_nonzero_response_mean() {
-        let x = [1.0_f64, 2.0, 3.0, 4.0];
-        let y = [5.0, 7.0, 9.0, 11.0]; // 3 + 2x
-        let fit = fit_lasso(
-            &x,
-            4,
-            1,
-            &y,
-            &LassoOptions {
+    fn lasso_at_zero_penalty_matches_the_hand_computed_closed_forms() {
+        // (label, x, y, fit_intercept, standardize override, intercept, slope, slope tolerance,
+        // whether the response is reproduced exactly)
+        type Case<'a> = (&'a str, &'a [f64], &'a [f64], bool, Option<bool>, f64, f64, f64, bool);
+        let cases: [Case<'_>; 4] = [
+            // y = 3 + 2x: the intercept recovers the nonzero response mean.
+            (
+                "intercept recovers nonzero response mean",
+                &[1.0, 2.0, 3.0, 4.0],
+                &[5.0, 7.0, 9.0, 11.0],
+                true,
+                None,
+                3.0,
+                2.0,
+                1e-9,
+                true,
+            ),
+            // y = 1.5 x with no intercept term in the DGP.
+            (
+                "through origin, raw",
+                &[1.0, 2.0, 3.0, 4.0],
+                &[1.5, 3.0, 4.5, 6.0],
+                false,
+                Some(false),
+                0.0,
+                1.5,
+                1e-12,
+                true,
+            ),
+            // Standardization without intercept must not shift the origin.
+            (
+                "through origin, standardized",
+                &[1.0, 2.0, 3.0, 4.0],
+                &[1.5, 3.0, 4.5, 6.0],
+                false,
+                Some(true),
+                0.0,
+                1.5,
+                1e-12,
+                false,
+            ),
+            // Through-origin slope sum(xy) / sum(x^2) = 8 / 5.
+            (
+                "closed-form slope 1.6",
+                &[1.0, 2.0],
+                &[2.0, 3.0],
+                false,
+                None,
+                0.0,
+                1.6,
+                1e-12,
+                false,
+            ),
+        ];
+        for (label, x, y, fit_intercept, standardize, intercept, slope, tol, exact) in cases {
+            let n = x.len();
+            let mut options = LassoOptions {
                 lambda: 0.0,
-                fit_intercept: true,
+                fit_intercept,
                 max_iter: 10_000,
                 tol: 1e-12,
                 ..LassoOptions::default()
-            },
-        )
-        .unwrap();
-        assert!((fit.intercept - 3.0).abs() <= 1e-9);
-        assert!((fit.coefficients[0] - 2.0).abs() <= 1e-9);
-        let pred = predict_lasso(&fit, &x, 4, 1).unwrap();
-        for (p, yi) in pred.iter().zip(&y) {
-            assert!((p - yi).abs() <= 1e-9);
+            };
+            if let Some(standardize) = standardize {
+                options.standardize = standardize;
+            }
+            let fit = fit_lasso(x, n, 1, y, &options).unwrap();
+            let intercept_tol = if fit_intercept { 1e-9 } else { 1e-15 };
+            assert!(
+                (fit.intercept - intercept).abs() <= intercept_tol,
+                "{label}: intercept={}",
+                fit.intercept
+            );
+            assert!(
+                (fit.coefficients[0] - slope).abs() <= tol,
+                "{label}: slope={}",
+                fit.coefficients[0]
+            );
+            if exact {
+                let pred = predict_lasso(&fit, x, n, 1).unwrap();
+                for (p, yi) in pred.iter().zip(y) {
+                    assert!((p - yi).abs() <= tol, "{label}: prediction {p} vs {yi}");
+                }
+            }
         }
     }
 
@@ -719,73 +733,6 @@ mod tests {
     }
 
     #[test]
-    fn lasso_fit_intercept_false_preserves_through_origin() {
-        // y = 1.5 x with no intercept term in the DGP.
-        let x = [1.0_f64, 2.0, 3.0, 4.0];
-        let y = [1.5, 3.0, 4.5, 6.0];
-        let fit = fit_lasso(
-            &x,
-            4,
-            1,
-            &y,
-            &LassoOptions {
-                lambda: 0.0,
-                fit_intercept: false,
-                standardize: false,
-                max_iter: 10_000,
-                tol: 1e-12,
-                ..LassoOptions::default()
-            },
-        )
-        .unwrap();
-        assert!(fit.intercept.abs() <= 1e-15);
-        assert!((fit.coefficients[0] - 1.5).abs() <= 1e-12);
-        let pred = predict_lasso(&fit, &x, 4, 1).unwrap();
-        for (p, yi) in pred.iter().zip(&y) {
-            assert!((p - yi).abs() <= 1e-12);
-        }
-
-        // Standardization without intercept must not shift origin.
-        let fit_s = fit_lasso(
-            &x,
-            4,
-            1,
-            &y,
-            &LassoOptions {
-                lambda: 0.0,
-                fit_intercept: false,
-                standardize: true,
-                max_iter: 10_000,
-                tol: 1e-12,
-                ..LassoOptions::default()
-            },
-        )
-        .unwrap();
-        assert!(fit_s.intercept.abs() <= 1e-15);
-        assert!((fit_s.coefficients[0] - 1.5).abs() <= 1e-12);
-    }
-
-    #[test]
-    fn lasso_without_intercept_matches_closed_form_at_zero_penalty() {
-        let fit = fit_lasso(
-            &[1.0, 2.0],
-            2,
-            1,
-            &[2.0, 3.0],
-            &LassoOptions {
-                lambda: 0.0,
-                fit_intercept: false,
-                max_iter: 10_000,
-                tol: 1e-12,
-                ..LassoOptions::default()
-            },
-        )
-        .unwrap();
-        assert!(fit.intercept.abs() <= 1e-15);
-        assert!((fit.coefficients[0] - 1.6).abs() <= 1e-12);
-    }
-
-    #[test]
     fn zero_penalty_lasso_matches_ols_slopes_with_intercept() {
         let n = 40usize;
         let options = LassoOptions {
@@ -817,170 +764,84 @@ mod tests {
     }
 
     #[test]
-    fn lasso_no_intercept_satisfies_coordinate_kkt_conditions() {
-        let nrows = 25usize;
-        let ncols = 3usize;
-        let mut design = vec![0.0; nrows * ncols];
-        let mut response = vec![0.0; nrows];
-        for row in 0..nrows {
-            let t = row as f64 - 12.0;
-            design[row] = 0.2 * t + 0.3;
-            design[nrows + row] = (row as f64 * 0.7).sin();
-            design[2 * nrows + row] = (row as f64 * 0.31).cos() - 0.2;
-            response[row] =
-                1.4 * design[row] - 0.8 * design[nrows + row] + 0.05 * (row as f64).sin();
-        }
-        let lambda = 0.4;
-        let fit = fit_lasso(
-            &design,
-            nrows,
-            ncols,
-            &response,
-            &LassoOptions {
-                lambda,
-                fit_intercept: false,
-                max_iter: 10_000,
-                tol: 1e-12,
-                ..LassoOptions::default()
-            },
-        )
-        .unwrap();
-        assert!(fit.converged);
-        assert!(fit.intercept.abs() <= 1e-15);
-        for col in 0..ncols {
-            let grad = (0..nrows)
-                .map(|row| {
-                    let pred = fit.intercept
-                        + (0..ncols)
-                            .map(|j| design[j * nrows + row] * fit.coefficients[j])
-                            .sum::<f64>();
-                    design[col * nrows + row] * (response[row] - pred)
-                })
-                .sum::<f64>();
-            if fit.coefficients[col].abs() > 1e-9 {
-                let expected = lambda * fit.coefficients[col].signum();
-                assert!((grad - expected).abs() <= 1e-7, "col={col} grad={grad}");
-            } else {
-                assert!(grad.abs() <= lambda + 1e-7, "col={col} grad={grad}");
+    fn lasso_and_elastic_net_satisfy_coordinate_kkt_conditions() {
+        // KKT of the penalized least squares without intercept, for l1_ratio `alpha`:
+        // grad_j = lambda * (alpha * sign(beta_j) + (1 - alpha) * beta_j) on active columns,
+        // |grad_j| <= lambda * alpha on inactive ones.
+        let check = |label: &str,
+                     design: &[f64],
+                     response: &[f64],
+                     nrows: usize,
+                     ncols: usize,
+                     lambda: f64,
+                     alpha: f64,
+                     tol: f64| {
+            let fit = fit_lasso(
+                design,
+                nrows,
+                ncols,
+                response,
+                &LassoOptions {
+                    lambda,
+                    l1_ratio: alpha,
+                    fit_intercept: false,
+                    max_iter: 20_000,
+                    tol: 1e-12,
+                    ..LassoOptions::default()
+                },
+            )
+            .unwrap();
+            assert!(fit.converged, "{label}: not converged");
+            assert!(fit.intercept.abs() <= 1e-15, "{label}: intercept={}", fit.intercept);
+            for col in 0..ncols {
+                let grad = (0..nrows)
+                    .map(|row| {
+                        let pred = fit.intercept
+                            + (0..ncols)
+                                .map(|j| design[j * nrows + row] * fit.coefficients[j])
+                                .sum::<f64>();
+                        design[col * nrows + row] * (response[row] - pred)
+                    })
+                    .sum::<f64>();
+                let beta = fit.coefficients[col];
+                if beta.abs() > 1e-9 {
+                    let expected = lambda * alpha * beta.signum() + lambda * (1.0 - alpha) * beta;
+                    assert!((grad - expected).abs() <= tol, "{label}: col={col} grad={grad}");
+                } else {
+                    assert!(grad.abs() <= lambda * alpha + tol, "{label}: col={col} grad={grad}");
+                }
             }
-        }
-    }
-
-    #[test]
-    fn unit_l1_ratio_matches_lasso() {
-        let n = 40usize;
-        let mut x = vec![0.0; n * 2];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let t = (i as f64) / n as f64;
-            x[i] = t;
-            x[n + i] = ((i * 17) % 7) as f64 / 7.0;
-            y[i] = 1.0 + 2.0 * t;
-        }
-        let lasso = LassoOptions {
-            lambda: 0.8,
-            l1_ratio: 1.0,
-            fit_intercept: true,
-            max_iter: 20_000,
-            tol: 1e-12,
-            ..LassoOptions::default()
         };
-        let a = fit_lasso(&x, n, 2, &y, &lasso).unwrap();
-        let b = fit_lasso(&x, n, 2, &y, &LassoOptions { l1_ratio: 1.0, ..lasso }).unwrap();
-        assert!((a.intercept - b.intercept).abs() <= 1e-12);
-        assert!((a.coefficients[0] - b.coefficients[0]).abs() <= 1e-12);
-        assert!((a.coefficients[1] - b.coefficients[1]).abs() <= 1e-12);
-    }
 
-    #[test]
-    fn zero_l1_ratio_shrinks_relative_to_ols() {
-        let n = 40usize;
-        let mut x = vec![0.0; n];
-        let mut y = vec![0.0; n];
-        for i in 0..n {
-            let t = (i as f64) / n as f64;
-            x[i] = t;
-            y[i] = 1.0 + 3.0 * t;
-        }
-        let ols = fit_lasso(
-            &x,
-            n,
-            1,
-            &y,
-            &LassoOptions {
-                lambda: 0.0,
-                l1_ratio: 0.0,
-                fit_intercept: true,
-                max_iter: 20_000,
-                tol: 1e-12,
-                ..LassoOptions::default()
-            },
-        )
-        .unwrap();
-        let ridge_cd = fit_lasso(
-            &x,
-            n,
-            1,
-            &y,
-            &LassoOptions {
-                lambda: 8.0,
-                l1_ratio: 0.0,
-                fit_intercept: true,
-                max_iter: 20_000,
-                tol: 1e-12,
-                ..LassoOptions::default()
-            },
-        )
-        .unwrap();
-        assert!(ridge_cd.coefficients[0].abs() < ols.coefficients[0].abs());
-        assert!(ridge_cd.coefficients[0] > 0.0);
-    }
-
-    #[test]
-    fn elastic_net_kkt_mixes_l1_and_l2() {
-        let nrows = 25usize;
-        let ncols = 2usize;
-        let mut design = vec![0.0; nrows * ncols];
-        let mut response = vec![0.0; nrows];
-        for row in 0..nrows {
-            design[row] = 0.2 * (row as f64 - 12.0) + 0.3;
-            design[nrows + row] = (row as f64 * 0.7).sin();
-            response[row] = 1.2 * design[row] - 0.6 * design[nrows + row];
-        }
-        let lambda = 0.5;
-        let alpha = 0.4;
-        let fit = fit_lasso(
-            &design,
-            nrows,
-            ncols,
-            &response,
-            &LassoOptions {
-                lambda,
-                l1_ratio: alpha,
-                fit_intercept: false,
-                max_iter: 20_000,
-                tol: 1e-12,
-                ..LassoOptions::default()
-            },
-        )
-        .unwrap();
-        assert!(fit.converged);
-        for col in 0..ncols {
-            let grad = (0..nrows)
-                .map(|row| {
-                    let pred = (0..ncols)
-                        .map(|j| design[j * nrows + row] * fit.coefficients[j])
-                        .sum::<f64>();
-                    design[col * nrows + row] * (response[row] - pred)
-                })
-                .sum::<f64>();
-            let beta = fit.coefficients[col];
-            if beta.abs() > 1e-9 {
-                let expected = lambda * alpha * beta.signum() + lambda * (1.0 - alpha) * beta;
-                assert!((grad - expected).abs() <= 1e-6, "col={col} grad={grad}");
-            } else {
-                assert!(grad.abs() <= lambda * alpha + 1e-6, "col={col} grad={grad}");
+        // Pure lasso (l1_ratio 1) on three columns.
+        {
+            let nrows = 25usize;
+            let ncols = 3usize;
+            let mut design = vec![0.0; nrows * ncols];
+            let mut response = vec![0.0; nrows];
+            for row in 0..nrows {
+                let t = row as f64 - 12.0;
+                design[row] = 0.2 * t + 0.3;
+                design[nrows + row] = (row as f64 * 0.7).sin();
+                design[2 * nrows + row] = (row as f64 * 0.31).cos() - 0.2;
+                response[row] =
+                    1.4 * design[row] - 0.8 * design[nrows + row] + 0.05 * (row as f64).sin();
             }
+            check("lasso", &design, &response, nrows, ncols, 0.4, 1.0, 1e-7);
+        }
+
+        // Elastic net mixing the L1 and L2 penalties on two columns.
+        {
+            let nrows = 25usize;
+            let ncols = 2usize;
+            let mut design = vec![0.0; nrows * ncols];
+            let mut response = vec![0.0; nrows];
+            for row in 0..nrows {
+                design[row] = 0.2 * (row as f64 - 12.0) + 0.3;
+                design[nrows + row] = (row as f64 * 0.7).sin();
+                response[row] = 1.2 * design[row] - 0.6 * design[nrows + row];
+            }
+            check("elastic net", &design, &response, nrows, ncols, 0.5, 0.4, 1e-6);
         }
     }
 

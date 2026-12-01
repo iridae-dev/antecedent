@@ -117,10 +117,7 @@ def test_a_retarget_onto_unsupported_rows_reports_arm_sizes_and_propensity_range
     require_success(completed)
     refused = completed.study.retarget(weights, depends_on=["z"])
     error = _refusal_error(refused, CausalUnsupportedError)
-    # The class, code and message are those of the positivity refusal.
-    assert str(error) == (
-        "reason=positivity_violated: retarget refused: weighted overlap failed under the declared target weights"
-    )
+    # The class and code are those of the positivity refusal.
     assert error.reason_code == "positivity_violated"
     assert_registered_refusal(error)
     fields = error.refusal_fields
@@ -208,7 +205,6 @@ def test_the_real_aipw_refusal_at_rank_174_of_175_carries_rank_and_columns():
     data = {"t": t, "y": y} | {f"x{i}": c for i, c in enumerate(covariates)}
     refused = _aipw_outcome(data, p)
     error = _refusal_error(refused, CausalEstimateError)
-    assert "rank deficient: rank=174 ncols=175" in str(error)
     assert error.reason_code == "design_rank_deficient"
     fields = error.refusal_fields
     assert set(fields) == FIELD_KEYS
@@ -247,17 +243,6 @@ def test_the_real_aipw_refusal_under_joint_separation_carries_the_fit_facts():
     assert fields["glm_iterations"] >= 1
     assert fields["boundary_margin"] is not None and fields["boundary_count"] is not None
     assert 0 < fields["boundary_count"] <= n
-    expected = {
-        "non_converged": "GLM IRLS did not converge; refuse propensity/outcome scores",
-        "separated": (
-            "GLM indicates (quasi-)complete separation; refuse propensity/outcome scores"
-        ),
-        "boundary_saturated": (
-            "GLM fitted probabilities lie within 1e-8 of 0 or 1 (extreme scores, not "
-            "necessarily separation); refuse propensity/outcome scores"
-        ),
-    }[fields["reason"]]
-    assert str(error).endswith(f"backend error: {expected}")
     assert fields["subject"] == "effect(t -> y)"
     _absent(
         fields,

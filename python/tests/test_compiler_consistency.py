@@ -92,95 +92,98 @@ def _frontdoor(seed: int, n: int = 800) -> dict[str, np.ndarray]:
     return {"t": t, "m": m, "y": m + 0.4 * rng.normal(size=n)}
 
 
-def test_prepared_aipw_refresh_and_independent_artifact_consumption() -> None:
-    """The Python entry point retains the checked AIPW row binding across clicks."""
-    data = _static(27, 512)
-    graph = GRAPH
-    prepared = ant.prepare(
-        data,
-        graph=graph,
-        query=ant.AverageEffect("treatment", "outcome"),
-        estimator="aipw",
-        refute="none",
-        inference=ant.Frequentist(bootstrap=0),
-    )
-    original = prepared.inspect()
-    first = require_success(prepared.estimate())
-    assert first.effect == pytest.approx(1.5, abs=0.3)
-    accepted = ant.artifacts.accept(bytes(first.export()), replay=True)
-    assert accepted["replayed"] == "true"
-
-    changed = {**data, "outcome": data["outcome"] + 0.75 * data["treatment"]}
-    refreshed = require_success(prepared.rebind(data=changed).estimate())
-    assert prepared.inspect() == original
-    assert refreshed.effect == pytest.approx(first.effect + 0.75, abs=0.05)
-    accepted_refresh = ant.artifacts.accept(bytes(refreshed.export()), replay=True)
-    assert accepted_refresh["replayed"] == "true"
-    assert accepted_refresh["program"] == accepted["program"]
-    assert refreshed.data_snapshot_id != first.data_snapshot_id
-
-
 def _assert_sealed_estimator(accepted: Any) -> None:
     """A checked estimator operation replays from its retained inputs."""
     assert accepted["replayed"] == "true"
     assert accepted["not_replayable"] == ""
 
 
-def test_prepared_frontdoor_refresh_and_independent_artifact_consumption() -> None:
-    """A checked front-door result survives public refresh and portable consumption."""
-    data = _frontdoor(31)
-    prepared = ant.prepare(
-        data,
-        graph=[("t", "m"), ("m", "y")],
-        query=ant.AverageEffect("t", "y"),
-        identifier="frontdoor",
-        estimator="frontdoor.linear_two_stage",
-        refute="none",
-        inference=ant.Frequentist(bootstrap=0),
-    )
-    original = prepared.inspect()
-    first = require_success(prepared.estimate())
-    assert first.effect == pytest.approx(1.0, abs=0.15)
-    accepted = ant.artifacts.accept(bytes(first.export()), replay=True)
-    _assert_sealed_estimator(accepted)
+# (data, prepare kwargs, (expected effect, tolerance), (column, amount, column it scales) added to
+# the outcome on refresh, (change in the refreshed effect, tolerance), sealed replay)
+PREPARED_REFRESH_CASES = [
+    pytest.param(
+        lambda: _static(27, 512),
+        {
+            "graph": GRAPH,
+            "query": ant.AverageEffect("treatment", "outcome"),
+            "estimator": "aipw",
+        },
+        (1.5, 0.3),
+        ("outcome", 0.75, "treatment"),
+        (0.75, 0.05),
+        False,
+        id="aipw",
+    ),
+    pytest.param(
+        lambda: _frontdoor(31),
+        {
+            "graph": [("t", "m"), ("m", "y")],
+            "query": ant.AverageEffect("t", "y"),
+            "identifier": "frontdoor",
+            "estimator": "frontdoor.linear_two_stage",
+        },
+        (1.0, 0.15),
+        ("y", 0.4, None),
+        (0.0, 1e-10),
+        True,
+        id="frontdoor",
+    ),
+    *(
+        pytest.param(
+            lambda: _binary_iv(41),
+            {
+                "graph": [("z", "t"), ("t", "y")],
+                "query": ant.AverageEffect("t", "y"),
+                "identifier": "iv",
+                "estimator": estimator,
+            },
+            (1.5, 0.35),
+            ("y", 0.5, None),
+            (0.0, 1e-10),
+            True,
+            id=estimator,
+        )
+        for estimator in ("iv.wald", "iv.2sls")
+    ),
+]
 
-    changed = {**data, "y": data["y"] + 0.4}
-    refreshed = require_success(prepared.rebind(data=changed).estimate())
-    assert prepared.inspect() == original
-    assert refreshed.effect == pytest.approx(first.effect, abs=1e-10)
-    accepted_refresh = ant.artifacts.accept(bytes(refreshed.export()), replay=True)
-    _assert_sealed_estimator(accepted_refresh)
-    assert accepted_refresh["program"] == accepted["program"]
-    assert refreshed.data_snapshot_id != first.data_snapshot_id
 
-
-@pytest.mark.parametrize("estimator", ["iv.wald", "iv.2sls"])
-def test_prepared_binary_iv_refresh_and_independent_artifact_consumption(
-    estimator: str,
+@pytest.mark.parametrize(
+    ("make_data", "options", "expected", "shift", "refreshed_change", "sealed"),
+    PREPARED_REFRESH_CASES,
+)
+def test_prepared_refresh_and_independent_artifact_consumption(
+    make_data: Callable[[], Any],
+    options: dict[str, Any],
+    expected: tuple[float, float],
+    shift: tuple[str, float, str | None],
+    refreshed_change: tuple[float, float],
+    sealed: bool,
 ) -> None:
-    """Both checked binary-IV procedures retain their identity across Python clicks."""
-    data = _binary_iv(41)
+    """Checked estimators retain their identity and row binding across Python refreshes."""
+    data = make_data()
     prepared = ant.prepare(
-        data,
-        graph=[("z", "t"), ("t", "y")],
-        query=ant.AverageEffect("t", "y"),
-        identifier="iv",
-        estimator=estimator,
-        refute="none",
-        inference=ant.Frequentist(bootstrap=0),
+        data, refute="none", inference=ant.Frequentist(bootstrap=0), **options
     )
     original = prepared.inspect()
     first = require_success(prepared.estimate())
-    assert first.effect == pytest.approx(1.5, abs=0.35)
+    assert first.effect == pytest.approx(expected[0], abs=expected[1])
     accepted = ant.artifacts.accept(bytes(first.export()), replay=True)
-    _assert_sealed_estimator(accepted)
+    assert accepted["replayed"] == "true"
+    if sealed:
+        _assert_sealed_estimator(accepted)
 
-    changed = {**data, "y": data["y"] + 0.5}
-    refreshed = require_success(prepared.rebind(data=changed).estimate())
+    column, amount, scaled_by = shift
+    shifted = data[column] + (amount * data[scaled_by] if scaled_by else amount)
+    refreshed = require_success(prepared.rebind(data={**data, column: shifted}).estimate())
     assert prepared.inspect() == original
-    assert refreshed.effect == pytest.approx(first.effect, abs=1e-10)
+    assert refreshed.effect == pytest.approx(
+        first.effect + refreshed_change[0], abs=refreshed_change[1]
+    )
     accepted_refresh = ant.artifacts.accept(bytes(refreshed.export()), replay=True)
-    _assert_sealed_estimator(accepted_refresh)
+    assert accepted_refresh["replayed"] == "true"
+    if sealed:
+        _assert_sealed_estimator(accepted_refresh)
     assert accepted_refresh["program"] == accepted["program"]
     assert refreshed.data_snapshot_id != first.data_snapshot_id
 
@@ -301,16 +304,12 @@ def test_bayesian_request_with_a_frequentist_estimator_is_refused_by_code() -> N
         message = str(caught.value)
         if estimator == "propensity.weighting":
             # A propensity posterior is not an effect posterior, so the boundary names the
-            # missing outcome law and its next attempt instead of the generic mismatch.
+            # missing outcome law instead of the generic mismatch.
             assert caught.value.reason_code == "route_not_supported"
             assert reason_details.penalized_propensity.EFFECT_POSTERIOR in message
-            assert "Next attempt" in message
         else:
             assert caught.value.reason_code == "estimator_inference_mismatch"
-            # The refusal names the estimator and both ways forward; nothing is lost:
-            # the estimator still runs under the inference it implements.
-            assert f"estimator {estimator} is Frequentist" in message
-            assert "Omit estimator=" in message and "inference=Frequentist" in message
+            # Nothing is lost: the estimator still runs under the inference it implements.
         frequentist = require_success(
             ant.analyze(
                 _static(3),

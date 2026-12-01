@@ -672,6 +672,71 @@ fn the_conditional_sampler_runs_programs_and_refuses_to_condition_on_them() {
 }
 
 #[test]
+fn the_conditional_sampler_runs_programs_under_clamped_evidence() {
+    use antecedent_model::{ConditionEvidence, sample_conditional_interventional};
+    // z -> x -> y; condition on y, transform x.
+    let slots =
+        vec![gaussian(0.0, &[], 1.0), gaussian(0.0, &[0.8], 0.5), gaussian(0.0, &[1.0], 0.5)];
+    let model = model(3, &[(0, 1), (1, 2)], slots);
+    let ctx = ExecutionContext::for_tests(9);
+    let mut ws = MechanismWorkspace::default();
+    let mut rng = CausalRng::from_seed(11);
+    let evidence_nodes = [DenseNodeId::from_raw(2)];
+    let evidence_values = [0.5];
+    let evidence = ConditionEvidence { nodes: &evidence_nodes, values: &evidence_values };
+    let bump =
+        Intervention::transform(var(1), ValueExpr::generated().add(ValueExpr::constant(1.0)));
+    let batch = sample_conditional_interventional(
+        &model,
+        std::slice::from_ref(&bump),
+        &evidence,
+        2_000,
+        &mut rng,
+        &mut ws,
+        &ctx,
+    )
+    .unwrap();
+    // y is clamped to the evidence and the transform is in force: x = (0.8 z + e) + 1.
+    assert!(column(&batch, 2).iter().all(|v| *v == 0.5));
+    let z = column(&batch, 0);
+    let x = column(&batch, 1);
+    let unexplained: f64 = x.iter().zip(&z).map(|(x, z)| x - 1.0 - 0.8 * z).map(f64::abs).sum();
+    // Posterior of the residual e given y = 0.5: e ~ N(0, 0.25), S = 0.8 z + e + 1 + eta with
+    // eta ~ N(0, 0.25) and the sum 0.8 z + e + eta = 0.5 - 1 = -0.5 (variance 1.14), so
+    // e | y ~ N(-0.5 * 0.25 / 1.14, 0.25 - 0.25^2 / 1.14) and E|e| is the folded-normal mean.
+    let mean_e = -0.5 * 0.25 / 1.14;
+    let sd_e = (0.25_f64 - 0.0625 / 1.14).sqrt();
+    let ratio = mean_e / sd_e;
+    let phi = |t: f64| 0.5 * (1.0 + libm_erf(t / std::f64::consts::SQRT_2));
+    let folded = sd_e * (2.0 / std::f64::consts::PI).sqrt() * (-(ratio * ratio) / 2.0).exp()
+        + mean_e * (1.0 - 2.0 * phi(-ratio));
+    assert!(
+        (unexplained / 2_000.0 - folded).abs() < 0.02,
+        "x - 1 - 0.8 z is the structural residual"
+    );
+}
+
+#[test]
+fn conditioning_on_a_node_carrying_a_program_is_refused() {
+    use antecedent_model::{ConditionEvidence, sample_conditional_interventional};
+    let slots =
+        vec![gaussian(0.0, &[], 1.0), gaussian(0.0, &[0.8], 0.5), gaussian(0.0, &[1.0], 0.5)];
+    let model = model(3, &[(0, 1), (1, 2)], slots);
+    let ctx = ExecutionContext::for_tests(9);
+    let mut ws = MechanismWorkspace::default();
+    let mut rng = CausalRng::from_seed(11);
+    let bump =
+        Intervention::transform(var(1), ValueExpr::generated().add(ValueExpr::constant(1.0)));
+    let on_x = [DenseNodeId::from_raw(1)];
+    let evidence_values = [0.5];
+    let evidence = ConditionEvidence { nodes: &on_x, values: &evidence_values };
+    let error =
+        sample_conditional_interventional(&model, &[bump], &evidence, 100, &mut rng, &mut ws, &ctx)
+            .unwrap_err();
+    assert!(matches!(error, ModelError::Unsupported { .. }), "{error}");
+}
+
+#[test]
 fn tail_evidence_reports_an_effective_sample_size_shortfall_instead_of_failing() {
     use antecedent_model::{
         ConditionEvidence, ConditionalSampleMethod, sample_conditional_interventional,

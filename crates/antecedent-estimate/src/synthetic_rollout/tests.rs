@@ -97,13 +97,26 @@ fn conformal_point_and_constant_effect_interval_recover_a_known_effect() {
 }
 
 #[test]
-fn a_short_pre_period_is_refused_with_the_next_attempt() {
-    let rows = exchangeable_panel(8, 12, 10, 1.0);
+fn a_short_pre_period_and_too_few_donors_are_refused_as_not_applicable() {
+    let not_applicable = Some(antecedent_core::reason_code!("option_not_applicable"));
+    let short = exchangeable_panel(8, 12, 10, 1.0);
     let error =
-        conformal_synthetic_control(&rows.panel(), "treated", 10, &ExecutionContext::for_tests(1))
-            .unwrap_err()
-            .to_string();
-    assert!(error.contains("19 pre-periods") && error.contains("next attempt"), "{error}");
+        conformal_synthetic_control(&short.panel(), "treated", 10, &ExecutionContext::for_tests(1))
+            .unwrap_err();
+    assert_eq!(error.reason_code(), not_applicable, "short pre-period: {error}");
+
+    let (rows, _) = staggered_panel(32);
+    let adoptions: Vec<(Arc<str>, i64)> =
+        (0..30).map(|j| (Arc::from(format!("c{j:02}")), 16)).collect();
+    let error = multi_unit_synthetic(
+        &rows.panel(),
+        &adoptions,
+        SyntheticPanelMethod::Control,
+        10,
+        &ExecutionContext::for_tests(1),
+    )
+    .unwrap_err();
+    assert_eq!(error.reason_code(), not_applicable, "too few never-treated donors: {error}");
 }
 
 /// Thirty never-treated units and three units adopting at 16, 18 and 20 in 22 periods;
@@ -138,6 +151,30 @@ fn staggered_panel(seed: u64) -> (Rows, Vec<(Arc<str>, i64)>) {
         }
     }
     (rows, adoptions)
+}
+
+#[test]
+fn rollout_difference_in_differences_is_not_a_supported_route() {
+    let (rows, adoptions) = staggered_panel(31);
+    let error = multi_unit_synthetic(
+        &rows.panel(),
+        &adoptions,
+        SyntheticPanelMethod::DifferenceInDifferences,
+        199,
+        &ExecutionContext::for_tests(4),
+    )
+    .unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"));
+}
+
+#[test]
+fn multi_unit_synthetic_control_is_identical_serial_and_parallel() {
+    let (rows, adoptions) = staggered_panel(31);
+    let run = |ctx: &ExecutionContext| {
+        multi_unit_synthetic(&rows.panel(), &adoptions, SyntheticPanelMethod::Control, 199, ctx)
+            .unwrap()
+    };
+    assert_eq!(run(&ExecutionContext::for_tests(4)), run(&ExecutionContext::production(4, 4)));
 }
 
 #[test]
@@ -189,24 +226,7 @@ fn multi_unit_synthetic_control_recovers_a_staggered_effect_with_placebo_interva
 }
 
 #[test]
-fn too_few_never_treated_donors_are_refused() {
-    let (rows, _) = staggered_panel(32);
-    let adoptions: Vec<(Arc<str>, i64)> =
-        (0..30).map(|j| (Arc::from(format!("c{j:02}")), 16)).collect();
-    let error = multi_unit_synthetic(
-        &rows.panel(),
-        &adoptions,
-        SyntheticPanelMethod::Control,
-        10,
-        &ExecutionContext::for_tests(1),
-    )
-    .unwrap_err()
-    .to_string();
-    assert!(error.contains("next attempt"), "{error}");
-}
-
-#[test]
-fn unconverged_simplex_is_an_optimizer_failure_not_support_or_interval() {
+fn the_simplex_fit_recovers_closed_form_weights_on_ill_scaled_inputs() {
     let target = [1.0, 0.00008];
     let donors = vec![vec![1.0, 0.0], vec![1.0, 0.0001]];
     let fit = super::fit_simplex(&target, &donors, None).unwrap();
@@ -220,10 +240,21 @@ fn unconverged_simplex_is_an_optimizer_failure_not_support_or_interval() {
     let tiny = f64::from_bits(1);
     let subnormal = super::fit_simplex(&[tiny], &[vec![0.0], vec![2.0 * tiny]], None).unwrap();
     assert!((subnormal[1] - 0.5).abs() < 1e-9);
+    let ordinary =
+        super::fit_simplex(&[1.0, 0.5], &[vec![1.0, 0.0], vec![1.0, 1.0]], None).unwrap();
+    assert!((ordinary[0] - 0.5).abs() < 1e-12 && (ordinary[1] - 0.5).abs() < 1e-12);
+}
 
-    // With no first-order iterations the active-face polish alone must certify the optimum.
+#[test]
+fn the_active_face_polish_alone_certifies_the_optimum_without_first_order_iterations() {
+    let target = [1.0, 0.00008];
+    let donors = vec![vec![1.0, 0.0], vec![1.0, 0.0001]];
     let polished = super::fit_simplex_with_limit(&target, &donors, None, 0).unwrap();
     assert!(squared_misfit(&target, &donors, &polished) <= 1e-14, "{polished:?}");
+}
+
+#[test]
+fn an_unfittable_donor_set_is_a_support_failure_and_non_finite_data_an_optimizer_failure() {
     let panel = super::Panel {
         labels: vec!["treated".into(), "a".into(), "b".into()],
         periods: vec![0, 1, 2],
@@ -239,10 +270,11 @@ fn unconverged_simplex_is_an_optimizer_failure_not_support_or_interval() {
         super::rollout_effects(&invalid, &[(0, 2)], &[1, 2], SyntheticPanelMethod::Control),
         Err(super::RolloutFailure::Optimizer)
     );
+}
+
+#[test]
+fn an_optimizer_refusal_stops_the_interval_inversion() {
     assert!(super::invert(0.0, 1.0, |_| Err(super::optimizer_refusal())).is_err());
-    let ordinary =
-        super::fit_simplex(&[1.0, 0.5], &[vec![1.0, 0.0], vec![1.0, 1.0]], None).unwrap();
-    assert!((ordinary[0] - 0.5).abs() < 1e-12 && (ordinary[1] - 0.5).abs() < 1e-12);
 }
 
 /// With two donors the simplex fit is one weight in `[0, 1]` with a closed form, so the
@@ -556,4 +588,71 @@ fn polish_certifies_the_optimum_when_donors_outnumber_pre_periods() {
     let (a, b) =
         (squared_misfit(&target, &donors, &full), squared_misfit(&target, &donors, &polished));
     assert!((a - b).abs() <= 1e-10 * (1.0 + a), "{a} vs {b}");
+}
+
+#[test]
+fn unconverged_simplex_is_an_optimizer_failure_not_support_or_interval() {
+    let target = [1.0, 0.00008];
+    let donors = vec![vec![1.0, 0.0], vec![1.0, 0.0001]];
+    let fit = super::fit_simplex(&target, &donors, None).unwrap();
+    assert!((fit[1] - 0.8).abs() < 1e-8);
+    for offset in [0.0, 1e12] {
+        let shifted =
+            super::fit_simplex(&[offset + 0.25], &[vec![offset], vec![offset + 1.0]], None)
+                .unwrap();
+        assert!((shifted[1] - 0.25).abs() < 1e-9);
+    }
+    let tiny = f64::from_bits(1);
+    let subnormal = super::fit_simplex(&[tiny], &[vec![0.0], vec![2.0 * tiny]], None).unwrap();
+    assert!((subnormal[1] - 0.5).abs() < 1e-9);
+
+    // With no first-order iterations the active-face polish alone must certify the optimum.
+    let polished = super::fit_simplex_with_limit(&target, &donors, None, 0).unwrap();
+    assert!(squared_misfit(&target, &donors, &polished) <= 1e-14, "{polished:?}");
+    let panel = super::Panel {
+        labels: vec!["treated".into(), "a".into(), "b".into()],
+        periods: vec![0, 1, 2],
+        values: vec![vec![1.0, 0.00008, 1.0], vec![1.0, 0.0, 1.0], vec![1.0, 0.0001, 1.0]],
+    };
+    assert_eq!(
+        super::rollout_effects(&panel, &[(0, 1)], &[1, 2], SyntheticPanelMethod::Control),
+        Err(super::RolloutFailure::Support)
+    );
+    let mut invalid = panel.clone();
+    invalid.values[0][0] = f64::INFINITY;
+    assert_eq!(
+        super::rollout_effects(&invalid, &[(0, 2)], &[1, 2], SyntheticPanelMethod::Control),
+        Err(super::RolloutFailure::Optimizer)
+    );
+    assert!(super::invert(0.0, 1.0, |_| Err(super::optimizer_refusal())).is_err());
+    let ordinary =
+        super::fit_simplex(&[1.0, 0.5], &[vec![1.0, 0.0], vec![1.0, 1.0]], None).unwrap();
+    assert!((ordinary[0] - 0.5).abs() < 1e-12 && (ordinary[1] - 0.5).abs() < 1e-12);
+}
+
+#[test]
+fn too_few_never_treated_donors_are_refused() {
+    let (rows, _) = staggered_panel(32);
+    let adoptions: Vec<(Arc<str>, i64)> =
+        (0..30).map(|j| (Arc::from(format!("c{j:02}")), 16)).collect();
+    let error = multi_unit_synthetic(
+        &rows.panel(),
+        &adoptions,
+        SyntheticPanelMethod::Control,
+        10,
+        &ExecutionContext::for_tests(1),
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(error.contains("next attempt"), "{error}");
+}
+
+#[test]
+fn a_short_pre_period_is_refused_with_the_next_attempt() {
+    let rows = exchangeable_panel(8, 12, 10, 1.0);
+    let error =
+        conformal_synthetic_control(&rows.panel(), "treated", 10, &ExecutionContext::for_tests(1))
+            .unwrap_err()
+            .to_string();
+    assert!(error.contains("19 pre-periods") && error.contains("next attempt"), "{error}");
 }

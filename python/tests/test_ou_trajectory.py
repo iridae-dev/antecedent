@@ -237,17 +237,14 @@ def test_held_out_intervention_trajectory_matches_independent_simulation(full_fi
     assert sustained["covariance"][0] == pytest.approx(0.09 / 3.0, abs=1e-9)
 
 
-def test_snapshots_with_no_transition_are_refused_as_unidentified():
+def _snapshots_without_transition():
     snapshots = [
         OuTrajectory(item.id, item.times[:1], item.values[:1]) for item in simulate_exact(31, 6, 3)
     ]
-    prepared = start_model().fit_trajectories(snapshots, COORDINATES)
-    with pytest.raises(Exception, match="dynamics_not_identified") as refused:
-        require_success(prepared.execute())
-    assert "no_transition_information" in str(refused.value)
+    return start_model().fit_trajectories(snapshots, COORDINATES)
 
 
-def test_a_coordinate_the_observations_cannot_determine_is_refused_as_unidentified():
+def _coordinate_the_observations_cannot_determine():
     rng = np.random.default_rng(41)
     trajectories = []
     for unit in range(3):
@@ -265,12 +262,27 @@ def test_a_coordinate_the_observations_cannot_determine_is_refused_as_unidentifi
         {"kind": "forcing", "equation": 0},
         {"kind": "drift", "equation": 1, "parent": 1},
     ]
-    prepared = OuMechanisms(
+    return OuMechanisms(
         ("a", "b"), (-0.7, 0.0, 0.0, -2.0), (0.3, 0.0), (0.5, 0.0, 0.0, 0.3)
     ).fit_trajectories(trajectories, coordinates, observation=observation, score_tolerance=1e-3)
+
+
+@pytest.mark.parametrize(
+    ("build", "detail"),
+    [
+        pytest.param(_snapshots_without_transition, "no_transition_information", id="snapshots"),
+        pytest.param(
+            _coordinate_the_observations_cannot_determine,
+            "singular_information",
+            id="undetermined-coordinate",
+        ),
+    ],
+)
+def test_unidentified_dynamics_are_refused_with_the_identification_detail(build, detail):
+    prepared = build()
     with pytest.raises(Exception, match="dynamics_not_identified") as refused:
         require_success(prepared.execute())
-    assert "singular_information" in str(refused.value)
+    assert detail in str(refused.value)
 
 
 def test_evidence_keeps_fitting_identification_and_numerics_and_marks_non_convergence():

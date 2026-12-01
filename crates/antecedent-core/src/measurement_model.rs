@@ -1076,11 +1076,6 @@ mod tests {
     }
 
     #[test]
-    fn a_well_formed_model_validates() {
-        assert_eq!(model().validate(), Ok(()));
-    }
-
-    #[test]
     fn kinds_stay_distinct_in_refusals() {
         for offered in [
             MeasurementKind::NoisyMisclassified,
@@ -1119,7 +1114,8 @@ mod tests {
     }
 
     #[test]
-    fn shared_rates_cannot_be_declared_differential_and_vice_versa() {
+    fn structure_and_route_must_agree_with_the_parameters() {
+        assert_eq!(model().validate(), Ok(()), "the well-formed baseline validates");
         let mut shared_as_diff = model();
         shared_as_diff.structure = ErrorStructure::Differential(DifferentialAxis::Arm);
         assert_eq!(
@@ -1158,13 +1154,10 @@ mod tests {
             by_population.validate(),
             Err(MeasurementModelError::StructureParameterMismatch)
         );
-    }
 
-    #[test]
-    fn route_and_parameters_must_agree() {
-        let mut m = model();
-        m.route = MeasurementRoute::ClassicalContinuousError;
-        assert_eq!(m.validate(), Err(MeasurementModelError::RouteParameterMismatch));
+        let mut wrong_route = model();
+        wrong_route.route = MeasurementRoute::ClassicalContinuousError;
+        assert_eq!(wrong_route.validate(), Err(MeasurementModelError::RouteParameterMismatch));
     }
 
     #[test]

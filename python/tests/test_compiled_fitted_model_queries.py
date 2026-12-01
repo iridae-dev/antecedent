@@ -56,17 +56,25 @@ def test_nested_counterfactual_mean_runs_the_simulate_query() -> None:
     assert np.isfinite(nested.mean)
 
 
-def test_a_nested_mean_with_nothing_frozen_is_the_inner_world_alone() -> None:
+@pytest.mark.parametrize(
+    ("nested_query", "inner_world"),
+    [
+        pytest.param(
+            mo.NestedCounterfactualMean("y", {"x": 0.0}, {"x": 1.0}, []),
+            mo.SimultaneousCounterfactual("y", {}, {"x": 1.0}),
+            id="nothing_frozen",
+        ),
+        pytest.param(
+            mo.NestedCounterfactualMean("y", {"x": 1.0}, {"x": 1.0}, ["m"]),
+            mo.SimultaneousCounterfactual("y", {}, {"x": 1.0}),
+            id="worlds_agree",
+        ),
+    ],
+)
+def test_a_degenerate_nested_mean_is_the_inner_world_alone(nested_query, inner_world) -> None:
     data = _data()
-    nested = _compiled(data, mo.NestedCounterfactualMean("y", {"x": 0.0}, {"x": 1.0}, [])).mean
-    inner_world = _compiled(data, mo.SimultaneousCounterfactual("y", {}, {"x": 1.0})).mean
-    assert nested == pytest.approx(inner_world, rel=1e-12, abs=1e-12)
-
-
-def test_a_nested_mean_whose_worlds_agree_is_that_world() -> None:
-    data = _data()
-    nested = _compiled(data, mo.NestedCounterfactualMean("y", {"x": 1.0}, {"x": 1.0}, ["m"])).mean
-    world = _compiled(data, mo.SimultaneousCounterfactual("y", {}, {"x": 1.0})).mean
+    nested = _compiled(data, nested_query).mean
+    world = _compiled(data, inner_world).mean
     assert nested == pytest.approx(world, rel=1e-12, abs=1e-12)
 
 

@@ -173,7 +173,7 @@ fn identified_lag_mask() -> u64 {
 
 fn fixture_temporal_effect_pin() -> serde_json::Value {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     expected["temporal_effect"].clone()
@@ -829,7 +829,7 @@ fn run_mediation(
 #[test]
 fn temporal_class_graph_posterior_mediation_envelope() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -892,7 +892,7 @@ fn temporal_class_graph_posterior_mediation_envelope() {
 #[test]
 fn temporal_class_graph_posterior_mediation_cheap_and_full_run() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -927,7 +927,7 @@ fn temporal_class_graph_posterior_mediation_cheap_and_full_run() {
 #[test]
 fn bayesian_temporal_mediation_keeps_partial_mass_posterior_conditional() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];
@@ -1021,7 +1021,7 @@ fn assert_atoms_match_structural_truth(
     draws: Option<u32>,
 ) {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_posterior_response_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_posterior_response_truth/expected.json"
     ))
     .unwrap();
     let level: Vec<f64> = truth["horizon_1"]["level"][kind]

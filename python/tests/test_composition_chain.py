@@ -30,6 +30,7 @@ import math
 
 import antecedent as ant
 import numpy as np
+import pytest
 from antecedent import exposure_measurement as em
 from antecedent import measurement_exposure as mx
 from antecedent.discovery import ExactDagPosterior, StructurePrior
@@ -132,7 +133,8 @@ def naive_effect(data):
     return result.ate
 
 
-def test_the_chain_recovers_the_closed_form_population_effect_and_names_every_stage():
+@pytest.fixture(scope="module")
+def chain_run():
     data, counts = plant()
     truth = closed_form_truth(data["z"])
     declaration = em.MisclassifiedExposure("x", mx.ExposureError.shared(counts), covariates=("z",))
@@ -155,6 +157,11 @@ def test_the_chain_recovers_the_closed_form_population_effect_and_names_every_st
     assert prepared.refusal is None and len(prepared.studies) == DRAWS
     chain = require_success(ant.estimate(prepared))
     assert isinstance(chain, em.MeasuredAnalysis)
+    return data, truth, prepared, chain
+
+
+def test_the_chain_recovers_the_closed_form_population_effect(chain_run):
+    data, truth, _prepared, chain = chain_run
     assert abs(chain.effect - truth) < TOLERANCE, (chain.effect, chain.standard_error, truth)
 
     # The chain matters: the naive pipeline misses the truth by more than the tolerance.
@@ -162,9 +169,11 @@ def test_the_chain_recovers_the_closed_form_population_effect_and_names_every_st
     assert abs(naive - truth) > TOLERANCE, (naive, truth)
     assert abs(chain.effect - truth) < abs(naive - truth)
 
-    # The pooled posterior carries the declared structure prior: x -> y holds most of the mass
-    # and its provenance states the prior, the pooling and the measurement that produced the
-    # tables.
+
+def test_the_pooled_structure_posterior_carries_the_declared_structure_prior(chain_run):
+    data, _truth, prepared, _chain = chain_run
+    # x -> y holds most of the mass and its provenance states the prior, the pooling and the
+    # measurement that produced the tables.
     structure = prepared.structure
     assert structure is not None
     assert structure["method"] == "exact_dag_posterior"
@@ -182,7 +191,9 @@ def test_the_chain_recovers_the_closed_form_population_effect_and_names_every_st
     assert edge_mass(pooled, 1, 2) > edge_mass(uniform, 1, 2) + 0.1
     assert pooled.provenance is not None and pooled.provenance["pooled_imputations"] == str(DRAWS)
 
-    # The pooled result names every stage it consumed.
+
+def test_the_pooled_result_names_every_stage_it_consumed(chain_run):
+    _data, _truth, prepared, chain = chain_run
     stages = chain.provenance
     assert stages["measurement"]["declaration_identity"] == prepared.exposure.declaration_identity
     assert stages["measurement"]["data_identity"] == prepared.exposure.data_identity

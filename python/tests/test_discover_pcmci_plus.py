@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import antecedent
 import numpy as np
+import pytest
 
 
 def _series(n: int = 400):
@@ -24,29 +25,29 @@ def test_discover_pcmci_plus_returns_cpdag_summary():
     assert result.cpdag_nodes >= 2
     assert result.cpdag_directed_edges + result.cpdag_undirected_edges >= 1
     assert result.graph_edges, "oriented CPDAG body must be returned"
-    assert all(e.at_source in {"tail", "arrow", "circle"} for e in result.graph_edges)
+    marks = {"tail", "arrow", "circle"}
+    assert all(e.at_source in marks and e.at_target in marks for e in result.graph_edges)
+    assert list(result.variable_names) == names
     assert any(
         {e.source, e.target} == {"x", "y"} or e.source == e.target for e in result.graph_edges
     )
     assert result.links, "scored links must be non-empty for this series"
 
 
-def test_discover_pcmci_weighted_parcorr_accepts_weights():
-    names, cols = _series(200)
-    w = np.ones(200, dtype=np.float64)
-    result = antecedent.discovery.PCMCI(
-        max_lag=1, alpha=0.05, fdr=False, ci="weighted_parcorr"
-    ).run((names, cols), execution=antecedent.Execution(seed=2), weights=w.tolist())
-    assert result.ci_name == "weighted_parcorr"
-    assert result.ci_tests >= 0
-
-
-def test_discover_pcmci_accepts_the_low_rank_gpdc_name():
-    # `gpdc_nystrom` is the separately identified GPDC construction without a row limit; it
-    # is selected by name exactly like `gpdc`, and the result records which one ran.
-    names, cols = _series(300)
-    result = antecedent.discovery.PCMCI(max_lag=1, alpha=0.05, fdr=False, ci="gpdc_nystrom").run(
-        (names, cols), execution=antecedent.Execution(seed=4)
+@pytest.mark.parametrize(
+    ("ci", "n", "seed", "weighted"),
+    [
+        # `gpdc_nystrom` is the separately identified GPDC construction without a row limit; it
+        # is selected by name exactly like `gpdc`, and the result records which one ran.
+        pytest.param("weighted_parcorr", 200, 2, True, id="weighted_parcorr"),
+        pytest.param("gpdc_nystrom", 300, 4, False, id="gpdc_nystrom"),
+    ],
+)
+def test_discover_pcmci_accepts_the_ci_name_and_records_it(ci, n, seed, weighted):
+    names, cols = _series(n)
+    extra = {"weights": np.ones(n, dtype=np.float64).tolist()} if weighted else {}
+    result = antecedent.discovery.PCMCI(max_lag=1, alpha=0.05, fdr=False, ci=ci).run(
+        (names, cols), execution=antecedent.Execution(seed=seed), **extra
     )
-    assert result.ci_name == "gpdc_nystrom"
+    assert result.ci_name == ci
     assert result.ci_tests >= 0

@@ -34,28 +34,22 @@ const BAYESIAN_BOOTSTRAP_BAND: f64 = 0.02;
 
 fn load_pin(path: &str) -> serde_json::Value {
     match path {
-        "assurance/verification/conformance/estimate/admg_frontdoor_functional" => {
-            serde_json::from_str(include_str!(
-                "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
-            ))
-            .unwrap()
-        }
-        "assurance/verification/conformance/estimate/admg_frontdoor_distribution" => {
-            serde_json::from_str(include_str!(
-                "../../../conformance/estimate/admg_frontdoor_distribution/expected.json"
-            ))
-            .unwrap()
-        }
-        "assurance/verification/conformance/estimate/staged_transport" => serde_json::from_str(
-            include_str!("../../../conformance/estimate/staged_transport/expected.json"),
-        )
+        "assurance/verification/conformance/estimate/admg_frontdoor_functional" => serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
+        ))
         .unwrap(),
-        "assurance/verification/conformance/estimate/bayesian_trial_transport" => {
-            serde_json::from_str(include_str!(
-                "../../../conformance/estimate/bayesian_trial_transport/expected.json"
-            ))
-            .unwrap()
-        }
+        "assurance/verification/conformance/estimate/admg_frontdoor_distribution" => serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/estimate/admg_frontdoor_distribution/expected.json"
+        ))
+        .unwrap(),
+        "assurance/verification/conformance/estimate/staged_transport" => serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/estimate/staged_transport/expected.json"
+        ))
+        .unwrap(),
+        "assurance/verification/conformance/estimate/bayesian_trial_transport" => serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/estimate/bayesian_trial_transport/expected.json"
+        ))
+        .unwrap(),
         other => panic!("unloaded fixture {other}"),
     }
 }

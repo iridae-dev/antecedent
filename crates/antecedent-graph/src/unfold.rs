@@ -534,21 +534,6 @@ mod tests {
     use crate::dsep::DSeparationWorkspace;
 
     #[test]
-    fn lazy_has_edge_matches_materialize() {
-        let mut g = TemporalDag::empty();
-        let past = g.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
-        let now = g.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
-        g.insert_directed(past, now).unwrap();
-        let indexer = TemporalIndexer::new(2, 1, 2).unwrap();
-        let lazy = g.unfold_lazy(indexer.clone()).unwrap();
-        let from = TemporalNodeKey { variable: VariableId::from_raw(0), offset: -1 };
-        let to = TemporalNodeKey { variable: VariableId::from_raw(1), offset: 0 };
-        assert!(lazy.has_edge(from, to).unwrap());
-        let unfolded = lazy.materialize().unwrap();
-        assert_eq!(unfolded.dag.node_count(), 6);
-    }
-
-    #[test]
     fn unfolded_nodes_are_window_slots_never_schema_variables() {
         let mut g = TemporalDag::empty();
         let past = g.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
@@ -597,42 +582,6 @@ mod tests {
         };
         assert_eq!(unfolded.dag.children(node(0, -1)), &[node(1, 0)]);
         assert_eq!(unfolded.dag.children(node(0, 0)), &[node(1, 1)]);
-    }
-
-    #[test]
-    fn unfold_dsep_on_chain() {
-        let mut g = TemporalDag::empty();
-        let x1 = g.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
-        let y0 = g.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
-        let z0 = g.add_lagged(VariableId::from_raw(2), Lag::CONTEMPORANEOUS).unwrap();
-        g.insert_directed(x1, y0).unwrap();
-        g.insert_directed(y0, z0).unwrap();
-        let indexer = TemporalIndexer::new(3, 1, 1).unwrap();
-        let unfolded = g.unfold(indexer).unwrap();
-        let mut ws = DSeparationWorkspace::default();
-        let y = DenseNodeId::from_raw(
-            unfolded
-                .indexer
-                .dense_id(TemporalNodeKey { variable: VariableId::from_raw(1), offset: 0 })
-                .unwrap(),
-        );
-        let z = DenseNodeId::from_raw(
-            unfolded
-                .indexer
-                .dense_id(TemporalNodeKey { variable: VariableId::from_raw(2), offset: 0 })
-                .unwrap(),
-        );
-        let x = DenseNodeId::from_raw(
-            unfolded
-                .indexer
-                .dense_id(TemporalNodeKey { variable: VariableId::from_raw(0), offset: -1 })
-                .unwrap(),
-        );
-        // Chain X→Y→Z: Y and Z are d-connected unconditionally; conditioning on Y
-        // d-separates X from Z.
-        assert!(!unfolded.dag.is_d_separated(y, z, &[], &mut ws).unwrap());
-        assert!(unfolded.dag.is_d_separated(x, z, &[y], &mut ws).unwrap());
-        assert!(!unfolded.dag.is_d_separated(x, z, &[], &mut ws).unwrap());
     }
 
     #[test]

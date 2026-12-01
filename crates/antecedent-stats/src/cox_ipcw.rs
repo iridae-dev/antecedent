@@ -373,7 +373,7 @@ mod tests {
     #[test]
     fn executing_survival_oracle() {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/response/conditional_ipcw/expected.json"
+            "../../../assurance/verification/conformance/response/conditional_ipcw/expected.json"
         ))
         .unwrap();
         let nums = |k: &str| -> Vec<f64> {
@@ -421,7 +421,7 @@ mod tests {
     #[test]
     fn breslow_fit_agrees_with_the_censoring_fit_it_generalizes() {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/response/conditional_ipcw/expected.json"
+            "../../../assurance/verification/conformance/response/conditional_ipcw/expected.json"
         ))
         .unwrap();
         let nums = |k: &str| -> Vec<f64> {
@@ -476,18 +476,40 @@ mod tests {
     }
 
     #[test]
-    fn breslow_requires_a_failure_and_aligned_data() {
-        assert!(cox_breslow(&[1.0, 2.0], &[false, false], &[], 0).is_err());
-        assert!(cox_breslow(&[1.0, 2.0], &[true], &[], 0).is_err());
-        assert!(cox_breslow(&[1.0, 2.0, 3.0], &[true, true, false], &[1.0, 1.0, 1.0], 1).is_err());
-    }
-
-    #[test]
-    fn singular_and_invalid_cox_inputs_fail_closed() {
-        assert!(cox_ipcw(&[1., 2., 3.], &[0., 0., 0.], &[1., 2., 3.], 1, 0.01).is_err());
-        assert!(cox_ipcw(&[1., 2., 3.], &[1., 0., 1.], &[1., 1., 1.], 1, 0.01).is_err());
-        assert!(cox_ipcw(&[1., 2., 3.], &[1., 1., 1.], &[1., 2., 3.], 1, 0.01).is_err());
-        assert!(cox_ipcw(&[1., 2., 3.], &[1., 2., 1.], &[1., 2., 3.], 1, 0.01).is_err());
+    fn invalid_unaligned_and_singular_cox_inputs_fail_closed() {
+        let cases = [
+            (
+                "breslow without a failure",
+                cox_breslow(&[1.0, 2.0], &[false, false], &[], 0).is_err(),
+            ),
+            (
+                "breslow with misaligned failure flags",
+                cox_breslow(&[1.0, 2.0], &[true], &[], 0).is_err(),
+            ),
+            (
+                "breslow with misaligned covariates",
+                cox_breslow(&[1.0, 2.0, 3.0], &[true, true, false], &[1.0, 1.0, 1.0], 1).is_err(),
+            ),
+            (
+                "ipcw without an event",
+                cox_ipcw(&[1., 2., 3.], &[0., 0., 0.], &[1., 2., 3.], 1, 0.01).is_err(),
+            ),
+            (
+                "ipcw with a constant covariate",
+                cox_ipcw(&[1., 2., 3.], &[1., 0., 1.], &[1., 1., 1.], 1, 0.01).is_err(),
+            ),
+            (
+                "ipcw without a censoring",
+                cox_ipcw(&[1., 2., 3.], &[1., 1., 1.], &[1., 2., 3.], 1, 0.01).is_err(),
+            ),
+            (
+                "ipcw with an invalid event code",
+                cox_ipcw(&[1., 2., 3.], &[1., 2., 1.], &[1., 2., 3.], 1, 0.01).is_err(),
+            ),
+        ];
+        for (case, refused) in cases {
+            assert!(refused, "{case}: expected a refusal");
+        }
     }
 
     #[test]

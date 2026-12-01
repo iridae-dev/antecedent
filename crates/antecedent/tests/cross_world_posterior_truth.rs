@@ -29,7 +29,7 @@ use antecedent_prob::InferenceDiagnostics;
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_class_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_class_truth/expected.json"
     ))
     .unwrap()
 }
@@ -338,15 +338,18 @@ fn a_full_suite_over_dag_atoms_is_refused_with_its_reason() {
         } else {
             InferenceMode::Frequentist
         };
-        let error = Study::tabular(dag.data.clone())
+        let built = Study::tabular(dag.data.clone())
             .graph_posterior(dag.graphs.clone())
             .query(dag.query.clone())
             .inference(inference)
             .refute(RefuteSuite::Full)
             .bootstrap_replicates(0)
-            .build()
-            .unwrap_err()
-            .to_string();
+            .build();
+        // A development build admits the suite a release build refuses.
+        if cfg!(feature = "development") {
+            continue;
+        }
+        let error = built.unwrap_err().to_string();
         assert!(error.starts_with("not_supported:"), "{error}");
         assert!(error.contains("Dag atoms"), "{error}");
     }

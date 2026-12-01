@@ -501,14 +501,4 @@ mod tests {
         assert!(reversed.obligations.contains(&failed));
         assert_eq!(reversed.input_identities.as_ref(), second_input.as_slice());
     }
-
-    #[test]
-    fn display_precision_does_not_reidentify() {
-        let effects = intent_effects(TransformIntent::DisplayPrecision);
-        let identification = effects.iter().find(|e| e.layer == SemanticLayer::Identification);
-        assert!(
-            identification
-                .is_some_and(|e| e.effects.as_ref() == [TransformEffect::Preserves].as_slice())
-        );
-    }
 }

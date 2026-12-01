@@ -848,13 +848,18 @@ mod tests {
     }
 
     #[test]
-    fn the_shared_helpers_have_the_documented_semantics() {
+    fn the_trim_helper_keeps_rows_inside_the_band_and_refuses_an_empty_result() {
         assert_eq!(trim_retained_rows(&[0.5], None), Ok(None));
         assert_eq!(
             trim_retained_rows(&[0.05, 0.2, 0.5, 0.8, 0.96], Some(0.1)),
             Ok(Some(vec![1, 2, 3]))
         );
         assert_eq!(trim_retained_rows(&[0.01, 0.99], Some(0.1)), Err(TRIM_REMOVED_EVERY_ROW));
+        assert_eq!(retained_mean(&[1.0, 10.0, 3.0], &[0, 2]), 2.0);
+    }
+
+    #[test]
+    fn the_interior_and_arm_helpers_classify_propensities() {
         assert!(propensities_are_interior(&[0.2, 1e-12]));
         assert!(!propensities_are_interior(&[0.2, 0.0]));
         assert!(!propensities_are_interior(&[1.0]));
@@ -862,7 +867,10 @@ mod tests {
         assert!(both_arms_populated(&[1e-13, 1.0 - 1e-13]));
         assert!(!both_arms_populated(&[1e-13, -1e-13]));
         assert!(!both_arms_populated(&[1.0, 1.0]));
-        assert_eq!(retained_mean(&[1.0, 10.0, 3.0], &[0, 2]), 2.0);
+    }
+
+    #[test]
+    fn boundary_saturation_is_admitted_only_by_a_declared_clip() {
         assert!(BARE.validate().is_ok());
         assert!(!BARE.admits_boundary_saturation());
         assert!(CLIPPED.admits_boundary_saturation());
@@ -872,114 +880,178 @@ mod tests {
         );
     }
 
+    #[allow(clippy::too_many_lines)]
     #[test]
-    fn declarations_outside_the_operation_are_refused_as_unsupported() {
-        let table = noiseless(52);
-        let ctx = ExecutionContext::for_tests(5);
-        let covariates: [&[f64]; 1] = [&table.x];
-        let input = DrReplayInput {
-            treatment: &table.t,
-            outcome: &table.y,
-            covariates: &covariates,
-            row_ids: &table.rows,
-            intercept: false,
-        };
-        let refused = replay_dr_ate(input, spec(4, 5, CLIPPED), &ctx);
-        assert!(matches!(refused, Err(DrReplayError::Unsupported(_))), "{refused:?}");
-        for folds in [0, 1] {
-            let refused = run(&table, spec(folds, 5, CLIPPED), &ctx);
-            assert!(matches!(refused, Err(DrReplayError::Unsupported(_))), "{refused:?}");
-        }
-        let seeded = run(&table, spec(4, 6, CLIPPED), &ctx);
-        assert!(matches!(seeded, Err(DrReplayError::Unsupported(_))), "{seeded:?}");
-        // A linear learner is not a propensity learner: the shared resolver refuses it.
-        let mut wrong = spec(4, 5, CLIPPED);
-        wrong.treatment = LINEAR;
-        let refused = run(&table, wrong, &ctx);
-        assert!(matches!(refused, Err(DrReplayError::Learner(_))), "{refused:?}");
-    }
-
-    #[test]
-    fn invalid_overlap_bounds_and_an_empty_trim_are_overlap_refusals() {
-        let table = noiseless(52);
-        let ctx = ExecutionContext::for_tests(5);
-        for overlap in [
-            DrOverlap { clip: Some(0.5), trim: None, declared: true },
-            DrOverlap { clip: Some(f64::NAN), trim: None, declared: true },
-            DrOverlap { clip: None, trim: Some(0.0), declared: true },
-        ] {
-            let refused = run(&table, spec(4, 5, overlap), &ctx);
-            assert!(matches!(refused, Err(DrReplayError::Overlap(_))), "{refused:?}");
-        }
-        // Without covariates every propensity is the training treated fraction, here about
-        // 0.4, so a band around one half retains no row.
-        let (t, y, rows) = intercept_only_table(60);
-        let none: [&[f64]; 0] = [];
-        let all_out = DrOverlap { clip: None, trim: Some(0.45), declared: true };
-        let refused = replay_dr_ate(
-            DrReplayInput {
-                treatment: &t,
-                outcome: &y,
-                covariates: &none,
-                row_ids: &rows,
-                intercept: true,
-            },
-            spec(3, 5, all_out),
-            &ctx,
-        );
-        assert!(
-            matches!(refused, Err(DrReplayError::Overlap(TRIM_REMOVED_EVERY_ROW))),
-            "{refused:?}"
-        );
-    }
-
-    #[test]
-    fn one_arm_ragged_non_finite_and_non_binary_inputs_are_refused() {
-        let ctx = ExecutionContext::for_tests(5);
-        let mut table = noiseless(52);
-        table.t = vec![1.0; 52];
-        let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
-        assert!(matches!(refused, Err(DrReplayError::ArmNotPopulated)), "{refused:?}");
-
-        let table = noiseless(52);
-        let short = &table.x[..51];
-        let covariates: [&[f64]; 1] = [short];
-        let ragged = replay_dr_ate(
-            DrReplayInput {
+    fn each_invalid_declaration_input_overlap_and_size_is_refused_with_its_own_variant() {
+        // unsupported declarations
+        {
+            let table = noiseless(52);
+            let ctx = ExecutionContext::for_tests(5);
+            let covariates: [&[f64]; 1] = [&table.x];
+            let input = DrReplayInput {
                 treatment: &table.t,
                 outcome: &table.y,
                 covariates: &covariates,
                 row_ids: &table.rows,
-                intercept: true,
-            },
-            spec(4, 5, CLIPPED),
-            &ctx,
-        );
-        assert!(matches!(ragged, Err(DrReplayError::Shape(_))), "{ragged:?}");
-
-        let mut table = noiseless(52);
-        table.rows.pop();
-        let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
-        assert!(matches!(refused, Err(DrReplayError::Shape(_))), "{refused:?}");
-
-        for poison in [f64::NAN, f64::INFINITY] {
-            let mut table = noiseless(52);
-            table.y[3] = poison;
-            let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
-            assert!(matches!(refused, Err(DrReplayError::Shape(_))), "{refused:?}");
-            let mut table = noiseless(52);
-            table.x[7] = poison;
-            let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
-            assert!(matches!(refused, Err(DrReplayError::Shape(_))), "{refused:?}");
+                intercept: false,
+            };
+            let refused = replay_dr_ate(input, spec(4, 5, CLIPPED), &ctx);
+            assert!(
+                matches!(refused, Err(DrReplayError::Unsupported(_))),
+                "unsupported declarations: {refused:?}"
+            );
+            for folds in [0, 1] {
+                let refused = run(&table, spec(folds, 5, CLIPPED), &ctx);
+                assert!(
+                    matches!(refused, Err(DrReplayError::Unsupported(_))),
+                    "unsupported declarations: {refused:?}"
+                );
+            }
+            let seeded = run(&table, spec(4, 6, CLIPPED), &ctx);
+            assert!(
+                matches!(seeded, Err(DrReplayError::Unsupported(_))),
+                "unsupported declarations: {seeded:?}"
+            );
+            // A linear learner is not a propensity learner: the shared resolver refuses it.
+            let mut wrong = spec(4, 5, CLIPPED);
+            wrong.treatment = LINEAR;
+            let refused = run(&table, wrong, &ctx);
+            assert!(
+                matches!(refused, Err(DrReplayError::Learner(_))),
+                "unsupported declarations: {refused:?}"
+            );
         }
-        let mut table = noiseless(52);
-        table.t[2] = 0.5;
-        let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
-        assert!(matches!(refused, Err(DrReplayError::Shape(_))), "{refused:?}");
+        // overlap refusals
+        {
+            let table = noiseless(52);
+            let ctx = ExecutionContext::for_tests(5);
+            for overlap in [
+                DrOverlap { clip: Some(0.5), trim: None, declared: true },
+                DrOverlap { clip: Some(f64::NAN), trim: None, declared: true },
+                DrOverlap { clip: None, trim: Some(0.0), declared: true },
+            ] {
+                let refused = run(&table, spec(4, 5, overlap), &ctx);
+                assert!(
+                    matches!(refused, Err(DrReplayError::Overlap(_))),
+                    "overlap refusals: {refused:?}"
+                );
+            }
+            // Without covariates every propensity is the training treated fraction, here about
+            // 0.4, so a band around one half retains no row.
+            let (t, y, rows) = intercept_only_table(60);
+            let none: [&[f64]; 0] = [];
+            let all_out = DrOverlap { clip: None, trim: Some(0.45), declared: true };
+            let refused = replay_dr_ate(
+                DrReplayInput {
+                    treatment: &t,
+                    outcome: &y,
+                    covariates: &none,
+                    row_ids: &rows,
+                    intercept: true,
+                },
+                spec(3, 5, all_out),
+                &ctx,
+            );
+            assert!(
+                matches!(refused, Err(DrReplayError::Overlap(TRIM_REMOVED_EVERY_ROW))),
+                "overlap refusals: {refused:?}"
+            );
+        }
+        // input refusals
+        {
+            let ctx = ExecutionContext::for_tests(5);
+            let mut table = noiseless(52);
+            table.t = vec![1.0; 52];
+            let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
+            assert!(
+                matches!(refused, Err(DrReplayError::ArmNotPopulated)),
+                "input refusals: {refused:?}"
+            );
 
-        let table = noiseless(3);
-        let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
-        assert!(matches!(refused, Err(DrReplayError::Shape(_))), "{refused:?}");
+            let table = noiseless(52);
+            let short = &table.x[..51];
+            let covariates: [&[f64]; 1] = [short];
+            let ragged = replay_dr_ate(
+                DrReplayInput {
+                    treatment: &table.t,
+                    outcome: &table.y,
+                    covariates: &covariates,
+                    row_ids: &table.rows,
+                    intercept: true,
+                },
+                spec(4, 5, CLIPPED),
+                &ctx,
+            );
+            assert!(matches!(ragged, Err(DrReplayError::Shape(_))), "input refusals: {ragged:?}");
+
+            let mut table = noiseless(52);
+            table.rows.pop();
+            let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
+            assert!(matches!(refused, Err(DrReplayError::Shape(_))), "input refusals: {refused:?}");
+
+            for poison in [f64::NAN, f64::INFINITY] {
+                let mut table = noiseless(52);
+                table.y[3] = poison;
+                let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
+                assert!(
+                    matches!(refused, Err(DrReplayError::Shape(_))),
+                    "input refusals: {refused:?}"
+                );
+                let mut table = noiseless(52);
+                table.x[7] = poison;
+                let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
+                assert!(
+                    matches!(refused, Err(DrReplayError::Shape(_))),
+                    "input refusals: {refused:?}"
+                );
+            }
+            let mut table = noiseless(52);
+            table.t[2] = 0.5;
+            let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
+            assert!(matches!(refused, Err(DrReplayError::Shape(_))), "input refusals: {refused:?}");
+
+            let table = noiseless(3);
+            let refused = run(&table, spec(4, 5, CLIPPED), &ctx);
+            assert!(matches!(refused, Err(DrReplayError::Shape(_))), "input refusals: {refused:?}");
+        }
+        // size and admission refusals
+        {
+            let table = noiseless(52);
+            let ctx = ExecutionContext::for_tests(5);
+            let refused = run(&table, spec(MAX_REPLAY_FOLDS + 1, 5, CLIPPED), &ctx);
+            assert!(
+                matches!(refused, Err(DrReplayError::Shape(_))),
+                "size and admission refusals: {refused:?}"
+            );
+
+            let column: &[f64] = &table.x;
+            let wide: Vec<&[f64]> = vec![column; MAX_REPLAY_COVARIATES + 1];
+            let refused = replay_dr_ate(
+                DrReplayInput {
+                    treatment: &table.t,
+                    outcome: &table.y,
+                    covariates: &wide,
+                    row_ids: &table.rows,
+                    intercept: true,
+                },
+                spec(4, 5, CLIPPED),
+                &ctx,
+            );
+            assert!(
+                matches!(refused, Err(DrReplayError::Shape(_))),
+                "size and admission refusals: {refused:?}"
+            );
+
+            // A pool that cannot fund the working memory refuses the replay and stays untouched.
+            let pool = AdmissionPool::fixed(1, 1024);
+            let tight = ExecutionContext::for_tests(5).with_admission(pool.clone());
+            let refused = run(&table, spec(4, 5, CLIPPED), &tight);
+            assert!(
+                matches!(refused, Err(DrReplayError::Admission(_))),
+                "size and admission refusals: {refused:?}"
+            );
+            assert_eq!(pool.available().bytes(), 1024);
+        }
     }
 
     #[test]
@@ -989,36 +1061,6 @@ mod tests {
         ctx.cancellation.cancel();
         let outcome = run(&table, spec(4, 5, CLIPPED), &ctx);
         assert!(matches!(outcome, Err(DrReplayError::Cancelled)), "{outcome:?}");
-    }
-
-    #[test]
-    fn over_limit_sizes_are_refused_before_any_allocation() {
-        let table = noiseless(52);
-        let ctx = ExecutionContext::for_tests(5);
-        let refused = run(&table, spec(MAX_REPLAY_FOLDS + 1, 5, CLIPPED), &ctx);
-        assert!(matches!(refused, Err(DrReplayError::Shape(_))), "{refused:?}");
-
-        let column: &[f64] = &table.x;
-        let wide: Vec<&[f64]> = vec![column; MAX_REPLAY_COVARIATES + 1];
-        let refused = replay_dr_ate(
-            DrReplayInput {
-                treatment: &table.t,
-                outcome: &table.y,
-                covariates: &wide,
-                row_ids: &table.rows,
-                intercept: true,
-            },
-            spec(4, 5, CLIPPED),
-            &ctx,
-        );
-        assert!(matches!(refused, Err(DrReplayError::Shape(_))), "{refused:?}");
-
-        // A pool that cannot fund the working memory refuses the replay and stays untouched.
-        let pool = AdmissionPool::fixed(1, 1024);
-        let tight = ExecutionContext::for_tests(5).with_admission(pool.clone());
-        let refused = run(&table, spec(4, 5, CLIPPED), &tight);
-        assert!(matches!(refused, Err(DrReplayError::Admission(_))), "{refused:?}");
-        assert_eq!(pool.available().bytes(), 1024);
     }
 
     #[test]

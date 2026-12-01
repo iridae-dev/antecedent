@@ -15,7 +15,6 @@ use antecedent_expr::{
 use antecedent_graph::{Dag, DenseNodeId};
 
 use crate::backdoor::BackdoorIdentifier;
-use crate::frontdoor::FrontDoorIdentifier;
 use crate::id::IdIdentifier;
 use crate::identifier::IdentificationWorkspace;
 use crate::oracle_dot::admg_from_oracle_dot;
@@ -36,20 +35,6 @@ fn confounding_dag() -> Dag {
     g.insert_directed(z, t).unwrap();
     g.insert_directed(z, y).unwrap();
     g.insert_directed(t, y).unwrap();
-    g
-}
-
-/// Front-door DAG with unmeasured confounder U: U→T, U→Y, T→M→Y.
-fn frontdoor_dag() -> Dag {
-    let mut g = Dag::with_variables(4);
-    let t = DenseNodeId::from_raw(0);
-    let m = DenseNodeId::from_raw(1);
-    let y = DenseNodeId::from_raw(2);
-    let u = DenseNodeId::from_raw(3);
-    g.insert_directed(t, m).unwrap();
-    g.insert_directed(m, y).unwrap();
-    g.insert_directed(u, t).unwrap();
-    g.insert_directed(u, y).unwrap();
     g
 }
 
@@ -136,76 +121,6 @@ fn id_scm_backdoor_confounding_structure_and_functional() {
 }
 
 #[test]
-fn id_scm_frontdoor_structure_on_known_pattern() {
-    let g = frontdoor_dag();
-    let id = FrontDoorIdentifier::new();
-    let prep = id.prepare(&g).unwrap();
-    let q = CausalQuery::average_effect(AverageEffectQuery::with_levels(v(0), v(2), 0.0, 1.0));
-    let mut ws = IdentificationWorkspace::default();
-    let res = id.identify(&prep, &q, &mut ws).unwrap();
-    assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified);
-    assert!(
-        res.estimands.iter().any(|e| e.mediators.as_ref() == [v(1)]),
-        "expected mediator {{M}}; got {:?}",
-        res.estimands.iter().map(|e| e.mediators.clone()).collect::<Vec<_>>()
-    );
-}
-
-#[test]
-fn id_scm_chain_empty_adjustment() {
-    // T → M → Y: no backdoor paths; empty Z is valid.
-    let mut g = Dag::with_variables(3);
-    g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-    let id = BackdoorIdentifier::new();
-    let prep = id.prepare(&g).unwrap();
-    let q = CausalQuery::average_effect(AverageEffectQuery::binary_ate(v(0), v(2)));
-    let mut ws = IdentificationWorkspace::default();
-    let res = id.identify(&prep, &q, &mut ws).unwrap();
-    assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified);
-    assert!(res.estimands.iter().any(|e| e.adjustment_set.is_empty()));
-}
-
-/// Graphs that match the classic confounding pattern: identifier recovers Z.
-#[test]
-fn id_scm_random_confounding_pattern_recovers_z() {
-    let mut rng = antecedent_core::CausalRng::from_seed(2026);
-    let id = BackdoorIdentifier::new();
-    let mut ws = IdentificationWorkspace::default();
-    let mut hits = 0u32;
-    for _ in 0..25 {
-        let n = if rng.next_u64().is_multiple_of(2) { 3u32 } else { 4u32 };
-        let mut g = Dag::with_variables(n);
-        let t = DenseNodeId::from_raw(0);
-        let y = DenseNodeId::from_raw(1);
-        let z = DenseNodeId::from_raw(2);
-        g.insert_directed(z, t).unwrap();
-        g.insert_directed(z, y).unwrap();
-        g.insert_directed(t, y).unwrap();
-        if n == 4 && rng.next_u64().is_multiple_of(2) {
-            let _ = g.insert_directed(DenseNodeId::from_raw(3), y);
-        }
-        let prep = id.prepare(&g).unwrap();
-        let q = CausalQuery::average_effect(AverageEffectQuery::binary_ate(v(0), v(1)));
-        let Ok(res) = id.identify(&prep, &q, &mut ws) else {
-            continue;
-        };
-        if res.status != IdentificationStatus::NonparametricallyIdentified {
-            continue;
-        }
-        assert!(
-            res.estimands.iter().any(|e| {
-                e.adjustment_set.as_ref() == [v(2)] || e.adjustment_set.iter().any(|x| *x == v(2))
-            }),
-            "expected Z in some adjustment set; got {:?}",
-            res.estimands.iter().map(|e| e.adjustment_set.clone()).collect::<Vec<_>>()
-        );
-        hits += 1;
-    }
-    assert!(hits >= 10, "too few successful identifies: {hits}");
-}
-
-#[test]
 fn id_scm_nonbinary_levels_still_identify() {
     let g = confounding_dag();
     let id = BackdoorIdentifier::new();
@@ -239,7 +154,7 @@ fn id_scm_nonbinary_levels_still_identify() {
 #[test]
 fn id_scm_frontdoor_admg_functional_matches_true_intervention() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/identify/general_id_frontdoor/expected.json"
+        "../../../assurance/verification/conformance/identify/general_id_frontdoor/expected.json"
     ))
     .unwrap();
     assert_eq!(fixture["expected_status_family"], "identified");

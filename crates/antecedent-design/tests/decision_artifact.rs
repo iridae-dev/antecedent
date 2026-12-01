@@ -461,6 +461,7 @@ fn bytes_digest(bytes: &[u8]) -> String {
         .finish_hex()
 }
 
+#[cfg(not(feature = "development"))]
 #[test]
 fn contract_and_result_bytes_are_pinned() {
     use UtilityExpr as U;

@@ -63,117 +63,126 @@ fn panel_did() -> (TabularData, Study) {
 }
 
 #[test]
-fn panel_did_refuses_a_forged_plan_or_structure_source() {
-    let ctx = ExecutionContext::for_tests(1);
-    let (data, study) = panel_did();
-    let physical = Arc::new(study.plan(&ctx).unwrap());
-    crate::planner::lowered::round_trip(physical.lowered().expect("panel DiD lowers"))
-        .expect("panel DiD layers decode to the live program");
-    let view = crate::planner::plan_view::checks::assert_view_agrees("PanelDid", &physical);
-    assert_eq!(view.family(), crate::planner::RouteFamily::DesignBased);
-    assert!(CheckedPanelDidOperation::checked(&study, &data, &physical).is_ok());
-    let CausalQuery::PanelDid(mut other) = study.query.clone() else { unreachable!() };
-    other.clusters = other.clusters.iter().map(|_| Arc::<str>::from("c0")).collect();
-    for forged in forged_plans(&physical, other) {
-        assert_refused_as_forged(
-            CheckedPanelDidOperation::checked(&study, &data, &forged),
-            "panel DiD design differs from its compiled plan",
+#[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+fn every_quasi_experimental_route_refuses_a_forged_plan_and_panel_did_a_forged_structure_source() {
+    // panel DiD refuses a forged plan or structure source
+    {
+        let ctx = ExecutionContext::for_tests(1);
+        let (data, study) = panel_did();
+        let physical = Arc::new(study.plan(&ctx).unwrap());
+        crate::planner::lowered::round_trip(physical.lowered().expect("panel DiD lowers"))
+            .expect("panel DiD layers decode to the live program");
+        let view = crate::planner::plan_view::checks::assert_view_agrees("PanelDid", &physical);
+        assert_eq!(view.family(), crate::planner::RouteFamily::DesignBased);
+        assert!(CheckedPanelDidOperation::checked(&study, &data, &physical).is_ok());
+        let CausalQuery::PanelDid(mut other) = study.query.clone() else { unreachable!() };
+        other.clusters = other.clusters.iter().map(|_| Arc::<str>::from("c0")).collect();
+        for forged in forged_plans(&physical, other) {
+            assert_refused_as_forged(
+                CheckedPanelDidOperation::checked(&study, &data, &forged),
+                "panel DiD design differs from its compiled plan",
+            );
+        }
+        let mut explicit = study.clone();
+        explicit.structure_source = crate::support::StructureSource::Explicit;
+        let error = CheckedPanelDidOperation::checked(&explicit, &data, &physical)
+            .expect_err("an explicit structure source is refused");
+        assert!(
+            error
+                .to_string()
+                .contains("panel DiD currently accepts only the graphless two-period panel"),
+            "{error}"
         );
     }
-    let mut explicit = study.clone();
-    explicit.structure_source = crate::support::StructureSource::Explicit;
-    let error = CheckedPanelDidOperation::checked(&explicit, &data, &physical)
-        .expect_err("an explicit structure source is refused");
-    assert!(
-        error
-            .to_string()
-            .contains("panel DiD currently accepts only the graphless two-period panel"),
-        "{error}"
-    );
-}
 
-#[test]
-fn synthetic_control_refuses_a_forged_plan() {
-    let ctx = ExecutionContext::for_tests(2);
-    let mut outcome = Vec::new();
-    let mut units = Vec::new();
-    let mut periods = Vec::new();
-    for (unit, offset) in [("a", 0.0), ("b", 1.0), ("c", 2.0), ("treated", 1.5)] {
-        for period in 1..=6_i32 {
-            units.push(Arc::<str>::from(unit));
-            periods.push(i64::from(period));
-            outcome.push(offset + f64::from(period % 3));
+    // synthetic control refuses a forged plan
+    {
+        let ctx = ExecutionContext::for_tests(2);
+        let mut outcome = Vec::new();
+        let mut units = Vec::new();
+        let mut periods = Vec::new();
+        for (unit, offset) in [("a", 0.0), ("b", 1.0), ("c", 2.0), ("treated", 1.5)] {
+            for period in 1..=6_i32 {
+                units.push(Arc::<str>::from(unit));
+                periods.push(i64::from(period));
+                outcome.push(offset + f64::from(period % 3));
+            }
+        }
+        let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).unwrap();
+        let query = SyntheticControlQuery::new(
+            VariableId::from_raw(0),
+            units,
+            periods,
+            Arc::<str>::from("treated"),
+            5,
+        );
+        let study = Study::tabular(data.clone()).query(query).build().unwrap();
+        let physical = Arc::new(study.plan(&ctx).unwrap());
+        crate::planner::lowered::round_trip(physical.lowered().expect("synthetic control lowers"))
+            .expect("synthetic control layers decode to the live program");
+        let view =
+            crate::planner::plan_view::checks::assert_view_agrees("SyntheticControl", &physical);
+        assert_eq!(view.family(), crate::planner::RouteFamily::DesignBased);
+        assert!(CheckedSyntheticControlOperation::checked(&study, &data, &physical).is_ok());
+        let CausalQuery::SyntheticControl(mut other) = study.query.clone() else { unreachable!() };
+        other.treated_unit = Arc::from("a");
+        for forged in forged_plans(&physical, other) {
+            assert_refused_as_forged(
+                CheckedSyntheticControlOperation::checked(&study, &data, &forged),
+                "synthetic panel design differs from its compiled plan",
+            );
         }
     }
-    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).unwrap();
-    let query = SyntheticControlQuery::new(
-        VariableId::from_raw(0),
-        units,
-        periods,
-        Arc::<str>::from("treated"),
-        5,
-    );
-    let study = Study::tabular(data.clone()).query(query).build().unwrap();
-    let physical = Arc::new(study.plan(&ctx).unwrap());
-    crate::planner::lowered::round_trip(physical.lowered().expect("synthetic control lowers"))
-        .expect("synthetic control layers decode to the live program");
-    let view = crate::planner::plan_view::checks::assert_view_agrees("SyntheticControl", &physical);
-    assert_eq!(view.family(), crate::planner::RouteFamily::DesignBased);
-    assert!(CheckedSyntheticControlOperation::checked(&study, &data, &physical).is_ok());
-    let CausalQuery::SyntheticControl(mut other) = study.query.clone() else { unreachable!() };
-    other.treated_unit = Arc::from("a");
-    for forged in forged_plans(&physical, other) {
-        assert_refused_as_forged(
-            CheckedSyntheticControlOperation::checked(&study, &data, &forged),
-            "synthetic panel design differs from its compiled plan",
-        );
-    }
-}
 
-#[test]
-fn local_polynomial_ratio_refuses_a_forged_plan() {
-    let ctx = ExecutionContext::for_tests(3);
-    let mut running = Vec::new();
-    let mut treatment = Vec::new();
-    let mut outcome = Vec::new();
-    for step in 1..40_i32 {
-        for sign in [-1.0, 1.0] {
-            let score = sign * f64::from(step) / 40.0;
-            let dose = 1.0 + 0.2 * score + 0.8 * f64::max(score, 0.0);
-            running.push(score);
-            treatment.push(dose);
-            outcome.push(1.0 + score + 3.0 * dose);
+    // local polynomial ratio refuses a forged plan
+    {
+        let ctx = ExecutionContext::for_tests(3);
+        let mut running = Vec::new();
+        let mut treatment = Vec::new();
+        let mut outcome = Vec::new();
+        for step in 1..40_i32 {
+            for sign in [-1.0, 1.0] {
+                let score = sign * f64::from(step) / 40.0;
+                let dose = 1.0 + 0.2 * score + 0.8 * f64::max(score, 0.0);
+                running.push(score);
+                treatment.push(dose);
+                outcome.push(1.0 + score + 3.0 * dose);
+            }
         }
-    }
-    let data = TabularData::from_f64_columns([
-        ("x", running.as_slice()),
-        ("t", treatment.as_slice()),
-        ("y", outcome.as_slice()),
-    ])
-    .unwrap();
-    let query = LocalPolynomialRatioQuery {
-        outcome: VariableId::from_raw(2),
-        treatment: VariableId::from_raw(1),
-        running: VariableId::from_raw(0),
-        cutoff: 0.0,
-        bandwidth: 1.0,
-        kink: true,
-        options: None,
-    };
-    let study = Study::tabular(data.clone()).query(query).build().unwrap();
-    let physical = Arc::new(study.plan(&ctx).unwrap());
-    crate::planner::lowered::round_trip(physical.lowered().expect("local ratio lowers"))
-        .expect("local ratio layers decode to the live program");
-    let view =
-        crate::planner::plan_view::checks::assert_view_agrees("LocalPolynomialRatio", &physical);
-    assert_eq!(view.family(), crate::planner::RouteFamily::DesignBased);
-    assert!(CheckedLocalPolynomialRatioOperation::checked(&study, &data, &physical).is_ok());
-    let CausalQuery::LocalPolynomialRatio(mut other) = study.query.clone() else { unreachable!() };
-    other.bandwidth = 0.5;
-    for forged in forged_plans(&physical, other) {
-        assert_refused_as_forged(
-            CheckedLocalPolynomialRatioOperation::checked(&study, &data, &forged),
-            "local ratio design differs from its compiled plan",
+        let data = TabularData::from_f64_columns([
+            ("x", running.as_slice()),
+            ("t", treatment.as_slice()),
+            ("y", outcome.as_slice()),
+        ])
+        .unwrap();
+        let query = LocalPolynomialRatioQuery {
+            outcome: VariableId::from_raw(2),
+            treatment: VariableId::from_raw(1),
+            running: VariableId::from_raw(0),
+            cutoff: 0.0,
+            bandwidth: 1.0,
+            kink: true,
+            options: None,
+        };
+        let study = Study::tabular(data.clone()).query(query).build().unwrap();
+        let physical = Arc::new(study.plan(&ctx).unwrap());
+        crate::planner::lowered::round_trip(physical.lowered().expect("local ratio lowers"))
+            .expect("local ratio layers decode to the live program");
+        let view = crate::planner::plan_view::checks::assert_view_agrees(
+            "LocalPolynomialRatio",
+            &physical,
         );
+        assert_eq!(view.family(), crate::planner::RouteFamily::DesignBased);
+        assert!(CheckedLocalPolynomialRatioOperation::checked(&study, &data, &physical).is_ok());
+        let CausalQuery::LocalPolynomialRatio(mut other) = study.query.clone() else {
+            unreachable!()
+        };
+        other.bandwidth = 0.5;
+        for forged in forged_plans(&physical, other) {
+            assert_refused_as_forged(
+                CheckedLocalPolynomialRatioOperation::checked(&study, &data, &forged),
+                "local ratio design differs from its compiled plan",
+            );
+        }
     }
 }

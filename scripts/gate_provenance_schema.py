@@ -245,7 +245,7 @@ for spec in _repo.load_toml(root / "assurance/verification/method_specs/specs.to
         problems.append(f"spec {sid}: public surface of {module} is not in a reviewed API snapshot")
 
 if review_checked == 0:
-    problems.append("no method assurance/verification/provenance/API links were inspected")
+    problems.append("no method provenance/API links were inspected")
 
 for extra in (
     "estimate.identified_set",

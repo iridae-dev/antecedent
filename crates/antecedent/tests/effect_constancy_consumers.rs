@@ -15,7 +15,7 @@ use antecedent_io::prior_bank::{
 
 fn oracle() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/population_time/effect_constancy_consumers/expected.json"
+        "../../../assurance/verification/conformance/population_time/effect_constancy_consumers/expected.json"
     ))
     .unwrap()
 }

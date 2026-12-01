@@ -161,9 +161,12 @@ fn assert_bayesian_validation(result: &StudyResult, suite: RefuteSuite, label: &
 /// `assurance/verification/conformance/estimate/linear_gaussian_ate`: `y = 1 + 2t + 3z`,
 /// `t = 1{z > 0.5}`, `z = i/n`, so the adjusted ATE is exactly 2.
 fn linear_gaussian_ate() -> (TabularData, Dag, AverageEffectQuery, serde_json::Value) {
-    let expected =
-        json(include_str!("../../../conformance/estimate/linear_gaussian_ate/expected.json"));
-    let csv = include_str!("../../../conformance/estimate/linear_gaussian_ate/data.csv");
+    let expected = json(include_str!(
+        "../../../assurance/verification/conformance/estimate/linear_gaussian_ate/expected.json"
+    ));
+    let csv = include_str!(
+        "../../../assurance/verification/conformance/estimate/linear_gaussian_ate/data.csv"
+    );
     let mut columns: [Vec<f64>; 3] = [Vec::new(), Vec::new(), Vec::new()];
     for line in csv.lines().skip(1) {
         for (column, cell) in columns.iter_mut().zip(line.split(',')) {
@@ -191,7 +194,9 @@ fn linear_gaussian_ate() -> (TabularData, Dag, AverageEffectQuery, serde_json::V
 fn average_effect_dag_frequentist_known_truth_all_structures_and_suites() {
     let (data, graph, query, expected) = linear_gaussian_ate();
     let truth = expected["true_ate"].as_f64().unwrap();
-    let refuters = json(include_str!("../../../conformance/validate/refuters/expected.json"));
+    let refuters = json(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ));
     let bands = &refuters["expected"];
     assert_eq!(bands["original_ate"].as_f64().unwrap(), truth);
     for accepted in [false, true] {
@@ -248,8 +253,9 @@ fn average_effect_dag_frequentist_known_truth_all_structures_and_suites() {
 /// attach refuters and predictive checks, full adds prior sensitivity.
 #[test]
 fn average_effect_dag_bayesian_known_truth_all_structures_and_suites() {
-    let expected =
-        json(include_str!("../../../conformance/bayesian/shared_functional_ate/expected.json"));
+    let expected = json(include_str!(
+        "../../../assurance/verification/conformance/bayesian/shared_functional_ate/expected.json"
+    ));
     let truth = expected["true_ate"].as_f64().unwrap();
     let tolerance = expected["tolerance"].as_f64().unwrap();
     let n = 80;
@@ -288,8 +294,9 @@ fn average_effect_dag_bayesian_known_truth_all_structures_and_suites() {
 /// the effect refuters.
 #[test]
 fn conditional_effect_dag_frequentist_known_truth_all_structures_and_suites() {
-    let expected =
-        json(include_str!("../../../conformance/context/conditional_effect/expected.json"));
+    let expected = json(include_str!(
+        "../../../assurance/verification/conformance/context/conditional_effect/expected.json"
+    ));
     let target = expected["ate_target"].as_f64().unwrap();
     let tolerance = expected["ate_tol"].as_f64().unwrap();
     let n = 200;
@@ -400,8 +407,9 @@ fn mixture_data(n: usize) -> TabularData {
 /// Cheap/full retain each contributing atom's refutations without a scalar mix.
 #[test]
 fn conditional_effect_graph_posterior_known_truth_all_inferences_and_suites() {
-    let pin =
-        json(include_str!("../../../conformance/bayesian/known_truth_mixtures/expected.json"));
+    let pin = json(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ));
     let unidentified = pin["static_average_effect"]["expected_unidentified_mass"].as_f64().unwrap();
     let tolerance = pin["static_average_effect"]["effect_abs_tolerance"].as_f64().unwrap();
     let data = mixture_data(160);
@@ -511,7 +519,9 @@ fn mediation_scm() -> (TabularData, Dag) {
 /// common cause; full adds the data subset).
 #[test]
 fn mediation_bayesian_known_truth_all_structures_and_suites() {
-    let pin = json(include_str!("../../../conformance/estimate/staged_static_kinds/expected.json"));
+    let pin = json(include_str!(
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
+    ));
     let (data, graph) = mediation_scm();
     let control = pin["control"].as_f64().unwrap();
     let active = pin["active"].as_f64().unwrap();
@@ -602,8 +612,9 @@ fn distribution_table() -> TabularData {
 /// fixture's report counts.
 #[test]
 fn distribution_bayesian_known_truth_all_structures_and_suites() {
-    let pin =
-        json(include_str!("../../../conformance/estimate/functional_validation/expected.json"));
+    let pin = json(include_str!(
+        "../../../assurance/verification/conformance/estimate/functional_validation/expected.json"
+    ));
     let truth = pin["distribution_mean"].as_f64().unwrap();
     let data = distribution_table();
     let graph = dag(3, &[(2, 0), (0, 1), (2, 1)]);
@@ -725,6 +736,30 @@ fn subgroup_mean(effects: &[f64], key: &[f64], want: f64) -> f64 {
 /// Before the heterogeneity families existed this cell returned the same
 /// contrast for all 800 units (spread 0) and disclosed it; that is the defect
 /// this pins.
+/// Run the interaction cell on every structure source and inference mode and hand each result
+/// to `check` with its label and whether its inference is Bayesian.
+fn for_each_interaction_cell(
+    mut check: impl FnMut(&str, bool, &antecedent::StudyResult, &antecedent_data::TabularData),
+) {
+    let (data, graph) = interaction_scm(false);
+    for accepted in [false, true] {
+        for inference in [InferenceMode::Frequentist, bayes(64, 1_000.0)] {
+            let bayesian = matches!(inference, InferenceMode::Bayesian(_));
+            let label = format!("accepted={accepted} inference={inference:?}");
+            let result = staged(
+                &data,
+                &graph,
+                accepted,
+                counterfactual_query(),
+                inference,
+                RefuteSuite::None,
+                21,
+            );
+            check(&label, bayesian, &result, &data);
+        }
+    }
+}
+
 #[test]
 fn counterfactual_dag_interaction_outcome_recovers_subgroup_unit_effects() {
     let (data, graph) = interaction_scm(false);
@@ -820,6 +855,76 @@ fn counterfactual_dag_interaction_outcome_recovers_subgroup_unit_effects() {
             }
         }
     }
+}
+
+/// The interaction cell discloses its selection and its uncertainty: it is not disclosed as
+/// homogeneous, the selected mechanism family is auditable, a Bayesian run publishes per-unit
+/// posterior intervals, and a Frequentist run says that per-unit uncertainty is unavailable.
+#[test]
+fn counterfactual_dag_interaction_outcome_discloses_its_selection_and_unit_uncertainty() {
+    for_each_interaction_cell(|label, bayesian, result, _| {
+        let cf = result.counterfactual().unwrap();
+        assert!(
+            !result.estimate().as_effect().unwrap().heterogeneity.unit_effects_homogeneous,
+            "{label}"
+        );
+        assert!(homogeneity_diagnostic(result).is_none(), "{label}");
+        let mechanisms = diagnostic(result, "gcm.counterfactual.mechanisms").unwrap();
+        assert!(
+            mechanisms.message.contains("linear_interactions")
+                || mechanisms.message.contains("linear_spline"),
+            "{label}: the selection must be auditable: {}",
+            mechanisms.message
+        );
+        let engine = diagnostic(result, "gcm.counterfactual").unwrap();
+        // `a` is categorical, so the model-wide mode is Posterior exactly as it
+        // was for the linear family; the outcome's own abduction is exact
+        // inversion (pinned in the model crate).
+        assert!(engine.message.contains("noise_inference="), "{label}");
+
+        if bayesian {
+            let intervals = cf
+                .unit_effect_intervals
+                .as_ref()
+                .unwrap_or_else(|| panic!("{label}: Bayesian unit intervals missing"));
+            assert_eq!(intervals.level, antecedent::result::REPORTED_SE_INTERVAL_LEVEL, "{label}");
+            assert_eq!(intervals.method, "unit_posterior_quantile", "{label}");
+            assert_eq!(intervals.lower.len(), 800, "{label}");
+            for (unit, effect) in cf.unit_effects.iter().enumerate() {
+                assert!(
+                    intervals.lower[unit] <= *effect && *effect <= intervals.upper[unit],
+                    "{label}: unit {unit} mean {effect} outside [{}, {}]",
+                    intervals.lower[unit],
+                    intervals.upper[unit]
+                );
+            }
+            assert!(diagnostic(result, "gcm.counterfactual.uncertainty_unavailable").is_none());
+        } else {
+            // Deliberately None (see `IteResult::unit_effect_intervals`): no
+            // frequentist per-unit interval is synthesised, and the diagnostic
+            // says why and where the per-unit interval does live.
+            assert!(cf.unit_effect_intervals.is_none(), "{label}");
+            let unavailable = diagnostic(result, "gcm.counterfactual.uncertainty_unavailable")
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{label}: Frequentist unit effects must keep saying \
+                         uncertainty is unavailable"
+                    )
+                });
+            for needle in [
+                "sampling uncertainty is unavailable",
+                "not identified",
+                "selected",
+                "unit_posterior_quantile",
+            ] {
+                assert!(
+                    unavailable.message.contains(needle),
+                    "{label}: diagnostic must name `{needle}`: {}",
+                    unavailable.message
+                );
+            }
+        }
+    });
 }
 
 /// `y = 0.8a + z + e` has no effect modifier. The interaction families are scored

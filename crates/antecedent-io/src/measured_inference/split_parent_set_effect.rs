@@ -1194,6 +1194,35 @@ mod tests {
         );
         assert!(text.contains("2 colliders") && text.contains("above the 1"), "{text}");
     }
+
+    #[test]
+    fn conflicts_that_change_the_treatments_parents_or_exceed_the_budget_are_refused() {
+        use antecedent_core::reason_details::parent_set_effect as detail_of;
+        // (case, treatment, collider budget, reason detail, further text the refusal names)
+        let cases: [(&str, u32, usize, &str, &[&str]); 2] = [
+            (
+                "conflict changes the treatment's parents",
+                3,
+                MAX_CONFLICTING_COLLIDERS,
+                detail_of::TREATMENT_ORIENTATION_DEPENDS_ON_CONFLICT,
+                &[],
+            ),
+            (
+                "more implicated colliders than the budget",
+                1,
+                1,
+                detail_of::CONFLICT_RESOLUTION_BUDGET,
+                &["2 colliders", "above the 1"],
+            ),
+        ];
+        for (case, treatment, budget, reason, named) in cases {
+            let text = detail(&under_conflicts(treatment, budget).unwrap_err());
+            assert!(text.contains(reason), "{case}: {text}");
+            for fragment in named {
+                assert!(text.contains(fragment), "{case}: {text}");
+            }
+        }
+    }
     fn coefficient(point: f64, lower: f64, upper: f64, standard_error: f64) -> AdjustedEffect {
         AdjustedEffect {
             point,
@@ -1237,6 +1266,23 @@ mod tests {
 
 #[cfg(test)]
 mod shared_validation_order_tests {
+    use super::{FORMAT_VERSION, ParentSetEffectSource, Transformation};
+    use crate::error::IoError;
+
+    fn source(columns: Vec<Vec<f64>>, max_degree: u32) -> ParentSetEffectSource {
+        ParentSetEffectSource::new(
+            vec!["a".into(), "b".into(), "c".into()],
+            columns,
+            0,
+            1,
+            0,
+            0,
+            Transformation::Linear,
+            max_degree,
+            None,
+        )
+    }
+
     #[test]
     fn degree_refusal_precedes_bad_rows_after_header() {
         use super::{ParentSetEffectSource, Transformation};
@@ -1260,6 +1306,22 @@ mod shared_validation_order_tests {
         assert_eq!(source.validate().unwrap(), 8);
         source.version = 2;
         assert_eq!(source.validate().unwrap(), 8);
+    }
+
+    #[test]
+    fn current_and_first_format_versions_validate_and_unknown_versions_are_refused() {
+        let mut source = source(vec![vec![1.0; 8]; 3], 1);
+        for version in [1, FORMAT_VERSION] {
+            source.version = version;
+            assert_eq!(source.validate().unwrap(), 8, "version {version}");
+        }
+        source.version = 99;
+        assert!(matches!(
+            source.validate(),
+            Err(IoError::Refused { code, message })
+                if code == antecedent_core::reason_code!("invalid_argument")
+                    && message.contains("unknown format version")
+        ));
     }
 }
 

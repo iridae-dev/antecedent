@@ -73,18 +73,29 @@ def test_a_contrast_level_no_row_carries_is_refused():
         _cheap(_frame(np.tile([2.0, 5.0], 40)))
 
 
-@pytest.mark.parametrize("levels", [4, 3])
-def test_extra_discrete_levels_are_refused_or_restricted_to_the_binary_contrast(levels):
-    # A discrete treatment with levels beyond the contrasted 0 and 1 is not read as a dose:
-    # it is refused, or restricted by declaration to the two contrasted levels, whose
-    # overlap is then the binary one.
-    data = _frame((np.arange(80) % levels).astype(np.float64))
+@pytest.mark.parametrize(
+    ("treatment", "estimator", "restrictable"),
+    [
+        ((np.arange(80) % 4).astype(np.float64), None, True),
+        ((np.arange(80) % 3).astype(np.float64), None, True),
+        (np.linspace(0.0, 1.0, 80, endpoint=False), PropensityWeighting(), False),
+    ],
+    ids=["four_levels", "three_levels", "continuous_under_propensity_weighting"],
+)
+def test_undeclared_treatment_levels_are_refused_or_restricted_to_the_binary_contrast(
+    treatment, estimator, restrictable
+):
+    # A treatment with levels beyond the contrasted 0 and 1 is not read as a dose by a
+    # weighting estimator: it is refused, and a discrete one may be restricted by declaration
+    # to the two contrasted levels, whose overlap is then the binary one.
+    data = _frame(treatment)
     with pytest.raises(ac.errors.CausalError, match="treatment_level_undeclared"):
-        _cheap(data)
-    restricted = PropensityWeighting(other_levels="exclude_undeclared")
-    names = _names(_cheap(data, estimator=restricted))
-    assert "overlap.assessment" in names
-    assert "overlap.continuous_support" not in names
+        _cheap(data, estimator=estimator)
+    if restrictable:
+        restricted = PropensityWeighting(other_levels="exclude_undeclared")
+        names = _names(_cheap(data, estimator=restricted))
+        assert "overlap.assessment" in names
+        assert "overlap.continuous_support" not in names
 
 
 def test_degenerate_one_level_stays_off_continuous_overlap():
@@ -101,27 +112,9 @@ def test_missingness_after_complete_case_uses_remaining_sample():
     t[5] = 2.7
     mask = np.ones(80, dtype=bool)
     mask[5] = False
-    try:
-        names = _names(_cheap(_frame(t, mask)))
-    except ac.errors.CausalError as err:
-        assert "continuous_support" not in str(err)
-        return
+    names = _names(_cheap(_frame(t, mask)))
     assert "overlap.assessment" in names
-
-
-def test_propensity_weighting_refuses_continuous_treatment():
-    with pytest.raises(ac.errors.CausalError, match="treatment_level_undeclared"):
-        require_success(
-            ac.analyze(
-                _frame(np.linspace(0.0, 1.0, 80, endpoint=False)),
-                graph=GRAPH,
-                query=QUERY,
-                estimator=PropensityWeighting(),
-                refute=False,
-                inference=ac.Frequentist(bootstrap=0),
-                execution=ac.Execution(seed=9),
-            )
-        )
+    assert "overlap.continuous_support" not in names
 
 
 def test_propensity_weighting_accepts_two_valued_float():

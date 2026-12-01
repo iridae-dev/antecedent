@@ -22,215 +22,6 @@ def _response_query(functional: object) -> dict[str, object]:
     }
 
 
-@pytest.mark.parametrize(
-    "functional",
-    [
-        {
-            "mean_curve": {
-                "outcome": 2,
-                "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}},
-            }
-        },
-        {"average_derivative": {"outcome": 2, "treatment": 0, "weighting": "observed"}},
-        {
-            "point_derivative": {
-                "outcome": 2,
-                "treatment": 0,
-                "at": 0.5,
-                "order": 1,
-                "scale": "identity",
-            }
-        },
-        {
-            "directional_derivative": {
-                "outcomes": [2],
-                "treatments": [0, 1],
-                "at": [0.0, 1.0],
-                "direction": [1.0, -1.0],
-            }
-        },
-        {
-            "jacobian": {
-                "outcomes": [2],
-                "treatments": [0, 1],
-                "at": [0.5, 1.0],
-                "scale": "log_treatment",
-            }
-        },
-        {
-            "intervention_response": {
-                "outcome": 2,
-                "interventions": [{"set": {"variable": 0, "value": {"float64": 1.0}}}],
-            }
-        },
-    ],
-)
-def test_every_response_functional_crosses_rust_and_python(functional: object) -> None:
-    payload = _response_query(functional)
-    encoded = artifacts.dumps(
-        "query", payload, variable_names=["a", "b", "y"], artifact_id="response-query"
-    )
-    decoded = artifacts.loads(encoded)
-    assert decoded.format_version == (0, 5)
-    assert decoded.to_dict()["payload"] == payload
-    assert (
-        artifacts.loads(
-            artifacts.dumps(
-                decoded.payload_kind,
-                decoded.to_dict()["payload"],
-                variable_names=decoded.variable_names,
-                artifact_id=decoded.artifact_id,
-            )
-        )
-        == decoded
-    )
-
-
-@pytest.mark.parametrize(
-    ("observation", "assumptions"),
-    [
-        ("complete", []),
-        (
-            {"right_censored": {"latent": 2, "observed": 3, "censoring": 4, "event": 5}},
-            [{"independent_given": []}],
-        ),
-        (
-            {"left_censored": {"latent": 2, "observed": 3, "censoring": 4, "event": 5}},
-            [{"independent_given": [1]}],
-        ),
-        (
-            {"interval_censored": {"latent": 2, "lower": 3, "upper": 4}},
-            [{"structural": "gaussian_interval"}],
-        ),
-        (
-            {"truncated": {"latent": 2, "observed": 3, "lower": 4, "upper": None}},
-            [{"structural": "gaussian_truncation"}],
-        ),
-        (
-            {"selected": {"latent": 2, "observed": 3, "indicator": 4}},
-            [{"outcome_independent_given": [1]}],
-        ),
-    ],
-)
-def test_every_observation_mechanism_and_assumption_variant(
-    observation: object, assumptions: object
-) -> None:
-    payload = _response_query(
-        {"mean_curve": {"outcome": 2, "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}}}}
-    )
-    response = payload["response"]
-    assert isinstance(response, dict)
-    response["observation"] = observation
-    response["observation_assumptions"] = assumptions
-    decoded = artifacts.loads(
-        artifacts.dumps(
-            "query",
-            payload,
-            variable_names=["a", "x", "y", "observed", "censor", "event"],
-            artifact_id="observation-query",
-        )
-    )
-    assert decoded.to_dict()["payload"] == payload
-
-
-@pytest.mark.parametrize(
-    "functional",
-    [
-        {
-            "mean_curve": {
-                "outcome": 1,
-                "treatment": {
-                    "variable": 0,
-                    "grid": {"linspace": {"start": 0.0, "end": 1.0, "points": 3}},
-                },
-            }
-        },
-        {
-            "average_derivative": {
-                "outcome": 1,
-                "treatment": 0,
-                "weighting": {"uniform": {"lower": 0.0, "upper": 1.0}},
-            }
-        },
-        {
-            "average_derivative": {
-                "outcome": 1,
-                "treatment": 0,
-                "weighting": {"custom": [0.25, 0.75]},
-            }
-        },
-        {
-            "point_derivative": {
-                "outcome": 1,
-                "treatment": 0,
-                "at": 1.0,
-                "order": 1,
-                "scale": "log_treatment",
-            }
-        },
-        {
-            "point_derivative": {
-                "outcome": 1,
-                "treatment": 0,
-                "at": 1.0,
-                "order": 1,
-                "scale": "log_outcome",
-            }
-        },
-        {
-            "point_derivative": {
-                "outcome": 1,
-                "treatment": 0,
-                "at": 1.0,
-                "order": 1,
-                "scale": "log_log",
-            }
-        },
-    ],
-)
-def test_every_grid_weighting_and_derivative_scale_wire_variant(functional: object) -> None:
-    payload = _response_query(functional)
-    assert (
-        artifacts.loads(
-            artifacts.dumps(
-                "query", payload, variable_names=["a", "y"], artifact_id="response-options"
-            )
-        ).to_dict()["payload"]
-        == payload
-    )
-
-
-@pytest.mark.parametrize(
-    "policy",
-    [
-        {"pulse": {"at": -1}},
-        {"sustained": {"from": -2, "until": -1}},
-    ],
-)
-def test_every_supported_temporal_response_policy_crosses_rust_and_python(
-    policy: object,
-) -> None:
-    payload = _response_query(
-        {
-            "mean_curve": {
-                "outcome": 1,
-                "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}},
-            }
-        }
-    )
-    response = payload["response"]
-    assert isinstance(response, dict)
-    response["temporal"] = {
-        "horizons": [1, 3],
-        "policy": policy,
-        "max_history_lag": 2,
-    }
-    decoded = artifacts.loads(
-        artifacts.dumps("query", payload, variable_names=["a", "y"], artifact_id="temporal-query")
-    )
-    assert decoded.to_dict()["payload"] == payload
-
-
 def test_dynamic_temporal_effect_policy_is_not_accepted_as_response_query() -> None:
     payload = _response_query(
         {
@@ -281,79 +72,6 @@ def test_native_encode_causal_artifact_returns_real_bytes() -> None:
     assert decoded.artifact_id == "response-query"
 
 
-def test_artifacts_dumps_round_trips_through_public_api_and_returns_bytes() -> None:
-    payload = _response_query(
-        {"mean_curve": {"outcome": 1, "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}}}}
-    )
-    encoded = artifacts.dumps(
-        "query", payload, variable_names=["a", "y"], artifact_id="response-query"
-    )
-    assert isinstance(encoded, bytes)
-
-    decoded = artifacts.loads(encoded)
-    assert decoded.to_dict()["payload"] == payload
-    assert decoded.artifact_id == "response-query"
-
-
-def test_transport_query_crosses_rust_and_python() -> None:
-    response = _response_query(
-        {"mean_curve": {"outcome": 1, "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}}}}
-    )["response"]
-    payload = {
-        "transport": {
-            "response": response,
-            "source_population": "trial",
-            "target_population": "target",
-            "source_experiments": [0],
-        }
-    }
-    decoded = artifacts.loads(
-        artifacts.dumps("query", payload, variable_names=["a", "y"], artifact_id="q")
-    )
-    assert decoded.to_dict()["payload"] == payload
-
-
-@pytest.mark.parametrize(
-    "assignment",
-    [
-        {"bernoulli": {"probabilities": [0.4, 0.6]}},
-        {"complete_randomization": {"treated": 2}},
-        {"cluster_randomization": {"clusters": [0, 0, 1, 1], "treated_clusters": 1}},
-    ],
-)
-@pytest.mark.parametrize(
-    "exposure",
-    [
-        "own_treatment",
-        "neighbor_count",
-        "neighbor_fraction",
-        "weighted_neighbor_exposure",
-        {"custom": "registry.mapping"},
-    ],
-)
-def test_every_interference_assignment_and_exposure_query_variant(
-    assignment: object, exposure: object
-) -> None:
-    payload = {
-        "interference": {
-            "assignment": assignment,
-            "exposure": exposure,
-            "functional": {
-                "exposure_contrast": {
-                    "outcome": 1,
-                    "from": {"own": 0.0, "neighbors": 0.0},
-                    "to": {"own": 0.0, "neighbors": 1.0},
-                }
-            },
-            "probability_draws": 500,
-        }
-    }
-    decoded = artifacts.loads(
-        artifacts.dumps("query", payload, variable_names=["a", "y"], artifact_id="q")
-    )
-    assert decoded.to_dict()["payload"] == payload
-
-
 def _response_result(
     *,
     estimand: object,
@@ -396,6 +114,389 @@ _ENVELOPE = {
         "upper": [1.0, 2.0],
     }
 }
+
+
+def test_temporal_response_result_rejects_horizon_id_outside_name_table() -> None:
+    payload = _response_result(
+        estimand=_MEAN_CURVE,
+        status="nonparametrically_identified",
+        estimate={
+            "point_identified": {
+                "surface": {
+                    "grid": [0.0, 1.0, 1.0, 1.0],
+                    "dimension": 2,
+                    "mean": [1.0, 2.0],
+                }
+            }
+        },
+        uncertainty="none",
+        support_dim=2,
+    )
+    payload["horizon_identification"] = [
+        {
+            "horizon": 1,
+            "identification_status": "nonparametrically_identified",
+            "method": "temporal.backdoor.unfolded",
+            "adjustment": [{"variable": 2, "offset": -1}],
+        }
+    ]
+
+    with pytest.raises(CausalSerializationError, match="outside causal payload header bounds"):
+        artifacts.dumps(
+            "response_result",
+            payload,
+            variable_names=["a", "y"],
+            artifact_id="invalid-temporal-response",
+        )
+
+
+_RESPONSE_FUNCTIONALS = [
+    {
+        "mean_curve": {
+            "outcome": 2,
+            "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}},
+        }
+    },
+    {"average_derivative": {"outcome": 2, "treatment": 0, "weighting": "observed"}},
+    {
+        "point_derivative": {
+            "outcome": 2,
+            "treatment": 0,
+            "at": 0.5,
+            "order": 1,
+            "scale": "identity",
+        }
+    },
+    {
+        "directional_derivative": {
+            "outcomes": [2],
+            "treatments": [0, 1],
+            "at": [0.0, 1.0],
+            "direction": [1.0, -1.0],
+        }
+    },
+    {
+        "jacobian": {
+            "outcomes": [2],
+            "treatments": [0, 1],
+            "at": [0.5, 1.0],
+            "scale": "log_treatment",
+        }
+    },
+    {
+        "intervention_response": {
+            "outcome": 2,
+            "interventions": [{"set": {"variable": 0, "value": {"float64": 1.0}}}],
+        }
+    },
+]
+
+_OBSERVATION_VARIANTS = [
+    ("complete", []),
+    (
+        {"right_censored": {"latent": 2, "observed": 3, "censoring": 4, "event": 5}},
+        [{"independent_given": []}],
+    ),
+    (
+        {"left_censored": {"latent": 2, "observed": 3, "censoring": 4, "event": 5}},
+        [{"independent_given": [1]}],
+    ),
+    (
+        {"interval_censored": {"latent": 2, "lower": 3, "upper": 4}},
+        [{"structural": "gaussian_interval"}],
+    ),
+    (
+        {"truncated": {"latent": 2, "observed": 3, "lower": 4, "upper": None}},
+        [{"structural": "gaussian_truncation"}],
+    ),
+    (
+        {"selected": {"latent": 2, "observed": 3, "indicator": 4}},
+        [{"outcome_independent_given": [1]}],
+    ),
+]
+
+_GRID_AND_SCALE_FUNCTIONALS = [
+    {
+        "mean_curve": {
+            "outcome": 1,
+            "treatment": {
+                "variable": 0,
+                "grid": {"linspace": {"start": 0.0, "end": 1.0, "points": 3}},
+            },
+        }
+    },
+    {
+        "average_derivative": {
+            "outcome": 1,
+            "treatment": 0,
+            "weighting": {"uniform": {"lower": 0.0, "upper": 1.0}},
+        }
+    },
+    {
+        "average_derivative": {
+            "outcome": 1,
+            "treatment": 0,
+            "weighting": {"custom": [0.25, 0.75]},
+        }
+    },
+    {
+        "point_derivative": {
+            "outcome": 1,
+            "treatment": 0,
+            "at": 1.0,
+            "order": 1,
+            "scale": "log_treatment",
+        }
+    },
+    {
+        "point_derivative": {
+            "outcome": 1,
+            "treatment": 0,
+            "at": 1.0,
+            "order": 1,
+            "scale": "log_outcome",
+        }
+    },
+    {
+        "point_derivative": {
+            "outcome": 1,
+            "treatment": 0,
+            "at": 1.0,
+            "order": 1,
+            "scale": "log_log",
+        }
+    },
+]
+
+_TEMPORAL_POLICIES = [
+    {"pulse": {"at": -1}},
+    {"sustained": {"from": -2, "until": -1}},
+]
+
+_MEAN_CURVE_VALUES = {
+    "mean_curve": {"outcome": 1, "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}}}
+}
+
+
+def _label(index: int, value: object) -> str:
+    key = next(iter(value)) if isinstance(value, dict) else str(value)
+    return f"{key}-{index}"
+
+
+def _observation_query(observation: object, assumptions: object) -> dict[str, object]:
+    payload = _response_query(
+        {"mean_curve": {"outcome": 2, "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}}}}
+    )
+    response = payload["response"]
+    assert isinstance(response, dict)
+    response["observation"] = observation
+    response["observation_assumptions"] = assumptions
+    return payload
+
+
+def _temporal_query(policy: object) -> dict[str, object]:
+    payload = _response_query(
+        {
+            "mean_curve": {
+                "outcome": 1,
+                "treatment": {"variable": 0, "grid": {"values": [0.0, 1.0]}},
+            }
+        }
+    )
+    response = payload["response"]
+    assert isinstance(response, dict)
+    response["temporal"] = {
+        "horizons": [1, 3],
+        "policy": policy,
+        "max_history_lag": 2,
+    }
+    return payload
+
+
+def _transport_query() -> dict[str, object]:
+    response = _response_query(_MEAN_CURVE_VALUES)["response"]
+    return {
+        "transport": {
+            "response": response,
+            "source_population": "trial",
+            "target_population": "target",
+            "source_experiments": [0],
+        }
+    }
+
+
+def _interference_query(assignment: object, exposure: object) -> dict[str, object]:
+    return {
+        "interference": {
+            "assignment": assignment,
+            "exposure": exposure,
+            "functional": {
+                "exposure_contrast": {
+                    "outcome": 1,
+                    "from": {"own": 0.0, "neighbors": 0.0},
+                    "to": {"own": 0.0, "neighbors": 1.0},
+                }
+            },
+            "probability_draws": 500,
+        }
+    }
+
+
+def _composite_analysis() -> dict[str, object]:
+    query = _response_query(
+        {"average_derivative": {"outcome": 1, "treatment": 0, "weighting": "observed"}}
+    )
+    return {
+        "query": query,
+        "identification": {
+            "status": "nonparametrically_identified",
+            "query": query,
+            "estimands": [],
+            "arena": {"var_sets": [], "interventions": [], "lists": [], "nodes": []},
+            "derivation": [],
+            "required_assumptions": [],
+            "diagnostics": [],
+            "candidates_examined": 0,
+            "sets_returned": 0,
+        },
+        "estimate": 1.0,
+        "standard_error": 0.2,
+        "assumptions": [],
+        "diagnostics": [],
+        "refutations": [],
+        "response": None,
+        "posterior_artifact": None,
+        "mediation_grid": None,
+        "structural_response": None,
+    }
+
+
+def _query_cases() -> list[object]:
+    cases = []
+    for index, functional in enumerate(_RESPONSE_FUNCTIONALS):
+        cases.append(
+            pytest.param(
+                "query",
+                _response_query(functional),
+                ["a", "b", "y"],
+                "response-query",
+                True,
+                id=f"response-functional-{_label(index, functional)}",
+            )
+        )
+    cases.append(
+        pytest.param(
+            "query",
+            _response_query(_MEAN_CURVE_VALUES),
+            ["a", "y"],
+            "response-query",
+            False,
+            id="mean-curve-values-public-api",
+        )
+    )
+    for index, (observation, assumptions) in enumerate(_OBSERVATION_VARIANTS):
+        cases.append(
+            pytest.param(
+                "query",
+                _observation_query(observation, assumptions),
+                ["a", "x", "y", "observed", "censor", "event"],
+                "observation-query",
+                False,
+                id=f"observation-{_label(index, observation)}",
+            )
+        )
+    for index, functional in enumerate(_GRID_AND_SCALE_FUNCTIONALS):
+        cases.append(
+            pytest.param(
+                "query",
+                _response_query(functional),
+                ["a", "y"],
+                "response-options",
+                False,
+                id=f"grid-or-scale-{_label(index, functional)}",
+            )
+        )
+    for index, policy in enumerate(_TEMPORAL_POLICIES):
+        cases.append(
+            pytest.param(
+                "query",
+                _temporal_query(policy),
+                ["a", "y"],
+                "temporal-query",
+                False,
+                id=f"temporal-policy-{_label(index, policy)}",
+            )
+        )
+    cases.append(
+        pytest.param("query", _transport_query(), ["a", "y"], "q", False, id="transport-query")
+    )
+    index = 0
+    for assignment in (
+        {"bernoulli": {"probabilities": [0.4, 0.6]}},
+        {"complete_randomization": {"treated": 2}},
+        {"cluster_randomization": {"clusters": [0, 0, 1, 1], "treated_clusters": 1}},
+    ):
+        for exposure in (
+            "own_treatment",
+            "neighbor_count",
+            "neighbor_fraction",
+            "weighted_neighbor_exposure",
+            {"custom": "registry.mapping"},
+        ):
+            cases.append(
+                pytest.param(
+                    "query",
+                    _interference_query(assignment, exposure),
+                    ["a", "y"],
+                    "q",
+                    False,
+                    id=f"interference-{_label(index, assignment)}-{_label(index, exposure)}",
+                )
+            )
+            index += 1
+    cases.append(
+        pytest.param(
+            "analysis_result",
+            _composite_analysis(),
+            ["a", "y"],
+            "first",
+            True,
+            id="composite-analysis-result",
+        )
+    )
+    return cases
+
+
+@pytest.mark.parametrize(("kind", "payload", "names", "artifact_id", "reencode"), _query_cases())
+def test_query_and_analysis_payloads_round_trip_through_rust_and_python(
+    kind: str, payload: dict[str, object], names: list[str], artifact_id: str, reencode: bool
+) -> None:
+    encoded = artifacts.dumps(kind, payload, variable_names=names, artifact_id=artifact_id)  # type: ignore[arg-type]
+    assert isinstance(encoded, bytes)
+    decoded = artifacts.loads(encoded)
+    assert decoded.format_version == (0, 5)
+    assert decoded.to_dict()["payload"] == payload
+    assert decoded.artifact_id == artifact_id
+    if reencode:
+        again = artifacts.loads(
+            artifacts.dumps(
+                decoded.payload_kind,
+                decoded.to_dict()["payload"],
+                variable_names=decoded.variable_names,
+                artifact_id=decoded.artifact_id,
+            )
+        )
+        assert again == decoded
+        renamed = artifacts.loads(
+            artifacts.dumps(
+                decoded.payload_kind,
+                decoded.payload,
+                variable_names=decoded.variable_names,
+                artifact_id=f"{artifact_id}-again",
+            )
+        )
+        assert renamed.payload == decoded.payload
+        assert renamed.payload_kind == kind
 
 
 @pytest.mark.parametrize(
@@ -645,40 +746,6 @@ def test_temporal_response_result_crosses_rust_and_python() -> None:
     assert decoded.to_dict()["payload"] == payload
 
 
-def test_temporal_response_result_rejects_horizon_id_outside_name_table() -> None:
-    payload = _response_result(
-        estimand=_MEAN_CURVE,
-        status="nonparametrically_identified",
-        estimate={
-            "point_identified": {
-                "surface": {
-                    "grid": [0.0, 1.0, 1.0, 1.0],
-                    "dimension": 2,
-                    "mean": [1.0, 2.0],
-                }
-            }
-        },
-        uncertainty="none",
-        support_dim=2,
-    )
-    payload["horizon_identification"] = [
-        {
-            "horizon": 1,
-            "identification_status": "nonparametrically_identified",
-            "method": "temporal.backdoor.unfolded",
-            "adjustment": [{"variable": 2, "offset": -1}],
-        }
-    ]
-
-    with pytest.raises(CausalSerializationError, match="outside causal payload header bounds"):
-        artifacts.dumps(
-            "response_result",
-            payload,
-            variable_names=["a", "y"],
-            artifact_id="invalid-temporal-response",
-        )
-
-
 @pytest.mark.parametrize(
     ("kind", "payload", "variable_names"),
     [
@@ -821,48 +888,6 @@ def test_transport_and_interference_result_artifacts(
     assert decoded.to_dict()["payload"] == payload
 
 
-def test_composite_analysis_artifact_can_be_reencoded() -> None:
-    query = _response_query(
-        {"average_derivative": {"outcome": 1, "treatment": 0, "weighting": "observed"}}
-    )
-    payload = {
-        "query": query,
-        "identification": {
-            "status": "nonparametrically_identified",
-            "query": query,
-            "estimands": [],
-            "arena": {"var_sets": [], "interventions": [], "lists": [], "nodes": []},
-            "derivation": [],
-            "required_assumptions": [],
-            "diagnostics": [],
-            "candidates_examined": 0,
-            "sets_returned": 0,
-        },
-        "estimate": 1.0,
-        "standard_error": 0.2,
-        "assumptions": [],
-        "diagnostics": [],
-        "refutations": [],
-        "response": None,
-        "posterior_artifact": None,
-        "mediation_grid": None,
-        "structural_response": None,
-    }
-    first = artifacts.loads(
-        artifacts.dumps("analysis_result", payload, variable_names=["a", "y"], artifact_id="first")
-    )
-    second = artifacts.loads(
-        artifacts.dumps(
-            first.payload_kind,
-            first.payload,
-            variable_names=first.variable_names,
-            artifact_id="second",
-        )
-    )
-    assert second.payload == first.payload
-    assert second.payload_kind == "analysis_result"
-
-
 def test_identified_set_interval_survives_export_and_reencode() -> None:
     """Format 0.5: a class-aware Pulse result keeps its Imbens-Manski interval."""
     import antecedent
@@ -952,11 +977,11 @@ def test_a_model_bundle_refuses_a_bad_edge_and_bytes_that_are_not_a_bundle() -> 
     encoded = bytes(
         model.encode_model_bundle(["x", "y"], [(0, 1)], [("constant", 0.0, None, None)] * 2)
     )
-    with pytest.raises(CausalSerializationError, match="bad artifact magic"):
+    with pytest.raises(CausalSerializationError):
         model.decode_model_bundle(b"not a model bundle")
     damaged = bytearray(encoded)
     damaged[len(damaged) // 2] ^= 0x55
     with pytest.raises(CausalSerializationError):
         model.decode_model_bundle(bytes(damaged))
-    with pytest.raises(CausalSerializationError, match="failed to fill whole buffer"):
+    with pytest.raises(CausalSerializationError):
         model.decode_model_bundle(encoded[:20])

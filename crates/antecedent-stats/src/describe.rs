@@ -128,17 +128,18 @@ mod tests {
         clippy::float_cmp,
         reason = "exact comparison against exactly representable or bit-identical reference values"
     )]
-    fn iid_se_propagates_nan_instead_of_reporting_zero() {
-        assert!(iid_se(&[1.0, f64::NAN, 3.0]).is_nan());
-        assert!(iid_se(&[f64::NAN, f64::NAN]).is_nan());
-        assert!(!iid_se(&[1.0, f64::INFINITY, 3.0]).is_finite());
+    fn iid_se_is_nan_when_undefined_and_zero_only_for_a_constant_sample() {
+        let nan_cases: [(&str, &[f64]); 4] = [
+            ("nan among values", &[1.0, f64::NAN, 3.0]),
+            ("all nan", &[f64::NAN, f64::NAN]),
+            ("empty", &[]),
+            ("single value", &[3.0]),
+        ];
+        for (case, values) in nan_cases {
+            assert!(iid_se(values).is_nan(), "{case}");
+        }
+        assert!(!iid_se(&[1.0, f64::INFINITY, 3.0]).is_finite(), "infinity among values");
         // A genuinely constant sample is still an exact zero.
-        assert_eq!(iid_se(&[2.0, 2.0, 2.0]), 0.0);
-    }
-
-    #[test]
-    fn iid_se_is_nan_below_two_values() {
-        assert!(iid_se(&[]).is_nan());
-        assert!(iid_se(&[3.0]).is_nan());
+        assert_eq!(iid_se(&[2.0, 2.0, 2.0]), 0.0, "constant sample");
     }
 }

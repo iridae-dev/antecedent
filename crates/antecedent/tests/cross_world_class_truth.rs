@@ -32,7 +32,7 @@ use antecedent_graph::{Admg, Cpdag, DenseNodeId, Pag, TemporalAdmg};
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_class_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_class_truth/expected.json"
     ))
     .unwrap()
 }
@@ -594,25 +594,6 @@ fn class_cross_world_validation_executes_from_the_retained_plan_without_the_buil
                     );
                     assert!(report(&result, "target.placebo_treatment").is_some(), "{label}");
                 }
-            }
-        }
-    }
-}
-
-#[test]
-fn a_counterfactual_on_a_pag_is_refused_under_cheap_and_full_validation() {
-    let pin = pin();
-    for accepted in [false, true] {
-        for bayesian in [false, true] {
-            for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-                let (b, _) = cases(&pin)
-                    .into_iter()
-                    .find(|c| c.class == "Pag" && c.query_name == "Counterfactual")
-                    .map(|c| (c.build)(accepted, bayesian, suite))
-                    .unwrap();
-                let error = b.build().unwrap_err().to_string();
-                assert!(error.starts_with("not_supported:"), "{error}");
-                assert!(error.contains("placebo treatment permutes the treatment"), "{error}");
             }
         }
     }

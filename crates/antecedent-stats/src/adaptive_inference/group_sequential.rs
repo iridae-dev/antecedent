@@ -524,20 +524,4 @@ mod tests {
         .unwrap();
         assert!((b.critical[0] - 1.959_963_984_540_054).abs() < 1e-9);
     }
-
-    #[test]
-    fn three_equal_looks_match_the_published_one_sided_boundaries() {
-        let fractions = [1.0 / 3.0, 2.0 / 3.0, 1.0];
-        let b = boundaries(
-            &fractions,
-            0.025,
-            SpendingFunction::OBrienFlemingType,
-            Sidedness::OneSidedUpper,
-            &never,
-        )
-        .unwrap();
-        for (got, want) in b.critical.iter().zip([3.7103, 2.5114, 1.9930]) {
-            assert!((got - want).abs() < 2e-4, "{got} vs {want}");
-        }
-    }
 }

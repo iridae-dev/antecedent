@@ -245,7 +245,7 @@ mod tests {
     }
 
     #[test]
-    fn acceptance_is_relative_to_the_diagonal() {
+    fn spd_acceptance_is_relative_to_the_diagonal_and_qr_inverse_refuses_degenerate_input() {
         // A well-conditioned matrix in tiny units is positive definite, not "singular".
         let tiny = [4.0e-15, 2.0e-15, 2.0e-15, 5.0e-15];
         assert!(SpdFactor::new(&tiny, 2).is_some());
@@ -256,6 +256,14 @@ mod tests {
         // Wrong size and non-finite entries are refused.
         assert!(SpdFactor::new(&[1.0, 0.0, 0.0], 2).is_none());
         assert!(SpdFactor::new(&[f64::NAN, 0.0, 0.0, 1.0], 2).is_none());
+
+        // The QR inverse refuses rank deficiency and bad shapes.
+        let collinear: Vec<f64> = [vec![1.0; 4], vec![2.0; 4]].concat();
+        assert!(xtx_inverse_qr(&collinear, 4, 2).is_none());
+        assert!(xtx_inverse_qr(&[1.0, 2.0], 1, 2).is_none());
+        assert!(xtx_inverse_qr(&[], 0, 0).is_none());
+        assert!(xtx_inverse_qr(&[1.0, f64::NAN, 1.0, 2.0], 2, 2).is_none());
+        assert!(xtx_inverse_qr(&[0.0, 0.0, 1.0, 2.0], 2, 2).is_none());
     }
 
     #[test]
@@ -281,15 +289,5 @@ mod tests {
             x.iter().enumerate().map(|(i, v)| if i >= 6 { v * 1e-9 } else { *v }).collect();
         let scaled_inverse = xtx_inverse_qr(&scaled, 6, 2).expect("scale-free");
         assert!((scaled_inverse[3] * 1e-18 - 6.0 / 105.0).abs() < 1e-9);
-    }
-
-    #[test]
-    fn qr_inverse_refuses_rank_deficiency_and_bad_shapes() {
-        let collinear: Vec<f64> = [vec![1.0; 4], vec![2.0; 4]].concat();
-        assert!(xtx_inverse_qr(&collinear, 4, 2).is_none());
-        assert!(xtx_inverse_qr(&[1.0, 2.0], 1, 2).is_none());
-        assert!(xtx_inverse_qr(&[], 0, 0).is_none());
-        assert!(xtx_inverse_qr(&[1.0, f64::NAN, 1.0, 2.0], 2, 2).is_none());
-        assert!(xtx_inverse_qr(&[0.0, 0.0, 1.0, 2.0], 2, 2).is_none());
     }
 }

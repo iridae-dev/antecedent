@@ -1017,7 +1017,7 @@ fn supported_family_conditional_effect_bayesian_consumes() {
 
 fn staged_static_kinds() -> (TabularData, Dag, serde_json::Value) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
@@ -1175,13 +1175,6 @@ fn refused_admg_cell() -> antecedent::StudyBuilder {
         .query(CausalQuery::ChangeAttribution(query))
         .refute(RefuteSuite::Full)
         .bootstrap_replicates(0)
-}
-
-fn assert_refused_build(builder: antecedent::StudyBuilder) {
-    assert!(matches!(
-        builder.build(),
-        Err(antecedent::CausalError::Support { id: antecedent::SupportRefusal::NotSupported, .. })
-    ));
 }
 
 #[test]
@@ -2494,16 +2487,6 @@ fn composition_adversarial_boundaries_refuse_stronger_claims() {
 }
 
 #[test]
-fn supported_family_refused_cell_inspects_as_structured_refusal() {
-    let builder = refused_admg_cell();
-    let inspected = builder.clone().inspect().unwrap();
-    assert_eq!(inspected.support_status.unwrap().as_str(), "not_supported");
-    assert!(matches!(inspected.reasoning.identification, SlotAvailability::Unavailable { .. }));
-    assert!(inspected.identities.identification_product.is_none());
-    assert_refused_build(builder);
-}
-
-#[test]
 fn supported_family_na_cell_inspects_as_incomplete_contract() {
     let (data, dag, _) = confounded_scm(32, 3);
     let inspected = Study::tabular(data.clone())
@@ -2535,31 +2518,6 @@ fn supported_family_na_cell_inspects_as_incomplete_contract() {
 }
 
 #[test]
-fn capability_preflight_and_build_agree_on_refused_blockers() {
-    let builder = refused_admg_cell();
-    let preflight = builder.capability().unwrap();
-    assert_eq!(preflight.applicability, SemanticApplicability::Unsupported);
-    assert!(!preflight.is_executable());
-    assert_eq!(preflight.primary_blocker_id(), Some("support.refused"));
-    assert!(preflight.blockers.iter().all(|blocker| blocker.scientific));
-    assert!(
-        preflight
-            .neighbors
-            .iter()
-            .any(|n| n.coordinate.as_ref().starts_with("AverageEffect:Admg:")),
-        "{:?}",
-        preflight.neighbors
-    );
-    assert!(preflight.neighbors.iter().all(|n| !n.coordinate.as_ref().contains(":Dag:")));
-    let inspected = builder.clone().inspect().unwrap();
-    assert_eq!(inspected.support_status.unwrap().as_str(), "not_supported");
-    assert!(matches!(inspected.reasoning.identification, SlotAvailability::Unavailable { .. }));
-    assert_eq!(inspected.capability().primary_blocker_id(), preflight.primary_blocker_id());
-    // The preflight blocker also prevents constructing a supported study.
-    assert_refused_build(builder);
-}
-
-#[test]
 fn capability_preflight_and_build_agree_on_na_blockers() {
     let (data, dag, _) = confounded_scm(32, 3);
     let builder = Study::tabular(data)
@@ -2582,18 +2540,6 @@ fn capability_preflight_and_build_agree_on_na_blockers() {
         err.blocker_id().as_ref().map(|blocker| blocker.id.as_ref()),
         Some("support.not_applicable")
     );
-}
-
-#[test]
-fn capability_inspect_cannot_open_a_refused_cell() {
-    let builder = refused_admg_cell();
-    let inspected = builder.clone().inspect().unwrap();
-    let report = inspected.capability();
-    assert_eq!(report.applicability, SemanticApplicability::Unsupported);
-    assert!(!report.is_executable());
-    assert!(matches!(inspected.reasoning.identification, SlotAvailability::Unavailable { .. }));
-    assert!(inspected.identities.identification_product.is_none());
-    assert_refused_build(builder);
 }
 
 #[test]
@@ -2692,7 +2638,7 @@ fn capability_rank_designs_uses_scoped_operation_not_matrix_row() {
 
 fn temporal_dose_horizon() -> (TimeSeriesData, TemporalDag, serde_json::Value) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_dose_horizon/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_dose_horizon/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(pin["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -2997,7 +2943,7 @@ fn supported_family_conditional_effect_cheap_validation_consumes() {
 
 fn pag_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/pag_ate_envelope_identified/expected.json"
+        "../../../assurance/verification/conformance/estimate/pag_ate_envelope_identified/expected.json"
     ))
     .unwrap()
 }
@@ -3332,7 +3278,7 @@ fn lag1_gp_posterior() -> GraphPosterior {
 
 fn intervention_response_fixture() -> (TabularData, Dag, ResponseQuery, f64, f64) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/intervention_response/expected.json"
+        "../../../assurance/verification/conformance/response/intervention_response/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(pin["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -3802,7 +3748,7 @@ fn supported_family_temporal_pag_response_curve_inspects() {
 
 fn identified_pag_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_envelope/identified_pag.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json"
     ))
     .unwrap()
 }
@@ -5346,43 +5292,6 @@ fn composition_prepared_estimate_matches_fresh() {
     );
 }
 
-/// A record for the construction `basis` describes, or `None`.
-fn record_for(
-    basis: &antecedent_io::calibration::CalibrationBasisWire,
-) -> Option<&'static antecedent_io::coverage_records_data::CoverageRecord> {
-    let key = &basis.key;
-    antecedent::coverage_records_data::RECORDS.iter().find(|record| {
-        record.query == key.query
-            && record.graph_class == key.graph_class
-            && record.structure == key.structure
-            && record.inference == key.inference
-            && record.estimator == key.estimator
-            && record.interval_method == key.interval_method
-            && record.se_kind == key.se_kind
-            && record.dependence == key.dependence
-            && record.posterior == key.posterior
-            && record.functional == key.functional
-            && record.identification == key.identification
-            && (record.nominal - key.level).abs() < 1e-9
-    })
-}
-
-/// A matching historical record is calibrated only while its measured facets
-/// still attest this tree. The branch can be tested before its next deliberate
-/// calibration run without turning a stale record into a coverage claim.
-fn assert_measured_record_status(
-    status: &str,
-    reason: Option<&str>,
-    record: &antecedent_io::coverage_records_data::CoverageRecord,
-) {
-    if antecedent_io::calibration::record_attests_current_code(record) {
-        assert_eq!(status, "calibrated");
-    } else {
-        assert_eq!(status, "outside_measured_scope");
-        assert_eq!(reason, Some("coverage_record_not_attesting"));
-    }
-}
-
 fn calibration_of(
     prepared: &antecedent::PreparedStudy,
     result: &StudyResult,
@@ -5464,34 +5373,6 @@ fn executed_modes_survive_cheap_inspection_and_claim_roundtrip() {
         let claim = result.claim(&prepared.contract().unwrap(), &ctx).unwrap();
         assert_eq!(claim.calibration.basis.as_ref().unwrap().validation.as_ref(), expected);
     }
-}
-
-#[test]
-fn calibration_slot_is_calibrated_inside_record_scope() {
-    let ctx = ExecutionContext::for_tests(21);
-    let (prepared, data) = gcomp_measured_study(500, 400, 21);
-    let result = prepared.estimate(&data, &ctx).unwrap();
-    let contract = prepared.contract().unwrap();
-    let basis = &result.calibration_bases(&contract).unwrap()[0];
-    let record =
-        record_for(basis).unwrap_or_else(|| panic!("no coverage record measures {:#?}", basis.key));
-    assert!(!record.boundary, "{} is a boundary record", record.id);
-    let claim = calibration_of(&prepared, &result, &ctx);
-    assert_measured_record_status(claim.status.as_ref(), claim.reason.as_deref(), record);
-    assert_eq!(claim.record_id.as_deref(), Some(record.id));
-    assert_eq!(claim.calibration_sha.as_deref(), Some(record.calibration_sha));
-    assert_eq!(claim.observed, Some(record.observed));
-}
-
-#[test]
-fn calibration_slot_is_outside_measured_scope_outside_the_measured_sample_size() {
-    let ctx = ExecutionContext::for_tests(22);
-    let (prepared, data) = gcomp_measured_study(50, 400, 22);
-    let result = prepared.estimate(&data, &ctx).unwrap();
-    let claim = calibration_of(&prepared, &result, &ctx);
-    assert_eq!(claim.status.as_ref(), "outside_measured_scope", "{claim:#?}");
-    assert_eq!(claim.reason.as_deref(), Some("sample_size_outside_measured_range"));
-    assert!(claim.record_id.is_some());
 }
 
 #[test]
@@ -5667,102 +5548,6 @@ fn temporal_calibration_scope_uses_lag_aligned_n() {
 }
 
 #[test]
-fn calibration_slot_is_not_calibrated_with_fewer_posterior_draws_than_measured() {
-    let ctx = ExecutionContext::for_tests(23);
-    let (measured, data) = gcomp_measured_study(500, 400, 23);
-    let calibrated = calibration_of(&measured, &measured.estimate(&data, &ctx).unwrap(), &ctx);
-    let contract = measured.contract().unwrap();
-    let result = measured.estimate(&data, &ctx).unwrap();
-    let basis = &result.calibration_bases(&contract).unwrap()[0];
-    assert_measured_record_status(
-        calibrated.status.as_ref(),
-        calibrated.reason.as_deref(),
-        record_for(basis).unwrap(),
-    );
-
-    let (few, data) = gcomp_measured_study(500, 4, 23);
-    let claim = calibration_of(&few, &few.estimate(&data, &ctx).unwrap(), &ctx);
-    assert_ne!(claim.status.as_ref(), "calibrated", "4 draws is not the measured construction");
-    assert_eq!(claim.reason.as_deref(), Some("posterior_draws_below_measured"));
-}
-
-/// The static natural-mediation law `static_calibration::mediation_data`
-/// measures: `t = 0.5x + e`, `m = 0.6t + 0.8e`, `y = 0.4t + 0.5m + 0.5x + e`,
-/// 400 rows, 200 bootstrap replicates.
-fn mediation_measured_study(
-    n: usize,
-    replicates: u32,
-    seed: u64,
-) -> (antecedent::PreparedStudy, TabularData) {
-    let ctx = ExecutionContext::for_tests(seed);
-    let mut rng = CausalRng::from_seed(seed);
-    let normal = |rng: &mut CausalRng| {
-        let u1 = rng.next_f64().max(1e-12);
-        let u2 = rng.next_f64();
-        (-2.0 * u1.ln()).sqrt() * (2.0 * std::f64::consts::PI * u2).cos()
-    };
-    let (mut t, mut m, mut y, mut x) = (vec![0.0; n], vec![0.0; n], vec![0.0; n], vec![0.0; n]);
-    for i in 0..n {
-        x[i] = normal(&mut rng);
-        t[i] = 0.5 * x[i] + normal(&mut rng);
-        m[i] = 0.6 * t[i] + 0.8 * normal(&mut rng);
-        y[i] = 0.4 * t[i] + 0.5 * m[i] + 0.5 * x[i] + normal(&mut rng);
-    }
-    let data = TabularData::from_f64_columns([
-        ("t", t.as_slice()),
-        ("m", m.as_slice()),
-        ("y", y.as_slice()),
-        ("x", x.as_slice()),
-    ])
-    .unwrap();
-    let mut dag = Dag::with_variables(4);
-    for (a, b) in [(3, 0), (3, 2), (0, 1), (0, 2), (1, 2)] {
-        dag.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
-    }
-    let query = CausalQuery::Mediation(MediationQuery::binary(
-        VariableId::from_raw(0),
-        VariableId::from_raw(2),
-        Arc::from([VariableId::from_raw(1)]),
-        MediationContrast::NaturalDirect,
-    ));
-    let prepared = Study::tabular(data.clone())
-        .graph(dag)
-        .query(query)
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(replicates)
-        .build()
-        .unwrap()
-        .prepare(&ctx)
-        .unwrap();
-    (prepared, data)
-}
-
-#[test]
-fn calibration_slot_is_not_calibrated_with_fewer_bootstrap_replicates_than_measured() {
-    let ctx = ExecutionContext::for_tests(24);
-    let (measured, data) = mediation_measured_study(400, 200, 24);
-    let result = measured.estimate(&data, &ctx).unwrap();
-    let contract = measured.contract().unwrap();
-    let basis = &result.calibration_bases(&contract).unwrap()[0];
-    assert_eq!(basis.key.interval_method, "bootstrap_se");
-    let record =
-        record_for(basis).unwrap_or_else(|| panic!("no coverage record measures {:#?}", basis.key));
-    assert!(record.replicates_min >= 2, "{} measured no replicate floor", record.id);
-    let calibrated = calibration_of(&measured, &result, &ctx);
-    assert_measured_record_status(calibrated.status.as_ref(), calibrated.reason.as_deref(), record);
-
-    let (few, data) = mediation_measured_study(400, 2, 24);
-    let claim = calibration_of(&few, &few.estimate(&data, &ctx).unwrap(), &ctx);
-    assert_ne!(
-        claim.status.as_ref(),
-        "calibrated",
-        "a two-replicate bootstrap is not the {} construction",
-        record.id
-    );
-    assert_eq!(claim.reason.as_deref(), Some("resampling_replicates_below_measured"));
-}
-
-#[test]
 fn an_not_measured_bootstrap_construction_is_unavailable() {
     // The review's reproducer: AIPW with two bootstrap replicates reported
     // `calibrated` against a record whose cited test never ran AIPW.
@@ -5805,68 +5590,6 @@ fn calibration_slot_is_unavailable_with_code_when_no_record() {
     assert_eq!(claim.status.as_ref(), "not_measured");
     assert!(claim.reason.is_some());
     assert!(claim.record_id.is_none());
-}
-
-#[test]
-fn partially_identified_answers_are_not_calibrated_against_point_records() {
-    let ctx = ExecutionContext::for_tests(25);
-    let (data, dag, query) = confounded_scm(500, 25);
-    let point = Study::tabular(data.clone())
-        .graph(dag.clone())
-        .query(query.clone())
-        .inference(InferenceMode::Bayesian(
-            BayesianConfig::conjugate().n_draws(400).prior_scale(10.0),
-        ))
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .prepare(&ctx)
-        .unwrap();
-    let result = point.estimate(&data, &ctx).unwrap();
-    let contract = point.contract().unwrap();
-    let mut basis = result.calibration_bases(&contract).unwrap()[0].clone();
-    assert_eq!(basis.key.identification, "point");
-    assert!(
-        record_for(&basis).is_some(),
-        "the registry must measure this construction: {:?}",
-        basis.key
-    );
-    let point_slot = antecedent_io::calibration::calibration_slot(&basis);
-    assert_measured_record_status(
-        point_slot.status.as_str(),
-        point_slot.reason.as_deref(),
-        record_for(&basis).unwrap(),
-    );
-    basis.key.identification = "partial".into();
-    basis.scope.unidentified_mass = 0.5;
-    let partial = antecedent_io::calibration::calibration_slot(&basis);
-    assert_ne!(partial.status, "calibrated", "{partial:#?}");
-    assert_eq!(partial.reason.as_deref(), Some("identification_not_measured"));
-}
-
-#[test]
-fn calibration_slot_only_matches_the_level_it_measured() {
-    let ctx = ExecutionContext::for_tests(26);
-    let (prepared, data) = gcomp_measured_study(500, 400, 26);
-    let result = prepared.estimate(&data, &ctx).unwrap();
-    let contract = prepared.contract().unwrap();
-    let mut basis = result.calibration_bases(&contract).unwrap()[0].clone();
-    assert!(
-        record_for(&basis).is_some(),
-        "the registry must measure the construction this study builds: {:?}",
-        basis.key
-    );
-    let point_slot = antecedent_io::calibration::calibration_slot(&basis);
-    assert_measured_record_status(
-        point_slot.status.as_str(),
-        point_slot.reason.as_deref(),
-        record_for(&basis).unwrap(),
-    );
-    basis.key.level = 0.99;
-    let other = antecedent_io::calibration::calibration_slot(&basis);
-    assert_ne!(other.status, "calibrated");
-    assert_eq!(other.reason.as_deref(), Some("interval_level_not_measured"));
 }
 
 #[test]

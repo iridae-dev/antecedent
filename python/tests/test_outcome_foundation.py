@@ -135,7 +135,7 @@ def test_portable_refusal_is_distinct_from_unavailable_and_never_upgraded_by_a_p
     assert answer.value is None
 
 
-def test_inspect_and_repr_do_not_serialize_or_export_scientific_readings():
+def test_inspection_never_serializes_or_exports(monkeypatch):
     @dataclass(repr=False)
     class Reading(ScientificResult):
         status: str
@@ -156,22 +156,19 @@ def test_inspect_and_repr_do_not_serialize_or_export_scientific_readings():
     assert reading.inspect().details["status"] == "identified"
     assert "Reading" in repr(as_outcome(reading))
 
-
-def test_execution_inspection_uses_retained_contract_without_exporting():
+    # Execution inspection reads the retained contract and never exports a native execution.
     class ExplodingExecution:
         def export_contracted_artifact(self):
             raise AssertionError("inspection must not export a native execution")
 
-    class Reading(ResultAPI):
+    class ExecutedReading(ResultAPI):
         _execution = ExplodingExecution()
         reasoning = ReasoningSlots.from_contract({})
         answer = Answer("point", value=2.0)
 
-    report = Reading().inspect()
-    assert report.answer.value == 2.0
+    assert ExecutedReading().inspect().answer.value == 2.0
 
-
-def test_reasoning_inspection_does_not_call_to_dict(monkeypatch):
+    # Reasoning inspection never calls to_dict.
     slots = ReasoningSlots.from_contract({})
     monkeypatch.setattr(ReasoningSlots, "to_dict", lambda _: pytest.fail("hidden serialization"))
     assert as_inspection(slots).stage == "prepared"

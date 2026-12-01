@@ -147,48 +147,74 @@ def test_a_weighted_law_is_the_same_as_the_sample_it_describes() -> None:
     assert weighted.upper == pytest.approx(TABLE1["expected"]["upper"], abs=1e-9)
 
 
-def test_a_declared_dependent_design_refuses_the_row_level_draw() -> None:
-    data = _counts_sample(TABLE1["cells"], 1_000)
-    with pytest.raises(CausalError) as refusal:
-        require_success(
-            ant.analyze(
-                data,
+def _refusal_data() -> dict[str, np.ndarray]:
+    return _counts_sample(TABLE1["cells"], 1_000)
+
+
+def _not_coded_zero_one():
+    data = _refusal_data()
+    data["d"] = data["d"] * 2.0
+    return ant.analyze(data, query=QUERY, refute="none")
+
+
+@pytest.mark.parametrize(
+    ("run", "error_type", "match", "reason_code"),
+    [
+        pytest.param(
+            lambda: ant.analyze(
+                _refusal_data(),
                 query=QUERY,
                 refute="none",
                 inference=ant.Frequentist(bootstrap=50),
                 sampling_design="dependent_time_series",
-            )
-        )
-    assert "design" in str(refusal.value).lower()
-
-
-def test_a_column_that_is_not_coded_zero_one_is_refused() -> None:
-    data = _counts_sample(TABLE1["cells"], 1_000)
-    data["d"] = data["d"] * 2.0
-    with pytest.raises(CausalError, match="coded exactly 0 and 1"):
-        require_success(ant.analyze(data, query=QUERY, refute="none"))
-
-
-def test_graph_and_refutation_options_do_not_apply() -> None:
-    data = _counts_sample(TABLE1["cells"], 1_000)
-    with pytest.raises(CausalUnsupportedError) as graph:
-        require_success(
-            ant.analyze(data, query=QUERY, graph=[("z", "d"), ("d", "y")], refute="none")
-        )
-    assert graph.value.reason_code == "option_not_applicable"
-    with pytest.raises(CausalUnsupportedError) as refute:
-        require_success(ant.analyze(data, query=QUERY, refute="full"))
-    assert refute.value.reason_code == "option_not_applicable"
-
-
-def test_the_estimator_follows_the_inference_mode() -> None:
-    data = _counts_sample(TABLE1["cells"], 1_000)
-    with pytest.raises(CausalUnsupportedError, match="selects its identifier and estimator itself"):
-        require_success(
-            ant.analyze(
-                data, query=QUERY, estimator="bayesian.iv_bounds.endpoint_bootstrap", refute="none"
-            )
-        )
+            ),
+            CausalError,
+            "(?i)design",
+            None,
+            id="dependent-design-refuses-the-row-level-draw",
+        ),
+        pytest.param(
+            _not_coded_zero_one,
+            CausalError,
+            "coded exactly 0 and 1",
+            None,
+            id="column-not-coded-zero-one",
+        ),
+        pytest.param(
+            lambda: ant.analyze(
+                _refusal_data(), query=QUERY, graph=[("z", "d"), ("d", "y")], refute="none"
+            ),
+            CausalUnsupportedError,
+            None,
+            "option_not_applicable",
+            id="graph-does-not-apply",
+        ),
+        pytest.param(
+            lambda: ant.analyze(_refusal_data(), query=QUERY, refute="full"),
+            CausalUnsupportedError,
+            None,
+            "option_not_applicable",
+            id="refutation-does-not-apply",
+        ),
+        pytest.param(
+            lambda: ant.analyze(
+                _refusal_data(),
+                query=QUERY,
+                estimator="bayesian.iv_bounds.endpoint_bootstrap",
+                refute="none",
+            ),
+            CausalUnsupportedError,
+            "selects its identifier and estimator itself",
+            None,
+            id="estimator-follows-the-inference-mode",
+        ),
+    ],
+)
+def test_invalid_iv_bounds_requests_are_refused(run, error_type, match, reason_code) -> None:
+    with pytest.raises(error_type, match=match) as refusal:
+        require_success(run())
+    if reason_code is not None:
+        assert refusal.value.reason_code == reason_code
 
 
 def test_an_exported_result_loads_with_the_same_identified_set() -> None:

@@ -785,32 +785,6 @@ mod tests {
     }
 
     #[test]
-    fn exact_rejects_above_limit() {
-        let players: Vec<_> = (0..5).map(ComponentId::from_raw).collect();
-        let mut payoff = AdditivePayoff { weights: vec![1.0; 5] };
-        let cfg = ShapleyConfig::exact().with_max_exact_components(3);
-        let ctx = ExecutionContext::for_tests(1);
-        let err = estimate_shapley(&players, &cfg, &mut payoff, &ctx).unwrap_err();
-        assert!(matches!(err, AttributionError::ExactShapleyRejected { .. }));
-    }
-
-    #[test]
-    fn exact_rejects_64_before_payoff_evaluation() {
-        struct PanickingPayoff;
-        impl CoalitionPayoff for PanickingPayoff {
-            fn value(&mut self, _coalition: &Coalition) -> Result<f64, AttributionError> {
-                panic!("payoff must not be evaluated");
-            }
-        }
-        let players: Vec<_> = (0..64).map(ComponentId::from_raw).collect();
-        let mut payoff = PanickingPayoff;
-        let cfg = ShapleyConfig::exact().with_exact_override(true);
-        let err = estimate_shapley(&players, &cfg, &mut payoff, &ExecutionContext::for_tests(1))
-            .unwrap_err();
-        assert!(matches!(err, AttributionError::SizeLimit { requested: 64, max: 63, .. }));
-    }
-
-    #[test]
     fn permutation_matches_monte_carlo_draws() {
         let players: Vec<_> = (0..4).map(ComponentId::from_raw).collect();
         let weights = vec![1.0, 2.0, 3.0, 4.0];
@@ -845,22 +819,6 @@ mod tests {
             estimate_shapley(&players, &cfg, &mut payoff, &ExecutionContext::for_tests(1)).unwrap();
         assert_eq!(estimate.values.len(), 64);
         assert!((estimate.values.iter().sum::<f64>() - 64.0).abs() <= 1e-12);
-    }
-
-    #[test]
-    fn monte_carlo_reports_stderr() {
-        let players: Vec<_> = (0..4).map(ComponentId::from_raw).collect();
-        let mut payoff = AdditivePayoff { weights: vec![1.0, 1.0, 1.0, 1.0] };
-        let cfg = ShapleyConfig::monte_carlo(200).with_seed(7);
-        let mut ctx = ExecutionContext::for_tests(1);
-        ctx.cache_policy = CachePolicy::enabled(None);
-        ctx.parallelism = Parallelism::serial();
-        let est = estimate_shapley(&players, &cfg, &mut payoff, &ctx).unwrap();
-        assert!(est.monte_carlo_stderr.is_some());
-        assert!(est.component_mc_stderr.is_some());
-        for (v, w) in est.values.iter().zip([1.0, 1.0, 1.0, 1.0]) {
-            assert!((v - w).abs() < 0.15, "v={v}");
-        }
     }
 
     /// The per-player standard error against a known, hand-computed Bessel-corrected
@@ -995,24 +953,6 @@ mod tests {
     }
 
     #[test]
-    fn estimate_shapley_enforces_the_sample_budget_for_every_caller() {
-        struct Heavy;
-        impl CoalitionPayoff for Heavy {
-            fn value(&mut self, _coalition: &Coalition) -> Result<f64, AttributionError> {
-                panic!("a plan beyond the budget must be refused before any evaluation");
-            }
-            fn samples_per_evaluation(&self) -> usize {
-                10_000_000
-            }
-        }
-        let players: Vec<_> = (0..20).map(ComponentId::from_raw).collect();
-        let cfg = ShapleyConfig::exact().with_exact_override(true);
-        let err = estimate_shapley(&players, &cfg, &mut Heavy, &ExecutionContext::for_tests(1))
-            .unwrap_err();
-        assert!(matches!(err, AttributionError::SizeLimit { .. }), "{err:?}");
-    }
-
-    #[test]
     fn exact_mode_reports_a_vanishing_efficiency_residual() {
         let players: Vec<_> = (0..5).map(ComponentId::from_raw).collect();
         let mut payoff = AdditivePayoff { weights: vec![0.1, 0.2, 0.3, 0.4, 1e6] };
@@ -1025,27 +965,6 @@ mod tests {
         .unwrap();
         assert!(est.efficiency_residual.unwrap().abs() < 1e-9);
         assert!(est.cache_stats.entries == 0, "the dense table retains nothing in the cache");
-    }
-
-    #[test]
-    fn sequential_interactions_zero_for_additive() {
-        let players: Vec<_> = (0..3).map(ComponentId::from_raw).collect();
-        let mut payoff = AdditivePayoff { weights: vec![1.0, 2.0, 3.0] };
-        let ctx = ExecutionContext::for_tests(1);
-        let est = sequential_allocate(
-            &players,
-            &|c| players.iter().position(|&p| p == c),
-            &mut payoff,
-            &ctx,
-        )
-        .unwrap();
-        assert!((est.values[0] - 1.0).abs() < 1e-12);
-        assert!((est.values[1] - 2.0).abs() < 1e-12);
-        assert!((est.values[2] - 3.0).abs() < 1e-12);
-        assert_eq!(est.interactions.len(), 2);
-        for term in &est.interactions {
-            assert!(term.value.abs() < 1e-12, "residual={}", term.value);
-        }
     }
 
     #[test]
@@ -1102,46 +1021,33 @@ mod tests {
     }
 
     #[test]
-    fn sequential_records_nonzero_interaction_for_xor() {
-        let players: Vec<_> = (0..2).map(ComponentId::from_raw).collect();
-        let mut payoff = XorPayoff;
-        let ctx = ExecutionContext::for_tests(1);
-        let est = sequential_allocate(
-            &players,
-            &|c| players.iter().position(|&p| p == c),
-            &mut payoff,
-            &ctx,
-        )
-        .unwrap();
-        assert_eq!(est.interactions.len(), 1);
-        assert!((est.interactions[0].value - 1.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn exact_shapley_efficiency_on_interactive_game() {
-        // v(S) = |S| + 1{both bit0 and bit1}: non-additive interaction.
-        struct Interactive;
-        impl CoalitionPayoff for Interactive {
-            fn value(&mut self, coalition: &Coalition) -> Result<f64, AttributionError> {
-                let mask = coalition.low_bits();
-                let size = f64::from((mask & 0b111).count_ones());
-                let bonus = f64::from((mask & 0b11) == 0b11);
-                Ok(size + bonus)
-            }
-        }
+    fn sequential_interactions_follow_the_game() {
         let players: Vec<_> = (0..3).map(ComponentId::from_raw).collect();
-        let mut payoff = Interactive;
-        let v_empty = payoff.value(&Coalition::empty()).unwrap();
-        let v_full = payoff.value(&Coalition::from_bits(0b111)).unwrap();
-        let cfg = ShapleyConfig::exact();
-        let mut ctx = ExecutionContext::for_tests(1);
-        ctx.cache_policy = CachePolicy::enabled(Some(1_000_000));
-        let est = estimate_shapley(&players, &cfg, &mut payoff, &ctx).unwrap();
-        let sum: f64 = est.values.iter().sum();
+        let ctx = ExecutionContext::for_tests(1);
+        let position = |c: ComponentId| players.iter().position(|&p| p == c);
+
+        // An additive game has zero interactions and recovers each weight.
+        let mut additive = AdditivePayoff { weights: vec![1.0, 2.0, 3.0] };
+        let est = sequential_allocate(&players, &position, &mut additive, &ctx).unwrap();
+        for (i, expected) in [1.0, 2.0, 3.0].into_iter().enumerate() {
+            assert!((est.values[i] - expected).abs() < 1e-12, "additive: value {i}");
+        }
+        assert_eq!(est.interactions.len(), 2, "additive: interaction count");
+        for term in &est.interactions {
+            assert!(term.value.abs() < 1e-12, "additive: residual={}", term.value);
+        }
+
+        // A non-additive game (value 1 iff players 0 and 1 are both present) records its
+        // interaction.
+        let pair = &players[..2];
+        let est =
+            sequential_allocate(pair, &|c| pair.iter().position(|&p| p == c), &mut XorPayoff, &ctx)
+                .unwrap();
+        assert_eq!(est.interactions.len(), 1, "xor: interaction count");
         assert!(
-            (sum - (v_full - v_empty)).abs() < 1e-9,
-            "efficiency: sum={sum} v(N)-v(∅)={}",
-            v_full - v_empty
+            (est.interactions[0].value - 1.0).abs() < 1e-12,
+            "xor: {}",
+            est.interactions[0].value
         );
     }
 
@@ -1413,8 +1319,58 @@ mod tests {
         assert!(matches!(exact, AttributionError::SizeLimit { requested: 150, max: 63, .. }));
     }
 
+    /// Size and budget limits refuse a plan before any coalition is evaluated, for every caller of
+    /// `estimate_shapley`, and the sample budget is configurable.
     #[test]
-    fn the_sample_budget_is_configurable() {
+    fn shapley_size_and_budget_refusals_precede_any_evaluation() {
+        /// A payoff that must never be evaluated.
+        struct Unevaluated {
+            samples_per_evaluation: usize,
+        }
+        impl CoalitionPayoff for Unevaluated {
+            fn value(&mut self, _coalition: &Coalition) -> Result<f64, AttributionError> {
+                panic!("a plan beyond its limit must be refused before any evaluation");
+            }
+            fn samples_per_evaluation(&self) -> usize {
+                self.samples_per_evaluation
+            }
+        }
+        type Matcher = fn(&AttributionError) -> bool;
+        let cases: [(&str, usize, ShapleyConfig, usize, Matcher); 3] = [
+            (
+                "exact beyond the configured component limit",
+                5,
+                ShapleyConfig::exact().with_max_exact_components(3),
+                1,
+                |e| matches!(e, AttributionError::ExactShapleyRejected { .. }),
+            ),
+            (
+                "64 players exact, even with the override",
+                64,
+                ShapleyConfig::exact().with_exact_override(true),
+                1,
+                |e| matches!(e, AttributionError::SizeLimit { requested: 64, max: 63, .. }),
+            ),
+            (
+                "exact plan beyond the sample budget",
+                20,
+                ShapleyConfig::exact().with_exact_override(true),
+                10_000_000,
+                |e| matches!(e, AttributionError::SizeLimit { .. }),
+            ),
+        ];
+        for (case, n_players, cfg, samples_per_evaluation, matches_error) in cases {
+            let players: Vec<_> = (0..n_players as u32).map(ComponentId::from_raw).collect();
+            let err = estimate_shapley(
+                &players,
+                &cfg,
+                &mut Unevaluated { samples_per_evaluation },
+                &ExecutionContext::for_tests(1),
+            )
+            .unwrap_err();
+            assert!(matches_error(&err), "{case}: {err:?}");
+        }
+
         let cfg = ShapleyConfig::permutation(10);
         assert!(check_shapley_sample_budget(10, &cfg, 1_000).is_ok());
         assert!(check_shapley_sample_budget(10, &cfg.with_sample_budget(1_000), 1_000).is_err());

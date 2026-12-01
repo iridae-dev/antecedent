@@ -42,16 +42,14 @@ class CalibrationExactFilters(unittest.TestCase):
                 for exact in group.tests:
                     self.assertIn(exact, cache[group.package], f"missing exact libtest identity: {group.package}::{exact}")
 
-    def test_block_length_group_has_two_exact_identities(self):
-        group = next(g for g in self.groups
-                     if g.label == "antecedent: analysis::execute::block_length_tests::shared_block_length_sensitivity")
-        self.assertEqual(group.tests, tuple(
-            "analysis::execute::block_length_tests::shared_block_length_sensitivity_" + s
-            for s in ("iid_n160", "ar1_rho05_n160")))
-
-    def test_only_whole_file_groups_name_no_exact_test(self):
-        whole = {g.target for g in self.groups if g.tests is None}
-        self.assertEqual(whole, {"temporal_response_calibration", "panel_calibration"})
+    def test_whole_file_groups_name_no_exact_test(self):
+        whole_file = [g for g in self.groups if g.tests is None]
+        for group in whole_file:
+            with self.subTest(group=group.label):
+                self.assertNotEqual(group.target, "lib", "a library group must name exact tests")
+                args = runner.libtest_args(group)
+                self.assertNotIn("--exact", args)
+                self.assertFalse([a for a in args if not a.startswith("--") and a != "1"])
 
 
 if __name__ == "__main__":

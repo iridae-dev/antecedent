@@ -530,6 +530,50 @@ mod tests {
     }
 
     #[test]
+    fn a_draw_count_below_the_supported_minimum_is_computed_not_refused() {
+        assert!(wire(0).check_draws().is_err() && wire(200).check_draws().is_ok());
+        assert!(wire(MEASURED_DRAWS).replay(1.0).is_ok());
+        assert!(wire(1999).replay(1.0).is_ok());
+    }
+
+    #[test]
+    fn draws_whose_monte_carlo_error_exceeds_the_tolerance_are_refused_naming_it() {
+        // (draws, tolerance factor below the draws' own error): the same draws pass at a
+        // tolerance just above their error and are refused below it.
+        for (draws, factor) in [(2000, 0.999), (3000, 0.5)] {
+            let source = wire(draws);
+            let interval = source.replay(1.0).expect("replays at any tolerance");
+            let fraction = interval.mcse_width_fraction();
+            assert!(
+                fraction > 0.0 && fraction < MAX_ENDPOINT_MCSE_FRACTION,
+                "{draws} draws: {fraction}"
+            );
+            assert!(source.replay(fraction * 1.001).is_ok(), "{draws} draws pass above");
+            let message = detail(&source.replay(fraction * factor).unwrap_err());
+            assert!(
+                message.contains(
+                    antecedent_core::reason_details::measured_interval::DRAWS_NOT_CONVERGED
+                ),
+                "{draws} draws: {message}"
+            );
+            assert!(message.contains("more posterior draws"), "{draws} draws: {message}");
+            assert!(message.contains("Monte Carlo standard error"), "{draws} draws: {message}");
+            assert!(
+                message.contains(&format!("{:.3e} lower", interval.lower_mcse)),
+                "{draws} draws: {message}"
+            );
+            assert!(
+                message.contains(&format!("{:.3e} upper", interval.upper_mcse)),
+                "{draws} draws: {message}"
+            );
+            assert!(
+                message.contains(&format!("{} tolerance", fraction * factor)),
+                "{draws} draws: {message}"
+            );
+        }
+    }
+
+    #[test]
     fn draws_and_seed_are_in_the_replay_identity_and_replay_reproduces_the_draws() {
         let source = wire(3000);
         let identity = source.premises_identity().unwrap();

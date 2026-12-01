@@ -565,6 +565,84 @@ mod tests {
         assert!(out.is_empty(), "BH on the full CI-test family must drop the edge");
     }
 
+    #[test]
+    fn symmetrize_keeps_a_contemporaneous_edge_only_with_both_directions_and_passes_lagged() {
+        let x = VariableId::from_raw(0);
+        let y = VariableId::from_raw(1);
+        let link = |source, source_lag, target, p_value| ScoredLink {
+            link: LaggedLink {
+                source,
+                source_lag: Lag::from_raw(source_lag),
+                target,
+                target_lag: Lag::CONTEMPORANEOUS,
+            },
+            statistic: 0.5,
+            p_value,
+            adjusted_p_value: None,
+        };
+        // (label, input, expected (source, source lag, target, p-value) of the output)
+        let cases = [
+            ("one direction only is dropped", vec![link(x, 0, y, 0.01)], vec![]),
+            (
+                "both directions collapse to the conservative max p",
+                vec![link(x, 0, y, 0.01), link(y, 0, x, 0.04)],
+                vec![(x, 0, y, 0.04)],
+            ),
+            ("lagged links pass unchanged", vec![link(x, 1, y, 0.01)], vec![(x, 1, y, 0.01)]),
+        ];
+        for (label, input, expected) in cases {
+            let out = symmetrize_contemporaneous_links(input);
+            let got: Vec<_> = out
+                .iter()
+                .map(|s| (s.link.source, s.link.source_lag.raw(), s.link.target, s.p_value))
+                .collect();
+            assert_eq!(got, expected, "{label}");
+        }
+    }
+
+    #[test]
+    fn contemporaneous_links_are_adjusted_only_when_not_excluded() {
+        let link = |source_lag: u32, p_value| ScoredLink {
+            link: LaggedLink {
+                source: VariableId::from_raw(0),
+                source_lag: Lag::from_raw(source_lag),
+                target: VariableId::from_raw(1),
+                target_lag: Lag::CONTEMPORANEOUS,
+            },
+            statistic: 0.4,
+            p_value,
+            adjusted_p_value: None,
+        };
+        // (label, links, config, expected (source lag, adjusted?) per output link)
+        let cases = [
+            (
+                "excluded contemporaneous links stay unadjusted",
+                vec![link(1, 0.01), link(0, 0.02)],
+                FdrAdjustment::bh(),
+                vec![(1, true), (0, false)],
+            ),
+            (
+                "included contemporaneous links are adjusted",
+                vec![link(0, 0.02)],
+                FdrAdjustment::bh().with_exclude_contemporaneous(false),
+                vec![(0, true)],
+            ),
+        ];
+        for (label, links, cfg, expected) in cases {
+            let out = threshold_scored_links(
+                links,
+                Some(cfg),
+                1.0, // keep all
+            );
+            let mut got: Vec<_> = out
+                .iter()
+                .map(|s| (s.link.source_lag.raw(), s.adjusted_p_value.is_some()))
+                .collect();
+            got.sort_by_key(|&(lag, _)| std::cmp::Reverse(lag));
+            assert_eq!(got, expected, "{label}");
+        }
+    }
+
     /// `EdgeEvidence::separating_set` is an `Option`, not a list, because the sepset map holds
     /// exactly one set per link key — the lookup either hits or it doesn't. This pins that the
     /// per-link lookup routes each link to its own set and leaves unrecorded links at `None`,
@@ -678,5 +756,99 @@ mod tests {
         );
         assert_eq!(kept.len(), 1);
         assert!((kept[0].adjusted_p_value.unwrap() - 0.03).abs() < 1e-15);
+    }
+
+    /// Family FDR (BH over the CI tests the skeleton search ran) keeps an edge by its own
+    /// evidence, counted once per edge:
+    /// - The extra large p-values are tests that already removed other edges, the multiplicity
+    ///   PC/FCI actually ran, which is what inflates a surviving edge's 0.04 so the edge is
+    ///   dropped.
+    /// - BH runs over one hypothesis per edge. Ten strong edges tested 50 times each must not
+    ///   inflate the rank of a borderline null edge: with m = 110 edges the null edge (p = 0.04,
+    ///   rank 11) has adjusted p = 0.04 * 110 / 11 = 0.4, whereas counting every test (m = 600,
+    ///   rank 501) would give 0.0479 and keep it.
+    /// - An edge's p is the max over its tests (intersection null), not the min: a
+    ///   single-edge family with tests 1e-9 and 0.03 has adjusted p = 0.03 exactly.
+    #[test]
+    fn family_fdr_retains_edges_by_their_max_p_over_a_per_edge_family() {
+        struct Case {
+            label: &'static str,
+            surviving: Vec<ScoredLink>,
+            family_p: Vec<f64>,
+            family_edge: Vec<(u32, u32)>,
+            cfg: FdrAdjustment,
+            kept_edges: Vec<(u32, u32)>,
+            adjusted_range: (f64, f64),
+        }
+        let mut counts_p = Vec::new();
+        let mut counts_edge = Vec::new();
+        let mut counts_surviving = Vec::new();
+        for e in 0..10u32 {
+            for _ in 0..50 {
+                counts_p.push(1e-12);
+                counts_edge.push((0, e + 1));
+            }
+            counts_surviving.push(edge_link(0, e + 1, 1e-12));
+        }
+        // Borderline edge, kept by the skeleton (alpha = 0.05).
+        counts_p.push(0.04);
+        counts_edge.push((1, 20));
+        counts_surviving.push(edge_link(1, 20, 0.04));
+        // 99 removed edges, each separated at p = 0.9.
+        for e in 0..99u32 {
+            counts_p.push(0.9);
+            counts_edge.push((2, 100 + e));
+        }
+        let cases = [
+            Case {
+                label: "a surviving edge inflated by removed edges' tests is dropped",
+                surviving: vec![edge_link(0, 1, 0.04)],
+                family_p: vec![0.001, 0.04, 0.80, 0.90, 0.95],
+                family_edge: vec![(0, 1), (0, 1), (0, 2), (1, 2), (2, 3)],
+                cfg: FdrAdjustment::bh(),
+                kept_edges: vec![],
+                adjusted_range: (0.0, 0.0),
+            },
+            Case {
+                label: "BH counts edges, not tests",
+                surviving: counts_surviving,
+                family_p: counts_p,
+                family_edge: counts_edge,
+                cfg: FdrAdjustment::bh().with_exclude_contemporaneous(false),
+                kept_edges: (1..=10).map(|e| (0, e)).collect(),
+                // Rank-10 strong edge: 1e-12 * 110 / 10.
+                adjusted_range: (0.0, 1.1e-10),
+            },
+            Case {
+                label: "an edge's p is the max over its tests",
+                surviving: vec![edge_link(0, 1, 0.03)],
+                family_p: vec![1e-9, 0.03],
+                family_edge: vec![(0, 1), (0, 1)],
+                cfg: FdrAdjustment::bh().with_exclude_contemporaneous(false),
+                kept_edges: vec![(0, 1)],
+                adjusted_range: (0.03 - 1e-15, 0.03 + 1e-15),
+            },
+        ];
+        for case in cases {
+            let kept = retain_after_family_fdr(
+                case.surviving,
+                &case.family_p,
+                &case.family_edge,
+                Some(case.cfg),
+                0.05,
+            );
+            let mut got: Vec<(u32, u32)> =
+                kept.iter().map(|s| (s.link.source.raw(), s.link.target.raw())).collect();
+            got.sort_unstable();
+            assert_eq!(got, case.kept_edges, "{}", case.label);
+            for s in &kept {
+                let adjusted = s.adjusted_p_value.unwrap();
+                assert!(
+                    (case.adjusted_range.0..=case.adjusted_range.1).contains(&adjusted),
+                    "{}: adjusted p {adjusted}",
+                    case.label
+                );
+            }
+        }
     }
 }

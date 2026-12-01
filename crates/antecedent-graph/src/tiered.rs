@@ -339,7 +339,7 @@ mod tests {
     }
 
     #[test]
-    fn closure_is_o_p_and_excludes_treatment() {
+    fn closure_is_o_p_and_excludes_every_treatment() {
         let s = schema();
         let bg = TieredBackground::from_named(
             &s,
@@ -347,35 +347,31 @@ mod tests {
             WithinTier::CoDetermined,
         )
         .unwrap();
-        let t = s.id_of("t").unwrap();
-        let y = s.id_of("y").unwrap();
-        let set = bg.tier_closure(t, y).unwrap();
-        assert!(!set.contains(&t));
-        assert!(set.iter().any(|&v| v == s.id_of("era").unwrap()));
-        assert!(set.iter().any(|&v| v == s.id_of("design").unwrap()));
-        assert!(!set.iter().any(|&v| v == s.id_of("m").unwrap()));
-    }
-
-    #[test]
-    fn joint_closure_excludes_every_treatment() {
-        let s = schema();
-        let bg = TieredBackground::from_named(
-            &s,
-            &[vec!["era"], vec!["scale"], vec!["design", "t"], vec!["m"], vec!["y"]],
-            WithinTier::CoDetermined,
-        )
-        .unwrap();
-        let set = bg
-            .tier_closure_set(
-                &[s.id_of("design").unwrap(), s.id_of("t").unwrap()],
-                s.id_of("y").unwrap(),
-            )
-            .unwrap();
-        assert!(!set.iter().any(|&v| v == s.id_of("design").unwrap()));
-        assert!(!set.iter().any(|&v| v == s.id_of("t").unwrap()));
-        assert!(set.iter().any(|&v| v == s.id_of("era").unwrap()));
-        assert!(set.iter().any(|&v| v == s.id_of("scale").unwrap()));
-        assert!(!set.iter().any(|&v| v == s.id_of("m").unwrap()));
+        let id = |name: &str| s.id_of(name).unwrap();
+        let y = id("y");
+        // (label, closure, members, non-members)
+        let cases = [
+            (
+                "single treatment",
+                bg.tier_closure(id("t"), y).unwrap(),
+                vec!["era", "design"],
+                vec!["t", "m"],
+            ),
+            (
+                "joint treatment",
+                bg.tier_closure_set(&[id("design"), id("t")], y).unwrap(),
+                vec!["era", "scale"],
+                vec!["design", "t", "m"],
+            ),
+        ];
+        for (label, set, members, non_members) in cases {
+            for name in members {
+                assert!(set.iter().any(|&v| v == id(name)), "{label}: {name} is in the closure");
+            }
+            for name in non_members {
+                assert!(!set.iter().any(|&v| v == id(name)), "{label}: {name} is excluded");
+            }
+        }
     }
 
     #[test]

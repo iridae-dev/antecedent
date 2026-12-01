@@ -8,10 +8,19 @@ from antecedent.errors import CausalValueError
 from antecedent.results.response import SupportReport, SupportStatus
 from pydantic import ValidationError
 
+_INVALID_LABEL_CASES = [
+    (field, invalid, entry)
+    for field in ("status", "point_status")
+    for invalid in ("maybe", 7, ["supported"])
+    for entry in ("constructor", "python", "json")
+] + [("status", "maybe", "strings")]
 
-@pytest.mark.parametrize("field", ["status", "point_status"])
-@pytest.mark.parametrize("invalid", ["maybe", 7, ["supported"]])
-@pytest.mark.parametrize("entry", ["constructor", "python", "json"])
+
+@pytest.mark.parametrize(
+    ("field", "invalid", "entry"),
+    _INVALID_LABEL_CASES,
+    ids=[f"{field}-{entry}-{invalid!r}" for field, invalid, entry in _INVALID_LABEL_CASES],
+)
 def test_invalid_support_labels_preserve_causal_errors(field, invalid, entry):
     data = {"status": "supported", "query_region": {}}
     data[field] = [invalid] if field == "point_status" else invalid
@@ -20,13 +29,10 @@ def test_invalid_support_labels_preserve_causal_errors(field, invalid, entry):
             SupportReport(**data)
         elif entry == "python":
             SupportReport.model_validate(data)
+        elif entry == "strings":
+            SupportReport.model_validate_strings(data)
         else:
             SupportReport.model_validate_json(json.dumps(data))
-
-
-def test_string_validation_preserves_causal_errors():
-    with pytest.raises(CausalValueError, match="unknown support status"):
-        SupportReport.model_validate_strings({"status": "maybe", "query_region": {}})
 
 
 def test_support_labels_have_enum_schema_and_json_round_trip():

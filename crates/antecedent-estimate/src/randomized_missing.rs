@@ -574,16 +574,25 @@ mod tests {
     }
 
     #[test]
-    fn an_arm_without_responders_is_refused() {
+    fn responder_itt_refuses_an_arm_without_responders_and_misaligned_inputs() {
         let t = trial(100, 9);
-        let observed: Vec<bool> = (0..100).map(|i| !t.treated[i]).collect();
-        assert!(responder_weighted_itt(&t.outcome, &observed, &t.treated, &[], 0).is_err());
-    }
-
-    #[test]
-    fn misaligned_inputs_are_refused() {
-        let t = trial(100, 9);
-        assert!(responder_weighted_itt(&t.outcome[..99], &t.observed, &t.treated, &[], 0).is_err());
-        assert!(responder_weighted_itt(&t.outcome, &t.observed, &t.treated, &[1.0], 1).is_err());
+        let no_responders: Vec<bool> = (0..100).map(|i| !t.treated[i]).collect();
+        let refused = [
+            (
+                "an arm without responders",
+                responder_weighted_itt(&t.outcome, &no_responders, &t.treated, &[], 0).is_err(),
+            ),
+            (
+                "an outcome one row short",
+                responder_weighted_itt(&t.outcome[..99], &t.observed, &t.treated, &[], 0).is_err(),
+            ),
+            (
+                "a covariate block misaligned with the rows",
+                responder_weighted_itt(&t.outcome, &t.observed, &t.treated, &[1.0], 1).is_err(),
+            ),
+        ];
+        for (case, is_refused) in refused {
+            assert!(is_refused, "{case} must be refused");
+        }
     }
 }

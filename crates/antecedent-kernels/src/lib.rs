@@ -64,68 +64,6 @@ mod tests {
     }
 
     #[test]
-    fn scalar_and_portable_agree_on_reductions() {
-        let data = sample_data();
-        let x = F64VectorView::contiguous(&data);
-        let mask_bytes = vec![0b1010_1011u8; data.len().div_ceil(8)];
-        let mask = BitMaskView::new(&mask_bytes, data.len()).unwrap();
-
-        let s_sum = scalar::masked_sum(x, Some(mask)).unwrap();
-        let p_sum = portable::masked_sum(x, Some(mask)).unwrap();
-        assert!(ToleranceClass::StableFloat.close(s_sum, p_sum));
-
-        let s_mean = scalar::masked_mean(x, Some(mask)).unwrap().unwrap();
-        let p_mean = portable::masked_mean(x, Some(mask)).unwrap().unwrap();
-        assert!(ToleranceClass::StableFloat.close(s_mean, p_mean));
-
-        let s_var = scalar::masked_variance(x, Some(mask)).unwrap().unwrap();
-        let p_var = portable::masked_variance(x, Some(mask)).unwrap().unwrap();
-        assert!(ToleranceClass::StableFloat.close(s_var, p_var));
-    }
-
-    #[test]
-    fn scalar_and_portable_agree_on_covariance() {
-        let x_data = sample_data();
-        let y_data: Vec<f64> = x_data.iter().map(|v| v * 0.3 + 1.0).collect();
-        let x = F64VectorView::contiguous(&x_data);
-        let y = F64VectorView::contiguous(&y_data);
-        let mask_bytes = vec![0b1111_0000u8; x_data.len().div_ceil(8)];
-        let mask = BitMaskView::new(&mask_bytes, x_data.len()).unwrap();
-
-        let s = scalar::masked_covariance(x, y, Some(mask)).unwrap().unwrap();
-        let p = portable::masked_covariance(x, y, Some(mask)).unwrap().unwrap();
-        assert!(ToleranceClass::StableFloat.close(s, p));
-
-        let s_full = scalar::masked_covariance(x, y, None).unwrap().unwrap();
-        let p_full = portable::masked_covariance(x, y, None).unwrap().unwrap();
-        assert!(ToleranceClass::StableFloat.close(s_full, p_full));
-    }
-
-    #[test]
-    fn scalar_and_portable_agree_on_standardize() {
-        let mut a = sample_data();
-        let mut b = a.clone();
-        let (ms, ss) = scalar::standardize_inplace(&mut a, 1e-12);
-        let (mp, sp) = portable::standardize_inplace(&mut b, 1e-12);
-        assert!(ToleranceClass::StableFloat.close(ms, mp));
-        assert!(ToleranceClass::StableFloat.close(ss, sp));
-        for (sa, sb) in a.iter().zip(b.iter()) {
-            assert!(ToleranceClass::StableFloat.close(*sa, *sb));
-        }
-    }
-
-    #[test]
-    fn scalar_and_portable_agree_on_pairwise_l1() {
-        let x = sample_data();
-        let n = x.len();
-        let mut out_s = vec![0.0; n * n];
-        let mut out_p = vec![0.0; n * n];
-        scalar::pairwise_l1_fill(&x, &mut out_s).unwrap();
-        portable::pairwise_l1_fill(&x, &mut out_p).unwrap();
-        assert_eq!(out_s, out_p);
-    }
-
-    #[test]
     fn pairwise_l1_preserves_invalid_diagonals_in_both_kernels() {
         let x = [1.0, f64::INFINITY, f64::NEG_INFINITY, f64::NAN];
         for fill in [scalar::pairwise_l1_fill, portable::pairwise_l1_fill] {
@@ -136,30 +74,6 @@ mod tests {
             assert!(out[10].is_nan());
             assert!(out[15].is_nan());
         }
-    }
-
-    #[test]
-    fn scalar_and_portable_agree_on_contingency() {
-        let x_codes: Vec<u32> = (0u32..64).map(|i| i % 4).collect();
-        let y_codes: Vec<u32> = (0u32..64).map(|i| i % 3).collect();
-        let mut out_s = vec![0.0; 4 * 3];
-        let mut out_p = vec![0.0; 4 * 3];
-        scalar::accumulate_contingency(&x_codes, &y_codes, &mut out_s, 3).unwrap();
-        portable::accumulate_contingency(&x_codes, &y_codes, &mut out_p, 3).unwrap();
-        assert_eq!(out_s, out_p);
-    }
-
-    #[test]
-    fn scalar_and_portable_agree_on_weighted() {
-        let x = sample_data();
-        let w: Vec<f64> =
-            (0..x.len()).map(|i| if i % 5 == 0 { 0.0 } else { 1.0 + (i as f64) * 0.01 }).collect();
-        let s_sum = scalar::weighted_sum(&x, &w).unwrap();
-        let p_sum = portable::weighted_sum(&x, &w).unwrap();
-        assert!(ToleranceClass::StableFloat.close(s_sum, p_sum));
-        let s_mean = scalar::weighted_mean(&x, &w).unwrap().unwrap();
-        let p_mean = portable::weighted_mean(&x, &w).unwrap().unwrap();
-        assert!(ToleranceClass::StableFloat.close(s_mean, p_mean));
     }
 
     #[test]
@@ -182,42 +96,83 @@ mod tests {
     }
 
     #[test]
-    fn gather_differential_contiguous_and_strided() {
+    fn scalar_and_portable_agree_on_each_kernel() {
         let data = sample_data();
+
+        // standardize
+        let mut a = data.clone();
+        let mut b = a.clone();
+        let (ms, ss) = scalar::standardize_inplace(&mut a, 1e-12);
+        let (mp, sp) = portable::standardize_inplace(&mut b, 1e-12);
+        assert!(ToleranceClass::StableFloat.close(ms, mp), "standardize mean");
+        assert!(ToleranceClass::StableFloat.close(ss, sp), "standardize scale");
+        for (i, (sa, sb)) in a.iter().zip(b.iter()).enumerate() {
+            assert!(ToleranceClass::StableFloat.close(*sa, *sb), "standardize entry {i}");
+        }
+
+        // pairwise L1
+        let n = data.len();
+        let mut out_s = vec![0.0; n * n];
+        let mut out_p = vec![0.0; n * n];
+        scalar::pairwise_l1_fill(&data, &mut out_s).unwrap();
+        portable::pairwise_l1_fill(&data, &mut out_p).unwrap();
+        assert_eq!(out_s, out_p, "pairwise l1");
+
+        // contingency
+        let x_codes: Vec<u32> = (0u32..64).map(|i| i % 4).collect();
+        let y_codes: Vec<u32> = (0u32..64).map(|i| i % 3).collect();
+        let mut table_s = vec![0.0; 4 * 3];
+        let mut table_p = vec![0.0; 4 * 3];
+        scalar::accumulate_contingency(&x_codes, &y_codes, &mut table_s, 3).unwrap();
+        portable::accumulate_contingency(&x_codes, &y_codes, &mut table_p, 3).unwrap();
+        assert_eq!(table_s, table_p, "contingency");
+
+        // weighted sum and mean
+        let w: Vec<f64> = (0..data.len())
+            .map(|i| if i % 5 == 0 { 0.0 } else { 1.0 + (i as f64) * 0.01 })
+            .collect();
+        let s_sum = scalar::weighted_sum(&data, &w).unwrap();
+        let p_sum = portable::weighted_sum(&data, &w).unwrap();
+        assert!(ToleranceClass::StableFloat.close(s_sum, p_sum), "weighted sum");
+        let s_mean = scalar::weighted_mean(&data, &w).unwrap().unwrap();
+        let p_mean = portable::weighted_mean(&data, &w).unwrap().unwrap();
+        assert!(ToleranceClass::StableFloat.close(s_mean, p_mean), "weighted mean");
+
+        // gather, contiguous and strided
         let contiguous = F64VectorView::contiguous(&data);
         let strided = F64VectorView::strided(&data, 32, 2).unwrap();
         let indices: Vec<usize> = (0..32).collect();
-        let mut out_s = vec![0.0; 32];
-        let mut out_p = vec![0.0; 32];
-        scalar::gather(contiguous, &indices, &mut out_s).unwrap();
-        portable::gather(contiguous, &indices, &mut out_p).unwrap();
-        assert_eq!(out_s, out_p);
+        let mut gather_s = vec![0.0; 32];
+        let mut gather_p = vec![0.0; 32];
+        scalar::gather(contiguous, &indices, &mut gather_s).unwrap();
+        portable::gather(contiguous, &indices, &mut gather_p).unwrap();
+        assert_eq!(gather_s, gather_p, "gather contiguous");
 
-        let mut out_strided = vec![0.0; 16];
         let idx: Vec<usize> = (0..16).collect();
-        scalar::gather(strided, &idx, &mut out_strided).unwrap();
-        let mut out_strided_p = vec![0.0; 16];
-        portable::gather(strided, &idx, &mut out_strided_p).unwrap();
-        assert_eq!(out_strided, out_strided_p);
+        let mut strided_s = vec![0.0; 16];
+        let mut strided_p = vec![0.0; 16];
+        scalar::gather(strided, &idx, &mut strided_s).unwrap();
+        portable::gather(strided, &idx, &mut strided_p).unwrap();
+        assert_eq!(strided_s, strided_p, "gather strided");
     }
 
     #[test]
-    fn dispatch_respects_force_scalar() {
-        let policy = KernelPolicy::scalar_only();
-        assert_eq!(select_impl(&policy), KernelImpl::Scalar);
-        let default = KernelPolicy::default_policy();
-        // No arch-specific kernel is compiled in, so default selects portable even when
-        // allow_arch_simd is true.
-        assert_eq!(select_impl(&default), KernelImpl::PortableOptimized);
-    }
-
-    #[test]
-    fn dispatch_honors_allow_arch_simd_false() {
-        let mut policy = KernelPolicy::default_policy();
-        policy.allow_arch_simd = false;
-        assert_eq!(select_impl(&policy), KernelImpl::PortableOptimized);
-        policy.allow_portable_optimized = false;
-        assert_eq!(select_impl(&policy), KernelImpl::Scalar);
+    fn kernel_policy_selects_the_implementation() {
+        let mut no_simd = KernelPolicy::default_policy();
+        no_simd.allow_arch_simd = false;
+        let mut scalar_fallback = no_simd;
+        scalar_fallback.allow_portable_optimized = false;
+        // No arch-specific kernel is compiled in, so the default selects portable even
+        // when allow_arch_simd is true.
+        let cases = [
+            ("scalar_only", KernelPolicy::scalar_only(), KernelImpl::Scalar),
+            ("default", KernelPolicy::default_policy(), KernelImpl::PortableOptimized),
+            ("allow_arch_simd false", no_simd, KernelImpl::PortableOptimized),
+            ("portable disabled", scalar_fallback, KernelImpl::Scalar),
+        ];
+        for (name, policy, expected) in cases {
+            assert_eq!(select_impl(&policy), expected, "{name}");
+        }
     }
 
     #[test]
@@ -315,49 +270,6 @@ mod tests {
             (None, None) => true,
             (Some(x), Some(y)) => floats_agree(x, y),
             _ => false,
-        }
-    }
-
-    #[test]
-    fn gather_hot_path_reuses_output_buffer() {
-        let n = 8_000usize;
-        let data: Vec<f64> = (0..n).map(|i| i as f64).collect();
-        let src = F64VectorView::contiguous(&data);
-        let indices: Vec<usize> = (0..n).step_by(8).collect();
-        let mut out = vec![0.0; indices.len()];
-        let policy = KernelPolicy::default_policy();
-        let ptr = out.as_ptr();
-        let cap = out.capacity();
-        for _ in 0..200 {
-            gather(&policy, src, &indices, &mut out).unwrap();
-            assert_eq!(out.as_ptr(), ptr);
-            assert_eq!(out.capacity(), cap);
-        }
-    }
-
-    #[test]
-    fn pairwise_and_contingency_reuse_output_buffers() {
-        let policy = KernelPolicy::default_policy();
-        let x: Vec<f64> = (0..64).map(f64::from).collect();
-        let mut out = vec![0.0; 64 * 64];
-        let ptr = out.as_ptr();
-        let cap = out.capacity();
-        for _ in 0..50 {
-            portable::pairwise_l1_fill(&x, &mut out).unwrap();
-            assert_eq!(out.as_ptr(), ptr);
-            assert_eq!(out.capacity(), cap);
-        }
-
-        let xc: Vec<u32> = (0u32..256).map(|i| i % 5).collect();
-        let yc: Vec<u32> = (0u32..256).map(|i| i % 4).collect();
-        let mut table = vec![0.0; 5 * 4];
-        let tptr = table.as_ptr();
-        let tcap = table.capacity();
-        for _ in 0..50 {
-            table.fill(0.0);
-            accumulate_contingency(&policy, &xc, &yc, &mut table, 4).unwrap();
-            assert_eq!(table.as_ptr(), tptr);
-            assert_eq!(table.capacity(), tcap);
         }
     }
 }

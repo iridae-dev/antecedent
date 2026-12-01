@@ -85,17 +85,6 @@ def test_discover_pcmci_schema_fields():
             assert hasattr(link, name), name
 
 
-def test_discover_pcmci_recovers_lag1_parent():
-    names, cols = _lag1_series()
-    result = antecedent.discovery.PCMCI(max_lag=2, alpha=0.05, fdr=False).run(
-        (names, cols), execution=antecedent.Execution(seed=9)
-    )
-    recovered = {
-        (link.source, link.source_lag, link.target, link.target_lag) for link in result.links
-    }
-    assert ("x", 1, "y", 0) in recovered, recovered
-
-
 def test_discover_pcmci_conformance_exact_lag1_dual():
     """Python recovers the Exact parent set of the Rust pcmci_lag1 conformance fixture."""
     names, cols = _conformance_lag1_series()

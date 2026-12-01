@@ -254,9 +254,9 @@ def test_the_unsupported_route_states_that_no_support_applies() -> None:
     assert "## Refusals and limits" in markdown
 
 
-def test_a_refused_cell_raises_at_prepare_so_no_handle_reports_on_it() -> None:
+def test_a_temporal_query_without_lagged_edges_is_refused_at_prepare() -> None:
     data = _table()
-    with pytest.raises(CausalValueError, match="a temporal query needs lagged edges"):
+    with pytest.raises(CausalValueError) as raised:
         ant.prepare(
             data,
             graph=_EDGES,
@@ -264,6 +264,7 @@ def test_a_refused_cell_raises_at_prepare_so_no_handle_reports_on_it() -> None:
             refute="none",
             inference=ant.Frequentist(bootstrap=0),
         )
+    assert raised.value.reason_code == "invalid_argument"
 
 
 def test_an_unknown_format_is_a_typed_refusal() -> None:

@@ -1526,52 +1526,59 @@ mod fisher_tests {
     }
 
     #[test]
-    fn fisher_work_ceiling_refuses_before_scans_without_changing_the_schedule() {
-        use antecedent_core::RandomizationTestLimits;
-        let outcomes = [1.0, 2.0, 3.0, 4.0];
-        let assigned = [true, true, false, false];
-        let tight = ExecutionContext::for_tests(42)
-            .with_randomization_test_limits(RandomizationTestLimits { max_row_visits: 27 });
-        assert!(matches!(
-            fisher_p_value(&outcomes, 2, &assigned, &tight),
-            Err(super::CausalError::Resource { .. })
-        ));
-        let sufficient =
-            tight.with_randomization_test_limits(RandomizationTestLimits { max_row_visits: 28 });
-        assert_eq!(fisher_p_value(&outcomes, 2, &assigned, &sufficient).unwrap(), (1.0 / 3.0, 6));
-        let mut before_scan = tight.clone();
-        before_scan.cancellation = antecedent_core::CancellationToken::cancel_after_checks(1);
-        assert!(matches!(
-            fisher_p_value(&outcomes, 2, &assigned, &before_scan),
-            Err(super::CausalError::Resource { .. })
-        ));
-        assert!(!before_scan.cancellation.is_requested());
-        assert_eq!(tight.randomization_test_limits().max_row_visits, 27);
-        assert_eq!(
-            sufficient.clone().serial_inner().randomization_test_limits().max_row_visits,
-            28
-        );
-        let cancelled = tight.clone();
-        cancelled.cancellation.cancel();
-        assert!(matches!(
-            fisher_p_value(&outcomes, 2, &assigned, &cancelled),
-            Err(super::CausalError::Cancelled { .. })
-        ));
-    }
+    fn the_row_visit_work_ceiling_refuses_fisher_and_monte_carlo_quotes_before_scanning() {
+        // the Fisher work ceiling refuses before scans without changing the schedule
+        {
+            use antecedent_core::RandomizationTestLimits;
+            let outcomes = [1.0, 2.0, 3.0, 4.0];
+            let assigned = [true, true, false, false];
+            let tight = ExecutionContext::for_tests(42)
+                .with_randomization_test_limits(RandomizationTestLimits { max_row_visits: 27 });
+            assert!(matches!(
+                fisher_p_value(&outcomes, 2, &assigned, &tight),
+                Err(super::CausalError::Resource { .. })
+            ));
+            let sufficient = tight
+                .with_randomization_test_limits(RandomizationTestLimits { max_row_visits: 28 });
+            assert_eq!(
+                fisher_p_value(&outcomes, 2, &assigned, &sufficient).unwrap(),
+                (1.0 / 3.0, 6)
+            );
+            let mut before_scan = tight.clone();
+            before_scan.cancellation = antecedent_core::CancellationToken::cancel_after_checks(1);
+            assert!(matches!(
+                fisher_p_value(&outcomes, 2, &assigned, &before_scan),
+                Err(super::CausalError::Resource { .. })
+            ));
+            assert!(!before_scan.cancellation.is_requested());
+            assert_eq!(tight.randomization_test_limits().max_row_visits, 27);
+            assert_eq!(
+                sufficient.clone().serial_inner().randomization_test_limits().max_row_visits,
+                28
+            );
+            let cancelled = tight.clone();
+            cancelled.cancellation.cancel();
+            assert!(matches!(
+                fisher_p_value(&outcomes, 2, &assigned, &cancelled),
+                Err(super::CausalError::Cancelled { .. })
+            ));
+        }
 
-    #[test]
-    fn monte_carlo_work_quote_includes_all_draws_and_observed_scan() {
-        use antecedent_core::RandomizationTestLimits;
-        let n = 40;
-        let outcomes = vec![1.0; n];
-        let assigned: Vec<bool> = (0..n).map(|i| i < n / 2).collect();
-        let visits = n as u64 * (MONTE_CARLO_ALLOCATIONS + 1);
-        let ctx = ExecutionContext::for_tests(42)
-            .with_randomization_test_limits(RandomizationTestLimits { max_row_visits: visits - 1 });
-        assert!(matches!(
-            fisher_p_value(&outcomes, n / 2, &assigned, &ctx),
-            Err(super::CausalError::Resource { .. })
-        ));
+        // the Monte Carlo work quote includes all draws and the observed scan
+        {
+            use antecedent_core::RandomizationTestLimits;
+            let n = 40;
+            let outcomes = vec![1.0; n];
+            let assigned: Vec<bool> = (0..n).map(|i| i < n / 2).collect();
+            let visits = n as u64 * (MONTE_CARLO_ALLOCATIONS + 1);
+            let ctx = ExecutionContext::for_tests(42).with_randomization_test_limits(
+                RandomizationTestLimits { max_row_visits: visits - 1 },
+            );
+            assert!(matches!(
+                fisher_p_value(&outcomes, n / 2, &assigned, &ctx),
+                Err(super::CausalError::Resource { .. })
+            ));
+        }
     }
 
     #[test]

@@ -381,4 +381,51 @@ mod tests {
         assert!(!discriminating_implies_collider(true));
         assert!(discriminating_implies_collider(false));
     }
+
+    #[test]
+    fn finds_zhang_minimal_path_on_temporal_and_static_pags_within_budget() {
+        let (g, a, d, c, b) = zhang_minimal();
+        let paths = find_discriminating_paths(&g, 16, 8);
+        assert!(paths.iter().any(|p| p.nodes == [a, d, c, b]), "temporal: paths={paths:?}");
+
+        // A length budget of exactly four admits the path without truncating.
+        let (paths, truncated) = find_discriminating_paths_with_budget(&g, 16, 4);
+        assert!(paths.iter().any(|p| p.nodes == [a, d, c, b]), "tight budget: paths={paths:?}");
+        assert!(!truncated, "tight budget");
+
+        let (g, a, d, c, b) = zhang_minimal_static();
+        let paths = find_discriminating_paths(&g, 16, 8);
+        assert!(paths.iter().any(|p| p.nodes == [a, d, c, b]), "static: paths={paths:?}");
+    }
+
+    #[test]
+    fn non_discriminating_configurations_yield_no_paths() {
+        // Old buggy finder accepted a -> c o-> b; that is not discriminating (no intermediate).
+        let mut chain = TemporalPag::empty();
+        let a = chain.add_lagged(VariableId::from_raw(0), Lag::from_raw(2)).unwrap();
+        let c = chain.add_lagged(VariableId::from_raw(1), Lag::from_raw(1)).unwrap();
+        let b = chain.add_lagged(VariableId::from_raw(2), Lag::from_raw(0)).unwrap();
+        chain.insert_directed(a, c).unwrap();
+        chain.insert_circle_arrow(c, b).unwrap();
+
+        let (mut adjacent, a, _d, _c, b) = zhang_minimal();
+        adjacent.insert_circle_arrow(a, b).unwrap();
+
+        for (label, g) in [("directed chain", chain), ("a adjacent to b", adjacent)] {
+            let paths = find_discriminating_paths(&g, 16, 8);
+            assert!(paths.is_empty(), "{label}: spurious paths={paths:?}");
+        }
+    }
+
+    #[test]
+    fn exhausted_budgets_are_reported_as_truncated_with_no_paths() {
+        let (g, _, _, _, _) = zhang_minimal();
+        for (label, max_paths, max_len) in
+            [("max_len below four", 16, 3), ("zero path budget", 0, 8)]
+        {
+            let (paths, truncated) = find_discriminating_paths_with_budget(&g, max_paths, max_len);
+            assert!(paths.is_empty(), "{label}");
+            assert!(truncated, "{label}");
+        }
+    }
 }

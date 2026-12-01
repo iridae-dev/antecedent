@@ -1166,42 +1166,89 @@ mod tests {
         assert!(cost.planning_hint);
     }
 
-    /// The count never falls as folds, replicates or claims grow.
     #[test]
-    fn cost_is_monotone_in_folds_replicates_and_claims() {
-        let fits = |folds, bootstrap| {
-            cost_of(&inputs(EstimatorId::Aipw, folds, bootstrap)).nuisance_fits_upper_bound.unwrap()
-        };
-        assert!(fits(2, 0) < fits(5, 0) && fits(5, 0) < fits(10, 0));
-        assert!(fits(5, 0) < fits(5, 1) && fits(5, 1) < fits(5, 199));
-        let one = total_cost(vec![cost_of(&inputs(EstimatorId::Aipw, 5, 10))]);
-        let two = total_cost(vec![
-            cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
-            cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
-        ]);
-        let three = total_cost(vec![
-            cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
-            cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
-            cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
-        ]);
-        assert!(one.nuisance_fits_upper_bound < two.nuisance_fits_upper_bound);
-        assert!(two.nuisance_fits_upper_bound < three.nuisance_fits_upper_bound);
-        assert_eq!(three.claims, 3);
-        assert_eq!(three.bootstrap_replicates_total, 30);
+    fn cost_is_monotone_in_folds_replicates_claims_and_the_penalized_grid() {
+        // folds, replicates and claims
+        {
+            let fits = |folds, bootstrap| {
+                cost_of(&inputs(EstimatorId::Aipw, folds, bootstrap))
+                    .nuisance_fits_upper_bound
+                    .unwrap()
+            };
+            assert!(fits(2, 0) < fits(5, 0) && fits(5, 0) < fits(10, 0));
+            assert!(fits(5, 0) < fits(5, 1) && fits(5, 1) < fits(5, 199));
+            let one = total_cost(vec![cost_of(&inputs(EstimatorId::Aipw, 5, 10))]);
+            let two = total_cost(vec![
+                cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
+                cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
+            ]);
+            let three = total_cost(vec![
+                cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
+                cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
+                cost_of(&inputs(EstimatorId::Aipw, 5, 10)),
+            ]);
+            assert!(one.nuisance_fits_upper_bound < two.nuisance_fits_upper_bound);
+            assert!(two.nuisance_fits_upper_bound < three.nuisance_fits_upper_bound);
+            assert_eq!(three.claims, 3);
+            assert_eq!(three.bootstrap_replicates_total, 30);
+        }
+
+        // penalized grid, inner folds, outer folds and replicates
+        {
+            let fits = |grid: &[f64], inner, bootstrap| {
+                cost_of(&routed(&aipw_with(ridge(grid, inner)), bootstrap))
+                    .nuisance_fits_upper_bound
+                    .unwrap()
+            };
+            assert!(fits(&[1.0], 3, 0) < fits(&[1.0, 2.0], 3, 0));
+            assert!(fits(&[1.0, 2.0], 3, 0) < fits(&[1.0, 2.0, 4.0], 3, 0));
+            assert!(fits(&[1.0, 2.0], 2, 0) < fits(&[1.0, 2.0], 5, 0));
+            assert!(fits(&[1.0, 2.0], 5, 0) < fits(&[1.0, 2.0], 5, 1));
+            assert!(fits(&[1.0, 2.0], 5, 1) < fits(&[1.0, 2.0], 5, 199));
+            let folds = |folds| {
+                let mut input = routed(&aipw_with(ridge(&[1.0, 2.0], 3)), 0);
+                input.folds = folds;
+                cost_of(&input).nuisance_fits_upper_bound.unwrap()
+            };
+            assert!(folds(2) < folds(5) && folds(5) < folds(10));
+        }
     }
 
-    /// Estimators whose fit count is not derived report it absent, never zero, and no
-    /// estimate invents seconds.
     #[test]
-    fn underived_counts_are_absent_and_no_seconds_are_invented() {
-        let cost = cost_of(&inputs(EstimatorId::IvWald, 5, 0));
-        assert_eq!(cost.nuisance_fits_per_pass, None);
-        assert_eq!(cost.nuisance_fits_upper_bound, None);
-        assert_eq!(cost.crossfit_folds, None);
-        assert!(cost.seconds.is_none() && !cost.seconds_basis.is_empty());
-        assert!(cost.inference.refit_warning.is_none());
-        let batch = total_cost(vec![cost, cost_of(&inputs(EstimatorId::Aipw, 5, 0))]);
-        assert_eq!(batch.nuisance_fits_upper_bound, None);
+    fn underived_counts_and_unusable_models_leave_seconds_absent_with_a_stated_reason() {
+        // underived counts are absent and no seconds are invented
+        {
+            let cost = cost_of(&inputs(EstimatorId::IvWald, 5, 0));
+            assert_eq!(cost.nuisance_fits_per_pass, None);
+            assert_eq!(cost.nuisance_fits_upper_bound, None);
+            assert_eq!(cost.crossfit_folds, None);
+            assert!(cost.seconds.is_none() && !cost.seconds_basis.is_empty());
+            assert!(cost.inference.refit_warning.is_none());
+            let batch = total_cost(vec![cost, cost_of(&inputs(EstimatorId::Aipw, 5, 0))]);
+            assert_eq!(batch.nuisance_fits_upper_bound, None);
+        }
+
+        // seconds stay absent without a usable model
+        {
+            let absent = cost_of(&inputs(EstimatorId::Aipw, 5, 0));
+            assert!(absent.seconds.is_none() && absent.seconds_basis.contains("only counts"));
+
+            let unusable = super::cost_of(
+                &inputs(EstimatorId::Aipw, 5, 0),
+                &ModelSource::Unusable("bad".to_string()),
+            );
+            assert!(unusable.seconds.is_none() && unusable.seconds_basis.contains("bad"));
+
+            let loaded = ModelSource::Loaded(model(0.01, 1e-9));
+            let uncovered =
+                super::cost_of(&inputs(EstimatorId::LinearAdjustmentAte, 5, 0), &loaded);
+            assert!(uncovered.seconds.is_none());
+            assert!(uncovered.seconds_basis.contains("no coefficients"));
+
+            let underived = super::cost_of(&inputs(EstimatorId::IvWald, 5, 0), &loaded);
+            assert!(underived.seconds.is_none());
+            assert!(underived.seconds_basis.contains("not derived"));
+        }
     }
 
     /// Linear adjustment fits one outcome model; a shared covariate design is reported only
@@ -1256,29 +1303,6 @@ mod tests {
         assert!(seconds(5, 10, 1000, 6) < seconds(5, 10, 1000, 11));
     }
 
-    /// A missing file, an unusable file, an estimator the benchmark does not cover and a plan
-    /// without derived counts all leave `seconds` absent with a stated reason.
-    #[test]
-    fn seconds_stay_absent_without_a_usable_model() {
-        let absent = cost_of(&inputs(EstimatorId::Aipw, 5, 0));
-        assert!(absent.seconds.is_none() && absent.seconds_basis.contains("only counts"));
-
-        let unusable = super::cost_of(
-            &inputs(EstimatorId::Aipw, 5, 0),
-            &ModelSource::Unusable("bad".to_string()),
-        );
-        assert!(unusable.seconds.is_none() && unusable.seconds_basis.contains("bad"));
-
-        let loaded = ModelSource::Loaded(model(0.01, 1e-9));
-        let uncovered = super::cost_of(&inputs(EstimatorId::LinearAdjustmentAte, 5, 0), &loaded);
-        assert!(uncovered.seconds.is_none());
-        assert!(uncovered.seconds_basis.contains("no coefficients"));
-
-        let underived = super::cost_of(&inputs(EstimatorId::IvWald, 5, 0), &loaded);
-        assert!(underived.seconds.is_none());
-        assert!(underived.seconds_basis.contains("not derived"));
-    }
-
     const FILE: &str = r#"
 # written by scripts/bench_cost_model.py
 benchmark = "scripts/bench_cost_model.py"
@@ -1302,10 +1326,9 @@ a = 1.0e-05
 b = 1.0e-10
 "#;
 
-    /// The checked-in file format parses, and a model needs a declared machine and
-    /// non-negative finite coefficients.
+    /// The checked-in file format parses, including typed values.
     #[test]
-    fn the_file_format_parses_and_refuses_undeclared_or_non_monotone_models() {
+    fn the_file_format_parses_declared_models_and_typed_values() {
         let parsed = CostModel::from_toml(FILE).unwrap();
         assert_eq!(parsed.benchmark, "scripts/bench_cost_model.py");
         assert_eq!(parsed.platform, "macOS-15-arm64");
@@ -1318,7 +1341,21 @@ b = 1.0e-10
         assert_eq!(parsed.coefficients[1].0, "linear.adjustment.ate");
         let seconds = parsed.seconds("aipw", 400, 6, 10).unwrap();
         assert!((seconds - 10.0 * (2.5e-4 + 3.0e-10 * 400.0 * 36.0)).abs() < 1e-15);
+        // Typed values: a trailing comment, an integer coefficient, and a multi-line array parse.
+        let commented = FILE
+            .replace("cpu_count = 10", "cpu_count = 10  # logical cores")
+            .replace("rows = [200, 400]", "rows = [\n  200,\n  400,\n]")
+            .replace("b = 3.0e-10", "b = 0");
+        let parsed = CostModel::from_toml(&commented).unwrap();
+        assert_eq!(parsed.cpu_count, 10);
+        assert_eq!(parsed.coefficients[0].1, FitCoefficients { a: 2.5e-4, b: 0.0 });
+    }
 
+    /// A model needs a declared machine and non-negative finite coefficients, and a wrongly
+    /// typed or repeated declaration is refused. `CostModelError` carries only a message, so
+    /// the message names the refused field.
+    #[test]
+    fn the_file_format_refuses_undeclared_or_non_monotone_models() {
         let no_machine =
             FILE.replace("[machine]\nplatform = \"macOS-15-arm64\"\ncpu_count = 10\n", "");
         assert!(CostModel::from_toml(&no_machine).unwrap_err().to_string().contains("platform"));
@@ -1327,15 +1364,6 @@ b = 1.0e-10
         let negative = FILE.replace("b = 3.0e-10", "b = -3.0e-10");
         assert!(CostModel::from_toml(&negative).unwrap_err().to_string().contains("non-negative"));
         assert!(CostModel::from_toml("").is_err());
-        // Typed values: a trailing comment, an integer coefficient, and a multi-line array parse;
-        // a wrongly typed value is refused with its line.
-        let commented = FILE
-            .replace("cpu_count = 10", "cpu_count = 10  # logical cores")
-            .replace("rows = [200, 400]", "rows = [\n  200,\n  400,\n]")
-            .replace("b = 3.0e-10", "b = 0");
-        let parsed = CostModel::from_toml(&commented).unwrap();
-        assert_eq!(parsed.cpu_count, 10);
-        assert_eq!(parsed.coefficients[0].1, FitCoefficients { a: 2.5e-4, b: 0.0 });
         let text_cpus = FILE.replace("cpu_count = 10", "cpu_count = \"ten\"");
         let error = CostModel::from_toml(&text_cpus).unwrap_err().to_string();
         assert!(error.contains("`cpu_count` must be a non-negative integer"), "{error}");
@@ -1359,66 +1387,75 @@ b = 1.0e-10
         PropensityNuisance::ridge_logistic(RidgeTuning::new(grid, inner_folds).unwrap())
     }
 
-    /// A ridge grid of 3 penalties and 4 inner folds fits `3 * (4 + 1) = 15` propensity models
-    /// per outer fold (each penalty on every inner split and once on the whole training set), so
-    /// 5 folds give 75 propensity and 10 outcome fits, and 199 refit-bootstrap replicates each
-    /// repeat the whole pipeline: `85 * 200`.
     #[test]
-    fn penalized_aipw_counts_follow_the_grid_inner_folds_and_replicates() {
-        let spec = aipw_with(ridge(&[1.0, 10.0, 100.0], 4));
-        let cost = cost_of(&routed(&spec, 0));
-        assert_eq!(cost.fit_route, "aipw.ridge_logistic(penalties=3, inner_folds=4)");
-        assert_eq!(cost.crossfit_folds, Some(5));
-        assert_eq!(cost.propensity_fits_per_pass, Some(75));
-        assert_eq!(cost.outcome_fits_per_pass, Some(10));
-        assert_eq!(cost.nuisance_fits_upper_bound, Some(85));
-        let refit = cost_of(&routed(&spec, 199));
-        assert_eq!(refit.passes_upper_bound, 200);
-        assert_eq!(refit.nuisance_fits_upper_bound, Some(85 * 200));
-    }
+    fn configured_route_fit_counts_follow_their_declared_grids_folds_and_scores() {
+        // ridge grid, inner folds and replicates
+        {
+            let spec = aipw_with(ridge(&[1.0, 10.0, 100.0], 4));
+            let cost = cost_of(&routed(&spec, 0));
+            assert_eq!(cost.fit_route, "aipw.ridge_logistic(penalties=3, inner_folds=4)");
+            assert_eq!(cost.crossfit_folds, Some(5));
+            assert_eq!(cost.propensity_fits_per_pass, Some(75));
+            assert_eq!(cost.outcome_fits_per_pass, Some(10));
+            assert_eq!(cost.nuisance_fits_upper_bound, Some(85));
+            let refit = cost_of(&routed(&spec, 199));
+            assert_eq!(refit.passes_upper_bound, 200);
+            assert_eq!(refit.nuisance_fits_upper_bound, Some(85 * 200));
+        }
 
-    /// The count never falls as the grid, the inner folds, the outer folds or the replicates
-    /// grow.
-    #[test]
-    fn penalized_counts_are_monotone_in_grid_inner_folds_folds_and_replicates() {
-        let fits = |grid: &[f64], inner, bootstrap| {
-            cost_of(&routed(&aipw_with(ridge(grid, inner)), bootstrap))
-                .nuisance_fits_upper_bound
-                .unwrap()
-        };
-        assert!(fits(&[1.0], 3, 0) < fits(&[1.0, 2.0], 3, 0));
-        assert!(fits(&[1.0, 2.0], 3, 0) < fits(&[1.0, 2.0, 4.0], 3, 0));
-        assert!(fits(&[1.0, 2.0], 2, 0) < fits(&[1.0, 2.0], 5, 0));
-        assert!(fits(&[1.0, 2.0], 5, 0) < fits(&[1.0, 2.0], 5, 1));
-        assert!(fits(&[1.0, 2.0], 5, 1) < fits(&[1.0, 2.0], 5, 199));
-        let folds = |folds| {
-            let mut input = routed(&aipw_with(ridge(&[1.0, 2.0], 3)), 0);
-            input.folds = folds;
-            cost_of(&input).nuisance_fits_upper_bound.unwrap()
-        };
-        assert!(folds(2) < folds(5) && folds(5) < folds(10));
-    }
+        // lasso and fallback grids
+        {
+            // Default lasso: 8 penalties, 5 inner folds: 8 * (5 + 1) = 48 per fold.
+            let lasso = cost_of(&routed(&aipw_with(PropensityNuisance::lasso()), 0));
+            assert_eq!(lasso.fit_route, "aipw.lasso(penalties=8, inner_folds=5)");
+            assert_eq!(lasso.propensity_fits_per_pass, Some(5 * 48));
+            assert_eq!(lasso.outcome_fits_per_pass, Some(10));
+            let fallback = PropensityNuisance::default().with_fallback(
+                NuisanceFallback::RidgeLogistic(RidgeTuning::new(&[1.0, 10.0], 3).unwrap()),
+            );
+            let cost = cost_of(&routed(&aipw_with(fallback), 0));
+            assert_eq!(cost.fit_route, "aipw.glm_fallback");
+            // 1 GLM fit + 2 * (3 + 1) fallback fits per fold, and the outcome models twice.
+            assert_eq!(cost.propensity_fits_per_pass, Some(5 * 9));
+            assert_eq!(cost.outcome_fits_per_pass, Some(20));
+            // An ML fallback is closed: it adds no fit.
+            let ml = PropensityNuisance::default().with_fallback(NuisanceFallback::Ml);
+            assert_eq!(cost_of(&routed(&aipw_with(ml), 0)).propensity_fits_per_pass, Some(5));
+        }
 
-    /// A lasso grid is counted like a ridge grid; a declared penalized fallback adds the
-    /// destination's selection and a second pass of the outcome models as an upper bound.
-    #[test]
-    fn lasso_and_fallback_counts_are_derived_from_their_own_grids() {
-        // Default lasso: 8 penalties, 5 inner folds: 8 * (5 + 1) = 48 per fold.
-        let lasso = cost_of(&routed(&aipw_with(PropensityNuisance::lasso()), 0));
-        assert_eq!(lasso.fit_route, "aipw.lasso(penalties=8, inner_folds=5)");
-        assert_eq!(lasso.propensity_fits_per_pass, Some(5 * 48));
-        assert_eq!(lasso.outcome_fits_per_pass, Some(10));
-        let fallback = PropensityNuisance::default().with_fallback(
-            NuisanceFallback::RidgeLogistic(RidgeTuning::new(&[1.0, 10.0], 3).unwrap()),
-        );
-        let cost = cost_of(&routed(&aipw_with(fallback), 0));
-        assert_eq!(cost.fit_route, "aipw.glm_fallback");
-        // 1 GLM fit + 2 * (3 + 1) fallback fits per fold, and the outcome models twice.
-        assert_eq!(cost.propensity_fits_per_pass, Some(5 * 9));
-        assert_eq!(cost.outcome_fits_per_pass, Some(20));
-        // An ML fallback is closed: it adds no fit.
-        let ml = PropensityNuisance::default().with_fallback(NuisanceFallback::Ml);
-        assert_eq!(cost_of(&routed(&aipw_with(ml), 0)).propensity_fits_per_pass, Some(5));
+        // DML and DR folds and scores
+        {
+            let dml = |score, folds| {
+                EstimatorSpec::Dml(Box::new(DmlAte::new().with_score(score).with_folds(folds)))
+            };
+            let aipw = cost_of(&routed(&dml(DmlScore::Aipw, 7), 0));
+            assert_eq!(aipw.fit_route, "dml(score=aipw)");
+            assert_eq!(aipw.crossfit_folds, Some(7));
+            assert_eq!(
+                (aipw.propensity_fits_per_pass, aipw.outcome_fits_per_pass),
+                (Some(7), Some(14))
+            );
+            let plr = cost_of(&routed(&dml(DmlScore::PartiallyLinear, 7), 0));
+            assert_eq!(
+                (plr.propensity_fits_per_pass, plr.outcome_fits_per_pass),
+                (Some(7), Some(7))
+            );
+            let dr = cost_of(&routed(&EstimatorSpec::DrLearner(Box::new(DrLearner::new())), 0));
+            assert_eq!(
+                (dr.propensity_fits_per_pass, dr.outcome_fits_per_pass),
+                (Some(5), Some(11))
+            );
+            let by_id = cost_of(&routed(&EstimatorSpec::Default(EstimatorId::Dml), 0));
+            assert_eq!(by_id.nuisance_fits_per_pass, Some(15));
+            let fits = |folds| {
+                cost_of(&routed(&dml(DmlScore::Aipw, folds), 0)).nuisance_fits_upper_bound.unwrap()
+            };
+            assert!(fits(2) < fits(5) && fits(5) < fits(10));
+            // No coefficients cover these routes, so no seconds are invented.
+            let loaded = ModelSource::Loaded(model(0.01, 1e-9));
+            let timed = super::cost_of(&routed(&dml(DmlScore::Aipw, 5), 0), &loaded);
+            assert!(timed.seconds.is_none() && timed.seconds_basis.contains("only counts"));
+        }
     }
 
     /// Seconds are given only for the fits the benchmark times: plain AIPW and a cluster-DML
@@ -1449,36 +1486,5 @@ b = 1.0e-10
         let spec =
             EstimatorSpec::Aipw(Box::new(AipwAte { cluster_dml: Some(dyadic), ..AipwAte::new() }));
         assert_eq!(cost_of(&routed(&spec, 0)).fit_route, "aipw.cluster_dml(unit=dyad)");
-    }
-
-    /// DML counts use the estimator's own fold count and score: the AIPW score fits one
-    /// propensity and two outcome models per fold, the partially linear score one of each, the
-    /// DR-Learner the AIPW nuisances and one final-stage regression.
-    #[test]
-    fn dml_and_dr_counts_follow_their_folds_and_scores() {
-        let dml = |score, folds| {
-            EstimatorSpec::Dml(Box::new(DmlAte::new().with_score(score).with_folds(folds)))
-        };
-        let aipw = cost_of(&routed(&dml(DmlScore::Aipw, 7), 0));
-        assert_eq!(aipw.fit_route, "dml(score=aipw)");
-        assert_eq!(aipw.crossfit_folds, Some(7));
-        assert_eq!(
-            (aipw.propensity_fits_per_pass, aipw.outcome_fits_per_pass),
-            (Some(7), Some(14))
-        );
-        let plr = cost_of(&routed(&dml(DmlScore::PartiallyLinear, 7), 0));
-        assert_eq!((plr.propensity_fits_per_pass, plr.outcome_fits_per_pass), (Some(7), Some(7)));
-        let dr = cost_of(&routed(&EstimatorSpec::DrLearner(Box::new(DrLearner::new())), 0));
-        assert_eq!((dr.propensity_fits_per_pass, dr.outcome_fits_per_pass), (Some(5), Some(11)));
-        let by_id = cost_of(&routed(&EstimatorSpec::Default(EstimatorId::Dml), 0));
-        assert_eq!(by_id.nuisance_fits_per_pass, Some(15));
-        let fits = |folds| {
-            cost_of(&routed(&dml(DmlScore::Aipw, folds), 0)).nuisance_fits_upper_bound.unwrap()
-        };
-        assert!(fits(2) < fits(5) && fits(5) < fits(10));
-        // No coefficients cover these routes, so no seconds are invented.
-        let loaded = ModelSource::Loaded(model(0.01, 1e-9));
-        let timed = super::cost_of(&routed(&dml(DmlScore::Aipw, 5), 0), &loaded);
-        assert!(timed.seconds.is_none() && timed.seconds_basis.contains("only counts"));
     }
 }
