@@ -20,7 +20,7 @@ Of those cells, **1434** are typed impossibilities and
 
 ## Supported units
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3601 (scientific evidence owed only 616, other 2985).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3611 (scientific evidence owed only 626, other 2985).**
 
 A supported unit has scientific provenance, a current passing independent check,
 and a current executable evidence link crediting the pass to that unit. An independent
@@ -80,7 +80,7 @@ test that drops its builder, executes the retained plan, and inspects it.
 
 Interval calibration of the 0 matrix cells: 0 have coverage records; 0 across 0 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 0 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.calibration`).
 
-3536 declared product units need current performance measurements on synthetic
+3546 declared product units need current performance measurements on synthetic
 truth, including point estimates, decisions and applicable interval publishers.
 
 Static Frequentist `ResponseCurve` cells, and Frequentist `TemporalDag`

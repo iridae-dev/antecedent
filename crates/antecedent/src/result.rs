@@ -1274,6 +1274,9 @@ pub(crate) struct ResultExtras {
     pub(crate) would_refuse: Vec<antecedent_core::WouldRefuse>,
     /// The evidence unit whose decision produced [`StudyResult::support_status`].
     pub(crate) unit: Option<crate::support::UnitRef>,
+    /// The supported units of the statements published beside the primary interval
+    /// ([`StudyResult::statement_units`]).
+    pub(crate) statement_units: Vec<crate::support::UnitRef>,
 }
 
 impl StudyResult {
@@ -1398,6 +1401,15 @@ impl StudyResult {
     #[must_use]
     pub const fn unit(&self) -> Option<&crate::support::UnitRef> {
         self.extras.unit.as_ref()
+    }
+
+    /// The supported evidence units of the statements this result publishes beside the
+    /// intervals [`Self::unit`] decides, each decided under its own graphless row: the
+    /// simultaneous sup-t band and the Holm-adjusted p-values of a frequentist temporal design.
+    /// Empty when the result publishes no such statement or no supported row admits it.
+    #[must_use]
+    pub fn statement_units(&self) -> &[crate::support::UnitRef] {
+        &self.extras.statement_units
     }
 
     /// The calibration state of [`Self::unit`]: what the coverage records whose tests executed

@@ -728,6 +728,116 @@
     },
     {
       "family": "temporal_design",
+      "design": "multi_arm",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "simultaneous_95_sup_t_band",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::temporal_design_graphless_facade_truth::multi_arm_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "multi_arm",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "holm_family_wise_error_control",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "categorical",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "simultaneous_95_sup_t_band",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::temporal_design_graphless_facade_truth::categorical_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "categorical",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "holm_family_wise_error_control",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "factorial",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "simultaneous_95_sup_t_band",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::temporal_design_graphless_facade_truth::factorial_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "factorial",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "holm_family_wise_error_control",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "interference",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "simultaneous_95_sup_t_band",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::temporal_design_graphless_facade_truth::interference_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "interference",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "holm_family_wise_error_control",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent-estimate::temporal_design_excursion_reference::excursion_designs_match_the_exact_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "smoothed_dose",
+      "method": "cluster_robust_ratio_normal",
+      "inference_claim": "simultaneous_95_sup_t_band",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::temporal_design_graphless_facade_truth::smoothed_dose_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
+      "design": "dose_grid",
+      "method": "cluster_robust_local_quadratic_bias_aware",
+      "inference_claim": "simultaneous_95_sup_t_band",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::temporal_design_graphless_facade_truth::dose_grid_level_band_matches_the_exact_sup_t_quantile: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "family": "temporal_design",
       "design": "dose_grid",
       "method": "bayesian_bootstrap_local_quadratic_projection",
       "inference_claim": "pointwise_95_posterior_quantiles",
@@ -8724,23 +8834,33 @@
     "graphless:synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets": "flagged",
     "graphless:synthetic_control:staggered_multi_unit:simplex_donor_weights_placebo_variance:post_weighted_average_pointwise_95_normal_interval": "flagged",
     "graphless:temporal_design:categorical:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "flagged",
+    "graphless:temporal_design:categorical:cluster_robust_ratio_normal:holm_family_wise_error_control": "flagged",
     "graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval": "flagged",
+    "graphless:temporal_design:categorical:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": "flagged",
     "graphless:temporal_design:continuous_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "flagged",
     "graphless:temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": "flagged",
     "graphless:temporal_design:dose_grid:bayesian_bootstrap_local_quadratic_projection:pointwise_95_posterior_quantiles": "flagged",
     "graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval": "flagged",
+    "graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:simultaneous_95_sup_t_band": "flagged",
     "graphless:temporal_design:factorial:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "flagged",
+    "graphless:temporal_design:factorial:cluster_robust_ratio_normal:holm_family_wise_error_control": "flagged",
     "graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval": "flagged",
+    "graphless:temporal_design:factorial:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": "flagged",
     "graphless:temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "flagged",
+    "graphless:temporal_design:interference:cluster_robust_ratio_normal:holm_family_wise_error_control": "flagged",
     "graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval": "flagged",
+    "graphless:temporal_design:interference:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": "flagged",
     "graphless:temporal_design:multi_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "flagged",
+    "graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:holm_family_wise_error_control": "flagged",
     "graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": "flagged",
+    "graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": "flagged",
     "graphless:temporal_design:quantile:bayesian_bootstrap_over_units_weighted_quantile:pointwise_95_posterior_quantiles": "flagged",
     "graphless:temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval": "flagged",
     "graphless:temporal_design:regime_survival:joint_likelihood_parametric_g_formula_posterior:pointwise_95_posterior_quantiles": "flagged",
     "graphless:temporal_design:regime_survival:whole_procedure_subject_bootstrap_refitting_hazard_and_confounder_transition_models:pointwise_95_percentile_interval": "flagged",
     "graphless:temporal_design:smoothed_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "flagged",
     "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval": "flagged",
+    "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": "flagged",
     "graphless:temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": "flagged",
     "graphless:temporal_design:two_arm:bayesian_bootstrap_with_beta_validation_draws:pointwise_95_posterior_quantiles": "flagged",
     "graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": "flagged",
@@ -15109,6 +15229,9 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_categorical_step_lag_three_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_categorical_step_lag_two_interval.v2_validation_not_applicable": "owed"
     },
+    "graphless:temporal_design:categorical:cluster_robust_ratio_normal:holm_family_wise_error_control": {
+      "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_categorical_holm_family_error.v2_validation_not_applicable": "owed"
+    },
     "graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.contrast_high_low": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.contrast_mid_low": "owed",
@@ -15118,8 +15241,9 @@
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_step_floor_probability_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_step_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_step_lag_three_interval.v2_validation_not_applicable": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_step_lag_two_interval.v2_validation_not_applicable": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_categorical_holm_family_error.v2_validation_not_applicable": "owed",
+      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_step_lag_two_interval.v2_validation_not_applicable": "owed"
+    },
+    "graphless:temporal_design:categorical:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": {
       "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_categorical_contrast_band.v2_validation_not_applicable.band": "owed"
     },
     "graphless:temporal_design:continuous_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {
@@ -15144,7 +15268,9 @@
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_local_quadratic_lag_three_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_local_quadratic_lag_two_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_0_5": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_1_5": "owed",
+      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_1_5": "owed"
+    },
+    "graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:simultaneous_95_sup_t_band": {
       "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_dose_grid_level_band.v2_validation_not_applicable.band": "owed"
     },
     "graphless:temporal_design:factorial:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {
@@ -15152,6 +15278,9 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_lag_three_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_lag_two_interval.v2_validation_not_applicable": "owed"
+    },
+    "graphless:temporal_design:factorial:cluster_robust_ratio_normal:holm_family_wise_error_control": {
+      "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_factorial_holm_family_error.v2_validation_not_applicable": "owed"
     },
     "graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_main_effect_floor_probability_interval.v2_validation_not_applicable": "owed",
@@ -15163,14 +15292,18 @@
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_00": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_01": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_10": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_11": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_factorial_holm_family_error.v2_validation_not_applicable": "owed",
+      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_11": "owed"
+    },
+    "graphless:temporal_design:factorial:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": {
       "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_factorial_effect_band.v2_validation_not_applicable.band": "owed"
     },
     "graphless:temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_lag_three_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_lag_two_interval.v2_validation_not_applicable": "owed"
+    },
+    "graphless:temporal_design:interference:cluster_robust_ratio_normal:holm_family_wise_error_control": {
+      "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_interference_holm_family_error.v2_validation_not_applicable": "owed"
     },
     "graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_direct_effect_interval.v2_validation_not_applicable": "owed",
@@ -15181,8 +15314,9 @@
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.mean_own1_peers0": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.mean_own1_peers1": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.spillover_effect": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.total_effect": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_interference_holm_family_error.v2_validation_not_applicable": "owed",
+      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.total_effect": "owed"
+    },
+    "graphless:temporal_design:interference:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": {
       "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_interference_effect_band.v2_validation_not_applicable.band": "owed"
     },
     "graphless:temporal_design:multi_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {
@@ -15190,6 +15324,9 @@
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_lag_three_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_lag_two_interval.v2_validation_not_applicable": "owed"
+    },
+    "graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:holm_family_wise_error_control": {
+      "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_multi_arm_holm_family_error.v2_validation_not_applicable": "owed"
     },
     "graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_contrast_floor_probability_interval.v2_validation_not_applicable": "owed",
@@ -15199,8 +15336,9 @@
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.contrast_high_low": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_high": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_low": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_mid": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_multi_arm_holm_family_error.v2_validation_not_applicable": "owed",
+      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_mid": "owed"
+    },
+    "graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": {
       "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_multi_arm_contrast_band.v2_validation_not_applicable.band": "owed"
     },
     "graphless:temporal_design:quantile:bayesian_bootstrap_over_units_weighted_quantile:pointwise_95_posterior_quantiles": {
@@ -15241,7 +15379,9 @@
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_curve_lag_three_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_curve_lag_two_interval.v2_validation_not_applicable": "owed",
       "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_0_5": "owed",
-      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_1_5": "owed",
+      "cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_1_5": "owed"
+    },
+    "graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:simultaneous_95_sup_t_band": {
       "cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_smoothed_dose_curve_band.v2_validation_not_applicable.band": "owed"
     },
     "graphless:temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles": {

@@ -254,6 +254,13 @@ impl CheckedTemporalDesignOperation {
             arm_mean_design(&self.query),
             &payload,
         );
+        // The band and the Holm-adjusted p-values published beside the pointwise intervals are
+        // each decided under their own row.
+        let statement_units = crate::analysis::design_section_rows::excursion_statement_units(
+            &self.query,
+            arm_mean_design(&self.query),
+            &payload,
+        );
         payload.calibration = Arc::from(
             row.as_ref().map_or(crate::support::NOT_MEASURED, crate::support::unit_calibration),
         );
@@ -312,6 +319,7 @@ impl CheckedTemporalDesignOperation {
         result.estimate = crate::PrimaryEstimate::NotAnEffect;
         result.treatment = None;
         result.stamp_support(None, row);
+        result.extras.statement_units = statement_units;
         if let Some(record) = extras.sampling {
             result.diagnostics.push(Diagnostic::new(
                 "estimate.temporal_design.sampling_weights",

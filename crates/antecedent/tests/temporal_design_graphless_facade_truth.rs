@@ -25,7 +25,13 @@
 //!   subject replicated ten times: the maximum-likelihood fits and the smallest
 //!   regime-consistent probability are unchanged by replication, and the g-formula average over
 //!   more innovation paths is held to the reference within the reference's own Monte Carlo
-//!   tolerance.
+//!   tolerance;
+//! * the simultaneous band and the Holm-adjusted p-values of the frequentist designs on noisy
+//!   panels: the band's critical value against the exact 95% point of the largest absolute
+//!   coordinate of a normal vector with the hand sandwich correlation (by quadrature), within
+//!   four Monte Carlo standard errors of the route's multiplier replicates, its envelope against
+//!   the hand estimate and standard error, and each Holm-adjusted p-value against Holm's
+//!   step-down over the two-sided normal p-values of the hand estimates.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -826,6 +832,14 @@ fn cramer(m: &[[f64; 3]; 3], rhs: [f64; 3]) -> [f64; 3] {
 /// `sqrt(G / (G - 1) sum_g (sum_{p in g} l_p r_p)^2)` from the smoother weights `l_p` of the
 /// level and the residuals `r_p`.
 fn hand_local_level(panel: &Panel, dose: &[f64], at: f64) -> (f64, f64) {
+    let (level, residual) = hand_local_fit(panel, dose, at);
+    let g = panel.clusters() as f64;
+    (level, (g / (g - 1.0) * residual.iter().map(|r| r * r).sum::<f64>()).sqrt())
+}
+
+/// [`hand_local_level`]'s fitted level and per-cluster smoother residual sums
+/// `sum_{p in g} l_p r_p`.
+fn hand_local_fit(panel: &Panel, dose: &[f64], at: f64) -> (f64, Vec<f64>) {
     let n = dose.len();
     let u: Vec<f64> = dose.iter().map(|d| d - at).collect();
     let omega: Vec<f64> = u.iter().map(|v| kernel_density(*v, BANDWIDTH) / DENSITY).collect();
@@ -848,8 +862,7 @@ fn hand_local_level(panel: &Panel, dose: &[f64], at: f64) -> (f64, f64) {
         let fitted: f64 = basis.iter().zip(&beta).map(|(x, b)| x * b).sum();
         residual[panel.cluster[p]] += smoother * (panel.outcome[p] - fitted);
     }
-    let g = panel.clusters() as f64;
-    (beta[0], (g / (g - 1.0) * residual.iter().map(|r| r * r).sum::<f64>()).sqrt())
+    (beta[0], residual)
 }
 
 fn local_quadratic() -> TemporalDoseTarget {
@@ -1250,4 +1263,445 @@ fn regime_survival_posterior_matches_the_exact_g_formula_on_six_hundred_subjects
             assert!((cdf - tail).abs() <= band, "{name} endpoint {value}: cdf {cdf} vs {tail}");
         }
     }
+}
+
+// ------------------------------------------------------------------ the band and Holm statements
+
+/// Shift of the first family coordinate's arm on the statement panels, about two and a half
+/// standard errors of that contrast, so the Holm step-down meets one small raw p-value.
+const STATEMENT_SHIFT: f64 = 0.08;
+
+const BAND_CLAIM: &str = "simultaneous_95_sup_t_band";
+const HOLM_CLAIM: &str = "holm_family_wise_error_control";
+
+/// A frequentist design that publishes a simultaneous band and, unless it is a dose design,
+/// Holm-adjusted p-values.
+#[derive(Clone, Copy, Debug)]
+enum Statements {
+    MultiArm,
+    Categorical,
+    Factorial,
+    Interference,
+    SmoothedDose,
+    DoseGrid,
+}
+
+/// One frequentist statement fit with its hand truth: every coordinate's estimate and the
+/// cluster-robust covariance across coordinates, worked out from the panel alone.
+struct StatementFit {
+    result: StudyResult,
+    design: &'static str,
+    method: &'static str,
+    /// Band coordinates, which are also the Holm family of the arm designs.
+    family: Vec<usize>,
+    estimate: Vec<f64>,
+    covariance: Vec<Vec<f64>>,
+}
+
+/// A uniform on `(-1/2, 1/2)` from the SplitMix64 finalizer of `key`.
+fn pseudo_uniform(key: u64) -> f64 {
+    let mut z = key.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    z ^= z >> 31;
+    (z >> 11) as f64 / (1_u64 << 53) as f64 - 0.5
+}
+
+/// Replace every outcome by `mean(row)` plus row noise and half a unit-level noise, so the
+/// cluster scores differ between every pair of clusters and the coordinates are correlated
+/// neither perfectly nor not at all.
+fn with_noise(panel: &mut Panel, mean: impl Fn(usize) -> f64) {
+    for row in 0..panel.outcome.len() {
+        let unit = u64::try_from(panel.cluster[row]).unwrap();
+        panel.outcome[row] = mean(row)
+            + pseudo_uniform(u64::try_from(row).unwrap())
+            + 0.5 * pseudo_uniform(1_000_003 + unit);
+    }
+}
+
+/// `(estimate, covariance)` of the cluster ratio: `theta_j = sum S_gj / n` and
+/// `G / (G - 1) sum_g (S_gj - theta_j n_g)(S_gk - theta_k n_g) / n^2`.
+fn ratio_covariance(sums: &[Vec<f64>], counts: &[f64]) -> (Vec<f64>, Vec<Vec<f64>>) {
+    let g = sums.len() as f64;
+    let n: f64 = counts.iter().sum();
+    let k = sums[0].len();
+    let theta: Vec<f64> = (0..k).map(|j| sums.iter().map(|s| s[j]).sum::<f64>() / n).collect();
+    let residual = |cluster: usize, j: usize| sums[cluster][j] - theta[j] * counts[cluster];
+    let covariance = (0..k)
+        .map(|a| {
+            (0..k)
+                .map(|b| {
+                    let cross: f64 = (0..sums.len()).map(|c| residual(c, a) * residual(c, b)).sum();
+                    g / (g - 1.0) * cross / (n * n)
+                })
+                .collect()
+        })
+        .collect();
+    (theta, covariance)
+}
+
+/// Fit `which` on its noisy panel through the public route, with the hand estimate and
+/// covariance of every coordinate.
+fn statement_fit(which: Statements) -> StatementFit {
+    let ratio = |result: StudyResult,
+                 design: &'static str,
+                 scores: &[Vec<f64>],
+                 panel: &Panel,
+                 k: usize| {
+        let (sums, counts) = accumulate(scores, panel);
+        assert_normal_section(section(&result), &ratio_normal(&sums, &counts));
+        let (estimate, covariance) = ratio_covariance(&sums, &counts);
+        StatementFit {
+            result,
+            design,
+            method: RATIO_NORMAL,
+            family: (0..k).collect(),
+            estimate,
+            covariance,
+        }
+    };
+    match which {
+        Statements::MultiArm | Statements::Categorical => {
+            let categorical = matches!(which, Statements::Categorical);
+            let (mut panel, assignment) = multi_arm_panel();
+            with_noise(&mut panel, |row| {
+                STATEMENT_SHIFT * f64::from(u8::from(assignment[row] == 1))
+            });
+            let query = multi_arm_query(&panel, &assignment, categorical);
+            let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
+            let scores = multi_arm_scores(&panel, &assignment, categorical);
+            let design = if categorical { "categorical" } else { "multi_arm" };
+            ratio(result, design, &scores, &panel, 2)
+        }
+        Statements::Factorial => {
+            let (mut panel, first, second) = factorial_panel();
+            with_noise(&mut panel, |row| STATEMENT_SHIFT * f64::from(u8::from(first[row])));
+            let rows = panel.outcome.len();
+            let query = TemporalDesignQuery {
+                outcome: VariableId::from_raw(0),
+                units: labels(&panel.units),
+                periods: panel.periods.as_slice().into(),
+                lag: 0,
+                assignment: TemporalAssignment::Factorial {
+                    first: first.as_slice().into(),
+                    first_probability: vec![0.5; rows].into(),
+                    second: second.as_slice().into(),
+                    second_probability: vec![0.5; rows].into(),
+                },
+                functional: TemporalDesignFunctional::Mean,
+                min_probability: 0.05,
+                outcome_misclassification: None,
+            };
+            let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
+            let scores = factorial_scores(&panel, &first, &second);
+            ratio(result, "factorial", &scores, &panel, 3)
+        }
+        Statements::Interference => {
+            let (mut panel, assignment, groups) = interference_panel();
+            with_noise(&mut panel, |row| STATEMENT_SHIFT * f64::from(u8::from(assignment[row])));
+            let rows = panel.outcome.len();
+            let query = TemporalDesignQuery {
+                outcome: VariableId::from_raw(0),
+                units: labels(&panel.units),
+                periods: panel.periods.as_slice().into(),
+                lag: 0,
+                assignment: TemporalAssignment::Interference {
+                    assignment: assignment.as_slice().into(),
+                    probability: vec![0.5; rows].into(),
+                    clusters: labels(&groups),
+                },
+                functional: TemporalDesignFunctional::Mean,
+                min_probability: 0.05,
+                outcome_misclassification: None,
+            };
+            let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
+            let scores = interference_scores(&panel, &assignment);
+            ratio(result, "interference", &scores, &panel, 3)
+        }
+        Statements::SmoothedDose => {
+            let (mut panel, dose) = dose_panel();
+            with_noise(&mut panel, |row| quadratic(dose[row]));
+            let target = TemporalDoseTarget::SmoothedCurve { grid: Arc::from(GRID) };
+            let result = run(
+                &panel.data(),
+                dose_query(&panel, &dose, target),
+                InferenceMode::Frequentist,
+                0,
+            );
+            let scores = kernel_scores(&panel, &dose, &GRID);
+            ratio(result, "smoothed_dose", &scores, &panel, GRID.len())
+        }
+        Statements::DoseGrid => {
+            let (mut panel, dose) = dose_panel();
+            with_noise(&mut panel, |row| quadratic(dose[row]));
+            let query = dose_query(&panel, &dose, local_quadratic());
+            let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
+            let fits: Vec<(f64, Vec<f64>)> =
+                GRID.iter().map(|at| hand_local_fit(&panel, &dose, *at)).collect();
+            let g = panel.clusters() as f64;
+            let covariance = (0..GRID.len())
+                .map(|a| {
+                    (0..GRID.len())
+                        .map(|b| {
+                            let cross: f64 =
+                                fits[a].1.iter().zip(&fits[b].1).map(|(x, y)| x * y).sum();
+                            g / (g - 1.0) * cross
+                        })
+                        .collect()
+                })
+                .collect();
+            let estimate: Vec<f64> = fits.iter().map(|(level, _)| *level).collect();
+            let fit = section(&result);
+            for (j, level) in estimate.iter().enumerate() {
+                close(fit.estimate[j], *level, 1e-8, &fit.coordinates[j]);
+            }
+            StatementFit {
+                result,
+                design: "dose_grid",
+                method: "cluster_robust_local_quadratic_bias_aware",
+                family: (0..GRID.len()).collect(),
+                estimate,
+                covariance,
+            }
+        }
+    }
+}
+
+impl StatementFit {
+    /// The result names the pointwise row as its unit and the statement row `claim` among its
+    /// statement units, and this test backs that statement unit.
+    fn assert_statement_unit(&self, claim: &str) {
+        assert_unit(&self.result, self.design, self.method, NORMAL_CLAIM);
+        let id = format!("temporal_design:{}:{}:{claim}", self.design, self.method);
+        let units: Vec<String> =
+            self.result.statement_units().iter().map(UnitRef::record_id).collect();
+        assert!(units.contains(&id), "{id} is not among the statement units {units:?}");
+        antecedent::evidence_unit!("graphless", &id);
+    }
+
+    /// Correlations of the band coordinates from the hand covariance.
+    fn correlation(&self) -> Vec<Vec<f64>> {
+        let sd = |j: usize| self.covariance[j][j].sqrt();
+        self.family
+            .iter()
+            .map(|&a| {
+                self.family.iter().map(|&b| self.covariance[a][b] / (sd(a) * sd(b))).collect()
+            })
+            .collect()
+    }
+}
+
+/// `erfc(x)`: below 3 the positive series `erf(x) = 2 / sqrt(pi) e^{-x^2} sum_n 2^n x^{2n+1} /
+/// (2n + 1)!!`, which has no cancellation; from 3 the Laplace continued fraction
+/// `e^{-x^2} / sqrt(pi) / (x + (1/2) / (x + 1 / (x + (3/2) / (x + ...))))`.
+fn erfc(x: f64) -> f64 {
+    if x < 0.0 {
+        return 2.0 - erfc(-x);
+    }
+    let root_pi = std::f64::consts::PI.sqrt();
+    if x < 3.0 {
+        let (mut term, mut sum, mut n) = (x, x, 0.0);
+        loop {
+            n += 1.0;
+            term *= 2.0 * x * x / (2.0 * n + 1.0);
+            sum += term;
+            if term < 1e-17 * sum {
+                break;
+            }
+        }
+        1.0 - 2.0 / root_pi * (-x * x).exp() * sum
+    } else {
+        let mut tail = x;
+        for k in (1..=80).rev() {
+            tail = x + f64::from(k) / 2.0 / tail;
+        }
+        (-x * x).exp() / root_pi / tail
+    }
+}
+
+fn normal_cdf(x: f64) -> f64 {
+    0.5 * erfc(-x / std::f64::consts::SQRT_2)
+}
+
+fn normal_density(x: f64) -> f64 {
+    (-0.5 * x * x).exp() / (2.0 * std::f64::consts::PI).sqrt()
+}
+
+/// Composite Simpson rule of `f` over `[a, b]` with `n` (even) intervals.
+fn simpson(a: f64, b: f64, n: usize, f: impl Fn(f64) -> f64) -> f64 {
+    let h = (b - a) / n as f64;
+    let inner: f64 = (1..n).map(|i| if i % 2 == 1 { 4.0 } else { 2.0 } * f(a + i as f64 * h)).sum();
+    h / 3.0 * (f(a) + inner + f(b))
+}
+
+/// Simpson intervals per dimension: the integrands are smooth on the scale of the smallest
+/// conditional standard deviation, far wider than the step.
+const QUADRATURE: usize = 400;
+
+/// `P(max_j |Z_j| <= c)` for `Z ~ N(0, R)` with two or three coordinates: the first coordinate
+/// integrated against the conditional law of the rest, the last in closed form.
+fn joint_inside(r: &[Vec<f64>], c: f64) -> f64 {
+    let inside = |mean: f64, sd: f64| normal_cdf((c - mean) / sd) - normal_cdf((-c - mean) / sd);
+    match r.len() {
+        2 => {
+            let rho = r[0][1];
+            let sd = (1.0 - rho * rho).sqrt();
+            simpson(-c, c, QUADRATURE, |z| normal_density(z) * inside(rho * z, sd))
+        }
+        3 => {
+            let (r12, r13, r23) = (r[0][1], r[0][2], r[1][2]);
+            // (Z2, Z3) given Z1 = z: mean (r12 z, r13 z), covariance below; Z3 given Z2 too.
+            let (v22, v33, v23) = (1.0 - r12 * r12, 1.0 - r13 * r13, r23 - r12 * r13);
+            let (sd2, slope) = (v22.sqrt(), v23 / v22);
+            let sd3 = (v33 - v23 * v23 / v22).sqrt();
+            simpson(-c, c, QUADRATURE, |z1| {
+                let (m2, m3) = (r12 * z1, r13 * z1);
+                normal_density(z1)
+                    * simpson(-c, c, QUADRATURE, |z2| {
+                        normal_density((z2 - m2) / sd2) / sd2 * inside(m3 + slope * (z2 - m2), sd3)
+                    })
+            })
+        }
+        k => panic!("{k} band coordinates"),
+    }
+}
+
+/// The 95% point `c` of `max_j |Z_j|` for `Z ~ N(0, R)`, by bisection, and the density of that
+/// maximum at `c`.
+fn sup_t_quantile(r: &[Vec<f64>]) -> (f64, f64) {
+    let (mut low, mut high) = (Z, 5.0);
+    for _ in 0..40 {
+        let middle = 0.5 * (low + high);
+        if joint_inside(r, middle) < 0.95 {
+            low = middle;
+        } else {
+            high = middle;
+        }
+    }
+    let c = 0.5 * (low + high);
+    let h = 1e-3;
+    (c, (joint_inside(r, c + h) - joint_inside(r, c - h)) / (2.0 * h))
+}
+
+fn check_band(which: Statements) {
+    let fit = statement_fit(which);
+    fit.assert_statement_unit(BAND_CLAIM);
+    let published = section(&fit.result);
+    assert_eq!(&*published.band_coordinates, fit.family.as_slice());
+    let critical = published.band_critical_value.expect("a band");
+    let lower = published.band_lower.as_deref().expect("a lower envelope");
+    let upper = published.band_upper.as_deref().expect("an upper envelope");
+    let r = fit.correlation();
+    let largest = (0..r.len())
+        .flat_map(|a| (0..a).map(move |b| (a, b)))
+        .map(|(a, b)| r[a][b].abs())
+        .fold(0.0_f64, f64::max);
+    assert!(largest < 0.999, "{which:?}: the band coordinates are not collinear ({largest})");
+    let (exact, density) = sup_t_quantile(&r);
+    // The joint law moves the quantile well off the pointwise one, so the check separates them.
+    assert!(exact > Z + 0.05, "{which:?}: sup-t quantile {exact}");
+    // The route's critical value is the empirical 95% point of its multiplier replicates; that
+    // quantile's Monte Carlo standard error is sqrt(0.95 * 0.05 / B) over the density of the
+    // maximum at the exact point. Four of them.
+    let replicates = antecedent_estimate::temporal_design::DEFAULT_BAND_REPLICATES as f64;
+    let mcse = (0.95 * 0.05 / replicates).sqrt() / density;
+    assert!(
+        (critical - exact).abs() <= 4.0 * mcse,
+        "{which:?}: critical value {critical} vs the exact sup-t quantile {exact} (mcse {mcse})"
+    );
+    for (slot, &j) in fit.family.iter().enumerate() {
+        let se = fit.covariance[j][j].sqrt();
+        let name = &published.coordinates[j];
+        close(lower[slot], fit.estimate[j] - critical * se, 1e-8, &format!("{name} band lower"));
+        close(upper[slot], fit.estimate[j] + critical * se, 1e-8, &format!("{name} band upper"));
+    }
+}
+
+fn check_holm(which: Statements) {
+    let fit = statement_fit(which);
+    fit.assert_statement_unit(HOLM_CLAIM);
+    let published = section(&fit.result).holm_adjusted_p.as_deref().expect("Holm p-values");
+    let m = fit.family.len();
+    assert_eq!(published.len(), m);
+    let raw: Vec<f64> = fit
+        .family
+        .iter()
+        .map(|&j| {
+            erfc((fit.estimate[j] / fit.covariance[j][j].sqrt()).abs() / std::f64::consts::SQRT_2)
+        })
+        .collect();
+    let mut order: Vec<usize> = (0..m).collect();
+    order.sort_by(|a, b| raw[*a].total_cmp(&raw[*b]));
+    // Holm's adjusted p-value of the contrast ranked i: the largest of min(1, (m - l) p_(l))
+    // over the ranks l up to i.
+    let mut expected = vec![0.0; m];
+    for (rank, &index) in order.iter().enumerate() {
+        expected[index] = order[..=rank]
+            .iter()
+            .enumerate()
+            .map(|(l, &earlier)| ((m - l) as f64 * raw[earlier]).min(1.0))
+            .fold(0.0_f64, f64::max);
+    }
+    assert!(
+        expected.iter().any(|p| *p < 1.0) && raw.iter().all(|p| *p > 1e-12),
+        "{which:?}: the panel exercises the step-down (raw {raw:?})"
+    );
+    for (j, (got, want)) in published.iter().zip(&expected).enumerate() {
+        // The published estimate and standard error equal the hand sums to 1e-9 relative
+        // (summation order); that moves a p-value of these sizes by far less than 1e-7 of it.
+        assert!(
+            (got - want).abs() <= 1e-7 * want + 1e-12,
+            "{which:?} family member {j}: Holm p-value {got} vs {want} (raw {raw:?})"
+        );
+    }
+}
+
+#[test]
+fn multi_arm_band_matches_the_exact_sup_t_quantile() {
+    check_band(Statements::MultiArm);
+}
+
+#[test]
+fn categorical_band_matches_the_exact_sup_t_quantile() {
+    check_band(Statements::Categorical);
+}
+
+#[test]
+fn factorial_band_matches_the_exact_sup_t_quantile() {
+    check_band(Statements::Factorial);
+}
+
+#[test]
+fn interference_band_matches_the_exact_sup_t_quantile() {
+    check_band(Statements::Interference);
+}
+
+#[test]
+fn smoothed_dose_band_matches_the_exact_sup_t_quantile() {
+    check_band(Statements::SmoothedDose);
+}
+
+#[test]
+fn dose_grid_level_band_matches_the_exact_sup_t_quantile() {
+    check_band(Statements::DoseGrid);
+}
+
+#[test]
+fn multi_arm_holm_p_values_equal_the_hand_step_down() {
+    check_holm(Statements::MultiArm);
+}
+
+#[test]
+fn categorical_holm_p_values_equal_the_hand_step_down() {
+    check_holm(Statements::Categorical);
+}
+
+#[test]
+fn factorial_holm_p_values_equal_the_hand_step_down() {
+    check_holm(Statements::Factorial);
+}
+
+#[test]
+fn interference_holm_p_values_equal_the_hand_step_down() {
+    check_holm(Statements::Interference);
 }
