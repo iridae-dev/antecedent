@@ -58,7 +58,7 @@ use antecedent_graph::{
 use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{REPORTED_LEVEL, gaussian, grid_for, grid_n, smoke_budget, stream_seed};
 use common::static_dgp::response_data;
-use grid_cell::{Cell, Target, measure_published_response, sharing_base};
+use grid_cell::{Cell, PointTolerance, Target, measure_published_response, sharing_base};
 
 /// Base sample size of the derivative designs.
 const N_DERIVATIVE: usize = 1000;
@@ -770,6 +770,61 @@ fn execute(
     }
 }
 
+/// The point-accuracy tolerance of a coordinate: `3 * unit_sd / sqrt(n)` over the design's rows
+/// (`n/2` of the base: 500 rows for the derivative laws, 250 for the curve laws), with a relative
+/// floor where the estimator's fixed smoothing leaves a bias proportional to the truth.
+///
+/// `unit_sd` is the large-sample sd of `sqrt(n) * (estimate - truth)`, derived per estimator
+/// from the influence function of the cross-fitted (doubly robust) estimator, with a margin
+/// of about 30-40% for the nuisance fits.
+///
+/// * Point derivative (`response.kennedy_dr`, Gaussian local quadratic at `h = .35`,
+///   `a = .5`): the pseudo-outcome variance is `sigma^2 E[(p(a) / pi(a | x))^2 | a]` =
+///   `1 * 1.10` on [`point_data`] (`A | X ~ N(.5 X, 1)`) and `1.21 * 1.66` on the class laws
+///   (`y` residual variance given `z`, `A | z, r ~ N(.5 z + .5 r, 1)`); the slope's variance is
+///   `var * .0705 / (n h^3 p(a))` with `p(.5) = .323` (DAG) and `.290` (class), so the sd is
+///   `2.4` and `3.4`; `unit_sd = 3.5` and `5.0`. The fixed bandwidth's smoothing bias is
+///   `h^2 / 2 * m'''(.5) = -.11` (6% of the truth `2 cos .5 = 1.755`): `relative = .25`.
+///   Tolerance at n = 500: `max(.44, .47)` (DAG) and `max(.44, .67)` (class), below 1.755.
+/// * Elasticity (truth `.5 * 1.755 / 5.959 = .147`): delta method on `a m' / m`: the slope
+///   enters with weight `.5 / 5.959 = .084`: `unit_sd = .4` (DAG), `.6` (class); `relative = .25`.
+///   Tolerance at n = 500: `.054` and `.080`, below `.147`.
+/// * Semi-elasticity (truth `1.755 / 5.959 = .295`): slope weight `1 / 5.959 = .168` and the
+///   level's own error: `unit_sd = .75` (DAG), `1.0` (class); `relative = .25`. Tolerance at
+///   n = 500: `.10` and `.134`, below `.295`.
+/// * Average derivative (`response.riesz_ade`, root-n): influence function
+///   `alpha (y - mu) + m'(A, X) - theta` with `Var(alpha) = 1`: variance
+///   `sigma^2 + Var(2 cos A) = 1 + 1.02` (DAG) and `1.21 + 1.29` (class), sd `1.42` and `1.58`;
+///   `unit_sd = 2.5`, no bias. Tolerance at n = 500: `.335`, below the truths `1.07` and `.89`.
+/// * GAM Jacobian and directional derivative (`response.gam_derivative`): the penalized fit
+///   has the sd of the parametric coefficient combination, inflated for the spline: DAG law
+///   (`sigma = 1`, `var(a1 | x) = var(a2 | x) = 1`, quadratic in `a1`): `dy1/da1` `1.15`,
+///   `dy1/da2` and `dy2/da2` `1`, the directional `(1, 2)` combinations `2.3`; class law
+///   (`sigma = 1.1` on `y`, 1 on `v`): `dy/da` `1.26`, `dv/da` `1`, the directional (x2)
+///   `2.5` and `2`. `unit_sd = 2` for the DAG Jacobian, `1.6` for the class Jacobian, `3` and
+///   `3.2` for the directional ones; the spline's shrinkage is `relative = .15`. Tolerance at
+///   n = 500: `.27` (smallest DAG Jacobian truth `.5`), `.21` (class `dv/da = .25`), `.40`
+///   (DAG directional, smallest truth 1), `.43` (class directional `dv = .5`).
+/// * Mean curve (`response.kennedy_dr`, local quadratic, normal-reference bandwidth
+///   `1.06 sd(t) n^(-1/5)`): pointwise variance `var * .282 / (n h p(a))` with `var` the
+///   pseudo-outcome variance at `a = +-1`: DAG `1.12`, PAG `1.25`, CPDAG `3.85` (its treatment
+///   `t = .8 z + e` has the heavier weights `p(a) / pi(a | z)`); sds `2.2`, `2.2`, `3.7` at
+///   n = 1000, so `unit_sd = 2.5`, `2.5`, `4.3`. The curves are linear: no bias. Tolerance at
+///   n = 250: `.47` (DAG, PAG; truths -1, 1, 3) and `.82` (CPDAG; truths -1, 0, 1).
+fn point_tolerance(class: Class, query: Query) -> PointTolerance {
+    let dag = class == Class::Dag;
+    let (unit_sd, relative) = match query {
+        Query::Point => (if dag { 3.5 } else { 5.0 }, 0.25),
+        Query::Elasticity => (if dag { 0.4 } else { 0.6 }, 0.25),
+        Query::SemiElasticity => (if dag { 0.75 } else { 1.0 }, 0.25),
+        Query::Average => (2.5, 0.0),
+        Query::Jacobian => (if dag { 2.0 } else { 1.6 }, 0.15),
+        Query::Directional => (if dag { 3.0 } else { 3.2 }, 0.15),
+        Query::Curve => (if class == Class::Cpdag { 4.3 } else { 2.5 }, 0.0),
+    };
+    PointTolerance { unit_sd, relative }
+}
+
 /// Measure each fixed variant of a query and structure coordinate.
 fn measure_coordinate(
     test: &'static str,
@@ -799,6 +854,7 @@ fn measure_coordinate(
             execute(&design, mode, variants[variant], &data, seed, REPORTED_LEVEL)
         },
         &design.scored,
+        point_tolerance(class, query),
     );
 }
 

@@ -3,9 +3,10 @@
 //! The shared-row covariance is the multinomial covariance of two linear scores.
 //! The joint Gaussian posterior is the conjugate precision update. The learned
 //! joint posterior is that transport on a quadratic mechanism inside the degree-2
-//! basis. Each comparison calls the estimator the capability record names. The
-//! compiled facade refuses these units until they are admitted, so the assay
-//! calls the estimator rather than the gate.
+//! basis. The learned joint posterior runs the compiled `LearnedJointTransport`
+//! program. The shared-row covariance calls its declared public producer. The
+//! Gaussian joint posterior runs the compiled `JointBayesianTransport` program through
+//! `measure`, on the four-row target its input bounds take.
 //!
 //! The declared-row smoothed dose response, its outcome posterior, the learned trial
 //! contrasts, the discovered-class estimates, the empirical transport grid and the typed
@@ -61,11 +62,9 @@ use antecedent_discovery::selective::{
 use antecedent_estimate::joint_bayesian_transport::{
     DataIdentity, GaussianPrior, JointPriors, JointTransportFit, JointTransportModel,
     JointTransportOptions, PriorProvenance, SourceData, SourceDependence, SourceSharing,
-    TargetData, TransportGraphClass, VaryingBlock, fit_joint_bayesian_transport,
+    TargetData, TransportGraphClass, VaryingBlock,
 };
-use antecedent_estimate::learned_joint_transport::{
-    LearnedJointFit, LearnedJointModel, fit_learned_joint_transport,
-};
+use antecedent_estimate::learned_joint_transport::{LearnedJointFit, LearnedJointModel};
 use antecedent_estimate::scenario_covariance::{
     CovarianceMethod, ExactEnumerationOptions, ScenarioRowEstimator, SharedRowBootstrapOptions,
     exact_or_bootstrap_covariance,
@@ -241,6 +240,25 @@ fn target_data() -> TargetData {
     }
 }
 
+/// The Gaussian joint program publishes through `measure`, whose declared input bounds take
+/// a four-row target: the first four rows of [`target_covariate`].
+fn measured_target_covariate() -> Vec<f64> {
+    target_covariate().into_iter().take(4).collect()
+}
+
+fn measured_target_data() -> TargetData {
+    let x = measured_target_covariate();
+    let n = x.len();
+    TargetData {
+        identity: DataIdentity {
+            snapshot_digest: "measured-target-snapshot".into(),
+            datum_ids: (0..n).map(|j| format!("target-{j}")).collect(),
+        },
+        rows: n,
+        covariates: vec![x],
+    }
+}
+
 fn gaussian_model() -> JointTransportModel {
     JointTransportModel {
         graph: TransportGraphClass::FixedDag,
@@ -364,7 +382,7 @@ fn quadratic_form(cov: &[Vec<f64>], contrast: &[f64]) -> f64 {
 }
 
 fn target_effect(mean: &[f64], cov: &[Vec<f64>]) -> (f64, f64) {
-    let x = target_covariate();
+    let x = measured_target_covariate();
     let xbar = x.iter().sum::<f64>() / x.len() as f64;
     let mut contrast = vec![0.0; mean.len()];
     contrast[0] = 1.0;
@@ -378,15 +396,20 @@ fn fit_joint(samples: &[Sample]) -> JointTransportFit {
         .enumerate()
         .map(|(i, sample)| source_data(&format!("s{}", i + 1), sample))
         .collect();
-    fit_joint_bayesian_transport(
-        &proof(),
-        &gaussian_model(),
-        &sources,
-        Some(&target_data()),
-        &options(),
+    // The compiled `JointBayesianTransport` program gates `transport.joint_bayesian` and
+    // publishes through `measure`, the route's only executing entry point.
+    let (_, fit, _) = antecedent::Study::compile_joint_bayesian_transport(
+        proof(),
+        gaussian_model(),
+        sources,
+        measured_target_data(),
+        options(),
         &ctx(),
     )
-    .unwrap_or_else(|err| panic!("joint transport fit refused: {err:?}"))
+    .unwrap_or_else(|err| panic!("joint transport program refused: {err:?}"))
+    .measure(LEVEL, &ctx())
+    .unwrap_or_else(|err| panic!("joint transport fit refused: {err:?}"));
+    fit
 }
 
 fn linear_outcome(intercept: f64, effect: f64, slope: f64) -> impl Fn(f64, bool) -> f64 {
@@ -575,14 +598,18 @@ fn learned_joint_posterior_matches_the_quadratic_truth() {
         1.0 + 0.5 * x + 0.4 * x * x + a * (2.0 + 1.5 * x + 1.2 * x * x)
     });
     let source = source_data("s1", &rows);
-    let fit = fit_learned_joint_transport(
-        &proof(),
-        &learned_model(),
-        &[source],
-        Some(&target_data()),
-        &options(),
+    // The compiled `LearnedJointTransport` program, which gates `transport.learned_joint`
+    // and fits through the producer the public route calls.
+    let (_, fit) = antecedent::Study::compile_learned_joint_transport(
+        proof(),
+        learned_model(),
+        vec![source],
+        target_data(),
+        options(),
         &ctx(),
     )
+    .unwrap_or_else(|err| panic!("learned joint program refused: {err:?}"))
+    .fit(&ctx())
     .unwrap_or_else(|err| panic!("learned joint fit refused: {err:?}"));
     let coefficient = |fit: &LearnedJointFit, name: &str| -> f64 {
         let index = fit

@@ -1,7 +1,11 @@
 //! Fixed observational policy checks.
 //!
-//! The two-thousand-row study is the seeded score replay: the published
-//! standard error is the standard deviation of its retained scores. The
+//! The two-thousand-row study is replicated over independent seeds: in each
+//! replicate the published value of the threshold policy must sit within
+//! `z_0.975` of its published standard errors of the closed-form policy value
+//! `1 + 1.5 phi(0)`, so the success rate measures whether the standard error
+//! is as wide as the estimator's sampling error (the score replay is kept as a
+//! per-replicate consistency check, not as the scored truth). The
 //! six-thousand-row study is the closed-form point: the threshold policy and
 //! both constant actions sit within four of their reported standard errors.
 //!
@@ -19,7 +23,10 @@ use antecedent::analysis::observational_policy::{
 };
 use antecedent_core::ExecutionContext;
 
-use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
+use common::calibration::{
+    Construction, CoverageTally, RecordKey, ScopeFacts, Z95, grid_seed, map_replicates, n_sim,
+    stream_seed,
+};
 use observational_effects::{PHI_0, binary_study, offset_binary_study};
 
 const LEVEL: f64 = 0.95;
@@ -102,16 +109,27 @@ fn policy_se_matches_the_scores() {
     .for_product("estimate.observational_policy_value.se.2");
     let construction = construction("ObservationalPolicy");
     let rows = scope(2000);
-    let data = binary_study(2000, 33, 1.5, 0, 1.0);
-    let report = evaluate(&data, 11);
-    let returned = vec![report.value, report.se];
-    let matched = report.evaluation_rows == 2000
-        && report.scores.len() == 2000
-        && replayed(&report.scores, report.value, report.se);
-    assert!(matched, "score replay: {returned:?}");
-    tally.bind_validation(&construction, rows, "not_applicable");
-    tally.record_exact_fixture(&returned, matched);
-    tally.assert_exact_fixture("within_1e-12_of_the_retained_scores");
+    // `Y = 1 + z + 1.5 z T + e` with `z ~ N(0, 1)`: the policy that treats `z > 0` has value
+    // `E[Y(pi)] = 1 + E[z] + 1.5 E[z 1{z > 0}] = 1 + 1.5 phi(0)`, derived from the generating
+    // law alone. A standard error that understates the sampling error misses this truth more
+    // often than `1 - LEVEL`.
+    let truth = 1.0 + 1.5 * PHI_0;
+    let runs = map_replicates(n_sim(), |replicate| {
+        let seed = grid_seed(stream_seed(0x2036, replicate));
+        let data = binary_study(2000, seed, 1.5, 0, 1.0);
+        let report = evaluate(&data, seed);
+        let consistent = report.evaluation_rows == 2000
+            && report.scores.len() == 2000
+            && replayed(&report.scores, report.value, report.se);
+        (report.value, report.se, consistent)
+    });
+    for &(value, se, consistent) in &runs {
+        assert!(consistent, "the published value and SE are the retained scores' mean and SE");
+        tally.bind_validation(&construction, rows, "not_applicable");
+        let success = se.is_finite() && se > 0.0 && (value - truth).abs() <= Z95 * se;
+        tally.record_performance(&vec![value, se], success);
+    }
+    tally.assert_performance("closed_form_policy_value_within_z975_published_standard_errors");
 }
 
 #[doc = "antecedent-calibration-group 2037 once"]

@@ -243,5 +243,19 @@ macro_rules! generate {
         self.assertEqual(plan({"units": [live]}, {}, {})["work"], [])
 
 
+class PublisherInventoryTests(unittest.TestCase):
+    def test_a_capability_assay_outside_the_publisher_inventory_is_listed(self):
+        from earning_plan import unpublished_assay_units
+
+        assays = {
+            "cov.a": {"declared_unit": "capability:published"},
+            "cov.b": {"declared_unit": "capability:absent"},
+            "cov.c": {"declared_unit": "matrix:AverageEffect/Dag/explicit/Frequentist/none"},
+            "cov.d": {},
+        }
+        self.assertEqual(unpublished_assay_units(assays, {"published"}),
+                         {"capability:absent": ["cov.b"]})
+
+
 if __name__ == "__main__":
     unittest.main()

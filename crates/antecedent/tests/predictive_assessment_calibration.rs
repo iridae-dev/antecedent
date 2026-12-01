@@ -84,7 +84,7 @@ fn target() -> PredictiveTarget {
     PredictiveTarget::new("outcome", Horizon::Contemporaneous, "cohort", "mmHg")
 }
 
-#[doc = "antecedent-calibration-group 1989 grid"]
+#[doc = "antecedent-calibration-group 1989 once"]
 #[doc = "antecedent-calibration-assay capability:predictive_assessment.proper_scores predictive_assessment.proper_scores.point.1 cov.proper_score.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.scores"]
 #[doc = "antecedent-calibration-assay capability:predictive_assessment.score_differences predictive_assessment.score_differences.point.1 cov.score_difference.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.differences"]
 #[doc = "antecedent-calibration-assay capability:predictive_assessment.calibration_diagnostics predictive_assessment.calibration_diagnostics.point.1 cov.calibration_diagnostic.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.diagnostics"]

@@ -163,6 +163,7 @@ const STRATIFIED_MOVING_BLOCK: &str = "bonferroni_basic_stratified_moving_block_
 const PANEL_BLOCK: &str = "bonferroni_basic_panel_block_bootstrap";
 
 fn measure(
+    unit: &'static str,
     test: &'static str,
     dgp: &'static str,
     interval: &'static str,
@@ -172,6 +173,7 @@ fn measure(
     replicate: impl Fn(u64) -> Scored + Sync,
 ) {
     let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL)
+        .measures("capability", unit)
         .for_product(product);
     for result in map_replicates(n_sim(), |rep| replicate(base + rep)) {
         if let Some((interval, truth, basis)) = result {
@@ -189,7 +191,9 @@ fn measure(
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: None,
+                // The compiled program publishes under its family's unit; the candidate
+                // returns the basis without a unit id.
+                unit: Some(format!("capability\t{unit}")),
             };
             tally.bind_validation(
                 &construction,
@@ -219,6 +223,7 @@ fn measure(
 fn stratified_cluster_sampling_assumption_union_joint_endpoints_l95() {
     let n = grid_n(160);
     measure(
+        "composition.sampling_assumption_union.stratified_cluster",
         "stratified_cluster_sampling_assumption_union_joint_endpoints_l95",
         "two_strata_means_0_5_and_1_5_gaussian_two_unit_clusters_plus_fixed_bias",
         STRATIFIED_CLUSTER,
@@ -236,6 +241,7 @@ fn stratified_cluster_sampling_assumption_union_joint_endpoints_l95() {
 fn stratified_moving_block_sampling_assumption_union_joint_endpoints_l95() {
     let n = grid_n(160);
     measure(
+        "composition.sampling_assumption_union.stratified_moving_block",
         "stratified_moving_block_sampling_assumption_union_joint_endpoints_l95",
         "two_interleaved_ar1_rho_0_3_series_means_0_5_and_1_5_plus_fixed_bias",
         STRATIFIED_MOVING_BLOCK,
@@ -253,6 +259,7 @@ fn stratified_moving_block_sampling_assumption_union_joint_endpoints_l95() {
 fn panel_block_sampling_assumption_union_joint_endpoints_l95() {
     let length = grid_n(40);
     measure(
+        "composition.sampling_assumption_union.panel_block",
         "panel_block_sampling_assumption_union_joint_endpoints_l95",
         "ten_interleaved_ar1_rho_0_3_panels_shift_sd_0_3_plus_fixed_bias",
         PANEL_BLOCK,

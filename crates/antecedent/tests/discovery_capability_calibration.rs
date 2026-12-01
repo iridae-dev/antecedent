@@ -1,4 +1,5 @@
-//! Measurement assays for the `discovery.structure_posterior` products that had no source assay.
+//! Measurement assays for the `discovery.structure_posterior` products that had no source assay,
+//! and for the pooled structure posterior over completed tables.
 //!
 //! * The decision rule of a frequentist search, on a full-factorial table where `x` and `y` are
 //!   exactly uncorrelated and `z = x + y + e / 2`: every marginal and partial correlation is a
@@ -8,6 +9,9 @@
 //!   whether its smallest set of at least the stated mass holds the class of the chain.
 //! * The bounded-lag template posterior of `x_t` iid, `y_t = 2 x_{t-1} + e / 2`, scored by
 //!   whether its smallest set of at least the stated mass holds the single-lagged-edge template.
+//! * The `discovery.pooled_imputation_posterior` weights over four completed chain tables,
+//!   compared with the equal-weight mixture of each table's separately enumerated exact
+//!   posterior.
 //!
 //! Ignored tests run via `assurance/measurement.sh`.
 //!
@@ -15,11 +19,16 @@
 
 mod common;
 
+#[cfg(feature = "development")]
+use std::collections::BTreeMap;
+
 use antecedent::discovery::{BayesianDiscoverParams, GraphMcmcSchedule, StaticDiscoverParams};
 use antecedent::discovery_defaults::resolve_ci;
 use antecedent::{CompiledExecution, DiscoveredStructure, DiscoverySpec, Study};
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::{TabularData, TimeSeriesData};
+#[cfg(feature = "development")]
+use antecedent_discovery::AdjacencyMask;
 use antecedent_discovery::{BackgroundKnowledge, adjacency_mask_from_cpdag};
 use antecedent_graph::{Cpdag, DenseNodeId};
 
@@ -256,7 +265,6 @@ fn pure_chain_rows(rows: usize, seed: u64) -> TabularData {
 
 #[doc = "antecedent-calibration-group 2301 grid"]
 #[doc = "antecedent-calibration-assay capability:discovery.structure_posterior discovery.structure_posterior.static_class_credible_set cov.discover.cpdag.bayesian.structure_credible_set.l95.class_posterior_set_holds_the_chain_class.v2_validation_not_applicable.true_structure"]
-#[doc = "antecedent-calibration-assay capability:discovery.structure_posterior discovery.structure_posterior.static_class_credible_set cov.discover.cpdag.bayesian.structure_credible_set.l90.class_posterior_set_holds_the_chain_class.v2_validation_not_applicable.true_structure"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn class_posterior_set_holds_the_chain_class() {
@@ -329,7 +337,6 @@ fn lag_chain_rows(rows: usize, seed: u64) -> TimeSeriesData {
 
 #[doc = "antecedent-calibration-group 2302 grid"]
 #[doc = "antecedent-calibration-assay capability:discovery.structure_posterior discovery.structure_posterior.temporal_dbn_credible_set cov.discover.temporal_dag.bayesian.structure_credible_set.l95.dbn_posterior_set_holds_the_lagged_template.v2_validation_not_applicable.true_structure"]
-#[doc = "antecedent-calibration-assay capability:discovery.structure_posterior discovery.structure_posterior.temporal_dbn_credible_set cov.discover.temporal_dag.bayesian.structure_credible_set.l90.dbn_posterior_set_holds_the_lagged_template.v2_validation_not_applicable.true_structure"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dbn_posterior_set_holds_the_lagged_template() {
@@ -381,4 +388,110 @@ fn dbn_posterior_set_holds_the_lagged_template() {
         ),
         scope(steps, Some(1_600)),
     );
+}
+
+/// The unit of the pooled structure posterior over completed tables.
+#[cfg(feature = "development")]
+const POOLED_UNIT: &str = "discovery.pooled_imputation_posterior";
+/// Completed tables the pooled posterior reads.
+#[cfg(feature = "development")]
+const POOLED_TABLES: u64 = 4;
+
+/// Atom weights of a posterior keyed by the atom's packed edge word, repeated atoms summed.
+#[cfg(feature = "development")]
+fn mass_by_atom(atoms: &[AdjacencyMask], weights: &[f64]) -> Option<BTreeMap<u64, f64>> {
+    let mut mass = BTreeMap::new();
+    for (atom, weight) in atoms.iter().zip(weights) {
+        *mass.entry(atom.to_word()?).or_insert(0.0) += weight;
+    }
+    Some(mass)
+}
+
+/// The pooling route is closed outside a development build, as the measured-exposure chain is.
+#[cfg(feature = "development")]
+#[doc = "antecedent-calibration-group 2328 once"]
+#[doc = "antecedent-calibration-assay capability:discovery.pooled_imputation_posterior discovery.pooled_imputation_posterior.pooled_weights cov.discover.dag.bayesian.none.l95.pooled_posterior_matches_the_equal_weight_mixture.v2_validation_not_applicable.enumerated_mixture"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn pooled_posterior_matches_the_equal_weight_mixture() {
+    // Four completed tables of the chain `z -> t -> y`, each drawn from its own stream so the
+    // per-table posteriors differ. Each table's exact DAG posterior is enumerated on its own by
+    // a separate compiled search over all 25 DAGs of three variables, and the equal-weight
+    // mixture of those four posteriors is formed here: every atom's pooled weight is the mean
+    // of its per-table weights (zero where a table does not list it). The pooled posterior must
+    // list exactly those atoms with those weights. The tolerance 1e-10 sits far above the
+    // rounding of a normalization over 25 atoms (about 1e-15) and far below any weight that
+    // changes a decision.
+    let test = "pooled_posterior_matches_the_equal_weight_mixture";
+    let variables = vec![v(0), v(1), v(2)];
+    let tables: Vec<TabularData> = (0..POOLED_TABLES)
+        .map(|table| pure_chain_rows(SEARCH_ROWS, replicate_seed(0xD15C_0003, table)))
+        .collect();
+    let spec = DiscoverySpec::exact_dag_posterior(BayesianDiscoverParams::default());
+    let ctx = ExecutionContext::for_tests(0xD15C_0003);
+    let mut mixture: BTreeMap<u64, f64> = BTreeMap::new();
+    for table in &tables {
+        let study = Study::tabular(table.clone())
+            .discovery(spec.clone(), variables.clone())
+            .build()
+            .unwrap_or_else(|error| panic!("{test}: {error}"));
+        let execution =
+            CompiledExecution::run(&study, &ctx).unwrap_or_else(|error| panic!("{test}: {error}"));
+        let Some(DiscoveredStructure::Posterior(posterior)) =
+            execution.result().discovery().map(|payload| payload.structure.clone())
+        else {
+            panic!("{test}: the exact DAG search publishes a posterior");
+        };
+        let per_table = mass_by_atom(posterior.atoms(), posterior.weights())
+            .unwrap_or_else(|| panic!("{test}: a three-variable atom packs into one word"));
+        for (atom, weight) in per_table {
+            #[allow(clippy::cast_precision_loss, reason = "four tables")]
+            let share = weight / POOLED_TABLES as f64;
+            *mixture.entry(atom).or_insert(0.0) += share;
+        }
+    }
+    let pooled = spec
+        .pooled_posterior(&tables, &variables, None, &ctx)
+        .unwrap_or_else(|error| panic!("{test}: {error}"));
+    let published = mass_by_atom(pooled.posterior().atoms(), pooled.posterior().weights())
+        .unwrap_or_else(|| panic!("{test}: a three-variable atom packs into one word"));
+    let listed = |mass: &BTreeMap<u64, f64>| -> Vec<u64> {
+        mass.iter().filter(|(_, weight)| **weight > 0.0).map(|(atom, _)| *atom).collect()
+    };
+    let error = mixture
+        .iter()
+        .map(|(atom, weight)| (published.get(atom).copied().unwrap_or(0.0) - weight).abs())
+        .chain(
+            published
+                .iter()
+                .map(|(atom, weight)| (mixture.get(atom).copied().unwrap_or(0.0) - weight).abs()),
+        )
+        .fold(0.0_f64, f64::max);
+    let total: f64 = published.values().sum();
+    let passed = listed(&mixture) == listed(&published)
+        && error <= 1e-10
+        && (total - 1.0).abs() <= 1e-10
+        && published.values().all(|weight| weight.is_finite());
+    assert!(passed, "{test}: largest weight error {error}, pooled mass {total}");
+    #[allow(clippy::cast_precision_loss, reason = "a three-variable atom word has nine bits")]
+    let values: Vec<f64> =
+        published.iter().flat_map(|(atom, weight)| [*atom as f64, *weight]).collect();
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "pure_chain_rows", interval: "none" },
+        LEVEL,
+    )
+    .labelled("enumerated_mixture")
+    .measures("capability", POOLED_UNIT)
+    .for_product("discovery.pooled_imputation_posterior.pooled_weights");
+    tally.bind_validation(
+        &Construction {
+            reported_level: LEVEL,
+            unit: Some(format!("capability\t{POOLED_UNIT}")),
+            ..construction("Dag", "tabular", "Bayesian", "discovery.exact_dag_posterior", "none")
+        },
+        scope(SEARCH_ROWS, None),
+        "not_applicable",
+    );
+    tally.record_exact_fixture(&values, passed);
+    tally.assert_exact_fixture("pooled_atom_weights_equal_the_equal_weight_mixture_within_1e-10");
 }

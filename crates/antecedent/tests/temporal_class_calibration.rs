@@ -10,7 +10,10 @@
 //! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-
+#![allow(
+    unused_doc_comments,
+    reason = "calibration declarations on macro invocations are read from the source text"
+)]
 #![allow(
     clippy::cast_possible_truncation,
     clippy::float_cmp,
@@ -121,9 +124,10 @@ fn close(label: &str, got: f64, want: f64, tol: f64) {
 ///
 /// That interval is the runtime's primary interval on the class path: the
 /// frozen-weight mixture's point with its shared circular-block SE, keyed
-/// `circular_block_se` under the mixture block family. `tally` is gated at
-/// [`LEVEL`] and `reported` scores the reported 95% interval on the same
-/// replicates (recorded, not gated).
+/// `circular_block_se` under the mixture block family. `tally` is a record-less
+/// gate at [`LEVEL`]: its 90% interval is rebuilt beside the product, which
+/// publishes only its 95% interval. `reported` scores that published 95%
+/// interval on the same replicates and is the unit's record (recorded, not gated).
 struct FreqTally {
     name: String,
     tally: CoverageTally,
@@ -143,7 +147,7 @@ impl FreqTally {
         let key = RecordKey { test, dgp, interval: "circular_block_se" };
         Self {
             name: name.to_owned(),
-            tally: CoverageTally::for_record(key, LEVEL),
+            tally: CoverageTally::new(format!("{test}::l90_gate"), LEVEL),
             reported: CoverageTally::for_record(key, REPORTED_LEVEL).unasserted(),
             estimates: Vec::new(),
             ses: Vec::new(),
@@ -159,8 +163,9 @@ impl FreqTally {
             est.as_effect().unwrap().se_bootstrap(),
             Z90,
         );
+        // Only the published 95% interval is bound to the unit and recorded.
         if interval.is_some() {
-            bind_all(&mut [&mut self.tally, &mut self.reported], study, result);
+            bind_all(&mut [&mut self.reported], study, result);
         }
         self.tally.record(interval, self.truth);
         self.reported.record(
@@ -296,11 +301,13 @@ fn boundary(tally: &FreqTally) {
     let warned_covered = tally.warned.covered();
     let warned_attempts = tally.warned.attempts();
     eprintln!(
-        "info {}: nominal band=[{lo:.3}, {hi:.3}] (not gated; short_series warnings {warned_covered}/{warned_attempts})",
+        "info {}: 90% gate coverage={:.3} nominal band=[{lo:.3}, {hi:.3}] (not gated, not \
+         recorded; short_series warnings {warned_covered}/{warned_attempts})",
         tally.name,
+        tally.tally.rate(),
     );
     tally.warned.persist();
-    tally.tally.emit_named_boundary();
+    // The published 95% interval is the record; the rebuilt 90% gate is reported only.
     tally.reported.emit();
     // The warning is a property of the base sample size the design names; at
     // the other grid points its rate is reported and coverage recorded.
@@ -382,7 +389,6 @@ fn frequentist_cpdag_multistep_case_at(
 }
 
 #[doc = "antecedent-calibration-group 274 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -395,7 +401,6 @@ fn frequentist_temporal_cpdag_multistep_sustained_nominal_90_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 275 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_multistep_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_multistep_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -411,7 +416,6 @@ fn frequentist_temporal_cpdag_multistep_sustained_ar1_rho05_n160_nominal_90_cove
 }
 
 #[doc = "antecedent-calibration-group 276 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_multistep_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -436,7 +440,6 @@ macro_rules! frequentist_pag_gate {
 }
 
 #[doc = "antecedent-calibration-group 277 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_multi_completion_pulse_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_multi_completion_pulse_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 frequentist_pag_gate!(
     frequentist_temporal_pag_multi_completion_pulse_nominal_90_coverage,
@@ -446,7 +449,6 @@ frequentist_pag_gate!(
     63_000
 );
 #[doc = "antecedent-calibration-group 278 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 frequentist_pag_gate!(
     frequentist_temporal_pag_sustained_nominal_90_coverage,
@@ -456,7 +458,6 @@ frequentist_pag_gate!(
     64_000
 );
 #[doc = "antecedent-calibration-group 279 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_pulse_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_pulse_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 frequentist_pag_gate!(
     frequentist_temporal_pag_pulse_ar1_rho05_n160_nominal_90_coverage,
@@ -471,7 +472,6 @@ frequentist_pag_gate!(
 /// (0.888 at 2000 replicates in `short_series_measurement`): measured,
 /// warned, not gated.
 #[doc = "antecedent-calibration-group 284 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -486,7 +486,6 @@ fn frequentist_temporal_pag_pulse_ar1_rho09_n400_short_series_boundary() {
 }
 
 #[doc = "antecedent-calibration-group 285 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_sustained_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_ar1_rho09_n400_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -507,7 +506,6 @@ fn frequentist_temporal_pag_sustained_ar1_rho09_n400_short_series_boundary() {
 /// has a weak, slowly decaying component the block-length reading sees), and
 /// coverage is recorded.
 #[doc = "antecedent-calibration-group 286 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l90.frequentist_temporal_cpdag_pulse_ar1_rho095_n160_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.frequentist_temporal_cpdag_pulse_ar1_rho095_n160_short_series_boundary.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -536,7 +534,6 @@ fn frequentist_temporal_cpdag_pulse_ar1_rho095_n160_short_series_boundary() {
     boundary(&tally);
 }
 #[doc = "antecedent-calibration-group 280 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_pulse_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_pulse_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 frequentist_pag_gate!(
     frequentist_temporal_pag_pulse_ar1_rho05_n60_nominal_90_coverage,
@@ -546,7 +543,6 @@ frequentist_pag_gate!(
     67_000
 );
 #[doc = "antecedent-calibration-group 281 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 frequentist_pag_gate!(
     frequentist_temporal_pag_sustained_ar1_rho05_n160_nominal_90_coverage,
@@ -556,7 +552,6 @@ frequentist_pag_gate!(
     68_000
 );
 #[doc = "antecedent-calibration-group 282 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_sustained_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_sustained_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 frequentist_pag_gate!(
     frequentist_temporal_pag_sustained_ar1_rho05_n60_nominal_90_coverage,
@@ -606,7 +601,9 @@ fn bayesian_circle_pag_class_prior_case(
         dgp: "crates/antecedent/tests/common/fixtures.rs::pag_series_ar1",
         interval: "posterior_quantile",
     };
-    let mut tally = CoverageTally::for_record(key, LEVEL);
+    // A record-less 90% gate: the 0.90 draw quantiles are rebuilt beside the product, which
+    // publishes its 95% interval; only that published interval is the unit's record.
+    let mut tally = CoverageTally::new(format!("{test}::l90_gate"), LEVEL);
     let mut reported = CoverageTally::for_record(key, REPORTED_LEVEL).unasserted();
     let runs = map_replicates(n_sim(), |s| {
         run_study(
@@ -628,7 +625,7 @@ fn bayesian_circle_pag_class_prior_case(
         );
         let interval = posterior_interval(Some(post));
         if interval.is_some() {
-            bind_all(&mut [&mut tally, &mut reported], study, result);
+            bind_all(&mut [&mut reported], study, result);
         }
         tally.record(interval, B1);
         reported.record(posterior_interval_at(Some(post), REPORTED_LEVEL), B1);
@@ -638,7 +635,6 @@ fn bayesian_circle_pag_class_prior_case(
 }
 
 #[doc = "antecedent-calibration-group 287 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l90.bayesian_temporal_pag_sustained_class_prior_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.bayesian_temporal_pag_sustained_class_prior_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -653,7 +649,6 @@ fn bayesian_temporal_pag_sustained_class_prior_nominal_90_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 288 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l90.bayesian_temporal_pag_pulse_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.bayesian_temporal_pag_pulse_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -668,7 +663,6 @@ fn bayesian_temporal_pag_pulse_class_prior_ar1_rho05_n160_nominal_90_coverage() 
 }
 
 #[doc = "antecedent-calibration-group 289 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l90.bayesian_temporal_pag_sustained_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.bayesian_temporal_pag_sustained_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -715,7 +709,6 @@ fn frequentist_circle_pag_case(
 }
 
 #[doc = "antecedent-calibration-group 283 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.frequentist_temporal_pag_one_completion_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.frequentist_temporal_pag_one_completion_sustained_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]

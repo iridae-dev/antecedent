@@ -216,26 +216,6 @@ mod count_fitted {
         assert!((scalar.lower - lower).abs() < 6e-3, "lower {} vs {lower}", scalar.lower);
         assert!((scalar.upper - upper).abs() < 3e-4, "upper {} vs {upper}", scalar.upper);
     }
-
-    pub(super) fn published_count_fitted_interval() -> (f64, f64) {
-        let node = CountFittedNodeWire {
-            name: "Y".into(),
-            levels: levels(),
-            parents: vec![],
-            counts: Some(vec![0, 39]),
-            declared_bits: None,
-        };
-        let observation = CountFittedObservation::new(vec![node], 39, "Y", "1", &[], Some(11))
-            .unwrap()
-            .with_draws(20_000)
-            .unwrap();
-        let run = Study::compile_count_fitted_interval(observation, 0.95)
-            .unwrap()
-            .execute(&ctx())
-            .expect("count-fitted interval");
-        let scalar = &run.measured.report().scalars[0];
-        (scalar.lower, scalar.upper)
-    }
 }
 
 mod cohort_mean {
@@ -378,19 +358,6 @@ mod cohort_mean {
         let (below, above) = (scalar.point - scalar.lower, scalar.upper - scalar.point);
         assert!(below > 0.0 && (below - above).abs() < 1e-12, "{below} vs {above}");
         assert!(scalar.lower < truth && truth < scalar.upper);
-    }
-
-    pub(super) fn published_cohort_interval() -> (f64, f64, f64) {
-        let (x, t, y) = data(200);
-        let native = native_fit(&x, &t, &y);
-        let cohort = cohort_x(&x);
-        let truth = cohort.iter().map(|&xi| effect(xi)).sum::<f64>() / cohort.len() as f64;
-        let run = Study::compile_cohort_interval(native.clone(), source_of(&native, &cohort), 0.95)
-            .unwrap()
-            .execute(&ctx())
-            .expect("cohort interval");
-        let scalar = &run.measured.report().scalars[0];
-        (truth, scalar.lower, scalar.upper)
     }
 }
 
@@ -560,27 +527,6 @@ mod adaptive {
         let (lower, upper) = (beta_quantile(a, b, tail), beta_quantile(a, b, 1.0 - tail));
         assert!((scalar.lower - lower).abs() < 1e-7, "lower {} vs {lower}", scalar.lower);
         assert!((scalar.upper - upper).abs() < 1e-7, "upper {} vs {upper}", scalar.upper);
-    }
-
-    pub(super) fn published_thompson_interval() -> (f64, f64, f64) {
-        let declaration = thompson_trial([0.3, 0.5], 200, &[100, 200], 5);
-        let (mut successes, mut failures) = (0_u32, 0_u32);
-        for (arm, outcome) in declaration.assigned_arm.iter().zip(&declaration.outcomes) {
-            if *arm == 1 {
-                if outcome[0] > 0.5 {
-                    successes += 1;
-                } else {
-                    failures += 1;
-                }
-            }
-        }
-        let (a, b) = (1 + successes, 1 + failures);
-        let run = Study::compile_adaptive_interval(&session(declaration), posterior(), "thompson")
-            .unwrap()
-            .execute(&ctx())
-            .expect("thompson interval");
-        let scalar = &run.measured.report().scalars[0];
-        (f64::from(a) / f64::from(a + b), scalar.lower, scalar.upper)
     }
 }
 
@@ -948,14 +894,53 @@ mod choice {
         assert!((scalar.upper - upper).abs() < 1e-7, "upper {} vs {upper}", scalar.upper);
     }
 
-    pub(super) fn published_choice_share_interval() -> (f64, f64) {
+    /// Respondents of one prior-predictive choice study.
+    #[cfg(all(feature = "calibration-internal", feature = "development"))]
+    const DRAWN_RESPONDENTS: usize = 30;
+
+    /// One prior-predictive draw of the choice study: the option shares are drawn from the
+    /// study's own `Dirichlet(1, 1, 1)` prior (normalized unit exponentials), each of
+    /// [`DRAWN_RESPONDENTS`] respondents picks one option from those shares, and the first
+    /// option's published credible interval is returned beside its drawn share. Averaged over
+    /// the prior, an exact posterior's equal-tailed 95% interval covers the drawn share with
+    /// probability 0.95, so the truth is the generating draw, not the posterior mean.
+    #[cfg(all(feature = "calibration-internal", feature = "development"))]
+    pub(super) fn drawn_choice_share_interval(seed: u64) -> Option<(f64, f64, f64)> {
+        let mut state = seed | 1;
+        let mut uniform = move || {
+            state = state
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
+            ((state >> 11) as f64 + 0.5) / 9_007_199_254_740_992.0
+        };
+        let gamma = [0; 3].map(|_| -uniform().ln());
+        let total: f64 = gamma.iter().sum();
+        let shares = gamma.map(|g| g / total);
+        let mut declaration = study();
+        declaration.respondents = (0..DRAWN_RESPONDENTS)
+            .map(|i| {
+                let u = uniform();
+                let pick = if u < shares[0] {
+                    0
+                } else if u < shares[0] + shares[1] {
+                    1
+                } else {
+                    2
+                };
+                let mut counts = vec![0, 0, 0];
+                counts[pick] = 1;
+                ChoiceRespondent { id: format!("r{i}"), counts }
+            })
+            .collect();
+        declaration.looks = Some(vec![ChoiceLook { respondents: DRAWN_RESPONDENTS as _ }]);
+        let session = ChoiceInferenceSession::prepare(declaration).ok()?;
         let run =
-            Study::compile_choice_interval(&session(), ChoiceRequest::Posterior { look: 0 }, "c")
-                .unwrap()
+            Study::compile_choice_interval(&session, ChoiceRequest::Posterior { look: 0 }, "c")
+                .ok()?
                 .execute(&ctx())
-                .expect("choice share interval");
+                .ok()?;
         let scalar = &run.measured.report().scalars[0];
-        (scalar.lower, scalar.upper)
+        Some((shares[0], scalar.lower, scalar.upper))
     }
 }
 
@@ -1109,21 +1094,6 @@ mod temporal {
         assert!((scalar.point - 0.421).abs() < 1e-12, "point {}", scalar.point);
         assert!(scalar.lower < 0.421 && 0.421 < scalar.upper);
     }
-
-    pub(super) fn published_temporal_interval() -> (f64, f64) {
-        let run = Study::compile_temporal_dependent_interval(request())
-            .unwrap()
-            .execute(&ctx())
-            .expect("temporal interval");
-        let scalar = run
-            .measured
-            .report()
-            .scalars
-            .iter()
-            .find(|scalar| scalar.name == "response")
-            .expect("response scalar");
-        (scalar.lower, scalar.upper)
-    }
 }
 
 #[cfg(feature = "calibration-internal")]
@@ -1132,46 +1102,47 @@ mod calibration;
 
 #[cfg(all(feature = "calibration-internal", feature = "development"))]
 fn score_choice_point(label: &'static str, product: Option<&'static str>, truth: f64, point: f64) {
-    use calibration::{CoverageTally, RecordKey, map_replicates, n_sim};
+    use calibration::{CoverageTally, RecordKey};
     let mut tally = CoverageTally::for_record(
         RecordKey { test: "choice_point_table", dgp: label, interval: "none" },
         calibration::REPORTED_LEVEL,
     )
     .labelled(label);
-    tally = tally.for_product(product.unwrap_or("point_accuracy"));
-    for value in map_replicates(n_sim(), move |_| point) {
-        tally.bind_validation(
-            &calibration::Construction {
-                query: "Choice".to_owned(),
-                graph_class: "NotApplicable".to_owned(),
-                structure: "fixed".to_owned(),
-                modality: "exact".to_owned(),
-                inference: "Bayesian".to_owned(),
-                estimator: String::new(),
-                interval_method: "none".to_owned(),
-                se_kind: String::new(),
-                dependence: "iid".to_owned(),
-                posterior: String::new(),
-                functional: "point_accuracy".to_owned(),
-                identification: "point".to_owned(),
-                reported_level: calibration::REPORTED_LEVEL,
-                unit: None,
-            },
-            calibration::ScopeFacts {
-                row_count: 1,
-                replicates_ok: None,
-                posterior_draws: None,
-                unidentified_mass: 0.0,
-            },
-            "not_applicable",
-        );
-        tally.record_performance(&value, (value - truth).abs() < 1e-6);
-    }
-    tally.assert_performance("fixture point");
+    // Every label names the choice capability that publishes the point.
+    let unit = format!("choice_inference.{label}");
+    tally = tally.measures("capability", &unit).for_product(product.unwrap_or("point_accuracy"));
+    // One execution of fixed inputs: an exact fixture, not a success rate over copies.
+    tally.bind_validation(
+        &calibration::Construction {
+            query: "Choice".to_owned(),
+            graph_class: "NotApplicable".to_owned(),
+            structure: "fixed".to_owned(),
+            modality: "exact".to_owned(),
+            inference: "Bayesian".to_owned(),
+            estimator: String::new(),
+            interval_method: "none".to_owned(),
+            se_kind: String::new(),
+            dependence: "iid".to_owned(),
+            posterior: String::new(),
+            functional: "point_accuracy".to_owned(),
+            identification: "point".to_owned(),
+            reported_level: calibration::REPORTED_LEVEL,
+            unit: Some(format!("capability\t{unit}")),
+        },
+        calibration::ScopeFacts {
+            row_count: 1,
+            replicates_ok: None,
+            posterior_draws: None,
+            unidentified_mass: 0.0,
+        },
+        "not_applicable",
+    );
+    tally.record_exact_fixture(&point, (point - truth).abs() < 1e-6);
+    tally.assert_exact_fixture("fixture point");
 }
 
 #[cfg(all(feature = "calibration-internal", feature = "development"))]
-#[doc = "antecedent-calibration-group 1967 grid"]
+#[doc = "antecedent-calibration-group 1967 once"]
 #[doc = "antecedent-calibration-assay capability:choice_inference.pooled_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_posterior"]
 #[doc = "antecedent-calibration-assay capability:choice_inference.pooled_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_stopping"]
 #[doc = "antecedent-calibration-assay capability:choice_inference.hierarchical_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_posterior"]
@@ -1187,48 +1158,58 @@ fn choice_point_table() {
     }
 }
 
+/// The choice-share credible interval over prior-predictive replicates of the choice study.
+///
+/// Each replicate draws the option shares from the study's own prior and the respondents from
+/// those shares ([`choice::drawn_choice_share_interval`]), so the published interval is scored
+/// against a generating truth that varies with the replicate, two-sided at its reported level.
+/// The count-fitted, cohort-mean, Thompson and dependent temporal intervals are measured by their
+/// allocated studies; a fixed fixture repeated is not a coverage measurement of any of them.
 #[cfg(all(feature = "calibration-internal", feature = "development"))]
-struct IntervalRow {
-    label: &'static str,
-    product: Option<&'static str>,
-    query: &'static str,
-    inference: &'static str,
-    method: &'static str,
-    run: fn() -> (f64, f64, f64),
-}
-
-#[cfg(all(feature = "calibration-internal", feature = "development"))]
-fn score_interval(row: &IntervalRow) {
-    use calibration::{CoverageSide, CoverageTally, RecordKey, map_replicates, n_sim};
+#[doc = "antecedent-calibration-group 1968 grid"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.interval_candidates ~ cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn compiled_interval_table() {
+    use calibration::{CoverageTally, RecordKey, grid_seed, map_replicates, n_sim, stream_seed};
+    const UNIT: &str = "choice_inference.interval_candidates";
     let mut tally = CoverageTally::for_record(
-        RecordKey { test: "compiled_interval_table", dgp: row.label, interval: row.method },
+        RecordKey {
+            test: "compiled_interval_table",
+            dgp: "dirichlet_prior_predictive_choice_shares",
+            interval: "posterior_quantile",
+        },
         calibration::REPORTED_LEVEL,
     )
-    .labelled(row.label);
-    if let Some(product) = row.product {
-        tally = tally.for_product(product);
-    }
-    let run = row.run;
-    for (truth, lower, upper) in map_replicates(n_sim(), move |_| run()) {
+    .labelled("choice_share")
+    .measures("capability", UNIT);
+    let runs = map_replicates(n_sim(), |replicate| {
+        choice::drawn_choice_share_interval(grid_seed(stream_seed(0x1968, replicate)))
+    });
+    for drawn in &runs {
+        let Some((truth, lower, upper)) = *drawn else {
+            tally.skip();
+            continue;
+        };
         tally.bind_validation(
             &calibration::Construction {
-                query: row.query.to_owned(),
+                query: "Choice".to_owned(),
                 graph_class: "NotApplicable".to_owned(),
                 structure: "fixed".to_owned(),
                 modality: "exact".to_owned(),
-                inference: row.inference.to_owned(),
+                inference: "Bayesian".to_owned(),
                 estimator: String::new(),
-                interval_method: row.method.to_owned(),
+                interval_method: "posterior_quantile".to_owned(),
                 se_kind: String::new(),
                 dependence: "iid".to_owned(),
                 posterior: String::new(),
                 functional: String::new(),
                 identification: "point".to_owned(),
                 reported_level: calibration::REPORTED_LEVEL,
-                unit: None,
+                unit: Some(format!("capability\t{UNIT}")),
             },
             calibration::ScopeFacts {
-                row_count: 1,
+                row_count: 30,
                 replicates_ok: None,
                 posterior_draws: None,
                 unidentified_mass: 0.0,
@@ -1237,85 +1218,5 @@ fn score_interval(row: &IntervalRow) {
         );
         tally.record(Some((lower, upper)), truth);
     }
-    tally.assert_one_sided(CoverageSide::Lower, "fixture truth inside the published interval");
-}
-
-#[cfg(all(feature = "calibration-internal", feature = "development"))]
-#[doc = "antecedent-calibration-group 1968 grid"]
-#[doc = "antecedent-calibration-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.count_fitted"]
-#[doc = "antecedent-calibration-assay capability:cohort_decision.interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean.not_applicable.frequentist.student_analytic.l95.compiled_interval_table.v2_validation_not_applicable.cohort_mean"]
-#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.thompson"]
-#[doc = "antecedent-calibration-assay capability:choice_inference.interval_candidates ~ cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share"]
-#[doc = "antecedent-calibration-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized cov.temporal_response.not_applicable.frequentist.bootstrap_studentized.l95.compiled_interval_table.v2_validation_not_applicable.temporal_response"]
-#[doc = "antecedent-calibration-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized.measured_scalar cov.temporal_response.not_applicable.frequentist.bootstrap_studentized.l95.compiled_interval_table.v2_validation_not_applicable.temporal_measured_scalar"]
-#[test]
-#[ignore = "coverage: measure with assurance/measurement.sh"]
-fn compiled_interval_table() {
-    fn count_fitted() -> (f64, f64, f64) {
-        let (lower, upper) = count_fitted::published_count_fitted_interval();
-        (40.0 / 41.0, lower, upper)
-    }
-    fn choice_share() -> (f64, f64, f64) {
-        let (lower, upper) = choice::published_choice_share_interval();
-        (5.0 / 9.0, lower, upper)
-    }
-    fn temporal() -> (f64, f64, f64) {
-        let (lower, upper) = temporal::published_temporal_interval();
-        (0.421, lower, upper)
-    }
-    let rows = [
-        IntervalRow {
-            label: "count_fitted",
-            product: Some(
-                "observation_query.calibrated_probability.count_fitted_posterior_interval.1",
-            ),
-            query: "ObservationConditionalProbability",
-            inference: "Bayesian",
-            method: "posterior_quantile",
-            run: count_fitted,
-        },
-        IntervalRow {
-            label: "cohort_mean",
-            product: Some("cohort_decision.interval.student_t_hc3.1"),
-            query: "CohortMean",
-            inference: "Frequentist",
-            method: "student_analytic",
-            run: cohort_mean::published_cohort_interval,
-        },
-        IntervalRow {
-            label: "thompson",
-            product: Some("adaptive_inference.unsupported_guarantees.thompson_credible_interval"),
-            query: "Adaptive",
-            inference: "Bayesian",
-            method: "posterior_quantile",
-            run: adaptive::published_thompson_interval,
-        },
-        IntervalRow {
-            label: "choice_share",
-            product: None,
-            query: "Choice",
-            inference: "Bayesian",
-            method: "posterior_quantile",
-            run: choice_share,
-        },
-        IntervalRow {
-            label: "temporal_response",
-            product: Some("dependent_temporal_interval.studentized"),
-            query: "TemporalResponse",
-            inference: "Frequentist",
-            method: "bootstrap_studentized",
-            run: temporal,
-        },
-        IntervalRow {
-            label: "temporal_measured_scalar",
-            product: Some("dependent_temporal_interval.studentized.measured_scalar"),
-            query: "TemporalResponse",
-            inference: "Frequentist",
-            method: "bootstrap_studentized",
-            run: temporal,
-        },
-    ];
-    for row in &rows {
-        score_interval(row);
-    }
+    tally.assert();
 }

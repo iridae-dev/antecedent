@@ -445,7 +445,6 @@ fn mediation_contrasts_coverage(
 // ---------------------------------------------------------------------------
 
 #[doc = "antecedent-calibration-group 557 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l90.pulse_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.pulse_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -473,7 +472,6 @@ fn pulse_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 558 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l90.pulse_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.pulse_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -505,7 +503,6 @@ fn pulse_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage() {
 // ---------------------------------------------------------------------------
 
 #[doc = "antecedent-calibration-group 559 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l90.pulse_effect_temporal_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.pulse_effect_temporal_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -537,7 +534,6 @@ fn pulse_effect_temporal_pag_graph_posterior_frequentist_nominal_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 560 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l90.pulse_effect_temporal_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.pulse_effect_temporal_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -569,7 +565,6 @@ fn pulse_effect_temporal_pag_graph_posterior_bayesian_nominal_coverage() {
 // ---------------------------------------------------------------------------
 
 #[doc = "antecedent-calibration-group 561 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/graph_posterior/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l90.sustained_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/graph_posterior/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l95.sustained_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -599,7 +594,6 @@ fn sustained_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage(
 }
 
 #[doc = "antecedent-calibration-group 562 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/graph_posterior/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l90.sustained_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/graph_posterior/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.sustained_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -631,7 +625,6 @@ fn sustained_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage() {
 // ---------------------------------------------------------------------------
 
 #[doc = "antecedent-calibration-group 563 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/graph_posterior/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l90.sustained_effect_temporal_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/graph_posterior/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.sustained_effect_temporal_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -659,7 +652,6 @@ fn sustained_effect_temporal_pag_graph_posterior_frequentist_nominal_coverage() 
 }
 
 #[doc = "antecedent-calibration-group 564 grid"]
-#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/graph_posterior/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l90.sustained_effect_temporal_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/graph_posterior/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.sustained_effect_temporal_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -691,11 +683,8 @@ fn sustained_effect_temporal_pag_graph_posterior_bayesian_nominal_coverage() {
 // ---------------------------------------------------------------------------
 
 #[doc = "antecedent-calibration-group 565 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_mediation_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.direct"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_mediation_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_mediation_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.total"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -716,11 +705,8 @@ fn temporal_mediation_effect_temporal_cpdag_graph_posterior_frequentist_nominal_
 }
 
 #[doc = "antecedent-calibration-group 566 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.direct"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.total"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]

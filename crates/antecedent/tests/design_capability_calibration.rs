@@ -15,7 +15,9 @@ use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
 use antecedent::analysis::input_decision_programs::{
     compile_evidence_obligations, compile_prior_signal_adaptation,
 };
+use antecedent::analysis::repair::consume_repair_artifact;
 use antecedent::design::proposal_receipt::{ProposalBundle, verify};
+use antecedent::{BayesianConfig, Dag as StudyDag, InferenceMode, RefuteSuite, Study};
 use antecedent_contract::{
     EvidenceObligation, EvidenceObligationKind, EvidenceObligationSpec, ExternalCapability,
     ExternalScientificObject, ExternalTrustState, ObligationProvenance, ObligationRegime,
@@ -23,9 +25,10 @@ use antecedent_contract::{
     SignalProviderContract,
 };
 use antecedent_core::{
-    AssumptionSet, AverageEffectQuery, CancellationToken, CausalQuery, DistributionAvailability,
-    ExecutionContext, InterventionAssignment, Value, VariableId,
+    AssumptionSet, AverageEffectQuery, CancellationToken, CausalQuery, CausalSchemaBuilder,
+    DistributionAvailability, ExecutionContext, InterventionAssignment, Value, VariableId,
 };
+use antecedent_data::TabularData;
 use antecedent_design::evsi::{
     CostToUtilityMap, EvsiCandidate, EvsiRequest, StudyCostSpec, evaluate_evsi,
 };
@@ -570,10 +573,18 @@ fn replayed_receipt_keeps_the_joint_repair() {
                 &by_budget,
             )
             .unwrap();
-            let replayed_cost =
-                cost_artifact.consume(RepairConsumeLimits::default(), &ctx()).unwrap();
-            let replayed_budget =
-                budget_artifact.consume(RepairConsumeLimits::default(), &ctx()).unwrap();
+            let (_, replayed_cost) = consume_repair_artifact(
+                &cost_artifact.to_bytes("repair-by-cost").unwrap(),
+                RepairConsumeLimits::default(),
+                &ctx(),
+            )
+            .unwrap();
+            let (_, replayed_budget) = consume_repair_artifact(
+                &budget_artifact.to_bytes("repair-by-budget").unwrap(),
+                RepairConsumeLimits::default(),
+                &ctx(),
+            )
+            .unwrap();
             let cost_best = replayed_cost.best().unwrap();
             let budget_best = replayed_budget.best().unwrap();
             vec![
@@ -664,6 +675,37 @@ fn frozen_signal_updates_the_binary_state() {
     );
 }
 
+/// A Bayesian study of a binary treatment's effect, the parameter-posterior belief an EVSI
+/// program compiles against. Its data never enter the scored values: `execute` scores the
+/// declared prior.
+fn evsi_belief_study() -> Study {
+    let schema = CausalSchemaBuilder::new()
+        .continuous("t")
+        .treatment()
+        .continuous("y")
+        .outcome()
+        .build()
+        .unwrap();
+    let columns: [(&str, &[f64]); 2] = [
+        ("t", &[0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0]),
+        ("y", &[1.1, 3.0, 0.9, 3.1, 1.0, 2.9, 1.0, 3.0]),
+    ];
+    let data = TabularData::try_from_schema_f64(schema.clone(), columns).unwrap();
+    let graph = StudyDag::from_named_edges(&schema, &[("t", "y")]).unwrap();
+    let query =
+        AverageEffectQuery::binary_ate(schema.id_of("t").unwrap(), schema.id_of("y").unwrap());
+    Study::tabular(data)
+        .graph(graph)
+        .query(query)
+        .inference(InferenceMode::Bayesian(
+            BayesianConfig::conjugate().n_draws(256).prior_scale(1.0e6),
+        ))
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+}
+
 #[doc = "antecedent-calibration-group 2212 once"]
 #[doc = "antecedent-calibration-assay capability:design.evsi evsi.1 cov.evsi.not_applicable.frequentist.none.l95.gaussian_evsi_matches_the_linear_loss.v2_validation_not_applicable.closed_form"]
 #[test]
@@ -672,6 +714,10 @@ fn gaussian_evsi_matches_the_linear_loss() {
     // Stay pays 0 and treat pays theta. Prior N(1/2, 1), n = 4, noise variance 12.
     // The posterior mean is preposteriorly N(1/2, 1/4). A utility-unit cost of 0.01
     // leaves net = EVSI - 0.01. The exact integration has standard error 0.
+    //
+    // The request runs through the unit's compiled route: `Study::compile_evsi_program` over a
+    // Bayesian study (the state belief it compiles against) and the program's `execute`, which
+    // gates `design.evsi` before the engine scores the declared prior.
     let truth = [
         (EVSI_GAUSSIAN, 1e-7),
         (EVPI_GAUSSIAN, 1e-7),
@@ -732,8 +778,11 @@ fn gaussian_evsi_matches_the_linear_loss() {
                 tie_tolerance: 1e-12,
                 max_candidates: 16,
             };
-            let report =
-                evaluate_evsi(&problem, &prior, &request, &CancellationToken::new()).unwrap();
+            let ctx = ctx();
+            let program =
+                evsi_belief_study().compile_evsi_program(&problem, &request, &ctx).unwrap();
+            let evaluated = program.execute(&problem, &prior, &ctx).unwrap();
+            let report = evaluated.report();
             let row = &report.candidates[0];
             vec![
                 row.evsi,

@@ -58,8 +58,8 @@ use common::calibration::{
 use common::calibration_bind::constructions;
 use common::reported::REPORTED_LEVEL;
 use grid_cell::{
-    Cell, ScalarAccuracy, Target, measure_published_response_from, measure_published_scalar,
-    sharing_base,
+    Cell, PointTolerance, ScalarAccuracy, Target, measure_exact_fixture,
+    measure_published_response_from, measure_published_scalar, sharing_base,
 };
 use serde_json::Value;
 
@@ -357,10 +357,14 @@ impl Coordinate<'_> {
     }
 }
 
-/// Score a point-identified effect on the binary outcome scale and its published interval.
+/// Score a point-identified effect and its published interval. `unit_sd` is the design's
+/// large-sample sd of `sqrt(n) * (estimate - truth)`, from the delta method on the enumerated
+/// law's cell masses (the identified functional's gradient, `sum_i p_i g_i^2`), stated where
+/// the design is built.
 fn measure_coordinate(
     coordinate: &Coordinate<'_>,
     target: Target,
+    unit_sd: f64,
     study: impl Fn(u64, Variant) -> Study + Sync,
 ) {
     let interval = |result: &StudyResult| {
@@ -381,8 +385,8 @@ fn measure_coordinate(
         interval,
         ScalarAccuracy {
             level: 0.95,
-            tolerance: 0.15,
-            criterion: "absolute_binary_outcome_effect_error_at_most_0.15",
+            tolerance: PointTolerance::design_se(unit_sd),
+            criterion: "absolute_effect_error_within_three_design_standard_errors",
             point: StudyResult::effect,
         },
     );
@@ -552,6 +556,9 @@ struct PsDesign {
     /// Base sample size: at grid point 0 (`base_n / 2` rows) every positive-mass cell of
     /// the population is present with probability above `1 - 1e-6`.
     base_n: usize,
+    /// The `sqrt(n)`-scale sd of the plug-in functional on this law (delta method on the
+    /// cell masses), with a margin of about 20%.
+    unit_sd: f64,
 }
 
 /// `district_admg` rows: 256, the rarest cells `(t=0, a=1, b=1, y=0)` and
@@ -652,6 +659,10 @@ fn ps_design(class: &str, posterior: bool) -> PsDesign {
             ),
             truth,
             base_n: PS_CONFOUNDED_BASE_N,
+            // Delta method on the 512-row table of `Sum_{a,b} [P(a | t=1) - P(a | t=0)] P(b | t=0)
+            // Sum_t' P(y | a, b, t') P(t')`: sd .75; declared .9. Smallest grid point 2500
+            // rows: tolerance `3 * .9 / 50 = .054`, truth .125.
+            unit_sd: 0.9,
         };
     }
     let fixture = ps_fixture();
@@ -732,6 +743,12 @@ fn ps_design(class: &str, posterior: bool) -> PsDesign {
         structure,
         query,
         base_n,
+        // Delta method on the cell masses of the identified functional: `district_admg`
+        // (`Sum_b P(b | t=0) (E[Y | t=1, b] - E[Y | t=0, b])`) sd 1.26, declared 1.5, smallest
+        // grid point 4000 rows: tolerance `.071`, truth .125; `routed_markov` (the edge
+        // g-formula `Sum_{a,b} P(b | t=0) (P(a | t=1) - P(a | t=0)) E[Y | a, b]`) sd .61,
+        // declared .75, 7500 rows: tolerance `.026`, truth .15625.
+        unit_sd: if key == "district_admg" { 1.5 } else { 0.75 },
     }
 }
 
@@ -783,6 +800,7 @@ fn ps_coverage(test: &'static str, family: u64, class: &str, mode: Mode, variant
     measure_coordinate(
         &Coordinate { test, dgp: design.dgp, family, estimator: FUNCTIONAL, interval, variants },
         Target::new(design.truth),
+        design.unit_sd,
         |seed, (via, suite)| {
             let builder = Study::tabular(design.population.sample(n, seed))
                 .query(design.query.clone())
@@ -1367,6 +1385,10 @@ fn med_measure(
     measure_coordinate(
         &Coordinate { test, dgp: MED_DGP, family, estimator: FUNCTIONAL, interval, variants },
         Target::new(truth),
+        // Delta method on the 16 cell masses of the covariate-adjusted functional
+        // `Sum_{w,m} P(w) P(m | t=0, w) (E[Y | 1, w, m] - E[Y | 0, w, m])`: sd 1.19; declared
+        // 1.4. Smallest grid point 1100 rows: tolerance `3 * 1.4 / 33.2 = .127`, truth .15625.
+        1.4,
         |seed, variant| med_study((&population, MED_BASE_N), &structure, mode, seed, variant),
     );
 }
@@ -1842,6 +1864,9 @@ struct CwDesign {
     structure: Structure,
     truth: f64,
     base_n: usize,
+    /// The `sqrt(n)`-scale sd of the plug-in on the table (delta method on the cell masses),
+    /// with a margin of about 20%.
+    unit_sd: f64,
 }
 
 /// The effect on the treated of the `front_door` table on the front-door structure:
@@ -1855,6 +1880,9 @@ fn cw_front_door_counterfactual(pin: &Value, structure: Structure) -> CwDesign {
         structure,
         truth: cw_truth(pin, "admg_counterfactual"),
         base_n: CW_FRONT_DOOR_N,
+        // Delta method on the 8 cell masses: sd .93, declared 1.15; smallest grid point 700
+        // rows: tolerance `3 * 1.15 / 26.5 = .13`, truth .3.
+        unit_sd: 1.15,
     }
 }
 
@@ -1869,6 +1897,9 @@ fn cw_side_path_counterfactual(pin: &Value, structure: Structure) -> CwDesign {
         structure,
         truth: cw_truth(pin, "pag_counterfactual"),
         base_n: CW_WIDE_N,
+        // Delta method on the 16 cell masses: sd .97, declared 1.2; smallest grid point 7000
+        // rows: tolerance `3 * 1.2 / 83.7 = .043`, truth .3.
+        unit_sd: 1.2,
     }
 }
 
@@ -1883,6 +1914,9 @@ fn cw_front_door_direct(pin: &Value, structure: Structure) -> CwDesign {
         structure,
         truth: cw_truth(pin, "admg_natural_direct"),
         base_n: CW_FRONT_DOOR_N,
+        // Delta method on the 8 cell masses: sd 1.69, declared 2.0; smallest grid point 700
+        // rows: tolerance `3 * 2 / 26.5 = .23`, truth .38.
+        unit_sd: 2.0,
     }
 }
 
@@ -1895,6 +1929,10 @@ fn cw_mediated_direct(pin: &Value, structure: Structure) -> CwDesign {
         structure,
         truth: cw_truth(pin, "pag_natural_direct"),
         base_n: CW_WIDE_N,
+        // Delta method on the 32 cell masses (the mediator's parent `w` stratified or not):
+        // sd 1.15 to 1.17, declared 1.4; smallest grid point 7000 rows: tolerance
+        // `3 * 1.4 / 83.7 = .050`, truth .38.
+        unit_sd: 1.4,
     }
 }
 
@@ -1909,6 +1947,9 @@ fn cw_two_mediators_direct(pin: &Value, structure: Structure) -> CwDesign {
         structure,
         truth: cw_truth(pin, "cpdag_path_specific"),
         base_n: CW_WIDE_N,
+        // Delta method on the 16 cell masses of the edge g-formula: sd .39, declared .5;
+        // smallest grid point 7000 rows: tolerance `3 * .5 / 83.7 = .018`, truth .096.
+        unit_sd: 0.5,
     }
 }
 
@@ -1938,6 +1979,7 @@ fn cw_measure(
                 .then(|| "published".to_owned()),
             ..Target::new(design.truth)
         },
+        design.unit_sd,
         |seed, variant| cw_study(test, design, mode, seed, variant),
     );
 }
@@ -1967,38 +2009,41 @@ fn cw_point(
         |_| vec![[None, None]],
         ScalarAccuracy {
             level: 0.95,
-            tolerance: 0.15,
-            criterion: "absolute_binary_outcome_effect_error_at_most_0.15",
+            tolerance: PointTolerance::design_se(design.unit_sd),
+            criterion: "absolute_effect_error_within_three_design_standard_errors",
             point: StudyResult::effect,
         },
     );
 }
 
-/// Score a frequentist `gcm.fit` point on a fixed table. These cells publish no sampling interval.
+/// Compare a frequentist `gcm.fit` point on one fixed table with its expected value. The table
+/// is the same at every replicate, so this is one exact comparison per variant (the group runs
+/// `once`), not a success rate; `tolerance` is the fixture's numerical agreement. These cells
+/// publish no sampling interval.
 fn gcm_point(
     test: &'static str,
     dgp: &'static str,
     family: u64,
-    truth: f64,
+    expected: f64,
     tolerance: f64,
     criterion: &'static str,
     variants: &[Variant],
     study: impl Fn(Variant) -> Study + Sync,
 ) {
-    measure_published_scalar(
+    measure_exact_fixture(
         Cell { test, dgp, interval: "none", estimator: "gcm.fit", variants: variants.len() },
-        &Target::new(truth),
-        |rep, variant| {
-            let _ = stream_seed(family, rep);
+        expected,
+        tolerance,
+        criterion,
+        |variant| {
             let execution = variants[variant];
             let study = study(execution);
             let result = study
-                .run(&ExecutionContext::for_tests(stream_seed(family, rep)))
+                .run(&ExecutionContext::for_tests(stream_seed(family, 0)))
                 .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
             (study, result)
         },
-        |_| vec![[None, None]],
-        ScalarAccuracy { level: 0.95, tolerance, criterion, point: StudyResult::effect },
+        StudyResult::effect,
     );
 }
 
@@ -2294,7 +2339,7 @@ fn gcm_given(
     );
 }
 
-#[doc = "antecedent-calibration-group 1919 grid"]
+#[doc = "antecedent-calibration-group 1919 once"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_cheap"]
@@ -2319,7 +2364,7 @@ fn counterfactual_cpdag_given_frequentist_point() {
     );
 }
 
-#[doc = "antecedent-calibration-group 1920 grid"]
+#[doc = "antecedent-calibration-group 1920 once"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_none_frequentist_point.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_none_frequentist_point.v2_validation_none.v2_structure_accepted"]
 #[cfg(feature = "development")]
@@ -2340,7 +2385,7 @@ fn counterfactual_dag_given_none_frequentist_point() {
     );
 }
 
-#[doc = "antecedent-calibration-group 1921 grid"]
+#[doc = "antecedent-calibration-group 1921 once"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_cheap"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_full"]
@@ -2391,7 +2436,7 @@ fn dag_mixture_posterior() -> GraphPosterior {
     .with_atom_kind(GraphPosteriorAtomKind::Dag)
 }
 
-#[doc = "antecedent-calibration-group 1922 grid"]
+#[doc = "antecedent-calibration-group 1922 once"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_graph_posterior_frequentist_point.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_graph_posterior_frequentist_point.v2_validation_cheap.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_graph_posterior_frequentist_point.v2_validation_full.v2_structure_graph_posterior"]
@@ -2429,30 +2474,30 @@ fn counterfactual_dag_graph_posterior_frequentist_point() {
 }
 
 #[doc = "antecedent-calibration-group 819 grid"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/full counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/full counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/full counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_admg_graph_posterior_bayesian_coverage() {
@@ -2550,18 +2595,18 @@ fn counterfactual_pag_graph_posterior_bayesian_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 822 grid"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.bayesian.none.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none.published"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_admg_given_bayesian_coverage() {
@@ -2917,8 +2962,14 @@ fn linear_nested_point(
         |_| vec![[None, None]],
         ScalarAccuracy {
             level: 0.95,
-            tolerance: 0.05,
-            criterion: "absolute_linear_direct_effect_error_at_most_0.05",
+            // The design's noise columns are orthogonalised against `t` and each other, so the
+            // regression's direct effect has no sampling error at any grid point (it is exactly
+            // 0.3 up to rounding; the Bayesian posterior mean differs by prior shrinkage of
+            // order 1e-3). `unit_sd = .1` is a scale far above that and keeps the tolerance
+            // `3 * .1 / sqrt(600) = .012` at the smallest grid point (1200 base rows / 2)
+            // well below the truth 0.3.
+            tolerance: PointTolerance::design_se(0.1),
+            criterion: "absolute_linear_direct_effect_error_within_three_design_standard_errors",
             point: StudyResult::effect,
         },
     );
@@ -3249,6 +3300,9 @@ struct AeDesign {
     temporal: bool,
     estimator: &'static str,
     truth: f64,
+    /// The `sqrt(n)`-scale sd of the plug-in on the law (delta method on the cell masses, or
+    /// the regression coefficient's sd), with a margin of about 20%.
+    unit_sd: f64,
 }
 
 fn ae_frontdoor_query() -> antecedent_core::CausalQuery {
@@ -3287,6 +3341,9 @@ fn ae_frontdoor_design(temporal: bool) -> AeDesign {
         temporal,
         estimator: FUNCTIONAL,
         truth: ae_frontdoor_truth(),
+        // Delta method on the 8 cell masses of the front-door formula: sd .80, declared 1.0;
+        // smallest grid point 700 rows: tolerance `3 / 26.5 = .113`, truth .282.
+        unit_sd: 1.0,
     }
 }
 
@@ -3308,6 +3365,10 @@ fn ae_conditional_design(temporal: bool, posterior: bool) -> AeDesign {
         temporal,
         estimator: FUNCTIONAL,
         truth: ae_strata_truth(),
+        // Delta method on the cell masses of `Sum_z P(z) (E[y | x=1, z] - E[y | x=0, z])`
+        // (weights from the sample's own modifier law): sd .89, declared 1.1; smallest grid
+        // point 500 rows: tolerance `3 * 1.1 / 22.4 = .148`, truth 7/27 = .259.
+        unit_sd: 1.1,
     }
 }
 
@@ -3328,6 +3389,10 @@ fn ae_dag_gcomp_design() -> AeDesign {
         temporal: false,
         estimator: "bayesian.gcomp",
         truth: 2.0,
+        // `linear_ate_data`: the treatment coefficient's sd `1 / sqrt(E[p (1 - p)]) = 2.31` with
+        // `p = sigmoid(-.8 + z)`; declared 2.8; smallest grid point 250 rows: tolerance `.53`,
+        // truth 2.
+        unit_sd: 2.8,
     }
 }
 
@@ -3349,6 +3414,9 @@ fn ae_dag_functional_design() -> AeDesign {
         temporal: false,
         estimator: FUNCTIONAL,
         truth: ae_strata_truth(),
+        // The same strata table and stratified difference as the conditional design: sd .89,
+        // declared 1.1; smallest grid point 500 rows: tolerance `.148`, truth .259.
+        unit_sd: 1.1,
     }
 }
 
@@ -3374,6 +3442,7 @@ fn ae_measure(
             variants,
         },
         Target::new(design.truth),
+        design.unit_sd,
         |seed, (via, suite)| {
             let data = (design.data)(grid_rows(design.base_n), seed);
             let builder = design
@@ -3404,6 +3473,7 @@ fn ae_point(test: &'static str, family: u64, design: &AeDesign, variants: &[Vari
             variants,
         },
         Target::new(design.truth),
+        design.unit_sd,
         |seed, (via, suite)| {
             let data = (design.data)(grid_rows(design.base_n), seed);
             let builder = design
@@ -4011,6 +4081,9 @@ struct RsSpec {
     targets: Vec<Target>,
     estimator: &'static str,
     interval: &'static str,
+    /// The `sqrt(n)`-scale sd of the published points (the largest over the grid), with a
+    /// margin of 20-30%.
+    unit_sd: f64,
 }
 
 impl RsSpec {
@@ -4161,6 +4234,10 @@ fn rs_spec(law: RsLaw, class: RsClass, query: RsQuery, mode: Mode) -> RsSpec {
                 targets,
                 estimator: FUNCTIONAL,
                 interval: mode.interval(),
+                // Delta method on the 8 cell masses of the front-door levels: sd .64
+                // (`do(T = 0)`, truth .314) and .85 (`do(T = 1)`, truth .596); declared 1.0;
+                // smallest grid point 700 rows: tolerance `3 / 26.5 = .113`.
+                unit_sd: 1.0,
             }
         }
         RsLaw::Adjustable => {
@@ -4191,6 +4268,19 @@ fn rs_spec(law: RsLaw, class: RsClass, query: RsQuery, mode: Mode) -> RsSpec {
                 targets,
                 estimator,
                 interval,
+                // `rs_adjustable_data`: `y = 1 + 2t + e`, `sd(t) = 1`, `t | z` has sd .8,
+                // smallest grid point 250 rows. A level or a linear (Bayesian) curve's fitted
+                // line at dose `a` has sd `sqrt(1 + a^2 / var(t | adjusted))` at most
+                // `sqrt(1 + 1 / .64) = 1.6`: declared 1.8, tolerance `3 * 1.8 / 15.8 = .34`
+                // (truths 3, or -1, 1, 3). The frequentist Kennedy curve's pseudo-outcome
+                // weights `p(a) / pi(a | z)` have second moment 4.4 at `a = +-1` (1.2 at 0):
+                // local quadratic with the normal-reference bandwidth gives sd 3.8 to 4.4 at
+                // 250 to 1000 rows; declared 5.0, tolerance `.95`, below the smallest truth
+                // magnitude, 1.
+                unit_sd: match (query, mode) {
+                    (RsQuery::Curve, Mode::Frequentist) => 5.0,
+                    _ => 1.8,
+                },
             }
         }
     }
@@ -4282,6 +4372,7 @@ fn rs_coverage(
         |rep, variant| Some(coordinate.run(rep, variant, &study)),
         &(0..spec.targets.len()).collect::<Vec<_>>(),
         usize::from(!record_base),
+        PointTolerance::design_se(spec.unit_sd),
     );
 }
 
@@ -4994,6 +5085,24 @@ impl TwDesign {
         value
     }
 
+    /// The `sqrt(n)`-scale sd of the window plug-in, from the delta method on the 512 cell
+    /// masses of the three-period window law (the g-formula with every factor read at full
+    /// history, as the estimator does): pulse .96, sustained 1.17, conditional contrasts the
+    /// same to a stratum weight, mediation (the edge g-formula on the 16 cells of one period)
+    /// .55. The series' windows overlap and its outcome is a Markov chain with lag-one
+    /// correlation 1/2, which inflates the contrasts' variance by at most about 3 (sd by 1.7);
+    /// declared at twice the independent-window sd: pulse 2.4 (smallest grid point 32000 rows:
+    /// tolerance `3 * 2.4 / 179 = .040`, truth .125), sustained 2.8 (`.047`, truth .375);
+    /// the mediation periods are independent given the iid `c`, declared .75 (500 rows:
+    /// tolerance `3 * .75 / 22.4 = .100`, truth .125).
+    fn unit_sd(self) -> f64 {
+        match self {
+            Self::Pulse | Self::ConditionalPulse => 2.4,
+            Self::Sustained | Self::ConditionalSustained => 2.8,
+            Self::MediationAdmg | Self::MediationPag => 0.75,
+        }
+    }
+
     fn is_contrast(self) -> bool {
         matches!(
             self,
@@ -5131,6 +5240,7 @@ fn tw_measure(test: &'static str, family: u64, mode: Mode, design: TwDesign, var
             variants,
         },
         Target::new(truth),
+        design.unit_sd(),
         move |seed, variant| design.study(mode, seed, variant),
     );
 }

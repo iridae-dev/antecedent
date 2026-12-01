@@ -778,6 +778,26 @@ pub fn precision_ceiling(n_sim: u32, level: f64) -> Option<f64> {
     (n_sim >= PRECISION_N_SIM).then(|| level + 2.0 * coverage_mcse(n_sim, level))
 }
 
+/// Whether `construction`'s interval was reported at `level`.
+fn published_level(construction: &Construction, level: f64) -> bool {
+    (construction.reported_level - level).abs() < 1e-9
+}
+
+/// Whether `count` skipped or refused replicates of `total` stay within the skip cap.
+///
+/// The share is a Monte Carlo estimate of the refusal rate: the cap
+/// [`SKIP_CAP_NUM`]/[`SKIP_CAP_DEN`] is exceeded only when the share lies more than two
+/// binomial standard errors (at the cap) above it.
+fn skips_within_cap(count: u32, total: u32) -> bool {
+    if total == 0 {
+        return count == 0;
+    }
+    let cap = f64::from(SKIP_CAP_NUM) / f64::from(SKIP_CAP_DEN);
+    let share = f64::from(count) / f64::from(total);
+    let mcse = (cap * (1.0 - cap) / f64::from(total)).sqrt();
+    share <= cap + 2.0 * mcse
+}
+
 /// Whether a rate at `n_sim` replicates asks for a recheck: more than
 /// [`RECHECK_SHORTFALL`] from the level in either direction at fewer than
 /// [`PRECISION_N_SIM`] replicates.
@@ -924,6 +944,10 @@ struct BoundRecord {
     units: std::collections::BTreeSet<String>,
     pending_owner: PendingOwner,
     owned_attempts: u32,
+    /// Attempts the publisher did not answer: skips, and replicates scored as misses with no
+    /// bound execution (a refusal). They are not attempts of any publisher, so they neither
+    /// grant nor withhold ownership, but their share is held to the skip cap.
+    refused_attempts: u32,
     observed_units: std::collections::BTreeSet<String>,
 }
 
@@ -1020,10 +1044,16 @@ struct RecordState {
     units: std::collections::BTreeSet<String>,
     #[serde(default, skip_serializing_if = "is_zero")]
     owned_attempts: u32,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    refused_attempts: u32,
     #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
     observed_units: std::collections::BTreeSet<String>,
 }
 
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde skip_serializing_if passes the field by reference"
+)]
 fn is_zero(value: &u32) -> bool {
     *value == 0
 }
@@ -1083,13 +1113,29 @@ impl CoverageTally {
 
     /// Close the current replicate: its fingerprint covers the pending bytes,
     /// the event tag and the event's own canonical bytes.
-    fn push_event(&mut self, tag: u8, body: &[u8]) {
-        if let Some(record) = self.record.as_mut()
-            && let PendingOwner::Bound(owner) = std::mem::take(&mut record.pending_owner)
-            && tag != b'S'
-        {
-            record.owned_attempts += 1;
-            record.observed_units.insert(owner);
+    ///
+    /// Ownership of the replicate: a scored replicate after one bind with a unit is an
+    /// attempt of that publisher. A skip, or a miss scored with no bound execution
+    /// (`refusal`: the publisher refused and returned nothing to bind), is no attempt of
+    /// any publisher; it stays a miss in [`Self::rate`] and counts toward the skip cap in
+    /// [`Self::observed_owner`]. A skip after a bind still names the bound unit, so a skip
+    /// of another publisher makes the owner ambiguous.
+    fn push_event(&mut self, tag: u8, body: &[u8], refusal: bool) {
+        if let Some(record) = self.record.as_mut() {
+            let skip = tag == b'S';
+            match std::mem::take(&mut record.pending_owner) {
+                PendingOwner::Bound(owner) => {
+                    if skip {
+                        record.refused_attempts += 1;
+                    } else {
+                        record.owned_attempts += 1;
+                    }
+                    record.observed_units.insert(owner);
+                }
+                PendingOwner::Unbound if skip || refusal => record.refused_attempts += 1,
+                PendingOwner::Unowned if skip => record.refused_attempts += 1,
+                PendingOwner::Unbound | PendingOwner::Unowned => {}
+            }
         }
         let pending = std::mem::take(&mut self.pending);
         if self.events.len() < MAX_DIGEST_PREFIX {
@@ -1188,6 +1234,7 @@ impl CoverageTally {
                 record.bound = prior.bound;
                 record.units.extend(prior.units.iter().cloned());
                 record.owned_attempts = prior.owned_attempts;
+                record.refused_attempts = prior.refused_attempts;
                 record.observed_units.clone_from(&prior.observed_units);
             }
             (None, None) => {}
@@ -1226,6 +1273,7 @@ impl CoverageTally {
                 bound: record.bound,
                 units: record.units.clone(),
                 owned_attempts: record.owned_attempts,
+                refused_attempts: record.refused_attempts,
                 observed_units: record.observed_units.clone(),
             }),
         }
@@ -1304,6 +1352,7 @@ impl CoverageTally {
             units: std::collections::BTreeSet::new(),
             pending_owner: PendingOwner::Unbound,
             owned_attempts: 0,
+            refused_attempts: 0,
             observed_units: std::collections::BTreeSet::new(),
         });
         tally
@@ -1416,8 +1465,14 @@ impl CoverageTally {
                 self.level
             );
         }
+        // A record names a unit only for an interval that unit publishes: the tally's level
+        // must be the level the runtime reported the interval at. An interval re-formed at
+        // another level from the published standard error or draws is the harness's
+        // construction, not the unit's (no facade route takes a caller level for it), so it
+        // binds no owner and emits no record ([`Self::reconstructed_level`]).
+        let published = record.key.interval == "none" || published_level(construction, self.level);
         record.pending_owner = match (&record.pending_owner, &construction.unit) {
-            (PendingOwner::Unbound, Some(unit)) => PendingOwner::Bound(unit.clone()),
+            (PendingOwner::Unbound, Some(unit)) if published => PendingOwner::Bound(unit.clone()),
             _ => PendingOwner::Unowned,
         };
         // The unit is what one replicate's execution decided, not part of the construction:
@@ -1653,14 +1708,35 @@ impl CoverageTally {
         self.emit_record_as(boundary, role, None);
     }
 
-    /// The unique publisher bound to every recorded attempt, including the current extension.
+    /// Whether this interval tally scores a level other than the one the runtime reported
+    /// its interval at (e.g. 0.90 re-formed from a 0.95 publication's standard error or
+    /// draws). Such a tally still gates as a check of the construction rule, but it is no
+    /// measurement of a published product: it names no owner and emits no record.
+    #[must_use]
+    pub fn reconstructed_level(&self) -> bool {
+        self.record.as_ref().is_some_and(|record| {
+            record.key.interval != "none"
+                && record
+                    .construction
+                    .as_ref()
+                    .is_some_and(|construction| !published_level(construction, self.level))
+        })
+    }
+
+    /// The unique publisher bound to every attempt it answered, including the current extension.
+    ///
+    /// Refused attempts (skips and unbound refusal misses, see [`Self::push_event`]) are not
+    /// attempts of the publisher: they keep the owner while their share is within the skip cap
+    /// ([`skips_within_cap`]), and they always count as misses in [`Self::rate`].
     pub fn observed_owner(&self) -> Option<&str> {
         let record = self.record.as_ref()?;
         record
             .observed_units
             .first()
             .filter(|owner| {
-                record.owned_attempts == self.attempts()
+                record.owned_attempts + record.refused_attempts == self.attempts()
+                    && record.owned_attempts > 0
+                    && skips_within_cap(record.refused_attempts, self.attempts())
                     && matches!(record.pending_owner, PendingOwner::Unbound)
                     && record.observed_units.len() == 1
                     && (record.units.is_empty()
@@ -1671,6 +1747,7 @@ impl CoverageTally {
 
     /// [`Self::emit_record`] with the `one_sided` side and target of a
     /// `one_sided` record ([`Self::assert_one_sided`]); `None` for every other role.
+    #[allow(clippy::too_many_lines, reason = "one record assembled field by field")]
     fn emit_record_as(&self, boundary: bool, role: &str, one_sided: Option<(CoverageSide, &str)>) {
         let Some(record) = self.record.as_ref() else {
             return;
@@ -1679,6 +1756,14 @@ impl CoverageTally {
             .construction
             .as_ref()
             .unwrap_or_else(|| panic!("{}: record tally never bound to an execution", self.name));
+        if self.reconstructed_level() {
+            eprintln!(
+                "calibration-unrecorded {}: level {} is re-formed from the interval published at \
+                 {}; gated as a construction check, not recorded",
+                self.name, self.level, construction.reported_level
+            );
+            return;
+        }
         let file = record.file.replace('\\', "/");
         let dgp = if record.key.dgp.contains("::") {
             record.key.dgp.to_string()
@@ -1726,6 +1811,9 @@ impl CoverageTally {
         });
         if let Some((kind, unit)) = owner.and_then(|owner| owner.split_once('\t')) {
             payload["result_unit"] = serde_json::json!([kind, unit]);
+            if record.refused_attempts > 0 {
+                payload["refused_replicates"] = serde_json::json!(record.refused_attempts);
+            }
         }
         if let Some(product) = record.product {
             payload["assay_product"] = serde_json::Value::String(product.to_owned());
@@ -1785,10 +1873,9 @@ impl CoverageTally {
         let mut body = Vec::with_capacity(25);
         interval.write_digest(&mut body);
         truth.write_digest(&mut body);
-        self.push_event(b'R', &body);
-        let Some((lo, hi)) =
-            interval.filter(|(lo, hi)| lo.is_finite() && hi.is_finite() && lo <= hi)
-        else {
+        let interval = interval.filter(|(lo, hi)| lo.is_finite() && hi.is_finite() && lo <= hi);
+        self.push_event(b'R', &body, interval.is_none());
+        let Some((lo, hi)) = interval else {
             return;
         };
         self.with_interval += 1;
@@ -1817,7 +1904,7 @@ impl CoverageTally {
         self.absorb(output);
         self.scored = 1;
         self.covered = u32::from(passed);
-        self.push_event(b'X', &[u8::from(passed)]);
+        self.push_event(b'X', &[u8::from(passed)], false);
     }
 
     /// Emit the one exact comparison. A miss fails the fixture.
@@ -1859,7 +1946,7 @@ impl CoverageTally {
         self.absorb(output);
         self.scored += 1;
         self.covered += u32::from(success);
-        self.push_event(b'P', &[u8::from(success)]);
+        self.push_event(b'P', &[u8::from(success)], !success);
     }
 
     /// Enforce the prespecified minimum success rate for this named performance criterion.
@@ -1882,7 +1969,7 @@ impl CoverageTally {
     pub fn skip(&mut self) {
         self.seed();
         self.skipped += 1;
-        self.push_event(b'S', &[]);
+        self.push_event(b'S', &[], true);
     }
 
     /// Scored replicates plus skips: the denominator of [`Self::rate`].
@@ -2362,13 +2449,8 @@ impl CoverageTally {
         );
         let total = self.attempts();
         assert!(total > 0, "{}: no replicates scored", self.name);
-        // The skipped share is a Monte Carlo estimate of the refusal rate: the cap is exceeded
-        // only when the share lies more than two binomial standard errors (at the cap) above it.
-        let cap = f64::from(SKIP_CAP_NUM) / f64::from(SKIP_CAP_DEN);
-        let share = f64::from(self.skipped) / f64::from(total);
-        let mcse = (cap * (1.0 - cap) / f64::from(total)).sqrt();
         assert!(
-            share <= cap + 2.0 * mcse,
+            skips_within_cap(self.skipped, total),
             "{}: {} of {total} replicates skipped (cap {SKIP_CAP_NUM}/{SKIP_CAP_DEN} plus two \
              standard errors)",
             self.name,

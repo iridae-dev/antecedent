@@ -6,21 +6,22 @@
 //! normal equation, regression covariances and their normal and chi-square tails,
 //! or a batch covariance of influence values. A repeated-sampling design draws from
 //! a known generating law and scores intervals by coverage of the generating value,
-//! a standard error by the normal interval it implies, or a point by its distance
-//! from the generating value. One product per test.
+//! a bootstrap standard error by its mean variance against the empirical variance of
+//! independent full fits, a point by its distance from the generating value, or the frozen
+//! size, family-error, power and covariance rules of a regression test over independent full
+//! fits. One product per test.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod common;
 
-use std::sync::Arc;
-
 use antecedent::analysis::categorical_treatment::{
-    CategoricalSpecWire, CategoricalTreatment, CategoricalTreatmentRequest, CovarianceKindWire,
-    LevelScaleWire, MonotonicityDirectionWire,
+    CategoricalResultWire, CategoricalSpecWire, CategoricalTreatment, CategoricalTreatmentRequest,
+    CovarianceKindWire, LevelScaleWire, MonotonicityDirectionWire,
 };
 use antecedent::analysis::compact_export::{
-    CALIBRATION_STATUS, CompactExport, ExportInput, ExportQuery, ExportSpec, InputSupport, TermSpec,
+    CALIBRATION_STATUS, CompactExport, ExportInput, ExportQuery, ExportSpec, InputSupport,
+    TermSpec, evaluate_export,
 };
 use antecedent::analysis::latent_class_effects::{
     LatentClassConfigWire, LatentClassDataWire, LatentClassEffects, LatentClassRequestWire,
@@ -31,8 +32,9 @@ use antecedent::analysis::nonlinear_mediation::{
     NonlinearMediationRequestWire,
 };
 use antecedent::analysis::posterior_boundaries::{TrajectoryRows, trajectory_survival_bootstrap};
+use antecedent::analysis::randomized_missing::responder_weighted_itt;
 use antecedent::analysis::vector_treatment::{
-    AdjustmentColumnRequest, ContrastWire, TreatmentRequest, VectorTreatment,
+    AdjustmentColumnRequest, ContrastWire, TreatmentRequest, VectorResultWire, VectorTreatment,
     VectorTreatmentRequest,
 };
 use antecedent::discovery::BayesianDiscoverParams;
@@ -40,25 +42,16 @@ use antecedent::{
     BatchStudy, BayesianConfig, EstimatorId, GraphSelectionPerImputation, InferenceMode,
     RefuteSuite, Study, estimate_with_graph_selection_per_imputation,
 };
-use antecedent_core::{
-    AssumptionSet, AverageEffectQuery, CausalRng, CausalSchemaBuilder, ExecutionContext,
-    MeasurementSpec, RoleHint, SmallRoleSet, StreamDomain, ValueType, VariableId,
-};
-use antecedent_data::{
-    Float64Column, ImputationSpec, OwnedColumn, OwnedColumnarStorage, TabularData, ValidityBitmap,
-};
-use antecedent_estimate::randomized_missing::responder_weighted_itt;
-use antecedent_estimate::{
-    AnalyticSeKind, DmlAte, EstimationWorkspace, LinearAdjustmentAte, SamplingWeights,
-};
-use antecedent_expr::{ExprId, IdentifiedEstimand};
+use antecedent_core::{AverageEffectQuery, CausalRng, ExecutionContext, StreamDomain, VariableId};
+use antecedent_data::{ImputationSpec, TableView, TabularData};
+use antecedent_estimate::{AnalyticSeKind, DmlAte, LinearAdjustmentAte, SamplingWeights};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_io_core::quantity_wire::ScientificQuantityWire;
 use antecedent_kernels::standard_normal;
 
 use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, map_replicates, n_sim,
-    stream_seed, uniform,
+    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_n, map_replicates,
+    map_replicates_from, n_sim, smoke, stream_seed, uniform,
 };
 
 const LEVEL: f64 = 0.95;
@@ -148,7 +141,8 @@ fn compact_export_keeps_the_source_mean_and_label() {
         mask: vec![],
     })
     .expect("export");
-    let at_three = export.evaluate(&ExportQuery::new().with_number("x", 3.0)).expect("query");
+    let at_three =
+        evaluate_export(&export, &ExportQuery::new().with_number("x", 3.0), None).expect("query");
     let want_se = 0.13_f64.sqrt();
     let matched = close(at_three.point, 7.0, 1e-12)
         && close(at_three.model_based_se, want_se, 1e-12)
@@ -342,64 +336,30 @@ fn weighted_oracle(
 
 fn weighted_fit() -> antecedent_estimate::EffectEstimate {
     let (treatment, outcome, covariate, weights) = weighted_table();
-    let n = treatment.len();
-    let mut builder = CausalSchemaBuilder::new();
-    for (name, hint) in [
-        ("t", RoleHint::TreatmentCandidate),
-        ("y", RoleHint::OutcomeCandidate),
-        ("z", RoleHint::Context),
-    ] {
-        builder
-            .add_variable(
-                name,
-                ValueType::Continuous,
-                SmallRoleSet::from_hint(hint),
-                None,
-                None,
-                MeasurementSpec::default(),
-            )
-            .expect("schema");
-    }
-    let columns = [
-        (VariableId::from_raw(0), treatment.as_slice()),
-        (VariableId::from_raw(1), outcome.as_slice()),
-        (VariableId::from_raw(2), covariate.as_slice()),
-    ]
-    .into_iter()
-    .map(|(id, values)| {
-        OwnedColumn::Float64(
-            Float64Column::new(id, Arc::<[f64]>::from(values), ValidityBitmap::all_valid(n))
-                .expect("column"),
-        )
-    })
-    .collect();
-    let storage =
-        OwnedColumnarStorage::try_new(builder.build().expect("schema"), columns, None, None)
-            .expect("storage");
-    let estimand = IdentifiedEstimand::backdoor(
-        "backdoor.adjustment",
-        Arc::from([VariableId::from_raw(2)]),
-        ExprId::from_raw(0),
-    );
+    let data = TabularData::from_f64_columns([
+        ("t", treatment.as_slice()),
+        ("y", outcome.as_slice()),
+        ("z", covariate.as_slice()),
+    ])
+    .expect("table");
+    let graph =
+        Dag::from_named_edges(data.schema(), &[("z", "t"), ("z", "y"), ("t", "y")]).expect("graph");
+    let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let estimator = LinearAdjustmentAte::new()
         .with_bootstrap_replicates(0)
         .with_se_kind(AnalyticSeKind::Hc1)
         .with_sampling_weights(SamplingWeights::new(weights).expect("weights"));
-    let prepared = estimator
-        .prepare(
-            &TabularData::new(storage),
-            &estimand,
-            &AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1)),
-        )
-        .expect("prepare");
-    estimator
-        .fit(
-            &prepared,
-            &mut EstimationWorkspace::default(),
-            &ExecutionContext::for_tests(3),
-            AssumptionSet::new(),
-        )
-        .expect("fit")
+    // The weighted fit is the facade study's own run of the declared estimator.
+    let result = Study::tabular(data)
+        .graph(graph)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .estimator(estimator)
+        .build()
+        .expect("study")
+        .run(&ExecutionContext::for_tests(3))
+        .expect("run");
+    result.estimate().as_effect().expect("effect").clone()
 }
 
 #[doc = "antecedent-calibration-group 2181 once"]
@@ -733,6 +693,959 @@ fn categorical_monotonicity_matches_the_adjacent_steps() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Vector and categorical treatment: the frozen repeated-sampling study.
+//
+// `vector_treatment_coefficients.1` and `categorical_treatment_contrasts.1`/`.2` freeze a
+// full-fit study: independent Gaussian balanced designs (vector 256/512/1024 rows, categorical
+// 192/384/768 rows, the three grid points), at least 2000 attempted repetitions, homoskedastic
+// residuals under the model-based and HC0-HC3 covariances and heteroskedastic residuals under
+// HC0-HC3. Every repetition refits through the published route. Per cell the rules are: the
+// mean reported covariance within 0.15 of the empirical covariance of the estimates (scaled),
+// the mean reported contrast variance within 0.15 of the empirical contrast variance
+// (relative), bias at most 5 Monte Carlo SE, the joint Wald size at 0.05 within 3 MCSE, the
+// Holm false family rejection at most 0.05 + 3 MCSE, and power at least 0.9 under the strong
+// alternative; for monotonicity, false rejection of either ordered null at the flat boundary at
+// most 0.05 + 3 MCSE and power at least 0.9 under a strong violation. A failed or invalid fit
+// fails its cell. The empirical moments are the estimator's spread over freshly drawn datasets,
+// which no fit sees; the truths are the generating coefficients. Each rule is scored as one
+// deterministic comparison per grid point.
+// ---------------------------------------------------------------------------------------------
+
+/// The frozen nominal level of every Wald, Holm and monotonicity test in the study.
+const STUDY_ALPHA: f64 = 0.05;
+/// The frozen covariance and contrast-variance tolerance.
+const STUDY_VARIANCE_TOLERANCE: f64 = 0.15;
+/// The frozen bias tolerance in Monte Carlo standard errors of the mean estimate.
+const STUDY_BIAS_MCSE: f64 = 5.0;
+/// The frozen size band and family-error ceiling in Monte Carlo standard errors of a rate at
+/// the nominal level, `sqrt(alpha (1 - alpha) / R)`.
+const STUDY_RATE_MCSE: f64 = 3.0;
+/// The frozen power floor under a strong alternative.
+const STUDY_POWER: f64 = 0.9;
+/// The frozen floor on attempted full-fit repetitions per grid point.
+const STUDY_MIN_REPETITIONS: u32 = 2000;
+
+/// Attempted repetitions per grid point: the frozen floor, or the smoke budget in a smoke run.
+fn study_repetitions() -> u32 {
+    if smoke() { n_sim() } else { n_sim().max(STUDY_MIN_REPETITIONS) }
+}
+
+/// One cell of the frozen grid: a covariance estimator under homoskedastic or heteroskedastic
+/// residuals.
+#[derive(Clone, Copy)]
+struct StudyCell {
+    covariance: &'static str,
+    heteroskedastic: bool,
+}
+
+const fn study_cell(covariance: &'static str, heteroskedastic: bool) -> StudyCell {
+    StudyCell { covariance, heteroskedastic }
+}
+
+/// Homoskedastic residuals under the model-based and HC0-HC3 covariances, heteroskedastic
+/// residuals under HC0-HC3 (the model-based covariance does not claim them).
+const STUDY_CELLS: [StudyCell; 9] = [
+    study_cell("model_based", false),
+    study_cell("hc0", false),
+    study_cell("hc1", false),
+    study_cell("hc2", false),
+    study_cell("hc3", false),
+    study_cell("hc0", true),
+    study_cell("hc1", true),
+    study_cell("hc2", true),
+    study_cell("hc3", true),
+];
+
+impl StudyCell {
+    fn label(self, criterion: &str) -> String {
+        let residuals = if self.heteroskedastic { "heteroskedastic" } else { "homoskedastic" };
+        format!("{}_{residuals}_{criterion}", self.covariance)
+    }
+
+    fn categorical_kind(self) -> CovarianceKindWire {
+        match self.covariance {
+            "model_based" => CovarianceKindWire::ModelBased,
+            "hc0" => CovarianceKindWire::Hc0,
+            "hc1" => CovarianceKindWire::Hc1,
+            "hc2" => CovarianceKindWire::Hc2,
+            "hc3" => CovarianceKindWire::Hc3,
+            other => panic!("no study cell declares the covariance {other}"),
+        }
+    }
+}
+
+/// The moments one fit reports: coefficient estimates and their row-major covariance, and the
+/// declared contrasts' estimates and variances.
+struct StudyFit {
+    coefficients: Vec<f64>,
+    covariance: Vec<f64>,
+    contrasts: Vec<f64>,
+    contrast_variances: Vec<f64>,
+}
+
+/// One repetition of one coefficient-and-contrast cell.
+struct ContrastDraw {
+    /// The fit under the partial null.
+    fit: StudyFit,
+    /// The joint (omnibus) Wald test rejects under the joint null.
+    null_rejects: bool,
+    /// Some Holm-adjusted contrast rejects under the joint null.
+    null_family_error: bool,
+    /// Some Holm-adjusted true-null contrast rejects under the partial null.
+    partial_family_error: bool,
+    /// The joint Wald test and every non-null contrast's Holm value reject under the partial
+    /// null.
+    power: bool,
+}
+
+const CONTRAST_CRITERIA: [&str; 6] =
+    ["covariance", "contrast_variance", "bias", "wald_size", "holm_family_error", "power"];
+
+const MONOTONICITY_CRITERIA: [&str; 4] = [
+    "non_decreasing_false_rejection",
+    "non_increasing_false_rejection",
+    "non_decreasing_power",
+    "non_increasing_power",
+];
+
+/// The stated rule of each criterion, the exact comparison its record names.
+fn study_rule(criterion: &str) -> &'static str {
+    match criterion {
+        "covariance" => "max_scaled_covariance_error_at_most_0.15_over_at_least_2000_full_fits",
+        "contrast_variance" => {
+            "max_relative_contrast_variance_error_at_most_0.15_over_at_least_2000_full_fits"
+        }
+        "bias" => "max_bias_at_most_5_mcse_over_at_least_2000_full_fits",
+        "wald_size" => "joint_wald_size_within_0.05_plus_minus_3_mcse_over_at_least_2000_full_fits",
+        "holm_family_error" => {
+            "holm_false_family_rejection_at_most_0.05_plus_3_mcse_under_both_nulls_over_at_least_2000_full_fits"
+        }
+        "power" => "strong_alternative_power_at_least_0.9_over_at_least_2000_full_fits",
+        "non_decreasing_false_rejection" | "non_increasing_false_rejection" => {
+            "flat_boundary_false_rejection_at_most_0.05_plus_3_mcse_over_at_least_2000_full_fits"
+        }
+        "non_decreasing_power" | "non_increasing_power" => {
+            "strong_violation_power_at_least_0.9_over_at_least_2000_full_fits"
+        }
+        other => panic!("no study rule is named {other}"),
+    }
+}
+
+/// Mean and unbiased row-major covariance of equal-length rows.
+fn sample_moments(rows: &[&[f64]]) -> (Vec<f64>, Vec<f64>) {
+    let count = rows.len() as f64;
+    let width = rows.first().map_or(0, |row| row.len());
+    let mut mean = vec![0.0; width];
+    for row in rows {
+        for (sum, value) in mean.iter_mut().zip(*row) {
+            *sum += value / count;
+        }
+    }
+    let mut covariance = vec![0.0; width * width];
+    for row in rows {
+        for i in 0..width {
+            for j in 0..width {
+                covariance[i * width + j] +=
+                    (row[i] - mean[i]) * (row[j] - mean[j]) / (count - 1.0);
+            }
+        }
+    }
+    (mean, covariance)
+}
+
+/// Column means of equal-length rows.
+fn column_means(rows: &[&[f64]]) -> Vec<f64> {
+    let count = rows.len() as f64;
+    let mut mean = vec![0.0; rows.first().map_or(0, |row| row.len())];
+    for row in rows {
+        for (sum, value) in mean.iter_mut().zip(*row) {
+            *sum += value / count;
+        }
+    }
+    mean
+}
+
+/// The largest of `values`; NaN when any is NaN, so a non-finite summary fails its rule.
+fn worst(values: impl IntoIterator<Item = f64>) -> f64 {
+    values.into_iter().fold(0.0, |largest: f64, value| {
+        if largest.is_nan() || value.is_nan() { f64::NAN } else { largest.max(value) }
+    })
+}
+
+/// The share of `draws` whose `flag` is set.
+fn share<T>(draws: &[&T], flag: impl Fn(&T) -> bool) -> f64 {
+    draws.iter().filter(|draw| flag(draw)).count() as f64 / draws.len() as f64
+}
+
+/// Monte Carlo standard error of a rate at the nominal level over `count` repetitions.
+fn rate_mcse(count: usize) -> f64 {
+    (STUDY_ALPHA * (1.0 - STUDY_ALPHA) / count as f64).sqrt()
+}
+
+/// The frozen moment errors of one cell: the largest error of the mean reported covariance
+/// against the empirical covariance `S` on the correlation scale (`|mean V_ij - S_ij| /
+/// sqrt(S_ii S_jj)`), the largest relative error of a mean reported contrast variance against
+/// its empirical variance, and the largest bias of a coefficient or contrast in Monte Carlo SE
+/// (`sqrt(S_ii / R)`).
+fn moment_errors(fits: &[&StudyFit], coefficients: &[f64], contrasts: &[f64]) -> [f64; 3] {
+    let count = fits.len() as f64;
+    let width = coefficients.len();
+    let estimates: Vec<&[f64]> = fits.iter().map(|fit| fit.coefficients.as_slice()).collect();
+    let (mean, empirical) = sample_moments(&estimates);
+    let reported =
+        column_means(&fits.iter().map(|fit| fit.covariance.as_slice()).collect::<Vec<_>>());
+    let covariance =
+        worst((0..width).flat_map(|i| (0..width).map(move |j| (i, j))).map(|(i, j)| {
+            (reported[i * width + j] - empirical[i * width + j]).abs()
+                / (empirical[i * width + i] * empirical[j * width + j]).sqrt()
+        }));
+    let m = contrasts.len();
+    let contrast_rows: Vec<&[f64]> = fits.iter().map(|fit| fit.contrasts.as_slice()).collect();
+    let (contrast_mean, contrast_empirical) = sample_moments(&contrast_rows);
+    let contrast_reported =
+        column_means(&fits.iter().map(|fit| fit.contrast_variances.as_slice()).collect::<Vec<_>>());
+    let contrast_variance = worst((0..m).map(|c| {
+        (contrast_reported[c] - contrast_empirical[c * m + c]).abs() / contrast_empirical[c * m + c]
+    }));
+    let bias = worst(
+        (0..width)
+            .map(|i| (mean[i] - coefficients[i]).abs() / (empirical[i * width + i] / count).sqrt())
+            .chain((0..m).map(|c| {
+                (contrast_mean[c] - contrasts[c]).abs()
+                    / (contrast_empirical[c * m + c] / count).sqrt()
+            })),
+    );
+    [covariance, contrast_variance, bias]
+}
+
+/// The frozen rules of one coefficient-and-contrast cell, in [`CONTRAST_CRITERIA`] order, each
+/// as its scored values and whether it passed. A cell with a failed repetition fails every rule.
+fn contrast_rules(
+    cell: Option<Vec<&ContrastDraw>>,
+    coefficients: &[f64],
+    contrasts: &[f64],
+) -> Vec<(Vec<f64>, bool)> {
+    let Some(draws) = cell.filter(|draws| draws.len() > 1) else {
+        return vec![(Vec::new(), false); CONTRAST_CRITERIA.len()];
+    };
+    let fits: Vec<&StudyFit> = draws.iter().map(|draw| &draw.fit).collect();
+    let [covariance, contrast_variance, bias] = moment_errors(&fits, coefficients, contrasts);
+    let mcse = rate_mcse(draws.len());
+    let ceiling = STUDY_ALPHA + STUDY_RATE_MCSE * mcse;
+    let size = share(&draws, |draw| draw.null_rejects);
+    let null_family = share(&draws, |draw| draw.null_family_error);
+    let partial_family = share(&draws, |draw| draw.partial_family_error);
+    let power = share(&draws, |draw| draw.power);
+    vec![
+        (vec![covariance], covariance <= STUDY_VARIANCE_TOLERANCE),
+        (vec![contrast_variance], contrast_variance <= STUDY_VARIANCE_TOLERANCE),
+        (vec![bias], bias <= STUDY_BIAS_MCSE),
+        (vec![size, mcse], (size - STUDY_ALPHA).abs() <= STUDY_RATE_MCSE * mcse),
+        (
+            vec![null_family, partial_family, mcse],
+            null_family <= ceiling && partial_family <= ceiling,
+        ),
+        (vec![power], power >= STUDY_POWER),
+    ]
+}
+
+/// Run `study` once per grid point and score each cell's rules as exact comparisons of one
+/// record per `(cell, criterion)`; every failure is reported together.
+#[allow(clippy::too_many_arguments, reason = "one record family per argument")]
+fn score_study(
+    test: &'static str,
+    dgp: &'static str,
+    unit: &str,
+    product: &'static str,
+    query: &str,
+    rows: usize,
+    criteria: &[&str],
+    study: impl Fn() -> Vec<Vec<(Vec<f64>, bool)>> + Sync,
+) {
+    let mut tallies: Vec<Vec<CoverageTally>> = STUDY_CELLS
+        .iter()
+        .map(|cell| {
+            criteria
+                .iter()
+                .map(|criterion| {
+                    CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, LEVEL)
+                        .labelled(cell.label(criterion))
+                        .measures("capability", unit)
+                        .for_product(product)
+                })
+                .collect()
+        })
+        .collect();
+    for outcome in map_replicates(1, |_| study()) {
+        for ((cell, cell_tallies), scored) in STUDY_CELLS.iter().zip(&mut tallies).zip(&outcome) {
+            let construction = Construction {
+                se_kind: cell.covariance.into(),
+                ..sampled_construction(
+                    query,
+                    "NotApplicable",
+                    "tabular",
+                    "Frequentist",
+                    "none",
+                    "iid",
+                    unit,
+                )
+            };
+            for (tally, (values, passed)) in cell_tallies.iter_mut().zip(scored) {
+                tally.bind_validation(&construction, sampled_scope(rows, None), "not_applicable");
+                tally.record_exact_fixture(values, *passed);
+            }
+        }
+    }
+    let failures: Vec<String> = tallies
+        .iter()
+        .flat_map(|cell_tallies| cell_tallies.iter().zip(criteria))
+        .filter_map(|(tally, criterion)| {
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                tally.assert_exact_fixture(study_rule(criterion));
+            }))
+            .err()
+            .map(|panic| {
+                panic
+                    .downcast_ref::<String>()
+                    .cloned()
+                    .or_else(|| panic.downcast_ref::<&str>().map(|text| (*text).to_owned()))
+                    .unwrap_or_else(|| "study rule failed".to_owned())
+            })
+        })
+        .collect();
+    assert!(failures.is_empty(), "{test}: {}", failures.join("; "));
+}
+
+/// Base rows of the vector design; the grid measures 256, 512 and 1024.
+const VECTOR_ROWS: usize = 512;
+const VECTOR_FAMILY: u64 = 0x2325_0000;
+const VECTOR_TREATMENTS: [&str; 3] = ["t1", "t2", "t3"];
+/// Coefficients of the partial null: `b1 = b2 = 0.75`, `b3 = 0`.
+const VECTOR_PARTIAL: [f64; 3] = [0.75, 0.75, 0.0];
+/// Declared contrasts `b1 - b2`, `b2 - b3` and `b1 - b2 + b3`: under the partial null the
+/// first and third are zero and the second is 0.75.
+const VECTOR_CONTRASTS: [[f64; 3]; 3] = [[1.0, -1.0, 0.0], [0.0, 1.0, -1.0], [1.0, -1.0, 1.0]];
+
+/// One drawn vector dataset.
+struct VectorData {
+    x: Vec<f64>,
+    treatments: [Vec<f64>; 3],
+    y: Vec<f64>,
+}
+
+/// An adjustment `x` and three correlated treatments built from independent standard normals,
+/// `t1 = z1 + 0.4 x`, `t2 = 0.6 z1 + 0.8 z2`, `t3 = 0.5 z2 + 0.8 z3 - 0.3 x`, and the outcome
+/// `y = 1 + b't + 0.5 x + s e`. The residual scale `s` is one, or under heteroskedasticity
+/// `sqrt((1 + t1^2 + x^2) / 3)`, whose mean square is near one.
+fn vector_data(rows: usize, seed: u64, beta: [f64; 3], heteroskedastic: bool) -> VectorData {
+    let mut draw = gaussian(seed);
+    let mut data = VectorData {
+        x: Vec::with_capacity(rows),
+        treatments: Default::default(),
+        y: Vec::with_capacity(rows),
+    };
+    for _ in 0..rows {
+        let (x, z1, z2, z3, e) = (draw(), draw(), draw(), draw(), draw());
+        let t = [z1 + 0.4 * x, 0.6 * z1 + 0.8 * z2, 0.5 * z2 + 0.8 * z3 - 0.3 * x];
+        let scale = if heteroskedastic { ((1.0 + t[0] * t[0] + x * x) / 3.0).sqrt() } else { 1.0 };
+        let mean = 1.0 + beta.iter().zip(&t).map(|(b, t)| b * t).sum::<f64>() + 0.5 * x;
+        data.x.push(x);
+        for (column, value) in data.treatments.iter_mut().zip(t) {
+            column.push(value);
+        }
+        data.y.push(mean + scale * e);
+    }
+    data
+}
+
+/// Fit the declared vector request through the published route; `None` for a refusal or a
+/// non-finite or incomplete result.
+fn vector_fit(
+    data: &VectorData,
+    covariance: &str,
+    ctx: &ExecutionContext,
+) -> Option<VectorResultWire> {
+    let request = VectorTreatmentRequest {
+        outcome: data.y.clone(),
+        row_snapshot: "study".into(),
+        adjustment: vec![AdjustmentColumnRequest { name: "x".into(), values: data.x.clone() }],
+        treatments: VECTOR_TREATMENTS
+            .iter()
+            .zip(&data.treatments)
+            .map(|(name, values)| TreatmentRequest {
+                name: (*name).into(),
+                values: values.clone(),
+                adjustment_set: vec!["x".into()],
+                row_snapshot: "study".into(),
+            })
+            .collect(),
+        covariance: covariance.into(),
+        contrasts: VECTOR_CONTRASTS
+            .iter()
+            .enumerate()
+            .map(|(index, weights)| ContrastWire {
+                name: format!("c{index}"),
+                weights: VECTOR_TREATMENTS
+                    .iter()
+                    .zip(weights)
+                    .filter(|(_, weight)| weight.abs() > 0.0)
+                    .map(|(name, weight)| ((*name).to_owned(), *weight))
+                    .collect(),
+            })
+            .collect(),
+    };
+    let result = VectorTreatment::evaluate_with(&request, ctx).ok()?.report().result;
+    let valid = result.coefficients.len() == 3
+        && result.covariance.len() == 9
+        && result.contrasts.len() == 3
+        && result.covariance.iter().all(|value| value.is_finite())
+        && result.coefficients.iter().all(|c| c.estimate.is_finite() && c.standard_error > 0.0)
+        && result
+            .contrasts
+            .iter()
+            .all(|c| c.estimate.is_finite() && c.standard_error > 0.0 && c.p_holm.is_finite())
+        && result.joint_wald.p_value.is_finite();
+    valid.then_some(result)
+}
+
+fn vector_cell(
+    data: &[VectorData; 2],
+    covariance: &str,
+    ctx: &ExecutionContext,
+) -> Option<ContrastDraw> {
+    let null = vector_fit(&data[0], covariance, ctx)?;
+    let partial = vector_fit(&data[1], covariance, ctx)?;
+    let null_contrast = |index: usize| VECTOR_NULL_CONTRASTS[index];
+    Some(ContrastDraw {
+        fit: StudyFit {
+            coefficients: partial.coefficients.iter().map(|c| c.estimate).collect(),
+            covariance: partial.covariance.clone(),
+            contrasts: partial.contrasts.iter().map(|c| c.estimate).collect(),
+            contrast_variances: partial
+                .contrasts
+                .iter()
+                .map(|c| c.standard_error.powi(2))
+                .collect(),
+        },
+        null_rejects: null.joint_wald.p_value < STUDY_ALPHA,
+        null_family_error: null.contrasts.iter().any(|c| c.p_holm < STUDY_ALPHA),
+        partial_family_error: partial
+            .contrasts
+            .iter()
+            .enumerate()
+            .any(|(index, c)| null_contrast(index) && c.p_holm < STUDY_ALPHA),
+        power: partial.joint_wald.p_value < STUDY_ALPHA
+            && partial
+                .contrasts
+                .iter()
+                .enumerate()
+                .all(|(index, c)| null_contrast(index) || c.p_holm < STUDY_ALPHA),
+    })
+}
+
+/// The declared contrasts' values under the partial null, and which of them are zero.
+const VECTOR_PARTIAL_CONTRASTS: [f64; 3] = [0.0, 0.75, 0.0];
+const VECTOR_NULL_CONTRASTS: [bool; 3] = [true, false, true];
+
+/// One repetition of the vector study: a joint-null and a partial-null dataset under each
+/// residual law, each refitted with every covariance of its cells.
+fn vector_repetition(rows: usize, repetition: u64) -> Vec<Option<ContrastDraw>> {
+    let seed = stream_seed(VECTOR_FAMILY, repetition);
+    let ctx = ExecutionContext::for_tests(seed);
+    let data = [false, true].map(|heteroskedastic| {
+        let stream = 2 * u64::from(heteroskedastic);
+        [
+            vector_data(rows, stream_seed(seed, stream), [0.0; 3], heteroskedastic),
+            vector_data(rows, stream_seed(seed, stream + 1), VECTOR_PARTIAL, heteroskedastic),
+        ]
+    });
+    STUDY_CELLS
+        .iter()
+        .map(|cell| vector_cell(&data[usize::from(cell.heteroskedastic)], cell.covariance, &ctx))
+        .collect()
+}
+
+#[doc = "antecedent-calibration-group 2325 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.vector_treatment vector_treatment_coefficients.1 cov.vector_treatment_inference.not_applicable.frequentist.none.l95.vector_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_power"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn vector_treatment_study_meets_the_frozen_rules() {
+    // Three correlated treatments and one adjustment; the joint null b = 0 scores the joint
+    // Wald size and the Holm family error of the three contrasts, the partial null
+    // b = (0.75, 0.75, 0) the moments, the Holm family error of the two zero contrasts and the
+    // power of the joint test and the non-zero contrast.
+    let unit = "estimate.vector_treatment";
+    let rows = grid_n(VECTOR_ROWS);
+    score_study(
+        "vector_treatment_study_meets_the_frozen_rules",
+        "correlated_gaussian_treatments_joint_and_partial_null",
+        unit,
+        "vector_treatment_coefficients.1",
+        "VectorTreatmentInference",
+        rows,
+        &CONTRAST_CRITERIA,
+        || {
+            let draws = map_replicates_from(0, study_repetitions(), |repetition| {
+                vector_repetition(rows, repetition)
+            });
+            (0..STUDY_CELLS.len())
+                .map(|index| {
+                    let cell = draws.iter().map(|draw| draw[index].as_ref()).collect();
+                    contrast_rules(cell, &VECTOR_PARTIAL, &VECTOR_PARTIAL_CONTRASTS)
+                })
+                .collect()
+        },
+    );
+}
+
+/// Base rows of the categorical design; the grid measures 192, 384 and 768.
+const CATEGORICAL_ROWS: usize = 384;
+const CATEGORICAL_FAMILY: u64 = 0x2326_0000;
+const MONOTONICITY_FAMILY: u64 = 0x2327_0000;
+const CATEGORICAL_LEVELS: [&str; 3] = ["a", "b", "c"];
+/// Level effects of the partial null: `b - a = 0`, `c - a = c - b = 1`.
+const CATEGORICAL_PARTIAL: [f64; 3] = [0.0, 0.0, 1.0];
+/// A strong violation of the non-decreasing null: `c - b = -1`.
+const CATEGORICAL_DECREASING: [f64; 3] = [0.0, 0.0, -1.0];
+/// Level coefficients (`b - a`, `c - a`) and contrasts (`b - a`, `c - a`, `c - b`) of the
+/// partial null.
+const CATEGORICAL_PARTIAL_COEFFICIENTS: [f64; 2] = [0.0, 1.0];
+const CATEGORICAL_PARTIAL_CONTRASTS: [f64; 3] = [0.0, 1.0, 1.0];
+const CATEGORICAL_NULL_CONTRASTS: [bool; 3] = [true, false, false];
+/// Heteroskedastic residual variance of each level.
+const CATEGORICAL_LEVEL_VARIANCE: [f64; 3] = [0.5, 1.0, 1.5];
+
+/// One drawn categorical dataset.
+struct CategoricalData {
+    levels: Vec<String>,
+    x: Vec<f64>,
+    y: Vec<f64>,
+}
+
+/// Balanced levels (row `i` at level `i mod 3`), an independent standard-normal adjustment `x`
+/// and `y = effect(level) + 0.5 x + s e`. The residual scale `s` is one, or under
+/// heteroskedasticity `sqrt(v(level) (1 + x^2) / 2)` with `v = (0.5, 1, 1.5)`.
+fn categorical_data(
+    rows: usize,
+    seed: u64,
+    effects: [f64; 3],
+    heteroskedastic: bool,
+) -> CategoricalData {
+    let mut draw = gaussian(seed);
+    let mut data = CategoricalData {
+        levels: Vec::with_capacity(rows),
+        x: Vec::with_capacity(rows),
+        y: Vec::with_capacity(rows),
+    };
+    for row in 0..rows {
+        let level = row % 3;
+        let (x, e) = (draw(), draw());
+        let scale = if heteroskedastic {
+            (CATEGORICAL_LEVEL_VARIANCE[level] * (1.0 + x * x) / 2.0).sqrt()
+        } else {
+            1.0
+        };
+        data.levels.push(CATEGORICAL_LEVELS[level].into());
+        data.x.push(x);
+        data.y.push(effects[level] + 0.5 * x + scale * e);
+    }
+    data
+}
+
+/// Fit the declared categorical request through the published route; `None` for a refusal or
+/// a non-finite or incomplete result.
+fn categorical_fit(
+    data: &CategoricalData,
+    cell: StudyCell,
+    monotonicity: Option<MonotonicityDirectionWire>,
+    ctx: &ExecutionContext,
+) -> Option<CategoricalResultWire> {
+    let ordered = monotonicity.is_some();
+    let request = CategoricalTreatmentRequest {
+        outcome: data.y.clone(),
+        row_snapshot: "study".into(),
+        adjustment: vec![AdjustmentColumnRequest { name: "x".into(), values: data.x.clone() }],
+        levels: data.levels.clone(),
+        spec: CategoricalSpecWire {
+            declared_levels: CATEGORICAL_LEVELS.iter().map(|level| (*level).into()).collect(),
+            scale: if ordered { LevelScaleWire::Ordered } else { LevelScaleWire::Unordered },
+            reference: "a".into(),
+            min_level_rows: 2,
+            pairwise: if ordered { vec![] } else { vec![("b".into(), "c".into())] },
+            monotonicity,
+            covariance: cell.categorical_kind(),
+        },
+    };
+    let result = CategoricalTreatment::evaluate_with(&request, ctx).ok()?.report().result;
+    let levels: Vec<&str> = result.level_contrasts.iter().map(|c| c.level.as_str()).collect();
+    let valid = levels == ["b", "c"]
+        && result.covariance.len() == 4
+        && result.covariance.iter().all(|value| value.is_finite())
+        && result.omnibus.p_value.is_finite()
+        && match monotonicity {
+            Some(_) => result.monotonicity.as_ref().is_some_and(|m| m.p_value.is_finite()),
+            None => {
+                result.family_size == 3
+                    && result.pairwise.len() == 1
+                    && result.pairwise[0].from == "b"
+                    && result.pairwise[0].to == "c"
+                    && result
+                        .level_contrasts
+                        .iter()
+                        .map(|c| (c.estimate, c.standard_error, c.p_holm))
+                        .chain(
+                            result
+                                .pairwise
+                                .iter()
+                                .map(|c| (c.estimate, c.standard_error, c.p_holm)),
+                        )
+                        .all(|(estimate, se, p)| estimate.is_finite() && se > 0.0 && p.is_finite())
+            }
+        };
+    valid.then_some(result)
+}
+
+/// `(estimate, standard error, Holm value)` of `b - a`, `c - a` and `c - b`.
+fn categorical_contrasts(result: &CategoricalResultWire) -> Vec<(f64, f64, f64)> {
+    result
+        .level_contrasts
+        .iter()
+        .map(|c| (c.estimate, c.standard_error, c.p_holm))
+        .chain(result.pairwise.iter().map(|c| (c.estimate, c.standard_error, c.p_holm)))
+        .collect()
+}
+
+fn categorical_cell(
+    data: &[CategoricalData; 2],
+    cell: StudyCell,
+    ctx: &ExecutionContext,
+) -> Option<ContrastDraw> {
+    let null = categorical_fit(&data[0], cell, None, ctx)?;
+    let partial = categorical_fit(&data[1], cell, None, ctx)?;
+    let contrasts = categorical_contrasts(&partial);
+    let null_contrast = |index: usize| CATEGORICAL_NULL_CONTRASTS[index];
+    Some(ContrastDraw {
+        fit: StudyFit {
+            coefficients: partial.level_contrasts.iter().map(|c| c.estimate).collect(),
+            covariance: partial.covariance.clone(),
+            contrasts: contrasts.iter().map(|c| c.0).collect(),
+            contrast_variances: contrasts.iter().map(|c| c.1.powi(2)).collect(),
+        },
+        null_rejects: null.omnibus.p_value < STUDY_ALPHA,
+        null_family_error: categorical_contrasts(&null).iter().any(|c| c.2 < STUDY_ALPHA),
+        partial_family_error: contrasts
+            .iter()
+            .enumerate()
+            .any(|(index, c)| null_contrast(index) && c.2 < STUDY_ALPHA),
+        power: partial.omnibus.p_value < STUDY_ALPHA
+            && contrasts
+                .iter()
+                .enumerate()
+                .all(|(index, c)| null_contrast(index) || c.2 < STUDY_ALPHA),
+    })
+}
+
+/// One repetition of the categorical contrast study: a flat and a partial-null dataset under
+/// each residual law, each refitted with every covariance of its cells.
+fn categorical_repetition(rows: usize, repetition: u64) -> Vec<Option<ContrastDraw>> {
+    let seed = stream_seed(CATEGORICAL_FAMILY, repetition);
+    let ctx = ExecutionContext::for_tests(seed);
+    let data = [false, true].map(|heteroskedastic| {
+        let stream = 2 * u64::from(heteroskedastic);
+        [
+            categorical_data(rows, stream_seed(seed, stream), [0.0; 3], heteroskedastic),
+            categorical_data(
+                rows,
+                stream_seed(seed, stream + 1),
+                CATEGORICAL_PARTIAL,
+                heteroskedastic,
+            ),
+        ]
+    });
+    STUDY_CELLS
+        .iter()
+        .map(|cell| categorical_cell(&data[usize::from(cell.heteroskedastic)], *cell, &ctx))
+        .collect()
+}
+
+#[doc = "antecedent-calibration-group 2326 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_contrast_variance"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_bias"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_wald_size"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_holm_family_error"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.1 cov.categorical_treatment_inference.not_applicable.frequentist.none.l95.categorical_treatment_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_power"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn categorical_treatment_study_meets_the_frozen_rules() {
+    // Three balanced unordered levels and one adjustment, the Holm family b - a, c - a and the
+    // pair c - b. Flat level effects score the omnibus Wald size and the family error of all
+    // three; the partial null (0, 0, 1) the moments, the family error of b - a and the power of
+    // the omnibus test and both non-zero contrasts.
+    let unit = "estimate.categorical_treatment";
+    let rows = grid_n(CATEGORICAL_ROWS);
+    score_study(
+        "categorical_treatment_study_meets_the_frozen_rules",
+        "balanced_three_level_flat_and_partial_null",
+        unit,
+        "categorical_treatment_contrasts.1",
+        "CategoricalTreatmentInference",
+        rows,
+        &CONTRAST_CRITERIA,
+        || {
+            let draws = map_replicates_from(0, study_repetitions(), |repetition| {
+                categorical_repetition(rows, repetition)
+            });
+            (0..STUDY_CELLS.len())
+                .map(|index| {
+                    let cell = draws.iter().map(|draw| draw[index].as_ref()).collect();
+                    contrast_rules(
+                        cell,
+                        &CATEGORICAL_PARTIAL_COEFFICIENTS,
+                        &CATEGORICAL_PARTIAL_CONTRASTS,
+                    )
+                })
+                .collect()
+        },
+    );
+}
+
+/// One repetition of one monotonicity cell, in [`MONOTONICITY_CRITERIA`] order: each ordered
+/// null rejected at the flat boundary, then the non-decreasing null rejected under the
+/// decreasing violation and the non-increasing null under the increasing one.
+fn monotonicity_cell(
+    data: &[CategoricalData; 3],
+    cell: StudyCell,
+    ctx: &ExecutionContext,
+) -> Option<[bool; 4]> {
+    let rejects = |data: &CategoricalData, direction| {
+        categorical_fit(data, cell, Some(direction), ctx)
+            .and_then(|result| result.monotonicity)
+            .map(|test| test.p_value < STUDY_ALPHA)
+    };
+    Some([
+        rejects(&data[0], MonotonicityDirectionWire::NonDecreasing)?,
+        rejects(&data[0], MonotonicityDirectionWire::NonIncreasing)?,
+        rejects(&data[1], MonotonicityDirectionWire::NonDecreasing)?,
+        rejects(&data[2], MonotonicityDirectionWire::NonIncreasing)?,
+    ])
+}
+
+/// One repetition of the monotonicity study: a flat, a decreasing and an increasing dataset
+/// under each residual law.
+fn monotonicity_repetition(rows: usize, repetition: u64) -> Vec<Option<[bool; 4]>> {
+    let seed = stream_seed(MONOTONICITY_FAMILY, repetition);
+    let ctx = ExecutionContext::for_tests(seed);
+    let data = [false, true].map(|heteroskedastic| {
+        let stream = 3 * u64::from(heteroskedastic);
+        [
+            categorical_data(rows, stream_seed(seed, stream), [0.0; 3], heteroskedastic),
+            categorical_data(
+                rows,
+                stream_seed(seed, stream + 1),
+                CATEGORICAL_DECREASING,
+                heteroskedastic,
+            ),
+            categorical_data(
+                rows,
+                stream_seed(seed, stream + 2),
+                CATEGORICAL_PARTIAL,
+                heteroskedastic,
+            ),
+        ]
+    });
+    STUDY_CELLS
+        .iter()
+        .map(|cell| monotonicity_cell(&data[usize::from(cell.heteroskedastic)], *cell, &ctx))
+        .collect()
+}
+
+/// The frozen monotonicity rules of one cell, in [`MONOTONICITY_CRITERIA`] order.
+fn monotonicity_rules(cell: Option<Vec<[bool; 4]>>) -> Vec<(Vec<f64>, bool)> {
+    let Some(draws) = cell.filter(|draws| !draws.is_empty()) else {
+        return vec![(Vec::new(), false); MONOTONICITY_CRITERIA.len()];
+    };
+    let count = draws.len();
+    let mcse = rate_mcse(count);
+    let ceiling = STUDY_ALPHA + STUDY_RATE_MCSE * mcse;
+    (0..MONOTONICITY_CRITERIA.len())
+        .map(|k| {
+            let rate = draws.iter().filter(|draw| draw[k]).count() as f64 / count as f64;
+            if k < 2 {
+                (vec![rate, mcse], rate <= ceiling)
+            } else {
+                (vec![rate], rate >= STUDY_POWER)
+            }
+        })
+        .collect()
+}
+
+#[doc = "antecedent-calibration-group 2327 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.model_based_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_homoskedastic_non_increasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc0_heteroskedastic_non_increasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc1_heteroskedastic_non_increasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc2_heteroskedastic_non_increasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_false_rejection"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_decreasing_power"]
+#[doc = "antecedent-calibration-assay capability:estimate.categorical_treatment categorical_treatment_contrasts.2 cov.categorical_monotonicity.not_applicable.frequentist.none.l95.categorical_monotonicity_study_meets_the_frozen_rules.v2_validation_not_applicable.hc3_heteroskedastic_non_increasing_power"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn categorical_monotonicity_study_meets_the_frozen_rules() {
+    // Three balanced ordered levels and one adjustment. At flat level effects both ordered
+    // nulls hold at their boundary, so each rejection is a false one; (0, 0, -1) strongly
+    // violates the non-decreasing null and (0, 0, 1) the non-increasing one.
+    let unit = "estimate.categorical_treatment";
+    let rows = grid_n(CATEGORICAL_ROWS);
+    score_study(
+        "categorical_monotonicity_study_meets_the_frozen_rules",
+        "balanced_three_level_flat_boundary_and_strong_violations",
+        unit,
+        "categorical_treatment_contrasts.2",
+        "CategoricalMonotonicity",
+        rows,
+        &MONOTONICITY_CRITERIA,
+        || {
+            let draws = map_replicates_from(0, study_repetitions(), |repetition| {
+                monotonicity_repetition(rows, repetition)
+            });
+            (0..STUDY_CELLS.len())
+                .map(|index| monotonicity_rules(draws.iter().map(|draw| draw[index]).collect()))
+                .collect()
+        },
+    );
+}
+
+// ---------------------------------------------------------------------------------------------
 // Repeated-sampling designs: interval coverage and point accuracy against a generating law.
 // ---------------------------------------------------------------------------------------------
 
@@ -816,9 +1729,6 @@ fn score_coverage(
     }
 }
 
-/// Normal quantile of the two-sided 95% interval built from a reported standard error.
-const Z_975: f64 = 1.959_963_984_540_054;
-
 // Nonlinear mediation: the frozen randomized quadratic Gaussian-mediator SCM.
 // X uniform on {-1, 0, 1, 2, 3} (E[X] = 1), A ~ Bernoulli(1/2), M = 0.5 A + 0.5 X + 0.8 Z,
 // Y = 1 + 0.8 A + 0.6 M + 0.4 M^2 + 0.3 A M + 0.7 X + 0.5 E. The natural effects are
@@ -854,6 +1764,39 @@ fn mediation_data(seed: u64) -> MediationDataWire {
 
 /// Point estimates, bootstrap standard errors and percentile intervals of one replicate.
 fn mediation_replicate(seed: u64) -> Option<([f64; 3], [f64; 3], [(f64, f64); 3])> {
+    let fitted = mediation_fit(seed)?;
+    let estimate = fitted.result();
+    Some((
+        [estimate.natural_direct, estimate.natural_indirect, estimate.total],
+        [estimate.natural_direct_se?, estimate.natural_indirect_se?, estimate.total_se?],
+        [
+            estimate.natural_direct_interval?,
+            estimate.natural_indirect_interval?,
+            estimate.total_interval?,
+        ],
+    ))
+}
+
+/// Point estimates and bootstrap standard errors of one full fit, or `None` when the outer
+/// fit fails, a standard error is missing or not finite, or any inner bootstrap refit failed:
+/// the frozen rule fails the cell on each of those.
+fn mediation_se_replicate(seed: u64) -> Option<(Vec<f64>, Vec<f64>)> {
+    let fitted = mediation_fit(seed)?;
+    let estimate = fitted.result();
+    let bootstrap = &estimate.bootstrap;
+    if bootstrap.replicates_requested != MEDIATION_BOOTSTRAP
+        || bootstrap.replicates_succeeded != MEDIATION_BOOTSTRAP
+        || !bootstrap.failed_replicate_ids.is_empty()
+    {
+        return None;
+    }
+    Some((
+        vec![estimate.natural_direct, estimate.natural_indirect, estimate.total],
+        vec![estimate.natural_direct_se?, estimate.natural_indirect_se?, estimate.total_se?],
+    ))
+}
+
+fn mediation_fit(seed: u64) -> Option<NonlinearMediation> {
     let request = NonlinearMediationRequestWire {
         premises: MediationPremisesWire {
             unmeasured_treatment_outcome_confounding: false,
@@ -874,64 +1817,138 @@ fn mediation_replicate(seed: u64) -> Option<([f64; 3], [f64; 3], [(f64, f64); 3]
         },
         data: mediation_data(seed),
     };
-    let fitted =
-        NonlinearMediation::estimate_with(&request, &ExecutionContext::for_tests(seed)).ok()?;
-    let estimate = fitted.result();
-    Some((
-        [estimate.natural_direct, estimate.natural_indirect, estimate.total],
-        [estimate.natural_direct_se?, estimate.natural_indirect_se?, estimate.total_se?],
-        [
-            estimate.natural_direct_interval?,
-            estimate.natural_indirect_interval?,
-            estimate.total_interval?,
-        ],
-    ))
+    NonlinearMediation::estimate_with(&request, &ExecutionContext::for_tests(seed)).ok()
+}
+
+/// Independent full-fit repetitions of a bootstrap standard-error study: the frozen
+/// `nonlinear_mediation.1` and `latent_class_effects.1` rules ask for at least 1000.
+const SE_STUDY_REPETITIONS: u64 = 1000;
+
+/// The frozen rule's variance tolerance: the mean reported bootstrap variance agrees with the
+/// empirical variance of the full-fit estimates within 20 percent.
+const SE_STUDY_VARIANCE_TOLERANCE: f64 = 0.20;
+
+/// The frozen rule's bias tolerance in Monte Carlo standard errors of the mean estimate.
+const SE_STUDY_BIAS_MCSE: f64 = 5.0;
+
+/// Run `SE_STUDY_REPETITIONS` independent full fits and return, per coordinate, the ratio of
+/// the mean reported variance to the empirical variance of the estimates and the bias of the
+/// mean estimate in Monte Carlo standard errors (`sd / sqrt(R)`). The truths are the
+/// generating values; the empirical variance is the estimator's actual spread over freshly
+/// drawn datasets, which no fit sees. Any failed repetition fails the study (`None`).
+fn bootstrap_se_study(
+    fit: impl Fn(u64) -> Option<(Vec<f64>, Vec<f64>)> + Sync,
+    truths: &[f64],
+) -> Option<Vec<[f64; 2]>> {
+    let seeds: Vec<u64> = (0..SE_STUDY_REPETITIONS).collect();
+    let threads = std::thread::available_parallelism().map_or(1, usize::from).max(1);
+    let chunk = seeds.len().div_ceil(threads);
+    let fit = &fit;
+    let runs: Vec<Option<(Vec<f64>, Vec<f64>)>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = seeds
+            .chunks(chunk)
+            .map(|block| scope.spawn(move || block.iter().map(|&r| fit(r)).collect::<Vec<_>>()))
+            .collect();
+        handles.into_iter().flat_map(|handle| handle.join().unwrap()).collect()
+    });
+    let runs: Vec<(Vec<f64>, Vec<f64>)> = runs.into_iter().collect::<Option<_>>()?;
+    let valid = runs.iter().all(|(points, errors)| {
+        points.len() == truths.len()
+            && errors.len() == truths.len()
+            && points.iter().all(|point| point.is_finite())
+            && errors.iter().all(|se| se.is_finite() && *se > 0.0)
+    });
+    if !valid {
+        return None;
+    }
+    let n = runs.len() as f64;
+    Some(
+        truths
+            .iter()
+            .enumerate()
+            .map(|(k, truth)| {
+                let mean = runs.iter().map(|(points, _)| points[k]).sum::<f64>() / n;
+                let empirical =
+                    runs.iter().map(|(points, _)| (points[k] - mean).powi(2)).sum::<f64>()
+                        / (n - 1.0);
+                let reported = runs.iter().map(|(_, errors)| errors[k].powi(2)).sum::<f64>() / n;
+                let mcse = (empirical / n).sqrt();
+                [reported / empirical, (mean - truth).abs() / mcse]
+            })
+            .collect(),
+    )
+}
+
+/// Score a bootstrap standard-error study as one deterministic comparison per coordinate:
+/// the variance ratio within `SE_STUDY_VARIANCE_TOLERANCE` of one and the bias within
+/// `SE_STUDY_BIAS_MCSE`. A failed study fails every coordinate.
+fn score_se_study(
+    test: &'static str,
+    dgp: &'static str,
+    labels: &[&str],
+    unit: &str,
+    product: &'static str,
+    construction: &Construction,
+    scope: ScopeFacts,
+    study: impl Fn() -> Option<Vec<[f64; 2]>> + Sync,
+) {
+    let mut tallies: Vec<CoverageTally> = labels
+        .iter()
+        .map(|label| {
+            CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, LEVEL)
+                .labelled(*label)
+                .measures("capability", unit)
+                .for_product(product)
+        })
+        .collect();
+    for outcome in map_replicates(1, |_| study()) {
+        for (k, tally) in tallies.iter_mut().enumerate() {
+            let scored = outcome.as_ref().and_then(|coordinates| coordinates.get(k)).copied();
+            let matched = scored.is_some_and(|[ratio, bias]| {
+                (ratio - 1.0).abs() <= SE_STUDY_VARIANCE_TOLERANCE && bias <= SE_STUDY_BIAS_MCSE
+            });
+            tally.bind_validation(construction, scope, "not_applicable");
+            tally.record_exact_fixture(&scored.map_or_else(Vec::new, |s| s.to_vec()), matched);
+        }
+    }
+    for tally in &tallies {
+        tally.assert_exact_fixture(
+            "mean_bootstrap_variance_within_20_percent_of_the_empirical_variance_and_bias_within_5_mcse_over_1000_full_fits",
+        );
+    }
 }
 
 #[doc = "antecedent-calibration-group 2242 once"]
-#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.bootstrap_se.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.natural_direct"]
-#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.bootstrap_se.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.natural_indirect"]
-#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.bootstrap_se.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.total"]
+#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.natural_direct"]
+#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.natural_indirect"]
+#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation nonlinear_mediation.1 cov.nonlinear_mediation.not_applicable.frequentist.none.l95.mediation_bootstrap_se_covers_the_natural_effects.v2_validation_not_applicable.total"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mediation_bootstrap_se_covers_the_natural_effects() {
-    // The bootstrap standard error is scored through the normal interval it implies: an
-    // accurate SE puts the closed-form effect inside point +- 1.96 SE at the nominal rate.
-    let test = "mediation_bootstrap_se_covers_the_natural_effects";
+    // The frozen `nonlinear_mediation.1` rule: 1000 independent full fits with 300 inner
+    // whole-row bootstrap refits each; per effect, the mean reported bootstrap variance within
+    // 20 percent of the empirical variance of the estimates and bias within 5 Monte Carlo SE
+    // of the closed-form natural effects. Any failed fit or refit fails the cell. No interval
+    // coverage is scored: the record creates none.
     let unit = "estimate.nonlinear_mediation";
-    let mut tallies = coverage_tallies(
-        test,
-        "randomized_quadratic_gaussian_mediator",
-        "bootstrap_se",
-        &MEDIATION_LABELS,
-        unit,
-        "nonlinear_mediation.1",
-    );
-    let runs = map_replicates(n_sim(), |replicate| {
-        let (points, errors, _) = mediation_replicate(stream_seed(replicate, 0x3004))?;
-        Some(
-            points
-                .iter()
-                .zip(errors)
-                .map(|(point, se)| (point - Z_975 * se, point + Z_975 * se))
-                .collect::<Vec<_>>(),
-        )
-    });
     let construction = sampled_construction(
         "NonlinearMediation",
         "NotApplicable",
         "tabular",
         "Frequentist",
-        "bootstrap_se",
+        "none",
         "iid",
         unit,
     );
-    score_coverage(
-        &mut tallies,
-        runs,
-        &MEDIATION_TRUTH,
+    score_se_study(
+        "mediation_bootstrap_se_covers_the_natural_effects",
+        "randomized_quadratic_gaussian_mediator",
+        &MEDIATION_LABELS,
+        unit,
+        "nonlinear_mediation.1",
         &construction,
         sampled_scope(MEDIATION_ROWS, Some(MEDIATION_BOOTSTRAP)),
+        || bootstrap_se_study(|r| mediation_se_replicate(stream_seed(r, 0x3004)), &MEDIATION_TRUTH),
     );
 }
 
@@ -979,9 +1996,13 @@ fn mediation_percentile_interval_covers_the_natural_effects() {
 // uniform on {-1, 0, 1}. Canonical order puts Q first: effects (-2, 1), weights (0.4, 0.6)
 // and the mixture-average effect 0.4 (-2) + 0.6 (1) = -0.2.
 const LATENT_ROWS: usize = 400;
-const LATENT_BOOTSTRAP: u32 = 200;
+/// The frozen `latent_class_effects.1` rule asks for 300 inner whole-row bootstrap fits.
+const LATENT_BOOTSTRAP: u32 = 300;
 
-fn latent_class_replicate(seed: u64) -> Option<Vec<(f64, f64)>> {
+/// Points and bootstrap standard errors of one full fit in canonical order: both class effects,
+/// both class weights and the mixture-average effect. `None` when the outer fit fails, a
+/// standard error is missing, or any inner bootstrap replicate failed.
+fn latent_class_replicate(seed: u64) -> Option<(Vec<f64>, Vec<f64>)> {
     let mut draw = uniform(seed, 0x4c43_4c53);
     let mut noise = gaussian(stream_seed(seed, 0x4c43_4e5a));
     let mut data = LatentClassDataWire {
@@ -1017,57 +2038,67 @@ fn latent_class_replicate(seed: u64) -> Option<Vec<(f64, f64)>> {
     };
     let fitted = LatentClassEffects::fit_with(&request, &ExecutionContext::for_tests(seed)).ok()?;
     let meta = fitted.report().meta;
+    let bootstrap = meta.bootstrap.as_ref()?;
+    if bootstrap.requested != LATENT_BOOTSTRAP
+        || bootstrap.succeeded != LATENT_BOOTSTRAP
+        || bootstrap.failed != 0
+    {
+        return None;
+    }
     let [first, second] = meta.classes.as_slice() else {
         return None;
     };
-    let normal =
-        |point: f64, se: Option<f64>| se.map(|se| (point - Z_975 * se, point + Z_975 * se));
-    Some(vec![
-        normal(first.effect, first.effect_se)?,
-        normal(second.effect, second.effect_se)?,
-        normal(first.weight, first.weight_se)?,
-        normal(meta.mixture_average_effect, meta.mixture_average_se)?,
-    ])
+    Some((
+        vec![first.effect, second.effect, first.weight, second.weight, meta.mixture_average_effect],
+        vec![
+            first.effect_se?,
+            second.effect_se?,
+            first.weight_se?,
+            second.weight_se?,
+            meta.mixture_average_se?,
+        ],
+    ))
 }
 
 #[doc = "antecedent-calibration-group 2244 once"]
-#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.bootstrap_se.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.effect_first"]
-#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.bootstrap_se.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.effect_second"]
-#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.bootstrap_se.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.weight_first"]
-#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.bootstrap_se.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.mixture_average"]
+#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.effect_first"]
+#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.effect_second"]
+#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.weight_first"]
+#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.weight_second"]
+#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects latent_class_effects.1 cov.latent_class_effects.not_applicable.frequentist.none.l95.latent_class_bootstrap_se_covers_the_class_truth.v2_validation_not_applicable.mixture_average"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn latent_class_bootstrap_se_covers_the_class_truth() {
-    // The aligned bootstrap standard errors are scored through point +- 1.96 SE against the
-    // generating class effects, the first class weight and the mixture-average effect. The
-    // second weight is one minus the first and has the same interval events.
-    let test = "latent_class_bootstrap_se_covers_the_class_truth";
+    // The frozen `latent_class_effects.1` rule: 1000 independent full fits (ten-restart EM,
+    // no generating labels) with 300 aligned whole-row bootstrap fits each; for all five
+    // coordinates the mean reported bootstrap variance within 20 percent of the empirical
+    // variance and bias within 5 Monte Carlo SE of the canonical truths (effects -2 and 1,
+    // weights 0.4 and 0.6, mixture-average effect -0.2). Any failed fit, missing SE or failed
+    // bootstrap replicate fails the cell. No interval coverage is scored.
     let unit = "estimate.latent_class_effects";
-    let mut tallies = coverage_tallies(
-        test,
-        "two_separated_gaussian_classes",
-        "bootstrap_se",
-        &["effect_first", "effect_second", "weight_first", "mixture_average"],
-        unit,
-        "latent_class_effects.1",
-    );
-    let runs =
-        map_replicates(n_sim(), |replicate| latent_class_replicate(stream_seed(replicate, 0x3006)));
     let construction = sampled_construction(
         "LatentClassEffects",
         "NotApplicable",
         "tabular",
         "Frequentist",
-        "bootstrap_se",
+        "none",
         "iid",
         unit,
     );
-    score_coverage(
-        &mut tallies,
-        runs,
-        &[-2.0, 1.0, 0.4, -0.2],
+    score_se_study(
+        "latent_class_bootstrap_se_covers_the_class_truth",
+        "two_separated_gaussian_classes",
+        &["effect_first", "effect_second", "weight_first", "weight_second", "mixture_average"],
+        unit,
+        "latent_class_effects.1",
         &construction,
         sampled_scope(LATENT_ROWS, Some(LATENT_BOOTSTRAP)),
+        || {
+            bootstrap_se_study(
+                |r| latent_class_replicate(stream_seed(r, 0x3006)),
+                &[-2.0, 1.0, 0.4, 0.6, -0.2],
+            )
+        },
     );
 }
 
@@ -1190,30 +2221,33 @@ fn dml_replicate(seed: u64) -> Option<[f64; 4]> {
         .refute(RefuteSuite::None)
         .prepare(&[query], &ctx)
         .ok()?;
-    let (results, _) = prepared.estimate_scored(&data, &ctx).ok()?;
+    let (results, scores) = prepared.estimate_scored(&data, &ctx).ok()?;
     let table = results.first()?.estimate().as_effect()?.scores.table.as_ref()?;
-    // The retargeted claim and its plug-in standard error, from the raw score columns:
-    // theta = sum w phi / sum w, xi_r = sqrt(n / (n - 1)) (w_r / sum w) (phi_r - theta).
-    let n = table.n_rows;
-    let phi: Vec<f64> = (0..n).map(|i| table.scores[n + i] - table.scores[i]).collect();
-    let claim = |weights: &[f64]| {
-        let total: f64 = weights.iter().sum();
-        let theta = phi.iter().zip(weights).map(|(f, w)| f * w).sum::<f64>() / total;
-        let correction = n as f64 / (n as f64 - 1.0);
-        let variance = phi
-            .iter()
-            .zip(weights)
-            .map(|(f, w)| correction * (w / total * (f - theta)).powi(2))
-            .sum::<f64>();
-        (theta, variance.sqrt())
-    };
+    // The retargeted claims come from the facade retarget of the estimate's own scores: the
+    // uniform claim and the claim tilted by exp(0.4 z) over the table's rows.
     let tilt: Vec<f64> = table
         .row_index
         .iter()
         .map(|row| (0.4 * z[usize::try_from(row.get()).expect("row index")]).exp())
         .collect();
-    let (uniform_point, uniform_se) = claim(&vec![1.0; n]);
-    let (tilted_point, tilted_se) = claim(&tilt);
+    let claim = |name: &str, weights: Vec<f64>| antecedent::RetargetClaim {
+        name: name.into(),
+        query_index: 0,
+        weights,
+        depends_on: vec![VariableId::from_raw(3)],
+    };
+    let request = antecedent::BatchRetargetRequest {
+        claims: vec![claim("uniform", vec![1.0; table.n_rows]), claim("tilted", tilt)],
+        contrasts: Vec::new(),
+        expected_snapshot: None,
+    };
+    let report = prepared.retarget(&scores, &request, &ctx).ok()?;
+    let point = |index: usize| {
+        let outcome = report.claims.get(index)?.outcome.as_ref().ok()?;
+        Some((outcome.value, outcome.std_error?))
+    };
+    let (uniform_point, uniform_se) = point(0)?;
+    let (tilted_point, tilted_se) = point(1)?;
     Some([uniform_point, uniform_se, tilted_point, tilted_se])
 }
 

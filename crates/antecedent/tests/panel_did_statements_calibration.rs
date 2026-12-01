@@ -305,7 +305,14 @@ fn measure_targets(
         .iter()
         .map(|target| {
             let key = RecordKey { test, dgp, interval: target.interval() };
-            CoverageTally::for_record(key, REPORTED_LEVEL).labelled(target.label())
+            let tally = CoverageTally::for_record(key, REPORTED_LEVEL).labelled(target.label());
+            // The block bands are their own products of the simple-aggregate publisher, apart
+            // from the overall pointwise interval its other assays score.
+            match target.label() {
+                "group_time" => tally.for_product("group_time_simultaneous_band"),
+                "pre_trend" => tally.for_product("pre_trend_simultaneous_band"),
+                _ => tally,
+            }
         })
         .collect();
     let rows = map_replicates(n_sim(), |rep| {
@@ -399,8 +406,8 @@ fn rollout_calendar_aggregation_intervals_and_band() {
 /// The bands of the simple aggregate's other blocks: the six post-adoption group-time cells
 /// (`3 * (period - cohort)`) and the pre-adoption contrasts (zero).
 #[doc = "antecedent-calibration-group 1590 grid"]
-#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.simultaneous_band.l95.rollout_group_time_and_pre_trend_simultaneous_bands.v2_validation_not_applicable.group_time"]
-#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.simultaneous_band.l95.rollout_group_time_and_pre_trend_simultaneous_bands.v2_validation_not_applicable.pre_trend"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval group_time_simultaneous_band cov.panel_did.randomized_trial.frequentist.simultaneous_band.l95.rollout_group_time_and_pre_trend_simultaneous_bands.v2_validation_not_applicable.group_time"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval pre_trend_simultaneous_band cov.panel_did.randomized_trial.frequentist.simultaneous_band.l95.rollout_group_time_and_pre_trend_simultaneous_bands.v2_validation_not_applicable.pre_trend"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_group_time_and_pre_trend_simultaneous_bands() {

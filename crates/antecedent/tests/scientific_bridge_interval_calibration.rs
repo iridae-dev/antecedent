@@ -22,9 +22,12 @@
 //! and the clipped interval is one-sided; and a validation set whose Youden index is
 //! small is outside the measured scope and refused, so is not a coverage cell.
 //!
-//! The scored interval is `construct_bridged_claim_interval`, the unsupported
-//! construction, and every replicate is bound under the key it builds, the key the public
-//! `bridged_claim_interval` resolves a record with.
+//! The trial-level and correction cells score `construct_bridged_claim_interval`, the
+//! unsupported construction, and every replicate is bound under the key it builds, the key the
+//! public `bridged_claim_interval` resolves a record with. The affine cell scores the interval
+//! `ScientificBridgeResult::bridged_interval` publishes, owned by `scientific_bridge.interval`;
+//! the trial-refit percentile cells score the compiled route that
+//! `scientific_bridge.distribution_bridges` publishes.
 //!
 //! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
@@ -42,6 +45,7 @@ mod common;
 
 use std::sync::Arc;
 
+use antecedent::PreparedScientificBridge;
 use antecedent_contract::bridge::{
     AssumptionKind, BridgeAssumption, BridgeContract, BridgeEndpoint, BridgeKind, BridgeMapping,
     BridgeScope, BridgeSource, QuantityClass, TrialEffectPair, TrialLevelValidation, ValueKind,
@@ -290,6 +294,61 @@ fn score_contract(
             unidentified_mass: 0.0,
         },
         interval: (built.interval.lower, built.interval.upper),
+        truth,
+    })
+}
+
+/// Score the interval the public `ScientificBridgeResult::bridged_interval` publishes.
+///
+/// The claim is derived through `PreparedScientificBridge` and the scored endpoints are the
+/// published ones; the construction key is the basis the same derived claim builds, and the
+/// published endpoints must equal that construction's, so the key names what was published.
+/// The attempt is owned by `scientific_bridge.interval`, the unit that publishes it.
+fn score_published_contract(
+    contract: &BridgeContract,
+    source_value: f64,
+    source_units: &str,
+    standard_error: f64,
+    truth: f64,
+) -> Option<Scored> {
+    let envelope = claim(source_value, source_units);
+    let source = BridgeSource { claim: &envelope, quantity: &contract.source.quantity };
+    let result = PreparedScientificBridge::prepare(contract.clone())
+        .ok()?
+        .derive_with_standard_error(&source, Some(standard_error))
+        .ok()?;
+    let published = result.bridged_interval(LEVEL).ok()?;
+    let built =
+        construct_bridged_claim_interval(result.bridged(), Some(standard_error), LEVEL).ok()?;
+    assert!(
+        published.lower == built.interval.lower && published.upper == built.interval.upper,
+        "the published interval is the construction its basis key names",
+    );
+    let key = built.basis.key;
+    Some(Scored {
+        construction: Construction {
+            query: key.query,
+            graph_class: key.graph_class,
+            structure: key.structure,
+            modality: key.modality,
+            inference: key.inference,
+            estimator: key.estimator,
+            interval_method: key.interval_method,
+            se_kind: key.se_kind,
+            dependence: key.dependence,
+            posterior: key.posterior,
+            functional: key.functional,
+            identification: key.identification,
+            reported_level: key.level,
+            unit: Some("capability\tscientific_bridge.interval".to_owned()),
+        },
+        scope: ScopeFacts {
+            row_count: built.basis.scope.row_count,
+            replicates_ok: None,
+            posterior_draws: None,
+            unidentified_mass: 0.0,
+        },
+        interval: (published.lower, published.upper),
         truth,
     })
 }
@@ -571,19 +630,20 @@ fn trial_bridge_scoring_binds_independent_source_truth_and_scope() {
 }
 
 #[doc = "antecedent-calibration-group 1834 grid"]
-#[doc = "antecedent-calibration-assay capability:scientific_bridge.interval scientific_bridge.interval.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:scientific_bridge.distribution_bridges scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn shared_evidence_trial_bridge_percentile_interval_l95() {
+    // The trial-refit percentile interval is published by the compiled
+    // `trial_bridge_confidence_interval` route of `scientific_bridge.distribution_bridges`,
+    // so this assay scores that route and credits that unit.
     let n = grid_n(80);
-    run(
+    run_distribution_bridge(
         "shared_evidence_trial_bridge_percentile_interval_l95",
         "paired_validation_trials_uniform_surrogate_gaussian_terminal_residual_same_sample_mean",
-        "trial_pairs_percentile_type7",
+        "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_trial_bridge_percentile_interval_l95.v2_validation_not_applicable",
         0x6b10_0000,
-        |seed| score_trial_bootstrap(true, n, seed),
-        false,
-        Some("scientific_bridge.interval.trial_refit_interval"),
+        |seed| score_compiled_trial_bridge(true, n, seed),
     );
 }
 
@@ -629,32 +689,41 @@ fn affine_contract() -> BridgeContract {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn affine_bridge_interval_contains_the_fixture_value() {
-    // `an_affine_map_transforms_the_declared_source_interval_exactly`: 0.1 + 0.6 * 0.5.
+    // The source estimate is drawn afresh in every replicate, `x ~ N(0.5, 0.05^2)` with its
+    // declared standard error 0.05, so the affine image of its normal interval covers the
+    // mapped truth `0.1 + 0.6 * 0.5 = 0.4` at the source interval's nominal 0.95. Scoring the
+    // one fixed fixture every replicate would cover always and fail the precision ceiling.
+    // The scored interval is the one `ScientificBridgeResult::bridged_interval` publishes.
     run(
         "affine_bridge_interval_contains_the_fixture_value",
         "affine_0_1_plus_0_6_x_of_0_5_se_0_05",
         "normal_exact_transform",
         0x6b30_0000,
-        |_| score_contract(&affine_contract(), 0.5, "probability", 0.05, 0.4, ""),
+        |seed| {
+            let mut noise = gaussian(seed);
+            let source = 0.5 + 0.05 * noise();
+            score_published_contract(&affine_contract(), source, "probability", 0.05, 0.4)
+        },
         false,
         Some("scientific_bridge.interval.exact_transform"),
     );
 }
 
 #[doc = "antecedent-calibration-group 1835 grid"]
-#[doc = "antecedent-calibration-assay capability:scientific_bridge.interval scientific_bridge.interval.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:scientific_bridge.distribution_bridges scientific_bridge.distribution_bridges.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn independent_studies_trial_bridge_percentile_interval_l95() {
+    // The trial-refit percentile interval is published by the compiled
+    // `trial_bridge_confidence_interval` route of `scientific_bridge.distribution_bridges`,
+    // so this assay scores that route and credits that unit.
     let n = grid_n(80);
-    run(
+    run_distribution_bridge(
         "independent_studies_trial_bridge_percentile_interval_l95",
         "validation_trials_uniform_surrogate_gaussian_terminal_residual_independent_shifted_source_mean",
-        "trial_pairs_percentile_type7",
+        "cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable",
         0x6b20_0000,
-        |seed| score_trial_bootstrap(false, n, seed),
-        false,
-        Some("scientific_bridge.interval.trial_refit_interval"),
+        |seed| score_compiled_trial_bridge(false, n, seed),
     );
 }
 
@@ -720,22 +789,10 @@ fn score_compiled_trial_bridge(shared: bool, n: usize, seed: u64) -> Option<Scor
     };
     let ctx = antecedent_core::ExecutionContext::for_tests(seed);
     let request = BridgeImageRequest::TrialConfidence(Box::new(experiment));
-    let program = antecedent::Study::compile_bridge_image(request.clone(), &ctx).ok()?;
-    // `execute` publishes only inside a design a current coverage record measures, and that
-    // record is the one this assay earns. Before it exists (or after the code changes) the
-    // only refusal allowed is that publication gate; the scored interval is then the same
-    // reconstruction the gate withholds, computed by the route's own evaluator.
-    let result = match program.execute(&ctx) {
-        Ok(result) => result,
-        Err(error)
-            if format!("{error:?}").contains(
-                antecedent_core::reason_details::scientific_bridge::INTERVAL_SCOPE_OUTSIDE_MEASURED,
-            ) =>
-        {
-            request.replay_image(&ctx).ok()?
-        }
-        Err(_) => return None,
-    };
+    let program = antecedent::Study::compile_bridge_image(request, &ctx).ok()?;
+    // `execute` publishes `scientific_bridge.distribution_bridges` and annotates the interval
+    // with the coverage record of its design; calibration never withholds it.
+    let result = program.execute(&ctx).ok()?;
     let BridgeImageResult::TrialConfidence(result) = result else {
         return None;
     };
@@ -756,7 +813,7 @@ fn score_compiled_trial_bridge(shared: bool, n: usize, seed: u64) -> Option<Scor
             functional: key.functional,
             identification: key.identification,
             reported_level: key.level,
-            unit: None,
+            unit: Some("capability\tscientific_bridge.distribution_bridges".to_owned()),
         },
         scope: ScopeFacts {
             row_count: built.basis.scope.row_count,

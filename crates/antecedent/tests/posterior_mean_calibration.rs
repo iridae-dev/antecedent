@@ -17,8 +17,8 @@ use antecedent_design::decision_contract::{
 };
 use antecedent_design::decision_eval::evaluate_functional;
 use antecedent_design::inverse_query::{
-    Comparison, ForwardClaim, ForwardEvidence, GridScope, InverseConstraint, InverseQuery,
-    SelectionRule, evaluate_inverse_query,
+    Comparison, FeasibilityStatus, ForwardClaim, ForwardEvidence, GridScope, InverseConstraint,
+    InverseQuery, SelectionRule, evaluate_inverse_query,
 };
 use antecedent_estimate::categorical_treatment::{
     CategoricalTreatmentInput, CategoricalTreatmentSpec, LevelScale,
@@ -311,7 +311,12 @@ fn decision_expectation(weights: &[f64]) -> f64 {
     .value
 }
 
-fn selected_actions(weights: &[f64]) -> Vec<f64> {
+/// The point feasibility of each action in grid order, 1 when feasible and 0 otherwise.
+///
+/// The mean target 1.2 separates the actions: under the posterior-mean weights `(1/4, 3/4)`
+/// action `Y` pays `0 / 4 + 2 * 3 / 4 = 1.5` and is feasible, while `ref` pays 1 in both draws
+/// and is not.
+fn feasible_actions(weights: &[f64]) -> Vec<f64> {
     let evidence = ForwardEvidence {
         point: Some(ForwardClaim::Law(Box::new(decision_law(weights)))),
         ..ForwardEvidence::default()
@@ -321,7 +326,7 @@ fn selected_actions(weights: &[f64]) -> Vec<f64> {
         grid_order: vec!["Y".into(), "ref".into()],
         grid_scope: GridScope::FiniteEnumeration,
         constraints: vec![InverseConstraint::TargetMean {
-            target: 1.0,
+            target: 1.2,
             comparison: Comparison::AtLeast,
         }],
         selection: SelectionRule::FirstInGridOrder,
@@ -332,12 +337,7 @@ fn selected_actions(weights: &[f64]) -> Vec<f64> {
         .unwrap()
         .actions
         .into_iter()
-        .filter(|action| action.point.is_some())
-        .map(|action| match action.id.as_str() {
-            "Y" => 1.0,
-            "ref" => 2.0,
-            _ => 0.0,
-        })
+        .map(|action| f64::from(u8::from(action.point == Some(FeasibilityStatus::Feasible))))
         .collect()
 }
 
@@ -358,8 +358,8 @@ fn tiny_dirichlet(namespace: DirichletNamespace) -> Vec<f64> {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_posterior_matches_the_fixture() {
-    let weights = &[1.0, 3.0];
-    let raw_actions = selected_actions(weights);
+    // Hand feasibility of (Y, ref) under the posterior-mean weights; see `feasible_actions`.
+    let hand_feasibility = [1.0, 0.0];
     score_components(
         "decision_posterior_matches_the_fixture",
         "functionals",
@@ -380,8 +380,8 @@ fn decision_posterior_matches_the_fixture() {
         "weights_1_3_tiny_dirichlet",
         "FunctionalInverse",
         2,
-        || selected_actions(&tiny_dirichlet(DirichletNamespace::FunctionalInverse)),
-        &raw_actions,
+        || feasible_actions(&tiny_dirichlet(DirichletNamespace::FunctionalInverse)),
+        &hand_feasibility,
         0.0,
     );
     score_components(
@@ -392,8 +392,8 @@ fn decision_posterior_matches_the_fixture() {
         "weights_1_3_tiny_dirichlet",
         "FiniteActionInverse",
         2,
-        || selected_actions(&tiny_dirichlet(DirichletNamespace::FiniteActionInverse)),
-        &raw_actions,
+        || feasible_actions(&tiny_dirichlet(DirichletNamespace::FiniteActionInverse)),
+        &hand_feasibility,
         0.0,
     );
 }

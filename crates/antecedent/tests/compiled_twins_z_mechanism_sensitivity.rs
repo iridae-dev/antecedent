@@ -32,15 +32,13 @@ use antecedent_expr::{
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
-    BoundTransportFunctional, BoundZTransportFunctional, CatalogTransportResult,
-    ClassicalTransportQuery, SidLimits, ZTransportQuery, ZTransportResult,
-    bind_z_transport_catalog, identify_catalog_transport, identify_z_transport,
+    BoundZTransportFunctional, CatalogTransportResult, ClassicalTransportQuery, SidLimits,
+    ZTransportQuery, ZTransportResult, bind_z_transport_catalog, identify_catalog_transport,
+    identify_z_transport,
 };
 use antecedent_validate::{
     FixedGraphMechanismSensitivitySpec, JointDeviationSpec, JointFactor, JointFactorBound,
     SourceOutcomeKernelRow, SourceParentLawRow, TargetParentLawRow,
-    fixed_graph_conditional_mechanism_sensitivity, fixed_graph_mechanism_sensitivity,
-    fixed_graph_root_mechanism_sensitivity, fixed_graph_treatment_level_sensitivity,
     z_transport_joint_mechanism_sensitivity, z_transport_mechanism_sensitivity,
 };
 
@@ -303,12 +301,11 @@ fn the_z_mechanism_program_identity_is_its_declared_inputs() {
 #[path = "common/calibration.rs"]
 mod calibration;
 
-/// The fixed-graph contamination law from `sensitivity_tests.rs::fixture`.
+/// The fixed-graph contamination law from `sensitivity_tests.rs::fixture`, prepared through
+/// the public exact-transport stage whose `mechanism_sensitivity*` methods publish the units.
 #[cfg(feature = "calibration-internal")]
 struct FixedGraphInputs {
-    diagram: SelectionDiagram,
-    query: ClassicalTransportQuery,
-    functional: BoundTransportFunctional,
+    plan: antecedent::PreparedStudy<antecedent::analysis::ExactPreparedState>,
     spec: FixedGraphMechanismSensitivitySpec,
 }
 
@@ -462,7 +459,7 @@ fn fixed_graph_plan(dependent_parent: bool, threshold: f64) -> FixedGraphInputs 
         )
         .unwrap(),
     );
-    let _data = ExactTransportData::try_new(laws, 1024).unwrap();
+    let data = ExactTransportData::try_new(laws, 1024).unwrap();
     let spec = FixedGraphMechanismSensitivitySpec {
         outcome_values: vec![0.0, 1.0],
         parent_cardinalities: vec![2; other_parents.len() + 1],
@@ -477,92 +474,82 @@ fn fixed_graph_plan(dependent_parent: bool, threshold: f64) -> FixedGraphInputs 
         source_parent_law,
         target_parent_law,
     };
-    FixedGraphInputs { diagram, query, functional: *functional, spec }
+    let plan = antecedent::StudyBuilder::exact_transport(
+        diagram,
+        *functional,
+        data,
+        antecedent_expr::Assignment::from_pairs([(x, Value::Int64(1))]),
+        antecedent_expr::ExactEvaluationLimits::default(),
+        &context,
+    )
+    .unwrap();
+    FixedGraphInputs { plan, spec }
 }
 
 #[cfg(feature = "calibration-internal")]
 struct AssumptionRow {
     label: &'static str,
+    unit: &'static str,
     product: Option<&'static str>,
     /// Baseline the fixture states, which the published `[minimum, maximum]` contains.
     truth: f64,
+    /// Closed-form contamination extrema `[minimum, maximum]` at fraction 0.2.
+    extrema: (f64, f64),
     run: fn() -> (f64, f64),
 }
 
+/// The compiled one-factor program, the published route of `sensitivity.joint_mechanism`.
 #[cfg(feature = "calibration-internal")]
 fn joint_mechanism_range() -> (f64, f64) {
-    // The compiled program refuses while its scientific link is flagged. The public kernel
-    // the program and the surface route both call still returns the range.
-    let direct = z_transport_mechanism_sensitivity(
-        &diagram(),
-        &functional(),
-        &data(0.0),
+    let compiled = compile_z_transport_mechanism_sensitivity(
+        diagram(),
+        functional(),
+        data(0.0),
         0.2,
         Some(0.45),
         &ctx(),
     )
+    .unwrap()
+    .execute(&ctx())
     .unwrap();
-    (direct.response.minimum, direct.response.maximum)
+    (compiled.response.minimum, compiled.response.maximum)
 }
 
 #[cfg(feature = "calibration-internal")]
 fn outcome_kernel_range() -> (f64, f64) {
     let inputs = fixed_graph_plan(false, 0.3);
-    let range = fixed_graph_mechanism_sensitivity(
-        &inputs.diagram,
-        &inputs.query,
-        &inputs.functional,
-        &inputs.spec,
-        &ctx(),
-    )
-    .unwrap()
-    .response;
+    let range = inputs.plan.mechanism_sensitivity(&inputs.spec, &ctx()).unwrap().response;
     (range.minimum, range.maximum)
 }
 
 #[cfg(feature = "calibration-internal")]
 fn treatment_level_range() -> (f64, f64) {
     let inputs = fixed_graph_plan(false, 0.5);
-    let range = fixed_graph_treatment_level_sensitivity(
-        &inputs.diagram,
-        &inputs.query,
-        &inputs.functional,
-        &inputs.spec,
-        1,
-        &ctx(),
-    )
-    .unwrap()
-    .response;
+    let range = inputs
+        .plan
+        .mechanism_sensitivity_at_treatment_level(&inputs.spec, 1, &ctx())
+        .unwrap()
+        .response;
     (range.minimum, range.maximum)
 }
 
 #[cfg(feature = "calibration-internal")]
 fn root_mechanism_range() -> (f64, f64) {
     let inputs = fixed_graph_plan(false, 0.53);
-    let range = fixed_graph_root_mechanism_sensitivity(
-        &inputs.diagram,
-        &inputs.query,
-        &inputs.functional,
-        &inputs.spec,
-        VariableId::from_raw(0),
-        &ctx(),
-    )
-    .unwrap();
+    let range = inputs
+        .plan
+        .mechanism_sensitivity_root_mechanism(&inputs.spec, VariableId::from_raw(0), &ctx())
+        .unwrap();
     (range.minimum, range.maximum)
 }
 
 #[cfg(feature = "calibration-internal")]
 fn conditional_mechanism_range() -> (f64, f64) {
     let inputs = fixed_graph_plan(true, 0.27);
-    let range = fixed_graph_conditional_mechanism_sensitivity(
-        &inputs.diagram,
-        &inputs.query,
-        &inputs.functional,
-        &inputs.spec,
-        VariableId::from_raw(2),
-        &ctx(),
-    )
-    .unwrap();
+    let range = inputs
+        .plan
+        .mechanism_sensitivity_conditional_mechanism(&inputs.spec, VariableId::from_raw(2), &ctx())
+        .unwrap();
     (range.minimum, range.maximum)
 }
 
@@ -579,7 +566,13 @@ fn score_assumption_range(row: &AssumptionRow) {
     }
     let run = row.run;
     let truth = row.truth;
+    let (label, extrema) = (row.label, row.extrema);
     for (lower, upper) in map_replicates(n_sim(), move |_| run()) {
+        // The published endpoints are the closed-form contamination extrema.
+        assert!(
+            (lower - extrema.0).abs() <= 1e-12 && (upper - extrema.1).abs() <= 1e-12,
+            "{label}: [{lower}, {upper}] vs {extrema:?}"
+        );
         let (construction, scope) = (
             calibration::Construction {
                 query: "ClassicalTransport".to_owned(),
@@ -595,7 +588,7 @@ fn score_assumption_range(row: &AssumptionRow) {
                 functional: String::new(),
                 identification: "point".to_owned(),
                 reported_level: calibration::REPORTED_LEVEL,
-                unit: None,
+                unit: Some(format!("capability\t{}", row.unit)),
             },
             calibration::ScopeFacts {
                 row_count: 1,
@@ -621,34 +614,50 @@ fn score_assumption_range(row: &AssumptionRow) {
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn assumption_range_table() {
     const ROWS: [AssumptionRow; 5] = [
+        // psi = 0.65 (0.5 - 0.2) + 0.35 (0.8 - 0.3) = 0.37; (1 - eps) psi -/+ eps.
         AssumptionRow {
             label: "joint_mechanism",
+            unit: "sensitivity.joint_mechanism",
             product: None,
             truth: 0.37,
+            extrema: (0.096, 0.496),
             run: joint_mechanism_range,
         },
+        // Strata 0.75 / 0.25 with arm differences 0.6 / 0.4: psi = 0.55, (1 - eps) psi -/+ eps.
         AssumptionRow {
             label: "outcome_kernel",
+            unit: "sensitivity.fixed_graph.outcome_kernel",
             product: Some("sensitivity.fixed_graph.outcome_kernel.assumption_range"),
             truth: 0.55,
+            extrema: (0.24, 0.64),
             run: outcome_kernel_range,
         },
+        // Only the active arm mean 0.775 moves, to [0.8 * 0.775, 0.8 * 0.775 + 0.2]; control 0.225.
         AssumptionRow {
             label: "treatment_level_kernel",
+            unit: "sensitivity.fixed_graph.treatment_level_kernel",
             product: Some("sensitivity.fixed_graph.treatment_level_kernel.assumption_range"),
             truth: 0.55,
+            extrema: (0.395, 0.595),
             run: treatment_level_range,
         },
+        // The root marginal moves toward a point mass: 0.8 psi + 0.2 * {0.4, 0.6}.
         AssumptionRow {
             label: "root_mechanism",
+            unit: "sensitivity.fixed_graph.root_mechanism",
             product: Some("sensitivity.fixed_graph.root_mechanism.assumption_range"),
             truth: 0.55,
+            extrema: (0.52, 0.56),
             run: root_mechanism_range,
         },
+        // Per parent stratum the conditional moves toward a point mass:
+        // 0.75 [0.232, 0.272] + 0.25 [0.378, 0.418].
         AssumptionRow {
             label: "conditional_mechanism",
+            unit: "sensitivity.fixed_graph.conditional_mechanism",
             product: Some("sensitivity.fixed_graph.conditional_mechanism.assumption_range"),
             truth: 0.2825,
+            extrema: (0.2685, 0.3085),
             run: conditional_mechanism_range,
         },
     ];

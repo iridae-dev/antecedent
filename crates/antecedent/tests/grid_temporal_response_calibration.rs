@@ -52,7 +52,7 @@ use antecedent_graph::{
 };
 use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{gaussian, grid_n, stream_seed};
-use grid_cell::{Cell, Target, measure_published_response};
+use grid_cell::{Cell, PointTolerance, Target, measure_published_response};
 
 const BASE_N: usize = 160;
 const BURN: usize = 10;
@@ -162,6 +162,7 @@ fn measure_cell(
     variants: &'static [Variant],
     targets: &[Target],
     query: &ResponseQuery,
+    tolerance: PointTolerance,
     study: impl Fn(u64, Structure) -> StudyBuilder + Sync,
 ) {
     measure_published_response(
@@ -182,6 +183,7 @@ fn measure_cell(
             Some((study, result))
         },
         &(0..targets.len()).collect::<Vec<_>>(),
+        tolerance,
     );
 }
 
@@ -440,9 +442,34 @@ fn derivative_cell(
     } else {
         "derivative_series"
     };
-    measure_cell(test, dgp, seed, variants, &targets, &query, |replicate, structure| {
-        derivative_study(class, replicate, structure)
-    });
+    // Derivative law (base 160 rows, 80 at the smallest grid point): `y = 3 + 2 x(t-1) +
+    // .5 b(t-1) + e` with `sd(e) = .5`, `sd(x) = .5` (.58 with the witness), `sd(b) = .6`
+    // independent of `x`; `v = 1 + x(t-1) - b(t-1) + e'` with `sd(e') = .5`. The `sqrt(n)`-scale
+    // sd of the outcome regression slope in `x` is `.5 / .5 = 1` and in `b` `.5 / .6 = .83`.
+    // - Average, Point, Jacobian (truths 2 and .5): `unit_sd = 1`, tolerance `.335` at n = 80
+    //   (below the smallest truth, `.5`).
+    // - Directional `(y, v)` along `(1, 2)` (truths 3, -1): the slope combination has variance
+    //   `1 + 4 * .69 = 3.8` (`sd = 1.94`) on both outcomes: `unit_sd = 2.0`, tolerance `.67`.
+    // - Elasticity (truth `4 / 7.5 = .533`): delta method on `2 * slope / level` with the level's
+    //   sd `.5`: `sqrt((2/7.5)^2 + (4 * 2 / 7.5^2)^2 * .25) = .27`; `unit_sd = .33`, tolerance `.11`.
+    // - SemiElasticity (truth `2 / 7.5 = .267`): `sqrt((1/7.5)^2 + (2/7.5^2)^2 * .25) = .135`;
+    //   `unit_sd = .17`, tolerance `.057`.
+    let unit_sd = match kind {
+        Derivative::Average | Derivative::Point | Derivative::Jacobian => 1.0,
+        Derivative::Directional => 2.0,
+        Derivative::Elasticity => 0.33,
+        Derivative::SemiElasticity => 0.17,
+    };
+    measure_cell(
+        test,
+        dgp,
+        seed,
+        variants,
+        &targets,
+        &query,
+        PointTolerance::design_se(unit_sd),
+        |replicate, structure| derivative_study(class, replicate, structure),
+    );
 }
 
 /// Columns `x, y, z, w` with a latent `l` entering `w` and, one step later, `y`.
@@ -488,6 +515,20 @@ fn admg_derivative_cell(
 ) {
     let (functional, targets) = derivative_functional(kind, 1, 0, ADMG_LEVEL_AT, None);
     let query = ResponseQuery::new(functional).with_temporal(spec(None));
+    // `TemporalAdmg` law (base 160 rows, 80 at the smallest grid point): `y = 5 + 2 x(t-1) +
+    // 3 z(t-1) + .7 L(t-1) + e` with the latent `L` (sd .5) and `sd(e) = .5`; the unobserved
+    // part of the outcome error has sd `sqrt(.25 + .49 * .25) = .61`, and `x = 2 + .6 z + e'`
+    // has sd .4 given `z`, so the slope's `sqrt(n)`-scale sd is `.61 / .4 = 1.53`.
+    // - Average, Point, Jacobian, Directional (truth 2): `unit_sd = 1.7`, tolerance `.57`.
+    // - Elasticity (truth `4 / 9 = .444`): `sqrt((2/9 * 1.53)^2 + (8/81)^2 * .37) = .35`;
+    //   `unit_sd = .4`, tolerance `.134`.
+    // - SemiElasticity (truth `2 / 9 = .222`): `sqrt((1.53/9)^2 + (2/81)^2 * .37) = .17`;
+    //   `unit_sd = .2`, tolerance `.067`.
+    let unit_sd = match kind {
+        Derivative::Elasticity => 0.4,
+        Derivative::SemiElasticity => 0.2,
+        _ => 1.7,
+    };
     measure_cell(
         test,
         "admg_derivative_series",
@@ -495,6 +536,7 @@ fn admg_derivative_cell(
         variants,
         &targets,
         &query,
+        PointTolerance::design_se(unit_sd),
         |replicate, structure| {
             let base = Study::series(admg_derivative_series(replicate));
             match structure {
@@ -671,9 +713,26 @@ fn surface_cell(
         Class::Cpdag => "surface_series_cpdag",
         Class::Pag => "surface_series_pag",
     };
-    measure_cell(test, dgp, seed, variants, &targets, &query, |replicate, structure| {
-        surface_study(class, replicate, structure)
-    });
+    // Surface laws (base 160 rows, 80 at the smallest grid point); truths `1 + 2 a` at
+    // `a = -1, 0, 1` (-1, 1, 3) and the level 3. The pointwise `sqrt(n)`-scale sd of the fitted
+    // line at dose `a` is `sigma * sqrt(1 + a^2 / var(t))`.
+    // - TemporalDag: `sigma = .5`, `sd(t) = .8`: `.5 * sqrt(1 + 1 / .64) = .80`; `unit_sd = .85`,
+    //   tolerance `.285` at n = 80 (below the smallest truth magnitude, 1).
+    // - Class graphs: the regression adjusts for the parent `z` of `y` (residual sd .5, pointwise
+    //   sd at most `.71`); an execution that leaves `z` in the error has sd `sqrt(.25 + 2.25) =
+    //   1.58` and `sd(t) >= 1`, pointwise at most `2.2` (the bound used): `unit_sd = 2.2`,
+    //   tolerance `.74`, still below the smallest truth magnitude, 1.
+    let unit_sd = if matches!(class, Class::Dag) { 0.85 } else { 2.2 };
+    measure_cell(
+        test,
+        dgp,
+        seed,
+        variants,
+        &targets,
+        &query,
+        PointTolerance::design_se(unit_sd),
+        |replicate, structure| surface_study(class, replicate, structure),
+    );
 }
 
 // ------------------------------------------------------------------------ cells

@@ -3,8 +3,9 @@
 //!
 //! The analytic influence interval of the same estimator is measured in
 //! `learned_continuous_calibration.rs`; this file measures the other interval the estimator
-//! reports when a bootstrap is requested. The procedure scored is the whole composed one
-//! (`antecedent_estimate::learned_continuous_interval_internal`): cross-fitted outcome and
+//! reports when a bootstrap is requested. The procedure scored is the live publisher
+//! (`PreparedLearnedContinuous::bootstrap_interval`, unit
+//! `transport.learned_continuous_trial.bootstrap_interval`): cross-fitted outcome and
 //! membership nuisances, the overlap gate, the augmented inverse-odds score, and the
 //! percentile interval of the `REPLICATES` outer refits that resample whole units under the
 //! declared design (trial and target rows jointly for a nested cohort, each sample for
@@ -14,9 +15,9 @@
 //! correctly specified, good overlap) under both sampling designs, with the exactly known
 //! target mean contrast `2.5` derived in that module's documentation. Sizes are on the
 //! three-point grid around 300 trial and 200 target rows (`grid_n`), `n_sim()` datasets per
-//! design, 199 bootstrap replicates (the replicate floor of the cell). A dataset the
-//! estimator refuses, or whose bootstrap withholds the interval, is a skip and counts as a
-//! miss in the tally, never a free pass.
+//! design, 199 bootstrap replicates (the replicate floor of the cell). A dataset whose
+//! bootstrap withholds the interval is a scored miss; one the estimator refuses is a skip and
+//! also counts as a miss, never a free pass.
 //!
 //! Assertion: `CoverageTally::assert`, the harness band around the nominal 0.95 for the first
 //! `n_sim()` replicates, rechecked at 2000 near the edge. Nothing here is tuned to the
@@ -31,11 +32,9 @@ mod common;
 #[path = "learned_continuous_dgp/mod.rs"]
 mod dgp;
 
+use antecedent::StudyBuilder;
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::{
-    LearnedContinuousOptions, LearnerSpec, LinearSpec, learned_continuous_interval_internal,
-};
-use antecedent_identify::TransportIdentifier;
+use antecedent_estimate::{LearnedContinuousOptions, LearnerSpec, LinearSpec};
 use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
     n_sim, stream_seed,
@@ -45,6 +44,10 @@ use dgp::{Design, Scenario, draw, graph};
 const INTERVAL: &str = "percentile_bootstrap";
 /// Bootstrap replicates per execution: the replicate floor of the cell.
 const REPLICATES: u32 = 199;
+/// The live publisher of the bootstrap interval.
+const UNIT: &str = "transport.learned_continuous_trial.bootstrap_interval";
+/// The record's declared interval output.
+const PRODUCT: &str = "transport.learned_continuous_trial.bootstrap_interval.percentile_interval";
 
 fn construction() -> Construction {
     Construction {
@@ -61,7 +64,7 @@ fn construction() -> Construction {
         functional: "target_mean_contrast".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{UNIT}")),
     }
 }
 
@@ -75,16 +78,19 @@ fn options() -> LearnedContinuousOptions {
     }
 }
 
-/// One execution of the whole estimator: the bootstrap interval and the replicates that
-/// completed, or `None` when it refuses or withholds the interval.
-fn execute(design: Design, sizes: (usize, usize), rep: u64) -> Option<((f64, f64), u32)> {
-    let (diagram, query, _) = graph();
-    let id = TransportIdentifier::new().identify(&diagram, &query).unwrap();
+/// One execution of the live bootstrap publisher: the bootstrap interval (`None` when the
+/// publisher returns but withholds it) and the replicates that completed, or `None` when it
+/// refuses.
+fn execute(design: Design, sizes: (usize, usize), rep: u64) -> Option<(Option<(f64, f64)>, u32)> {
+    let (diagram, query, names) = graph();
     let input = draw(design, Scenario::Good, sizes.0, sizes.1, stream_seed(rep, 0x4C42));
     let ctx = ExecutionContext::for_tests(rep);
-    let run = learned_continuous_interval_internal(&id, &input, &options(), &ctx).ok()?;
-    let ok = u32::try_from(run.replicates.len()).unwrap_or(u32::MAX);
-    run.interval.map(|band| (band, ok))
+    let run =
+        StudyBuilder::learned_continuous_transport(diagram, query, input, options(), names, &ctx)
+            .and_then(|prepared| prepared.bootstrap_interval(&ctx))
+            .ok()?;
+    let ok = u32::try_from(run.replicates().len()).unwrap_or(u32::MAX);
+    Some((run.interval(), ok))
 }
 
 fn record(design: Design, test: &'static str, dgp_name: &'static str) {
@@ -94,7 +100,7 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
         RecordKey { test, dgp: dgp_name, interval: INTERVAL },
         REPORTED_LEVEL,
     )
-    .measures("capability", "transport.learned_continuous_trial");
+    .for_product(PRODUCT);
     let rows = map_replicates(n_sim(), |rep| execute(design, sizes, rep));
     for row in rows {
         match row {
@@ -109,7 +115,8 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
                     },
                     "not_applicable",
                 );
-                tally.record(Some(band), truth);
+                // A withheld interval is a returned publication scored as a miss.
+                tally.record(band, truth);
             }
             None => tally.skip(),
         }
@@ -118,7 +125,7 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
 }
 
 #[doc = "antecedent-calibration-group 787 grid"]
-#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial target_mean_contrast cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.bootstrap_interval transport.learned_continuous_trial.bootstrap_interval.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast() {
@@ -130,7 +137,7 @@ fn learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast() {
 }
 
 #[doc = "antecedent-calibration-group 788 grid"]
-#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial target_mean_contrast cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.bootstrap_interval transport.learned_continuous_trial.bootstrap_interval.percentile_interval cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast() {
@@ -148,7 +155,8 @@ fn one_replicate_reports_a_valid_band_near_the_known_contrast() {
     let sizes = (300, 200);
     let truth = Scenario::Good.truth();
     for design in [Design::NestedCohort, Design::IndependentSamples] {
-        let ((lower, upper), ok) = execute(design, sizes, 1).expect("the estimator runs");
+        let (band, ok) = execute(design, sizes, 1).expect("the estimator runs");
+        let (lower, upper) = band.expect("the bootstrap reports its interval");
         assert!(lower.is_finite() && upper.is_finite() && lower < upper, "[{lower}, {upper}]");
         assert!(ok > 0, "some bootstrap replicates completed");
         let (centre, half) = (0.5 * (lower + upper), 0.5 * (upper - lower));

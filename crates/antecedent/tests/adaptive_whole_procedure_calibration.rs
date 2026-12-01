@@ -5,7 +5,10 @@
 //! participants, correlated beta-binomial responses, the posterior update, the expected-loss
 //! stopping rule, the selection of an arm, and the reading of the anytime-valid claim at every
 //! look. The retained history of the replicate is then read back under the declared procedure, so
-//! the numbers scored are the ones a consumer of the sealed contract would recompute.
+//! the numbers scored are the ones a consumer of the sealed contract would recompute. Both steps
+//! run through the publisher of `adaptive_inference.participant_family`, the facade's
+//! `ParticipantProcedure` (`simulate_history`, which passes the unit's publication gate, and
+//! `read_history`), and each record binds that unit.
 //!
 //! Scored per replicate (claims about the *procedure*, not about a component):
 //!
@@ -51,24 +54,50 @@
     reason = "bounded simulation sizes, small indices and rates of counts"
 )]
 
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
-#[path = "common/candidate_calibration.rs"]
-mod candidate;
+mod common;
 
 use std::collections::BTreeMap;
 
+use antecedent::analysis::adaptive_participant_procedure::ParticipantProcedure;
+use antecedent_core::{CalibrationBasis, ExecutionContext};
 use antecedent_estimate::adaptive_measured_interval;
 use antecedent_stats::adaptive_inference::{
     AnytimeSettings, ArmPrior, BetaPrior, BorrowingPlan, DecisionRules, HistoricalPrior,
-    LookDecision, LookReading, ParticipantDeclaration, ParticipantSpec, StopReason,
-    simulate_participant_history,
+    LookDecision, LookReading, ParticipantDeclaration, StopReason,
 };
-use calibration::{CoverageSide, CoverageTally, RecordKey};
+use common::calibration::{self, Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts};
 use serde_json::{Value, json};
 
-fn never() -> bool {
-    false
+/// The support unit the facade's participant procedure publishes under.
+const UNIT: &str = "adaptive_inference.participant_family";
+
+/// Bind a record to the engine's own construction of the sequence, owned by [`UNIT`].
+fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis) {
+    tally.bind_validation(
+        &Construction {
+            query: basis.query.to_string(),
+            graph_class: basis.graph_class.to_string(),
+            structure: basis.structure.to_string(),
+            modality: basis.modality.to_string(),
+            inference: basis.inference.to_string(),
+            estimator: basis.estimator.to_string(),
+            interval_method: basis.interval_method.to_string(),
+            se_kind: basis.se_kind.to_string(),
+            dependence: basis.dependence.to_string(),
+            posterior: basis.posterior.to_string(),
+            functional: basis.functional.to_string(),
+            identification: basis.identification.to_string(),
+            reported_level: basis.level,
+            unit: Some(format!("capability\t{UNIT}")),
+        },
+        ScopeFacts {
+            row_count: basis.row_count,
+            replicates_ok: basis.replicates_ok,
+            posterior_draws: basis.posterior_draws,
+            unidentified_mass: basis.unidentified_mass,
+        },
+        if basis.validation.is_empty() { "unknown" } else { &basis.validation },
+    );
 }
 
 const ARMS: usize = 4;
@@ -306,8 +335,8 @@ struct Design {
 /// still carries a positive one.
 const UNUSED_TUNING_SAMPLES: f64 = 1.0;
 
-fn declare(design: &Design) -> ParticipantSpec {
-    ParticipantSpec::new(ParticipantDeclaration {
+fn declare(design: &Design) -> ParticipantProcedure {
+    ParticipantProcedure::declare(ParticipantDeclaration {
         arms: ARMS,
         responses: Some(RESPONSES),
         correlation: Some(design.correlation),
@@ -444,16 +473,31 @@ fn score(readings: &[LookReading], truth: &[f64]) -> Option<Score> {
     })
 }
 
+/// The readings of one full replicate: run the published procedure, retain its history and read
+/// it back under the declaration.
+fn readings(
+    procedure: &ParticipantProcedure,
+    truth: &[f64],
+    correlation: f64,
+    seed: u64,
+) -> Option<Vec<LookReading>> {
+    let ctx = ExecutionContext::for_tests(seed);
+    let history = procedure.simulate_history(truth, Some(correlation), seed, &ctx).ok()?;
+    Some(procedure.read_history(&history, &ctx).ok()?.readings)
+}
+
 /// One full replicate: run the procedure, retain its history, read it back, score it.
-fn replicate(spec: &ParticipantSpec, truth: &[f64], correlation: f64, seed: u64) -> Option<Score> {
-    let history =
-        simulate_participant_history(spec, truth, Some(correlation), seed, &never).ok()?;
-    let readings = spec.read_history(&history, &never).ok()?;
-    score(&readings, truth)
+fn replicate(
+    procedure: &ParticipantProcedure,
+    truth: &[f64],
+    correlation: f64,
+    seed: u64,
+) -> Option<Score> {
+    score(&readings(procedure, truth, correlation, seed)?, truth)
 }
 
 fn run(
-    spec: &ParticipantSpec,
+    spec: &ParticipantProcedure,
     truth: &[f64],
     correlation: f64,
     seed: u64,
@@ -592,7 +636,7 @@ fn record_coverage(case: &Case, planned: u32, scores: &[Option<Score>]) {
             RecordKey { test: case.id, dgp: case.scenario.dgp(), interval: "confidence_sequence" },
             0.95,
         )
-        .measures("capability", "adaptive_inference.participant_family");
+        .measures("capability", UNIT);
         if selected {
             tally = tally.labelled("selected_contrast");
         }
@@ -601,7 +645,7 @@ fn record_coverage(case: &Case, planned: u32, scores: &[Option<Score>]) {
             u64::from(planned),
         );
         for score in scores {
-            candidate::bind(&mut tally, &basis);
+            bind(&mut tally, &basis);
             tally.record(
                 score.as_ref().map(|s| {
                     let (covered, half) = if selected {
@@ -941,9 +985,7 @@ fn scoring_reads_the_selected_comparison_and_false_superiority_from_the_readings
     // A replicate whose procedure never stops cannot be scored, and a history read back under
     // the declared procedure always ends in a stop.
     let spec = declare(&small_design(None, 1e-300));
-    let history =
-        simulate_participant_history(&spec, &[0.4; ARMS], Some(0.3), 3, &never).expect("a history");
-    let readings = spec.read_history(&history, &never).expect("replays");
+    let readings = readings(&spec, &[0.4; ARMS], 0.3, 3).expect("a history that replays");
     assert!(score(&readings[..readings.len() - 1], &[0.4; ARMS]).is_none());
     let full = score(&readings, &[0.4; ARMS]).expect("scores");
     assert_eq!(full.stop_look, readings.len() - 1);

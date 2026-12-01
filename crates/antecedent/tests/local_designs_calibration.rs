@@ -20,15 +20,12 @@
 //! multiple of the received treatment plus a smooth trend and noise, so the ratio is that
 //! multiple.
 //!
-//! The frequentist design-layer intervals ride on the rollout payload and the result reports no
-//! scalar interval for them, so the runtime's own calibration key has no interval method for
-//! them. Each of those records takes the rest of its construction from the runtime's key
-//! ([`StudyResult::calibration_bases`] through `common::calibration_bind`) and names the
-//! interval it scores. The Bayesian designs bind the posterior-quantile construction the
-//! runtime reports. The runtime has no query name for the local ratio, so every record names
-//! it, and every record is keyed on the design axes (structure `design`, validation
-//! `not_applicable`), as the randomized design routes are: these routes have no graph and run
-//! no validation suite.
+//! The frequentist design-layer intervals ride on the rollout payload. Every record binds the
+//! construction the runtime keys ([`StudyResult::calibration_bases`] through
+//! `common::calibration_bind`): query `LocalPolynomialRatio`, structure `design`, validation
+//! `not_applicable` (these routes have no graph and run no validation suite), and for the
+//! frequentist designs the interval method and dependence of the rollout's interval; the
+//! Bayesian designs bind the posterior-quantile construction the runtime reports.
 //!
 //! The designs are `#[ignore]`d measurement designs, run by `assurance/measurement.sh`.
 //!
@@ -279,16 +276,18 @@ fn score_design(
     }
     let rollout = result.quasi_rollout()?;
     let interval = rollout.overall().and_then(|effect| effect.interval);
-    let (mut construction, mut scope, _) =
+    let (construction, scope, validation) =
         constructions(&study.inspect().ok()?, &result).into_iter().next()?;
-    construction.query = QUERY.into();
-    construction.structure = "design".into();
-    construction.interval_method = cell.interval.into();
-    construction.se_kind = String::new();
-    construction.dependence = cell.dependence.into();
-    construction.reported_level = REPORTED_LEVEL;
-    scope.replicates_ok = (rollout.replicates_requested > 0).then_some(rollout.replicates_ok);
-    Some(Scored { interval, construction, scope, validation: NO_VALIDATION })
+    if first {
+        // The runtime keys the interval it reports: the record names exactly that construction.
+        assert_eq!(construction.query, QUERY);
+        assert_eq!(construction.structure, "design");
+        assert_eq!(construction.interval_method, cell.interval);
+        assert_eq!(construction.dependence, cell.dependence);
+        assert!((construction.reported_level - REPORTED_LEVEL).abs() < 1e-12);
+        assert_eq!(validation, NO_VALIDATION);
+    }
+    Some(Scored { interval, construction, scope, validation })
 }
 
 fn measure_design(
@@ -474,14 +473,14 @@ fn measure_posterior(
         if rep == 0 {
             assert_eq!(result.logical_plan.estimator.as_deref(), Some(cell.estimator));
         }
-        let reported: Vec<_> = constructions(&study.inspect().ok()?, &result)
-            .into_iter()
-            .map(|(mut construction, scope, _)| {
-                construction.query = QUERY.into();
-                construction.structure = "design".into();
-                (construction, scope, NO_VALIDATION)
-            })
-            .collect();
+        let reported = constructions(&study.inspect().ok()?, &result);
+        if rep == 0 {
+            for (construction, _, validation) in &reported {
+                assert_eq!(construction.query, QUERY);
+                assert_eq!(construction.structure, "design");
+                assert_eq!(*validation, NO_VALIDATION);
+            }
+        }
         // A weak first stage withholds the ratio draws, so no effect column and no interval.
         let intervals = result
             .posterior
@@ -507,7 +506,6 @@ fn measure_posterior(
 
 /// Fixed-bandwidth fuzzy jump, Gaussian local-linear posterior of the ratio.
 #[doc = "antecedent-calibration-group 1365 grid"]
-#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:fuzzy_jump:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_fuzzy_rd_posterior_interval_covers_the_local_ratio.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:fuzzy_jump:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_fuzzy_rd_posterior_interval_covers_the_local_ratio.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -525,7 +523,6 @@ fn bayesian_fuzzy_rd_posterior_interval_covers_the_local_ratio() {
 
 /// Fixed-bandwidth regression kink, Gaussian local-linear posterior of the slope-change ratio.
 #[doc = "antecedent-calibration-group 1366 grid"]
-#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:regression_kink:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_regression_kink_posterior_interval_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:regression_kink:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_regression_kink_posterior_interval_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -544,7 +541,6 @@ fn bayesian_regression_kink_posterior_interval_covers_the_slope_ratio() {
 /// A sharp discontinuity in time under AR(1) errors: the within-side block Bayesian bootstrap
 /// credible interval.
 #[doc = "antecedent-calibration-group 1367 grid"]
-#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -562,7 +558,6 @@ fn bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump() {
 
 /// A kink in time under AR(1) errors: the within-side block Bayesian bootstrap credible interval.
 #[doc = "antecedent-calibration-group 1368 grid"]
-#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

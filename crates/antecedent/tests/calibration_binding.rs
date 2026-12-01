@@ -465,6 +465,35 @@ fn interval_tally_requires_one_exact_owner_for_each_scored_attempt() {
     score(&mut doubled);
     assert_eq!(doubled.observed_owner(), None);
     assert_eq!(owned.measures("matrix", b.split_once('\t').unwrap().1).observed_owner(), None);
+
+    // A skip or an unbound refusal is no attempt of any publisher: within the skip cap it
+    // keeps the owner (and stays a miss); above the cap, or a skip of another unit, it does not.
+    let mut many = CoverageTally::for_record(key, REPORTED_LEVEL);
+    for _ in 0..200 {
+        bind(&mut many, Some(&a));
+        score(&mut many);
+    }
+    let mut skipped = many.clone();
+    skipped.skip();
+    skipped.record(None, 2.0);
+    assert_eq!(skipped.observed_owner(), Some(a.as_str()));
+    assert!(skipped.rate() < many.rate());
+    let mut skipped_after_bind = many.clone();
+    bind(&mut skipped_after_bind, Some(&a));
+    skipped_after_bind.skip();
+    assert_eq!(skipped_after_bind.observed_owner(), Some(a.as_str()));
+    let mut foreign_skip = many.clone();
+    bind(&mut foreign_skip, Some(b));
+    foreign_skip.skip();
+    assert_eq!(foreign_skip.observed_owner(), None);
+    let mut over_cap = many.clone();
+    for _ in 0..10 {
+        over_cap.skip();
+    }
+    assert_eq!(over_cap.observed_owner(), None);
+    let mut answered_unbound = many;
+    answered_unbound.record(Some((1.0, 3.0)), 2.0);
+    assert_eq!(answered_unbound.observed_owner(), None);
 }
 
 /// Closed-form front-door effect of the 0 -> 1 contrast for binary `t`, `m` (columns 0, 2) and

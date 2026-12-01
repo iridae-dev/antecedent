@@ -68,7 +68,8 @@
 //! carries all mass on one atom.
 //! For declared scalar effects the shared `CoverageTally` scores the exact
 //! published interval and point independently. The synthetic outcome tolerance
-//! is 0.5, or 0.25 for the indirect effect, at a target accuracy of 0.95.
+//! is 0.5, or 0.09 for the indirect effect (scored at 400, 800 and 1600 rows so the
+//! direct and total contrasts fall outside it), at a target accuracy of 0.95.
 //!
 //! Ignored tests run via `assurance/measurement.sh`.
 //!
@@ -101,7 +102,7 @@ use antecedent_prob::{BayesLikelihood, InferenceDiagnostics};
 use common::calibration::{gaussian, grid_n, stream_seed, uniform};
 use common::reported::{posterior_pair, scalar_normal_pair};
 use grid_cell::{
-    Cell, IntervalPair, ScalarAccuracy, Target, measure, measure_published_scalar,
+    Cell, IntervalPair, PointTolerance, ScalarAccuracy, Target, measure, measure_published_scalar,
     measure_sample_truths,
 };
 
@@ -503,6 +504,9 @@ impl Family {
     const fn base_n(self) -> usize {
         match self {
             Self::ConditionalPulse | Self::ConditionalSustained | Self::ConditionalMultiStep => 240,
+            // Large enough that the indirect-effect tolerance below excludes the sibling
+            // contrasts at the smallest grid point (400 rows); see `measure_published_cell`.
+            Self::Mediation => 800,
             _ => 160,
         }
     }
@@ -847,10 +851,15 @@ fn measure_route(
             &Target::new(family.truth()),
             run,
             |result| published_interval(mode, result),
+            // White route: `Pulse` and `SustainedStep` on `pulse_series` (truth 2, 160 base rows,
+            // 80 at the smallest grid point). The effect is the coefficient of `t(t-1)` in the
+            // outcome regression (residual sd 1) adjusted for `z(t-1)`; given `z`, `t` has
+            // variance `.4^2 + 1 = 1.16`, so the large-sample sd is `1 / sqrt(1.16) = .93`;
+            // 1.2 leaves a 30% margin. Tolerance at n = 80: `3 * 1.2 / sqrt(80) = .40`.
             ScalarAccuracy {
                 level: 0.95,
-                tolerance: 0.5,
-                criterion: "absolute_temporal_effect_error_at_most_0.5",
+                tolerance: PointTolerance::design_se(1.2),
+                criterion: "absolute_temporal_effect_error_within_three_design_standard_errors",
                 point: published_effect,
             },
         ),
@@ -894,12 +903,54 @@ fn measure_published_cell(
         estimator,
         variants: variants.len(),
     };
-    // Fix the absolute tolerance on the synthetic outcome scale before measurement.
-    let (tolerance, criterion) = if family == Family::Mediation {
-        (0.25, "absolute_temporal_indirect_effect_error_at_most_0.25")
-    } else {
-        (0.5, "absolute_temporal_effect_error_at_most_0.5")
-    };
+    // Fix the point tolerance on the synthetic outcome scale before measurement: three design
+    // standard errors, `3 * unit_sd / sqrt(n)`, with `unit_sd` the large-sample sd of
+    // `sqrt(n) * (estimate - truth)` of the family's estimator (margin of 15-30% over the
+    // derivation). Grid n is `n/2, n, 2n` of `Family::base_n`.
+    // - Average (truth 2, n >= 80): `y` on `x` adjusted for `z(t-1)`: residual sd .5, `x`
+    //   given `z` has sd 1, so `.5`; unit_sd .6, tolerance .20 at n = 80.
+    // - Pulse, SustainedStep (truth 2, n >= 80): residual sd 1, `t` given `z(t-1)` has variance
+    //   1.16, so `.93`; unit_sd 1.2, tolerance .40.
+    // - Sustained (truth 3, n >= 80): the sum of the lag-1 and lag-2 coefficients, residual
+    //   sd 1, each regressor variance >= 1 and independent: `sqrt(2) = 1.41`; unit_sd 1.5,
+    //   tolerance .50.
+    // - ConditionalPulse, ConditionalSustained (truth 1.82, n >= 120): the effect is
+    //   `b_x + b_xw * .4`, with `x` variance 1.64 and residual sd .5, so the centred slope has
+    //   variance `.25 / 1.64 = .152`; the sample share of `w` moves the target by
+    //   `.8 * sd(w-bar) = .8 * .49 / sqrt(n)`, variance `.154`; total `sqrt(.306) = .55`;
+    //   unit_sd .6, tolerance .16 at n = 120.
+    // - ConditionalMultiStep (truth 2.82, n >= 120): the same plus the lag-2 slope (variance
+    //   .152): `sqrt(.459) = .68`; unit_sd .8, tolerance .22.
+    // - Mediation (truth .44, n >= 400): the product-of-coefficients delta-method SE below,
+    //   `sqrt(.688) = .83`; unit_sd .85, tolerance .1275 at n = 400.
+    // - Counterfactual, Distribution (truth 3.5, n >= 80): the total effect `b1 + a * b2` of
+    //   `cross_world_series`; the direct regression of `y` on `x(t-1)` has residual variance
+    //   `16 + 1 = 17` (`4 em + ey`) over `var(x) >= 1`, so `4.12`; unit_sd 4.5, tolerance 1.51.
+    // - PathSpecific (truth 2, n >= 80): the product `a * b2 = .5 * 4`; variance
+    //   `b2^2 var(a) + a^2 var(b2) = 16 + .25`, so `4.03`; unit_sd 4.5, tolerance 1.51.
+    // - Nested (truth 1.5, n >= 80): the direct coefficient `b1` of `y` on `x(t-1)` and `m`:
+    //   residual sd 1 over `var(x | m) = .8`, so `1.12`; unit_sd 1.4, tolerance .47.
+    // Mediation: the mediated contrast is `.8 * .55 = .44`; its siblings are the direct
+    // effect `.25` (distance .19) and the total `.69` (distance .25). By the delta method the
+    // product-of-coefficients SE is `sqrt((.55^2 * .4^2 + .8^2 * 1) / n) = sqrt(.688 / n)`
+    // (`m` on `t(t-1)` has residual sd .4; `y` on `m` given `t(t-1)` has residual sd .4 over
+    // `sd(m | t) = .4`), .0415 at the smallest grid point n = 400. A direct-effect estimate
+    // (SE `.4 / (sqrt(.2) sqrt(n))` = .045) passes only when it errs by 1.5 of its own SEs
+    // toward the mediated value.
+    let (unit_sd, criterion) = (
+        match family {
+            Family::Average => 0.6,
+            Family::Pulse | Family::SustainedStep => 1.2,
+            Family::Sustained => 1.5,
+            Family::ConditionalPulse | Family::ConditionalSustained => 0.6,
+            Family::ConditionalMultiStep => 0.8,
+            Family::Mediation => 0.85,
+            Family::Counterfactual | Family::Distribution | Family::PathSpecific => 4.5,
+            Family::Nested => 1.4,
+        },
+        "absolute_temporal_effect_error_within_three_design_standard_errors",
+    );
+    let tolerance = PointTolerance::design_se(unit_sd);
     measure_published_scalar(
         cell,
         &Target {

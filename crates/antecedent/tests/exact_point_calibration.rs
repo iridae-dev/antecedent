@@ -112,9 +112,31 @@ fn set_outcome_matches_the_hand_value() {
             .unwrap();
             let result =
                 prepared.value(&fitted.model, price, 8, &ExecutionContext::for_tests(9)).unwrap();
+            // The set variable alone never reaches the fitted mechanism, so the published mean
+            // is also scored on the downstream outcome: under `do(price = 10)`, inside the
+            // observed price range, the generating law gives `E[demand] = 50 - 0.8 * 10 = 42`
+            // (the deterministic noise pattern has mean zero over the 600 rows). The
+            // observational mean `50 - 0.8 * 11 = 41.2` misses it by more than the tolerance.
+            let demand = VariableId::from_raw(1);
+            let downstream = PreparedPolicy::prepare(
+                &fitted.model,
+                vec![Intervention::set(price, Value::f64(10.0))],
+            )
+            .unwrap()
+            .value(&fitted.model, demand, 2_000, &ExecutionContext::for_tests(9))
+            .unwrap();
             let passed = (result.policy_mean - 3.5).abs() < f64::EPSILON
-                && result.policy_simulation_stderr < f64::EPSILON;
-            (vec![result.policy_mean, result.policy_simulation_stderr], passed)
+                && result.policy_simulation_stderr < f64::EPSILON
+                && (downstream.policy_mean - 42.0).abs() <= 0.25;
+            (
+                vec![
+                    result.policy_mean,
+                    result.policy_simulation_stderr,
+                    downstream.policy_mean,
+                    downstream.policy_simulation_stderr,
+                ],
+                passed,
+            )
         },
     );
 }

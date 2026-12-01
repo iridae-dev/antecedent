@@ -180,17 +180,23 @@ fn run_trial(
 }
 
 /// The interval the route publishes for one simulated trial (`None` when it withholds it), the
-/// diagnostics it reports and the known average effect.
+/// diagnostics it reports, the known average effect and the supported unit the result names.
 fn published(
     n: usize,
     adjustment: Adjustment,
     assignment: Assignment,
     seed: u64,
-) -> (Option<[f64; 2]>, Vec<Arc<str>>, f64) {
+) -> (Option<[f64; 2]>, Vec<Arc<str>>, f64, Option<String>) {
     let (_, result, effect) = run_trial(n, adjustment, assignment, seed);
     let fit = result.randomized_effect().expect("a randomized effect result");
     let diagnostics = result.diagnostics.iter().map(|d| Arc::<str>::from(&*d.message)).collect();
-    (fit.interval_95, diagnostics, effect)
+    // The result names its unit; only a supported result owns the record, as in
+    // `calibration_bind::constructions`.
+    let unit = result
+        .unit()
+        .filter(|_| result.support_status() == Some(antecedent::support::CellStatus::Supported))
+        .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()));
+    (fit.interval_95, diagnostics, effect, unit)
 }
 
 fn construction(estimator: &str, se_kind: &str) -> Construction {
@@ -232,15 +238,16 @@ fn measure(
     let runs = map_replicates(n_sim(), |rep| {
         published(n, adjustment, assignment, grid_seed(seed_base + rep))
     });
-    for (interval, _, truth) in runs {
+    for (interval, _, truth, unit) in runs {
         // An allocation that realizes too few rows in an arm publishes no interval; the route
         // withholds it, so the replicate is a skip (a miss), never a free pass.
         let Some([lower, upper]) = interval else {
             tally.skip();
             continue;
         };
+        let owned = Construction { unit, ..construction.clone() };
         tally.bind_validation(
-            construction,
+            &owned,
             ScopeFacts {
                 row_count: n as u64,
                 replicates_ok: None,

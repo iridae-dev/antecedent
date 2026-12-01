@@ -19,12 +19,10 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent_core::{
-    AssumptionSet, AverageEffectQuery, ExecutionContext, StreamDomain, VariableId,
-};
-use antecedent_data::TabularData;
-use antecedent_estimate::{AipwAte, AipwWorkspace, DmlAte, HydrateMapping, OutcomePriorSource};
-use antecedent_expr::{ExprId, IdentifiedEstimand};
+use antecedent::{Dag, RefuteSuite, Study};
+use antecedent_core::{AverageEffectQuery, ExecutionContext, StreamDomain, VariableId};
+use antecedent_data::{TableView, TabularData};
+use antecedent_estimate::{AipwAte, DmlAte, HydrateMapping, OutcomePriorSource};
 use antecedent_kernels::standard_normal;
 use antecedent_prob::PosteriorQuantityKind;
 use common::calibration::{
@@ -91,11 +89,11 @@ fn replicate_on(
     let columns = [("t", t), ("y", y), ("z0", z0), ("z1", z1)];
     let borrowed: Vec<(&str, &[f64])> = columns.iter().map(|(n, v)| (*n, v.as_slice())).collect();
     let data = TabularData::from_f64_columns(borrowed).ok()?;
-    let estimand = IdentifiedEstimand::backdoor(
-        "backdoor.adjustment",
-        Arc::from([VariableId::from_raw(2), VariableId::from_raw(3)]),
-        ExprId::from_raw(0),
-    );
+    let graph = Dag::from_named_edges(
+        data.schema(),
+        &[("z0", "t"), ("z1", "t"), ("z0", "y"), ("z1", "y"), ("t", "y")],
+    )
+    .ok()?;
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let names = ["intercept", "coef_z0", "coef_z1"];
     let mut quantities: Vec<PosteriorQuantityKind> = names
@@ -119,27 +117,23 @@ fn replicate_on(
         )
         .ok()?,
     };
-    let ctx = ExecutionContext::for_tests(seed);
-    let fit = match route {
+    let builder = Study::tabular(data).graph(graph).query(query).refute(RefuteSuite::None);
+    // The prior-regularized estimate is the facade study's own run of the declared estimator.
+    let builder = match route {
         Route::Dml | Route::DmlComposed => {
-            let estimator = DmlAte::new().with_outcome_prior(source);
-            let problem = estimator.prepare(&data, &estimand, &query).ok()?;
-            estimator.fit(&problem, &ctx, AssumptionSet::new()).ok()?
+            builder.estimator(DmlAte::new().with_outcome_prior(source))
         }
-        Route::Aipw | Route::AipwComposed => {
-            let estimator = AipwAte::new().with_bootstrap_replicates(0).with_outcome_prior(source);
-            let problem = estimator.prepare(&data, &estimand, &query).ok()?;
-            estimator
-                .fit(&problem, &mut AipwWorkspace::default(), &ctx, AssumptionSet::new())
-                .ok()?
-        }
+        Route::Aipw | Route::AipwComposed => builder
+            .estimator(AipwAte::new().with_bootstrap_replicates(0).with_outcome_prior(source)),
     };
+    let result = builder.build().ok()?.run(&ExecutionContext::for_tests(seed)).ok()?;
+    let fit = result.estimate().as_effect()?;
     let se = fit.se_analytic();
     (fit.ate.is_finite() && se.is_finite() && se > 0.0)
         .then_some(((fit.ate - Z95 * se, fit.ate + Z95 * se), n as u64))
 }
 
-fn construction(estimator: &str) -> Construction {
+fn construction(estimator: &str, unit: &str) -> Construction {
     Construction {
         query: "AverageEffect".into(),
         graph_class: "Dag".into(),
@@ -154,7 +148,8 @@ fn construction(estimator: &str) -> Construction {
         functional: "all_observed.mean+outcome=gaussian_prior".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        // The study route publishes the unit the record measures.
+        unit: Some(format!("capability\t{unit}")),
     }
 }
 
@@ -163,13 +158,15 @@ fn measure(route: Route, test: &'static str, mean: [f64; 3], sd: [f64; 3]) {
         Route::Dml | Route::DmlComposed => "dml",
         Route::Aipw | Route::AipwComposed => "aipw",
     };
+    // One unit per record: a composed named prior is the composed-coordinates capability.
+    let unit = match route {
+        Route::Dml | Route::Aipw => "estimate.outcome_nuisance_prior",
+        Route::DmlComposed | Route::AipwComposed => "prior.composed_named_coordinates",
+    };
     let n = grid_n(600);
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp: DGP, interval: INTERVAL }, REPORTED_LEVEL)
-            .measures("capability", "estimate.outcome_nuisance_prior");
-    if matches!(route, Route::DmlComposed | Route::AipwComposed) {
-        tally = tally.measures("capability", "prior.composed_named_coordinates");
-    }
+            .measures("capability", unit);
     for row in
         map_replicates(n_sim(), |rep| replicate_on(route, n, grid_seed(93_000 + rep), mean, sd))
     {
@@ -178,7 +175,7 @@ fn measure(route: Route, test: &'static str, mean: [f64; 3], sd: [f64; 3]) {
             continue;
         };
         tally.bind_validation(
-            &construction(estimator),
+            &construction(estimator, unit),
             ScopeFacts {
                 row_count: rows,
                 replicates_ok: None,

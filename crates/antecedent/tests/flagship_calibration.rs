@@ -97,6 +97,36 @@ fn shared_model() -> SharedParameterModel {
     }
 }
 
+/// Posterior correlation of `theta` and the contrast `theta + phi` under feedback strength
+/// `eta`, derived by hand from the `shared_model` constants rather than read from the
+/// library posterior the flagship itself uses.
+///
+/// The log-linear pool of `N(0.5, 2)` and `N(-0.4, 1)` at weight 0.4 has precision
+/// `0.4 / 2 + 0.6 / 1`. `theta` has precision `1 / v0 + 1 / 0.25 + eta / (0.5 + 1.5)`, the
+/// second observation entering through its marginal over `phi`. Given `theta`, the second
+/// observation `y2 = theta + phi + e2` regresses `phi` on `theta` with slope
+/// `-(1 / 0.5) / q`, `q = 1 / 1.5 + 1 / 0.5`, and residual variance `1 / q`.
+fn independent_theta_contrast_correlation(eta: f64) -> f64 {
+    let (s1, s2, phi_variance): (f64, f64, f64) = (0.25, 0.5, 1.5);
+    let v0 = 1.0 / (0.4 / 2.0 + 0.6 / 1.0);
+    let theta_variance = 1.0 / (1.0 / v0 + 1.0 / s1 + eta / (s2 + phi_variance));
+    let q = 1.0 / phi_variance + 1.0 / s2;
+    let carried = 1.0 - (1.0 / s2) / q;
+    let contrast_variance = carried * carried * theta_variance + 1.0 / q;
+    carried * theta_variance / (theta_variance * contrast_variance).sqrt()
+}
+
+/// The coherent case (`eta = 1`) is the ordinary joint Gaussian posterior: invert the 2x2
+/// precision of `(theta, phi)` given both observations.
+fn joint_theta_contrast_correlation() -> f64 {
+    let (s1, s2, phi_variance): (f64, f64, f64) = (0.25, 0.5, 1.5);
+    let v0 = 1.0 / (0.4 / 2.0 + 0.6 / 1.0);
+    let (ptt, ppp, ptp) = (1.0 / v0 + 1.0 / s1 + 1.0 / s2, 1.0 / phi_variance + 1.0 / s2, 1.0 / s2);
+    let det = ptt * ppp - ptp * ptp;
+    let (vt, vp, c) = (ppp / det, ptt / det, -ptp / det);
+    (vt + c) / (vt * (vt + vp + 2.0 * c)).sqrt()
+}
+
 fn policy_dependence(model: SharedParameterModel) -> FlagshipDependence {
     FlagshipDependence::SharedParameter {
         id: "shared-theta".into(),
@@ -142,7 +172,11 @@ fn flagship_policy_matches_the_fixture() {
         (decision.margin.variance, decision.temporal_variance, decision.cost_variance);
     let diagonal = margin + temporal + cost;
     let base_mean = mean_of(&decision);
-    let model = shared_model();
+    let joint = joint_theta_contrast_correlation();
+    assert!(
+        (independent_theta_contrast_correlation(1.0) - joint).abs() <= 1e-12,
+        "the hand modular posterior at eta = 1 is the joint posterior"
+    );
     let mean_tol = 1e-12 * base_mean.abs().max(1.0);
     let mut truth = Vec::new();
     let policies = [
@@ -162,7 +196,7 @@ fn flagship_policy_matches_the_fixture() {
         ),
     ];
     for (_, eta) in &policies {
-        let correlation = model.posterior(*eta).unwrap().theta_contrast_correlation();
+        let correlation = independent_theta_contrast_correlation(*eta);
         let expected = diagonal - 2.0 * correlation * (margin * cost).sqrt();
         truth.push((expected, 1e-9 * expected.abs()));
         truth.push((base_mean, mean_tol));

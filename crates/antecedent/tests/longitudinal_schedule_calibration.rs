@@ -214,7 +214,9 @@ fn learned_longitudinal_schedule_tied_optima_coverage() {
 }
 
 fn score_fixed_contrasts(test: &'static str, label: &'static str, means: [f64; 4]) {
-    let subjects = grid_n(800);
+    // The fixed row admits 800 evaluation subjects; the learned rows hold out half and
+    // admit 400. Base 1600 keeps every grid point inside those floors.
+    let subjects = grid_n(1600);
     let observations = map_replicates(n_sim(), |seed| {
         let (prepared, result) = evaluate(
             subjects,
@@ -252,7 +254,9 @@ fn score_fixed_contrasts(test: &'static str, label: &'static str, means: [f64; 4
 }
 
 fn score_selected(test: &'static str, label: &'static str, means: [f64; 4], tied: bool) {
-    let subjects = grid_n(800);
+    // The fixed row admits 800 evaluation subjects; the learned rows hold out half and
+    // admit 400. Base 1600 keeps every grid point inside those floors.
+    let subjects = grid_n(1600);
     let observations = map_replicates(n_sim(), |seed| {
         let (prepared, result) = evaluate(
             subjects,
@@ -266,8 +270,11 @@ fn score_selected(test: &'static str, label: &'static str, means: [f64; 4], tied
             seed ^ 0x5320_1021,
         )?;
         let fit = result.longitudinal_regime().unwrap();
+        let family = fit.schedule_family.as_ref().unwrap();
+        let selected = family.learning.as_ref().unwrap().selected_schedule;
         let reported = constructions(&prepared.contract_for_result(&result).unwrap(), &result);
-        Some((fit.value_interval_95.unwrap(), reported))
+        // The estimand is the trained schedule's value under the generating law.
+        Some((fit.value_interval_95.unwrap(), means[selected as usize], reported))
     });
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "learned_h2_selected_schedule_value_10", interval: "analytic_se" },
@@ -275,9 +282,9 @@ fn score_selected(test: &'static str, label: &'static str, means: [f64; 4], tied
     )
     .labelled(label);
     for observation in observations {
-        if let Some(([lower, upper], reported)) = observation {
+        if let Some(([lower, upper], truth, reported)) = observation {
             bind_reported(&mut tally, &reported);
-            tally.record(Some((lower, upper)), 10.0);
+            tally.record(Some((lower, upper)), truth);
         } else {
             tally.skip();
         }

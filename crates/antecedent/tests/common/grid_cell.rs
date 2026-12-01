@@ -3,7 +3,9 @@
 //! Validation, accepted structures and other graph routes can share a synthetic law
 //! and a test selector. Each coordinate still runs and scores its own complete
 //! replicate sequence. Only an interval reported at the scored level can own that
-//! tally. Reconstructed levels remain available for the existing statistical checks.
+//! tally and emit its record. A level re-formed from the published interval (the gate
+//! reading at 0.90 of a 0.95 publication) is still gated as a check of the construction
+//! rule, but records nothing: no unit publishes it.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -76,18 +78,59 @@ pub struct Cell {
 
 type Reported = Vec<(Construction, ScopeFacts, &'static str)>;
 
+/// The point-accuracy tolerance of one target, fixed before the study is run.
+///
+/// Rule: a replicate's published point `p` is accurate when
+/// `|p - truth| <= max(relative * |truth|, 3 * unit_sd / sqrt(n))`, where `n` is the
+/// replicate's row count (its grid sample size) and `unit_sd` is the design's large-sample
+/// standard deviation of `sqrt(n) * (estimate - truth)` for a correct estimator, derived from
+/// the synthetic law and stated where the tolerance is built. A correct estimator then
+/// passes with probability about 0.997 at every grid point, well above the 0.95 success
+/// rate the record gates, while an estimator returning zero (or another contrast) fails
+/// whenever its error exceeds three design standard errors. `relative` (below 1, usually 0)
+/// only loosens a target whose scale makes a relative statement the meaningful one; it
+/// can never pass the zero estimator of a nonzero truth.
+#[derive(Clone, Copy, Debug)]
+pub struct PointTolerance {
+    pub unit_sd: f64,
+    pub relative: f64,
+}
+
+impl PointTolerance {
+    /// Three design standard errors, from the design's `sqrt(n)`-scale standard deviation.
+    #[must_use]
+    pub const fn design_se(unit_sd: f64) -> Self {
+        Self { unit_sd, relative: 0.0 }
+    }
+
+    /// The absolute error a replicate of `n` rows may make on `truth`.
+    ///
+    /// # Panics
+    ///
+    /// When the tolerance is not a finite positive design scale or `relative` is not in
+    /// `[0, 1)`.
+    #[must_use]
+    pub fn at(&self, truth: f64, n: u64) -> f64 {
+        assert!(self.unit_sd.is_finite() && self.unit_sd > 0.0, "a design standard deviation");
+        assert!((0.0..1.0).contains(&self.relative), "a relative tolerance below one");
+        #[allow(clippy::cast_precision_loss, reason = "row counts are far below 2^52")]
+        let se = self.unit_sd / (n.max(1) as f64).sqrt();
+        (self.relative * truth.abs()).max(3.0 * se)
+    }
+}
+
 /// A scalar accuracy criterion fixed before the study is run.
 #[derive(Clone, Copy)]
 pub struct ScalarAccuracy {
     pub level: f64,
-    pub tolerance: f64,
+    pub tolerance: PointTolerance,
     pub criterion: &'static str,
     pub point: fn(&StudyResult) -> f64,
 }
 
 struct PointAccuracy<'a> {
     level: f64,
-    tolerance: f64,
+    tolerance: PointTolerance,
     criterion: &'static str,
     coordinates: &'a (dyn Fn(&StudyResult) -> Vec<ResponseCoordinate> + Sync),
 }
@@ -268,6 +311,8 @@ pub fn measure_published_scalar_at(
 }
 
 /// Score the published point and interval at every declared coordinate of a response.
+///
+/// `tolerance` is the coordinates' point-accuracy rule ([`PointTolerance`]).
 #[track_caller]
 pub fn measure_published_response(
     cell: Cell,
@@ -275,8 +320,9 @@ pub fn measure_published_response(
     truths: impl Fn(u64) -> Vec<f64> + Sync,
     run: impl Fn(u64, usize) -> Option<(Study, StudyResult)> + Sync,
     coordinates: &[usize],
+    tolerance: PointTolerance,
 ) {
-    measure_published_response_from(cell, targets, truths, run, coordinates, 0);
+    measure_published_response_from(cell, targets, truths, run, coordinates, 0, tolerance);
 }
 
 /// Score a response while retaining record slots owned by a separate test.
@@ -288,6 +334,7 @@ pub fn measure_published_response_from(
     run: impl Fn(u64, usize) -> Option<(Study, StudyResult)> + Sync,
     coordinates: &[usize],
     first_recorded: usize,
+    tolerance: PointTolerance,
 ) {
     use crate::common::reported::{published_response_bounds, response_coordinates};
 
@@ -309,8 +356,8 @@ pub fn measure_published_response_from(
         first_recorded,
         Some(PointAccuracy {
             level: 0.95,
-            tolerance: 0.5,
-            criterion: "absolute_response_error_at_most_0.5",
+            tolerance,
+            criterion: "absolute_response_error_within_three_design_standard_errors",
             coordinates: &points,
         }),
         true,
@@ -432,11 +479,10 @@ fn measure_inner(
                         tally.skip();
                         continue;
                     };
-                    let mut construction = construction.clone();
-                    if reading != 0 || level.to_bits() != construction.reported_level.to_bits() {
-                        construction.unit = None;
-                    }
-                    tally.bind_validation(&construction, *scope, validation);
+                    // The tally owns the publisher only at the level the interval was
+                    // published at; the other reading is re-formed by `score` and stays an
+                    // unrecorded construction check (`CoverageTally::reconstructed_level`).
+                    tally.bind_validation(construction, *scope, validation);
                     tally.record(intervals[index][reading], truth[index]);
                 }
                 tallies.push(tally);
@@ -475,20 +521,22 @@ fn measure_inner(
                         ResponseCoordinate::Point(point) => {
                             construction.functional.push_str(".point_accuracy");
                             tally.bind_validation(&construction, *scope, validation);
+                            let tolerance = accuracy.tolerance.at(truth[index], scope.row_count);
                             tally.record_performance(
                                 &point,
-                                (point - truth[index]).abs() <= accuracy.tolerance,
+                                (point - truth[index]).abs() <= tolerance,
                             );
                         }
                         ResponseCoordinate::Envelope(lower, upper) => {
-                            criterion = "both_response_envelope_endpoint_errors_at_most_0.5";
+                            criterion = "both_response_envelope_endpoint_errors_within_three_design_standard_errors";
                             construction.functional.push_str(".identified_envelope_accuracy");
                             tally.bind_validation(&construction, *scope, validation);
+                            let tolerance = accuracy.tolerance.at(truth[index], scope.row_count);
                             tally.record_performance(
                                 &(lower, upper),
                                 lower <= upper
-                                    && (lower - truth[index]).abs() <= accuracy.tolerance
-                                    && (upper - truth[index]).abs() <= accuracy.tolerance,
+                                    && (lower - truth[index]).abs() <= tolerance
+                                    && (upper - truth[index]).abs() <= tolerance,
                             );
                         }
                     }
@@ -500,5 +548,63 @@ fn measure_inner(
     gate_at(&tallies, &boundaries);
     for (tally, criterion) in point_tallies {
         tally.assert_performance(criterion);
+    }
+}
+
+/// Score one fixed table's published point as an exact fixture: each variant executes once
+/// on the same inputs, binds the matrix construction it reported (interval method `none`,
+/// functional `<functional>.point_accuracy`), and compares its point to `expected` within
+/// `tolerance` (the numerical agreement of the fixture, not a sampling tolerance). Declare the
+/// group `once`: a fixed table is one comparison, not a rate over replicates.
+///
+/// # Panics
+///
+/// When an execution reports another estimator, or a comparison fails.
+/// The nominal field an exact fixture records; a fixture is one comparison, so it states no
+/// success rate, and this keeps the `l95` point-accuracy record identity.
+const FIXTURE_LEVEL: f64 = 0.95;
+
+#[track_caller]
+pub fn measure_exact_fixture(
+    cell: Cell,
+    expected: f64,
+    tolerance: f64,
+    criterion: &'static str,
+    run: impl Fn(usize) -> (Study, StudyResult),
+    point: fn(&StudyResult) -> f64,
+) {
+    assert_eq!(cell.interval, "none", "{}: an exact fixture scores a point", cell.test);
+    assert!(tolerance.is_finite() && tolerance >= 0.0, "{}: a numerical tolerance", cell.test);
+    let key = RecordKey { test: cell.test, dgp: cell.dgp, interval: "none" };
+    let mut tallies = Vec::new();
+    for variant in 0..cell.variants {
+        let (study, result) = run(variant);
+        assert_eq!(
+            result.logical_plan.estimator.as_deref(),
+            Some(cell.estimator),
+            "{}: variant {variant} estimator target",
+            cell.test
+        );
+        let (mut construction, scope, validation) = reported(&study, &result)
+            .into_iter()
+            .find(|(construction, _, _)| construction.interval_method == "none")
+            .unwrap_or_else(|| {
+                panic!("{}: the execution reported no point construction", cell.test)
+            });
+        construction.se_kind.clear();
+        // The record keeps the point-accuracy key of the replicated design it replaces.
+        construction.reported_level = FIXTURE_LEVEL;
+        construction.functional.push_str(".point_accuracy");
+        let mut tally = CoverageTally::for_record(key, FIXTURE_LEVEL);
+        if variant > 0 {
+            tally = tally.named(format!("{}#v{variant}", cell.test));
+        }
+        tally.bind_validation(&construction, scope, validation);
+        let value = point(&result);
+        tally.record_exact_fixture(&value, (value - expected).abs() <= tolerance);
+        tallies.push(tally);
+    }
+    for tally in tallies {
+        tally.assert_exact_fixture(criterion);
     }
 }

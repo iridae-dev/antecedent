@@ -162,7 +162,6 @@ const TRANSPORT_CELL: Cell = Cell { estimator: "transport.trial_ipw", dgp: "tran
 
 /// Dahabreh trial-to-target IPW with its ratio-of-means delta-method SE.
 #[doc = "antecedent-calibration-group 552 grid"]
-#[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Frequentist/none ~ cov.transport_query.admg.frequentist.analytic_se.l90.transport_admg_trial_ipw_frequentist_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Frequentist/none ~ cov.transport_query.admg.frequentist.analytic_se.l95.transport_admg_trial_ipw_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -278,7 +277,6 @@ const INTERFERENCE_CELL: Cell =
 const INTERFERENCE_MEASURED: [f64; GRID_POINTS] = [1.0; GRID_POINTS];
 
 #[doc = "antecedent-calibration-group 553 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Frequentist/none ~ cov.interference_query.dag.frequentist.analytic_se.l90.interference_dag_bernoulli_neighbor_count_conservative_bound_boundary.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Frequentist/none ~ cov.interference_query.dag.frequentist.analytic_se.l95.interference_dag_bernoulli_neighbor_count_conservative_bound_boundary.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]

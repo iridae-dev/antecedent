@@ -15,9 +15,12 @@
 //! * the Bayesian-bootstrap posterior of a fixed binary policy's incremental value under known
 //!   randomized assignment (independent score draws, so the target is the population value);
 //! * the frequentist row-score intervals of the fixed randomized policy-value routes (binary IPW,
-//!   held-out AIPW, cross-fitted AIPW, frozen-rank uplift, and multi-action value and CATE),
-//!   scored against the finite-population means of the potential outcomes the route's own
-//!   outcome formulas use;
+//!   held-out AIPW, cross-fitted AIPW, frozen-rank uplift, and multi-action value and CATE), on
+//!   laws whose policy actions (or uplift bins) are drawn independently per row and whose
+//!   outcomes carry unit-variance Gaussian noise, so the rows are independent draws and the
+//!   row-score standard error targets the population policy, incremental, bin and CATE values;
+//! * the finite-class regret interval, a Bonferroni max-t simultaneous bound that is conservative
+//!   by construction, gated at least nominal (over-coverage is its claim, not a failure);
 //! * the Newey-West fixed-b period interval of the within-period history match, scored against
 //!   the population mean effect on the treated (the interval's sampling units are the periods, so
 //!   its target is the expected matched contrast, not the effect on the units one sample
@@ -48,8 +51,8 @@ use antecedent_core::{
 };
 use antecedent_data::TabularData;
 use common::calibration::{
-    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
-    grid_seed, map_replicates, n_sim, stream_seed, uniform,
+    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
+    grid_n, grid_seed, map_replicates, n_sim, stream_seed, uniform,
 };
 use common::calibration_bind::constructions;
 
@@ -141,6 +144,9 @@ struct Record {
 struct Slot {
     label: Option<&'static str>,
     product: Option<&'static str>,
+    /// A conservative interval's acceptance: at least nominal, with the binding side and the
+    /// target the record states. `None` gates two-sided at the nominal level.
+    one_sided: Option<(CoverageSide, &'static str)>,
 }
 
 /// The runtime constructions of one replicate and one `(interval, truth)` per [`Slot`].
@@ -152,12 +158,17 @@ struct Batch {
 /// Score `run` over the replicates against the record's interval method; a replicate that
 /// publishes no interval is a skip, never a free pass.
 fn measure(record: Record, seed: u64, run: impl Fn(u64) -> Option<Scored> + Sync) {
-    measure_slots(record, seed, &[Slot { label: None, product: None }], move |rep| {
-        run(rep).map(|scored| Batch {
-            reported: scored.reported,
-            pieces: vec![(scored.interval, scored.truth)],
-        })
-    });
+    measure_slots(
+        record,
+        seed,
+        &[Slot { label: None, product: None, one_sided: None }],
+        move |rep| {
+            run(rep).map(|scored| Batch {
+                reported: scored.reported,
+                pieces: vec![(scored.interval, scored.truth)],
+            })
+        },
+    );
 }
 
 /// [`measure`] for one execution that publishes several intervals. Each slot is its own record.
@@ -196,7 +207,10 @@ fn measure_slots(
             tally.bind_validation(&construction, *scope, "not_applicable");
             tally.record(Some(interval_bounds), truth);
         }
-        tally.assert();
+        match slot.one_sided {
+            Some((side, target)) => tally.assert_one_sided(side, target),
+            None => tally.assert(),
+        }
     }
 }
 
@@ -752,25 +766,38 @@ const ARM_MEAN: [f64; 2] = [1.0, 3.0];
 const ACTION_MEAN: [f64; 3] = [1.0, 2.0, 4.0];
 
 const VALUE_SLOTS: [Slot; 2] = [
-    Slot { label: Some("policy"), product: Some("policy_value") },
-    Slot { label: Some("incremental"), product: Some("incremental_value") },
+    Slot { label: Some("policy"), product: Some("policy_value"), one_sided: None },
+    Slot { label: Some("incremental"), product: Some("incremental_value"), one_sided: None },
 ];
+
+/// Probability that the fixed binary policy treats a row. The policy is a function of a
+/// covariate the route never sees, drawn independently per row, so its actions are iid
+/// `Bernoulli(1/3)` and independent of the randomized assignment.
+const POLICY_TREAT_PROBABILITY: f64 = 1.0 / 3.0;
+
+/// Population policy value of the binary law: `E[Y(pi)] = 1 + 2 P(pi = 1) = 1 + 2/3 = 5/3`.
+const BINARY_POLICY_TRUTH: f64 =
+    ARM_MEAN[0] + (ARM_MEAN[1] - ARM_MEAN[0]) * POLICY_TREAT_PROBABILITY;
+
+/// Population incremental value against treating no one: `E[Y(pi)] - E[Y(0)] = 2/3`.
+const BINARY_INCREMENTAL_TRUTH: f64 = BINARY_POLICY_TRUTH - ARM_MEAN[0];
 
 fn bernoulli(n: usize, seed: u64) -> Vec<bool> {
     let mut draw = uniform(seed, 0xB401);
     (0..n).map(|_| draw() < 0.5).collect()
 }
 
-fn arm_outcomes(assignment: &[bool]) -> Vec<f64> {
-    assignment.iter().map(|&treated| ARM_MEAN[usize::from(treated)]).collect()
+/// `Y = mu(A) + e` with `e ~ N(0, 1)` independent of everything else, so the AIPW residuals are
+/// not identically zero and the row scores vary within an arm.
+fn arm_outcomes(assignment: &[bool], seed: u64) -> Vec<f64> {
+    let mut noise = gaussian(stream_seed(seed, 0xB404));
+    assignment.iter().map(|&treated| ARM_MEAN[usize::from(treated)] + noise()).collect()
 }
 
-/// Policy that treats every third row, and the finite-population policy and incremental values
-/// of `Y(a) = 1 + 2 a` against treating no one.
-fn every_third(n: usize) -> (Vec<bool>, f64, f64) {
-    let actions = (0..n).map(|i| i % 3 == 0).collect::<Vec<_>>();
-    let policy = actions.iter().map(|&treat| ARM_MEAN[usize::from(treat)]).sum::<f64>() / n as f64;
-    (actions, policy, policy - ARM_MEAN[0])
+/// The policy's iid `Bernoulli(1/3)` actions.
+fn policy_actions(n: usize, seed: u64) -> Vec<bool> {
+    let mut draw = uniform(seed, 0xB403);
+    (0..n).map(|_| draw() < POLICY_TREAT_PROBABILITY).collect()
 }
 
 fn subject_ids(n: usize) -> Vec<Arc<str>> {
@@ -905,8 +932,8 @@ fn binary_value_batch(
     nuisance: Nuisance,
 ) -> Option<Batch> {
     let assignment = bernoulli(n, seed);
-    let (actions, policy, incremental) = every_third(n);
-    let outcomes = arm_outcomes(&assignment);
+    let actions = policy_actions(n, seed);
+    let outcomes = arm_outcomes(&assignment, seed);
     let (mu0, mu1, disjoint, crossfit) = match nuisance {
         Nuisance::Ipw => (Vec::new(), Vec::new(), false, false),
         Nuisance::HeldOut => (vec![ARM_MEAN[0]; n], vec![ARM_MEAN[1]; n], true, false),
@@ -918,7 +945,7 @@ fn binary_value_batch(
     let data = TabularData::from_f64_columns([("outcome", outcomes.as_slice())]).ok()?;
     let query = binary_query(assignment, actions, mu0, mu1, disjoint, crossfit);
     let (value, reported) = execute_policy(data, query, seed, estimator, unit)?;
-    value_batch(&value, reported, policy, incremental, Vec::new())
+    value_batch(&value, reported, BINARY_POLICY_TRUTH, BINARY_INCREMENTAL_TRUTH, Vec::new())
 }
 
 #[derive(Clone, Copy)]
@@ -940,7 +967,7 @@ fn record(test: &'static str, dgp: &'static str) -> Record {
 fn binary_ipw_policy_intervals() {
     let n = grid_n(300);
     measure_slots(
-        record("binary_ipw_policy_intervals", "constant_arm_means_every_third_row"),
+        record("binary_ipw_policy_intervals", "constant_arm_means_iid_policy_gaussian_noise"),
         0xB40_0001,
         &VALUE_SLOTS,
         move |seed| {
@@ -963,7 +990,7 @@ fn binary_ipw_policy_intervals() {
 fn held_out_aipw_policy_intervals() {
     let n = grid_n(600);
     measure_slots(
-        record("held_out_aipw_policy_intervals", "constant_arm_means_every_third_row"),
+        record("held_out_aipw_policy_intervals", "constant_arm_means_iid_policy_gaussian_noise"),
         0xB40_0002,
         &VALUE_SLOTS,
         move |seed| {
@@ -986,7 +1013,7 @@ fn held_out_aipw_policy_intervals() {
 fn crossfit_aipw_policy_intervals() {
     let n = grid_n(600);
     measure_slots(
-        record("crossfit_aipw_policy_intervals", "constant_arm_means_every_third_row"),
+        record("crossfit_aipw_policy_intervals", "constant_arm_means_iid_policy_gaussian_noise"),
         0xB40_0003,
         &VALUE_SLOTS,
         move |seed| {
@@ -1001,18 +1028,26 @@ fn crossfit_aipw_policy_intervals() {
     );
 }
 
-/// First half has treatment effect 2, second half effect 0.5, both on a control mean of 1.
-/// The policy treats the first half. Bin contrasts stay 2 and 0.5 at every even `n`.
+/// Each row's frozen-rank bin is drawn iid `Bernoulli(1/2)`; bin 0 has treatment effect 2 and
+/// bin 1 effect 0.5, both on a control mean of 1, with `N(0, 1)` outcome noise. The policy
+/// treats bin 0. Population truths: bin contrasts 2 and 0.5; policy value
+/// `E[Y(pi)] = 1 + P(bin 0) 2 = 2`; incremental value against treating no one `2 - 1 = 1`.
+const UPLIFT_POLICY_TRUTH: f64 = 1.0 + 0.5 * 2.0;
+
 fn uplift_law(n: usize, seed: u64, aipw: bool) -> Option<Batch> {
     let assignment = bernoulli(n, seed);
-    let bins = (0..n).map(|i| usize::from(i >= n / 2)).collect::<Vec<_>>();
-    let actions = (0..n).map(|i| i < n / 2).collect::<Vec<_>>();
+    let mut bin_draw = uniform(seed, 0xB405);
+    let bins = (0..n).map(|_| usize::from(bin_draw() >= 0.5)).collect::<Vec<_>>();
+    let actions = bins.iter().map(|&bin| bin == 0).collect::<Vec<_>>();
+    let mut noise = gaussian(stream_seed(seed, 0xB406));
     let outcomes = assignment
         .iter()
         .zip(&bins)
-        .map(|(&treated, &bin)| 1.0 + if treated { if bin == 0 { 2.0 } else { 0.5 } } else { 0.0 })
+        .map(|(&treated, &bin)| {
+            1.0 + if treated { if bin == 0 { 2.0 } else { 0.5 } } else { 0.0 } + noise()
+        })
         .collect::<Vec<_>>();
-    let policy = actions.iter().map(|&treat| if treat { 3.0 } else { 1.0 }).sum::<f64>() / n as f64;
+    let policy = UPLIFT_POLICY_TRUTH;
     let (mu0, mu1) = if aipw {
         (
             (0..n).map(|_| 1.0).collect::<Vec<_>>(),
@@ -1054,10 +1089,10 @@ fn uplift_law(n: usize, seed: u64, aipw: bool) -> Option<Batch> {
 }
 
 const UPLIFT_SLOTS: [Slot; 4] = [
-    Slot { label: Some("policy"), product: Some("policy_value") },
-    Slot { label: Some("incremental"), product: Some("incremental_value") },
-    Slot { label: Some("bin_0"), product: Some("uplift_bin") },
-    Slot { label: Some("bin_1"), product: Some("uplift_bin") },
+    Slot { label: Some("policy"), product: Some("policy_value"), one_sided: None },
+    Slot { label: Some("incremental"), product: Some("incremental_value"), one_sided: None },
+    Slot { label: Some("bin_0"), product: Some("uplift_bin"), one_sided: None },
+    Slot { label: Some("bin_1"), product: Some("uplift_bin"), one_sided: None },
 ];
 
 #[doc = "antecedent-calibration-group 1950 grid"]
@@ -1070,7 +1105,7 @@ const UPLIFT_SLOTS: [Slot; 4] = [
 fn binary_ipw_uplift_intervals() {
     let n = grid_n(1_200);
     measure_slots(
-        record("binary_ipw_uplift_intervals", "two_bin_effects_2_and_0_5"),
+        record("binary_ipw_uplift_intervals", "iid_two_bin_effects_2_and_0_5_gaussian_noise"),
         0xB40_0004,
         &UPLIFT_SLOTS,
         move |seed| uplift_law(n, seed, false),
@@ -1087,34 +1122,39 @@ fn binary_ipw_uplift_intervals() {
 fn held_out_aipw_uplift_intervals() {
     let n = grid_n(1_200);
     measure_slots(
-        record("held_out_aipw_uplift_intervals", "two_bin_effects_2_and_0_5"),
+        record("held_out_aipw_uplift_intervals", "iid_two_bin_effects_2_and_0_5_gaussian_noise"),
         0xB40_0005,
         &UPLIFT_SLOTS,
         move |seed| uplift_law(n, seed, true),
     );
 }
 
-fn repeating_actions(n: usize) -> Vec<usize> {
-    (0..n).map(|i| [0_usize, 0, 0, 1, 1, 1, 2, 2, 2][i % 9]).collect()
+/// One of three actions drawn uniformly, as the policy's iid actions and the randomized
+/// assignment both are.
+fn uniform_action(draw: &mut impl FnMut() -> f64) -> usize {
+    let u = draw();
+    if u < 1.0 / 3.0 {
+        0
+    } else if u < 2.0 / 3.0 {
+        1
+    } else {
+        2
+    }
 }
+
+/// Population policy value of the multi-action law with iid uniform policy actions:
+/// `E[Y(pi)] = (1 + 2 + 4) / 3 = 7/3`.
+const MULTI_POLICY_TRUTH: f64 = (ACTION_MEAN[0] + ACTION_MEAN[1] + ACTION_MEAN[2]) / 3.0;
 
 fn multi_law(n: usize, seed: u64, cate: bool) -> Option<Batch> {
     let mut draw = uniform(seed, 0xB402);
-    let assignment = (0..n)
-        .map(|_| {
-            let u = draw();
-            if u < 1.0 / 3.0 {
-                0
-            } else if u < 2.0 / 3.0 {
-                1
-            } else {
-                2
-            }
-        })
-        .collect::<Vec<_>>();
-    let actions = repeating_actions(n);
-    let outcomes = assignment.iter().map(|&action| ACTION_MEAN[action]).collect::<Vec<_>>();
-    let policy = actions.iter().map(|&action| ACTION_MEAN[action]).sum::<f64>() / n as f64;
+    let assignment = (0..n).map(|_| uniform_action(&mut draw)).collect::<Vec<_>>();
+    let mut policy_draw = uniform(seed, 0xB407);
+    let actions = (0..n).map(|_| uniform_action(&mut policy_draw)).collect::<Vec<_>>();
+    let mut noise = gaussian(stream_seed(seed, 0xB408));
+    let outcomes =
+        assignment.iter().map(|&action| ACTION_MEAN[action] + noise()).collect::<Vec<_>>();
+    let policy = MULTI_POLICY_TRUTH;
     let groups = if cate { vec![Arc::<str>::from("g0"); n] } else { Vec::new() };
     let query = PolicyValueQuery {
         outcome: VariableId::from_raw(0),
@@ -1183,10 +1223,10 @@ fn multi_law(n: usize, seed: u64, cate: bool) -> Option<Batch> {
 }
 
 const CATE_SLOTS: [Slot; 4] = [
-    Slot { label: Some("policy"), product: Some("policy_value") },
-    Slot { label: Some("incremental"), product: Some("incremental_value") },
-    Slot { label: Some("action_a"), product: Some("multi_action_cate") },
-    Slot { label: Some("action_b"), product: Some("multi_action_cate") },
+    Slot { label: Some("policy"), product: Some("policy_value"), one_sided: None },
+    Slot { label: Some("incremental"), product: Some("incremental_value"), one_sided: None },
+    Slot { label: Some("action_a"), product: Some("multi_action_cate"), one_sided: None },
+    Slot { label: Some("action_b"), product: Some("multi_action_cate"), one_sided: None },
 ];
 
 #[doc = "antecedent-calibration-group 1952 grid"]
@@ -1197,7 +1237,7 @@ const CATE_SLOTS: [Slot; 4] = [
 fn multi_action_ipw_policy_intervals() {
     let n = grid_n(648);
     measure_slots(
-        record("multi_action_ipw_policy_intervals", "action_means_1_2_4_repeating_policy"),
+        record("multi_action_ipw_policy_intervals", "action_means_1_2_4_iid_policy_gaussian_noise"),
         0xB40_0006,
         &VALUE_SLOTS,
         move |seed| multi_law(n, seed, false),
@@ -1214,7 +1254,10 @@ fn multi_action_ipw_policy_intervals() {
 fn multi_action_cate_intervals() {
     let n = grid_n(648);
     measure_slots(
-        record("multi_action_cate_intervals", "action_means_1_2_4_one_group"),
+        record(
+            "multi_action_cate_intervals",
+            "action_means_1_2_4_iid_policy_one_group_gaussian_noise",
+        ),
         0xB40_0007,
         &CATE_SLOTS,
         move |seed| multi_law(n, seed, true),
@@ -1282,9 +1325,15 @@ fn finite_class_regret_interval() {
             interval: "simultaneous_band",
         },
         0xB40_0008,
+        // The Bonferroni max-t band is conservative by construction: its acceptance is at least
+        // nominal, so the expected over-coverage is the claim rather than a failure.
         &[Slot {
             label: None,
             product: Some("finite_class_regret_simultaneous_95_normal_interval"),
+            one_sided: Some((
+                CoverageSide::Upper,
+                "class-oracle regret of the selected policy inside the simultaneous band",
+            )),
         }],
         move |seed| finite_class_regret(n, seed),
     );

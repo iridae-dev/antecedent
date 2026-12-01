@@ -1,11 +1,13 @@
 //! Whole-method coverage of the delta-method Wald interval of a descriptive comparison on a
 //! transformed scale, against the known population value on that scale.
 //!
-//! The procedure scored is `transform_mean_pair` end to end for a pair of arm proportions with
-//! their sampling variances (independent arms, so the pair's covariance is zero) and
-//! `interval(i, 0.95)`, the equal-tailed delta-method Wald interval of contrast `i`. Its
-//! construction is pinned against the hand-derived gradients and variances in
-//! `descriptive_comparison.rs`; this file measures whether the interval covers.
+//! The procedure scored is the published route of `estimate.descriptive_comparison`:
+//! `compile_descriptive(DescriptiveRequest::TransformMeanPair { .. }).evaluate(..)` end to end
+//! for a pair of arm proportions with their sampling variances (independent arms, so the pair's
+//! covariance is zero), and `interval(i, 0.95)` of the returned `DescriptiveOutcome::Transform`,
+//! the equal-tailed delta-method Wald interval of contrast `i`. Its construction is pinned
+//! against the hand-derived gradients and variances in the estimate crate's
+//! `descriptive_comparison.rs`; this file measures whether the published interval covers.
 //!
 //! Design and truth: two independent Bernoulli arms with proportions `0.6` (active) and `0.4`
 //! (control), `n` rows per arm on the three-point grid around 200 (100, 200, 400), `n_sim()`
@@ -24,11 +26,14 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
+mod common;
 
-use antecedent_estimate::{MeanPair, ReportingScale, transform_mean_pair};
-use calibration::{
+use antecedent::analysis::descriptive_programs::{
+    DescriptiveOutcome, DescriptiveRequest, compile_descriptive,
+};
+use antecedent_core::ExecutionContext;
+use antecedent_estimate::{MeanPair, ReportingScale};
+use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_seed, map_replicates, n_sim,
     stream_seed, unit_uniform,
 };
@@ -45,13 +50,21 @@ fn proportion(p: f64, n: usize, seed: u64, arm: u64) -> f64 {
     successes as f64 / n as f64
 }
 
-/// The interval of `scale` for one simulated pair of arms of `n` rows, or `None` when the pair
-/// has no defined transform.
+/// The published interval of `scale` for one simulated pair of arms of `n` rows, or `None` when
+/// the pair has no defined transform (the compiled program's kernel refuses it).
 fn interval(scale: ReportingScale, n: usize, seed: u64) -> Option<(f64, f64)> {
     let (p1, p0) = (proportion(ACTIVE, n, seed, 1), proportion(CONTROL, n, seed, 2));
     let variance = |p: f64| p * (1.0 - p) / n as f64;
     let pair = MeanPair::new(p1, p0, Some([variance(p1), 0.0, variance(p0)]));
-    let transform = transform_mean_pair(&pair, &[scale]).ok()?;
+    let ctx = ExecutionContext::for_tests(seed);
+    let program = compile_descriptive(
+        DescriptiveRequest::TransformMeanPair { pair, scales: vec![scale] },
+        &ctx,
+    )
+    .expect("a descriptive program compiles outside a lowered dispatch");
+    let DescriptiveOutcome::Transform(transform) = program.evaluate(&ctx).ok()? else {
+        panic!("a TransformMeanPair request publishes a Transform outcome");
+    };
     transform.interval(0, LEVEL)
 }
 
@@ -70,7 +83,7 @@ fn construction(functional: &str) -> Construction {
         functional: functional.into(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some("capability\testimate.descriptive_comparison".into()),
     }
 }
 

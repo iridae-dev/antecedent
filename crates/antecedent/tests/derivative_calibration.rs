@@ -18,19 +18,17 @@
 //! correction covered 0.695 here at nominal 0.90). Every Bayesian interval
 //! here is the exchangeable-rank (type-6) quantile interval of its draws.
 //!
-//! The Jacobian / directional DGP is additive with a quadratic component. Only
-//! the Bayesian result publishes a band for these (the Frequentist result
-//! withholds it, asserted below). A roughness-penalized plug-in target shrank
+//! The Jacobian / directional DGP is additive with a quadratic component. A
+//! roughness-penalized plug-in target shrank
 //! the gradient enough that the band covered well under nominal; the target is
 //! now an unpenalized regression spline in the treatment coordinates. Its
 //! Dirichlet-weight band takes exchangeable-rank quantiles of the draws and is
 //! inflated by the fit's degrees of freedom; the directional cell is gated at
 //! nominal and the Jacobian cell is a named boundary (`JACOBIAN_MEASURED`).
-//! The Frequentist cells publish the point only; their coefficient-sandwich
-//! band (`plugin_gradient_interval_internal`) is scored on the same DGP and
-//! seeds by `response_jacobian_dag_frequentist_nominal_90_coverage` and
-//! `directional_derivative_dag_frequentist_nominal_90_coverage`, and the public
-//! route is not supported until those records are measured.
+//! The Frequentist cells publish the coefficient-sandwich band around the
+//! published point; `response_jacobian_dag_frequentist_nominal_90_coverage` and
+//! `directional_derivative_dag_frequentist_nominal_90_coverage` score that
+//! public band, through the study flow, on the same DGP and seeds.
 //!
 //! The skewed / heteroskedastic treatment-law ADE run is a misspecification
 //! probe outside the Gaussian-score assumption: it records coverage and checks
@@ -59,8 +57,8 @@ use antecedent_data::TabularData;
 use antecedent_estimate::{ContinuousResponseEstimator, ContinuousResponseOptions};
 use antecedent_graph::{Dag, DenseNodeId};
 use common::calibration::{
-    Construction, CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, SampleGrid, ScopeFacts,
-    assert_measured, coverage_band, gaussian, map_replicates, n_sim,
+    CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, SampleGrid, assert_measured,
+    coverage_band, gaussian, map_replicates, n_sim,
 };
 use common::calibration_bind::{bind, bind_all};
 
@@ -1098,35 +1096,14 @@ fn directional_derivative_bayesian_nominal_90_coverage() {
     assert_all_nominal(&tallies);
 }
 
-// --- Multivariate GAM plug-in, Frequentist: the closed band ------------------
+// --- Multivariate GAM plug-in, Frequentist: the published band --------------
 //
-// The Frequentist Jacobian / directional derivative reports its coefficient-sandwich band
-// around the published point, annotated by calibration. The band is built by
-// `ContinuousResponseEstimator::plugin_gradient_interval_internal`; the two
-// tests below score it on the Bayesian cells' DGP and seeds.
-
-/// The construction the closed band is keyed under once the route opens: the
-/// Frequentist analytic interval of `response.gam_derivative` on the explicit
-/// Dag cell (the runtime keys an explicit structure as `fixed`). Declared here
-/// because the public route does not report the interval it withholds.
-fn gam_frequentist_construction(query: &str) -> Construction {
-    Construction {
-        query: query.into(),
-        graph_class: "Dag".into(),
-        structure: "fixed".into(),
-        modality: "tabular".into(),
-        inference: "Frequentist".into(),
-        estimator: "response.gam_derivative".into(),
-        interval_method: response_interval(false).into(),
-        se_kind: String::new(),
-        dependence: "iid".into(),
-        posterior: String::new(),
-        functional: "all_observed.mean.complete".into(),
-        identification: "point".into(),
-        reported_level: LEVEL,
-        unit: None,
-    }
-}
+// The Frequentist Jacobian / directional derivative publishes its coefficient-sandwich band
+// around the published point, annotated by calibration. The two tests below score the band the
+// study publishes, refitted at the gated level, on the Bayesian cells' DGP and seeds; the
+// result carries its own unit and construction. The internal band builder
+// (`ContinuousResponseEstimator::plugin_gradient_interval_internal`) is kept only to check
+// that the published band is that construction, bit for bit, in the non-ignored test below.
 
 /// The estimator the Frequentist facade runs for the GAM plug-in cells of
 /// [`gam_graph`] (adjustment set `{x}`), at the gate's level.
@@ -1163,72 +1140,77 @@ fn try_gam_internal_band(data: &TabularData, functional: &F) -> Result<GamBand, 
     Ok((values, lower.iter().copied().zip(upper.iter().copied()).collect()))
 }
 
-/// Per-coordinate tallies of the closed Frequentist band on the Bayesian cells'
-/// replicates of [`gam_data`].
+/// Per-coordinate tallies of the Frequentist band the study publishes on the Bayesian cells'
+/// replicates of [`gam_data`], each backing a record of `test` labelled by its coordinate `j`.
+/// The band is refitted at the gated `LEVEL` (the level enters only the band quantile) and
+/// also scored, unasserted, at the runtime's reported level on the same dataset.
 fn gam_frequentist_coverage(
     test: &'static str,
     name: &str,
-    query: &str,
     functional: &F,
     truth: &[f64],
 ) -> Vec<CoverageTally> {
     let key = RecordKey { test, dgp: "gam_data", interval: response_interval(false) };
     let mut tallies: Vec<_> = (0..truth.len())
+        .map(|j| CoverageTally::for_record(key, LEVEL).labelled(format!("j={j}")))
+        .collect();
+    let mut reported: Vec<_> = (0..truth.len())
         .map(|j| {
-            CoverageTally::for_record(key, LEVEL)
-                .labelled(format!("j={j}"))
-                .measures("capability", "estimate.response_gam_derivative")
+            CoverageTally::for_record(key, REPORTED_LEVEL).labelled(format!("j={j}")).unasserted()
         })
         .collect();
-    let construction = gam_frequentist_construction(query);
+    let graph = gam_graph();
     let runs = map_replicates(n_sim(), |rep| {
         let seed = replicate_seed(0x0D0F, rep);
-        let n = SampleGrid::HEAVY.n(N_GAM);
-        try_gam_internal_band(&gam_data(n, seed), functional)
-            .map(|band| (n as u64, band))
-            .map_err(|error| format!("{name}: replicate {rep} refused: {error}"))
+        let data = gam_data(SampleGrid::HEAVY.n(N_GAM), seed);
+        let fit = |level| run_study_at(&data, &graph, functional.clone(), None, None, seed, level);
+        Ok::<_, String>((fit(LEVEL)?, fit(REPORTED_LEVEL)?))
     });
-    for scored in &runs {
+    for (rep, scored) in runs.iter().enumerate() {
         match scored {
-            Ok((rows, (values, bands))) => {
+            Ok(((study, result), (reported_study, reported_result))) => {
+                bind_all(&mut tallies.iter_mut().collect::<Vec<_>>(), study, result);
+                bind_all(
+                    &mut reported.iter_mut().collect::<Vec<_>>(),
+                    reported_study,
+                    reported_result,
+                );
+                let response = result.response().expect("response");
                 for (j, tally) in tallies.iter_mut().enumerate() {
-                    tally.bind_validation(
-                        &construction,
-                        ScopeFacts {
-                            row_count: *rows,
-                            replicates_ok: None,
-                            posterior_draws: None,
-                            unidentified_mass: 0.0,
-                        },
-                        "not_applicable",
-                    );
-                    tally.record(Some(bands[j]), truth[j]);
+                    tally.record(band_interval(response, j, LEVEL), truth[j]);
                 }
-                debug_assert_eq!(values.len(), truth.len());
+                let reported_response = reported_result.response().expect("response");
+                for (j, tally) in reported.iter_mut().enumerate() {
+                    tally.record(band_interval(reported_response, j, REPORTED_LEVEL), truth[j]);
+                }
             }
             Err(error) => {
-                eprintln!("{error}");
-                for tally in &mut tallies {
+                eprintln!("{name}: replicate {rep} refused: {error}");
+                for tally in tallies.iter_mut().chain(reported.iter_mut()) {
                     tally.skip();
                 }
             }
         }
     }
+    reported.iter().for_each(CoverageTally::emit);
     tallies
 }
 
 #[doc = "antecedent-calibration-group 320 grid"]
-#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_0"]
-#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_1"]
-#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_2"]
-#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_3"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_2"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l90.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_3"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l95.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l95.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l95.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_2"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Frequentist/none all_observed.mean.complete cov.response_jacobian.dag.frequentist.analytic_se.l95.response_jacobian_dag_frequentist_nominal_90_coverage.v2_validation_none.j_3"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_jacobian_dag_frequentist_nominal_90_coverage() {
     let tallies = gam_frequentist_coverage(
         "response_jacobian_dag_frequentist_nominal_90_coverage",
         "response_jacobian_frequentist",
-        "ResponseJacobian",
         &jacobian_query(),
         &JACOBIAN_TRUTH,
     );
@@ -1236,15 +1218,16 @@ fn response_jacobian_dag_frequentist_nominal_90_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 321 grid"]
-#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.directional_derivative.dag.frequentist.analytic_se.l90.directional_derivative_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_0"]
-#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative all_observed.mean.complete cov.directional_derivative.dag.frequentist.analytic_se.l90.directional_derivative_dag_frequentist_nominal_90_coverage.v2_validation_not_applicable.j_1"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.directional_derivative.dag.frequentist.analytic_se.l90.directional_derivative_dag_frequentist_nominal_90_coverage.v2_validation_none.j_0"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.directional_derivative.dag.frequentist.analytic_se.l90.directional_derivative_dag_frequentist_nominal_90_coverage.v2_validation_none.j_1"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.directional_derivative.dag.frequentist.analytic_se.l95.directional_derivative_dag_frequentist_nominal_90_coverage.v2_validation_none.j_0"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/Dag/explicit/Frequentist/none all_observed.mean.complete cov.directional_derivative.dag.frequentist.analytic_se.l95.directional_derivative_dag_frequentist_nominal_90_coverage.v2_validation_none.j_1"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn directional_derivative_dag_frequentist_nominal_90_coverage() {
     let tallies = gam_frequentist_coverage(
         "directional_derivative_dag_frequentist_nominal_90_coverage",
         "directional_derivative_frequentist",
-        "DirectionalDerivative",
         &directional_query(),
         &DIRECTIONAL_TRUTH,
     );

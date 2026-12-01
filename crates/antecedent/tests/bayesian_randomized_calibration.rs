@@ -68,7 +68,7 @@ use antecedent_estimate::switchback_posterior::{
 use antecedent_graph::{Dag, DenseNodeId};
 use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
-    grid_seed, map_replicates, n_sim, stream_seed, unit_uniform,
+    grid_seed, map_replicates, n_sim, stream_seed, uniform, unit_uniform,
 };
 use common::calibration_bind::{bind_reported, constructions};
 
@@ -126,7 +126,7 @@ fn measure(
     design_query: Option<&'static str>,
     runs: &[Option<Replicate>],
 ) {
-    measure_interval(test, dgp, design_query, INTERVAL, runs);
+    measure_interval(test, dgp, design_query, INTERVAL, None, runs);
 }
 
 /// [`measure`] for a published interval whose method is not the posterior quantile.
@@ -135,9 +135,13 @@ fn measure_interval(
     dgp: &'static str,
     design_query: Option<&'static str>,
     interval: &'static str,
+    label: Option<&'static str>,
     runs: &[Option<Replicate>],
 ) {
     let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL);
+    if let Some(label) = label {
+        tally = tally.labelled(label);
+    }
     for run in runs {
         let Some(replicate) = run else {
             tally.skip();
@@ -734,22 +738,31 @@ fn kernel_dose_replicate(n: usize, coordinate: usize, seed: u64) -> Option<Repli
 }
 
 #[doc = "antecedent-calibration-group 1962 grid"]
-#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_policy_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_reference_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_incremental_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_policy_intervals.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_policy_intervals.v2_validation_not_applicable.reference"]
+#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_policy_intervals.v2_validation_not_applicable.incremental"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn kernel_dose_policy_intervals() {
     let n = grid_n(1_600);
-    for (coordinate, test, dgp) in [
-        (0, "kernel_dose_policy_interval", "nonuniform_density_kernel_policy_value"),
-        (1, "kernel_dose_reference_interval", "nonuniform_density_kernel_reference_value"),
-        (2, "kernel_dose_incremental_interval", "nonuniform_density_kernel_incremental_value"),
+    // Every record is keyed by this test's own name (the collector and runner match a record's
+    // test to the declaring function) and told apart by its coordinate label.
+    for (coordinate, label, dgp) in [
+        (0, "policy", "nonuniform_density_kernel_policy_value"),
+        (1, "reference", "nonuniform_density_kernel_reference_value"),
+        (2, "incremental", "nonuniform_density_kernel_incremental_value"),
     ] {
         let runs = map_replicates(n_sim(), |rep| {
             kernel_dose_replicate(n, coordinate, grid_seed(0xD05E_0000 + rep))
         });
-        measure_interval(test, dgp, Some("ContinuousDoseResponse"), "analytic_se", &runs);
+        measure_interval(
+            "kernel_dose_policy_intervals",
+            dgp,
+            Some("ContinuousDoseResponse"),
+            "analytic_se",
+            Some(label),
+            &runs,
+        );
     }
 }
 
@@ -931,30 +944,65 @@ fn the_stated_truths_are_the_ones_the_generators_imply() {
     assert!((mean_difference - truth).abs() < 1e-12);
 }
 
-/// Shrinkage target asserted by `supported_ipow_posterior_recovers_the_causal_target_and_declared_prior_update`
-/// at `pseudo_units = 5`: `2 * 64 / (64 + 5)`.
-const IPOW_TRUTH: f64 = 2.0 * 64.0 / 69.0;
+/// The declared Normal-Inverse-Gamma arm prior of the IPOW design: `mu | s2 ~ N(0, s2 / 5)`,
+/// `s2 ~ InvGamma(2, 1)`, proper, so its credible interval is scored prior-predictively.
+const IPOW_PRIOR: ArmNormalPrior =
+    ArmNormalPrior { mean: 0.0, pseudo_units: 5.0, variance_shape: 2.0, variance_scale: 1.0 };
+/// Seed family of the IPOW replicates (the complete design adds one).
+const IPOW_FAMILY: u64 = 0xB1A6_0000;
+/// Base units of the IPOW design; the grid measures 128, 256 and 512. Each arm-stratum cell
+/// then holds about 32 units or more, so a cell whose units all respond or all fail to respond
+/// (separation, which the route refuses) stays well inside the skip cap.
+const IPOW_UNITS: usize = 256;
 
-fn ipow_replicate(complete: bool) -> Option<Replicate> {
-    let mut y = Vec::new();
-    let mut z = Vec::new();
-    let mut assigned = Vec::new();
-    for unit in 0..64 {
-        let baseline = usize::from(unit >= 32);
-        for arm in 0..2 {
-            let count = if arm == baseline { 24 } else { 8 };
-            let seen = unit % 32 < count;
-            let centre = 1.0 + 2.0 * arm as f64 + 5.0 * baseline as f64;
-            let noise = if unit % 2 == 0 { -1.0 } else { 1.0 };
-            y.push(if seen { centre + noise } else { f64::NAN });
-            z.push(baseline as f64);
-            assigned.push(arm == 1);
-        }
+/// One prior-predictive replicate of the IPOW route: fresh truth and fresh data.
+///
+/// Each arm draws its outcome variance `s2_a ~ InvGamma(2, 1)` (the reciprocal of a sum of two
+/// unit exponentials, scaled by the prior scale) and its mean `mu_a ~ N(0, s2_a / 5)` from the
+/// declared prior, so the scored truth is the replicate's own ITT contrast `mu_1 - mu_0`. Units
+/// draw a baseline `z ~ Bernoulli(1/2)` and an assignment under the declared design; the outcome
+/// `y = mu_a + s_a (0.6 (2z - 1) + 0.8 e)` has arm mean `mu_a` and arm variance `s2_a` in the
+/// superpopulation. Response is 3/4 when the arm equals `z` and 1/4 otherwise, so it is
+/// ignorable given arm and `z` and the arm-wise logit observation model on `z` is saturated:
+/// the complete-case contrast is biased and the post-stratified pseudo-means are not.
+///
+/// Prior-predictive coverage is exact for a Bayesian posterior under its own model. This route
+/// is a modular pseudo-posterior on inverse-probability pseudo-outcomes, whose spread exceeds
+/// `s2_a` and whose arm law is a two-stratum mixture, so the match is approximate; with five
+/// prior pseudo-units against about `units / 2` per arm, that discrepancy enters only through
+/// the prior's share of the posterior.
+fn ipow_replicate(complete: bool, units: usize, replicate: u64) -> Option<Replicate> {
+    let seed = stream_seed(IPOW_FAMILY + u64::from(complete), replicate);
+    let mut normal = gaussian(stream_seed(seed, 1));
+    let mut next = uniform(seed, 2);
+    let mut arm_law = [(0.0, 0.0); 2];
+    for law in &mut arm_law {
+        let gamma = -(1.0 - next()).ln() - (1.0 - next()).ln();
+        let variance = IPOW_PRIOR.variance_scale / gamma;
+        let mean = IPOW_PRIOR.mean + (variance / IPOW_PRIOR.pseudo_units).sqrt() * normal();
+        *law = (mean, variance.sqrt());
+    }
+    let truth = arm_law[1].0 - arm_law[0].0;
+    let assigned: Vec<bool> = if complete {
+        complete_assignment(units, units / 2, stream_seed(seed, 3))
+    } else {
+        (0..units).map(|_| next() < 0.5).collect()
+    };
+    let mut y = Vec::with_capacity(units);
+    let mut z = Vec::with_capacity(units);
+    for &arm in &assigned {
+        let baseline = next() < 0.5;
+        let (mean, sd) = arm_law[usize::from(arm)];
+        let stratum = if baseline { 1.0 } else { -1.0 };
+        let outcome = mean + sd * (0.6 * stratum + 0.8 * normal());
+        let response = if arm == baseline { 0.75 } else { 0.25 };
+        y.push(if next() < response { outcome } else { f64::NAN });
+        z.push(f64::from(u8::from(baseline)));
     }
     let data =
         TabularData::from_f64_columns([("outcome", y.as_slice()), ("z", z.as_slice())]).ok()?;
     let design = if complete {
-        RandomizationDesign::Complete { treated_units: 64 }
+        RandomizationDesign::Complete { treated_units: units / 2 }
     } else {
         RandomizationDesign::Bernoulli
     };
@@ -962,9 +1010,9 @@ fn ipow_replicate(complete: bool) -> Option<Replicate> {
         design,
         v(0),
         assigned,
-        vec![0.5; 128],
-        labels(128, "unit"),
-        labels(128, "outcome"),
+        vec![0.5; units],
+        labels(units, "unit"),
+        labels(units, "outcome"),
         ("control", "treated"),
     );
     let missing = antecedent_data::MissingDeclaration::new(
@@ -973,16 +1021,11 @@ fn ipow_replicate(complete: bool) -> Option<Replicate> {
     .with_covariates(vec![v(1)]);
     let builder = Study::tabular(data.clone())
         .query(query)
-        .inference(arm_inference(ArmOutcomeModel::Gaussian(ArmNormalPrior {
-            mean: 0.0,
-            pseudo_units: 5.0,
-            variance_shape: 2.0,
-            variance_scale: 1.0,
-        })))
+        .inference(arm_inference(ArmOutcomeModel::Gaussian(IPOW_PRIOR)))
         .estimator(EstimatorId::BayesianRandomizedSuperpopulation)
         .missing(missing);
-    let (result, reported) = execute(builder, &data, 0xB1A6)?;
-    Some(Replicate { interval: posterior_interval(&result, 0)?, truth: IPOW_TRUTH, reported })
+    let (result, reported) = execute(builder, &data, seed)?;
+    Some(Replicate { interval: posterior_interval(&result, 0)?, truth, reported })
 }
 
 fn measure_ipow(label: &'static str, runs: &[Option<Replicate>]) {
@@ -1025,8 +1068,9 @@ fn measure_ipow(label: &'static str, runs: &[Option<Replicate>]) {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graphless_ipow_shrinkage() {
-    let runs = map_replicates(n_sim(), |_| ipow_replicate(false));
+    let units = grid_n(IPOW_UNITS);
+    let runs = map_replicates(n_sim(), |replicate| ipow_replicate(false, units, replicate));
     measure_ipow("bernoulli", &runs);
-    let runs = map_replicates(n_sim(), |_| ipow_replicate(true));
+    let runs = map_replicates(n_sim(), |replicate| ipow_replicate(true, units, replicate));
     measure_ipow("complete", &runs);
 }

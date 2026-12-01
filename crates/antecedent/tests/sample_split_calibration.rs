@@ -229,7 +229,7 @@ fn weighted_slope(x: &[f64], y: &[f64], weights: &[f64], hc3: bool) -> (f64, f64
     (slope, (variance * correction).sqrt())
 }
 
-#[doc = "antecedent-calibration-group 1990 grid"]
+#[doc = "antecedent-calibration-group 1990 once"]
 #[doc = "antecedent-calibration-assay capability:discovery.sample_split_analysis_effect_hc3 discovery.sample_split_analysis_effect_hc3.product.1 cov.hc3_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc3"]
 #[doc = "antecedent-calibration-assay capability:discovery.sample_split_analysis_effect_hc1 discovery.sample_split_analysis_effect_hc1.product.1 cov.hc1_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.hc1"]
 #[doc = "antecedent-calibration-assay capability:discovery.sample_split_analysis_effect_cluster discovery.sample_split_analysis_effect_cluster.product.1 cov.cluster_effect.not_applicable.frequentist.none.l95.sample_split_effect_matches_the_fixture.v2_validation_not_applicable.cluster"]

@@ -57,7 +57,7 @@ use antecedent_prob::{
 };
 use common::calibration::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
-    map_replicates, n_sim, uniform,
+    grid_n, map_replicates, n_sim, stream_seed, uniform,
 };
 
 const ROWS: usize = 4_000;
@@ -115,11 +115,16 @@ struct Planted {
 }
 
 fn plant(seed: u64) -> Planted {
+    plant_rows(seed, ROWS)
+}
+
+/// [`plant`] on `rows` planted rows (the validation subsample keeps [`VALIDATION_ROWS`]).
+fn plant_rows(seed: u64, rows: usize) -> Planted {
     let mut normal = gaussian(seed);
     let mut next = uniform(seed, 1);
-    let z: Vec<f64> = (0..ROWS).map(|_| normal()).collect();
+    let z: Vec<f64> = (0..rows).map(|_| normal()).collect();
     let x: Vec<bool> = z.iter().map(|&zi| next() < expit(0.6 * zi)).collect();
-    let y: Vec<f64> = (0..ROWS)
+    let y: Vec<f64> = (0..rows)
         .map(|i| 1.0 + 0.5 * z[i] + f64::from(u8::from(x[i])) * tau(z[i]) + 0.5 * normal())
         .collect();
     let recorded: Vec<bool> =
@@ -149,10 +154,17 @@ fn target() -> WeightedTargetDeclaration {
 }
 
 /// The closed-form population effect: the kernel-weighted mean of the planted `tau` on the rows,
-/// with the weights computed here from the rows' distances to the centre.
+/// with the Gaussian kernel weights `exp(-u^2 / 2)`, `u = |z - centre| / bandwidth`, written out
+/// here rather than read from the product's kernel.
 fn closed_form_truth(planted: &Planted) -> f64 {
-    let distances: Vec<f64> = planted.z.iter().map(|z| (z - CENTRE).abs()).collect();
-    let weights = kernel().weights(&distances).unwrap();
+    let weights: Vec<f64> = planted
+        .z
+        .iter()
+        .map(|z| {
+            let u = (z - CENTRE).abs() / BANDWIDTH;
+            (-0.5 * u * u).exp()
+        })
+        .collect();
     let mass: f64 = weights.iter().sum();
     weights.iter().zip(&planted.z).map(|(w, z)| w * tau(*z)).sum::<f64>() / mass
 }
@@ -430,8 +442,16 @@ fn the_chain_recovers_the_closed_form_population_effect_and_names_every_stage() 
     });
 }
 
-fn pooled_effect_interval() -> (f64, f64, f64) {
-    let planted = plant(2_026);
+/// Seed family of the pooled-interval replicates.
+const POOLED_FAMILY: u64 = 0x1970_0000;
+
+/// One replicate of the pooled interval: an independent planted dataset of `rows` rows drawn
+/// from the replicate's own stream, with imputation, search and study seeds of that stream.
+/// Returns `(truth, lower, upper)`; the truth is the replicate's own closed-form
+/// kernel-weighted effect on its planted rows.
+fn pooled_effect_interval(replicate: u64, rows: usize) -> (f64, f64, f64) {
+    let seed = stream_seed(POOLED_FAMILY, replicate);
+    let planted = plant_rows(seed, rows);
     let truth = closed_form_truth(&planted);
     let measured = StudyBuilder::measured_exposure(
         &declaration(&planted),
@@ -441,33 +461,46 @@ fn pooled_effect_interval() -> (f64, f64, f64) {
             outcome: "y".into(),
             covariates: vec!["z".into()],
             draws: DRAWS,
-            seed: 31,
+            seed: stream_seed(seed, 31),
         },
-        &ctx(31),
+        &ctx(stream_seed(seed, 31)),
     )
     .unwrap();
     let spec = DiscoverySpec::exact_dag_posterior(structure_params());
     let selection = prior_selection();
     let chain = measured
-        .estimate_over_structures(&spec, &three(), &ctx(32), |table, accepted| {
-            Study::tabular(table.clone())
-                .accepted_graph_posterior(accepted.clone())
-                .estimator(AipwAte::new().with_bootstrap_replicates(0))
-                .outcome_prior_selection(selection.clone())
-                .refute(RefuteSuite::None)
-                .weighted_target(target())
-                .query(AverageEffectQuery::binary_ate(v(X), v(Y)))
-                .build()?
-                .run(&ctx(33))
-        })
+        .estimate_over_structures(
+            &spec,
+            &three(),
+            &ctx(stream_seed(seed, 32)),
+            |table, accepted| {
+                Study::tabular(table.clone())
+                    .accepted_graph_posterior(accepted.clone())
+                    .estimator(AipwAte::new().with_bootstrap_replicates(0))
+                    .outcome_prior_selection(selection.clone())
+                    .refute(RefuteSuite::None)
+                    .weighted_target(target())
+                    .query(AverageEffectQuery::binary_ate(v(X), v(Y)))
+                    .build()?
+                    .run(&ctx(stream_seed(seed, 33)))
+            },
+        )
         .unwrap();
     let (lower, upper) = chain.effect.interval(REPORTED_LEVEL);
     (truth, lower, upper)
 }
 
+/// The unit that publishes the Rubin-pooled effect over the pooled structure posterior.
+#[cfg(feature = "development")]
+const STRUCTURE_EFFECT_UNIT: &str = "measurement.measured_exposure_structure_effect";
+
+/// Coverage of the Rubin-pooled `t` interval `PreparedMeasuredExposure::estimate_over_structures`
+/// publishes (`MeasuredEffect::interval`) for the closed-form kernel-weighted effect. The
+/// interval is the measured-exposure structure-effect unit's product; the pooled structure
+/// posterior it is built on is a separate unit with its own assay.
 #[cfg(feature = "development")]
 #[doc = "antecedent-calibration-group 1970 grid"]
-#[doc = "antecedent-calibration-assay capability:discovery.pooled_imputation_posterior ~ cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_structure_effect measurement.measured_exposure_structure_effect.interval cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn pooled_imputation_posterior_interval() {
@@ -478,8 +511,13 @@ fn pooled_imputation_posterior_interval() {
             interval: "student_analytic",
         },
         REPORTED_LEVEL,
-    );
-    for (truth, lower, upper) in map_replicates(n_sim(), |_| pooled_effect_interval()) {
+    )
+    .measures("capability", STRUCTURE_EFFECT_UNIT)
+    .for_product("measurement.measured_exposure_structure_effect.interval");
+    let rows = grid_n(ROWS);
+    for (truth, lower, upper) in
+        map_replicates(n_sim(), |replicate| pooled_effect_interval(replicate, rows))
+    {
         tally.bind_validation(
             &Construction {
                 query: "AverageEffect".into(),
@@ -495,10 +533,10 @@ fn pooled_imputation_posterior_interval() {
                 functional: String::new(),
                 identification: "point".into(),
                 reported_level: REPORTED_LEVEL,
-                unit: None,
+                unit: Some(format!("capability\t{STRUCTURE_EFFECT_UNIT}")),
             },
             ScopeFacts {
-                row_count: ROWS as u64,
+                row_count: rows as u64,
                 replicates_ok: None,
                 posterior_draws: Some(DRAWS as u32),
                 unidentified_mass: 0.0,

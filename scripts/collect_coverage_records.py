@@ -105,6 +105,7 @@ import argparse
 import contextlib
 import fcntl
 import json
+import math
 import os
 import re
 import subprocess
@@ -286,6 +287,7 @@ POINT_FIELDS = (
     "mcse",
     "replicates",
     "bound_replicates",
+    "refused_replicates",
     "result_unit",
     "boundary",
     "role",
@@ -354,6 +356,33 @@ def measurement_owner(record: dict) -> str | None:
             or not isinstance(owner[1], str) or not re.fullmatch(r"[^\s]+", owner[1])):
         raise ValueError(f"invalid result_unit {owner!r}")
     return "\t".join(owner)
+
+
+# The skip cap of `CoverageTally` (`SKIP_CAP_NUM`/`SKIP_CAP_DEN` and `skips_within_cap` in
+# crates/antecedent/tests/common/calibration.rs).
+SKIP_CAP = 1 / 100
+
+
+def owned_attempts_problem(record: dict) -> str | None:
+    """Why an owned record does not have its owner bound on every attempt the owner answered.
+
+    A skip or a refusal (a miss scored with no bound execution) is no attempt of any
+    publisher: the harness counts it in `refused_replicates`, scores it as a miss, and keeps
+    the owner only while the refused share is within the skip cap. Every other replicate
+    is bound, so `bound_replicates` lies between the answered count and `replicates` (a skip
+    after a bind is bound and refused)."""
+    replicates = record.get("replicates")
+    bound = record.get("bound_replicates")
+    refused = record.get("refused_replicates", 0)
+    if type(replicates) is not int or replicates <= 0:
+        return "requires a positive replicate count"
+    if type(refused) is not int or not 0 <= refused < replicates:
+        return f"invalid refused_replicates {refused!r}"
+    if type(bound) is not int or not replicates - refused <= bound <= replicates:
+        return "requires a bound owner on every attempt the owner answered"
+    if refused / replicates > SKIP_CAP + 2 * math.sqrt(SKIP_CAP * (1 - SKIP_CAP) / replicates):
+        return f"{refused} of {replicates} replicates refused or skipped, above the skip cap"
+    return None
 
 
 def measurement_product(record: dict) -> str:
@@ -425,8 +454,15 @@ def record_lines(
     *,
     required_records: dict[str, list[str]] | None = None,
     assays: dict[str, dict] | None = None,
+    rejected: dict[str, dict] | None = None,
 ) -> dict[str, dict[int, dict]]:
     """`calibration-record` payloads by record id and grid point.
+
+    A record that does not match its defining Rust assay (no exact owner on every answered
+    attempt, another unit, product, test or grid, or an undeclared id of a migrated test)
+    refuses the collection, unless `rejected` is given: then the record's whole group is
+    rejected, every record of that group is left out, and `rejected[group]` states the
+    reasons and the left-out ids, so one bad assay does not stop the other groups.
 
     A point's recheck log (`<group>.p<k>.recheck.log`) replaces that point's
     first run (`<group>.p<k>.log`): the recheck's verdict is the one the gate
@@ -443,6 +479,13 @@ def record_lines(
     for rid, assay in assays.items():
         declared_by_group.setdefault(assay["group"], {})[rid] = set(assay["points"])
     out: dict[str, dict[int, dict]] = {}
+    group_of: dict[str, str] = {}
+
+    def assay_problem(group: str, message: str) -> None:
+        if rejected is None:
+            raise ValueError(message)
+        rejected.setdefault(group, {"reasons": [], "ids": set()})["reasons"].append(message)
+
     for log in sorted(logs):
         group = calibration_log_group(log)
         if group not in missing:
@@ -459,10 +502,10 @@ def record_lines(
                     continue  # the whole group was re-run
         for payload in study_record_lines(read_text(log, errors="ignore")):
             rid = str(payload["id"])
-            if (measurement_owner(payload) is not None
-                    and (type(payload.get("replicates")) is not int or payload["replicates"] <= 0
-                         or payload.get("bound_replicates") != payload["replicates"])):
-                raise ValueError(f"{log.name}: record {rid} requires a bound owner on every attempt")
+            group_of.setdefault(rid, group)
+            if measurement_owner(payload) is not None and (problem := owned_attempts_problem(payload)):
+                assay_problem(group, f"{log.name}: record {rid} {problem}")
+                continue
             if problem := validation_record_problem(payload):
                 raise SystemExit(f"{log.name}: record {rid}: {problem}")
             if superseded and str(payload["test"]).rpartition("::")[2] in superseded:
@@ -504,9 +547,11 @@ def record_lines(
                         or payload.get("test") != assay["test"]
                         or payload.get("result_unit") != assay["unit"]
                         or measurement_product(payload) != assay["product"]):
-                    raise ValueError(f"{log.name}: {rid} differs from its defining Rust assay")
+                    assay_problem(group, f"{log.name}: {rid} differs from its defining Rust assay")
+                    continue
             elif group in declared_by_group or payload.get("test") in migrated_tests:
-                raise ValueError(f"{log.name}: {rid} is not a declared assay of this migrated Rust test")
+                assay_problem(group, f"{log.name}: {rid} is not a declared assay of this migrated Rust test")
+                continue
             if not 0 <= point < GRID_POINTS:
                 raise SystemExit(f"{log.name}: record {rid} at grid point {point}")
             seen = out.setdefault(rid, {}).get(point)
@@ -518,6 +563,12 @@ def record_lines(
             out[rid][point] = payload
             if rid in missing.get(group, {}):
                 missing[group][rid].discard(point)
+    for group, rejection in (rejected or {}).items():
+        dropped = {rid for rid, owner in group_of.items() if owner == group}
+        dropped |= set(missing.pop(group, {}))
+        rejection["ids"] |= dropped
+        for rid in dropped:
+            out.pop(rid, None)
     incomplete = [
         f"{group}: {rid} at grid point(s) {', '.join(map(str, sorted(points)))}"
         for group, records in sorted(missing.items())
@@ -887,12 +938,19 @@ def merged_records(
     *,
     required_records: dict[str, list[str]] | None = None,
     assays: dict[str, dict] | None = None,
+    rejected: dict[str, dict] | None = None,
 ) -> dict[str, dict]:
     """Every record the logs measured, merged over its grid points, with the
-    independent confirmation of each boundary record that has one."""
+    independent confirmation of each boundary record that has one.
+
+    With `rejected`, a group whose record differs from its defining Rust assay is left
+    out and reported there (`record_lines`) instead of refusing the collection."""
     measured = [log for log in logs if not is_confirmation_log(log)]
     assays = assays or {}
-    points_by_record = record_lines(measured, smoke, sha, required_records=required_records, assays=assays)
+    points_by_record = record_lines(
+        measured, smoke, sha, required_records=required_records, assays=assays, rejected=rejected,
+    )
+    rejected_ids = {rid for rejection in (rejected or {}).values() for rid in rejection["ids"]}
     records = {
         rid: merge_grid(rid, points, smoke=smoke, fixed=assays.get(rid, {}).get("points") == [1])
         for rid, points in points_by_record.items()
@@ -901,6 +959,8 @@ def merged_records(
         [log for log in logs if is_confirmation_log(log)], smoke, sha, confirmation=True
     )
     for rid, points in confirmations.items():
+        if rid in rejected_ids:
+            continue
         if rid not in records:
             raise SystemExit(
                 f"confirmation logs measured {rid}, which the measurement logs did not; a "
@@ -1186,6 +1246,7 @@ def load_records(
     allow_gate_only: bool = False,
     selected_logs: list[Path] | None = None,
     allow_empty: bool = False,
+    rejected: dict[str, dict] | None = None,
 ) -> dict[str, dict]:
     if not log_dir.is_dir():
         raise SystemExit(f"missing {log_dir}: run assurance/measurement.sh first")
@@ -1208,7 +1269,11 @@ def load_records(
         None if smoke or not verify_logs else sha,
         required_records=None if smoke else required_records_at(sha),
         assays=source_assays(ROOT, None if smoke else sha),
+        rejected=rejected,
     )
+    for group, rejection in sorted((rejected or {}).items()):
+        print(f"rejected group {group} ({len(rejection['ids'])} record(s) left out): "
+              + "; ".join(rejection["reasons"]))
     # A pass/fail-only re-run (the record-less groups) measures no record but still
     # refreshes the group ledger; --keep-not_measured keeps every existing record.
     if not records and allow_gate_only and gate_ledger(logs, sha):
@@ -1216,6 +1281,7 @@ def load_records(
     if not records:
         raise SystemExit(
             f"no calibration-record lines in {log_dir}: nothing measured, so nothing to commit"
+            if not rejected else "every group with calibration records was rejected"
         )
     for record in records.values():
         record["calibration_sha"] = sha
@@ -1826,18 +1892,29 @@ def main() -> int:
     incomplete_harvest = args.owed_completions_from is not None and len(collection_logs) < completed_count
     if incomplete_harvest and not collection_logs:
         raise SystemExit("none of the completed groups passed collection checks")
+    rejected: dict[str, dict] = {}
     records = load_records(
         sha,
         args.log_dir,
         allow_gate_only=args.keep_attested or args.keep_existing,
         selected_logs=collection_logs,
         allow_empty=args.passing_only,
+        rejected=rejected,
     )
     with registry_lock(OUT):
-        return publish_collection(args, records, sha, only_cells, collection_logs, incomplete_harvest)
+        status = publish_collection(
+            args, records, sha, only_cells, collection_logs, incomplete_harvest, rejected,
+        )
+    if rejected:
+        print(f"collected the other groups; rejected {len(rejected)} group(s) whose records "
+              "differ from their defining Rust assays (their existing records stay as they were)")
+        return 1
+    return status
 
 
-def publish_collection(args, records, sha, only_cells, collection_logs, incomplete_harvest) -> int:
+def publish_collection(
+    args, records, sha, only_cells, collection_logs, incomplete_harvest, rejected=None,
+) -> int:
     if args.owed_completions_from is not None:
         records, args.replace_record = owed_updates(existing_records(), records, args.replace_record)
     stamp_fingerprints(records, sha, args.log_dir, selected_logs=collection_logs)
@@ -1867,6 +1944,10 @@ def publish_collection(args, records, sha, only_cells, collection_logs, incomple
         )
     elif not args.keep_attested:
         existing = existing_records()
+        # A rejected group measured nothing this run can state: its existing records stay
+        # unchanged (at their own calibration_sha) instead of being deleted or refreshed.
+        retained = {rid for rejection in (rejected or {}).values() for rid in rejection["ids"]}
+        records = {**{rid: existing[rid] for rid in retained if rid in existing}, **records}
         removals = set(args.allow_removal)
         dropped = sorted(existing.keys() - records.keys() - removals)
         if dropped:

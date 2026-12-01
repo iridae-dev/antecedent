@@ -105,16 +105,22 @@ fn measure(
     tally.assert();
 }
 
+/// `label` keeps each declaration's record distinct among the ones this test emits.
 fn measure_product(
-    test: &'static str,
+    label: &'static str,
     dgp: &'static str,
     seed_base: u64,
     replicate: impl Fn(u64) -> Option<(Reading, f64)> + Sync,
 ) {
     let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp, interval: "rubin_t_interval" },
+        RecordKey {
+            test: "measured_exposure_interval_products",
+            dgp,
+            interval: "rubin_t_interval",
+        },
         REPORTED_LEVEL,
     )
+    .labelled(label)
     .measures("capability", "measurement.measured_exposure_effect")
     .for_product("measurement.measured_exposure_effect.interval");
     let readings = map_replicates(n_sim(), |rep| replicate(grid_seed(seed_base + rep)));
@@ -267,29 +273,24 @@ fn measured_exposure_repeat_codings_rubin_l95() {
 }
 
 #[doc = "antecedent-calibration-group 1995 grid"]
-#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_shared_rubin_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_differential_rubin_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_soft_rubin_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_detection_rubin_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_repeat_rubin_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.shared"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.differential"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.soft"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.detection"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_interval_products.v2_validation_not_applicable.repeat"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measured_exposure_interval_products() {
+    measure_product("shared", "shared_misclassified_exposure_effect_2", 0x4E11_0000, |seed| {
+        replicate(
+            Scenario::Shared,
+            "measurement.measured_exposure_effect.misclassified",
+            "declared_non_differential",
+            seed,
+        )
+    });
     measure_product(
-        "measured_exposure_shared_rubin_interval",
-        "shared_misclassified_exposure_effect_2",
-        0x4E11_0000,
-        |seed| {
-            replicate(
-                Scenario::Shared,
-                "measurement.measured_exposure_effect.misclassified",
-                "declared_non_differential",
-                seed,
-            )
-        },
-    );
-    measure_product(
-        "measured_exposure_differential_rubin_interval",
+        "differential",
         "outcome_differential_misclassified_exposure_risk_difference",
         0x4E12_0000,
         |seed| {
@@ -301,34 +302,24 @@ fn measured_exposure_interval_products() {
             )
         },
     );
+    measure_product("soft", "calibrated_exposure_probability_effect_2", 0x4E13_0000, |seed| {
+        replicate(
+            Scenario::Soft,
+            "measurement.measured_exposure_effect.soft",
+            "declared_non_differential",
+            seed,
+        )
+    });
+    measure_product("detection", "covariate_dependent_detection_effect_2", 0x4E14_0000, |seed| {
+        replicate(
+            Scenario::Detected,
+            "measurement.measured_exposure_effect.detected",
+            "declared_non_differential",
+            seed,
+        )
+    });
     measure_product(
-        "measured_exposure_soft_rubin_interval",
-        "calibrated_exposure_probability_effect_2",
-        0x4E13_0000,
-        |seed| {
-            replicate(
-                Scenario::Soft,
-                "measurement.measured_exposure_effect.soft",
-                "declared_non_differential",
-                seed,
-            )
-        },
-    );
-    measure_product(
-        "measured_exposure_detection_rubin_interval",
-        "covariate_dependent_detection_effect_2",
-        0x4E14_0000,
-        |seed| {
-            replicate(
-                Scenario::Detected,
-                "measurement.measured_exposure_effect.detected",
-                "declared_non_differential",
-                seed,
-            )
-        },
-    );
-    measure_product(
-        "measured_exposure_repeat_rubin_interval",
+        "repeat",
         "three_binary_codings_of_a_latent_facet_effect_2",
         0x4E15_0000,
         |seed| {

@@ -1228,6 +1228,41 @@ class FamilyDecisionRecordTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "bound owner on every attempt"):
                 collector.record_lines([path])
 
+    def test_refused_replicates_keep_the_owner_within_the_skip_cap(self):
+        base = {**self.point(), "id": "id", "result_unit": ["capability", "a"]}
+        # 20 of 2000 refused is the cap; a skip after a bind is bound and refused.
+        for bound in (1980, 1990, 2000):
+            self.assertIsNone(collector.owned_attempts_problem(
+                {**base, "bound_replicates": bound, "refused_replicates": 20}))
+        self.assertRegex(collector.owned_attempts_problem(
+            {**base, "bound_replicates": 1979, "refused_replicates": 20}), "bound owner")
+        self.assertRegex(collector.owned_attempts_problem(
+            {**base, "bound_replicates": 1960, "refused_replicates": 40}), "skip cap")
+        self.assertRegex(collector.owned_attempts_problem(
+            {**base, "bound_replicates": 2000, "refused_replicates": -1}), "invalid")
+
+    def test_a_bad_assay_rejects_its_group_and_collects_the_others(self):
+        owned = {**self.point(1), "id": "bad.v2_validation_none", "result_unit": ["capability", "a"],
+                 "bound_replicates": 1000, "test": "crates/x/tests/bad.rs::t"}
+        sibling = {**self.point(1), "id": "sibling.v2_validation_none", "test": "crates/x/tests/bad.rs::t"}
+        good = {**self.point(1), "id": "good.v2_validation_none", "test": "crates/x/tests/good.rs::t"}
+        with tempfile.TemporaryDirectory() as directory:
+            bad_log = Path(directory) / "bad.log"
+            good_log = Path(directory) / "good.log"
+            bad_log.write_text("".join(
+                "calibration-record " + json.dumps(row) + "\n" for row in (sibling, owned)),
+                encoding="utf-8")
+            good_log.write_text("calibration-record " + json.dumps(good) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "bound owner"):
+                collector.record_lines([bad_log, good_log])
+            rejected: dict[str, dict] = {}
+            out = collector.record_lines([bad_log, good_log], rejected=rejected)
+            self.assertEqual(set(out), {"good.v2_validation_none"})
+            self.assertEqual(set(rejected), {"bad"})
+            self.assertEqual(rejected["bad"]["ids"],
+                             {"bad.v2_validation_none", "sibling.v2_validation_none"})
+            self.assertRegex(rejected["bad"]["reasons"][0], "bad.log: record bad.* requires")
+
     def test_near_nominal_monte_carlo_miss_retains_exact_metadata_each_grid(self):
         points = {k: self.point(k, 1879 + k) for k in range(3)}
         record = collector.merge_grid("id", points)

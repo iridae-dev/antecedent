@@ -5,7 +5,9 @@
 //!
 //! Each test scores exactly the posterior-quantile credible interval the study
 //! reports by default at 0.95, and the same construction at 0.90 re-derived from
-//! the retained draws (`common::reported::posterior_pair`). Every tally is keyed
+//! the retained draws (`common::reported::posterior_pair`). Only the published
+//! 0.95 interval is bound to the unit and recorded; the 0.90 interval is never
+//! published, so its gate is a record-less tally. Every record is keyed
 //! through [`keyed`], this file's one emission point: the key names only the
 //! emitting test, its DGP and the interval method it scores. The construction
 //! behind a record (query, graph class, estimator, inference, identification) is
@@ -67,17 +69,18 @@ fn keyed(test: &'static str, cell: Cell, level: f64) -> CoverageTally {
     )
 }
 
-/// The reported-level and gate-level tallies of one coordinate, scored on the
-/// same replicates. The two records differ by level, so they need no label.
+/// The reported-level record and the gate-level tally of one coordinate, scored
+/// on the same replicates. The product publishes only the reported level, so the
+/// gate-level tally keeps no record and credits no unit.
 fn keyed_pair(test: &'static str, cell: Cell) -> [CoverageTally; 2] {
-    [keyed(test, cell, REPORTED_LEVEL), keyed(test, cell, GATE_LEVEL)]
+    [keyed(test, cell, REPORTED_LEVEL), CoverageTally::new(format!("{test}::l90_gate"), GATE_LEVEL)]
 }
 
-/// Bind one replicate's execution to both levels' tallies, as `record_pair`
-/// scores both from that execution.
+/// Bind one replicate's execution to the reported-level record; the record-less
+/// gate-level tally is never bound.
 fn bind_pair(tallies: &mut [CoverageTally; 2], study: &Study, result: &StudyResult) {
-    let [reported, gated] = tallies;
-    bind_all(&mut [reported, gated], study, result);
+    let [reported, _gated] = tallies;
+    bind_all(&mut [reported], study, result);
 }
 
 fn v(i: u32) -> VariableId {
@@ -189,7 +192,6 @@ const INTERFERENCE_CELL: Cell =
 /// so with a diffuse prior and a large ring the credible interval is
 /// frequency-calibrated.
 #[doc = "antecedent-calibration-group 555 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Bayesian/none ~ cov.interference_query.dag.bayesian.posterior_quantile.l90.interference_query_dag_bayesian_neighbor_count_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Bayesian/none ~ cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_query_dag_bayesian_neighbor_count_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -355,7 +357,6 @@ fn transport_truth_frozen(target: &[Individual]) -> f64 {
 /// captures exactly the trial-sampling uncertainty it conditions on, so
 /// `posterior_quantile` coverage is nominal.
 #[doc = "antecedent-calibration-group 556 grid"]
-#[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Bayesian/none ~ cov.transport_query.admg.bayesian.posterior_quantile.l90.transport_query_admg_bayesian_bootstrap_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Bayesian/none ~ cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_query_admg_bayesian_bootstrap_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]

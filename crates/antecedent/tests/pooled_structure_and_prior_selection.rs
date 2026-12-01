@@ -5,7 +5,10 @@
 //!   posteriors, atom for atom, and a study built on it carries the search, its declared structure
 //!   prior and the pooling over imputations in its contract exactly as a single compiled run's
 //!   posterior does.
-//! * The selection run by a study equals the selection run by hand on the same design, a
+//! * The selection run by a study equals the selection run by hand on the same design and, on an
+//!   intercept-only target with a known residual variance, the closed-form normal-normal
+//!   empirical-Bayes selection (marginal likelihood of the target mean on the grid, the
+//!   precision-weighted power-prior composition, and the conditional and uniform intervals), a
 //!   discrepant source is discounted below a concordant one, and the selection is recorded in the
 //!   assumptions of the result; with a diffuse prior the prior-regularized estimate for a weighted
 //!   target equals the unregularized one.
@@ -236,6 +239,98 @@ fn the_study_selection_equals_the_selection_run_by_hand_on_the_same_design() {
     assert_eq!(resolved.report.provenance_id(), report.provenance_id());
     assert_eq!(resolved.composed.prior, composed.prior);
     assert_eq!(resolved.composed.coefficient_names.as_deref().map(<[_]>::len), Some(2));
+
+    closed_form_selection_on_a_known_variance_intercept();
+}
+
+/// The study's empirical-Bayes selection against the normal-normal closed form.
+///
+/// Target `y_i = mu + e_i`, `e_i ~ N(0, 1)` known, 50 rows with mean exactly 1. Baseline
+/// `mu ~ N(0, 1e4)`; one source `N(1.3, 0.04)` raised to the power `alpha`, so the composed prior
+/// has precision `1e-4 + alpha / 0.04` and the precision-weighted mean. Given `alpha` the target
+/// mean is `N(m_alpha, v_alpha + 1 / n)` and the rest of the likelihood does not involve `alpha`,
+/// so type-II maximum likelihood over the grid `0, 0.05, ..., 1` maximizes
+/// `log N(ybar; m_alpha, v_alpha + 1 / n)`. At the selected `alpha` the posterior of `mu` is normal
+/// with precision `1 / v + n` and the precision-weighted mean; the conditional interval is its
+/// equal-tailed 95% interval, and the reported (uniform) interval is the `alpha = 0` interval
+/// widened to contain that estimate. Every quantity is derived here from those definitions.
+fn closed_form_selection_on_a_known_variance_intercept() {
+    const N: usize = 50;
+    const Z975: f64 = 1.959_963_984_540_054;
+    let (ybar, source_mean, source_variance, base_mean, base_variance) =
+        (1.0, 1.3, 0.04, 0.0, 1.0e4);
+    // Deviations of +-0.5 around the mean: their sum is exactly zero at an even row count.
+    let y: Vec<f64> = (0..N).map(|i| ybar + if i % 2 == 0 { 0.5 } else { -0.5 }).collect();
+    let data = TabularData::from_f64_columns([("y", y.as_slice())]).unwrap();
+    let mut baseline = gaussian_prior(vec![base_mean], vec![base_variance]);
+    baseline.push(PriorSpec::KnownResidualVariance(1.0));
+    let source = ExternalPriorSource {
+        id: Arc::from("closed_form_source"),
+        prior: gaussian_prior(vec![source_mean], vec![source_variance]),
+        weight: ExternalPriorWeight::power(1.0).unwrap(),
+        ess: None,
+    };
+    let resolved = OutcomePriorSelection::new(
+        vec![source],
+        baseline,
+        vec![Arc::from("intercept")],
+        AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes),
+    )
+    .unwrap()
+    .resolve(&data, v(0))
+    .unwrap();
+
+    let n = N as f64;
+    let composed = |alpha: f64| {
+        let precision = 1.0 / base_variance + alpha / source_variance;
+        (
+            (base_mean / base_variance + alpha * source_mean / source_variance) / precision,
+            1.0 / precision,
+        )
+    };
+    let score = |alpha: f64| {
+        let (mean, variance) = composed(alpha);
+        let total = variance + 1.0 / n;
+        -0.5 * (2.0 * std::f64::consts::PI * total).ln() - (ybar - mean).powi(2) / (2.0 * total)
+    };
+    let mut scored: Vec<(f64, f64)> =
+        (0..=20).map(|i| f64::from(i) / 20.0).map(|alpha| (score(alpha), alpha)).collect();
+    scored.sort_by(|a, b| b.0.total_cmp(&a.0));
+    // The best grid point wins by far more than any tie rule or rounding could decide.
+    assert!(scored[0].0 - scored[1].0 > 1e-5, "{scored:?}");
+    let alpha = scored[0].1;
+    assert_eq!(alpha, 0.55, "the closed form selects 0.55 on this design");
+    let report = &resolved.report;
+    assert_eq!(report.selected_alpha, alpha);
+    let (prior_mean, prior_variance) = composed(alpha);
+    let gaussian = resolved.composed.prior.gaussian_coefficients().expect("a Gaussian prior");
+    assert!((gaussian.mean[0] - prior_mean).abs() < 1e-12, "{} vs {prior_mean}", gaussian.mean[0]);
+    assert!(
+        (gaussian.variance[0] - prior_variance).abs() < 1e-12 * prior_variance,
+        "{} vs {prior_variance}",
+        gaussian.variance[0]
+    );
+    let posterior = |mean: f64, variance: f64| {
+        let precision = 1.0 / variance + n;
+        let centre = (mean / variance + n * ybar) / precision;
+        let half = Z975 / precision.sqrt();
+        (centre, (centre - half, centre + half))
+    };
+    let (estimate, conditional) = posterior(prior_mean, prior_variance);
+    let (_, target_only) = posterior(base_mean, base_variance);
+    let uniform = (target_only.0.min(estimate), target_only.1.max(estimate));
+    let near = |got: f64, want: f64, what: &str| {
+        assert!((got - want).abs() < 1e-9, "{what}: {got} vs {want}");
+    };
+    near(report.estimate, estimate, "estimate");
+    near(report.conditional_interval.0, conditional.0, "conditional lower");
+    near(report.conditional_interval.1, conditional.1, "conditional upper");
+    near(report.uniform_interval.0, uniform.0, "uniform lower");
+    near(report.uniform_interval.1, uniform.1, "uniform upper");
+    assert_eq!(report.discrepancy_bound, None);
+    near(report.interval.0, uniform.0, "reported lower");
+    near(report.interval.1, uniform.1, "reported upper");
+    assert_eq!(report.level, 0.95);
 }
 
 #[test]
@@ -396,6 +491,15 @@ fn the_selection_is_recorded_and_a_diffuse_prior_leaves_the_weighted_estimate_un
     let (plain, plain_ids) =
         effect(&build().estimator(AipwAte::new().with_bootstrap_replicates(0)).build().unwrap());
     assert!(plain_ids.iter().all(|id| !id.starts_with("power_prior_alpha_selected")));
+    // The weighted target is the Gaussian kernel `exp(-(z - 0.3)^2 / (2 * 0.8^2))` over
+    // `z ~ N(0, 1)`: a normal with mean `0.3 / 0.64 / (1 + 1 / 0.64)`, so the planted effect
+    // `1 + 0.5 z` averages to `1 + 0.5 * 0.182927 = 1.091463`. The doubly robust estimate on
+    // 2,000 rows (correct logistic propensity) has a standard error of about 0.03; 0.15 is five.
+    let weighted_truth = 1.0 + 0.5 * (0.3 / 0.64) / (1.0 + 1.0 / 0.64);
+    assert!(
+        (plain - weighted_truth).abs() < 0.15,
+        "the weighted estimate {plain} against the closed form {weighted_truth}"
+    );
 
     // Sources so diffuse that any discount leaves the regression where the data put it.
     let diffuse = selection(vec![

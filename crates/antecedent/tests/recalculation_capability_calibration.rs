@@ -563,13 +563,12 @@ fn cover_temporal(
             })
             .ok()?;
         let scalar = measured.report().scalars.first()?;
-        let standing =
-            matches!(scalar.calibration.status.as_str(), "calibrated" | "outside_measured_scope");
+        // The calibration slot annotates the interval from the records this test earns, so it
+        // never selects the replicates that measure it.
         (scalar.name == "effect"
             && close(scalar.level, LEVEL)
             && scalar.lower <= scalar.point
-            && scalar.point <= scalar.upper
-            && standing)
+            && scalar.point <= scalar.upper)
             .then_some((scalar.lower, scalar.upper))
     });
     let mut bound = false;

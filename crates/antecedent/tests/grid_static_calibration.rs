@@ -101,8 +101,9 @@ use common::static_dgp::{
     bernoulli, distribution_data, linear_ate_data, response_data, sigmoid, table, uniform,
 };
 use grid_cell::{
-    Cell, IntervalPair, ScalarAccuracy, Target, measure, measure_published_response,
-    measure_published_scalar_at, measure_sample_truths,
+    Cell, IntervalPair, PointTolerance, ScalarAccuracy, Target, measure,
+    measure_published_response, measure_published_scalar_at, measure_reported_from,
+    measure_sample_truths,
 };
 
 /// Posterior draws of a Bayesian execution.
@@ -1831,6 +1832,103 @@ fn score_anderson_rubin(result: &StudyResult) -> Vec<IntervalPair> {
 
 // ----------------------------------------------------------------- execution
 
+/// The point-accuracy tolerance of a design: three standard errors of its own scale.
+fn point_tolerance(design: &Design) -> PointTolerance {
+    PointTolerance::design_se(point_unit_sd(design.dgp))
+}
+
+/// The large-sample standard deviation of `sqrt(n) * (estimate - truth)` of the published
+/// point on each scored law, from its generator, with a 15-35% margin for the fitted
+/// nuisances. The smallest grid point is half the base `n` (500 or 600 base rows give
+/// `n` = 250 or 300; the 400-row laws 200; `joint_instrument_data` 90; `front_door_binary_data`
+/// 500); the tolerance there is `3 * unit_sd / sqrt(n)`.
+///
+/// Regression adjustments (a binary treatment `t` adjusted for `z`): the coefficient's sd is
+/// `sigma / sqrt(E[p (1 - p)])` with the propensity `p`: 2.31 (`linear_ate_data`, sigma 1),
+/// 2.14 (`cpdag_ate_data`), 2.07 to 2.13 (`pag_ate_data`), 2.08 (`compelled_ate_data`);
+/// declared 2.8, 2.6, 2.6, 2.6.
+fn point_unit_sd(dgp: &str) -> f64 {
+    match dgp {
+        // ATE 2; tolerance at n = 250: .53, .49, .49, .49.
+        "linear_ate_data" => 2.8,
+        "cpdag_ate_data" | "pag_ate_data" | "compelled_ate_data" => 2.6,
+        // Modifier-averaged effect (truths 1.4, 1.4, 2.4; n = 200): the average of the two
+        // modifier cells' coefficients, each `sigma^2 / (n * .5 * var(t | z))` with
+        // `var(t | z)` 1 (`conditional_dag_data`, `conditional_cpdag_data`) or 1.16
+        // (`conditional_pag_data`), so `sqrt(1 / var(t | z)) = 1`; the sample share of the
+        // modifier moves the target by `.8 * .5 / sqrt(n)` (variance .16): `sqrt(1.16) = 1.08`;
+        // declared 1.3, tolerance `.28`.
+        "conditional_dag_data" | "conditional_cpdag_data" | "conditional_pag_data" => 1.3,
+        // Binary treatment, the target is the sample's own modifier-average (truth 1.4;
+        // n = 200): the two cells' effects each have variance `1 / (.5 * E[p (1 - p)]) = 10`
+        // (`E[p (1 - p)] = .2`) over `n`, averaged `10 / 2`: sd 2.2; declared 2.8, tolerance .59.
+        "binary_conditional_data" => 2.8,
+        // Local-linear jump at the cutoff (truth 2.5; n = 200; bandwidth .8 covers 80% of the
+        // rows, `.4 n` per side): `sigma^2 * 4 / (.4 n)` per side's boundary intercept with a
+        // uniform kernel, `sqrt(2 * 4 * .25 / .4) = 2.2`; a triangular kernel is wider:
+        // declared 3.0, tolerance `.64`.
+        "discontinuity_data" => 3.0,
+        // Bayesian joint-linear IV (truth 2; n = 90): the Wald sd `sd(u) / (sd(z) * pi)` with
+        // structural error `shared + e` (sd 1.41), `sd(z) = .5` and first stage `pi = 2`:
+        // `1.41`; declared 2.0, tolerance `.63`.
+        "joint_instrument_data" => 2.0,
+        // Median shift .5 (n = 200): each arm's sample median has variance
+        // `(pi / 2) sigma_arm^2 / (n / 2)`, so `sqrt(pi (1 + 1.69)) = 2.9` on the sqrt(n) scale;
+        // declared 3.0, tolerance `.64`: above the truth .5, so the zero estimator passes at
+        // the smallest grid point (the effect is 2.4 standard errors there).
+        "randomized_median_data" => 3.0,
+        // Natural indirect effect `a b` (truth .3; n = 200): `m` on `t` has residual sd .8 over
+        // `sd(t) = 1.118` (sd(a) = .72) and `y` on `m` given `t, x` has residual sd 1 over
+        // `sd(m | t, x) = .8` (sd(b) = 1.25): `sqrt(.5^2 * .72^2 + .6^2 * 1.25^2) = .83`;
+        // declared .9, tolerance `.19`.
+        "mediation_data" => 0.9,
+        // Risk differences, probability scale. Stratified `discrete_effect_data` (truth .4;
+        // n = 300): strata effect variance `.25 / .15 + .09 / .35 = 1.92` over `n`, averaged
+        // with weights .5: `.96`, sd .98; declared 1.3, tolerance `.23`. Logistic g-computation
+        // risk difference over the sample's confounder (truths about .194; n = 250), by
+        // simulating the estimator (500 replicates): sd 0.98 (`binary_outcome_data`) and
+        // 0.94 (`compelled_binary_outcome_data`); declared 1.0, tolerance `.19`, just below the
+        // truth: a correct estimator passes with probability .997 and the zero estimator fails
+        // by a 2% margin.
+        "discrete_effect_data" => 1.3,
+        "binary_outcome_data" | "compelled_binary_outcome_data" => 1.0,
+        // Intervention response at dose 1 (truth 3, or 1 for `cpdag`; n = 250). The estimate
+        // is `ybar + b_t (1 - tbar)`, so its error is `delta_t + ebar` plus the covariate mean's
+        // contribution `.8 zbar` (population-mean truth only):
+        // `response_data` (`var(t | z) = .91`): `sqrt(.64 + 1 + 1.1) = 1.66`; centred
+        // `centred_response_data` `sqrt(1 + 1.1) = 1.45`; `independent_response_data`
+        // (`z` in the error, sigma^2 = 1.64): `sqrt(1.64 + 1.64 + .64) = 1.8`;
+        // `cpdag_response_data` (truth 1; `var(t | z) = 1`): `sqrt(1 + 1 + 1) = 1.73`, centred
+        // 1.41; `pag_response_data` (`var(t | z) = 1.16`): `sqrt(.64 + 1 + .86) = 1.58`,
+        // centred 1.3. Declared 2.2 for all; tolerance `.42` at n = 250. The mean curves use the
+        // same laws at doses -1, 0, 1 (the same bound holds at the outer doses); the CPDAG curve
+        // has truths -1, 0, 1, so its dose 0 is within tolerance of the zero estimator.
+        "response_data"
+        | "centred_response_data"
+        | "independent_response_data"
+        | "cpdag_response_data"
+        | "centred_cpdag_response_data"
+        | "pag_response_data"
+        | "centred_pag_response_data" => 2.2,
+        // Joint level at (1, 1) and the sample's mean `z` (truth .9; n = 250): the prediction
+        // at `(t1, t2) = (1, 1)`, one unit from the arm means .5, has variance
+        // `sigma^2 (1 + 2 * .25 / .25 * .5) = 3 sigma^2` with sigma .5: `.87`; declared 1.2,
+        // tolerance `.23`.
+        "codetermined_response_data" => 1.2,
+        // `P(Y = 1 | do(t = 1))` (n = 300 or 500, truths .465, .7, .6, .57): the standardized
+        // stratum means, `.59` (`distribution_data`: `.25 * (.45 * .55 / .15 + .48 * .52 / .35)`),
+        // `.47` (`compelled_binary_data`, adjusting `w`), `.48` (`collider_binary_data`,
+        // `.24 / .5`), and `.57` simulated for the plug-in front-door formula of
+        // `front_door_binary_data` (sd .76 at n = 500): sds .77, .68, .69, .76; declared 1.0
+        // each, tolerance `.17` (n = 300) and `.13` (n = 500).
+        "distribution_data"
+        | "compelled_binary_data"
+        | "collider_binary_data"
+        | "front_door_binary_data" => 1.0,
+        other => panic!("{other}: no point-accuracy scale is declared for this generator"),
+    }
+}
+
 fn execute(
     design: &Design,
     (via, suite): Variant,
@@ -1880,6 +1978,9 @@ enum StudyScore {
     Legacy,
     PublishedScalar(ScalarAccuracy, ScalarInterval),
     PublishedResponse,
+    /// Only the interval the result publishes at the reported level: no reconstructed
+    /// gate-level interval, which no unit publishes and so no record can own.
+    Reported,
 }
 
 #[derive(Clone, Copy)]
@@ -1893,8 +1994,22 @@ impl StudyScore {
         Self::PublishedScalar(
             ScalarAccuracy {
                 level: 0.95,
-                tolerance: 0.5,
-                criterion: "absolute_effect_error_at_most_0.5",
+                tolerance: DESIGN_SCALED,
+                criterion: "absolute_effect_error_within_three_design_standard_errors",
+                point: StudyResult::effect,
+            },
+            ScalarInterval::FromResult,
+        )
+    }
+
+    /// A risk difference, on the probability scale: the design's own standard deviation
+    /// ([`point_unit_sd`]) keeps the tolerance below the effect.
+    const fn risk_difference() -> Self {
+        Self::PublishedScalar(
+            ScalarAccuracy {
+                level: 0.95,
+                tolerance: DESIGN_SCALED,
+                criterion: "absolute_risk_difference_error_within_three_design_standard_errors",
                 point: StudyResult::effect,
             },
             ScalarInterval::FromResult,
@@ -1905,8 +2020,8 @@ impl StudyScore {
         Self::PublishedScalar(
             ScalarAccuracy {
                 level: 0.95,
-                tolerance: 0.15,
-                criterion: "absolute_indirect_effect_error_at_most_0.15",
+                tolerance: DESIGN_SCALED,
+                criterion: "absolute_indirect_effect_error_within_three_design_standard_errors",
                 point: StudyResult::effect,
             },
             ScalarInterval::FromResult,
@@ -2003,7 +2118,7 @@ fn measure_coordinate(
                 },
                 run,
                 score,
-                accuracy,
+                ScalarAccuracy { tolerance: point_tolerance(design), ..accuracy },
             );
         }
         StudyScore::PublishedResponse => measure_published_response(
@@ -2012,7 +2127,12 @@ fn measure_coordinate(
             truths,
             |rep, variant| Some(run(rep, variant)),
             &(0..design.targets.len()).collect::<Vec<_>>(),
+            point_tolerance(design),
         ),
+        StudyScore::Reported => {
+            assert!(design.sample_truth.is_none(), "{test}: a reported cell has fixed truths");
+            measure_reported_from(cell, &design.targets, run, design.score, 0);
+        }
         StudyScore::Legacy => match design.sample_truth {
             Some(_) => measure_sample_truths(cell, &design.targets, truths, run, design.score),
             None => measure(cell, &design.targets, run, design.score),
@@ -2045,17 +2165,22 @@ use Class::TemporalAdmg as OnTemporalAdmg;
 use Class::{Admg as OnAdmg, Cpdag as OnCpdag, Dag as OnDag, Pag as OnPag};
 use Mode::{Bayesian, Frequentist};
 
+/// The tolerance of every scored design: three standard errors of the design's own
+/// `sqrt(n)`-scale sd, which [`point_unit_sd`] states per generator and
+/// `measure_coordinate` substitutes for this placeholder.
+const DESIGN_SCALED: PointTolerance = PointTolerance::design_se(f64::NAN);
+
 const RESPONSE_ACCURACY: ScalarAccuracy = ScalarAccuracy {
     level: 0.95,
-    tolerance: 0.5,
-    criterion: "absolute_response_error_at_most_0.5",
+    tolerance: DESIGN_SCALED,
+    criterion: "absolute_response_error_within_three_design_standard_errors",
     point: response_point,
 };
 
 const DISTRIBUTION_ACCURACY: ScalarAccuracy = ScalarAccuracy {
     level: 0.95,
-    tolerance: 0.125,
-    criterion: "absolute_probability_error_at_most_0.125",
+    tolerance: DESIGN_SCALED,
+    criterion: "absolute_probability_error_within_three_design_standard_errors",
     point: distribution_point,
 };
 
@@ -3135,7 +3260,7 @@ coverage_tests! {
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_none.v2_structure_accepted"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_glm_adjustment: 0x57A7_0020, glm_adjustment(OnPag),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::risk_difference();
     #[doc = "antecedent-calibration-group 1183 grid"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_cheap"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_cheap"]
@@ -3278,7 +3403,7 @@ coverage_tests! {
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_none.v2_structure_accepted"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_glm_adjustment: 0x57A7_002B, glm_adjustment(OnCpdag),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::risk_difference();
     #[doc = "antecedent-calibration-group 1194 grid"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_cheap"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_cheap"]
@@ -3569,17 +3694,14 @@ coverage_tests! {
     mediation_dag_frequentist_given: 0x57A7_0045, mediation(Frequentist),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::mediation();
     #[doc = "antecedent-calibration-group 1220 grid"]
-    #[doc = "antecedent-calibration-assay matrix:AverageEffect/CoDetermined/explicit/Bayesian/none all_observed.mean cov.average_effect.co_determined.bayesian.posterior_quantile.l90.average_effect_codetermined_tier_bayesian_given.v2_validation_none"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/CoDetermined/explicit/Bayesian/none all_observed.mean cov.average_effect.co_determined.bayesian.posterior_quantile.l95.average_effect_codetermined_tier_bayesian_given.v2_validation_none"]
     average_effect_codetermined_tier_bayesian_given: 0x57A7_0046, codetermined_effect(),
-        [(Explicit, None)];
+        [(Explicit, None)], StudyScore::Reported;
     #[doc = "antecedent-calibration-group 1221 grid"]
-    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l90.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_0"]
-    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l90.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_1"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_0"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_1"]
     average_effect_undecided_tier_bayesian_given: 0x57A7_0047, undecided_tier_effect(),
-        [(Explicit, None)];
+        [(Explicit, None)], StudyScore::Reported;
     #[doc = "antecedent-calibration-group 1223 grid"]
     #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/cheap natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_given.v2_validation_cheap"]
     #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_given.v2_validation_cheap"]
@@ -3704,5 +3826,5 @@ coverage_tests! {
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_given_functional_effect.v2_validation_none.v2_structure_accepted"]
     #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_given_functional_effect.v2_validation_none.v2_structure_accepted"]
     average_effect_dag_bayesian_given_functional_effect: 0x57A7_006F, functional_effect(Bayesian),
-        [(Accepted, None)], StudyScore::effect();
+        [(Accepted, None)], StudyScore::risk_difference();
 }

@@ -42,15 +42,15 @@
 
 mod common;
 
-use antecedent_core::ExecutionContext;
-use antecedent_estimate::measurement::{
-    SoftExposureCombination, correct_detection_dependent_prevalence,
-    correct_exposure_misclassification, correct_soft_exposure_effect, fit_repeat_codings,
+use antecedent::analysis::Study;
+use antecedent::analysis::kernel_programs::exposure_measurement::{
+    DetectionColumns, RepeatCodings, SoftExposureColumns, SoftExposureMethod,
 };
+use antecedent_core::ExecutionContext;
 use antecedent_stats::measurement_error::{
-    BinaryErrorRates, DetectionAdjusted, DetectionData, DetectionDeclaration, DetectionFunction,
+    BinaryErrorRates, DetectionAdjusted, DetectionDeclaration, DetectionFunction,
     ExposureErrorStructure, ExposureOutcomeCounts, FalsePositiveRate, LatentClassConstraints,
-    LatentClassData, LatentClassSettings, SoftExposureData,
+    LatentClassSettings,
 };
 use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian, grid_n,
@@ -82,11 +82,13 @@ fn measure(
     measure_as(test, dgp, capability, None, interval, truth, seed_base, replicate);
 }
 
+/// `product` is the scored product and the label that keeps its record distinct among the
+/// products one test emits.
 fn measure_as(
     test: &'static str,
     dgp: &'static str,
     capability: &str,
-    product: Option<&'static str>,
+    product: Option<(&'static str, &'static str)>,
     interval: &'static str,
     truth: f64,
     seed_base: u64,
@@ -94,15 +96,19 @@ fn measure_as(
 ) {
     let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL)
         .measures("capability", capability);
-    if let Some(product) = product {
-        tally = tally.for_product(product);
+    if let Some((product, label)) = product {
+        tally = tally.labelled(label).for_product(product);
     }
     let readings = map_replicates(n_sim(), |rep| replicate(grid_seed(seed_base + rep)));
     for reading in readings {
-        let Some(reading) = reading else {
+        let Some(mut reading) = reading else {
             tally.skip();
             continue;
         };
+        if product.is_some() {
+            // The compiled route published this capability's unit (its publication receipt).
+            reading.construction.unit = Some(format!("capability\t{capability}"));
+        }
         tally.bind_validation(
             &reading.construction,
             ScopeFacts {
@@ -193,7 +199,11 @@ fn exposure_reading(
     counts: ExposureOutcomeCounts,
     dependence: &str,
 ) -> Option<Reading> {
-    let fit = correct_exposure_misclassification(&counts, &structure, 0.1, &ctx(seed)).ok()?;
+    let rows = counts.cases + counts.controls;
+    let fit = Study::compile_exposure_misclassification(counts, structure, 0.1, &ctx(seed))
+        .ok()?
+        .correct(&ctx(seed))
+        .ok()?;
     Some(Reading {
         interval: fit.estimate.wald_interval(REPORTED_LEVEL).ok()?,
         construction: construction(
@@ -204,7 +214,7 @@ fn exposure_reading(
             "Frequentist",
             "exposure_log_odds_ratio",
         ),
-        rows: counts.cases + counts.controls,
+        rows,
     })
 }
 
@@ -301,14 +311,17 @@ fn soft_replicate(seed: u64, imputed: bool) -> Option<Reading> {
         q.push(qi);
         z.push(zi);
     }
-    let data =
-        SoftExposureData { outcome: &y, probability: &q, covariates: &z, covariate_count: 1 };
-    let combination = if imputed {
-        SoftExposureCombination::MultipleImputation { draw_count: 30, seed }
+    let columns =
+        SoftExposureColumns { outcome: y, probability: q, covariates: z, covariate_count: 1 };
+    let method = if imputed {
+        SoftExposureMethod::MultipleImputation { draw_count: 30, seed }
     } else {
-        SoftExposureCombination::PosteriorMean
+        SoftExposureMethod::PosteriorMean
     };
-    let effect = correct_soft_exposure_effect(&data, &combination, &ctx(seed)).ok()?;
+    let effect = Study::compile_soft_exposure_effect(columns, method, &ctx(seed))
+        .ok()?
+        .correct(&ctx(seed))
+        .ok()?;
     Some(Reading {
         interval: effect.estimate.wald_interval(REPORTED_LEVEL).ok()?,
         construction: construction(
@@ -395,14 +408,16 @@ fn detection_replicate(seed: u64, estimated: bool) -> Option<Reading> {
             slope_variance: 0.0,
         }
     };
-    let data = DetectionData { detected: &detected, covariate: &covariate };
-    let result = correct_detection_dependent_prevalence(
-        &data,
-        &DetectionDeclaration::Full(function),
-        &FalsePositiveRate::NONE,
+    let columns = DetectionColumns { detected, covariate };
+    let result = Study::compile_detection_dependent_prevalence(
+        columns,
+        DetectionDeclaration::Full(function),
+        FalsePositiveRate::NONE,
         0.1,
         &ctx(seed),
     )
+    .ok()?
+    .correct(&ctx(seed))
     .ok()?;
     let DetectionAdjusted::Point(_) = result.adjusted else { return None };
     Some(Reading {
@@ -533,19 +548,16 @@ fn latent_class_replicate(seed: u64, ordinal: bool) -> Option<Reading> {
             codings.push(category(&laws[k][level], next()));
         }
     }
-    let data = LatentClassData {
-        codings: &codings,
-        units: n,
-        coding_count: 3,
-        categories,
-        latent_levels: levels,
-    };
-    let fit = fit_repeat_codings(
-        &data,
-        &LatentClassConstraints::default(),
-        &LatentClassSettings { seed, ..LatentClassSettings::default() },
+    let codings =
+        RepeatCodings { codings, units: n, coding_count: 3, categories, latent_levels: levels };
+    let fit = Study::compile_repeat_codings(
+        codings,
+        LatentClassConstraints::default(),
+        LatentClassSettings { seed, ..LatentClassSettings::default() },
         &ctx(seed),
     )
+    .ok()?
+    .fit(&ctx(seed))
     .ok()?;
     let errors = fit.standard_errors.as_ref()?;
     let top = levels - 1;
@@ -598,48 +610,51 @@ fn measurement_repeat_codings_ordinal_latent_class_wald_l95() {
 }
 
 #[doc = "antecedent-calibration-group 1993 grid"]
-#[doc = "antecedent-calibration-assay capability:measurement.exposure_misclassification measurement.exposure_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.exposure_misclassification_wald_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.soft_exposure measurement.soft_exposure.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.soft_exposure_wald_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.detection_dependent_prevalence measurement.detection_dependent_prevalence.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.detection_prevalence_wald_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.repeat_codings_latent_class measurement.repeat_codings_latent_class.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.repeat_codings_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.exposure_misclassification measurement.exposure_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.exposure_misclassification"]
+#[doc = "antecedent-calibration-assay capability:measurement.soft_exposure measurement.soft_exposure.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.soft_exposure"]
+#[doc = "antecedent-calibration-assay capability:measurement.detection_dependent_prevalence measurement.detection_dependent_prevalence.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.detection_prevalence"]
+#[doc = "antecedent-calibration-assay capability:measurement.repeat_codings_latent_class measurement.repeat_codings_latent_class.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_exposure_wald_products.v2_validation_not_applicable.repeat_codings"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_exposure_wald_products() {
     measure_as(
-        "exposure_misclassification_wald_interval",
+        "measurement_exposure_wald_products",
         "exposure_error_by_outcome_validated_log_odds_ratio",
         "measurement.exposure_misclassification",
-        Some("measurement.exposure_misclassification.wald_interval"),
+        Some((
+            "measurement.exposure_misclassification.wald_interval",
+            "exposure_misclassification",
+        )),
         WALD,
         (8.0_f64 / 3.0).ln(),
         0x4E01_0000,
         exposure_by_outcome_replicate,
     );
     measure_as(
-        "soft_exposure_wald_interval",
+        "measurement_exposure_wald_products",
         "calibrated_exposure_probability_coefficient_2",
         "measurement.soft_exposure",
-        Some("measurement.soft_exposure.wald_interval"),
+        Some(("measurement.soft_exposure.wald_interval", "soft_exposure")),
         WALD,
         2.0,
         0x4E03_0000,
         |seed| soft_replicate(seed, false),
     );
     measure_as(
-        "detection_prevalence_wald_interval",
+        "measurement_exposure_wald_products",
         "count_dependent_detection_declared_exactly_prevalence_0_3",
         "measurement.detection_dependent_prevalence",
-        Some("measurement.detection_dependent_prevalence.wald_interval"),
+        Some(("measurement.detection_dependent_prevalence.wald_interval", "detection_prevalence")),
         WALD,
         0.3,
         0x4E05_0000,
         |seed| detection_replicate(seed, false),
     );
     measure_as(
-        "repeat_codings_wald_interval",
+        "measurement_exposure_wald_products",
         "three_conditionally_independent_binary_codings_prevalence_0_3",
         "measurement.repeat_codings_latent_class",
-        Some("measurement.repeat_codings_latent_class.wald_interval"),
+        Some(("measurement.repeat_codings_latent_class.wald_interval", "repeat_codings")),
         WALD,
         0.3,
         0x4E07_0000,

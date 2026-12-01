@@ -19,6 +19,11 @@ use antecedent::analysis::composition::{
     BundleBuilder, SuppliedSources, consume, export_bundle, mean_decision_bytes,
 };
 use antecedent::analysis::design_ranking::{DesignRankingRequestWire, evaluate};
+use antecedent::analysis::input_decision_programs::compile_supported_input_decision;
+use antecedent::analysis::joint_law_propagation::{
+    published_aligned_draw_moments, published_interventional_probability_above,
+    published_loaded_joint_moments, published_posterior_interval,
+};
 use antecedent::analysis::native_claims::{
     NativeDecisionSource, NativeResponseClaim, NativeResponseContext,
 };
@@ -42,7 +47,7 @@ use antecedent_core::{
 };
 use antecedent_data::TabularData;
 use antecedent_design::composition_boundary::{
-    DecisionInput, SupportPolicy, TrustEvidence, TrustRequirement, evaluate_with_support,
+    DecisionInput, SupportPolicy, TrustEvidence, TrustRequirement,
 };
 use antecedent_design::decision_artifact::{
     DecisionContractArtifact, DecisionResultArtifact, source_digest,
@@ -345,8 +350,16 @@ fn multi_source_decision() -> Vec<f64> {
         TrustRequirement::Unrestricted,
     )
     .unwrap();
-    let decided =
-        evaluate_with_support(&contract, &[input], &SupportPolicy::compare_supported()).unwrap();
+    let ctx = ExecutionContext::for_tests(22_050);
+    let decided = compile_supported_input_decision(
+        contract,
+        vec![input],
+        SupportPolicy::compare_supported(),
+        &ctx,
+    )
+    .unwrap()
+    .execute(&ctx)
+    .unwrap();
     vec![
         decided.outcomes[0].expected_utility,
         decided.outcomes[1].expected_utility,
@@ -604,6 +617,7 @@ fn posterior_quantity(meaning: DistributionMeaningWire) -> ScientificQuantity {
 fn gaussian_tail_errors(meaning: DistributionMeaningWire, seed: u64) -> (Vec<f64>, bool) {
     const REPETITIONS: u64 = 200;
     let quantity = posterior_quantity(meaning);
+    let ctx = ExecutionContext::for_tests(seed);
     let mut values = Vec::new();
     let mut passed = true;
     for mass in [0.5, 0.9] {
@@ -618,7 +632,7 @@ fn gaussian_tail_errors(meaning: DistributionMeaningWire, seed: u64) -> (Vec<f64
                 let draws: Vec<f64> = (0..n).map(|_| draw()).collect();
                 let identity = law_identity(meaning, std::slice::from_ref(&quantity));
                 let artifact = reread(&law(identity, 1, draws, None));
-                let Ok((low, high)) = artifact.posterior_equal_tailed_interval(0, mass) else {
+                let Ok((low, high)) = published_posterior_interval(&artifact, 0, mass, &ctx) else {
                     return (values, false);
                 };
                 let (a, b) = ((low + z) / se, (high - z) / se);
@@ -836,13 +850,9 @@ fn python_built_law_values() -> Vec<f64> {
         "py_joint_law.bin",
         "run `python python/tests/generate_cross_surface_fixtures.py` from the repo root",
     );
-    let loaded = DistributionArtifact::from_bytes(&bytes, &identity).unwrap();
-    vec![
-        loaded.mean(0).unwrap(),
-        loaded.mean(1).unwrap(),
-        loaded.covariance(0, 1).unwrap(),
-        loaded.joint_expectation(0, 1, |x, y| x * y).unwrap(),
-    ]
+    published_loaded_joint_moments(&bytes, &identity, &ExecutionContext::for_tests(22_830))
+        .unwrap()
+        .to_vec()
 }
 
 #[doc = "antecedent-calibration-group 2283 once"]
@@ -937,7 +947,7 @@ fn rollout_values() -> Vec<f64> {
     )
     .unwrap();
     let bytes = artifact.to_bytes("rollout").unwrap();
-    let decoded = antecedent_design::rollout_artifact::consume(&bytes, &artifact.binding).unwrap();
+    let decoded = antecedent::design::rollout_artifact::consume(&bytes, &artifact.binding).unwrap();
     let ranking = antecedent_design::design_ranking_artifact::consume(
         &decoded.ranking_artifact,
         &ConsumeExpectation::default(),
@@ -1082,13 +1092,9 @@ fn weighted_joint_values() -> Vec<f64> {
     let identity = law_identity(DistributionMeaningWire::InterventionalPredictive, &columns);
     let artifact =
         reread(&law(identity, 2, vec![0.0, 0.0, 1.0, 2.0, 3.0, 1.0], Some(vec![2.0, 1.0, 1.0])));
-    vec![
-        artifact.mean(0).unwrap(),
-        artifact.mean(1).unwrap(),
-        artifact.covariance(0, 1).unwrap(),
-        artifact.joint_expectation(0, 1, |x, y| x * y).unwrap(),
-        artifact.interventional_probability_above(1, 0.5).unwrap(),
-    ]
+    published_aligned_draw_moments(&artifact, (1, 0.5), &ExecutionContext::for_tests(22_860))
+        .unwrap()
+        .to_vec()
 }
 
 #[doc = "antecedent-calibration-group 2286 once"]
@@ -1235,11 +1241,15 @@ fn interventional_meaning_values() -> Vec<f64> {
     ];
     let identity = law_identity(DistributionMeaningWire::InterventionalPredictive, &columns);
     let artifact = reread(&law(identity, 2, vec![0.0, 0.0, 1.0, 2.0], None));
+    let ctx = ExecutionContext::for_tests(22_890);
+    let above = |column, threshold| {
+        published_interventional_probability_above(&artifact, column, threshold, &ctx).unwrap()
+    };
     vec![
-        artifact.interventional_probability_above(1, 1.0).unwrap(),
-        artifact.interventional_probability_above(0, 0.5).unwrap(),
-        artifact.interventional_probability_above(0, 1.0).unwrap(),
-        artifact.interventional_probability_above(0, -1.0).unwrap(),
+        above(1, 1.0),
+        above(0, 0.5),
+        above(0, 1.0),
+        above(0, -1.0),
         artifact.covariance(0, 1).unwrap(),
     ]
 }

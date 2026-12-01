@@ -683,7 +683,7 @@ fn staggered_event_study_interval(seed: u64) -> Option<Scored> {
     cluster_scored(&study, &result, interval, CLUSTER_TRUTH)
 }
 
-#[doc = "antecedent-calibration-group 1937 grid"]
+#[doc = "antecedent-calibration-group 1937 once"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:panel_2x2:cluster_change_scores_cr1:pointwise_95_normal_interval ~ cov.panel_did.randomized_trial.frequentist.analytic_se.l95.panel_2x2_cluster_change_score_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -696,7 +696,7 @@ fn panel_2x2_cluster_change_score_interval() {
     );
 }
 
-#[doc = "antecedent-calibration-group 1938 grid"]
+#[doc = "antecedent-calibration-group 1938 once"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:repeated_cross_section_2x2:four_cell_cluster_scores_cr1:pointwise_95_normal_interval ~ cov.panel_did.randomized_trial.frequentist.analytic_se.l95.repeated_cross_section_cluster_score_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
@@ -709,7 +709,7 @@ fn repeated_cross_section_cluster_score_interval() {
     );
 }
 
-#[doc = "antecedent-calibration-group 1939 grid"]
+#[doc = "antecedent-calibration-group 1939 once"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_event_study:never_treated_event_study_cluster_cr1:post_adoption_event_time_pointwise_95_normal_intervals ~ cov.panel_did.randomized_trial.frequentist.analytic_se.l95.staggered_event_study_cluster_score_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]

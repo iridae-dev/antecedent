@@ -19,8 +19,9 @@
 //!   (`quasi.synthetic_control_conformal`). The rows of the panel are independent over time, so
 //!   the refit residuals are exchangeable and the permutation test is exact: its p-value is a
 //!   multiple of one over the permutation count `n`, so its size is `floor(0.05 n) / n`. The
-//!   per-period designs use `20 k - 1` pre-periods (`n = 20 k`) and the constant-effect design
-//!   `20 k - 5` pre-periods with five post periods (`n = 20 k`), where that size is exactly 5%
+//!   per-period designs use `20 k - 1` pre-periods (`n = 20 k`, 39 to 159) and the
+//!   constant-effect design `20 k - 5` pre-periods with five post periods (`n = 20 k`, 55 to
+//!   155, since the row admits from 39 pre-periods), where that size is exactly 5%
 //!   and the two-sided band applies. At any other count the set is conservative by the same
 //!   discreteness. The constant-effect design adds one constant effect to every post period,
 //!   which is the null that test inverts.
@@ -344,11 +345,12 @@ enum ConformalSet {
 
 impl ConformalSet {
     /// Pre-periods at the current grid point: the permutation count is a multiple of twenty.
+    /// The row admits from 39 pre-periods, so the constant-effect design starts at a count of
+    /// sixty (55 pre-periods), the smallest multiple of twenty it admits.
     fn pre_periods(self) -> usize {
-        let twenties = 20 * SampleGrid::STANDARD.n(4);
         match self {
-            Self::Period(_) => twenties - 1,
-            Self::Constant => twenties - POST_PERIODS,
+            Self::Period(_) => 20 * SampleGrid::STANDARD.n(4) - 1,
+            Self::Constant => 20 * SampleGrid::SHORT_SERIES.n(4) - POST_PERIODS,
         }
     }
 

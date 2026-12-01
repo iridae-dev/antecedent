@@ -84,6 +84,9 @@ fn draw_poisson(rate: f64, rng: &mut CausalRng) -> u64 {
 
 // ------------------------------------------------------- the association through the study
 
+/// The capability every association record of this file measures.
+const ASSOCIATION_UNIT: &str = "association.conjugate_count_posterior";
+
 /// The one posterior interval an association study publishes for its single cell, with the
 /// construction the runtime keys it under (interval and functional set to what is scored).
 fn cell_interval(
@@ -110,7 +113,8 @@ fn cell_interval(
         dependence: "iid".into(),
         functional: functional.into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        // The record's owner: the capability this association route publishes for.
+        unit: Some(format!("capability\t{ASSOCIATION_UNIT}")),
         ..base
     };
     let scope = ScopeFacts { replicates_ok: None, posterior_draws: None, ..scope };
@@ -164,7 +168,7 @@ fn measure_study(
         RecordKey { test, dgp, interval: POSTERIOR_INTERVAL },
         REPORTED_LEVEL,
     )
-    .measures("capability", "association.conjugate_count_posterior");
+    .measures("capability", ASSOCIATION_UNIT);
     for run in map_replicates(n_sim(), runs) {
         let Some(((band, reported), truth)) = run else {
             tally.skip();
@@ -281,8 +285,11 @@ fn measure_selection(
     let capability = if construction.1.estimator == "select_linear_power_prior" {
         "prior.composed_named_coordinates"
     } else {
-        "association.conjugate_count_posterior"
+        ASSOCIATION_UNIT
     };
+    // The record's owner: the capability the selection lowering is compiled to.
+    let owned =
+        Construction { unit: Some(format!("capability\t{capability}")), ..construction.1.clone() };
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: construction.0 },
         REPORTED_LEVEL,
@@ -294,7 +301,7 @@ fn measure_selection(
             continue;
         };
         tally.bind_validation(
-            &construction.1,
+            &owned,
             ScopeFacts {
                 row_count: rows as u64,
                 replicates_ok: None,

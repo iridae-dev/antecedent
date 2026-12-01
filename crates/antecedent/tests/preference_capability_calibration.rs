@@ -1,9 +1,11 @@
 //! Measurement assays for preference, recovery and effect-constancy products that had no source
 //! assay.
 //!
-//! * Certified preference enclosure: value `x0 - w x1` over `w in [0, 1]` with two equally
-//!   weighted draws; by hand `A` is worth `10 - 4w` in `[6, 10]` and `B` is worth `6 - w` in
-//!   `[5, 6]`, so `A` is necessarily best and `B`'s regret is `4 - 3w` in `[1, 4]`.
+//! * Certified preference enclosure: value `x0 - w^2 x1` over `w in [0, 1]` with two equally
+//!   weighted draws, decided through the compiled trade-off route (the squared parameter is a
+//!   shape parameter, so the route rule sends every policy to the certified family); by hand
+//!   `A` is worth `10 - 4w^2` in `[6, 10]` and `B` is worth `6 - w^2` in `[5, 6]`, so `A` is
+//!   necessarily best and `B`'s regret is `4 - 3w^2` in `[1, 4]`.
 //! * Choice-model trade-off interval: logit choices at consistency 1 and trade-off 1.5 among
 //!   three options; the `theta_hat +- z se` interval is scored for coverage of 1.5.
 //! * Sampled observation recovery BCa: the recovered effect, the grouped delete-one jackknife,
@@ -33,11 +35,14 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use antecedent::Study;
+use antecedent::analysis::claim_decision_programs::ContractSource;
 use antecedent::analysis::effect_constancy::{
     DependenceWire, EffectConstancy, EffectConstancyRequestWire, EffectEstimandWire, FamilyWire,
     PartitionWire,
 };
 use antecedent::analysis::effect_constancy_consumers::ConstancyConsumers;
+use antecedent::analysis::preference_learning_programs::compile_choice_model;
+use antecedent::analysis::tradeoff_decision_programs::compile_tradeoff_decision;
 use antecedent_contract::QuantityRole;
 use antecedent_contract::ScientificQuantity;
 use antecedent_core::ExecutionContext;
@@ -46,15 +51,15 @@ use antecedent_design::choice_record::{
 };
 use antecedent_design::decision_contract::{ActionKind, DecisionCriterion, StructuralPolicy};
 use antecedent_design::preference_certified::{
-    CertifiedOptions, CertifiedPreferenceResult, CertifiedVerdict, evaluate_preference_certified,
+    CertifiedOptions, CertifiedPreferenceResult, CertifiedVerdict,
 };
 use antecedent_design::preference_choice_model::{
     CALIBRATION_INTERVAL_METHOD, ChoiceModelOptions, CovarianceKind, calibration_basis,
-    estimate_choice_model,
 };
 use antecedent_design::preference_contract::{
     ActionInput, PreferenceAction, PreferenceContract, PreferencePolicy,
 };
+use antecedent_design::preference_evaluation::{PreferenceEvaluation, PreferenceEvaluationOptions};
 use antecedent_design::preference_model::{
     Attribute, PreferenceExpr as P, PreferenceParameter, PreferenceSet, ValueModel,
 };
@@ -204,7 +209,12 @@ fn affine_contract(policy: PreferencePolicy) -> PreferenceContract {
                 }],
                 vec![],
             ),
-            value: P::difference(P::Attribute(0), P::product(P::Parameter(0), P::Attribute(1))),
+            // `w` enters squared: a shape parameter, so the contract compiles to the certified
+            // family (`preference_decision.certified`) under every policy.
+            value: P::difference(
+                P::Attribute(0),
+                P::product(P::product(P::Parameter(0), P::Parameter(0)), P::Attribute(1)),
+            ),
             utility_units: UNITS.into(),
         },
         actions: vec![action("A", "a_gain", "a_cost"), action("B", "b_gain", "b_cost")],
@@ -231,33 +241,34 @@ fn bounds_of(result: &CertifiedPreferenceResult, id: &str) -> Option<(f64, f64)>
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn certified_enclosure_matches_the_hand_margins() {
-    // E[x0 - w x1] is 10 - 4w for A and 6 - w for B on w in [0, 1]: A's value lies in [6, 10],
-    // B's in [5, 6], A beats B by 4 - 3w >= 1 everywhere, so one box certifies A necessarily
-    // best and B's worst-case regret is 4. Maximin and minimax regret both choose A.
+    // E[x0 - w^2 x1] is 10 - 4w^2 for A and 6 - w^2 for B on w in [0, 1]: A's value lies in
+    // [6, 10], B's in [5, 6], A beats B by 4 - 3w^2 >= 1 everywhere, so one box certifies A
+    // necessarily best and B's worst-case regret is 4. Maximin and minimax regret both choose A.
     let test = "certified_enclosure_matches_the_hand_margins";
-    let source = affine_law();
-    let options = CertifiedOptions { max_boxes: 64, min_width_fraction: 0.0, tie_tolerance: 1e-9 };
-    let invariant = evaluate_preference_certified(
-        &affine_contract(PreferencePolicy::RequireInvariantBestAction),
-        &source,
-        None,
-        options,
-    )
-    .unwrap_or_else(|error| panic!("{test}: {error:?}"));
-    let maximin = evaluate_preference_certified(
-        &affine_contract(PreferencePolicy::Maximin),
-        &source,
-        None,
-        options,
-    )
-    .unwrap_or_else(|error| panic!("{test}: {error:?}"));
-    let regret = evaluate_preference_certified(
-        &affine_contract(PreferencePolicy::MinimaxRegret),
-        &source,
-        None,
-        options,
-    )
-    .unwrap_or_else(|error| panic!("{test}: {error:?}"));
+    let options = PreferenceEvaluationOptions {
+        certified: CertifiedOptions { max_boxes: 64, min_width_fraction: 0.0, tie_tolerance: 1e-9 },
+        ..PreferenceEvaluationOptions::default()
+    };
+    let ctx = ExecutionContext::for_tests(1);
+    let decide = |policy: PreferencePolicy| -> CertifiedPreferenceResult {
+        let evaluation = compile_tradeoff_decision(
+            affine_contract(policy),
+            None,
+            options,
+            ContractSource::Law(affine_law()),
+            &ctx,
+        )
+        .unwrap_or_else(|error| panic!("{test}: {error:?}"))
+        .execute(&ctx)
+        .unwrap_or_else(|error| panic!("{test}: {error:?}"));
+        match evaluation {
+            PreferenceEvaluation::Certified(result) => *result,
+            PreferenceEvaluation::Exact(_) => panic!("{test}: the exact route answered"),
+        }
+    };
+    let invariant = decide(PreferencePolicy::RequireInvariantBestAction);
+    let maximin = decide(PreferencePolicy::Maximin);
+    let regret = decide(PreferencePolicy::MinimaxRegret);
     let a = bounds_of(&invariant, "A");
     let b = bounds_of(&invariant, "B");
     let b_regret = invariant
@@ -390,7 +401,10 @@ fn choice_model_interval_covers_the_simulated_trade_off() {
     let results = map_replicates(n_sim(), |replicate| {
         let seed = grid_seed(0x3454_0000 + replicate);
         let set = choice_records(&model, n, seed);
-        let estimate = *estimate_choice_model(&model, &set, options).ok()?.pooled?;
+        let ctx = ExecutionContext::for_tests(seed);
+        let result =
+            compile_choice_model(model.clone(), set, options, &ctx).ok()?.execute(&ctx).ok()?;
+        let estimate = *result.pooled?;
         if estimate.covariance_kind != CovarianceKind::Model || estimate.n_records != n {
             return None;
         }

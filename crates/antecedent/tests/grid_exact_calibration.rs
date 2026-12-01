@@ -11,7 +11,7 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::StudyBuilder;
-use antecedent::analysis::{TransportGridData, TransportGridQuery};
+use antecedent::analysis::{TransportGridData, TransportGridPoint, TransportGridQuery};
 use antecedent_core::{
     DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind, EvidenceRegime,
     ExecutionContext, RegimeId, RegimeKind, Value, VariableCoordinate, VariableDomain, VariableId,
@@ -104,6 +104,12 @@ fn executable_mean(ctx: &ExecutionContext) -> f64 {
     )
     .unwrap();
     let result = prepared.estimate(ctx).unwrap();
+    // No law is supplied for `do(x = 0)`: that coordinate keeps its position, unavailable.
+    assert_eq!(result.points().len(), 2, "one point per requested coordinate");
+    assert!(
+        matches!(result.points()[0], TransportGridPoint::Unavailable(_)),
+        "the coordinate without a supplied law is unavailable"
+    );
     result.points()[1].distribution().unwrap().mean(v(1)).unwrap()
 }
 

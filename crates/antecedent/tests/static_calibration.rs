@@ -727,13 +727,14 @@ const WEIGHTED_CELL_VARIANTS: [(bool, RefuteSuite); 6] = [
 fn weighted_cell_aipw(test: &'static str) {
     let graph = dag(4, &[(3, 0), (3, 1), (3, 2), (0, 1), (0, 2), (1, 2)]);
     let query = cell_query();
-    let mut tallies: Vec<CoverageTally> = WEIGHTED_CELL_VARIANTS
-        .iter()
-        .map(|_| {
-            CoverageTally::for_record(
+    // One name per variant: the name keys a tally's extension state and decision.
+    let mut tallies: Vec<CoverageTally> = (0..WEIGHTED_CELL_VARIANTS.len())
+        .map(|variant| {
+            let tally = CoverageTally::for_record(
                 RecordKey { test, dgp: "cell_data", interval: "analytic_se" },
                 0.95,
-            )
+            );
+            if variant > 0 { tally.named(format!("{test}#v{variant}")) } else { tally }
         })
         .collect();
     let runs = map_replicates(n_sim(), |rep| {
@@ -1122,8 +1123,9 @@ fn mediation_interval(result: &StudyResult, bayesian: bool) -> Option<(f64, f64)
     mediation_interval_at(result, bayesian, LEVEL)
 }
 
-/// Gated at 90%; the runtime's reported 95% interval is scored on the same
-/// replicates and recorded.
+/// Gated at 90% by a record-less tally: that interval is rebuilt beside the
+/// product, which publishes only its 95% interval. The published 95% interval is
+/// scored on the same replicates and is the unit's record.
 fn mediation_coverage(
     test: &'static str,
     name: &str,
@@ -1138,7 +1140,7 @@ fn mediation_coverage(
         dgp: "mediation_data",
         interval: if bayesian { "posterior_quantile" } else { "bootstrap_se" },
     };
-    let mut tally = CoverageTally::for_record(key, LEVEL);
+    let mut tally = CoverageTally::new(format!("{}::l90_gate", key.test), LEVEL);
     let mut reported = CoverageTally::for_record(key, REPORTED_LEVEL).unasserted();
     let mut points = Vec::new();
     let runs = map_replicates(n_sim(), |rep| {
@@ -1162,7 +1164,9 @@ fn mediation_coverage(
             reported.skip();
             continue;
         };
-        bind_all(&mut [&mut tally, &mut reported], study, result);
+        // The 90% gate scores an interval rebuilt beside the product; only the
+        // published 95% interval is bound to the unit and recorded.
+        bind_all(&mut [&mut reported], study, result);
         points.push(result.estimate().as_effect().unwrap().ate);
         tally.record(mediation_interval(result, bayesian), truth);
         reported.record(mediation_interval_at(result, bayesian, REPORTED_LEVEL), truth);
@@ -1174,7 +1178,6 @@ fn mediation_coverage(
 }
 
 #[doc = "antecedent-calibration-group 427 grid"]
-#[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none natural_direct.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l90.mediation_nde_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none natural_direct.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_nde_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1191,7 +1194,6 @@ fn mediation_nde_frequentist_nominal_90_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 428 grid"]
-#[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l90.mediation_nie_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/none natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_nie_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1208,7 +1210,6 @@ fn mediation_nie_frequentist_nominal_90_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 429 grid"]
-#[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_direct.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l90.mediation_nde_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_direct.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_nde_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1226,7 +1227,6 @@ fn mediation_nde_bayesian_nominal_90_coverage() {
 
 /// Product-of-Gaussians posterior `a·b` (the highest-risk Bayesian mediation cell).
 #[doc = "antecedent-calibration-group 430 grid"]
-#[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l90.mediation_nie_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_nie_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1444,8 +1444,9 @@ fn two_path_graph() -> Dag {
     dag(4, &[(3, 0), (3, 1), (3, 2), (0, 1), (0, 2), (1, 2)])
 }
 
-/// Gated at 90%; the runtime's reported 95% interval is scored on the same
-/// replicates and recorded.
+/// Gated at 90% by a record-less tally: that interval is rebuilt beside the
+/// product, which publishes only its 95% interval. The published 95% interval is
+/// scored on the same replicates and is the unit's record.
 fn path_coverage(
     test: &'static str,
     dgp: &'static str,
@@ -1459,7 +1460,7 @@ fn path_coverage(
         dgp,
         interval: if bayesian { "posterior_quantile" } else { "bootstrap_se" },
     };
-    let mut tally = CoverageTally::for_record(key, LEVEL);
+    let mut tally = CoverageTally::new(format!("{}::l90_gate", key.test), LEVEL);
     let mut reported = CoverageTally::for_record(key, REPORTED_LEVEL).unasserted();
     let runs = map_replicates(n_sim(), |rep| {
         let inference = if bayesian { bayes() } else { InferenceMode::Frequentist };
@@ -1488,7 +1489,9 @@ fn path_coverage(
                 ),
             )
         };
-        bind_all(&mut [&mut tally, &mut reported], study, result);
+        // The 90% gate scores an interval rebuilt beside the product; only the
+        // published 95% interval is bound to the unit and recorded.
+        bind_all(&mut [&mut reported], study, result);
         tally.record(interval, truth);
         reported.record(interval_95, truth);
     }
@@ -1505,7 +1508,6 @@ fn two_path_sample(seed: u64) -> (TabularData, Dag) {
 }
 
 #[doc = "antecedent-calibration-group 433 grid"]
-#[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l90.path_specific_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1521,7 +1523,6 @@ fn path_specific_frequentist_nominal_90_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 434 grid"]
-#[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l90.path_specific_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1538,7 +1539,6 @@ fn path_specific_bayesian_nominal_90_coverage() {
 
 /// Edge g-formula: a direct `t -> y` path competes with the path through `m`.
 #[doc = "antecedent-calibration-group 435 grid"]
-#[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l90.path_specific_two_path_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Frequentist/none all_observed cov.path_specific_effect.dag.frequentist.bootstrap_se.l95.path_specific_two_path_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1554,7 +1554,6 @@ fn path_specific_two_path_frequentist_nominal_90_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 436 grid"]
-#[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l90.path_specific_two_path_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_two_path_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1598,9 +1597,10 @@ fn run_distribution(
 ///
 /// With a binary outcome the reported posterior mean column is the `Y = 1`
 /// atom's probability draw for draw, so the atom interval is the runtime's
-/// `posterior_quantile` interval. Gated at 90% unless `measured` names the
-/// cell's own boundary coverage; the reported 95% interval is scored on the
-/// same replicates and recorded.
+/// `posterior_quantile` interval. Gated at 90% (a record-less tally: the product
+/// publishes only its 95% interval) unless `measured` names the cell's own
+/// boundary coverage; the published 95% interval is scored on the same
+/// replicates and is the unit's record.
 fn distribution_bayesian(
     test: &'static str,
     base: f64,
@@ -1609,7 +1609,7 @@ fn distribution_bayesian(
 ) {
     let truth = base + 0.015;
     let key = RecordKey { test, dgp: "distribution_data", interval: "posterior_quantile" };
-    let mut tally = CoverageTally::for_record(key, LEVEL);
+    let mut tally = CoverageTally::new(format!("{}::l90_gate", key.test), LEVEL);
     let mut reported = CoverageTally::for_record(key, REPORTED_LEVEL).unasserted();
     let runs = map_replicates(n_sim(), |rep| {
         run_distribution(distribution_data(grid_n(600), base, seed + rep), bayes(), seed + rep)
@@ -1634,7 +1634,9 @@ fn distribution_bayesian(
             reported.skip();
             continue;
         }
-        bind_all(&mut [&mut tally, &mut reported], study, result);
+        // The 90% gate scores an interval rebuilt beside the product; only the
+        // published 95% interval is bound to the unit and recorded.
+        bind_all(&mut [&mut reported], study, result);
         tally.record(quantile_interval(draws, LEVEL), truth);
         reported.record(quantile_interval(draws, REPORTED_LEVEL), truth);
     }
@@ -1649,7 +1651,6 @@ fn distribution_bayesian(
 /// the atom posterior is bounded at one and left-skewed, so the equal-tailed
 /// quantile interval under-covers the sampling distribution of the atom.
 #[doc = "antecedent-calibration-group 437 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l90.interventional_distribution_bayesian_near_one_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_one_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1669,7 +1670,6 @@ fn interventional_distribution_bayesian_near_one_nominal_90_coverage() {
 /// around the sampling distribution of the atom estimate; the near-one cell on
 /// the same DGP and the same path covers 0.887 with mean length 0.039.
 #[doc = "antecedent-calibration-group 438 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l90.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_bayesian_near_zero_boundary_within_band.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1804,7 +1804,6 @@ const MEAN_ITE_MEASURED: [f64; GRID_POINTS] = [0.900, 0.884, 0.885];
 /// distribution of the plug-in contrast at n = 300. The same interval at the
 /// reported 95% level covers 0.930 on these replicates and is recorded.
 #[doc = "antecedent-calibration-group 442 grid"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l90.counterfactual_bayesian_mean_ite_boundary_within_band.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_bayesian_mean_ite_boundary_within_band.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1814,7 +1813,7 @@ fn counterfactual_bayesian_mean_ite_boundary_within_band() {
         dgp: "counterfactual_data",
         interval: "posterior_quantile",
     };
-    let mut tally = CoverageTally::for_record(key, LEVEL);
+    let mut tally = CoverageTally::new(format!("{}::l90_gate", key.test), LEVEL);
     let mut reported = CoverageTally::for_record(key, REPORTED_LEVEL).unasserted();
     let graph = dag(3, &[(0, 1), (0, 2), (1, 2)]);
     let runs = map_replicates(n_sim(), |rep| {
@@ -1846,7 +1845,9 @@ fn counterfactual_bayesian_mean_ite_boundary_within_band() {
             reported.skip();
             continue;
         };
-        bind_all(&mut [&mut tally, &mut reported], study, result);
+        // The 90% gate scores an interval rebuilt beside the product; only the
+        // published 95% interval is bound to the unit and recorded.
+        bind_all(&mut [&mut reported], study, result);
         tally.record(posterior_interval(result), 11.0);
         reported.record(posterior_interval_at(result, REPORTED_LEVEL), 11.0);
     }
@@ -1876,7 +1877,6 @@ fn misspecified_data(n: usize, q: f64, h: f64, seed: u64) -> TabularData {
 /// Measured coverage of the Bayesian gcomp credible interval on the correctly
 /// specified law (gated) and on quadratic / interaction outcomes (probes).
 #[doc = "antecedent-calibration-group 443 grid"]
-#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.bayesian_gcomp_misspecification_probe.v2_validation_none.linear_outcome"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.bayesian_gcomp_misspecification_probe.v2_validation_none.linear_outcome"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1888,7 +1888,7 @@ fn bayesian_gcomp_misspecification_probe() {
         dgp: "misspecified_data",
         interval: "posterior_quantile",
     };
-    let mut gated = CoverageTally::for_record(key, LEVEL).labelled("linear_outcome");
+    let mut gated = CoverageTally::new(format!("{}::linear_outcome::l90_gate", key.test), LEVEL);
     let mut gated_reported =
         CoverageTally::for_record(key, REPORTED_LEVEL).labelled("linear_outcome").unasserted();
     for (q, h, label) in [(0.0, 0.0, "linear"), (0.6, 0.0, "quadratic"), (0.0, 1.0, "interaction")]
@@ -1934,7 +1934,7 @@ fn bayesian_gcomp_misspecification_probe() {
                 covered += u32::from(lo <= 2.0 && 2.0 <= hi);
             }
             if label == "linear" {
-                bind_all(&mut [&mut gated, &mut gated_reported], study, result);
+                bind_all(&mut [&mut gated_reported], study, result);
                 gated.record(interval, 2.0);
                 gated_reported.record(posterior_interval_at(result, REPORTED_LEVEL), 2.0);
             }

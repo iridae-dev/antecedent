@@ -26,7 +26,7 @@ use antecedent_identify::{
     identify_classical_transport,
 };
 use common::calibration::{
-    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
     map_replicates, n_sim, stream_seed, unit_uniform,
 };
 
@@ -544,68 +544,71 @@ fn recursive_frontdoor_nominal_coverage() {
     tally.assert();
 }
 
-fn fixed_count_sample(counts: [usize; 4]) -> RegimeSample {
-    let mut x = Vec::new();
-    let mut y = Vec::new();
-    for (xv, yv, n) in
-        [(0.0, 0.0, counts[0]), (0.0, 1.0, counts[1]), (1.0, 0.0, counts[2]), (1.0, 1.0, counts[3])]
-    {
-        x.extend(std::iter::repeat_n(Some(xv), n));
-        y.extend(std::iter::repeat_n(Some(yv), n));
-    }
-    sample(
-        "target",
-        RegimeId::from_raw(0),
-        "obs",
-        Vec::new(),
-        BTreeMap::from([(v(0), x), (v(1), y)]),
-    )
-}
+/// Posterior draws of each Bayesian statistical-transport replicate.
+const POSTERIOR_DRAWS: u32 = 2048;
 
-fn posterior_mean_interval(estimator: EmpiricalTableEstimator) -> (f64, f64) {
+/// The equal-tailed posterior interval of `P(Y = 1 | do(X = 1))` in the target from one sample
+/// of the shared joint `P(X = 1) = 0.5`, `P(Y = 1 | X) = 0.3 + 0.4 X`; `None` when the route
+/// refuses the sample or publishes no interval.
+fn posterior_mean_interval(
+    estimator: EmpiricalTableEstimator,
+    n: usize,
+    seed: u64,
+) -> Option<(f64, f64)> {
     let (diagram, functional, request) = target_observational_xy();
-    let ctx = ExecutionContext::for_tests(251);
-    let result = StudyBuilder::statistical_transport(
+    let ctx = ExecutionContext::for_tests(seed);
+    let retained = StudyBuilder::statistical_transport(
         diagram,
         functional,
-        StatisticalTransportInput {
-            supplied: Vec::new(),
-            samples: vec![fixed_count_sample([20, 0, 10, 1])],
-        },
+        StatisticalTransportInput { supplied: Vec::new(), samples: vec![xy_shared_joint(n, seed)] },
         request,
         ExactEvaluationLimits::default(),
         EmpiricalTableOptions {
             estimator,
-            posterior_draws: 2048,
+            posterior_draws: POSTERIOR_DRAWS,
             bootstrap_replicates: 0,
             ..EmpiricalTableOptions::default()
         },
         &ctx,
     )
-    .unwrap()
+    .ok()?
     .estimate_retained(&ctx)
-    .expect("bayesian transport posterior")
-    .bayesian_estimate()
-    .expect("equal-tail posterior")
-    .mean_intervals
-    .iter()
-    .find(|(variable, _, _)| *variable == v(1))
-    .map(|(_, lower, upper)| (*lower, *upper))
-    .expect("outcome mean interval");
-    result
+    .ok()?;
+    retained
+        .bayesian_estimate()?
+        .mean_intervals
+        .iter()
+        .find(|(variable, _, _)| *variable == v(1))
+        .map(|(_, lower, upper)| (*lower, *upper))
 }
 
-fn score_posterior(label: &'static str, truth: f64, run: fn() -> (f64, f64)) {
+/// Repeated-sampling coverage of one Bayesian estimator's posterior interval of the target
+/// interventional mean, whose truth is the generating law's `0.7`. A refusal is a skip (a miss).
+fn score_posterior(
+    label: &'static str,
+    unit: &'static str,
+    estimator: EmpiricalTableEstimator,
+    seed_base: u64,
+) {
+    let n = grid_n(200);
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "statistical_posterior_table",
-            dgp: label,
+            dgp: "xy_shared_joint",
             interval: "posterior_quantile",
         },
         REPORTED_LEVEL,
     )
-    .labelled(label);
-    for (lower, upper) in map_replicates(n_sim(), move |_| run()) {
+    .labelled(label)
+    .measures("capability", unit);
+    let runs = map_replicates(n_sim(), |rep| {
+        posterior_mean_interval(estimator, n, grid_seed(stream_seed(seed_base, rep)))
+    });
+    for run in runs {
+        let Some(interval) = run else {
+            tally.skip();
+            continue;
+        };
         tally.bind_validation(
             &Construction {
                 query: "ClassicalTransport".into(),
@@ -621,22 +624,19 @@ fn score_posterior(label: &'static str, truth: f64, run: fn() -> (f64, f64)) {
                 functional: String::new(),
                 identification: "point".into(),
                 reported_level: REPORTED_LEVEL,
-                unit: None,
+                unit: Some(format!("capability\t{unit}")),
             },
             ScopeFacts {
-                row_count: 31,
+                row_count: n as u64,
                 replicates_ok: None,
-                posterior_draws: Some(2048),
+                posterior_draws: Some(POSTERIOR_DRAWS),
                 unidentified_mass: 0.0,
             },
             "not_applicable",
         );
-        tally.record(Some((lower, upper)), truth);
+        tally.record(Some(interval), 0.7);
     }
-    tally.assert_one_sided(
-        CoverageSide::Lower,
-        "dirichlet posterior mean inside the equal-tail interval",
-    );
+    tally.assert();
 }
 
 #[cfg(feature = "development")]
@@ -646,10 +646,16 @@ fn score_posterior(label: &'static str, truth: f64, run: fn() -> (f64, f64)) {
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn statistical_posterior_table() {
-    score_posterior("empirical_support", 1.0 / 11.0, || {
-        posterior_mean_interval(EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap)
-    });
-    score_posterior("state_space", 2.0 / 13.0, || {
-        posterior_mean_interval(EmpiricalTableEstimator::StateSpaceDirichlet)
-    });
+    score_posterior(
+        "empirical_support",
+        "transport.statistical_empirical_support_posterior",
+        EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap,
+        0x5747_1000,
+    );
+    score_posterior(
+        "state_space",
+        "transport.statistical_state_space_posterior",
+        EmpiricalTableEstimator::StateSpaceDirichlet,
+        0x5747_2000,
+    );
 }

@@ -124,8 +124,10 @@ fn measure(
     tally_of(test, dgp, capability, interval, truth, seed_base, replicate).assert();
 }
 
+/// One product of `measurement_correction_wald_products`: the record is keyed on that test, the
+/// selector the runner checks every returned record against, and labelled by `label`.
 fn measure_product(
-    test: &'static str,
+    label: &'static str,
     dgp: &'static str,
     capability: &str,
     product: &'static str,
@@ -134,9 +136,15 @@ fn measure_product(
     seed_base: u64,
     replicate: impl Fn(u64) -> Option<Reading> + Sync,
 ) {
-    tally_of(test, dgp, Some(capability), interval, truth, seed_base, replicate)
-        .for_product(product)
-        .assert();
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test: "measurement_correction_wald_products", dgp, interval },
+        REPORTED_LEVEL,
+    )
+    .labelled(label)
+    .measures("capability", capability)
+    .for_product(product);
+    score_into(&mut tally, Some(capability), truth, seed_base, replicate);
+    tally.assert();
 }
 
 /// The tally of `replicate` over `n_sim()` datasets scored against `truth`; `None` is a skip.
@@ -153,12 +161,26 @@ fn tally_of(
     if let Some(capability) = capability {
         tally = tally.measures("capability", capability);
     }
+    score_into(&mut tally, capability, truth, seed_base, replicate);
+    tally
+}
+
+/// Score `replicate` over `n_sim()` datasets into `tally` against `truth`; `None` is a skip.
+/// A declared `capability` owns every bound replicate: these routes report no unit.
+fn score_into(
+    tally: &mut CoverageTally,
+    capability: Option<&str>,
+    truth: f64,
+    seed_base: u64,
+    replicate: impl Fn(u64) -> Option<Reading> + Sync,
+) {
     let readings = map_replicates(n_sim(), |rep| replicate(grid_seed(seed_base + rep)));
     for reading in readings {
-        let Some(reading) = reading else {
+        let Some(mut reading) = reading else {
             tally.skip();
             continue;
         };
+        reading.construction.unit = capability.map(|unit| format!("capability\t{unit}"));
         tally.bind_validation(
             &reading.construction,
             ScopeFacts {
@@ -171,7 +193,6 @@ fn tally_of(
         );
         tally.record(Some(reading.interval), truth);
     }
-    tally
 }
 
 /// The declared construction of a measurement-route interval.
@@ -733,10 +754,10 @@ fn measurement_latent_posterior_multiple_imputation_wald_l95() {
 }
 
 #[doc = "antecedent-calibration-group 1994 grid"]
-#[doc = "antecedent-calibration-assay capability:measurement.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.binary_prevalence_wald_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.classical_error_wald_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.repeated_measurements measurement.repeated_measurements.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.repeated_measurements_wald_interval.v2_validation_not_applicable"]
-#[doc = "antecedent-calibration-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.latent_posterior_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.binary_prevalence_wald_interval"]
+#[doc = "antecedent-calibration-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.classical_error_wald_interval"]
+#[doc = "antecedent-calibration-assay capability:measurement.repeated_measurements measurement.repeated_measurements.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.repeated_measurements_wald_interval"]
+#[doc = "antecedent-calibration-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.measurement_correction_wald_products.v2_validation_not_applicable.latent_posterior_wald_interval"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_correction_wald_products() {
@@ -1141,6 +1162,7 @@ fn rows_of(law: Law, n: usize, seed: u64) -> (Vec<f64>, Vec<f64>) {
     (x, y)
 }
 
+/// Bind a composed claim's key, owned by the composed-interval capability the claim publishes.
 fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
     tally.bind_validation(
         &Construction {
@@ -1157,7 +1179,7 @@ fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: None,
+            unit: Some("capability\tjoint_law.composed_interval_check".into()),
         },
         ScopeFacts {
             row_count: basis.row_count,

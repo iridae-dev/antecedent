@@ -63,7 +63,39 @@ def science_selectors(root: Path) -> dict:
         }
         if item not in selectors[selector]:
             selectors[selector].append(item)
+    for selector, item in recorded_selectors(root).items():
+        if selector not in selectors:
+            selectors[selector].append(item)
     return {key: values[0] for key, values in selectors.items() if len(values) == 1}
+
+
+def recorded_selectors(root: Path) -> dict:
+    """Exact runs of recorded Rust passes by their `crate::target::path` selector.
+
+    A method unit owns recorded passes that no claim row cites, so its assertions are known
+    only by the record's selector. The run is the record's own target."""
+    import tomllib
+    from evidence_audit import _recorded_lib_libtest_name
+
+    path = root / "assurance/verification/records.toml"
+    if not path.is_file():
+        return {}
+    out = {}
+    for record in tomllib.loads(path.read_text(encoding="utf-8")).get("record", []):
+        crate, target, *rest = record["test"].split("::")
+        if not rest:
+            continue
+        libtest = "::".join(rest)
+        if target == "lib":
+            libtest = _recorded_lib_libtest_name(root, crate, rest) or libtest
+        target_args = ["--lib"] if target == "lib" else ["--test", target]
+        extra = scientific_target_feature_args(root / "crates" / crate / "Cargo.toml", target_args)
+        out[record["test"]] = {
+            "package": crate, "target_args": target_args,
+            "features": sorted(set(extra[1].split(","))) if extra else [],
+            "libtest": libtest, "ignored": False,
+        }
+    return out
 
 
 def assay_selectors(root: Path, records: list[dict]) -> dict:
@@ -125,10 +157,30 @@ def load_capability_records(root: Path = ROOT) -> dict[str, dict]:
     return {row["id"]: row for row in tomllib.loads(text).get("record", [])}
 
 
+def unpublished_assay_units(assays: dict, publishers: set[str]) -> dict[str, list[str]]:
+    """Declared capability assay owners that no production code publishes, with their assays.
+
+    `publishers` is the compiler's own capability inventory
+    (`gate_support.compiled_capability_publishers`: the compiled route table, the static
+    `UnitId` owners used at a standalone `begin_publication` boundary, and the raw native
+    products). A capability outside it never returns a result naming it, so its assay can
+    only be rejected by the collector ("names a unit without executing it"). Matrix,
+    graphless and construction units publish through the main compiler by row.
+    """
+    out: dict[str, list[str]] = defaultdict(list)
+    for assay, selector in sorted(assays.items()):
+        kind, _, ident = selector.get("declared_unit", "").partition(":")
+        if kind == "capability" and ident not in publishers:
+            out[f"{kind}:{ident}"].append(assay)
+    return dict(out)
+
+
 def plan(index: dict, assertions: dict, assays: dict, *,
-         capability_records: dict[str, dict] | None = None) -> dict:
+         capability_records: dict[str, dict] | None = None,
+         publishers: set[str] | None = None) -> dict:
     if capability_records is None:
         capability_records = load_capability_records()
+    unpublished = unpublished_assay_units(assays, publishers) if publishers is not None else {}
     work = []
     by_build = defaultdict(set)
     declared = defaultdict(dict)
@@ -154,6 +206,10 @@ def plan(index: dict, assertions: dict, assays: dict, *,
         }
         if exact is not None:
             item["reason"] = "flagged_evidence" if state == "flagged" else "evidence_owed"
+            if exact.get("declared_unit") in unpublished:
+                # The collector will reject this tally unless the unit really publishes; the
+                # inventory is static, so this is reported for review rather than refused.
+                item["publisher_inventory"] = "absent"
         elif lane == "scientific":
             item["reason"] = (
                 "unresolved_assertion_selector" if record and "::" in record
@@ -230,7 +286,10 @@ def plan(index: dict, assertions: dict, assays: dict, *,
          "libtests": sorted(selectors)}
         for (lane, package, args, features), selectors in sorted(by_build.items())
     ]
-    return {"work": work, "builds": builds}
+    document = {"work": work, "builds": builds}
+    if publishers is not None:
+        document["unpublished_assay_units"] = unpublished
+    return document
 
 
 def main() -> int:
@@ -238,11 +297,17 @@ def main() -> int:
     parser.add_argument("--check-definitions", action="store_true",
                         help="fail when an owed unit or product lacks an exact runnable definition")
     args = parser.parse_args()
+    from gate_support import compiled_capability_publishers
+
     index = json.loads(OUT.read_bytes())
-    document = plan(index, science_selectors(ROOT), assay_selectors(ROOT, load_records()))
+    document = plan(index, science_selectors(ROOT), assay_selectors(ROOT, load_records()),
+                    publishers=compiled_capability_publishers(ROOT))
     if not args.check_definitions:
         print(json.dumps(document, sort_keys=True))
         return 0
+    for unit, assays in sorted(document["unpublished_assay_units"].items()):
+        print(f"calibration {unit}: absent from the compiler's publisher inventory "
+              f"(review before earning); {len(assays)} declared assay(s), e.g. {assays[0]}")
     missing = [row for row in document["work"] if row["status"] == "missing_definition"]
     for row in missing[:20]:
         print(f"{row['lane']} {row['unit']}: {row['reason']} for "

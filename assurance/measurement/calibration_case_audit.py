@@ -28,7 +28,9 @@ import tempfile
 from _repo import REPO_ROOT
 from calibration_groups import calibration_test
 from calibration_runner import GroupSpec, libtest_args, load_groups, log_lines
-from collect_coverage_records import measurement_owner, measurement_product, study_record_lines
+from collect_coverage_records import (
+    measurement_owner, measurement_product, owned_attempts_problem, study_record_lines,
+)
 from evidence_trace_receipts import observations
 
 
@@ -57,7 +59,7 @@ def audited_scores(
         exact = (
             owner is not None and owner in returned and facts.get("record_owners", {}).get(assay) == owner
             and record["test"] == tested and record.get("smoke") is True and record["grid_point"] == point
-            and record["bound_replicates"] == record["replicates"] == replicates
+            and record["replicates"] == replicates and owned_attempts_problem(record) is None
         )
         rows.append({key: record.get(key) for key in (
             "id", "result_unit", "functional", "interval_method", "nominal", "role", "query",

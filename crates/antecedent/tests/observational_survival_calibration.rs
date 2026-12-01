@@ -1,8 +1,8 @@
 //! Fixed observational survival checks.
 //!
-//! The fifteen-hundred-row study is the seeded score replay: the published
-//! survival-difference standard error is the standard deviation of its retained
-//! scores. The four-thousand-row study is the closed-form point: each arm
+//! The fifteen-hundred-row study scores each published standard error against the
+//! sampling standard deviation of its estimate over four hundred independently drawn
+//! studies. The four-thousand-row study is the closed-form point: each arm
 //! summary and both contrasts sit within four of their reported standard errors.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -55,13 +55,6 @@ fn evaluate(
         .unwrap()
 }
 
-fn replayed(scores: &[f64], estimate: f64, se: f64) -> bool {
-    let n = scores.len() as f64;
-    let mean = scores.iter().sum::<f64>() / n;
-    let variance = scores.iter().map(|score| (score - mean).powi(2)).sum::<f64>() / (n - 1.0);
-    (mean - estimate).abs() < 1e-12 && (variance.sqrt() / n.sqrt() - se).abs() < 1e-12
-}
-
 fn within(estimate: f64, se: f64, truth: f64) -> bool {
     (estimate - truth).abs() <= 4.0 * se
 }
@@ -94,39 +87,106 @@ fn scope(rows: u64) -> ScopeFacts {
     }
 }
 
+/// Independent datasets in the standard-error study.
+///
+/// The empirical standard deviation of `R` independent estimates has relative standard error
+/// about `1 / sqrt(2 (R - 1))` under near-normal sampling, 0.035 at `R = 400`. The root mean
+/// square of the reported standard errors varies far less across datasets than one estimate
+/// does, so the ratio's Monte Carlo error is dominated by the empirical SD's.
+const SE_STUDY_REPLICATES: u64 = 400;
+
+/// Allowed relative error of the reported standard error against the sampling SD: 0.15 is
+/// above four Monte Carlo standard errors (4 x 0.035) of the ratio at `R = 400`.
+const SE_RATIO_TOLERANCE: f64 = 0.15;
+
+/// The six published standard errors and their estimates, in record field order.
+fn estimates_and_errors(report: &ObservationalSurvivalReportWire) -> [(f64, f64); 6] {
+    [
+        (report.survival_difference.estimate, report.survival_difference.se),
+        (report.rmst_difference.estimate, report.rmst_difference.se),
+        (report.active.survival, report.active.survival_se),
+        (report.control.survival, report.control.survival_se),
+        (report.active.rmst, report.active.rmst_se),
+        (report.control.rmst, report.control.rmst_se),
+    ]
+}
+
+/// Ratio of the root mean square reported standard error to the empirical standard deviation
+/// of the estimate, per field, over `SE_STUDY_REPLICATES` independent studies. The truth is
+/// the estimator's sampling spread across freshly drawn datasets, which the code under test
+/// never sees; a replicate that fails to fit is returned as `None` and fails the study.
+fn sampling_ratios() -> Option<[f64; 6]> {
+    let seeds: Vec<u64> = (0..SE_STUDY_REPLICATES).collect();
+    let threads = std::thread::available_parallelism().map_or(1, usize::from).max(1);
+    let chunk = seeds.len().div_ceil(threads);
+    let runs: Vec<Option<[(f64, f64); 6]>> = std::thread::scope(|scope| {
+        let handles: Vec<_> = seeds
+            .chunks(chunk)
+            .map(|block| {
+                scope.spawn(move || {
+                    block
+                        .iter()
+                        .map(|&r| {
+                            let data = survival_study(
+                                1500,
+                                0x5345_0000 + r,
+                                Censoring::Independent(0.1),
+                                1.0,
+                            );
+                            let report = ObservationalSurvivalEffect::evaluate(
+                                &request(&data, 0x5346_0000 + r),
+                                &ExecutionContext::for_tests(r),
+                            )
+                            .ok()?;
+                            (report.n_obs == 1500).then(|| estimates_and_errors(&report))
+                        })
+                        .collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        handles.into_iter().flat_map(|handle| handle.join().unwrap()).collect()
+    });
+    let runs: Vec<[(f64, f64); 6]> = runs.into_iter().collect::<Option<_>>()?;
+    let n = runs.len() as f64;
+    let mut ratios = [0.0; 6];
+    for (field, ratio) in ratios.iter_mut().enumerate() {
+        let mean = runs.iter().map(|run| run[field].0).sum::<f64>() / n;
+        let empirical =
+            (runs.iter().map(|run| (run[field].0 - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
+        let rms_se = (runs.iter().map(|run| run[field].1.powi(2)).sum::<f64>() / n).sqrt();
+        *ratio = rms_se / empirical;
+    }
+    Some(ratios)
+}
+
 #[doc = "antecedent-calibration-group 2030 once"]
-#[doc = "antecedent-calibration-assay capability:estimate.observational_survival_effect estimate.observational_survival_effect.se.2 cov.observational_survival.not_applicable.frequentist.none.l95.survival_se_matches_the_scores.v2_validation_not_applicable.score_replay"]
+#[doc = "antecedent-calibration-assay capability:estimate.observational_survival_effect estimate.observational_survival_effect.se.2 cov.observational_survival.not_applicable.frequentist.none.l95.survival_se_matches_the_scores.v2_validation_not_applicable.sampling_sd_ratio"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn survival_se_matches_the_scores() {
+    // The reported standard errors are scored against the sampling standard deviation of
+    // their estimates over independently drawn studies, not against the retained scores the
+    // same call returns: replaying the scores would reproduce the code, not measure it.
     let test = "survival_se_matches_the_scores";
     let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp: "seeded_independent_censoring", interval: "none" },
+        RecordKey { test, dgp: "independent_censoring_sampling_spread", interval: "none" },
         LEVEL,
     )
-    .labelled("score_replay")
+    .labelled("sampling_sd_ratio")
     .measures("capability", UNIT)
     .for_product("estimate.observational_survival_effect.se.2");
     let construction = construction("ObservationalSurvival");
     let rows = scope(1500);
-    for returned in map_replicates(1, |_| {
-        let data = survival_study(1500, 14, Censoring::Independent(0.1), 1.0);
-        let report = evaluate(&data, 9);
-        let matched = report.n_obs == 1500
-            && report.survival_difference_scores.len() == 1500
-            && replayed(
-                &report.survival_difference_scores,
-                report.survival_difference.estimate,
-                report.survival_difference.se,
-            );
-        vec![f64::from(matched)]
-    }) {
-        let matched = returned == [1.0];
-        assert!(matched, "score replay: {returned:?}");
+    for returned in map_replicates(1, |_| sampling_ratios().map_or_else(Vec::new, |r| r.to_vec())) {
+        let matched = returned.len() == 6
+            && returned.iter().all(|ratio| (ratio - 1.0).abs() <= SE_RATIO_TOLERANCE);
+        assert!(matched, "reported SE / sampling SD: {returned:?}");
         tally.bind_validation(&construction, rows, "not_applicable");
         tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_exact_fixture("within_1e-12_of_the_retained_scores");
+    tally.assert_exact_fixture(
+        "rms_reported_se_within_15_percent_of_the_sampling_sd_over_400_studies",
+    );
 }
 
 #[doc = "antecedent-calibration-group 2031 once"]

@@ -225,7 +225,7 @@ fn fitted_mechanism_matches_the_transported_law() {
     )
     .unwrap();
     let transported = source
-        .transport_to(
+        .transport_compiled(
             &MechanismTransportDeclaration {
                 target_population_id: "clinic_b".into(),
                 target_regime_id: "observational".into(),

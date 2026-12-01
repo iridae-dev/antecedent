@@ -321,7 +321,6 @@ fn design(
 /// Interaction design at the consumer's `n = 2500`. The first `b = 0` and the
 /// first `b = 1` unit of each replicate are the designated units.
 #[doc = "antecedent-calibration-group 602 grid"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l90.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_b0"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_interaction_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_b1"]
@@ -360,7 +359,6 @@ const INTERACTION_MEASURED: Measured =
 /// Spline design at `n = 2500`. Units 0 and 1 of each replicate are the
 /// designated units (each an independent draw of `z`).
 #[doc = "antecedent-calibration-group 603 grid"]
-#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l90.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.mean_ite"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_0"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.unit_posterior_quantile.l95.counterfactual_exp_modifier_bayesian_unit_and_mean_ite_coverage.v2_validation_none.unit_1"]

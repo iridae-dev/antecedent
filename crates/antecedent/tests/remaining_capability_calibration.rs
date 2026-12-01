@@ -151,7 +151,7 @@ fn marginalized(cells: &[(u32, u32, f64, u64)], p_s1: f64) -> f64 {
     let response = |state: u32| {
         let rows: Vec<_> = cells.iter().filter(|cell| cell.0 == state).collect();
         let total: u64 = rows.iter().map(|cell| cell.3).sum();
-        rows.iter().map(|cell| cell.3 as f64 / total as f64 * cell.2).sum()
+        rows.iter().map(|cell| cell.3 as f64 / total as f64 * cell.2).sum::<f64>()
     };
     (1.0 - p_s1) * response(0) + p_s1 * response(1)
 }
@@ -439,12 +439,14 @@ fn structural_policy_picks_the_maximin_action() {
     assert_eq!(result.verdict, StructuralVerdict::WorstCaseChoice("B".into()));
     assert_eq!(result.actions[0].range, Some((3.0, 5.0)));
     assert_eq!(result.actions[1].range, Some((4.0, 6.0)));
+    let worst: Vec<f64> =
+        result.actions.iter().map(|action| action.range.expect("an evaluated range").0).collect();
     score(
         "decision.structural_policy",
         "structural_policy_picks_the_maximin_action",
         "structural_decision_policy.1",
         "StructuralDecisionPolicy",
-        &[3.0, 4.0],
+        &worst,
     );
 }
 
@@ -472,12 +474,20 @@ fn admissibility_removes_the_declared_action() {
     assert_eq!(robust.actions[0].declared_exclusion.as_deref(), Some("legal"));
     assert_eq!(robust.actions[0].range, Some((5.0, 6.0)));
     assert_eq!(robust.actions[1].range, Some((2.0, 3.0)));
+    let ranges: Vec<f64> = robust
+        .actions
+        .iter()
+        .flat_map(|action| {
+            let (low, high) = action.range.expect("an evaluated range");
+            [low, high]
+        })
+        .collect();
     score(
         "decision.admissibility",
         "admissibility_removes_the_declared_action",
         "admissibility_and_support_requirements.1",
         "AdmissibilityRules",
-        &[5.0, 6.0, 2.0, 3.0],
+        &ranges,
     );
 }
 
@@ -507,12 +517,20 @@ fn robust_verdict_keeps_the_invariant_action() {
     assert!(robust.shortfalls.is_empty());
     assert_eq!(robust.actions[0].range, Some((5.0, 6.0)));
     assert_eq!(robust.actions[1].range, Some((2.0, 3.0)));
+    let ranges: Vec<f64> = robust
+        .actions
+        .iter()
+        .flat_map(|action| {
+            let (low, high) = action.range.expect("an evaluated range");
+            [low, high]
+        })
+        .collect();
     score(
         "decision.robust_verdicts",
         "robust_verdict_keeps_the_invariant_action",
         "robust_verdicts_and_result_artifact.1",
         "RobustVerdict",
-        &[5.0, 6.0, 2.0, 3.0],
+        &ranges,
     );
 }
 
@@ -595,6 +613,8 @@ fn repeated_measures_weighting_matches_the_augmented_scores() {
     // (0, 0, 0) on arm 1. Assignment probability is 1/2 and the prior is one
     // pseudo-observation at 0. The running augmented scores of contrast arm1-arm0
     // are -2 and -0.5, and the measurement counts 2 and 3 are the uniform weights.
+    // The estimate is (2 * -2 + 3 * -0.5) / 5 = -1.1 and the plug-in variance is
+    // ((2 * -0.9)^2 + (3 * 0.6)^2) / 5^2 = 6.48 / 25 = 0.2592.
     let measurements: [&[f64]; 2] = [&[1.0, 1.0], &[0.0, 0.0, 0.0]];
     let outcomes: Vec<f64> =
         measurements.iter().map(|rows| rows.iter().sum::<f64>() / rows.len() as f64).collect();
@@ -635,7 +655,7 @@ fn repeated_measures_weighting_matches_the_augmented_scores() {
     close(fit.estimate, want_estimate, "weighted contrast");
     close(fit.uncalibrated_variance, want_variance, "plug-in variance");
     close(want_estimate, -1.1, "hand contrast");
-    close(want_variance, 0.108, "hand variance");
+    close(want_variance, 0.2592, "hand variance");
     score(
         "adaptive_inference.repeated_measures_weighting",
         "repeated_measures_weighting_matches_the_augmented_scores",

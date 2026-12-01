@@ -18,7 +18,7 @@ use antecedent_contract::bridge::{
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{ExecutionContext, IdentifiedSet, SemanticDigest, VariableId};
 use antecedent_estimate::ChainPatternLaw;
-use antecedent_graph::{Admg, DenseNodeId, NodeRef};
+use antecedent_graph::{Admg, NodeRef};
 use antecedent_identify::{
     ChainPartial, ChainRecoveryDecision, ChainRecoveryPlan, ChainRecoveryQuery,
     decide_chain_recovery,

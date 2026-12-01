@@ -6,7 +6,8 @@
 //! sampling-distribution covariance to `StudyBuilder::mechanism_composition` under a declared
 //! independence of the separately fitted mechanisms, and read
 //! `PreparedMechanismComposition::interval` (and, for the transported system,
-//! `transport_to(..).interval`) of `E[Y | do(X = 2)]`. Their construction (gradient, variance
+//! `transport_compiled(..).interval`, the gated `transport.fitted_linear_gaussian_mechanism`
+//! program) of `E[Y | do(X = 2)]`. Their construction (gradient, variance
 //! `g' Sigma g`, normal quantile) is pinned by hand in `mechanism_composition_facade.rs` and
 //! `transported_mechanism_facade.rs`; this file measures whether the interval covers.
 //!
@@ -32,7 +33,6 @@
 //! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-#![allow(deprecated, reason = "the direct facade path is the oracle this file checks")]
 
 mod common;
 
@@ -324,7 +324,7 @@ fn transported_interval(n: usize, seed: u64) -> Option<(f64, f64)> {
         invariances: Vec::new(),
         dependence: independent(),
     };
-    let transported = source.transport_to(&declaration, &ctx()).ok()?;
+    let transported = source.transport_compiled(&declaration, &ctx()).ok()?;
     let band = transported.interval(&at_x(2.0), REPORTED_LEVEL).ok()?;
     Some((band.lower, band.upper))
 }
@@ -363,6 +363,10 @@ fn measure(
         REPORTED_LEVEL,
     )
     .measures("capability", capability);
+    // The scored interval is the declared capability's publication: every bound replicate
+    // carries it as the record's owner.
+    let construction =
+        Construction { unit: Some(format!("capability\t{capability}")), ..construction.clone() };
     let runs = map_replicates(n_sim(), |rep| interval(n, grid_seed(seed_base + rep)));
     for run in runs {
         let Some(band) = run else {
@@ -370,7 +374,7 @@ fn measure(
             continue;
         };
         tally.bind_validation(
-            construction,
+            &construction,
             ScopeFacts {
                 row_count: n as u64,
                 replicates_ok: None,

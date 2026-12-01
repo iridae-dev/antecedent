@@ -30,6 +30,18 @@ const BOOTSTRAP: u32 = 299;
 
 fn trial(fixed_known: bool, incidence: bool, seed: u64) -> (TabularData, SurvivalQuery) {
     let minimum_arm = antecedent_io::graphless_support::incidence_min_arm(fixed_known);
+    trial_with(true, fixed_known, incidence, minimum_arm, seed)
+}
+
+/// The two-cause law of [`trial`], with or without delayed entry, at arms of `minimum_arm`,
+/// twice and four times it across the grid. Without delayed entry every subject enters at 0.
+fn trial_with(
+    delayed: bool,
+    fixed_known: bool,
+    incidence: bool,
+    minimum_arm: usize,
+    seed: u64,
+) -> (TabularData, SurvivalQuery) {
     let arm_size = grid_n(2 * minimum_arm);
     let mut rng = uniform(seed, 0xD3E1_C1F0);
     let (mut duration, mut causes, mut treatment, mut entries) =
@@ -39,7 +51,7 @@ fn trial(fixed_known: bool, incidence: bool, seed: u64) -> (TabularData, Surviva
         let target = if arm { 0.10 } else { 0.15 };
         let mut observed = 0;
         while observed < arm_size {
-            let entry = f64::from(rng() < 0.5);
+            let entry = if delayed { f64::from(rng() < 0.5) } else { 0.0 };
             let u = rng();
             let (event_time, cause): (f64, f64) = if u < target {
                 (1.0, 1.0)
@@ -89,8 +101,11 @@ fn trial(fixed_known: bool, incidence: bool, seed: u64) -> (TabularData, Surviva
         ("duration", duration.as_slice()),
         ("cause", causes.as_slice()),
         ("treatment", treatment.as_slice()),
-        ("entry", entries.as_slice()),
     ];
+    if delayed {
+        data_columns.push(("entry", entries.as_slice()));
+    }
+    let first_weight = u32::try_from(data_columns.len()).expect("a handful of columns");
     if fixed_known {
         data_columns.extend(columns.into_iter().zip(grid.iter().map(Vec::as_slice)));
     }
@@ -100,11 +115,11 @@ fn trial(fixed_known: bool, incidence: bool, seed: u64) -> (TabularData, Surviva
         event: VariableId::from_raw(1),
         treatment: VariableId::from_raw(2),
         tau: 3.0,
-        delayed_entry: Some(VariableId::from_raw(3)),
+        delayed_entry: delayed.then(|| VariableId::from_raw(3)),
         stratified_censoring: None,
         known_censoring: fixed_known.then(|| KnownCensoringSurvival {
             times: Arc::from(TIMES),
-            columns: (4..10).map(VariableId::from_raw).collect(),
+            columns: (first_weight..first_weight + 6).map(VariableId::from_raw).collect(),
             minimum_probability: 0.01,
         }),
         observation_assumption: ObservationAssumption::IndependentGiven(Arc::from([])),
@@ -501,23 +516,22 @@ fn stratified_censoring_refit_band() {
     measure_conditional_band("stratified_censoring_refit_band", Some("pre_entry"));
 }
 
-/// Horizon survival difference and restricted-mean difference of the fixed tables in
-/// `graphless_survival_bootstrap_known_truth.rs`. Unweighted arms of 120 with 36 and 24
-/// events: `S` differs by `0.1` and restricted mean by `0.2`. Weighted `G` of `0.5` on
-/// events and `0.8` on censored subjects: `50/413` and `100/413`. Delayed entry of 12/16/12
-/// against 8/20/12: `1/7` and `2/7`, and `70/451` and `140/451` with the same weights.
-/// The two-arm bands use 30 and 20 events per 100: survival difference `0.1`, cause-1
-/// incidence difference `-0.1`.
-const TWO_ARM_HORIZON: f64 = 0.1;
-const TWO_ARM_RMST: f64 = 0.2;
-const TWO_ARM_IPCW_HORIZON: f64 = 50.0 / 413.0;
-const TWO_ARM_IPCW_RMST: f64 = 100.0 / 413.0;
-const DELAYED_HORIZON: f64 = 1.0 / 7.0;
-const DELAYED_RMST: f64 = 2.0 / 7.0;
-const DELAYED_IPCW_HORIZON: f64 = 70.0 / 451.0;
-const DELAYED_IPCW_RMST: f64 = 140.0 / 451.0;
-const BAND_SURVIVAL: f64 = 0.1;
-const BAND_INCIDENCE: f64 = -0.1;
+/// Repeated studies of the two-cause law of [`trial_with`] (failures at 1 and 2, cause-1 mass
+/// 0.15 then 0.15 in control and 0.10 then 0.10 in treatment, cause-2 mass 0.10 at each time,
+/// administrative censoring at 3). Survival at the horizon is `0.5` in control and `0.6` in
+/// treatment, so the survival difference is `0.1`. Restricted means to 3 are `1 + 0.75 + 0.5`
+/// and `1 + 0.8 + 0.6`, a difference of `0.15`. Independent entry, and independent censoring
+/// with the known survival grid, leave these source-population values unchanged. The bands
+/// cover `0.05` after time 1 and `0.1` after time 2 for survival, and the negatives for cause-1
+/// incidence. Each design draws its smallest arm at the floor of the row it measures.
+const KNOWN_HORIZON: f64 = 0.1;
+const KNOWN_RMST: f64 = 0.15;
+
+/// Treatment-minus-control survival or cause-1 incidence difference at `time`.
+fn known_band_truth(incidence: bool, time: f64) -> f64 {
+    let sign = if incidence { -1.0 } else { 1.0 };
+    sign * (0.05 * f64::from(time >= 1.0) + 0.05 * f64::from(time >= 2.0))
+}
 
 fn survival_study(
     data: TabularData,
@@ -560,11 +574,11 @@ fn score_known(
     interval: &'static str,
     label: &'static str,
     truth: f64,
-    once: impl Fn() -> Option<((f64, f64), Construction, ScopeFacts)> + Sync,
+    replicate: impl Fn(u64) -> Option<((f64, f64), Construction, ScopeFacts)> + Sync,
 ) {
     let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL)
         .labelled(label);
-    for run in map_replicates(n_sim(), |_| once()) {
+    for run in map_replicates(n_sim(), replicate) {
         if let Some((bounds, construction, scope)) = run {
             tally.bind_validation(&construction, scope, "not_applicable");
             tally.record(Some(bounds), truth);
@@ -575,129 +589,15 @@ fn score_known(
     tally.assert();
 }
 
-fn arm_table(
-    n: usize,
-    events: &[i64],
-    weighted: bool,
-    entry: Option<&[f64]>,
-) -> (TabularData, SurvivalQuery) {
-    let duration: Vec<f64> = events.iter().map(|&code| if code > 0 { 1.0 } else { 3.0 }).collect();
-    let event: Vec<f64> = events.iter().map(|&code| code as f64).collect();
-    let treatment: Vec<f64> = (0..2).flat_map(|arm| vec![arm as f64; n]).collect();
-    let functional = if events.iter().any(|&code| code > 1) {
-        SurvivalFunctional::CumulativeIncidence { target_cause: 1 }
-    } else {
-        SurvivalFunctional::SurvivalAndRmst
-    };
-    let mut query = SurvivalQuery {
-        duration: VariableId::from_raw(0),
-        event: VariableId::from_raw(1),
-        treatment: VariableId::from_raw(2),
-        tau: 3.0,
-        delayed_entry: None,
-        stratified_censoring: None,
-        known_censoring: None,
-        observation_assumption: ObservationAssumption::IndependentGiven(Arc::from([])),
-        functional,
-    };
-    let columns: Vec<(&str, &[f64])> =
-        vec![("duration", &duration), ("event", &event), ("treatment", &treatment)];
-    let entry_owned = entry.map(|times| times.to_vec());
-    let g_owned: Vec<Vec<f64>> = if weighted {
-        let mut grid = vec![vec![1.0; events.len()], Vec::new(), Vec::new()];
-        for &code in events {
-            let g = if code == 1 { 0.5 } else { 0.8 };
-            grid[1].push(g);
-            grid[2].push(g);
-        }
-        query.known_censoring = Some(KnownCensoringSurvival {
-            times: Arc::from([0.0, 1.0, 3.0]),
-            columns: Arc::from([
-                VariableId::from_raw(3),
-                VariableId::from_raw(4),
-                VariableId::from_raw(5),
-            ]),
-            minimum_probability: 0.05,
-        });
-        grid
-    } else {
-        Vec::new()
-    };
-    // The column slices have to outlive `columns`. Rebuild below from owned buffers.
-    let _ = columns;
-    let mut names: Vec<(&str, Vec<f64>)> =
-        vec![("duration", duration), ("event", event), ("treatment", treatment)];
-    if let Some(times) = entry_owned {
-        query.delayed_entry = Some(VariableId::from_raw(names.len() as u32));
-        names.push(("entry", times));
-    }
-    if weighted {
-        let base = names.len() as u32;
-        query.known_censoring = Some(KnownCensoringSurvival {
-            times: Arc::from([0.0, 1.0, 3.0]),
-            columns: Arc::from([
-                VariableId::from_raw(base),
-                VariableId::from_raw(base + 1),
-                VariableId::from_raw(base + 2),
-            ]),
-            minimum_probability: 0.05,
-        });
-        for (index, column) in g_owned.into_iter().enumerate() {
-            names.push((["g0", "g1", "g3"][index], column));
-        }
-    }
-    let data = TabularData::from_f64_columns(
-        names.iter().map(|(name, column)| (*name, column.as_slice())).collect::<Vec<_>>(),
-    )
-    .expect("the known-truth survival table is finite");
-    (data, query)
-}
-
-fn event_codes(n: usize, events: [usize; 2]) -> Vec<i64> {
-    let mut codes = vec![0; n * 2];
-    for arm in 0..2 {
-        for i in 0..events[arm] {
-            codes[arm * n + i] = 1;
-        }
-    }
-    codes
-}
-
-fn delayed_codes(weighted_ignored: bool) -> (Vec<i64>, Vec<f64>) {
-    let _ = weighted_ignored;
-    let n = 40;
-    let composition = [[12_usize, 16, 12], [8, 20, 12]];
-    let mut codes = Vec::new();
-    let mut entry = Vec::new();
-    for &[events, early, _] in &composition {
-        for i in 0..n {
-            let kind = if i < events {
-                0
-            } else if i < events + early {
-                1
-            } else {
-                2
-            };
-            codes.push(i64::from(kind == 0));
-            entry.push(if kind == 2 { 2.0 } else { 0.0 });
-        }
-    }
-    (codes, entry)
-}
-
 fn scalar_bounds(
-    weighted: bool,
     delayed: bool,
+    weighted: bool,
     rmst: bool,
+    minimum_arm: usize,
+    seed: u64,
 ) -> Option<((f64, f64), Construction, ScopeFacts)> {
-    let (data, query) = if delayed {
-        let (codes, entry) = delayed_codes(weighted);
-        arm_table(40, &codes, weighted, Some(&entry))
-    } else {
-        let codes = event_codes(120, [36, 24]);
-        arm_table(120, &codes, weighted, None)
-    };
-    let (prepared, result) = survival_study(data, query, 299, 0x5A17_0001)?;
+    let (data, query) = trial_with(delayed, weighted, false, minimum_arm, seed);
+    let (prepared, result) = survival_study(data, query, 299, seed)?;
     let curve = result.survival()?;
     let bounds =
         if rmst { curve.rmst_difference_interval } else { curve.difference_at_tau_interval }?;
@@ -705,24 +605,45 @@ fn scalar_bounds(
     Some(((bounds[0], bounds[1]), construction, scope))
 }
 
-fn band_bounds(incidence: bool) -> Option<((f64, f64), Construction, ScopeFacts)> {
-    let truth = if incidence { BAND_INCIDENCE } else { BAND_SURVIVAL };
-    let mut codes = vec![0_i64; 200];
-    if incidence {
-        codes[..30].fill(1);
-        codes[30..40].fill(2);
-        codes[100..120].fill(1);
-        codes[120..130].fill(2);
-    } else {
-        codes[..30].fill(1);
-        codes[100..120].fill(1);
-    }
-    let (data, query) = arm_table(100, &codes, false, None);
-    let (prepared, result) = survival_study(data, query, 399, 0x5A17_0002)?;
+/// The whole-grid band of an unweighted two-arm study without delayed entry, scored at its
+/// least-covered grid point: joint coverage holds exactly when that point is inside.
+fn band_bounds(incidence: bool, seed: u64) -> Option<((f64, f64), f64, Construction, ScopeFacts)> {
+    let (data, query) = trial_with(false, false, incidence, 80, seed);
+    let (prepared, result) = survival_study(data, query, 399, seed)?;
     let band = result.survival()?.difference_band.as_ref()?;
-    let index = band.difference.iter().position(|point| (point - truth).abs() < 1e-9)?;
+    let slack = |(lower, upper, truth): (f64, f64, f64)| (truth - lower).min(upper - truth);
+    let (lower, upper, truth) = band
+        .times
+        .iter()
+        .zip(&*band.lower)
+        .zip(&*band.upper)
+        .map(|((&time, &lower), &upper)| (lower, upper, known_band_truth(incidence, time)))
+        .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
     let (construction, scope) = interval_construction(&prepared, &result, "simultaneous_band")?;
-    Some(((band.lower[index], band.upper[index]), construction, scope))
+    Some(((lower, upper), truth, construction, scope))
+}
+
+fn score_band(
+    test: &'static str,
+    dgp: &'static str,
+    label: &'static str,
+    incidence: bool,
+    seed: u64,
+) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp, interval: "simultaneous_band" },
+        REPORTED_LEVEL,
+    )
+    .labelled(label);
+    for run in map_replicates(n_sim(), |rep| band_bounds(incidence, seed + rep)) {
+        if let Some((bounds, truth, construction, scope)) = run {
+            tally.bind_validation(&construction, scope, "not_applicable");
+            tally.record(Some(bounds), truth);
+        } else {
+            tally.skip();
+        }
+    }
+    tally.assert();
 }
 
 #[doc = "antecedent-calibration-group 1973 grid"]
@@ -739,85 +660,29 @@ fn band_bounds(incidence: bool) -> Option<((f64, f64), Construction, ScopeFacts)
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graphless_survival_known_points() {
-    let dgp = "fixed_one_event_time_known_truth_survival_table";
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "percentile_bootstrap",
-        "two_arm_horizon",
-        TWO_ARM_HORIZON,
-        || scalar_bounds(false, false, false),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "percentile_bootstrap",
-        "two_arm_rmst",
-        TWO_ARM_RMST,
-        || scalar_bounds(false, false, true),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "percentile_bootstrap",
-        "two_arm_ipcw_horizon",
-        TWO_ARM_IPCW_HORIZON,
-        || scalar_bounds(true, false, false),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "percentile_bootstrap",
-        "two_arm_ipcw_rmst",
-        TWO_ARM_IPCW_RMST,
-        || scalar_bounds(true, false, true),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "percentile_bootstrap",
-        "delayed_horizon",
-        DELAYED_HORIZON,
-        || scalar_bounds(false, true, false),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "percentile_bootstrap",
-        "delayed_rmst",
-        DELAYED_RMST,
-        || scalar_bounds(false, true, true),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "percentile_bootstrap",
-        "delayed_ipcw_horizon",
-        DELAYED_IPCW_HORIZON,
-        || scalar_bounds(true, true, false),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "percentile_bootstrap",
-        "delayed_ipcw_rmst",
-        DELAYED_IPCW_RMST,
-        || scalar_bounds(true, true, true),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "simultaneous_band",
-        "two_arm_survival_band",
-        BAND_SURVIVAL,
-        || band_bounds(false),
-    );
-    score_known(
-        "graphless_survival_known_points",
-        dgp,
-        "simultaneous_band",
-        "two_arm_incidence_band",
-        BAND_INCIDENCE,
-        || band_bounds(true),
-    );
+    let test = "graphless_survival_known_points";
+    let dgp = "two_cause_failures_at_one_and_two_administrative_censoring_at_three";
+    // (label, delayed entry, known censoring weights, RMST, the row's per-arm floor, seed).
+    let scalars = [
+        ("two_arm_horizon", false, false, false, 120, 0x5A17_1000),
+        ("two_arm_rmst", false, false, true, 120, 0x5A17_2000),
+        ("two_arm_ipcw_horizon", false, true, false, 160, 0x5A17_3000),
+        ("two_arm_ipcw_rmst", false, true, true, 160, 0x5A17_4000),
+        ("delayed_horizon", true, false, false, 160, 0x5A17_5000),
+        ("delayed_rmst", true, false, true, 160, 0x5A17_6000),
+        ("delayed_ipcw_horizon", true, true, false, 200, 0x5A17_7000),
+        ("delayed_ipcw_rmst", true, true, true, 200, 0x5A17_8000),
+    ];
+    for (label, delayed, weighted, rmst, minimum_arm, seed) in scalars {
+        score_known(
+            test,
+            dgp,
+            "percentile_bootstrap",
+            label,
+            if rmst { KNOWN_RMST } else { KNOWN_HORIZON },
+            |rep| scalar_bounds(delayed, weighted, rmst, minimum_arm, seed + rep),
+        );
+    }
+    score_band(test, dgp, "two_arm_survival_band", false, 0x5A17_9000);
+    score_band(test, dgp, "two_arm_incidence_band", true, 0x5A17_A000);
 }

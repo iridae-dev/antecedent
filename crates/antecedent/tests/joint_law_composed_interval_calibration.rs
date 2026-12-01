@@ -40,7 +40,7 @@ use antecedent::analysis::joint_law_propagation::{
 };
 use antecedent_contract::{InputRole, PropagationOperation};
 use antecedent_core::{CalibrationBasis, ExecutionContext};
-use antecedent_stats::{NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate};
+use antecedent_stats::NORMAL_APPROXIMATION_CONSTRUCTION;
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, assert_measured, grid_n, grid_seed,
     map_replicates, n_sim, uniform,
@@ -115,7 +115,7 @@ fn covariance(x: &[f64], y: &[f64]) -> [f64; 4] {
     [vx / n, c / n, c / n, vy / n]
 }
 
-fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
+fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis, unit: &str) {
     tally.bind_validation(
         &Construction {
             query: basis.query.to_string(),
@@ -131,7 +131,7 @@ fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
             functional: basis.functional.to_string(),
             identification: basis.identification.to_string(),
             reported_level: basis.level,
-            unit: None,
+            unit: Some(format!("capability\t{unit}")),
         },
         ScopeFacts {
             row_count: basis.row_count,
@@ -143,7 +143,8 @@ fn bind_basis(tally: &mut CoverageTally, basis: &CalibrationBasis) {
     );
 }
 
-/// The interval of one claim and the key it is measured under.
+/// The interval the public route reports for one claim
+/// (`PropagationClaim::check_composed_interval`) and the key it is measured under.
 fn reading(
     claim: &antecedent::analysis::joint_law_propagation::PropagationClaim,
     rows: usize,
@@ -151,12 +152,13 @@ fn reading(
     let basis = claim
         .composed_interval_basis(NORMAL_APPROXIMATION_CONSTRUCTION, rows as u64)
         .expect("composed key");
-    let interval = match (claim.value("mean"), claim.value("variance")) {
-        (Some(m), Some(v)) => {
-            normal_interval_candidate(m, v, LEVEL).ok().map(|c| (c.lower, c.upper))
-        }
-        _ => None,
-    };
+    let interval = claim
+        .check_composed_interval(NORMAL_APPROXIMATION_CONSTRUCTION, rows as u64)
+        .ok()
+        .and_then(|reported| {
+            assert!((reported.nominal_level() - LEVEL).abs() < 1e-12, "reported level");
+            reported.bounds()
+        });
     (interval, basis)
 }
 
@@ -176,12 +178,18 @@ fn score(
     label: &'static str,
     product: Option<&'static str>,
 ) {
+    // The product assays score `joint_law.composed_interval`'s linear-contrast product; the
+    // per-design groups score the check route's own interval. One owner per record.
+    let unit = if product.is_some() {
+        "joint_law.composed_interval"
+    } else {
+        "joint_law.composed_interval_check"
+    };
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },
         LEVEL,
     )
-    .measures("capability", "joint_law.composed_interval")
-    .measures("capability", "joint_law.composed_interval_check");
+    .measures("capability", unit);
     if !label.is_empty() {
         tally = tally.labelled(label);
     }
@@ -189,7 +197,7 @@ fn score(
         tally = tally.for_product(product);
     }
     for (interval, basis) in results {
-        bind_basis(&mut tally, &basis);
+        bind_basis(&mut tally, &basis, unit);
         tally.record(interval, truth);
     }
     tally.assert();

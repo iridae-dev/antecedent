@@ -309,11 +309,8 @@ fn intervention_response_admg_bayesian_publishes_posterior_quantile() {
 }
 
 #[doc = "antecedent-calibration-group 507 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none.direct"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none.total"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -327,11 +324,8 @@ fn temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage
 }
 
 #[doc = "antecedent-calibration-group 508 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none.direct"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none.total"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -345,11 +339,8 @@ fn temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_covera
 }
 
 #[doc = "antecedent-calibration-group 509 grid"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.direct"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.direct"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
-#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.total"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.total"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -368,7 +359,6 @@ fn temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage()
 }
 
 #[doc = "antecedent-calibration-group 510 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l90.intervention_response_admg_bayesian_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l95.intervention_response_admg_bayesian_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -405,7 +395,6 @@ fn intervention_response_admg_bayesian_nominal_coverage() {
 }
 
 #[doc = "antecedent-calibration-group 511 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/accepted/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l90.intervention_response_admg_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/accepted/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l95.intervention_response_admg_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1163,7 +1152,6 @@ fn run_admg_curve_gp_bayes(n: usize, seed: u64) -> Option<(Study, StudyResult)> 
 }
 
 #[doc = "antecedent-calibration-group 524 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l90.intervention_response_admg_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l95.intervention_response_admg_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]

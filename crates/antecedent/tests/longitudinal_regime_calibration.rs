@@ -345,14 +345,18 @@ fn score_sequential(
     tally.assert();
 }
 
-/// Fixed known Q whose paired period rewards average to exactly 5, the value
-/// `fixed_known_q_g_formula_value_standard_error_and_interval_match_the_hand_computation` asserts.
+/// Fixed known Q `(2 + 0.3 x, 3 + 0.2 x)` over independently sampled subjects with a fair
+/// `x = -1 / +1`: the paired period rewards sum to `5 + 0.5 x`, so the population regime value
+/// is exactly 5 (the law of
+/// `fixed_known_q_g_formula_value_standard_error_and_interval_match_the_hand_computation`).
+/// Each replicate draws a fresh subject sample at the claim's 400 subjects.
 fn g_formula_five(test: &'static str) {
     let subjects = 400;
-    let runs = map_replicates(n_sim(), |_| {
+    let runs = map_replicates(n_sim(), |seed| {
+        let mut coin = uniform(seed ^ 0x4915_0000, 131);
         let predictions = (0..subjects)
-            .flat_map(|subject| {
-                let x = if subject % 2 == 0 { -1.0 } else { 1.0 };
+            .flat_map(|_| {
+                let x = if coin() < 0.5 { -1.0 } else { 1.0 };
                 [2.0 + 0.3 * x, 3.0 + 0.2 * x]
             })
             .collect::<Vec<_>>();
@@ -383,7 +387,7 @@ fn g_formula_five(test: &'static str) {
         };
         let outcome = vec![0.0; subjects];
         let data = TabularData::from_f64_columns([("y", outcome.as_slice())]).unwrap();
-        let (prepared, result) = run(&data, query, 271).ok()?;
+        let (prepared, result) = run(&data, query, seed).ok()?;
         let fit = result.longitudinal_regime()?;
         let bounds = fit.value_interval_95?;
         let contract = prepared.contract_for_result(&result).ok()?;
@@ -399,7 +403,11 @@ fn g_formula_five(test: &'static str) {
         Some((bounds, reported))
     });
     let mut tally = CoverageTally::for_record(
-        RecordKey { test, dgp: "mirrored_fixed_known_q_regime_value_5", interval: "analytic_se" },
+        RecordKey {
+            test,
+            dgp: "fair_binary_subjects_fixed_known_q_regime_value_5",
+            interval: "analytic_se",
+        },
         REPORTED_LEVEL,
     )
     .labelled("g_formula");
@@ -416,21 +424,22 @@ fn g_formula_five(test: &'static str) {
     tally.assert();
 }
 
-/// The additive specification the retained MSM test solves exactly: intercept 1, period effects 2 and 3.
+/// The additive specification of the retained MSM test, intercept 1 and period effects 2 and 3,
+/// over independently sampled subjects: fair-coin actions in both periods (known probability
+/// 0.5) and a standard normal outcome error, at the claim's 300 subjects.
 fn msm_coefficients(test: &'static str) {
     let n = 300;
-    let treatment = (0..n)
-        .flat_map(|i| match i % 4 {
-            0 => [false, false],
-            1 => [false, true],
-            2 => [true, false],
-            _ => [true, true],
-        })
-        .collect::<Vec<_>>();
-    let y = (0..n)
-        .map(|i| 1.0 + 2.0 * f64::from(treatment[2 * i]) + 3.0 * f64::from(treatment[2 * i + 1]))
-        .collect::<Vec<_>>();
-    let runs = map_replicates(n_sim(), |_| {
+    let runs = map_replicates(n_sim(), |seed| {
+        let mut coin = uniform(seed ^ 0x4916_0000, 141);
+        let mut noise = gaussian(seed ^ 0x4916_0001);
+        let treatment = (0..2 * n).map(|_| coin() < 0.5).collect::<Vec<_>>();
+        let y = (0..n)
+            .map(|i| {
+                1.0 + 2.0 * f64::from(treatment[2 * i])
+                    + 3.0 * f64::from(treatment[2 * i + 1])
+                    + noise()
+            })
+            .collect::<Vec<_>>();
         let query = LongitudinalRegimeQuery {
             calibration_design: None,
             outcome: VariableId::from_raw(0),
@@ -442,7 +451,7 @@ fn msm_coefficients(test: &'static str) {
             observation_history: None,
             prediction_fold_ids: None,
             periods: 2,
-            treatment_history: treatment.clone().into(),
+            treatment_history: treatment.into(),
             regime_actions: vec![false; n * 2].into(),
             treatment_probabilities: vec![0.5; n * 2].into(),
             censoring_probabilities: vec![1.0; n * 2].into(),
@@ -457,7 +466,7 @@ fn msm_coefficients(test: &'static str) {
             rule_provenance: None,
         };
         let data = TabularData::from_f64_columns([("outcome", y.as_slice())]).unwrap();
-        let (prepared, result) = run(&data, query, 287).ok()?;
+        let (prepared, result) = run(&data, query, seed).ok()?;
         let fit = result.longitudinal_regime()?;
         let intercept = fit.value_interval_95?;
         let periods = fit.period_intervals_95.as_ref()?;
@@ -477,7 +486,11 @@ fn msm_coefficients(test: &'static str) {
         [("intercept", 1.0, 0_u8), ("period_1", 2.0, 1_u8), ("period_2", 3.0, 2_u8)]
     {
         let mut tally = CoverageTally::for_record(
-            RecordKey { test, dgp: "balanced_factorial_additive_msm", interval: "analytic_se" },
+            RecordKey {
+                test,
+                dgp: "fair_coin_actions_additive_msm_gaussian_error",
+                interval: "analytic_se",
+            },
             REPORTED_LEVEL,
         )
         .labelled(label);

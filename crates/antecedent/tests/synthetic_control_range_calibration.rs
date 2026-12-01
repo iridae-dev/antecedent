@@ -203,6 +203,11 @@ fn predictive_replicate(post: usize, path: Path, seed: u64) -> Option<Published>
     let mut construction = construction;
     construction.query = QUERY.into();
     construction.structure = "design".into();
+    if let Path::Period(k) = path {
+        // One period read from the rollout is a separate target from the average which the
+        // public primary basis describes.
+        construction.functional = format!("{}+period={}", construction.functional, k + 1);
+    }
     Some(Published { interval: (interval[0], interval[1]), construction, scope })
 }
 
@@ -226,7 +231,7 @@ fn bayesian_synthetic_control_predictive_path_one_post_period_average_interval()
 }
 
 #[doc = "antecedent-calibration-group 1511 grid"]
-#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_one_post_period_period_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D1%2Bperiod%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_one_post_period_period_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_one_post_period_period_interval() {
@@ -252,7 +257,7 @@ fn bayesian_synthetic_control_predictive_path_three_post_periods_average_interva
 }
 
 #[doc = "antecedent-calibration-group 1513 grid"]
-#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D3 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_three_post_periods_first_period_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D3%2Bperiod%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_three_post_periods_first_period_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_three_post_periods_first_period_interval() {
@@ -265,7 +270,7 @@ fn bayesian_synthetic_control_predictive_path_three_post_periods_first_period_in
 }
 
 #[doc = "antecedent-calibration-group 1514 grid"]
-#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D3 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_three_post_periods_last_period_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D3%2Bperiod%3D3 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_three_post_periods_last_period_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_three_post_periods_last_period_interval() {

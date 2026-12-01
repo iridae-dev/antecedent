@@ -187,6 +187,12 @@ fn replicate_with_protocol(
         session.pool_gaussian_studies(request, &ctx).ok()?.result
     };
     let candidate = session.pooled_interval_candidate(result).ok()?;
+    // The scored endpoints are the ones `pooled_interval` publishes (owned by
+    // `evidence_ledger.pooled_interval`); the candidate supplies the key they are bound under.
+    let published = session.pooled_interval(result).ok()?;
+    assert_eq!(published.method, candidate.method, "published construction changed");
+    assert_eq!(published.lower.to_bits(), candidate.lower.to_bits(), "published lower changed");
+    assert_eq!(published.upper.to_bits(), candidate.upper.to_bits(), "published upper changed");
     if let Some(summaries) = witness {
         let export = session
             .export("legacy-synthesis-calibration-replay")
@@ -700,7 +706,7 @@ fn score_known_point(
     tally.assert_exact_fixture("absolute_error_of_the_published_point_at_most_1e-12");
 }
 
-#[doc = "antecedent-calibration-group 1978 grid"]
+#[doc = "antecedent-calibration-group 1978 once"]
 #[doc = "antecedent-calibration-assay capability:evidence_ledger.equal_study_gaussian evidence_ledger.equal_study_gaussian.product.1 cov.study_mean.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.equal_study_gaussian"]
 #[doc = "antecedent-calibration-assay capability:evidence_ledger.statistical_pooling evidence_ledger.statistical_pooling.point.1 cov.fixed_effect.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.inverse_variance"]
 #[doc = "antecedent-calibration-assay capability:evidence_ledger.random_effects evidence_ledger.random_effects.point.1 cov.random_effects.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.dersimonian_laird"]

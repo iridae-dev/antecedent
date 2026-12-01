@@ -20,10 +20,6 @@ use antecedent::decision_evidence::{
 use antecedent_estimate::joint_design::cluster_decision::JointClusterRecipe;
 use antecedent_estimate::joint_design::excursion::ExcursionOutcome;
 use antecedent_estimate::joint_design::experiment::ExperimentExposure;
-use antecedent_estimate::temporal_design::dense_labels;
-use antecedent_estimate::temporal_design::regime::{
-    RegimeMethod, RegimePanel, RegimeRows, StaticRegimes, regime_point_estimate,
-};
 
 use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
@@ -512,16 +508,32 @@ fn static_regime_matches_the_gformula() {
             let unit_ids: Vec<String> =
                 (0..units).flat_map(|u| (0..periods).map(move |_| format!("u-{u}"))).collect();
             let period: Vec<i64> = (0..units).flat_map(|_| [0, 1]).collect();
+            // Structural law, one confounder column `L`: `A0 = [u even]`, `A1 = [u/2 even]`,
+            // `L0 = sin(0.13 u) + 0.4 A0` (a pre-treatment confounder the period-0 assignment
+            // tracks), `L1 = sin(0.17 u)`, and the end-of-follow-up outcome
+            // `Y = 1 + 0.5 L0 + A0 + 2 A1`. Under the regimes `(1, 1)` and `(0, 0)`,
+            // `E[Y^{a0,a1}] = 1 + 0.5 E[L0] + a0 + 2 a1`, so the contrast is `1 + 2 = 3`.
+            // `Y` is exactly linear in the period-1 outcome regression's columns
+            // `[1, L0, L1, A0, A1, A1 L1]`, and the period-1 prediction `1 + 0.5 L0 + A0 + 2 a1`
+            // is exactly linear in the period-0 columns `[1, L0, A0, A0 L0]`, so every
+            // iterated regression has zero residual and the sample g-formula equals 3 to
+            // rounding. The naive arm contrast is off by `0.5 * 0.4` through `L0`.
             let assignment: Vec<bool> =
                 (0..units).flat_map(|u| [u % 2 == 0, (u / 2) % 2 == 0]).collect();
             let confounder: Vec<f64> = (0..n)
-                .map(|i| ((i / periods) as f64 * (0.13 + 0.04 * (i % periods) as f64)).sin())
+                .map(|i| {
+                    let u = i / periods;
+                    if i % periods == 0 {
+                        (u as f64 * 0.13).sin() + if assignment[u * 2] { 0.4 } else { 0.0 }
+                    } else {
+                        (u as f64 * 0.17).sin()
+                    }
+                })
                 .collect();
             let y: Vec<f64> = (0..n)
                 .map(|i| {
                     let u = i / periods;
-                    1.0 + 0.5 * confounder[i]
-                        + 0.03 * ((u * 17 + i % periods * 7) % 13) as f64
+                    1.0 + 0.5 * confounder[u * 2]
                         + if assignment[u * 2] { 1.0 } else { 0.0 }
                         + if i % periods == 1 && assignment[u * 2 + 1] { 2.0 } else { 0.0 }
                 })
@@ -577,25 +589,7 @@ fn static_regime_matches_the_gformula() {
                 return (Vec::new(), false);
             };
             let Some(contrast) = derived.contrast else { return (Vec::new(), false) };
-            let (dense, _) = dense_labels(&unit_ids);
-            let Ok(panel) = RegimePanel::new(RegimeRows {
-                unit: &dense,
-                period: &period,
-                outcome: &y,
-                treated: &assignment,
-                confounders: std::slice::from_ref(&confounder),
-            }) else {
-                return (Vec::new(), false);
-            };
-            let Ok((reference, _)) = regime_point_estimate(
-                &panel,
-                StaticRegimes { active: &[true, true], reference: &[false, false] },
-                RegimeMethod::GFormula,
-                0.05,
-            ) else {
-                return (Vec::new(), false);
-            };
-            (vec![contrast], (contrast - reference[0]).abs() < 1e-10)
+            (vec![contrast], (contrast - 3.0).abs() < 1e-10)
         },
     );
 }

@@ -26,7 +26,8 @@ use common::panel_dgp::{
 };
 use common::reported::published_scalar_interval;
 use grid_cell::{
-    Cell, ScalarAccuracy, Target, measure_published_response, measure_published_scalar,
+    Cell, PointTolerance, ScalarAccuracy, Target, measure_published_response,
+    measure_published_scalar,
 };
 
 const GROUPS: u64 = 64;
@@ -246,10 +247,16 @@ fn measure_effect(
             });
             vec![[published_scalar_interval(result, column), None]]
         },
+        // Law (`independent_members`): 64 independent units of `grid_n(64)` rows (48, 64 or 128,
+        // so `n` is the pooled 3072 to 8192 rows), `y(t) = 1 + 1.35 t(t-1) + e` with `e` iid
+        // standard normal and `t = .45 t(t-1) + .4 z + u` of variance `1.16 / (1 - .45^2) = 1.45`.
+        // The lag-one coefficient has `sqrt(n)`-scale sd `1 / sqrt(1.45) = .83` (the lagged
+        // treatment given `z` has sd 1.12 if `z` is adjusted: `.89`); `unit_sd = 1.0`, tolerance
+        // `3 / sqrt(3072) = .054` at the smallest grid point, against the truth 1.35.
         ScalarAccuracy {
             level: 0.95,
-            tolerance: 0.5,
-            criterion: "absolute_temporal_effect_error_at_most_0.5",
+            tolerance: PointTolerance::design_se(1.0),
+            criterion: "absolute_temporal_effect_error_within_three_design_standard_errors",
             point: StudyResult::effect,
         },
     );
@@ -308,6 +315,10 @@ fn measure_panel_response(
             Some((study, result))
         },
         &(0..targets.len()).collect::<Vec<_>>(),
+        // Same law as `measure_effect` (`y = 1 + 1.35 a`, pooled `n >= 3072`): the fitted level
+        // at dose `a` has `sqrt(n)`-scale sd `sqrt(1 + a^2 / 1.45)`, 1.30 at `a = 1`;
+        // `unit_sd = 1.5`, tolerance `3 * 1.5 / sqrt(3072) = .081` against the truths 1.0 and 2.35.
+        PointTolerance::design_se(1.5),
     );
 }
 
