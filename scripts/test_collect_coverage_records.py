@@ -184,7 +184,7 @@ class RequiredGroupRecordsTest(unittest.TestCase):
             write_text(root / "README", "before the obligations ledger\n")
             historical_sha = commit("historical calibration")
             obligations = root / "assurance" / "measurement" / "calibration_obligations.toml"
-            obligations.parent.mkdir()
+            obligations.parent.mkdir(parents=True)
             write_text(
                 obligations,
                 f'[required_records]\n"test: both readings" = ["{reported}", "{sibling}"]\n',

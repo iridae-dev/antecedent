@@ -94,7 +94,7 @@ class Committed(unittest.TestCase):
         self.assertEqual(set(generated), {r["id"] for r in records})
         for r in records:
             self.assertEqual([x["route"] for x in generated[r["id"]]["routes"]], [x["name"] for x in rb.owned_routes(r)])
-            self.assertTrue(all("code" not in row for row in r["refusals"]) or r["status"] != "supported")
+            self.assertTrue(all("code" not in row for row in r.get("refusals") or []) or r["status"] != "supported")
 
     def test_load_stage_routes_reads_generated_status(self):
         from _repo import REPO_ROOT, load_toml

@@ -36,6 +36,7 @@ PIN = {"release": "1.0.0", "commit": "0" * 40}
 class NarrowingTests(Workspace):
     def setUp(self):
         super().setUp()
+        (self.root / "assurance/measurement").mkdir(parents=True)
         self.write("tools/evidence-analyzer/pin.toml", 'release = "1.0.0"\ncommit = "%s"\n' % ("0" * 40))
         # The build the record was earned from: its source tree and compiler inventory.
         self.build_dir = self.root / "build"

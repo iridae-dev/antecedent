@@ -20,6 +20,9 @@ COPIED_FILES = (
     "contract/reason_codes.toml",
     "assurance/support/estimator_route_residual.toml",
     "assurance/support/support_graphless.toml",
+    "assurance/support/support_cells.toml",
+    "assurance/support/capability_records.toml",
+    "assurance/unit_index.json",
     "crates/antecedent-estimate/src/lib.rs",
 )
 LOWERING = f"{ANALYSIS}/lowering"
@@ -37,6 +40,15 @@ def overlay(destination: Path) -> None:
         destination / "crates" / "antecedent" / "tests",
         ignore=shutil.ignore_patterns("*.json", "*.csv", "*.parquet", "fixtures"),
     )
+    # The gate scans every crate's source for the module that owns a route's statistics.
+    for crate in sorted((ROOT / "crates").iterdir()):
+        if crate.name != "antecedent" and (crate / "src").is_dir():
+            shutil.copytree(
+                crate / "src",
+                destination / "crates" / crate.name / "src",
+                ignore=shutil.ignore_patterns("target", "*.json", "*.md"),
+                dirs_exist_ok=True,
+            )
     for rel in COPIED_FILES:
         target = destination / rel
         target.parent.mkdir(parents=True, exist_ok=True)

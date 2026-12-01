@@ -814,6 +814,7 @@ class Classification(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity").mkdir()
+            (root / "engineering").mkdir()
             (root / "engineering/test_registry.toml").write_text("test = []\n", encoding="utf-8")
             (root / "python/tests").mkdir(parents=True)
             (root / "parity/example.toml").write_text(
@@ -888,9 +889,8 @@ class Classification(unittest.TestCase):
                 '[package]\nname = "fixture"\nversion = "0.1.0"\n'
                 '[[test]]\nname = "source_assay"\n', encoding="utf-8",
             )
-            parity = root / "parity"
-            parity.mkdir()
-            (parity / "test_registry.toml").write_text("test = []\n", encoding="utf-8")
+            (root / "engineering").mkdir()
+            (root / "engineering/test_registry.toml").write_text("test = []\n", encoding="utf-8")
             self.assertEqual(
                 audit.grouped_selection(audit.calibration_rows(root)),
                 ["(package(=fixture) and binary(=source_assay) and test(=registered_here))"],
@@ -923,6 +923,7 @@ class Classification(unittest.TestCase):
         crate = root / "crates/p"
         (crate / "src").mkdir(parents=True)
         (root / "parity").mkdir()
+        (root / "engineering").mkdir()
         (root / "assurance/verification/conformance/fx").mkdir(parents=True)
         (root / "assurance/verification/conformance/fx/expected.json").write_text("{}", encoding="utf-8")
         (crate / "Cargo.toml").write_text(

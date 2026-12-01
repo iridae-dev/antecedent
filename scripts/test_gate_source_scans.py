@@ -100,6 +100,7 @@ class SourceScans(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity").mkdir()
+            (root / "engineering").mkdir()
             (root / "engineering/permitted_upstream_name_files.toml").write_text('names=["distinctiveupstream"]\n', encoding="utf-8")
             (root / "ok").mkdir()
             (root / "bad").mkdir()

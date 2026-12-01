@@ -13,6 +13,7 @@ class RequiredReleaseInputs(unittest.TestCase):
             (root / "parity").mkdir()
             paths = [gate.RECORDS, gate.COVERAGE, "assurance/support/support_axes.toml", "assurance/support/support_cells.toml"]
             for rel in paths:
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (root / rel).write_text("", encoding="utf-8")
             self.assertEqual(gate.live_projection(root), ([], set()))
             self.assertEqual(gate.zero_cell_queries(root), [])

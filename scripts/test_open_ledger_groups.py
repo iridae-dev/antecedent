@@ -31,6 +31,15 @@ def record(test: str) -> dict:
     return {"id": f"cov.{test}", "test": f"crates/antecedent/tests/{test}"}
 
 
+def recorded_groups(records: list[dict]) -> set[str]:
+    """The group each fixture record measures: `suite_a.rs::first` measures `suite_a: first`."""
+    labels = set()
+    for row in records:
+        target, _, name = row["test"].rpartition("/")[2].partition("::")
+        labels.add(f"{target.removesuffix('.rs')}: {name}")
+    return labels
+
+
 class LedgerItemTests(unittest.TestCase):
     ROWS = [
         {"id": "pending:A", "groups": ["suite_a: first", "suite_a: second"]},
@@ -38,6 +47,7 @@ class LedgerItemTests(unittest.TestCase):
         {"id": "cell:C", "groups": []},
     ]
 
+    @patch.object(status, "recorded_groups", recorded_groups)
     def test_ledger_items_owe_only_rows_with_missing_or_unnamed_groups(self):
         with self.subTest(case="a row owes the groups that have no record"):
             records = [record("suite_a.rs::first"), record("suite_b.rs::only")]

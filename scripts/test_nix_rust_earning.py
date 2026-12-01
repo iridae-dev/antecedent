@@ -29,7 +29,7 @@ class NixRustEarning(unittest.TestCase):
     def test_one_build_serves_every_target_and_each_tracks_its_own_outputs(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory).resolve()
-            (root / "parity").mkdir()
+            (root / "assurance/verification").mkdir(parents=True)
             rows = [{"name": "a"}, {"name": "b"}]
             seen = []
             marks = []

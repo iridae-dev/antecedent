@@ -55,7 +55,7 @@ fn relative_string_without_conformance_root() {
 }
 
 fn load_expected(name: &str) -> String {
-    let dir = format!("{}/../../conformance/demo/{name}", env!("CARGO_MANIFEST_DIR"));
+    let dir = format!("{}/../../assurance/verification/conformance/demo/{name}", env!("CARGO_MANIFEST_DIR"));
     std::fs::read_to_string(format!("{dir}/expected.json")).unwrap()
 }
 
@@ -266,7 +266,7 @@ def build(tmp: Path) -> None:
     )
     (support / "src/lib.rs").write_text(
         "pub fn conformance_dir(relative: &str) -> String {\n"
-        '    format!("{}/../../conformance/{relative}", env!("CARGO_MANIFEST_DIR"))\n}\n'
+        '    format!("{}/../../assurance/verification/conformance/{relative}", env!("CARGO_MANIFEST_DIR"))\n}\n'
         "pub fn load_expected_json(dir: &str) -> String {\n"
         '    std::fs::read_to_string(format!("{dir}/expected.json")).unwrap()\n}\n',
         encoding="utf-8",

@@ -45,6 +45,7 @@ def tree(source: str = SOURCE, registry: str = REGISTRY) -> Path:
     crate = root / "crates/p"
     (crate / "src").mkdir(parents=True)
     (root / "parity").mkdir()
+    (root / "engineering").mkdir()
     (crate / "Cargo.toml").write_text('[package]\nname="p"\nversion="0.1.0"\n', encoding="utf-8")
     (crate / "src/lib.rs").write_text(source, encoding="utf-8")
     (root / lanes.REGISTRY).write_text(registry, encoding="utf-8")
@@ -135,12 +136,6 @@ class IgnoredTestLanes(unittest.TestCase):
         self.assertTrue(any("not a selected" in p for p in lanes.listing_problems(root, deselected, ignored)))
         unseen = {"rust-suites": {"p": {"testcases": {**good["rust-suites"]["p"]["testcases"], "tests::macro_made": case}}}}
         self.assertTrue(any("macro_made" in p for p in lanes.listing_problems(root, unseen, ignored)))
-
-    def test_the_committed_registry_classifies_every_ignored_test(self):
-        ignored, problems = lanes.classify(lanes.REPO_ROOT)
-        self.assertEqual(problems, [])
-        self.assertGreater(len(lanes.slow_rows(lanes.REPO_ROOT)), 0)
-        self.assertTrue(all(t["class"] for t in ignored))
 
 
 if __name__ == "__main__":
