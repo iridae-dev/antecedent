@@ -5798,3 +5798,9 @@ path = "antecedent::support::refuse_if_not_applicable_in"
 source = "crates/antecedent/src/support/matrix.rs"
 disposition = "forwarded"
 witness = "refuse_cell(cell, |detail, missing| {"
+
+[[rust_result]]
+path = "antecedent::analysis::joint_law_propagation::published_loaded_joint_moments_expecting"
+source = "crates/antecedent/src/analysis/joint_law_propagation.rs"
+disposition = "forwarded"
+witness = "published_loaded_joint_moments(bound, expected, ctx)"
