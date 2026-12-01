@@ -1582,6 +1582,7 @@ verification_tests = [
     "unit:crates/antecedent-contract/tests/external_negotiation_exact.rs::each_provider_kind_can_declare_only_its_own_operations",
     "unit:crates/antecedent-contract/src/external.rs::mean_request_accepts_and_threshold_and_quantile_refuse",
     "unit:crates/antecedent-io/tests/external_binding_wire.rs::capability_set_and_request_fingerprint_are_retained",
+    "unit:crates/antecedent-contract/src/external.rs::negotiation_refuses_an_operation_or_identity_the_declaration_does_not_offer",
 ]
 generated = ["implementation", "justification"]
 inputs = [
@@ -1594,6 +1595,7 @@ justification = [
     { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/external_negotiation_exact.rs::each_provider_kind_can_declare_only_its_own_operations" },
     { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external.rs::mean_request_accepts_and_threshold_and_quantile_refuse" },
     { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::capability_set_and_request_fingerprint_are_retained" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external.rs::negotiation_refuses_an_operation_or_identity_the_declaration_does_not_offer" },
 ]
 implementation = { public_path = "antecedent::analysis::CallbackSession::execute", facade_paths = ["antecedent::analysis::CallbackSession::execute"], bound_by = [] }
 obligations = []
@@ -1640,6 +1642,7 @@ verification_tests = [
     "unit:crates/antecedent-design/tests/external_provider_exact.rs::a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals",
     "unit:crates/antecedent-contract/src/external.rs::bernoulli_law_mean_and_seeded_samples_negotiate",
     "unit:crates/antecedent-io/tests/external_binding_wire.rs::provider_contract_identity_is_retained_by_the_artifact",
+    "unit:crates/antecedent-contract/src/external.rs::negotiation_refuses_an_operation_or_identity_the_declaration_does_not_offer",
 ]
 generated = ["implementation", "justification"]
 inputs = [
@@ -1652,6 +1655,7 @@ justification = [
     { kind = "verification_test", test = "unit:crates/antecedent-design/tests/external_provider_exact.rs::a_negotiated_bernoulli_law_is_consumed_by_the_library_functionals" },
     { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external.rs::bernoulli_law_mean_and_seeded_samples_negotiate" },
     { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::provider_contract_identity_is_retained_by_the_artifact" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external.rs::negotiation_refuses_an_operation_or_identity_the_declaration_does_not_offer" },
 ]
 implementation = { public_path = "antecedent_contract::callback_protocol::CallbackDeclaration::validate", bound_by = [] }
 obligations = []
@@ -1668,6 +1672,7 @@ verification_tests = [
     "unit:crates/antecedent-contract/tests/external_trust_probe_verdicts.rs::a_provider_receives_a_receipt_only_when_every_hand_derived_gap_is_within_tolerance",
     "unit:crates/antecedent-contract/src/external_binding.rs::attested_stays_attested_and_verified_is_never_native",
     "unit:crates/antecedent-io/tests/external_binding_wire.rs::trust_tier_and_lineage_survive_without_upgrade",
+    "unit:crates/antecedent-contract/src/external_binding.rs::verification_of_another_contract_does_not_bind",
 ]
 generated = ["implementation", "justification"]
 inputs = [
@@ -1680,6 +1685,7 @@ justification = [
     { kind = "verification_test", test = "unit:crates/antecedent-contract/tests/external_trust_probe_verdicts.rs::a_provider_receives_a_receipt_only_when_every_hand_derived_gap_is_within_tolerance" },
     { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external_binding.rs::attested_stays_attested_and_verified_is_never_native" },
     { kind = "verification_test", test = "unit:crates/antecedent-io/tests/external_binding_wire.rs::trust_tier_and_lineage_survive_without_upgrade" },
+    { kind = "verification_test", test = "unit:crates/antecedent-contract/src/external_binding.rs::verification_of_another_contract_does_not_bind" },
 ]
 implementation = { public_path = "antecedent_io_core::provider_verification_artifact::ProviderVerificationReceiptWire::into_receipt", bound_by = [] }
 obligations = []
@@ -2636,6 +2642,106 @@ justification = [
     { kind = "verification_test", test = "unit:crates/antecedent/tests/period_refresh_reference.rs::every_period_outcome_matches_the_exact_replay" },
 ]
 implementation = { public_path = "antecedent_estimate::temporal_refresh::decide_refresh", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_contract::external_refusal::ExternalRefusal::validate"
+file = "crates/antecedent-contract/src/external_refusal.rs"
+item = "impl:ExternalRefusal#0/fn:validate#0"
+verification_tests = [
+    "unit:crates/antecedent-design/tests/structured_refusals_exact.rs::a_mixed_composition_scores_exactly_the_valid_actions_and_reports_the_predicted_refusal_set",
+    "unit:crates/antecedent-design/tests/structured_refusals.rs::decision_refusal_carries_stage_action_reason_supplied_meaning_and_remedy",
+    "unit:crates/antecedent-design/tests/structured_refusals.rs::wrong_population_action_unit_and_capability_stay_four_distinct_refusals",
+    "unit:crates/antecedent-design/tests/structured_refusals.rs::malformed_refusal_envelopes_are_themselves_refused",
+    "python:python/tests/test_structured_refusals.py::test_decision_refusal_fields_survive_the_bridge",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "A decision requests a joint outcome utility from independent marginals at action A1.",
+]
+output = "structured cross-stage refusals"
+premises = []
+transformation = "Checks that a structured refusal envelope names its code, stage, detail and remedy, and refuses a malformed one."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/structured_refusals_exact.rs::a_mixed_composition_scores_exactly_the_valid_actions_and_reports_the_predicted_refusal_set" },
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/structured_refusals.rs::decision_refusal_carries_stage_action_reason_supplied_meaning_and_remedy" },
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/structured_refusals.rs::wrong_population_action_unit_and_capability_stay_four_distinct_refusals" },
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/structured_refusals.rs::malformed_refusal_envelopes_are_themselves_refused" },
+    { kind = "verification_test", test = "python:python/tests/test_structured_refusals.py::test_decision_refusal_fields_survive_the_bridge" },
+]
+implementation = { public_path = "antecedent_contract::ExternalRefusal::validate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "python::antecedent::recalc_capabilities::capability_matrix"
+file = "python/antecedent/recalc_capabilities.py"
+item = "py:capability_matrix"
+verification_tests = [
+    "python:python/tests/test_recalc_capabilities.py::test_empty_session_and_python_predictor_wrapper_do_not_prove_retention",
+    "python:python/tests/test_recalc_capabilities.py::test_matrix_covers_all_families_operations_and_complete_identity_categories",
+    "python:python/tests/test_recalc_capabilities.py::test_readable_results_or_flags_never_grant_execution",
+    "python:python/tests/test_recalc_capabilities.py::test_live_score_and_resume_adapters_execute_at_the_declared_coordinate",
+    "python:python/tests/test_recalc_capabilities.py::test_verified_predictor_supports_point_prediction_without_becoming_score_state",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Sixty finite capability cells, actual callable adapter paths, native-backed retention checks, flag-only adversarial cases, and independent artifact consumers.",
+]
+output = "Nonnumeric operation capability and unavailable-state refusal."
+premises = []
+transformation = "The finite inventory of recalculation capability cells, each naming the adapter entry point that executes it and the identity it requires."
+justification = [
+    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_empty_session_and_python_predictor_wrapper_do_not_prove_retention" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_matrix_covers_all_families_operations_and_complete_identity_categories" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_readable_results_or_flags_never_grant_execution" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_live_score_and_resume_adapters_execute_at_the_declared_coordinate" },
+    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_verified_predictor_supports_point_prediction_without_becoming_score_state" },
+]
+implementation = { defined_in = "python", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "spec::consumer::validate"
+file = "spec/consumer/validate.py"
+item = "spec:file"
+verification_tests = [
+    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumer_accepts_and_rejects_the_committed_fixtures",
+    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumer_rejects_mutated_copies_of_every_accepted_fixture",
+    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::committed_fixtures_regenerate_bit_for_bit",
+    "unit:crates/antecedent/tests/specification_conformance.rs::the_clean_room_consumer_agrees_with_the_implementation_on_every_distinct_identity",
+    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::schema_vocabularies_equal_the_implementations",
+    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumers_vocabulary_tables_equal_the_implementations",
+    "python:python/tests/test_interface_contract.py::test_the_clean_room_consumer_accepts_an_exported_artifact_and_rejects_mutations",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "Conformance fixtures generated by the Rust implementation from real contracts, ledgers and bundles, positive and negative.",
+]
+output = "none: a format specification and its conformance evidence."
+premises = []
+transformation = "A clean-room consumer of the portable specification: decodes an artifact container, checks it against the schemas, and recomputes its identities independently of the Rust implementation."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumer_accepts_and_rejects_the_committed_fixtures" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumer_rejects_mutated_copies_of_every_accepted_fixture" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::committed_fixtures_regenerate_bit_for_bit" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance.rs::the_clean_room_consumer_agrees_with_the_implementation_on_every_distinct_identity" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::schema_vocabularies_equal_the_implementations" },
+    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumers_vocabulary_tables_equal_the_implementations" },
+    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_the_clean_room_consumer_accepts_an_exported_artifact_and_rejects_mutations" },
+]
+implementation = { defined_in = "spec", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",

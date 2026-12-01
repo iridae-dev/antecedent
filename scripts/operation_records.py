@@ -33,6 +33,13 @@ kind `verification_test`, a kind kept apart from the proof checks (it names no t
 by digest and is never merged into one "verified" label). A record justified by tests alone has
 `bound_by = []`; it makes no calibration claim and never raises standing.
 
+The defining item is a Rust item by default. A Python function under `python/antecedent/` is
+`item = "py:<function>"` (or `py:<Class>.<method>`) with the id `python::<module>::<function>`; a file
+under `spec/` is `item = "spec:file"` with the id `spec::<path without extension, :: for />`. These
+kinds have no public-API snapshot, compiled-path row or digest binding: their implementation says
+only `defined_in`, and a refusal token or carrier is searched for in the function's source (the file's
+text for a specification).
+
 A list field may be empty only with a reason in `empty.<field>`. A record attached to a plan
 route (`route`) whose support unit is a capability record takes `inputs`, `output` and
 `transformation` from that record instead of hand-written text. `generated` names the fields
@@ -160,12 +167,67 @@ class Sources:
         return self.index.parsed(rel)
 
     def item_code(self, rel: str, locator: str) -> str | None:
-        """The item's tokens with literals kept (comments and docs dropped)."""
+        """The item's tokens with literals kept (comments and docs dropped); for a Python function
+        (`py:<name>`) its source, for a specification file (`spec:file`) the file's text."""
+        if locator.startswith(("py:", "spec:")):
+            return _foreign_item_code(self.root / rel, rel, locator)
         parsed = self.parsed(rel)
         if parsed is None:
             return None
         node = parsed.by_locator.get(locator)
         return None if node is None else parsed._norm(node.start, node.end)
+
+
+PYTHON_ROOT = "python/antecedent/"
+SPEC_ROOT = "spec/"
+
+
+def item_kind(op: dict) -> str:
+    """Where the operation is defined: a Rust item, a Python function or a specification file."""
+    item = op.get("item", "")
+    return "python" if item.startswith("py:") else "spec" if item.startswith("spec:") else "rust"
+
+
+def _python_function(text: str, dotted: str):
+    import ast
+
+    try:
+        scope = ast.parse(text)
+    except SyntaxError:
+        return None
+    node = None
+    for name in dotted.split("."):
+        node = next((n for n in getattr(scope, "body", []) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                     and n.name == name), None)
+        if node is None:
+            return None
+        scope = node
+    return node if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) else None
+
+
+def _foreign_item_code(path: Path, rel: str, locator: str) -> str | None:
+    if not path.is_file():
+        return None
+    text = path.read_text(encoding="utf-8")
+    if locator.startswith("spec:"):
+        return text if locator == "spec:file" else None
+    import ast
+
+    node = _python_function(text, locator[len("py:"):])
+    return None if node is None else ast.get_source_segment(text, node) or ""
+
+
+def _foreign_id(op: dict) -> str | None:
+    """The identity a Python or specification record takes from its file and item, or None."""
+    file, item = op["file"], op["item"]
+    if item_kind(op) == "python":
+        if not file.startswith(PYTHON_ROOT) or not file.endswith(".py"):
+            return None
+        module = file[len("python/"):-len(".py")].replace("/", "::")
+        return f"python::{module}::{item[len('py:'):].replace('.', '::')}"
+    if not file.startswith(SPEC_ROOT) or item != "spec:file":
+        return None
+    return "spec::" + file[len(SPEC_ROOT):].rsplit(".", 1)[0].replace("/", "::")
 
 
 _ATTRS = r"^(?:#\[[^\]]*\] )*"
@@ -218,6 +280,10 @@ class PublicApi:
 def implementation(src: Sources, op: dict) -> dict:
     """How the operation is reached and which assurance records bind its item."""
     out: dict = {}
+    if item_kind(op) != "rust":
+        out["defined_in"] = item_kind(op)
+        out["bound_by"] = []
+        return out
     api = src.public_api()
     path = op["id"]
     canonical: str | None
@@ -424,23 +490,32 @@ def validate(src: Sources, data: dict) -> list[str]:
         if oid not in verified and not tests:
             errors.append(f"{oid}: no assurance record lists it in `operations` and no verification test justifies it; "
                           "records describe justified operations")
-        # Attachment: the item exists, in the operation's crate, under the operation's name.
-        crate = oid.split("::")[0]
-        if not op["file"].startswith(f"crates/{crate.replace('_', '-')}/src/"):
-            errors.append(f"{oid}: {op['file']} is not in crate {crate}")
+        # Attachment: the item exists, in the operation's crate (or Python package or specification
+        # directory), under the operation's name.
+        kind_of = item_kind(op)
         code = src.item_code(op["file"], op["item"])
-        if code is None:
-            errors.append(f"{oid}: no Rust item {op['item']} in {op['file']}")
-            code = ""
+        if kind_of != "rust":
+            if _foreign_id(op) != oid:
+                errors.append(f"{oid}: a {kind_of} record is keyed {_foreign_id(op)!r} by its file {op['file']} and item {op['item']}")
+            if code is None:
+                errors.append(f"{oid}: no {kind_of} item {op['item']} in {op['file']}")
+                code = ""
         else:
-            name = op["item"].rsplit("/", 1)[-1]
-            kind, _, rest = name.partition(":")
-            if kind != "fn" or rest.rsplit("#", 1)[0] != oid.rsplit("::", 1)[-1]:
-                errors.append(f"{oid}: item {op['item']} is not fn {oid.rsplit('::', 1)[-1]}")
-            impl_type = _impl_type(op["item"])
-            segments = oid.split("::")
-            if impl_type is not None and (len(segments) < 3 or segments[-2] != impl_type):
-                errors.append(f"{oid}: item {op['item']} is a method of {impl_type}, not of {segments[-2]}")
+            crate = oid.split("::")[0]
+            if not op["file"].startswith(f"crates/{crate.replace('_', '-')}/src/"):
+                errors.append(f"{oid}: {op['file']} is not in crate {crate}")
+            if code is None:
+                errors.append(f"{oid}: no Rust item {op['item']} in {op['file']}")
+                code = ""
+            else:
+                name = op["item"].rsplit("/", 1)[-1]
+                kind, _, rest = name.partition(":")
+                if kind != "fn" or rest.rsplit("#", 1)[0] != oid.rsplit("::", 1)[-1]:
+                    errors.append(f"{oid}: item {op['item']} is not fn {oid.rsplit('::', 1)[-1]}")
+                impl_type = _impl_type(op["item"])
+                segments = oid.split("::")
+                if impl_type is not None and (len(segments) < 3 or segments[-2] != impl_type):
+                    errors.append(f"{oid}: item {op['item']} is a method of {impl_type}, not of {segments[-2]}")
         # Every assurance record whose checks bind the item lists the operation.
         for record in src.assurance.get("records", []):
             if _binds(record, op) and oid not in record.get("operations", []):
