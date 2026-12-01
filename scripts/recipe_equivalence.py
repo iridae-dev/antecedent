@@ -23,6 +23,12 @@ The derived capability and graphless unit lists (`generated/capability_units.tom
 `capability_records.toml` and the claim rows of `support_graphless.toml`. Every unit derived and
 not listed, or listed and not derived, is printed by unit id.
 
+The construction and method units of `assurance/unit_index.json` are compared the same way,
+against the lists Rust would emit (`generated/construction_units.toml`,
+`generated/method_units.toml`, each `units = [...]`). No Rust generator emits them today, so
+every listed unit of those kinds is reported as listed and not derived; this script never
+reconstructs them from Rust source.
+
     python3 scripts/recipe_equivalence.py            # report
     python3 scripts/recipe_equivalence.py --strict   # exit 1 on any difference
 """
@@ -52,6 +58,13 @@ CAPABILITY_RECORDS = SUPPORT / "capability_records.toml"
 CAPABILITY_UNITS = SUPPORT / "generated" / "capability_units.toml"
 GRAPHLESS_CLAIMS = SUPPORT / "support_graphless.toml"
 GRAPHLESS_UNITS = SUPPORT / "generated" / "graphless_units.toml"
+UNIT_INDEX = Path("assurance/unit_index.json")
+INDEXED_KINDS = {
+    "construction": SUPPORT / "generated" / "construction_units.toml",
+    "method": SUPPORT / "generated" / "method_units.toml",
+}
+NO_GENERATOR = "no Rust generator emits {kind} units"
+UNIT_KINDS = ("capability", "graphless", "construction", "method")
 GRAPHLESS_KEYS = ("family", "design", "method", "inference_claim")
 # The estimator lists the runtime reads: each cell's hand list joined with its recorded routes.
 RUNTIME = Path("crates/antecedent/data/support_matrix.json")
@@ -195,13 +208,30 @@ def load_unit_lists(root: Path) -> UnitLists:
             return "no product"
         return "no publication site"
 
+    indexed: dict[str, set[str]] = {kind: set() for kind in INDEXED_KINDS}
+    index_path = root / UNIT_INDEX
+    if index_path.is_file():
+        for row in json.loads(index_path.read_text(encoding="utf-8")).get("units", []):
+            if row.get("kind") in indexed:
+                indexed[row["kind"]].add(str(row["id"]))
+    emitted = {
+        kind: set(_optional(root / path).get("units", [])) for kind, path in INDEXED_KINDS.items()
+    }
+    absent = {
+        str(unit): NO_GENERATOR.format(kind=kind)
+        for kind, units in indexed.items()
+        if not (root / INDEXED_KINDS[kind]).is_file()
+        for unit in units
+    }
+
     return UnitLists(
-        why={str(record["id"]): why(record) for record in records},
-        derived={
+        why={**absent, **{str(record["id"]): why(record) for record in records}},
+        derived={**emitted,
             "capability": set(_optional(root / CAPABILITY_UNITS).get("units", [])),
             "graphless": graphless_ids(_optional(root / GRAPHLESS_UNITS).get("unit", [])),
         },
         listed={
+            **indexed,
             "capability": {str(r["id"]) for r in records} | raw,
             "graphless": graphless_ids(_optional(root / GRAPHLESS_CLAIMS).get("support", [])),
         },
@@ -222,7 +252,7 @@ class Report:
     def empty(self) -> bool:
         return not (
             any(self.units.only_derived(kind) or self.units.only_listed(kind)
-                for kind in ("capability", "graphless"))
+                for kind in UNIT_KINDS)
             or self.widening
             or self.narrowing
             or self.estimators
@@ -292,7 +322,7 @@ def render(report: Report) -> str:
     section("listed coordinates missing from the recipe file", report.missing)
     outside = ", ".join(f"{state} {count}" for state, count in sorted(report.outside.items()))
     lines.append(f"outside the listed axes: {outside or 'none'}")
-    for kind in ("capability", "graphless"):
+    for kind in UNIT_KINDS:
         section(f"{kind} units derived and not listed", report.units.only_derived(kind))
         section(f"{kind} units listed and not derived", report.units.only_listed(kind))
     return "\n".join(lines) + "\n"
