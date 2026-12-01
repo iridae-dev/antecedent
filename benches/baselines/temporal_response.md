@@ -79,5 +79,5 @@ and evaluates four doses. Identification/indexer construction is outside the
 timed loops; fitting and posterior composition are inside. Output assertions
 pin 512 effects or four surface means, without retaining a row-by-draw result.
 They do not measure peak working allocation. The optional mean gates use
-`GATE_CRITERION_MEANS=1 bash scripts/gate_hot_path_baselines.sh`; release smokes
+`GATE_CRITERION_MEANS=1 python3 scripts/gate_hot_path_baselines.py`; release smokes
 always execute the cases and their shape assertions.

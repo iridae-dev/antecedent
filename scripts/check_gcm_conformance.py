@@ -13,7 +13,7 @@ running anything, that the execution has something to run:
   exists (Rust `fn`, Python `def`) in the file it names;
 - every benchmark is registered with Cargo, defines its entry function, asserts a regression
   bound against a baseline measured in the same process, is indexed in docs/hot_paths.md and is
-  executed by the gate;
+  executed by the benches section of scripts/gate_release.sh;
 - every acceptance-manifest case in the areas this gate owns is bound to a test the gate runs
   (and, with `--require-bound`, none is left planned).
 """
@@ -32,6 +32,8 @@ from check_acceptance_manifest import evidence_problems
 REGISTRY = "assurance/verification/gcm_conformance.toml"
 MANIFEST = "release/acceptance_manifest.toml"
 GATE = "scripts/gate_gcm_conformance.sh"
+# The driver whose benches section runs the registry's [[performance]] benchmarks.
+BENCH_DRIVER = "scripts/gate_release.sh"
 # Areas whose bound cases must be tests this gate runs.
 OWNED_AREAS = frozenset(
     {
@@ -88,9 +90,9 @@ def performance_problems(benches: Any, covered: set[str], root: Path) -> list[st
     if not isinstance(benches, list) or not benches:
         return ["registry has no [[performance]] benchmark"]
     errors: list[str] = []
-    gate = _read(root, GATE) if (root / GATE).is_file() else ""
-    if '["performance"]' not in gate:
-        errors.append(f"{GATE} does not run the registry's [[performance]] benchmarks")
+    driver = _read(root, BENCH_DRIVER) if (root / BENCH_DRIVER).is_file() else ""
+    if '["performance"]' not in driver:
+        errors.append(f"{BENCH_DRIVER} does not run the registry's [[performance]] benchmarks")
     for bench in benches:
         bid = bench.get("id", "<no id>")
         path, name, package = (
