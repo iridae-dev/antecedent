@@ -2688,10 +2688,15 @@ verification_tests = [
     "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::order_and_structure_samplers_match_the_exact_marginals_under_per_edge_priors",
 ]
 generated = ["implementation", "justification"]
-inputs = ["The declared inputs of the operation as exercised by the cited tests."]
-output = "Posterior edge marginals under per-edge priors, estimated by sampling and compared with the exact marginals."
+inputs = [
+    "the tabular data and the variables to score",
+    "the graph prior with its constraints",
+    "the score family (Gaussian BIC)",
+    "the execution context carrying the seed, budget and cancellation",
+]
+output = "a posterior over graphs: draws by structure MCMC, with edge marginals, or a refusal when the data, the score or the diagnostics gate fails"
 premises = []
-transformation = "Samples graphs from the posterior under per-edge priors by Markov chain Monte Carlo over structures."
+transformation = "Metropolis-Hastings over single-edge changes of the graph, scored by the Gaussian BIC plus the log prior, under the declared constraints."
 justification = [
     { kind = "verification_test", test = "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::order_and_structure_samplers_match_the_exact_marginals_under_per_edge_priors" },
 ]
@@ -2710,7 +2715,14 @@ verification_tests = [
     "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::the_screened_route_runs_the_exact_marginals_on_the_selected_variables",
 ]
 generated = ["implementation", "justification"]
-inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+inputs = [
+    "the tabular data and the variables to screen",
+    "the focus variables and the largest number of variables the exact step may take",
+    "the graph prior",
+    "the in and out probabilities, each in (0, 1)",
+    "the score family",
+    "the execution context",
+]
 output = "Edge marginals conditional on the screen, over the selected variables."
 premises = []
 transformation = "Screens variables by conditional independence tests, then runs the exact marginals on the selected variables."
@@ -2732,7 +2744,12 @@ verification_tests = [
     "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::hard_tiers_win_over_soft_tiers",
 ]
 generated = ["implementation", "justification"]
-inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+inputs = [
+    "the number of variables and the variables in order",
+    "the global edge inclusion probability, if any",
+    "the per-edge priors with their default, if any",
+    "the soft tiers with their log penalty, if any",
+]
 output = "Per ordered pair, the log prior of the edge being present and absent."
 premises = []
 transformation = "Builds the per-ordered-pair log prior table from the edge map, the global inclusion probability and the soft-tier penalty."
@@ -2754,7 +2771,12 @@ verification_tests = [
     "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::hard_tiers_win_over_soft_tiers",
 ]
 generated = ["implementation", "justification"]
-inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+inputs = [
+    "the tabular data and the variables to score",
+    "the graph prior with its constraints",
+    "the score family (Gaussian)",
+    "the execution context holding the visit and byte budget",
+]
 output = "Exact edge marginals and log evidence of the Gaussian-BIC posterior over DAGs."
 premises = []
 transformation = "Sums the exact Gaussian-BIC posterior over all DAGs of a variable set by the sink recursion, with the declared constraints and edge prior."
@@ -2778,7 +2800,12 @@ verification_tests = [
     "unit:crates/antecedent-model/tests/mechanism_selection.rs::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes",
 ]
 generated = ["implementation", "justification"]
-inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+inputs = [
+    "the compiled causal model",
+    "the tabular data",
+    "the selection policy",
+    "the selection options: constraints and validation-split scheme",
+]
 output = "Per node, the assigned mechanism family, its candidate scores and the fitted store."
 premises = []
 transformation = "Scores the candidate mechanism families of each node by validation folds, assigns the selected family and fits it."
@@ -2802,7 +2829,11 @@ verification_tests = [
     "unit:crates/antecedent-design/tests/certified_program_search_reference.rs::the_certified_bound_is_sound_and_the_certificate_is_tight_against_independent_truth",
 ]
 generated = ["implementation", "justification"]
-inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+inputs = [
+    "a proved-feasible initial control point",
+    "the certificate options (absolute gap, work and retention limits)",
+    "the execution context",
+]
 output = "A certified bound on the objective with the retained frontier, or no certificate when no valid global bound exists."
 premises = []
 transformation = "Runs the certified best-bound subdivision of a prepared objective over its controls and restrictions."
@@ -2810,6 +2841,34 @@ justification = [
     { kind = "verification_test", test = "unit:crates/antecedent-design/tests/certified_program_search_reference.rs::the_certified_bound_is_sound_and_the_certificate_is_tight_against_independent_truth" },
 ]
 implementation = { public_path = "antecedent_design::program_search::certified::PreparedCertifiedSearch::execute", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_discovery::order_mcmc::OrderMcmc::run"
+file = "crates/antecedent-discovery/src/order_mcmc.rs"
+item = "impl:OrderMcmc#0/fn:run#0"
+verification_tests = [
+    "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::order_and_structure_samplers_match_the_exact_marginals_under_per_edge_priors",
+]
+generated = ["implementation", "justification"]
+inputs = [
+    "the tabular data and the variables to score",
+    "the graph prior with its constraints",
+    "the score family (Gaussian or Laplace BIC)",
+    "the discovery workspace",
+    "the execution context carrying the seed, budget and cancellation",
+]
+output = "a posterior over graphs: edge marginals averaged over sampled variable orders, or a refusal when the data, the score or the diagnostics gate fails"
+premises = []
+transformation = "Markov chain Monte Carlo over variable orders; each order is scored by the sum over parent sets compatible with it, under the declared constraints, with the Gaussian or Laplace BIC and the log prior."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::order_and_structure_samplers_match_the_exact_marginals_under_per_edge_priors" },
+]
+implementation = { public_path = "antecedent_discovery::OrderMcmc::run", compiled_path = ["antecedent_discovery::OrderMcmc::run: forwarder"], bound_by = [] }
 obligations = []
 limitations = [
     "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
