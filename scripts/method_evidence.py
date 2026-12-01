@@ -1,6 +1,6 @@
-"""Evidence primitives shared by the method inventories.
+"""Evidence primitives for the tests and consumers a support unit names.
 
-A method child and a method spec rest on the same few facts: a named test exists and is run, a named artifact consumer
+A unit's named evidence rests on a few facts: a named test exists and is run, a named artifact consumer
 reads the artifact, and the uncertainty a route publishes is the one its implementation
 or its coverage records show. This module answers those questions from the sources, so
 no inventory has to infer them from prose.

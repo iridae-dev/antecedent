@@ -90,8 +90,6 @@ class ProvenanceNonempty(unittest.TestCase):
             files = {
                 "crates/antecedent/src/strategy_table/ids.rs": "// no pointers\n",
                 "crates/antecedent-stats/src/ci/factory.rs": factory,
-                "assurance/verification/method_children/children.toml": "child = []\n",
-                "assurance/verification/method_specs/specs.toml": "spec = []\n",
             }
             for name, content in files.items():
                 path = root / name
