@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Project the checked unit index into Rust test work without invoking Cargo.
 
-Verify the committed index with unit_index.py --check before using this plan
+Verify the committed index with gate_evidence_closure.py before using this plan
 for a release. Planning does not grant evidence or write either ledger.
 
 A capability record with `measured_claim = false` owes no product even when the
@@ -292,19 +292,17 @@ def plan(index: dict, assertions: dict, assays: dict, *,
     return document
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--check-definitions", action="store_true",
-                        help="fail when an owed unit or product lacks an exact runnable definition")
-    args = parser.parse_args()
+def current_plan() -> dict:
     from gate_support import compiled_capability_publishers
 
     index = json.loads(OUT.read_bytes())
-    document = plan(index, science_selectors(ROOT), assay_selectors(ROOT, load_records()),
-                    publishers=compiled_capability_publishers(ROOT))
-    if not args.check_definitions:
-        print(json.dumps(document, sort_keys=True))
-        return 0
+    return plan(index, science_selectors(ROOT), assay_selectors(ROOT, load_records()),
+                publishers=compiled_capability_publishers(ROOT))
+
+
+def check_definitions(document: dict | None = None) -> int:
+    """1 when an owed unit or product lacks an exact runnable definition."""
+    document = current_plan() if document is None else document
     for unit, assays in sorted(document["unpublished_assay_units"].items()):
         print(f"calibration {unit}: absent from the compiler's publisher inventory "
               f"(review before earning); {len(assays)} declared assay(s), e.g. {assays[0]}")
@@ -314,6 +312,18 @@ def main() -> int:
               f"{row['record'] or row['product'] or 'unit'}")
     print(f"Earning definitions: {len(missing)} unresolved, {len(document['builds'])} runnable build groups")
     return int(bool(missing))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-definitions", action="store_true",
+                        help="fail when an owed unit or product lacks an exact runnable definition")
+    args = parser.parse_args()
+    document = current_plan()
+    if not args.check_definitions:
+        print(json.dumps(document, sort_keys=True))
+        return 0
+    return check_definitions(document)
 
 
 if __name__ == "__main__":

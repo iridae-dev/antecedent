@@ -487,8 +487,9 @@ def calibration_summary(cells: list[dict], indexed: dict | None = None) -> str:
     total = len(cells)
     recorded = [c for c in cells if ("matrix", gate_support.cell_ident(c)) in measured]
     rest = [c for c in cells if ("matrix", gate_support.cell_ident(c)) not in measured]
-    no_interval = [c for c in rest if c.get("calibration_reason") == "no_interval_reported"]
-    unmeasured = [c for c in rest if c.get("calibration_reason") != "no_interval_reported"]
+    no_interval = [c for c in rest if indexed[("matrix", gate_support.cell_ident(c))]["calibration_reason"]
+                   == unit_index.NO_INTERVAL]
+    unmeasured = [c for c in rest if c not in no_interval]
     gap_coordinates = {
         (c["query"], c["graph_class"], c["structure"], c["inference"]) for c in unmeasured
     }

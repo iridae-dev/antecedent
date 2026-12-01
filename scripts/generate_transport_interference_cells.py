@@ -32,7 +32,6 @@ import sys
 from itertools import product
 from pathlib import Path
 
-from support_calibration import calibration_lines
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
@@ -352,10 +351,7 @@ def render_row(
         "]",
         f"limitations = {toml_string(limitations)}",
     ]
-    cell = dict(zip(("query", "graph_class", "structure", "inference", "validation"),
-                    (query, graph, structure, inference, validation), strict=True))
-    stated = calibration_lines(cell).rstrip("\n")
-    return "\n".join(lines + ([stated] if stated else []))
+    return "\n".join(lines)
 
 
 def coordinates() -> list[tuple[str, str, str, str, str]]:

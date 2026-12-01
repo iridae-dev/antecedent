@@ -636,12 +636,12 @@ jobs first (falling back to pilot timings) to reduce the final straggler. A chan
 costs only the groups behind the records it owes.
 
 The collector refuses to stamp HEAD while the sources a manifest reads
-(`crates/`, `python/`, the manifests and the toolchain file) differ from HEAD. It keeps a rechecked point's more precise run, rewrites the
-`calibration` / `calibration_reason` pair on every supported cell and estimator
-row (a supported cell whose every reported-level record is a boundary also states
-`calibration_reason = "boundary_record"` beside its list), and regenerates `crates/antecedent-io-core/data/coverage_records.json`
-(the snapshot `coverage_records_data` loads).
-`assurance/measurement/calibration_status.py --check` then checks what those rows claim. To collect
+(`crates/`, `python/`, the manifests and the toolchain file) differ from HEAD. It keeps a rechecked point's more precise run and regenerates
+`crates/antecedent-io-core/data/coverage_records.json` (the snapshot `coverage_records_data`
+loads). A cell names no records: the unit index links the records whose test executed it,
+and derives the cell's calibration reason (`no_interval_reported` for `interval = ["none"]`,
+`estimator_grid_not_measured` when no record measures it).
+`scripts/gate_parity_schema.sh` then checks what those rows claim. To collect
 logs measured at another commit, pass `--sha <commit>`; those records carry no
 manifest and stay owed to a probe or a re-measurement.
 

@@ -209,7 +209,7 @@ class ReceiptTests(unittest.TestCase):
             cell.split("/"),
             strict=True,
         ))
-        with patch("evidence_residue.claim_sources", return_value={("matrix", cell): axes}):
+        with patch("unit_sources.claim_sources", return_value={("matrix", cell): axes}):
             claimable = links.claimable_units()
         exact = f"construction\t{cell}#panel_temporal_effect_dag"
         sibling = f"construction\t{cell}#panel_temporal_response_dag"

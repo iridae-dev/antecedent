@@ -369,17 +369,6 @@ def schema_cases() -> list[bool]:
         ),
         case(
             g,
-            "no_interval_reason_with_an_interval_method",
-            {
-                "assurance/support/support_cells.toml": replace(
-                    'calibration_reason = "no_interval_reported"',
-                    'calibration_reason = "no_interval_reported"\ninterval_method = "analytic_se"',
-                )
-            },
-            ["no_interval_reported cannot declare an interval method"],
-        ),
-        case(
-            g,
             "required_job_not_a_job",
             {
                 "release/release.toml": replace(

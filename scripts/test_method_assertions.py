@@ -106,9 +106,7 @@ class MethodAssertions(unittest.TestCase):
                  "claim": "Exact integer square.", "assertions": {selector: {}}}
         links = {"passes": {}, "records": {}, "unadmitted_records": []}
         with (
-            patch("evidence_residue.claim_sources", return_value={}),
-            patch("evidence_residue.load_resolutions", return_value=[]),
-            patch("evidence_baseline.load", return_value={"items": []}),
+            patch("unit_sources.claim_sources", return_value={}),
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={}),
             patch.object(unit_index, "recorded_scientific_passes", return_value={selector}),

@@ -26,7 +26,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) for the fixed Markovian DAG treatment -> mediator, treatment -> outcome, mediator -> outcome under the compatible linear-Gaussian SCM. The mediator's control-world value and both outcome worlds are replayed from one abduced exogenous table. Under this separable linear-Gaussian outcome the direct effect is a*(active - control) and does not read that draw, so neither the shared draw nor its per-unit variation moves the point value here (for the mean, sharing across worlds is immaterial by linearity of expectation); that the route reads each unit's abduced disturbance rather than a conditional-mean plug-in is proven separately by the route's non-separable-outcome path (fit_non_separable_nested_outcome / NestedCounterfactualOperation::with_non_separable_outcome), where the frozen mediator's abduced disturbance enters a non-additive outcome and the result matches the shared-abduction truth while differing from the disturbance-free value (crates/antecedent/src/gcm.rs evidence tests). This is a point-only claim: no sampling interval or repeated-sampling coverage is published. The Bayesian twin is a separate cell and publishes the conjugate posterior mean of this same effect, still with no interval. Latent-confounded graphs, accepted structures, graph-posterior structures, incompatible cross-world queries, and cheap/full refuters remain refused."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -45,7 +44,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Same natural direct effect as the Frequentist cell: Y(active, M(control)) - Y(control, M(control)) on the fixed Markovian DAG treatment -> mediator, treatment -> outcome, mediator -> outcome. The published number is the posterior mean of that effect under the isotropic conjugate Gaussian prior (the Study Bayesian conjugate configuration, including its prior scale). Posterior draws are computed to form that mean and then dropped; no posterior interval and no coverage record are published. A shared coefficient prior, an unmapped prior artifact, or an external power prior is refused by the mediation prior contract. Latent-confounded graphs, accepted structures, graph-posterior structures, incompatible cross-world queries, and cheap/full refuters remain refused."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "TemporalConditionalPulse"
@@ -8449,7 +8447,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "GCM distribution-change Shapley on a supplied explicit Dag, two time-range populations. Identification is parametric (gcm.parametric); estimator gcm.fit. Pins total_change from assurance/verification/conformance/estimate/staged_attribution (same two-period intercept-shift chain as assurance/verification/conformance/attribution/distribution_change_y_shift). cheap/full, accepted, graph-posterior, and non-Dag graphs remain refused. Python analyze(data, graph=Dag, query=ChangeAttribution(...)) and the Rust Study API run this cell and retain a study; a second-click refuter suite refuses with option_not_applicable. A requested replicate count runs the Frequentist whole-procedure mechanism-refit row bootstrap (multinomial row counts under independent subjects, every mechanism refit per replicate, failed replicates kept as failed mass) and publishes a bootstrap-SE interval; that interval executes unsupported (the result's support status is refused) and its calibration is not_measured, so this cell's support covers the point only. With no replicate count (the default) the route publishes the total change and its allocation and no interval, standard error or posterior; the point-only claim is about that default. The default allocation is a Monte Carlo Shapley over permutations, so the permutation-sampling error carried beside each component is a numerical error of the allocation, not an interval for the change."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -8590,7 +8587,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "GCM distribution-change Shapley, two time-range populations on an accepted Dag, attributed exactly as a supplied structure: the accepted record is the structure's provenance, not a different graph. Held to the same independently derived truth as the supplied-structure cell (a planted outlier row ranks first; a planted intercept shift of 5 is the total change). Parametric identification (gcm.parametric). cheap/full validation, graph-posterior and class graphs are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -8987,7 +8983,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on an Admg (attributed to the noise blocks of its ancestral sub-graph), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -9006,7 +9001,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on an Admg (attributed to the noise blocks of its ancestral sub-graph), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9025,7 +9019,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on an Admg (attributed to the noise blocks of its ancestral sub-graph) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9044,7 +9037,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on an Admg (attributed to the noise blocks of its ancestral sub-graph) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9131,7 +9123,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on an Admg (attributed to the noise blocks of its ancestral sub-graph), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -9150,7 +9141,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on an Admg (attributed to the noise blocks of its ancestral sub-graph), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9169,7 +9159,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on an Admg (attributed to the noise blocks of its ancestral sub-graph) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9188,7 +9177,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on an Admg (attributed to the noise blocks of its ancestral sub-graph) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9275,7 +9263,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a TemporalAdmg (the template unrolled over the window its longest lag spans), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -9294,7 +9281,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a TemporalAdmg (the template unrolled over the window its longest lag spans), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9313,7 +9299,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalAdmg (the template unrolled over the window its longest lag spans) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9332,7 +9317,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalAdmg (the template unrolled over the window its longest lag spans) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9419,7 +9403,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a TemporalAdmg (the template unrolled over the window its longest lag spans), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -9438,7 +9421,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a TemporalAdmg (the template unrolled over the window its longest lag spans), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9457,7 +9439,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalAdmg (the template unrolled over the window its longest lag spans) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9476,7 +9457,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalAdmg (the template unrolled over the window its longest lag spans) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9563,7 +9543,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a Cpdag (member by member over its DAG completions), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -9582,7 +9561,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a Cpdag (member by member over its DAG completions), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9601,7 +9579,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a Cpdag (member by member over its DAG completions) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9620,7 +9597,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a Cpdag (member by member over its DAG completions) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9707,7 +9683,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a Cpdag (member by member over its DAG completions), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -9726,7 +9701,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a Cpdag (member by member over its DAG completions), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9745,7 +9719,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a Cpdag (member by member over its DAG completions) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9764,7 +9737,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a Cpdag (member by member over its DAG completions) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9851,7 +9823,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -9870,7 +9841,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9889,7 +9859,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9908,7 +9877,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -9995,7 +9963,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -10014,7 +9981,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10033,7 +9999,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10052,7 +10017,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10139,7 +10103,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a TemporalCpdag (member by member over its temporal DAG completions), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -10158,7 +10121,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a TemporalCpdag (member by member over its temporal DAG completions), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10177,7 +10139,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalCpdag (member by member over its temporal DAG completions) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10196,7 +10157,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalCpdag (member by member over its temporal DAG completions) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10283,7 +10243,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a TemporalCpdag (member by member over its temporal DAG completions), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -10302,7 +10261,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a TemporalCpdag (member by member over its temporal DAG completions), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10321,7 +10279,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalCpdag (member by member over its temporal DAG completions) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10340,7 +10297,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalCpdag (member by member over its temporal DAG completions) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10427,7 +10383,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a TemporalPag (member by member over its temporal MAG completions), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -10446,7 +10401,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a TemporalPag (member by member over its temporal MAG completions), supplied. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10465,7 +10419,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalPag (member by member over its temporal MAG completions) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10484,7 +10437,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalPag (member by member over its temporal MAG completions) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10571,7 +10523,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The anomaly scores and Shapley noise contributions on a TemporalPag (member by member over its temporal MAG completions), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players; the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -10590,7 +10541,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The mechanism-swap Shapley contributions to the change of the mean on a TemporalPag (member by member over its temporal MAG completions), accepted (the record is the structure's provenance, not a different graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): the least-squares mechanism of each node, the abducted residuals as noise, the two-sided Gaussian tail and the exact Shapley value over the members' players (the mean-level mechanism-swap game, to 5 standard errors of the 2000 Monte Carlo draws); the class value is the weighted mean of the members that identify, the identified set their per-component range, and a member whose mechanism a hedge leaves unidentified is a typed refusal counted as unidentified mass. A series is read on the lag-aligned design (the first rows repeat the first period) and a contemporaneous edge of a template repeats in every period. Completion masses are enumeration weights, not posterior probabilities. cheap/full validation and graph posteriors are separate cells."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10609,7 +10559,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalPag (member by member over its temporal MAG completions) at validation cheap: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10628,7 +10577,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution on a TemporalPag (member by member over its temporal MAG completions) at validation full: the whole vector of mean scores and per-component contributions is refitted by the same compiled program on random row subsets (the held-out-population check of the fitted mechanisms) and, under full, on bootstrap resamples, each refuter reporting one joint chi-square statistic. Held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states, derived by leverage, least-squares coefficients and robust z-scores in exact rationals). The verdicts are diagnostics, not a calibration claim; ATE-shaped contrast refuters do not apply. Change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10715,7 +10663,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Dag atom. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10734,7 +10681,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Dag atom. At validation cheap the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10753,7 +10699,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Dag atom. At validation full the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -10772,7 +10717,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Change attribution over a graph posterior whose atoms are a Dag atom. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10859,7 +10803,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are an Admg (attributed to the noise blocks of its ancestral sub-graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10878,7 +10821,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are an Admg (attributed to the noise blocks of its ancestral sub-graph). At validation cheap the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -10897,7 +10839,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are an Admg (attributed to the noise blocks of its ancestral sub-graph). At validation full the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -10916,7 +10857,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Change attribution over a graph posterior whose atoms are an Admg (attributed to the noise blocks of its ancestral sub-graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11003,7 +10943,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalAdmg (the template unrolled over the window its longest lag spans). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11022,7 +10961,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalAdmg (the template unrolled over the window its longest lag spans). At validation cheap the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11041,7 +10979,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalAdmg (the template unrolled over the window its longest lag spans). At validation full the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -11060,7 +10997,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Change attribution over a graph posterior whose atoms are a TemporalAdmg (the template unrolled over the window its longest lag spans). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11147,7 +11083,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Cpdag (member by member over its DAG completions). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11166,7 +11101,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Cpdag (member by member over its DAG completions). At validation cheap the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11185,7 +11119,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Cpdag (member by member over its DAG completions). At validation full the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -11204,7 +11137,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Change attribution over a graph posterior whose atoms are a Cpdag (member by member over its DAG completions). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11291,7 +11223,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11310,7 +11241,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph). At validation cheap the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11329,7 +11259,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph). At validation full the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean table that every refuter must pass (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -11348,7 +11277,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Change attribution over a graph posterior whose atoms are a Pag (member by member over its MAG completions, each read as its most-confounded mixed graph). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11435,7 +11363,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalDag atom. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11454,7 +11381,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalDag atom. At validation cheap the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11473,7 +11399,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalDag atom. At validation full the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -11492,7 +11417,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Change attribution over a graph posterior whose atoms are a TemporalDag atom. Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11579,7 +11503,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalCpdag (member by member over its temporal DAG completions). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11598,7 +11521,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalCpdag (member by member over its temporal DAG completions). At validation cheap the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11617,7 +11539,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalCpdag (member by member over its temporal DAG completions). At validation full the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -11636,7 +11557,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Change attribution over a graph posterior whose atoms are a TemporalCpdag (member by member over its temporal DAG completions). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11723,7 +11643,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalPag (member by member over its temporal MAG completions). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11742,7 +11661,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalPag (member by member over its temporal MAG completions). At validation cheap the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -11761,7 +11679,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Anomaly attribution over a graph posterior whose atoms are a TemporalPag (member by member over its temporal MAG completions). At validation full the whole vector is refitted by the same compiled posterior program on random row subsets and, under full, on bootstrap resamples; held to a planted high-leverage row that the subset refuter must detect and a clean series on which the subset refuter reports an informative tail and the verdict its 0.05 threshold gives (a complete-window subset can move a clean series, so no clean pass is claimed) (assurance/verification/conformance/estimate/class_attribution_refuter_states). The verdicts are diagnostics, not a calibration claim. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ChangeAttribution"
@@ -11780,7 +11697,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Change attribution over a graph posterior whose atoms are a TemporalPag (member by member over its temporal MAG completions). Held to a derivation from the definitions in exact rationals (assurance/verification/conformance/estimate/class_attribution_truth): each atom attributed as the structure it stands for, a class atom sharing its probability equally among its completions, the published contribution the posterior-weighted mean over the atoms that attribute it, the identified set their per-component range, and a mask that is no structure of the posterior's kind (or an atom a hedge leaves unidentified) unidentified posterior mass that is not redistributed, the status graph-dependent. Atoms' posteriors are conditional on their structures and never mixed: the posterior is published only when every atom publishes the very same draws, and is held to its closed-form Dirichlet moments. Posterior probabilities are the declared weights of the atoms; change attribution at cheap/full is a refusal."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "AnomalyAttribution"
@@ -17310,7 +17226,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a TemporalAdmg reads tabular rows, which carry no time index, so it is the conditional contrast of the contemporaneous projection of the template (each variable once, at lag 0, with the template's directed and bidirected edges), the same twin the supported AverageEffect has: IDC at the two hard-set levels for a latent-confounded projection, the Dag conditional route for a latent-free one, evaluated by the discrete plug-in or its Dirichlet row posterior. A template whose variable repeats across lags has no projection and is refused. It is not the temporal conditional contrast, which is TemporalConditionalPulse or TemporalConditionalSustained on one series, identified by IDC on the unrolled window. Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table (exact Frequentist plug-in, Dirichlet posterior mean within a stated band). Cheap and full run the functional refuter state on the projection: the placebo treatment (exact null 0), subset stability and, under full, the placebo outcome and bootstrap stability of the whole procedure (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome); the verdicts are diagnostics, not a calibration claim, and no coverage record measures the intervals."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17329,7 +17244,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a TemporalAdmg reads tabular rows, which carry no time index, so it is the conditional contrast of the contemporaneous projection of the template (each variable once, at lag 0, with the template's directed and bidirected edges), the same twin the supported AverageEffect has: IDC at the two hard-set levels for a latent-confounded projection, the Dag conditional route for a latent-free one, evaluated by the discrete plug-in or its Dirichlet row posterior. A template whose variable repeats across lags has no projection and is refused. It is not the temporal conditional contrast, which is TemporalConditionalPulse or TemporalConditionalSustained on one series, identified by IDC on the unrolled window. Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table (exact Frequentist plug-in, Dirichlet posterior mean within a stated band). Cheap and full run the functional refuter state on the projection: the placebo treatment (exact null 0), subset stability and, under full, the placebo outcome and bootstrap stability of the whole procedure (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome); the verdicts are diagnostics, not a calibration claim, and no coverage record measures the intervals."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17348,7 +17262,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a TemporalAdmg reads tabular rows, which carry no time index, so it is the conditional contrast of the contemporaneous projection of the template (each variable once, at lag 0, with the template's directed and bidirected edges), the same twin the supported AverageEffect has: IDC at the two hard-set levels for a latent-confounded projection, the Dag conditional route for a latent-free one, evaluated by the discrete plug-in or its Dirichlet row posterior. A template whose variable repeats across lags has no projection and is refused. It is not the temporal conditional contrast, which is TemporalConditionalPulse or TemporalConditionalSustained on one series, identified by IDC on the unrolled window. Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table (exact Frequentist plug-in, Dirichlet posterior mean within a stated band). Cheap and full run the functional refuter state on the projection: the placebo treatment (exact null 0), subset stability and, under full, the placebo outcome and bootstrap stability of the whole procedure (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome); the verdicts are diagnostics, not a calibration claim, and no coverage record measures the intervals."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17418,7 +17331,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a TemporalAdmg reads tabular rows, which carry no time index, so it is the conditional contrast of the contemporaneous projection of the template (each variable once, at lag 0, with the template's directed and bidirected edges), the same twin the supported AverageEffect has: IDC at the two hard-set levels for a latent-confounded projection, the Dag conditional route for a latent-free one, evaluated by the discrete plug-in or its Dirichlet row posterior. A template whose variable repeats across lags has no projection and is refused. It is not the temporal conditional contrast, which is TemporalConditionalPulse or TemporalConditionalSustained on one series, identified by IDC on the unrolled window. Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table (exact Frequentist plug-in, Dirichlet posterior mean within a stated band). Cheap and full run the functional refuter state on the projection: the placebo treatment (exact null 0), subset stability and, under full, the placebo outcome and bootstrap stability of the whole procedure (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome); the verdicts are diagnostics, not a calibration claim, and no coverage record measures the intervals."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17437,7 +17349,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a TemporalAdmg reads tabular rows, which carry no time index, so it is the conditional contrast of the contemporaneous projection of the template (each variable once, at lag 0, with the template's directed and bidirected edges), the same twin the supported AverageEffect has: IDC at the two hard-set levels for a latent-confounded projection, the Dag conditional route for a latent-free one, evaluated by the discrete plug-in or its Dirichlet row posterior. A template whose variable repeats across lags has no projection and is refused. It is not the temporal conditional contrast, which is TemporalConditionalPulse or TemporalConditionalSustained on one series, identified by IDC on the unrolled window. Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table (exact Frequentist plug-in, Dirichlet posterior mean within a stated band). Cheap and full run the functional refuter state on the projection: the placebo treatment (exact null 0), subset stability and, under full, the placebo outcome and bootstrap stability of the whole procedure (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome); the verdicts are diagnostics, not a calibration claim, and no coverage record measures the intervals."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17456,7 +17367,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a TemporalAdmg reads tabular rows, which carry no time index, so it is the conditional contrast of the contemporaneous projection of the template (each variable once, at lag 0, with the template's directed and bidirected edges), the same twin the supported AverageEffect has: IDC at the two hard-set levels for a latent-confounded projection, the Dag conditional route for a latent-free one, evaluated by the discrete plug-in or its Dirichlet row posterior. A template whose variable repeats across lags has no projection and is refused. It is not the temporal conditional contrast, which is TemporalConditionalPulse or TemporalConditionalSustained on one series, identified by IDC on the unrolled window. Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table (exact Frequentist plug-in, Dirichlet posterior mean within a stated band). Cheap and full run the functional refuter state on the projection: the placebo treatment (exact null 0), subset stability and, under full, the placebo outcome and bootstrap stability of the whole procedure (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome); the verdicts are diagnostics, not a calibration claim, and no coverage record measures the intervals."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17526,7 +17436,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Cheap and full validation of a ConditionalEffect on an Admg run the functional refuter state. The IDC contrast over the modifier law executes as at validation none; the population value is then refuted by a placebo treatment (the permuted treatment removes the effect the identified functional reads; exact null 0), by subset stability and, under full, by the placebo outcome and bootstrap stability of the whole procedure, each a joint statistic over the refitted value (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome). Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table with every refuter passing on it. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17545,7 +17454,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Cheap and full validation of a ConditionalEffect on an Admg run the functional refuter state. The IDC contrast over the modifier law executes as at validation none; the population value is then refuted by a placebo treatment (the permuted treatment removes the effect the identified functional reads; exact null 0), by subset stability and, under full, by the placebo outcome and bootstrap stability of the whole procedure, each a joint statistic over the refitted value (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome). Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table with every refuter passing on it. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17598,7 +17506,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Cheap and full validation of a ConditionalEffect on an Admg run the functional refuter state. The IDC contrast over the modifier law executes as at validation none; the population value is then refuted by a placebo treatment (the permuted treatment removes the effect the identified functional reads; exact null 0), by subset stability and, under full, by the placebo outcome and bootstrap stability of the whole procedure, each a joint statistic over the refitted value (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome). Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table with every refuter passing on it. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17617,7 +17524,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Cheap and full validation of a ConditionalEffect on an Admg run the functional refuter state. The IDC contrast over the modifier law executes as at validation none; the population value is then refuted by a placebo treatment (the permuted treatment removes the effect the identified functional reads; exact null 0), by subset stability and, under full, by the placebo outcome and bootstrap stability of the whole procedure, each a joint statistic over the refitted value (Bayesian: placebo treatment, prior sensitivity and, under full, the placebo outcome). Known-truth evidence: the stratified difference 7/27 of an exact eight-cell table with every refuter passing on it. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17670,7 +17576,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a graph posterior of Admg atoms (or of TemporalAdmg atoms, each read as the contemporaneous projection of its template) is answered on every atom by the executor the query has on a supplied ADMG (the modifier-conditioned IDC contrast on a latent-confounded atom, the DAG estimator on a latent-free one) and the atoms mix by posterior probability. An atom the identifier refuses is unidentified posterior mass and an atom whose estimator cannot be evaluated is unevaluable mass; neither is redistributed, the result states both and resolves its status to graph-dependent when either exceeds the tolerance. Several atoms that report row influence publish the interval of the weighted influence on one shared sample, otherwise they are re-run on shared resampled tables (Frequentist) or pooled draw by draw (Bayesian); an interval that cannot be formed is withheld with the reason stated. Cheap and full run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. Known-truth evidence: identified atoms answer with the stratified difference 7/27 of an exact table and the refusing atom's mass 0.2 is stated, not redistributed. A latent-confounded atom must be encodable without a bow (a directed and a bidirected edge on one pair). The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17689,7 +17594,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a graph posterior of Admg atoms (or of TemporalAdmg atoms, each read as the contemporaneous projection of its template) is answered on every atom by the executor the query has on a supplied ADMG (the modifier-conditioned IDC contrast on a latent-confounded atom, the DAG estimator on a latent-free one) and the atoms mix by posterior probability. An atom the identifier refuses is unidentified posterior mass and an atom whose estimator cannot be evaluated is unevaluable mass; neither is redistributed, the result states both and resolves its status to graph-dependent when either exceeds the tolerance. Several atoms that report row influence publish the interval of the weighted influence on one shared sample, otherwise they are re-run on shared resampled tables (Frequentist) or pooled draw by draw (Bayesian); an interval that cannot be formed is withheld with the reason stated. Cheap and full run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. Known-truth evidence: identified atoms answer with the stratified difference 7/27 of an exact table and the refusing atom's mass 0.2 is stated, not redistributed. A latent-confounded atom must be encodable without a bow (a directed and a bidirected edge on one pair). The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17708,7 +17612,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a graph posterior of Admg atoms (or of TemporalAdmg atoms, each read as the contemporaneous projection of its template) is answered on every atom by the executor the query has on a supplied ADMG (the modifier-conditioned IDC contrast on a latent-confounded atom, the DAG estimator on a latent-free one) and the atoms mix by posterior probability. An atom the identifier refuses is unidentified posterior mass and an atom whose estimator cannot be evaluated is unevaluable mass; neither is redistributed, the result states both and resolves its status to graph-dependent when either exceeds the tolerance. Several atoms that report row influence publish the interval of the weighted influence on one shared sample, otherwise they are re-run on shared resampled tables (Frequentist) or pooled draw by draw (Bayesian); an interval that cannot be formed is withheld with the reason stated. Cheap and full run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. Known-truth evidence: identified atoms answer with the stratified difference 7/27 of an exact table and the refusing atom's mass 0.2 is stated, not redistributed. A latent-confounded atom must be encodable without a bow (a directed and a bidirected edge on one pair). The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17778,7 +17681,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a graph posterior of Admg atoms (or of TemporalAdmg atoms, each read as the contemporaneous projection of its template) is answered on every atom by the executor the query has on a supplied ADMG (the modifier-conditioned IDC contrast on a latent-confounded atom, the DAG estimator on a latent-free one) and the atoms mix by posterior probability. An atom the identifier refuses is unidentified posterior mass and an atom whose estimator cannot be evaluated is unevaluable mass; neither is redistributed, the result states both and resolves its status to graph-dependent when either exceeds the tolerance. Several atoms that report row influence publish the interval of the weighted influence on one shared sample, otherwise they are re-run on shared resampled tables (Frequentist) or pooled draw by draw (Bayesian); an interval that cannot be formed is withheld with the reason stated. Cheap and full run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. Known-truth evidence: identified atoms answer with the stratified difference 7/27 of an exact table and the refusing atom's mass 0.2 is stated, not redistributed. A latent-confounded atom must be encodable without a bow (a directed and a bidirected edge on one pair). The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17797,7 +17699,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a graph posterior of Admg atoms (or of TemporalAdmg atoms, each read as the contemporaneous projection of its template) is answered on every atom by the executor the query has on a supplied ADMG (the modifier-conditioned IDC contrast on a latent-confounded atom, the DAG estimator on a latent-free one) and the atoms mix by posterior probability. An atom the identifier refuses is unidentified posterior mass and an atom whose estimator cannot be evaluated is unevaluable mass; neither is redistributed, the result states both and resolves its status to graph-dependent when either exceeds the tolerance. Several atoms that report row influence publish the interval of the weighted influence on one shared sample, otherwise they are re-run on shared resampled tables (Frequentist) or pooled draw by draw (Bayesian); an interval that cannot be formed is withheld with the reason stated. Cheap and full run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. Known-truth evidence: identified atoms answer with the stratified difference 7/27 of an exact table and the refusing atom's mass 0.2 is stated, not redistributed. A latent-confounded atom must be encodable without a bow (a directed and a bidirected edge on one pair). The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -17816,7 +17717,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A ConditionalEffect on a graph posterior of Admg atoms (or of TemporalAdmg atoms, each read as the contemporaneous projection of its template) is answered on every atom by the executor the query has on a supplied ADMG (the modifier-conditioned IDC contrast on a latent-confounded atom, the DAG estimator on a latent-free one) and the atoms mix by posterior probability. An atom the identifier refuses is unidentified posterior mass and an atom whose estimator cannot be evaluated is unevaluable mass; neither is redistributed, the result states both and resolves its status to graph-dependent when either exceeds the tolerance. Several atoms that report row influence publish the interval of the weighted influence on one shared sample, otherwise they are re-run on shared resampled tables (Frequentist) or pooled draw by draw (Bayesian); an interval that cannot be formed is withheld with the reason stated. Cheap and full run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. Known-truth evidence: identified atoms answer with the stratified difference 7/27 of an exact table and the refusing atom's mass 0.2 is stated, not redistributed. A latent-confounded atom must be encodable without a bow (a directed and a bidirected edge on one pair). The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "ConditionalEffect"
@@ -21196,7 +21096,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21215,7 +21114,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21234,7 +21132,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21253,7 +21150,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21272,7 +21168,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21291,7 +21186,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21310,7 +21204,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21329,7 +21222,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21348,7 +21240,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -21367,7 +21258,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect Y(active, M(control)) - Y(control, M(control)) on a supplied or accepted DAG under the shared-exogenous linear-Gaussian route, point only. Validation runs the functional refuter state: the placebo treatment (which removes the direct and indirect paths the cross-world functional reads), the mediator placebo (which returns the total effect), the cross-world sensitivity range, subset stability and, under full, the placebo outcome and the bootstrap stability of the whole procedure. Known truth: the closed forms of the generating equations (assurance/verification/conformance/estimate/cross_world_dag_validation) give a direct effect of 0.3 and a total effect of 1.26; the planted outcome error coupled to the mediator error at 0.3 moves the read of the direct effect to 0.06 and is flagged by the cross-world sensitivity refuter while its uncoupled twin passes. The verdicts are diagnostics, not a calibration claim; on Gaussian disturbances the Bayesian posterior-predictive check passes the clean case. No interval is published. The accepted-structure cell executes exactly as the supplied one; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 
 
@@ -37642,7 +37532,6 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 staged = true
-calibration_reason = "estimator_grid_not_measured"
 evidence_kind = "internal_known_truth"
 known_truth_fixture = "assurance/verification/conformance/estimate/cross_world_class_truth"
 evidence_test = "crates/antecedent/tests/cross_world_class_truth.rs"
@@ -37669,7 +37558,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Population-level cross-world mean E[Y_x | X = x'] - E[Y | X = x'] on a supplied or accepted ADMG, decided by ID* from the observational joint over finite-discrete variables and evaluated on the empirical cell table; latent confounding breaks unit-level noise abduction, so this is not a per-unit counterfactual. Known truth: the front-door effect on the treated, evaluated in rational arithmetic on an enumerated binary count table (assurance/verification/conformance/estimate/cross_world_class_truth). An unidentified query (a bow arc) is refused with the typed ID* witness, which is not a proof of non-identifiability. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -37688,7 +37576,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Population-level cross-world mean E[Y_x | X = x'] - E[Y | X = x'] on a supplied or accepted ADMG, decided by ID* from the observational joint over finite-discrete variables and evaluated on the empirical cell table; latent confounding breaks unit-level noise abduction, so this is not a per-unit counterfactual. Known truth: the front-door effect on the treated, evaluated in rational arithmetic on an enumerated binary count table (assurance/verification/conformance/estimate/cross_world_class_truth). An unidentified query (a bow arc) is refused with the typed ID* witness, which is not a proof of non-identifiability. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -37758,7 +37645,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Population-level cross-world mean E[Y_x | X = x'] - E[Y | X = x'] on a supplied or accepted ADMG, decided by ID* from the observational joint over finite-discrete variables and evaluated on the empirical cell table; latent confounding breaks unit-level noise abduction, so this is not a per-unit counterfactual. Known truth: the front-door effect on the treated, evaluated in rational arithmetic on an enumerated binary count table (assurance/verification/conformance/estimate/cross_world_class_truth). An unidentified query (a bow arc) is refused with the typed ID* witness, which is not a proof of non-identifiability. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -37777,7 +37663,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Population-level cross-world mean E[Y_x | X = x'] - E[Y | X = x'] on a supplied or accepted ADMG, decided by ID* from the observational joint over finite-discrete variables and evaluated on the empirical cell table; latent confounding breaks unit-level noise abduction, so this is not a per-unit counterfactual. Known truth: the front-door effect on the treated, evaluated in rational arithmetic on an enumerated binary count table (assurance/verification/conformance/estimate/cross_world_class_truth). An unidentified query (a bow arc) is refused with the typed ID* witness, which is not a proof of non-identifiability. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -37796,7 +37681,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Population-level cross-world mean E[Y_x | X = x'] - E[Y | X = x'] on a supplied or accepted ADMG, decided by ID* from the observational joint over finite-discrete variables and evaluated on the empirical cell table; latent confounding breaks unit-level noise abduction, so this is not a per-unit counterfactual. Known truth: the front-door effect on the treated, evaluated in rational arithmetic on an enumerated binary count table (assurance/verification/conformance/estimate/cross_world_class_truth). An unidentified query (a bow arc) is refused with the typed ID* witness, which is not a proof of non-identifiability. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -37857,7 +37741,6 @@ inference = "Frequentist"
 validation = "none"
 estimators = ["functional.effect"]
 staged = true
-calibration_reason = "estimator_grid_not_measured"
 evidence_kind = "internal_known_truth"
 known_truth_fixture = "assurance/verification/conformance/estimate/cross_world_class_truth"
 evidence_test = "crates/antecedent/tests/cross_world_class_truth.rs"
@@ -37884,7 +37767,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same population-level cross-world mean read on the contemporaneous projection of a temporal ADMG, with the same enumerated front-door count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -37903,7 +37785,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same population-level cross-world mean read on the contemporaneous projection of a temporal ADMG, with the same enumerated front-door count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -37973,7 +37854,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same population-level cross-world mean read on the contemporaneous projection of a temporal ADMG, with the same enumerated front-door count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -37992,7 +37872,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same population-level cross-world mean read on the contemporaneous projection of a temporal ADMG, with the same enumerated front-door count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38011,7 +37890,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same population-level cross-world mean read on the contemporaneous projection of a temporal ADMG, with the same enumerated front-door count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38081,7 +37959,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The population-level cross-world mean read through every maximal-ancestral-graph completion of a PAG and every ADMG each stands for; here the candidates agree and one functional is published. Known truth: the unconfounded contrast on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). A candidate that leaves the query unidentified refuses it. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38117,7 +37994,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The population-level cross-world mean read through every maximal-ancestral-graph completion of a PAG and every ADMG each stands for; here the candidates agree and one functional is published. Known truth: the unconfounded contrast on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). A candidate that leaves the query unidentified refuses it. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38153,7 +38029,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A CPDAG assumes causal sufficiency, so the per-unit counterfactual route runs on every DAG completion. Known truth: the exact slope of a noiseless line, 2 for x -> y and 0 for y -> x, so the completions disagree and the enumeration-weighted mean is 1 with the identified set [0, 2] (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38172,7 +38047,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A CPDAG assumes causal sufficiency, so the per-unit counterfactual route runs on every DAG completion. Known truth: the exact slope of a noiseless line, 2 for x -> y and 0 for y -> x, so the completions disagree and the enumeration-weighted mean is 1 with the identified set [0, 2] (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38191,7 +38065,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A CPDAG assumes causal sufficiency, so the per-unit counterfactual route runs on every DAG completion. Known truth: the exact slope of a noiseless line, 2 for x -> y and 0 for y -> x, so the completions disagree and the enumeration-weighted mean is 1 with the identified set [0, 2] (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38261,7 +38134,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A CPDAG assumes causal sufficiency, so the per-unit counterfactual route runs on every DAG completion. Known truth: the exact slope of a noiseless line, 2 for x -> y and 0 for y -> x, so the completions disagree and the enumeration-weighted mean is 1 with the identified set [0, 2] (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38280,7 +38152,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A CPDAG assumes causal sufficiency, so the per-unit counterfactual route runs on every DAG completion. Known truth: the exact slope of a noiseless line, 2 for x -> y and 0 for y -> x, so the completions disagree and the enumeration-weighted mean is 1 with the identified set [0, 2] (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38299,7 +38170,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "A CPDAG assumes causal sufficiency, so the per-unit counterfactual route runs on every DAG completion. Known truth: the exact slope of a noiseless line, 2 for x -> y and 0 for y -> x, so the completions disagree and the enumeration-weighted mean is 1 with the identified set [0, 2] (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "Counterfactual"
@@ -38369,7 +38239,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect as the path-specific effect along the edges that avoid the mediator on a supplied or accepted ADMG, identified by the path-specific identifier (the edge g-formula without latent confounding on the outcome's ancestors, Shpitser's district formula with it) and evaluated by the finite-discrete plug-in. Known truth: the mediation formula on an enumerated binary count table, evaluated in rational arithmetic (assurance/verification/conformance/estimate/cross_world_class_truth). A mediator-outcome latent confounder leaves the effect unidentified and it is refused. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38388,7 +38257,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect as the path-specific effect along the edges that avoid the mediator on a supplied or accepted ADMG, identified by the path-specific identifier (the edge g-formula without latent confounding on the outcome's ancestors, Shpitser's district formula with it) and evaluated by the finite-discrete plug-in. Known truth: the mediation formula on an enumerated binary count table, evaluated in rational arithmetic (assurance/verification/conformance/estimate/cross_world_class_truth). A mediator-outcome latent confounder leaves the effect unidentified and it is refused. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38407,7 +38275,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect as the path-specific effect along the edges that avoid the mediator on a supplied or accepted ADMG, identified by the path-specific identifier (the edge g-formula without latent confounding on the outcome's ancestors, Shpitser's district formula with it) and evaluated by the finite-discrete plug-in. Known truth: the mediation formula on an enumerated binary count table, evaluated in rational arithmetic (assurance/verification/conformance/estimate/cross_world_class_truth). A mediator-outcome latent confounder leaves the effect unidentified and it is refused. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38477,7 +38344,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect as the path-specific effect along the edges that avoid the mediator on a supplied or accepted ADMG, identified by the path-specific identifier (the edge g-formula without latent confounding on the outcome's ancestors, Shpitser's district formula with it) and evaluated by the finite-discrete plug-in. Known truth: the mediation formula on an enumerated binary count table, evaluated in rational arithmetic (assurance/verification/conformance/estimate/cross_world_class_truth). A mediator-outcome latent confounder leaves the effect unidentified and it is refused. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38496,7 +38362,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect as the path-specific effect along the edges that avoid the mediator on a supplied or accepted ADMG, identified by the path-specific identifier (the edge g-formula without latent confounding on the outcome's ancestors, Shpitser's district formula with it) and evaluated by the finite-discrete plug-in. Known truth: the mediation formula on an enumerated binary count table, evaluated in rational arithmetic (assurance/verification/conformance/estimate/cross_world_class_truth). A mediator-outcome latent confounder leaves the effect unidentified and it is refused. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38515,7 +38380,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect as the path-specific effect along the edges that avoid the mediator on a supplied or accepted ADMG, identified by the path-specific identifier (the edge g-formula without latent confounding on the outcome's ancestors, Shpitser's district formula with it) and evaluated by the finite-discrete plug-in. Known truth: the mediation formula on an enumerated binary count table, evaluated in rational arithmetic (assurance/verification/conformance/estimate/cross_world_class_truth). A mediator-outcome latent confounder leaves the effect unidentified and it is refused. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38585,7 +38449,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same path-specific natural direct effect read on the contemporaneous projection of a temporal ADMG, with the same enumerated count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38604,7 +38467,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same path-specific natural direct effect read on the contemporaneous projection of a temporal ADMG, with the same enumerated count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38623,7 +38485,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same path-specific natural direct effect read on the contemporaneous projection of a temporal ADMG, with the same enumerated count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38693,7 +38554,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same path-specific natural direct effect read on the contemporaneous projection of a temporal ADMG, with the same enumerated count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38712,7 +38572,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same path-specific natural direct effect read on the contemporaneous projection of a temporal ADMG, with the same enumerated count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38731,7 +38590,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The same path-specific natural direct effect read on the contemporaneous projection of a temporal ADMG, with the same enumerated count table as known truth (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38801,7 +38659,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect read through the ADMGs that share the m-separation model of each MAG completion and reported only when every one is identified; here one functional is published. Known truth: the mediation formula on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). A PAG with an invisible edge that leaves a candidate unidentified refuses the effect. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38820,7 +38677,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect read through the ADMGs that share the m-separation model of each MAG completion and reported only when every one is identified; here one functional is published. Known truth: the mediation formula on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). A PAG with an invisible edge that leaves a candidate unidentified refuses the effect. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38839,7 +38695,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect read through the ADMGs that share the m-separation model of each MAG completion and reported only when every one is identified; here one functional is published. Known truth: the mediation formula on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). A PAG with an invisible edge that leaves a candidate unidentified refuses the effect. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38909,7 +38764,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect read through the ADMGs that share the m-separation model of each MAG completion and reported only when every one is identified; here one functional is published. Known truth: the mediation formula on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). A PAG with an invisible edge that leaves a candidate unidentified refuses the effect. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38928,7 +38782,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect read through the ADMGs that share the m-separation model of each MAG completion and reported only when every one is identified; here one functional is published. Known truth: the mediation formula on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). A PAG with an invisible edge that leaves a candidate unidentified refuses the effect. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -38947,7 +38800,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect read through the ADMGs that share the m-separation model of each MAG completion and reported only when every one is identified; here one functional is published. Known truth: the mediation formula on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). A PAG with an invisible edge that leaves a candidate unidentified refuses the effect. Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39017,7 +38869,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect as the path-specific effect along the edges that avoid the mediator, identified in every DAG completion of the equivalence class; here the class is one DAG. Known truth: the edge g-formula of a two-mediator model on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39036,7 +38887,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect as the path-specific effect along the edges that avoid the mediator, identified in every DAG completion of the equivalence class; here the class is one DAG. Known truth: the edge g-formula of a two-mediator model on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39055,7 +38905,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect as the path-specific effect along the edges that avoid the mediator, identified in every DAG completion of the equivalence class; here the class is one DAG. Known truth: the edge g-formula of a two-mediator model on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39125,7 +38974,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect as the path-specific effect along the edges that avoid the mediator, identified in every DAG completion of the equivalence class; here the class is one DAG. Known truth: the edge g-formula of a two-mediator model on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39144,7 +38992,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect as the path-specific effect along the edges that avoid the mediator, identified in every DAG completion of the equivalence class; here the class is one DAG. Known truth: the edge g-formula of a two-mediator model on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39163,7 +39010,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "The natural direct effect as the path-specific effect along the edges that avoid the mediator, identified in every DAG completion of the equivalence class; here the class is one DAG. Known truth: the edge g-formula of a two-mediator model on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth). Frequentist: point only, no interval is reported. Bayesian: the Dirichlet-weighted Bayesian-bootstrap posterior of the identified functional, whose interval is not calibrated. Accepted structures execute as supplied ones; acceptance does not establish the cross-world assumptions. Cheap and full validation run the functional refuter state: the placebo treatment, the placebo outcome and bootstrap stability under full, and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the front-door table and flags a planted weak effect as sign-fragile; on the other classes the range is reported as a refuter that did not run, with the reason. The verdicts are diagnostics, not a calibration claim."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39233,7 +39079,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Dag atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39252,7 +39097,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Dag atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39305,7 +39149,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Admg atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39324,7 +39167,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Admg atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39343,7 +39185,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Admg atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39413,7 +39254,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of TemporalAdmg atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39432,7 +39272,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of TemporalAdmg atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39451,7 +39290,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of TemporalAdmg atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39521,7 +39359,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Cpdag atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39540,7 +39377,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Cpdag atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39559,7 +39395,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Cpdag atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39629,7 +39464,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Pag atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39648,7 +39482,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Pag atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"
@@ -39667,7 +39500,6 @@ checked_execution = [
 ]
 interval = ["none"]
 limitations = "Natural direct effect over a graph posterior of Pag atoms: the path-specific effect along the edges that avoid the mediator, answered on every atom by the executor of the atom's kind and mixed by posterior probability over the atoms that identify it. An atom the identifier refuses is unidentified posterior mass and is not redistributed; the status resolves to graph-dependent. Known truth: the posterior-weighted mean of each atom's own closed form, evaluated in rational arithmetic on an enumerated count table (assurance/verification/conformance/estimate/cross_world_class_truth); the refused atom keeps 0.2 of the mass. Cheap and full validation run each atom's own refuter suite against that atom's own estimate and mix the reports by posterior weight; a mixed verdict passes only if every contributing atom passes. The verdicts are diagnostics, not a calibration claim. Frequentist: point only. Bayesian: the draws of the contributing atoms pooled draw by draw, whose interval is not calibrated."
-calibration_reason = "no_interval_reported"
 
 [[cell]]
 query = "NestedCounterfactualEffect"

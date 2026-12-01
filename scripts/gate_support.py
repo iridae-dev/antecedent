@@ -672,8 +672,8 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
 
     An already classified ledger can be reused by the verification lane.
     """
-    import evidence_residue
     import unit_index
+    from unit_sources import claim_sources
 
     prov = Provenance()
     cells = _load(CELLS).get("cell") or []
@@ -714,7 +714,7 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
             aliased.append((rec["id"], len(hit_m), len(hit_g)))
             continue
         capabilities.append(check_capability(rec, prov, None))
-    sources = evidence_residue.claim_sources()
+    sources = claim_sources()
     for (kind, ident), row in raw_native_claims().items():
         if any(rec["id"] == ident for rec in records):
             continue
@@ -2124,7 +2124,7 @@ def structure_problems() -> list[str]:
     if not compiled:
         print("compiled units: bound to existing units, generated table current")
     found += [f"compiled units: {p}" for p in compiled]
-    import gate_unit_claims
+    import gate_evidence_closure as gate_unit_claims
 
     claims = gate_unit_claims.unit_claim_problems()
     if not claims:

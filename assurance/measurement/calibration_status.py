@@ -689,10 +689,17 @@ AXES = ("query", "graph_class", "structure", "inference")
 
 
 def not_measured_coordinates() -> dict[tuple[str, ...], list[dict]]:
+    """Cells whose derived calibration reason (`unit_index.calibration_reason`) says no
+    coverage record measures their estimator grid, by coordinate."""
+    import gate_support
+    import unit_index
+
     cells = tomllib.loads(read_text(SUPPORT_CELLS)).get("cell", [])
+    indexed = unit_index.load()
     grouped: dict[tuple[str, ...], list[dict]] = collections.defaultdict(list)
     for cell in cells:
-        if cell.get("calibration_reason") == BACKLOG_REASON:
+        unit = indexed.get(("matrix", gate_support.cell_ident(cell)), {})
+        if unit.get("calibration_reason") == BACKLOG_REASON:
             grouped[tuple(cell[axis] for axis in AXES)].append(cell)
     return dict(sorted(grouped.items()))
 

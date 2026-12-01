@@ -193,7 +193,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
         self.assertIn("independent Rust check", raw[key]["scientific_debt"])
 
     def test_closed_metadata_cannot_hide_a_compiled_product(self):
-        import gate_unit_claims
+        import gate_evidence_closure
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -224,11 +224,11 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
-            with (patch.object(gate_unit_claims, "load_toml", return_value={}),
+            with (patch.object(gate_evidence_closure, "load_toml", return_value={}),
                   patch.object(gate_support, "parse_estimators", return_value={}),
                   patch.object(unit_index, "temporal_modality_checks", return_value={}),
                   patch.object(unit_index, "construction_units", return_value={})):
-                self.assertEqual(gate_unit_claims.unit_claim_problems(root), [
+                self.assertEqual(gate_evidence_closure.unit_claim_problems(root), [
                     "standalone capability interval.product: claim is owed",
                 ])
         self.assertEqual(publishers, {"interval.product"})
@@ -269,9 +269,9 @@ class CompilerOwnedCapabilities(unittest.TestCase):
         self.assertEqual(owed_states[2], "owed")
 
     def test_count_candidate_remains_product_despite_legacy_status(self):
-        import evidence_residue
+        import unit_sources
 
-        row = evidence_residue.claim_sources()["capability", "forecast.event_count_interval"]
+        row = unit_sources.claim_sources()["capability", "forecast.event_count_interval"]
         self.assertEqual(row["status"], "not_supported")
         self.assertTrue(unit_index.publishes_product("capability", row))
         self.assertIn(
@@ -573,31 +573,15 @@ def earned(links):
 
 
 class ExecutableLinkCurrency(unittest.TestCase):
-    def test_construction_migration_binds_the_actual_reference_definition(self):
-        import evidence_residue as residue
+    def test_a_construction_digest_binds_the_actual_reference_definition(self):
+        import unit_sources
 
         parent = ("matrix", "PulseEffect/TemporalDag/explicit/Frequentist/none")
         child_key = "panel_temporal_effect_dag"
         child = ("construction", f"{parent[1]}#{child_key}")
         sources = {parent: dict(zip(unit_index.CELL_AXES, parent[1].split("/"), strict=True))}
-        baseline = {"kind": "matrix", "id": "previous_panel", "evidence": {
-            "old": {"scientific": {}, "calibration": ["cov.previous"]},
-        }}
-        items = {("matrix", "previous_panel"): baseline}
-        target = ":".join(child)
-        digest = residue.unit_digest(sources, child)
+        digest = unit_sources.unit_digest(sources, child)
         self.assertIsNotNone(digest)
-        migration = {
-            "kind": "same",
-            "item": "matrix:previous_panel",
-            "baseline_digest": residue.item_digest(baseline),
-            "evidence": "record:cov.previous",
-            "units": [target],
-            "unit_digests": {target: digest},
-            "reason": "The historical measurement was reviewed against this exact claim.",
-            "author": "fixture",
-        }
-        self.assertEqual(residue.resolution_problems([migration], items, sources), [])
         references = unit_index.temporal_modality_references(gate_support.ROOT)
         route, original = references[child_key]
         revised = {
@@ -608,10 +592,9 @@ class ExecutableLinkCurrency(unittest.TestCase):
             )),
         }
         with patch.object(unit_index, "temporal_modality_references", return_value=revised):
-            self.assertTrue(any("claim source changed" in problem
-                                for problem in residue.resolution_problems([migration], items, sources)))
+            self.assertNotEqual(unit_sources.unit_digest(sources, child), digest)
         unsupported = ("construction", f"{parent[1]}#made_up_scope")
-        self.assertIsNone(residue.unit_digest(sources, unsupported))
+        self.assertIsNone(unit_sources.unit_digest(sources, unsupported))
 
     def test_series_evidence_cannot_admit_panel_or_multi_environment_effects(self):
         parent = ("matrix", "PulseEffect/TemporalDag/explicit/Frequentist/none")
@@ -627,9 +610,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
         links = {"passes": {pass_id: {"returned": [list(parent)]}},
                  "records": {}, "unadmitted_records": []}
         with (
-            patch("evidence_residue.claim_sources", return_value=sources),
-            patch("evidence_residue.load_resolutions", return_value=[]),
-            patch("evidence_baseline.load", return_value={"items": []}),
+            patch("unit_sources.claim_sources", return_value=sources),
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={parent: {pass_id}}),
             patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
@@ -655,9 +636,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
         citation = {**empty, "passes": {pass_id: {"cited": [list(key)]}}}
         gate_only = {**empty, "passes": {pass_id: {"executed": [list(key)], "declared": [list(key)]}}}
         with (
-            patch("evidence_residue.claim_sources", return_value=sources),
-            patch("evidence_residue.load_resolutions", return_value=[]),
-            patch("evidence_baseline.load", return_value={"items": []}),
+            patch("unit_sources.claim_sources", return_value=sources),
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
             patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
@@ -696,9 +675,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
         links = {"passes": {pass_id: {"declared": [list(key)], "executed": [list(key)]}},
                  "records": {}, "unadmitted_records": []}
         with (
-            patch("evidence_residue.claim_sources", return_value=sources),
-            patch("evidence_residue.load_resolutions", return_value=[]),
-            patch("evidence_baseline.load", return_value={"items": []}),
+            patch("unit_sources.claim_sources", return_value=sources),
             patch.object(unit_index, "read", return_value={}),
             patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
             patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
@@ -727,9 +704,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
             links = {"passes": {pass_id: {"cited": [list(key)]}}, "records": {}, "unadmitted_records": []}
             with (
                 self.subTest(unit=key, check=pass_id),
-                patch("evidence_residue.claim_sources", return_value={key: sources[key]}),
-                patch("evidence_residue.load_resolutions", return_value=[]),
-                patch("evidence_baseline.load", return_value={"items": []}),
+                patch("unit_sources.claim_sources", return_value={key: sources[key]}),
                 patch.object(unit_index, "read", return_value={}),
                 patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
                 patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
@@ -758,31 +733,6 @@ class ExecutableLinkCurrency(unittest.TestCase):
         })
         self.assertEqual(unit_index.current_citations({}, required)[kernel], {"cited": [list(new)]})
 
-    def test_historical_resolution_cannot_transfer_current_performance(self):
-        source = ("graphless", "design:kind:source")
-        migrated = ("graphless", "design:kind:successor")
-        claim = {"calibration_reason": "no_interval_reported"}
-        record = {"id": "cov.point", "interval_method": "none", "test": "crates/c/tests/t.rs::point"}
-        resolution = {"kind": "same", "units": [":".join(migrated)], "evidence": "record:cov.point"}
-        links = {"passes": {}, "records": {"cov.point": {"returned": [list(source)]}},
-                 "unadmitted_records": []}
-        with (
-            patch("evidence_residue.claim_sources",
-                  return_value={source: {**claim, "coverage_records": ["cov.point"]}, migrated: claim}),
-            patch("evidence_residue.load_resolutions", return_value=[resolution]),
-            patch("evidence_residue.resolution_problems", return_value=[]),
-            patch("evidence_baseline.load", return_value={"items": []}),
-            patch.object(unit_index, "read", return_value={"record": [record]}),
-        ):
-            data = unit_index.build(support=False, attesting_ids=["cov.point"], links=links,
-                                    verified_links=links)
-        index = unit_index.resolve(data)
-        self.assertEqual(index[source]["calibration_current"], ["cov.point"])
-        self.assertEqual(index[source]["state"]["calibration_evidence"], "current")
-        self.assertEqual(index[migrated]["calibration"], ["cov.point"])
-        self.assertEqual(index[migrated]["calibration_current"], [])
-        self.assertEqual(index[migrated]["state"]["calibration_evidence"], "flagged")
-
     def test_migrated_selector_cannot_grant_current_credit_through_smoke(self):
         key = ("matrix", "InterventionResponse/Dag/explicit/Frequentist/none")
         cell = dict(zip(gate_support.CELL_AXES, key[1].split("/"), strict=True))
@@ -792,9 +742,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
         definition = {"cov.new": {"test": test}}
         rust_group = {"assays": [(":".join(key), "response", "cov.new")], "label": "t: response"}
         with (
-            patch("evidence_residue.claim_sources", return_value={key: cell}),
-            patch("evidence_residue.load_resolutions", return_value=[]),
-            patch("evidence_baseline.load", return_value={"items": []}),
+            patch("unit_sources.claim_sources", return_value={key: cell}),
             patch("collect_coverage_records.source_assays", return_value=definition),
             patch("calibration_source_groups.source_groups", return_value={1: rust_group}),
             patch.object(unit_index, "read", return_value={"record": [old]}),
