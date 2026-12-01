@@ -20,7 +20,7 @@ Every reported answer rests on one small model. Five terms carry it. Other pages
 
 The machinery behind the model:
 
-- `antecedent_core::support_gate::require_supported` is the only place a `not_supported` refusal is built. `scripts/gate_not_supported_sites.py` enforces that.
+- `antecedent_core::support_gate::require_supported` is the only place a `not_supported` refusal is built. `scripts/gate_refusal_sites.py` enforces that.
 - `scripts/gate_support.py` applies the one support rule to every unit and prints the one support count: supported units, with the not-supported units split into those owed only scientific records and those missing other evidence. It reads the ledger through `assurance/verification/scientific_records.py`. It does not fingerprint or record anything itself. Route counts are never a support count.
 - Estimator declarations (`crates/antecedent/src/strategy_table/targets.rs`) list the estimators valid for a cell. An explicit `estimator=` may choose any estimator listed for the cell. The listed set equals the declared-valid set (the `assurance/support/estimator_validity.toml` snapshot).
 - Calibration records (`assurance/measurement/records.toml`) are measured by a separate calibration flow. A record is current while its dependency manifest matches. A changed input makes it owed. A probe (`assurance/measurement/calibration_probe.py`) decides whether the measured numbers still reproduce. A calibration record never changes support and never refuses a route. CI fails while one is owed (see [Earning and checking the records](#earning-and-checking-the-records)).

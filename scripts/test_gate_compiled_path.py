@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
 """Self-test: the compiled-path gate passes on the repository and flags each planted bypass.
 
-python3 scripts/test_gate_compiled_path.py [--self-test]
+python3 scripts/test_gate_compiled_path.py
 
-Each case plants synthetic snapshot lines, Python files or manifest rows in a temporary copy of
-the files the gate reads, then asserts the gate names the planted item.
+Each case plants synthetic snapshot lines, Python files, Rust sources or manifest rows in a
+temporary copy of the files the gate reads, then asserts the gate names the planted item. The
+cases cover the classification of every scientific computation, the raw entries that stay behind
+the compiled path, the lowering record, partial lowerings, builder re-entry, context literals
+and the declarations of the Python result producers.
 """
 
 from __future__ import annotations
@@ -12,11 +15,11 @@ from __future__ import annotations
 import shutil
 import sys
 import tempfile
+import unittest
 from collections.abc import Callable
 from pathlib import Path
 
 from _repo import load_toml
-from gate_support import RAW_NATIVE_SOURCE, RAW_NATIVE_TESTS
 from gate_compiled_path import (
     BOUND_REPLACEMENT_PREFIX,
     CAPABILITY_RECORDS,
@@ -28,9 +31,16 @@ from gate_compiled_path import (
     audited_rust_results,
     bound_form_files,
     compiled_path_problems,
+    compiler_bypass_problems,
+    context_literal_problems,
+    direct_producer_claims,
+    lowering_record_problems,
+    partial_lowering_problems,
+    reentry_problems,
     rust_audit_failed,
     rust_publication_audit,
 )
+from gate_support import RAW_NATIVE_SOURCE, RAW_NATIVE_TESTS
 
 CTX = "&antecedent_core::execution::context::ExecutionContext"
 EFFECT = "antecedent_estimate::effect_estimate::EffectEstimate"
@@ -616,7 +626,7 @@ CASES: list[tuple[str, Callable[[Path], str]]] = [
 ]
 
 
-def main() -> None:
+def run_classification_cases() -> None:
     real = compiled_path_problems()
     if real:
         for problem in real[:20]:
@@ -744,5 +754,323 @@ def main() -> None:
     print("compiled-path gate self-test passed")
 
 
+BYPASS_FILES = (
+    "crates/antecedent/src/lib.rs",
+    "crates/antecedent/src/prelude.rs",
+    "crates/antecedent/src/design.rs",
+    "crates/antecedent/src/identify_api.rs",
+    "crates/antecedent/src/strategy_table/mod.rs",
+    "crates/antecedent/src/strategy_table/dispatch.rs",
+    "crates/antecedent/src/analysis/surface/estimate.rs",
+    "crates/antecedent/src/analysis/surface/identify.rs",
+    "release/python_facade_surface.toml",
+    "python/antecedent/estimation.py",
+    "python/antecedent/identify.py",
+    "python/src/bounds_api.rs",
+    "python/src/tiered_identify_api.rs",
+    "python/src/ate_api.rs",
+    "python/src/prepared_api/prepare_effect.rs",
+)
+
+
+
+
+def bypass_overlay(destination: Path) -> None:
+    for rel in BYPASS_FILES:
+        target = destination / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / rel, target)
+
+
+def mutated(destination: Path, rel: str, old: str, new: str) -> None:
+    path = destination / rel
+    text = path.read_text(encoding="utf-8")
+    if old not in text:
+        raise SystemExit(f"FAIL: self-test anchor {old!r} is missing from {rel}")
+    path.write_text(text.replace(old, new, 1), encoding="utf-8")
+
+
+BYPASS_CASES = {
+    "re-exported interference estimator": (
+        "crates/antecedent/src/analysis/surface/estimate.rs",
+        "pub use antecedent_estimate::{",
+        "pub use antecedent_estimate::{estimate_interference, ",
+    ),
+    "re-exported raw static estimate": (
+        "crates/antecedent/src/strategy_table/mod.rs",
+        "pub use dispatch::{",
+        "pub use dispatch::{identify_pag, ",
+    ),
+    "root re-export of identify": (
+        "crates/antecedent/src/lib.rs",
+        "pub use identify_api::Identification;",
+        "pub use identify_api::{Identification, identify};",
+    ),
+    "public unbound ranking": (
+        "crates/antecedent/src/design.rs",
+        "pub(crate) fn rank_designs<A, O>(",
+        "pub fn rank_designs<A, O>(",
+    ),
+    "public raw identification": (
+        "crates/antecedent/src/strategy_table/dispatch.rs",
+        "pub(crate) fn identify_pag(",
+        "pub fn identify_pag(",
+    ),
+    "public structure identification": (
+        "crates/antecedent/src/identify_api.rs",
+        "pub(crate) fn identify_study(",
+        "pub fn identify_study(",
+    ),
+    "re-exported static identification variant": (
+        "crates/antecedent/src/analysis/surface/estimate.rs",
+        "pub use antecedent_estimate::{",
+        "pub use antecedent_estimate::{identify_static_query, ",
+    ),
+    "re-exported tiered identifier": (
+        "crates/antecedent/src/analysis/surface/identify.rs",
+        "pub use antecedent_identify::CatalogTransportResult;",
+        "pub use antecedent_identify::CatalogTransportResult;\n"
+        "pub use antecedent_identify::identify_tiered;",
+    ),
+    "public class identification variant": (
+        "crates/antecedent/src/strategy_table/dispatch.rs",
+        "pub(crate) fn identify_cpdag(",
+        "pub fn identify_cpdag(",
+    ),
+    "context-free identification in a binding": (
+        "python/src/prepared_api/prepare_effect.rs",
+        ".identify_structure_within(&ctx)",
+        ".identify_structure()",
+    ),
+    "registry row for a raw entry": (
+        "release/python_facade_surface.toml",
+        '[[entry]]\nrust = "antecedent::design::preview_design_rank"',
+        '[[entry]]\nrust = "antecedent::identify_api::identify_with"\nkind = "fn"\n'
+        'status = "internal"\nreason = "x"\n\n[[entry]]\n'
+        'rust = "antecedent::design::preview_design_rank"',
+    ),
+}
+
+
+def bypass_problems_after(edit: Callable[[Path], None]) -> list[str]:
+    with tempfile.TemporaryDirectory() as scratch:
+        destination = Path(scratch)
+        bypass_overlay(destination)
+        edit(destination)
+        return compiler_bypass_problems(destination)
+
+
+def appended(rel: str, text: str) -> Callable[[Path], None]:
+    def edit(destination: Path) -> None:
+        append(destination, rel, text)
+
+    return edit
+
+
+class CompilerBypass(unittest.TestCase):
+    def test_the_repository_reopens_no_bypass(self):
+        self.assertEqual(compiler_bypass_problems(), [])
+
+    def test_each_reopened_bypass_is_reported(self):
+        for label, (rel, old, new) in BYPASS_CASES.items():
+            with self.subTest(label):
+                self.assertTrue(
+                    bypass_problems_after(lambda d, rel=rel, old=old, new=new: mutated(d, rel, old, new))
+                )
+
+    def test_a_python_native_imported_outside_its_wrapper_is_reported(self):
+        self.assertTrue(
+            bypass_problems_after(
+                appended("python/antecedent/elsewhere.py", "from ._native import _identify_ate\n")
+            )
+        )
+
+    def test_a_retired_identify_native_named_again_in_its_wrapper_is_reported(self):
+        for native in ("_identify_ate", "_identify_ate_admg", "_binary_iv_ate_bounds"):
+            with self.subTest(native):
+                wrapper = "python/antecedent/identify.py" if native.startswith("_binary") else "python/antecedent/estimation.py"
+                self.assertTrue(
+                    bypass_problems_after(appended(wrapper, f"\nfrom ._native import {native}\n"))
+                )
+
+    def test_a_binding_calling_a_raw_identification_entry_is_reported(self):
+        self.assertTrue(
+            bypass_problems_after(
+                appended(
+                    "python/src/direct_identify_api.rs",
+                    "fn run() { let _ = antecedent::identify::identify_tiered(&background, &query); }\n",
+                )
+            )
+        )
+
+    def test_a_retired_native_exported_again_by_the_extension_is_reported(self):
+        self.assertTrue(
+            bypass_problems_after(
+                appended(
+                    "python/src/bounds_api.rs",
+                    '\n#[pyfunction(name = "_binary_iv_ate_bounds")]\nfn again() {}\n',
+                )
+            )
+        )
+
+
+def write(root: Path, rel: str, text: str) -> None:
+    path = root / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+
+
+class ClassificationGate(unittest.TestCase):
+    def test_the_repository_passes_and_each_planted_bypass_is_flagged(self):
+        try:
+            run_classification_cases()
+        except SystemExit as stop:
+            if stop.code not in (None, 0):
+                self.fail(str(stop.code))
+
+
+class LoweringRecord(unittest.TestCase):
+    REGISTRY = "route_lowerings! {\n    StaticOne => lower_one as Kind,\n}\n"
+
+    def layout(self, root: Path, routes: str, cells: str) -> None:
+        write(root, "crates/antecedent/src/analysis/lowering/registry.rs", self.REGISTRY)
+        write(root, "assurance/support/supported_routes.toml", routes)
+        write(root, "assurance/support/support_cells.toml", cells)
+
+    @staticmethod
+    def route(coordinate: str, lowering: str = "StaticOne") -> str:
+        return f'[[route]]\ncoordinate = "{coordinate}"\nlowering = "{lowering}"\n'
+
+    @staticmethod
+    def cell(query: str) -> str:
+        return (
+            f'[[cell]]\nquery = "{query}"\ngraph_class = "g"\nstructure = "s"\n'
+            'inference = "i"\nvalidation = "v"\n'
+        )
+
+    def problems(self, routes: str, cells: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as scratch:
+            self.layout(Path(scratch), routes, cells)
+            return lowering_record_problems(Path(scratch))
+
+    def test_one_route_per_cell_naming_a_registered_cell_is_clean(self):
+        routes = self.route("a:g:s:i:v") + self.route("b:g:s:i:v")
+        self.assertEqual(self.problems(routes, self.cell("a") + self.cell("b")), [])
+
+    def test_a_cell_without_a_route_and_a_route_without_a_cell_are_reported(self):
+        found = self.problems(self.route("a:g:s:i:v"), self.cell("a") + self.cell("b"))
+        self.assertTrue(any("b:g:s:i:v" in line and "no route" in line for line in found))
+        found = self.problems(self.route("a:g:s:i:v") + self.route("c:g:s:i:v"), self.cell("a"))
+        self.assertTrue(any("c:g:s:i:v" in line and "no supported cell" in line for line in found))
+
+    def test_a_duplicate_route_is_reported(self):
+        routes = self.route("a:g:s:i:v") * 2
+        self.assertTrue(self.problems(routes, self.cell("a")))
+
+    def test_a_missing_or_unregistered_lowering_is_reported(self):
+        self.assertTrue(self.problems(self.route("a:g:s:i:v", "Unknown"), self.cell("a")))
+        bare = '[[route]]\ncoordinate = "a:g:s:i:v"\n'
+        self.assertTrue(self.problems(bare, self.cell("a")))
+
+
+class RustSourceScans(unittest.TestCase):
+    LOWERING = "crates/antecedent/src/analysis/lowering/plan.rs"
+    EXECUTE = "crates/antecedent/src/analysis/execute/run.rs"
+
+    def scan(self, scan, rel: str, text: str) -> list[str]:
+        with tempfile.TemporaryDirectory() as scratch:
+            root = Path(scratch)
+            write(root, rel, text)
+            return scan(root)
+
+    def test_a_surviving_partial_lowering_is_reported(self):
+        for text in (
+            "let depth = LoweringDepth::Generic;\n",
+            "let width = WidthSource::SchemaBound;\n",
+            "fn generic() {}\n",
+        ):
+            with self.subTest(text):
+                self.assertTrue(self.scan(partial_lowering_problems, self.LOWERING, text))
+        self.assertEqual(
+            self.scan(partial_lowering_problems, self.LOWERING, "// LoweringDepth::Generic\nfn full() {}\n"),
+            [],
+        )
+
+    def test_library_code_re_entering_the_public_builder_is_reported(self):
+        for text in ("let s = Study::tabular(data);\n", "let b = StudyBuilder::new();\n", "study_builder.build();\n"):
+            with self.subTest(text):
+                self.assertTrue(self.scan(reentry_problems, self.EXECUTE, text))
+
+    def test_test_items_and_test_files_may_build_a_study(self):
+        gated = "#[cfg(test)]\nmod fixture {\n    fn f() { Study::tabular(data); }\n}\n"
+        self.assertEqual(self.scan(reentry_problems, self.EXECUTE, gated), [])
+        self.assertEqual(
+            self.scan(reentry_problems, "crates/antecedent/src/analysis/execute/run_tests.rs", "Study::tabular(d);\n"),
+            [],
+        )
+
+    def test_an_execution_context_literal_outside_the_core_is_reported(self):
+        literal = "fn f() { let c = ExecutionContext { threads: 1 }; }\n"
+        self.assertTrue(self.scan(context_literal_problems, "crates/antecedent/src/x.rs", literal))
+        self.assertTrue(self.scan(context_literal_problems, "python/src/x.rs", literal))
+        self.assertEqual(self.scan(context_literal_problems, "crates/antecedent-core/src/x.rs", literal), [])
+        declaration = "impl ExecutionContext {\n    fn f() {}\n}\n"
+        self.assertEqual(self.scan(context_literal_problems, "crates/antecedent/src/x.rs", declaration), [])
+
+
+class DirectProducers(unittest.TestCase):
+    """The producer and its exact native publication join in both directions."""
+
+    EXACT = (
+        "@_direct_evidence.producer(native=('exact_bridge',), "
+        "calibration_reason='no_interval_reported')\n"
+    )
+
+    def setUp(self):
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        write(
+            self.root,
+            "python/src/fixture.rs",
+            "#[pyfunction]\nfn exact_bridge() {}\n#[pyfunction]\nfn other_bridge() {}\n"
+            "fn register() {\n  wrap_pyfunction!(exact_bridge, module);\n"
+            "  wrap_pyfunction!(other_bridge, module);\n}\n",
+        )
+
+    def producer(self, annotation: str):
+        write(
+            self.root,
+            "python/antecedent/fixture.py",
+            "from . import _native, _direct_evidence\n"
+            "class Result:\n    direct_evidence: object\n"
+            + annotation
+            + "def exact():\n    return Result(_native.exact_bridge())\n",
+        )
+        return direct_producer_claims(self.root)
+
+    def test_derives_exact_producer_bridge(self):
+        claims, issues = self.producer(self.EXACT)
+        self.assertEqual(issues, [])
+        self.assertEqual(
+            claims["direct", "direct.fixture.exact"]["native"],
+            ["python/src/fixture.rs::exact_bridge"],
+        )
+
+    def test_detects_annotation_removal(self):
+        _, issues = self.producer("")
+        self.assertIn("needs one producer annotation", issues[0])
+
+    def test_wrapper_cannot_declare_its_own_assay(self):
+        _, issues = self.producer(self.EXACT.replace("native=", "performance=('a', 'b'), native="))
+        self.assertIn("unexpected producer metadata", issues[0])
+
+    def test_detects_neighbor_bridge_credit(self):
+        _, issues = self.producer(self.EXACT.replace("'exact_bridge'", "'other_bridge'"))
+        self.assertIn("differs from the calls", issues[0])
+
+    def test_an_unknown_calibration_reason_is_refused(self):
+        _, issues = self.producer(self.EXACT.replace("no_interval_reported", "because"))
+        self.assertIn("calibration reason", issues[0])
+
+
 if __name__ == "__main__":
-    main()
+    unittest.main()

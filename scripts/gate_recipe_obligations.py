@@ -8,7 +8,8 @@ matrix does not list is not support. A matrix estimator that is only the
 calibration join is not a recipe obligation.
 
 ``scripts/gate_checked_execution.py`` still fails when a supported route bypasses
-its retained program. This script does not replace that check.
+its retained program, and ``scripts/gate_compiled_path.py`` owns the lowering checks.
+This script does not replace either check.
 """
 
 from __future__ import annotations

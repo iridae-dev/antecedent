@@ -8,8 +8,8 @@ and requires a problem that the unmodified copy does not report.
 """
 
 import shutil
-import sys
 import tempfile
+import unittest
 from pathlib import Path
 
 from gate_retained_routes import ANALYSIS, ROOT, SRC, retained_route_problems
@@ -262,7 +262,7 @@ CASES = {
 }
 
 
-def main() -> None:
+def run_cases() -> None:
     failures = []
     with tempfile.TemporaryDirectory() as scratch:
         base = Path(scratch)
@@ -297,11 +297,16 @@ def main() -> None:
                     failures.append(label)
     if failures:
         raise SystemExit("FAIL: the retained-route check missed: " + ", ".join(failures))
-    print(
-        f"ok: the retained-route check catches {len(CASES)} injected violations "
-        f"(repository baseline: {len(baseline)} finding(s))"
-    )
+
+
+class RetainedRouteGate(unittest.TestCase):
+    def test_the_repository_is_clean_and_each_injected_violation_is_reported(self):
+        try:
+            run_cases()
+        except SystemExit as stop:
+            if stop.code not in (None, 0):
+                self.fail(str(stop.code))
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    unittest.main()

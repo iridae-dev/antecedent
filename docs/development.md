@@ -98,7 +98,7 @@ Run one of these on its own when a change might break something unintended. All 
 machine, are steps of `scripts/gate_release.sh`:
 
 ```bash
-python3 scripts/check_parity_inventories.py   # every parity inventory: done rows have evidence, exit artifacts exist
+python3 scripts/check_architecture.py   # crate ownership, unsafe policy, and the Python bindings using only the facade
 bash scripts/gate_upstream_names.sh
 bash scripts/gate_composition.sh   # composition consuming contract/claim tests resolve to real tests
 bash scripts/gate_transport.sh     # transport stage contracts; every fixture family has a positive and a counterexample
@@ -107,7 +107,8 @@ bash scripts/gate_metadata_consistency.sh
 bash scripts/gate_evidence_reachability.sh
 python3 scripts/gate_support.py       # the one support rule over every unit, and the one support count
 python3 scripts/gate_support.py --cited-tests   # every cited test is compiled and not ignored (builds test binaries)
-python3 scripts/gate_not_supported_sites.py   # `not_supported` is built only in require_supported
+python3 scripts/gate_refusal_sites.py   # `not_supported` is built only in require_supported; refusal details are spelled once
+python3 scripts/gate_compiled_path.py   # every scientific result goes through the compiler and the facade
 python3 scripts/check_method_children.py
 python3 scripts/reconcile_method_specs.py --check
 python3 scripts/check_acceptance_manifest.py --require-bound
@@ -228,7 +229,7 @@ and developing their evidence; artifacts it seals are stamped `development` and
 release consumers refuse them, so never ship, publish or write fixtures from one.
 The only place a `not_supported` refusal is built is
 `antecedent_core::support_gate::require_supported`, and
-`scripts/gate_not_supported_sites.py` enforces that. See
+`scripts/gate_refusal_sites.py` enforces that. See
 [How Antecedent checks its scientific methods](guides/scientific-verification.md#the-evidence-model).
 CI compiles the feature combinations crates.io users get (default features, each
 optional feature alone, `--no-default-features`) in the `features` job.

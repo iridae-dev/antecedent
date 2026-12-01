@@ -1251,10 +1251,17 @@ path = "python/tests/test_host_contract.py"
 gates = ["inventory"]
 
 [[test]]
-id = "compiler-bypass-gate"
+id = "compiled-path-gate"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_gate_compiler_bypass.py"
+path = "scripts/test_gate_compiled_path.py"
+gates = ["inventory"]
+
+[[test]]
+id = "refusal-sites-gate"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_gate_refusal_sites.py"
 gates = ["inventory"]
 
 [[test]]
@@ -23504,13 +23511,6 @@ path = "scripts/test_scientific_records.py"
 gates = ["inventory"]
 
 [[test]]
-id = "scripts-test-gate-reason-detail-literals"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_gate_reason_detail_literals.py"
-gates = ["inventory"]
-
-[[test]]
 id = "scripts-test-review-items"
 crate = "scripts"
 cargo_target = "script"
@@ -23531,13 +23531,6 @@ cargo_target = "suite_02"
 suite_map_line = "suite_02: estimate_response_kennedy_dr_simultaneous_reference, estimate_response_observation_adjusted_reference, estimate_response_point_derivative_reference, estimate_response_riesz_ade_reference, estimate_response_temporal_bayesian_reference, estimator_degeneracy, estimator_dependence_axes, gam_derivative_band_construction, glm_adjustment_reference, history_match_variance_reference, influence_se_reference, interference_observational_calibration, interference_saturation_calibration, intervention_support, joint_bayesian_transport_reference, joint_design_reference, joint_if_reference, lagged_instrument_ratio_reference, lagged_instrument_wald_reference, latent_class_reference, learned_joint_transport_reference, linear_adjustment_reference, local_polynomial_ratio_calibration, local_ratio_row_weights, longitudinal_g_formula_calibration, matching_ties, measurement_exposure_reference, mechanism_discrepancy_reference, multiple_imputation, multiple_imputation_dynamics"
 path = "crates/antecedent-estimate/tests/gam_derivative_band_construction.rs"
 gates = ["inventory", "named"]
-
-[[test]]
-id = "scripts-test-gate-python-bindings-use-facade"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_gate_python_bindings_use_facade.py"
-gates = ["inventory"]
 
 [[test]]
 id = "curve-refutation-unit"
@@ -28119,13 +28112,6 @@ path = "crates/antecedent-io-core/src/unit_calibration.rs"
 gates = ["inventory", "named"]
 
 [[test]]
-id = "scripts-test-direct-producers"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_direct_producers.py"
-gates = ["inventory"]
-
-[[test]]
 id = "scripts-test-evidence-attribution"
 crate = "scripts"
 cargo_target = "script"
@@ -28144,13 +28130,6 @@ id = "scripts-test-evidence-trace-receipts"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_evidence_trace_receipts.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-gate-not-supported-sites"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_gate_not_supported_sites.py"
 gates = ["inventory"]
 
 [[test]]
