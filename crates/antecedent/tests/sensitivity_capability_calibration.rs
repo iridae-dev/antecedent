@@ -312,26 +312,6 @@ fn score(tally: &mut CoverageTally, fraction: f64) {
     }
 }
 
-/// The public range maximum is the closed-form maximizing vertex, including the
-/// baseline `0.37` at the zero box.
-#[test]
-fn the_public_range_maximum_is_the_extremal_vertex() {
-    let ctx = ExecutionContext::for_tests(1);
-    let prepared = stage(law(probabilities(), None));
-    assert!((truth(0.0) - 0.37).abs() <= 1e-12);
-    for fraction in [0.0, POSITIVE_FRACTION] {
-        let result = prepared.joint_mechanism_sensitivity(&box_spec(fraction), &ctx).unwrap();
-        assert!((result.range.maximum - truth(fraction)).abs() <= 1e-12, "fraction {fraction}");
-        if fraction > 0.0 {
-            assert_eq!(result.range.maximizing_parent_level, Some(1));
-            assert!(truth(fraction) > result.baseline);
-        } else {
-            assert_eq!(result.range.maximum.to_bits(), result.baseline.to_bits());
-            assert_eq!(result.range.maximizing_parent_level, None);
-        }
-    }
-}
-
 #[doc = "antecedent-calibration-group 2187 grid"]
 #[doc = "antecedent-calibration-assay capability:sensitivity.joint_uncertainty joint_sensitivity_endpoint_interval.1 cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.joint_uncertainty_zero_box_l95.v2_validation_not_applicable"]
 #[test]

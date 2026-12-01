@@ -52,15 +52,3 @@ fn the_augmented_effect_and_comparison_size_match_the_exact_reference() {
     }
 }
 
-#[test]
-fn a_constant_error_in_the_supplied_prediction_cancels() {
-    let case = cases().into_iter().find(|c| c["name"] == "biased_prediction").unwrap();
-    let treated: Vec<bool> =
-        case["treated"].as_array().unwrap().iter().map(|v| v.as_bool().unwrap()).collect();
-    let (pre, post, p) = (floats(&case["pre"]), floats(&case["post"]), floats(&case["p"]));
-    let m = floats(&case["m"]);
-    let shifted: Vec<f64> = m.iter().map(|v| v + 1000.0).collect();
-    let a = estimate(&pre, &post, &treated, &p, &m).unwrap().effect;
-    let b = estimate(&pre, &post, &treated, &p, &shifted).unwrap().effect;
-    assert!((a - b).abs() < 1e-9, "{a} {b}");
-}

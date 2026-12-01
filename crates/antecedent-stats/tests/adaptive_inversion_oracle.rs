@@ -14,10 +14,10 @@
 use std::collections::BTreeMap;
 
 use antecedent_stats::adaptive_inference::{
-    AdaptiveInferenceError as Error, AssignmentRule, BetaPrior, DERIVED_NOT_MEASURED,
-    ExposureModel, FinalSelection, InversionGrid, MAX_INVERSION_LAWS, ObservedTerminal,
+    AssignmentRule,
+    ExposureModel, FinalSelection, ObservedTerminal,
     OutcomeKernel, OutcomeObservation, ProcedureDeclaration, ProcedureSpec, Sidedness,
-    StoppingRule, enumerate_law, inversion_interval, ordering_p_values,
+    StoppingRule, enumerate_law, ordering_p_values,
 };
 
 const UNITS: usize = 6;
@@ -221,67 +221,6 @@ fn horizon_behind() -> (ObservedTerminal, Rank) {
     )
 }
 
-fn grid() -> InversionGrid {
-    InversionGrid { contrasts: vec![-0.6, -0.3, 0.0, 0.3, 0.6], baselines: vec![0.2, 0.4, 0.6] }
-}
-
-/// The accepted contrasts and laws evaluated, from the definitions.
-fn oracle_interval(grid: &InversionGrid, alpha: f64, target: Rank) -> (Vec<f64>, usize) {
-    let mut accepted = Vec::new();
-    let mut evaluated = 0;
-    for &delta in &grid.contrasts {
-        let (mut upper_sup, mut lower_sup) = (0.0_f64, 0.0_f64);
-        for &baseline in &grid.baselines {
-            let other = baseline + delta;
-            if !(0.0..=1.0).contains(&other) {
-                continue;
-            }
-            evaluated += 1;
-            let (upper, lower) = tails([baseline, other], target);
-            upper_sup = upper_sup.max(upper);
-            lower_sup = lower_sup.max(lower);
-        }
-        if upper_sup >= alpha / 2.0 && lower_sup >= alpha / 2.0 {
-            accepted.push(delta);
-        }
-    }
-    (accepted, evaluated)
-}
-
-#[test]
-fn the_enumerated_terminal_law_matches_a_hand_computed_atom() {
-    // UCB1 pulls arm 0 then arm 1. At counts arm0 (1,0), arm1 (1,0) the scores tie and the
-    // lowest index is pulled: arm 0 fails. Counts arm0 (1,1), arm1 (1,0): standardized
-    // contrast (1 - 0.5) / sqrt(0.5 * 0.5 / 2) = 1.414 >= 1.37, so the rule stops at look 2
-    // for arm 1. No other history reaches those counts at that look.
-    let theta = [0.4, 0.6];
-    let by_hand = theta[0] * theta[1] * (1.0 - theta[0]);
-    close(by_hand, 0.144, 1e-12, "hand value");
-    let law = enumerate_law(
-        &adaptive_spec(),
-        &OutcomeKernel::Fixed { success_probabilities: theta.to_vec() },
-        &never,
-    )
-    .unwrap();
-    let atoms: Vec<_> = law
-        .atoms
-        .iter()
-        .filter(|a| a.look == 2 && a.rule_stopped && a.observed == vec![1, 1, 1, 0])
-        .collect();
-    assert_eq!(atoms.len(), 1);
-    assert_eq!(atoms[0].decision, Some(1));
-    close(atoms[0].probability, by_hand, 1e-12, "library atom");
-    let oracle: f64 = terminal_law(theta)
-        .iter()
-        .filter(|(s, _)| s.look == 2 && s.stopped && s.counts == [(1, 1), (1, 0)])
-        .map(|(_, p)| *p)
-        .sum();
-    close(oracle, by_hand, 1e-12, "oracle atom");
-    let total: f64 = terminal_law(theta).iter().map(|(_, p)| p).sum();
-    close(total, 1.0, 1e-12, "oracle mass");
-    close(law.atoms.iter().map(|a| a.probability).sum::<f64>(), 1.0, 1e-9, "library mass");
-}
-
 #[test]
 fn ordering_tails_of_the_adaptive_procedure_match_the_enumeration() {
     let spec = adaptive_spec();
@@ -303,108 +242,3 @@ fn ordering_tails_of_the_adaptive_procedure_match_the_enumeration() {
     }
 }
 
-#[test]
-fn the_inverted_adaptive_interval_matches_the_enumerated_supremum_tests() {
-    let spec = adaptive_spec();
-    let grid = grid();
-    let alpha = 0.3;
-    for (observed, target) in [efficacy_stop(), horizon_behind()] {
-        let interval = inversion_interval(&spec, &observed, &grid, alpha, &never).unwrap();
-        assert_eq!(interval.calibration, DERIVED_NOT_MEASURED);
-        let (accepted, evaluated) = oracle_interval(&grid, alpha, target);
-        assert_eq!(interval.accepted, accepted);
-        assert_eq!(interval.lower, accepted.first().copied());
-        assert_eq!(interval.upper, accepted.last().copied());
-        // Baselines that put the plus arm outside [0, 1] are skipped.
-        assert_eq!(interval.laws_evaluated, evaluated);
-        assert!(interval.accepted.windows(2).all(|w| w[0] < w[1]));
-    }
-    // Under contrast -0.6 only the baseline 0.6 is admissible, which makes arm 1 never
-    // succeed: no standardized contrast is positive, so the upper tail of an observed stop
-    // for arm 1 is exactly zero and that contrast is rejected.
-    let (observed, _) = efficacy_stop();
-    let interval = inversion_interval(&spec, &observed, &grid, alpha, &never).unwrap();
-    assert!(!interval.accepted.contains(&-0.6));
-    assert_eq!(interval.laws_evaluated, 1 + 2 + 3 + 3 + 2);
-}
-
-#[test]
-fn inversion_refuses_what_its_premises_do_not_cover() {
-    let (observed, _) = efficacy_stop();
-    let small = InversionGrid { contrasts: vec![0.0, 0.3], baselines: vec![0.4] };
-
-    // Units of two contexts are not identically distributed within an arm.
-    let mut contextual = declaration(2);
-    contextual.context_probabilities = Some(vec![0.5, 0.5]);
-    contextual.assignment = Some(AssignmentRule::ThompsonBeta { prior: BetaPrior::UNIFORM });
-    contextual.stopping = Some(StoppingRule::NoStopping);
-    contextual.selection = Some(FinalSelection::NoSelection);
-    contextual.enrolment = Some(vec![1, 1]);
-    let spec = ProcedureSpec::new(contextual).unwrap();
-    assert_eq!(
-        inversion_interval(&spec, &observed, &small, 0.3, &never),
-        Err(Error::PremiseFailed {
-            detail: antecedent_core::reason_details::adaptive_inference::INVERSION_PREMISE_CONTEXTS,
-            message: "inversion is defined for a contrast of arms within one context",
-        })
-    );
-
-    // More than two arms: a contrast of arm 1 against arm 0 is not the contrast asked for.
-    let mut three = declaration(3);
-    three.assignment = Some(AssignmentRule::Fixed { probabilities: vec![1.0 / 3.0; 3] });
-    three.stopping = Some(StoppingRule::NoStopping);
-    three.enrolment = Some(vec![3]);
-    let three = ProcedureSpec::new(three).unwrap();
-    assert!(matches!(
-        inversion_interval(&three, &observed, &small, 0.3, &never),
-        Err(Error::Shape(_))
-    ));
-
-    let spec = adaptive_spec();
-    // The level, the grid values and the grid size.
-    for alpha in [0.0, 1.0, f64::NAN, -0.1] {
-        assert!(matches!(
-            inversion_interval(&spec, &observed, &small, alpha, &never),
-            Err(Error::InvalidParameter(_))
-        ));
-    }
-    let outside = InversionGrid { contrasts: vec![1.5], baselines: vec![0.4] };
-    assert!(matches!(
-        inversion_interval(&spec, &observed, &outside, 0.3, &never),
-        Err(Error::InvalidParameter(_))
-    ));
-    let not_finite = InversionGrid { contrasts: vec![0.0], baselines: vec![f64::NAN] };
-    assert!(matches!(
-        inversion_interval(&spec, &observed, &not_finite, 0.3, &never),
-        Err(Error::InvalidParameter(_))
-    ));
-    let nothing = InversionGrid { contrasts: vec![0.0], baselines: vec![] };
-    assert!(matches!(
-        inversion_interval(&spec, &observed, &nothing, 0.3, &never),
-        Err(Error::Shape(_))
-    ));
-    let mut estimate_not_finite = observed;
-    estimate_not_finite.estimate = f64::NAN;
-    assert!(matches!(
-        inversion_interval(&spec, &estimate_not_finite, &small, 0.3, &never),
-        Err(Error::InvalidParameter(_) | Error::Shape(_))
-    ));
-
-    // The law bound: 64 x 64 is admitted, 65 x 64 is one past it.
-    assert_eq!(MAX_INVERSION_LAWS, 4096);
-    let over = InversionGrid { contrasts: vec![0.0; 65], baselines: vec![0.4; 64] };
-    assert!(over.contrasts.len() * over.baselines.len() > MAX_INVERSION_LAWS);
-    assert!(matches!(
-        inversion_interval(&spec, &observed, &over, 0.3, &never),
-        Err(Error::Limit(_))
-    ));
-}
-
-#[test]
-fn cancellation_stops_the_inversion_with_no_partial_interval() {
-    let spec = adaptive_spec();
-    let (observed, _) = efficacy_stop();
-    let small = InversionGrid { contrasts: vec![0.0, 0.3], baselines: vec![0.4] };
-    let result = inversion_interval(&spec, &observed, &small, 0.3, &|| true);
-    assert_eq!(result, Err(Error::Cancelled));
-}

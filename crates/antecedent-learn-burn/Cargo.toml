@@ -12,6 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 description = "Optional Burn neural-net provider for antecedent-learn; emits Vec<f64> predictions"
 readme = "README.md"
+autotests = false
 
 [lints]
 workspace = true
@@ -30,3 +31,7 @@ accelerate = ["burn/accelerate"]
 antecedent-core = { workspace = true }
 blake3 = { workspace = true }
 burn = { workspace = true }
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

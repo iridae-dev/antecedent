@@ -288,18 +288,6 @@ fn measure_iv(test: &'static str, bayesian: bool, edge: Edge, seed_base: u64) {
 }
 
 #[test]
-fn the_population_bounds_are_the_sharp_set_of_the_mixture() {
-    // The sharp endpoints of this law (the optima of the linear program over the 16 response
-    // types, which the closed form reproduces) and the average effect of the mixture inside them.
-    let (lower, upper) = true_effect_bounds();
-    assert!((lower - 0.05).abs() < 1e-12 && (upper - 0.55).abs() < 1e-12, "{lower}, {upper}");
-    let truth: f64 = (0..3)
-        .map(|k| TYPE_SHARE[k] * (OUTCOME_UNDER_TREATMENT[k] - OUTCOME_UNDER_CONTROL[k]))
-        .sum();
-    assert!(lower < truth && truth < upper);
-}
-
-#[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn iv_bounds_imbens_manski_interval_covers_the_lower_bound() {
     measure_iv(

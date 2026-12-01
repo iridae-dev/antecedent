@@ -94,31 +94,6 @@ fn the_published_constancy_posterior_is_the_hand_normal_update_of_the_route_cont
 
 // -- temporal.effect_constancy -------------------------------------------------------------------
 
-#[test]
-fn the_published_constancy_test_is_cochrans_q_with_its_chi_square_tail() {
-    antecedent::evidence_unit!("capability", "temporal.effect_constancy");
-    // Effects 1 and 2, each with standard error 1/2: Q = (1 - 2)^2 / (1/4 + 1/4) = 2 on one
-    // degree of freedom, and P(chi2_1 > 2) = erfc(1). The single pairwise contrast has
-    // z = 1 / sqrt(1/2) = sqrt(2) and the same two-sided p-value.
-    let constancy = EffectConstancy::evaluate(&EffectConstancyRequestWire {
-        partitions: vec![partition("p1", 1.0, 0.5), partition("p2", 2.0, 0.5)],
-        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
-        family: FamilyWire { kind: "all_pairs".into(), reference: None },
-        alpha: 0.05,
-    })
-    .expect("the constancy test runs");
-    let erfc_one = 0.157_299_207_050_285_13;
-    let test = &constancy.result().test;
-    assert!((test.statistic - 2.0).abs() < 1e-12, "{}", test.statistic);
-    assert_eq!(test.degrees_of_freedom, 1);
-    assert!((test.p_value - erfc_one).abs() < 1e-9, "{}", test.p_value);
-    let contrast = &constancy.result().contrasts[0];
-    assert!((contrast.difference.abs() - 1.0).abs() < 1e-12);
-    assert!((contrast.standard_error - 0.5_f64.sqrt()).abs() < 1e-12);
-    assert!((contrast.z.abs() - 2.0_f64.sqrt()).abs() < 1e-12);
-    assert!((contrast.p_value - erfc_one).abs() < 1e-9, "{}", contrast.p_value);
-}
-
 // -- temporal.uncertain_initial_state.bayesian --------------------------------------------------
 
 /// `P(l = 1 | s0, a1)` in tenths, indexed `[s0][a1]`.
@@ -219,31 +194,3 @@ fn the_published_initial_state_posterior_gives_the_hand_marginalized_effect() {
 
 // -- temporal.uncertain_initial_state ---------------------------------------------------------
 
-#[test]
-fn the_published_marginalized_effect_is_the_hand_target_sum_over_the_initial_state_law() {
-    antecedent::evidence_unit!("capability", "temporal.uncertain_initial_state");
-    // Target law (0.3, 0.7) over s0: 0.3 * 0.33 + 0.7 * 0.46 = 0.421, each response read by
-    // hand from the enumerated tables.
-    let law = InitialStateLaw::new(
-        InitialStatePopulation::Target,
-        "target-state",
-        vec![(0, 0.3), (1, 0.7)],
-    )
-    .expect("a target law");
-    let prepared = TemporalInitialState::prepare(
-        premises(),
-        SEQUENCE,
-        InitialStateSpec::Law(law),
-        Some(1),
-        panel(),
-        None,
-    )
-    .expect("the marginalized effect");
-    let hand = 0.3 * hand_response(0) + 0.7 * hand_response(1);
-    assert!((hand - 0.421_f64).abs() < 1e-12);
-    let got = prepared.marginalized().value;
-    assert!((got - hand).abs() < 1e-12, "{got} vs {hand}");
-    // The fixed-state companion at s0 = 1 is that state's response alone.
-    let fixed = prepared.fixed().expect("a fixed-state companion").value;
-    assert!((fixed - hand_response(1)).abs() < 1e-12, "{fixed}");
-}

@@ -113,44 +113,6 @@ fn ask(operation: C) -> ExternalCapabilityRequest {
     ExternalCapabilityRequest { expected_identity: identity(), operation }
 }
 
-/// A law that lists {Sample, Mean}: of the twelve operations exactly those two are accepted,
-/// and each of the other ten refuses by naming itself, whatever else is on offer.
-#[test]
-fn a_two_operation_offer_accepts_exactly_those_two_of_twelve() {
-    let offered = [C::Sample, C::Mean];
-    let law = law(offered.to_vec());
-    let mut accepted = Vec::new();
-    let mut refused = Vec::new();
-    for operation in ALL {
-        match law.negotiate(&ask(operation)) {
-            Ok(done) => {
-                assert_eq!(done.operation(), operation);
-                assert_eq!(done.identity(), &identity());
-                accepted.push(operation);
-            }
-            Err(error) => {
-                assert_eq!(error, E::MissingCapability(operation));
-                refused.push(operation);
-            }
-        }
-    }
-    assert_eq!(accepted, vec![C::Sample, C::Mean]);
-    assert_eq!(refused.len(), 10);
-    // Declaring the CDF-adjacent operations does not give a CDF: Quantile and LogProbability
-    // together still refuse Cdf, and Cdf together refuses Quantile.
-    for (offer, absent) in [
-        (vec![C::Quantile, C::LogProbability, C::Mean], C::Cdf),
-        (vec![C::Cdf, C::Sample], C::Quantile),
-        (vec![C::Covariance, C::Conditional, C::Intervention], C::Mean),
-    ] {
-        assert_eq!(law_with(offer).negotiate(&ask(absent)), Err(E::MissingCapability(absent)));
-    }
-}
-
-fn law_with(capabilities: Vec<C>) -> Object {
-    law(capabilities)
-}
-
 struct Kind {
     name: &'static str,
     make: fn(Vec<C>) -> Object,
@@ -286,35 +248,3 @@ fn each_provider_kind_can_declare_only_its_own_operations() {
     }
 }
 
-/// The negotiation order is declaration, then identity, then operation: an invalid declaration
-/// beats a wrong identity, and a wrong identity beats a missing operation. A request for an
-/// operation that is declared still refuses when any one identity field differs.
-#[test]
-fn declaration_then_identity_then_operation_decide_in_that_order() {
-    let mut other = identity();
-    other.request_id = "other".into();
-    let wrong_identity_missing_op =
-        ExternalCapabilityRequest { expected_identity: other.clone(), operation: C::Cdf };
-    let valid = law(vec![C::Sample, C::Mean]);
-    assert_eq!(valid.negotiate(&wrong_identity_missing_op), Err(E::RequestMismatch));
-    let invalid = law(vec![C::Update, C::Mean]);
-    assert_eq!(invalid.negotiate(&wrong_identity_missing_op), Err(E::InvalidDeclaration));
-    let mut duplicate = law(vec![C::Mean, C::Mean]);
-    assert_eq!(duplicate.negotiate(&ask(C::Mean)), Err(E::DuplicateDeclaration));
-    if let Object::Law(value) = &mut duplicate {
-        value.capabilities = vec![];
-    }
-    assert_eq!(duplicate.negotiate(&ask(C::Mean)), Err(E::InvalidIdentity));
-
-    for change in [
-        |i: &mut ProviderObjectIdentity| i.provider_id = "x".into(),
-        |i: &mut ProviderObjectIdentity| i.object_id = "x".into(),
-        |i: &mut ProviderObjectIdentity| i.version_id = "x".into(),
-        |i: &mut ProviderObjectIdentity| i.snapshot_id = "x".into(),
-        |i: &mut ProviderObjectIdentity| i.request_id = "x".into(),
-    ] {
-        let mut asked = ask(C::Mean);
-        change(&mut asked.expected_identity);
-        assert_eq!(valid.negotiate(&asked), Err(E::RequestMismatch));
-    }
-}

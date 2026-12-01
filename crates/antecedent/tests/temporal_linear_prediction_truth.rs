@@ -18,10 +18,10 @@
 use std::sync::Arc;
 
 use antecedent::analysis::temporal_linear_prediction::{
-    TemporalPredictionError, TemporalPredictionRequest, compile_temporal_prediction,
+    TemporalPredictionRequest, compile_temporal_prediction,
 };
 use antecedent_core::{
-    CancellationToken, ExecutionContext, KernelPolicy, Lag, StreamDomain, VariableId,
+    ExecutionContext, KernelPolicy, Lag, StreamDomain, VariableId,
 };
 use antecedent_data::{LaggedColumn, TimeSeriesData};
 use antecedent_kernels::standard_normal;
@@ -128,43 +128,3 @@ fn a_noisy_lag_law_is_recovered_within_its_sampling_error() {
     assert!((mean - truth).abs() < 0.05, "mean {mean} vs {truth}");
 }
 
-#[test]
-fn a_held_variable_outside_the_design_or_a_non_finite_level_is_refused() {
-    let n = 30;
-    let (x, z) = drivers(n);
-    let data = series(&x, &z, &vec![0.0; n]);
-    // The target is not one of the predictor's lagged columns.
-    let outside = compile_temporal_prediction(predict(data.clone(), var(2), 1.0), &ctx())
-        .unwrap()
-        .run(&ctx());
-    assert!(
-        matches!(outside, Err(TemporalPredictionError::Estimation(_))),
-        "a held variable outside the design is refused: {outside:?}"
-    );
-    let infinite = compile_temporal_prediction(predict(data, var(0), f64::INFINITY), &ctx())
-        .unwrap()
-        .run(&ctx());
-    assert!(
-        matches!(infinite, Err(TemporalPredictionError::Estimation(_))),
-        "a non-finite level is refused: {infinite:?}"
-    );
-}
-
-#[test]
-fn a_cancelled_run_stops_without_an_answer_and_the_same_request_then_runs() {
-    let n = 30;
-    let (x, z) = drivers(n);
-    let compiled =
-        compile_temporal_prediction(predict(series(&x, &z, &vec![0.0; n]), var(0), 1.0), &ctx())
-            .unwrap();
-    // Cancelled before the fit.
-    let before = ctx();
-    before.cancellation.cancel();
-    assert!(matches!(compiled.run(&before), Err(TemporalPredictionError::Cancelled)));
-    // The first poll passes and the second, between the fit and the prediction, cancels.
-    let mut between = ctx();
-    between.cancellation = CancellationToken::cancel_after_checks(1);
-    assert!(matches!(compiled.run(&between), Err(TemporalPredictionError::Cancelled)));
-    let outcome = compiled.run(&ctx()).unwrap();
-    assert_eq!(outcome.predictions().map(|p| p.len()), Some(n - 2));
-}

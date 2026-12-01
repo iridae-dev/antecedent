@@ -29,5 +29,5 @@ blake3 = { workspace = true }
 thiserror = { workspace = true }
 
 [[test]]
-name = "suite_01"
-path = "tests/suite_01.rs"
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

@@ -212,19 +212,3 @@ fn the_listed_factors_rebuild_the_target_interventional_truth_where_they_exist()
     assert!((y_do_x(&base(), 0) - y_do_x(&target, 0)).abs() > 0.05);
 }
 
-#[test]
-fn selection_on_the_outcome_is_an_obstruction_because_the_source_answer_is_wrong() {
-    let decision = decide(vec![scenario("on_y", &[Y])], true);
-    let report = report(&decision, "on_y");
-    assert_eq!(report.status(), "structurally_unidentified");
-    assert!(report.obstruction().is_some());
-    let target = target_of(&[Y]);
-    for x in 0..2 {
-        let source_answer = y_do_x(&base(), x);
-        let truth = y_do_x(&target, x);
-        assert!(
-            (source_answer - truth).abs() > 0.02,
-            "do(x={x}): the source experiment must not answer: {source_answer} vs {truth}"
-        );
-    }
-}

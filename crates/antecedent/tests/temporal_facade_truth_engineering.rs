@@ -1,0 +1,162 @@
+//! Engineering tests of the surface `temporal_facade_truth.rs` covers. `temporal_facade_truth.rs` keeps the
+//! registered verification assertions and measurement tests of that surface.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#![allow(
+    clippy::cast_precision_loss,
+    clippy::cast_possible_wrap,
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "enumerated binary SCM fixtures use bounded nonnegative counts and indices"
+)]
+
+use antecedent::analysis::TemporalInitialState;
+use antecedent::analysis::effect_constancy::{
+    DependenceWire, EffectConstancy, EffectConstancyRequestWire, EffectEstimandWire, FamilyWire,
+    PartitionWire,
+};
+use antecedent_estimate::temporal_dependent_interval::{
+    SequenceHistory, TemporalUnitPanel, UnitHistories,
+};
+use antecedent_estimate::temporal_initial_state::{
+    InitialStateLaw, InitialStatePopulation, InitialStateSpec,
+};
+use antecedent_io::temporal_initial_state_artifact::TemporalPremisesWire;
+
+// -- temporal.effect_constancy.bayesian ---------------------------------------------------------
+
+fn partition(label: &str, effect: f64, standard_error: f64) -> PartitionWire {
+    PartitionWire {
+        label: label.into(),
+        coordinate: format!("period:{label}"),
+        support: "supported".into(),
+        estimand: EffectEstimandWire {
+            estimand: "ate_difference".into(),
+            units: "outcome_units".into(),
+            regime: "treat_vs_control".into(),
+            population: "all_observed_h2".into(),
+        },
+        effect,
+        standard_error,
+    }
+}
+
+// -- temporal.effect_constancy -------------------------------------------------------------------
+
+#[test]
+fn the_published_constancy_test_is_cochrans_q_with_its_chi_square_tail() {
+    antecedent::evidence_unit!("capability", "temporal.effect_constancy");
+    // Effects 1 and 2, each with standard error 1/2: Q = (1 - 2)^2 / (1/4 + 1/4) = 2 on one
+    // degree of freedom, and P(chi2_1 > 2) = erfc(1). The single pairwise contrast has
+    // z = 1 / sqrt(1/2) = sqrt(2) and the same two-sided p-value.
+    let constancy = EffectConstancy::evaluate(&EffectConstancyRequestWire {
+        partitions: vec![partition("p1", 1.0, 0.5), partition("p2", 2.0, 0.5)],
+        dependence: DependenceWire { kind: "independent".into(), covariance: vec![] },
+        family: FamilyWire { kind: "all_pairs".into(), reference: None },
+        alpha: 0.05,
+    })
+    .expect("the constancy test runs");
+    let erfc_one = 0.157_299_207_050_285_13;
+    let test = &constancy.result().test;
+    assert!((test.statistic - 2.0).abs() < 1e-12, "{}", test.statistic);
+    assert_eq!(test.degrees_of_freedom, 1);
+    assert!((test.p_value - erfc_one).abs() < 1e-9, "{}", test.p_value);
+    let contrast = &constancy.result().contrasts[0];
+    assert!((contrast.difference.abs() - 1.0).abs() < 1e-12);
+    assert!((contrast.standard_error - 0.5_f64.sqrt()).abs() < 1e-12);
+    assert!((contrast.z.abs() - 2.0_f64.sqrt()).abs() < 1e-12);
+    assert!((contrast.p_value - erfc_one).abs() < 1e-9, "{}", contrast.p_value);
+}
+
+// -- temporal.uncertain_initial_state.bayesian --------------------------------------------------
+
+/// `P(l = 1 | s0, a1)` in tenths, indexed `[s0][a1]`.
+const P_L1: [[u64; 2]; 2] = [[3, 7], [2, 8]];
+/// Outcome mean in tenths, indexed `[s0][a1][l][a2]`.
+const M10: [[[[i64; 2]; 2]; 2]; 2] =
+    [[[[3, 4], [4, 6]], [[3, 5], [5, 7]]], [[[4, 3], [7, 6]], [[6, 3], [5, 7]]]];
+const SEQUENCE: [u32; 2] = [0, 0];
+
+/// Twenty units of the enumerated two-step SCM; unit means are shifted by +-0.2 alternately, so
+/// the pooled cell means are the tabled ones.
+fn panel() -> TemporalUnitPanel {
+    let mut units = Vec::new();
+    for unit in 0..20_usize {
+        let shift: i64 = if unit % 2 == 0 { 2 } else { -2 };
+        let mut histories = Vec::new();
+        for s0 in 0..2_usize {
+            for a1 in 0..2_usize {
+                let n_one = 20 * P_L1[s0][a1];
+                for l in 0..2_usize {
+                    let n_l = if l == 1 { n_one } else { 200 - n_one };
+                    for a2 in 0..2_usize {
+                        let n_cell = n_l / 2;
+                        let ones = n_cell / 10 * (M10[s0][a1][l][a2] + shift) as u64;
+                        for k in 0..n_cell {
+                            histories.push(SequenceHistory::two_step(
+                                histories.len() as u64,
+                                s0 as u32,
+                                a1 as u32,
+                                l as u32,
+                                a2 as u32,
+                                if k < ones { 1.0 } else { 0.0 },
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+        units.push(UnitHistories { unit_id: unit as u64, histories });
+    }
+    TemporalUnitPanel::new("initial-state-panel", Some(units)).expect("a panel")
+}
+
+/// The response of the sequence (0, 0) at `s0`, by hand from the tables.
+fn hand_response(s0: usize) -> f64 {
+    let p_one = P_L1[s0][0] as f64 / 10.0;
+    let mean = |l: usize| M10[s0][0][l][0] as f64 / 10.0;
+    (1.0 - p_one) * mean(0) + p_one * mean(1)
+}
+
+fn premises() -> TemporalPremisesWire {
+    TemporalPremisesWire {
+        initial_state_variable: "s0".into(),
+        time_order: vec!["s0".into(), "a1".into(), "l".into(), "a2".into(), "y".into()],
+        source_regime: "source".into(),
+        target_regime: "target".into(),
+        graph_id: "two-step".into(),
+        proof_id: "two-step-proof".into(),
+    }
+}
+
+// -- temporal.uncertain_initial_state ---------------------------------------------------------
+
+#[test]
+fn the_published_marginalized_effect_is_the_hand_target_sum_over_the_initial_state_law() {
+    antecedent::evidence_unit!("capability", "temporal.uncertain_initial_state");
+    // Target law (0.3, 0.7) over s0: 0.3 * 0.33 + 0.7 * 0.46 = 0.421, each response read by
+    // hand from the enumerated tables.
+    let law = InitialStateLaw::new(
+        InitialStatePopulation::Target,
+        "target-state",
+        vec![(0, 0.3), (1, 0.7)],
+    )
+    .expect("a target law");
+    let prepared = TemporalInitialState::prepare(
+        premises(),
+        SEQUENCE,
+        InitialStateSpec::Law(law),
+        Some(1),
+        panel(),
+        None,
+    )
+    .expect("the marginalized effect");
+    let hand = 0.3 * hand_response(0) + 0.7 * hand_response(1);
+    assert!((hand - 0.421_f64).abs() < 1e-12);
+    let got = prepared.marginalized().value;
+    assert!((got - hand).abs() < 1e-12, "{got} vs {hand}");
+    // The fixed-state companion at s0 = 1 is that state's response alone.
+    let fixed = prepared.fixed().expect("a fixed-state companion").value;
+    assert!((fixed - hand_response(1)).abs() < 1e-12, "{fixed}");
+}

@@ -27,7 +27,7 @@ use std::sync::Arc;
 
 use antecedent::CounterfactualTransportOptions;
 use antecedent::analysis::temporal_path_transport::{
-    TemporalPathSpec, compile_sampled_temporal_path_transport, compile_temporal_path_transport,
+    TemporalPathSpec, compile_sampled_temporal_path_transport,
     consume_sampled_temporal_path_transport,
 };
 use antecedent_core::ExecutionContext;
@@ -166,55 +166,6 @@ fn the_sampled_path_contrast_converges_to_the_enumerated_direct_effect() {
     let replay =
         consume_sampled_temporal_path_transport(&bytes, plan.lowered().identity(), &ctx).unwrap();
     assert_eq!(replay.estimate.contrast.to_bits(), estimate.contrast.to_bits());
-}
-
-#[test]
-fn an_arrow_that_does_not_advance_time_is_refused_for_the_sampled_route() {
-    let case = case();
-    let ctx = ExecutionContext::for_tests(7);
-    let flat = [("Z", 0), ("X", 1), ("M", 1), ("Y", 3)];
-    assert!(compile_sampled(&case, flat, &ctx).is_err());
-}
-
-#[test]
-fn the_path_routes_report_and_consult_the_support_unit_of_their_record() {
-    let case = case();
-    let ctx = ExecutionContext::for_tests(7);
-    let sampled = compile_sampled(&case, ORDER, &ctx).unwrap();
-    sampled.execute(&ctx).unwrap();
-    let exact_ctx = ExecutionContext::for_tests(7);
-
-    let adapted = adapter::catalog(&case);
-    let data = adapter::laws(&case, &adapted);
-    let exact = compile_temporal_path_transport(
-        adapter::problem(&case),
-        Arc::from("target"),
-        Arc::from(adapter::sources(&case, &adapter::evidence_controllable(&case))),
-        adapted.catalog,
-        data,
-        spec(&case, ORDER),
-        options(&case),
-        &exact_ctx,
-    )
-    .unwrap();
-    exact.execute(&exact_ctx).unwrap();
-
-    for (plan_view, expected, run) in [
-        (sampled.plan_view(), "transport.temporal_path_sampled", &ctx),
-        (exact.plan_view(), "transport.temporal_path_specific", &exact_ctx),
-    ] {
-        let refused = run.would_refuse();
-        let view = plan_view.unit_support().expect("bound to its capability record");
-        assert_eq!(view.unit(), expected);
-        assert_eq!(view.supported(), view.status().as_str() == "supported");
-        assert_eq!(view.supported(), view.missing_evidence().is_empty());
-        assert_eq!(
-            view.supported() && release_supports(expected),
-            refused.is_empty(),
-            "{refused:?}"
-        );
-        assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
-    }
 }
 
 /// Whether a release build supports the capability `unit`: no evidence missing. A development

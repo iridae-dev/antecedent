@@ -22,7 +22,7 @@
 
 use std::sync::Arc;
 
-use antecedent::{CellStatus, InferenceMode, PublishedScalarUncertainty, RefuteSuite, Study};
+use antecedent::{InferenceMode, PublishedScalarUncertainty, RefuteSuite, Study};
 use antecedent_core::{
     CausalQuery, CounterfactualQuery, ExecutionContext, Intervention, StreamDomain, Value,
     VariableId,
@@ -184,20 +184,3 @@ fn the_refit_bootstrap_interval_equals_the_hand_refit_of_the_same_seeded_resampl
     assert!((upper - (point + Z_975 * se)).abs() < 1e-9, "upper {upper}");
 }
 
-#[test]
-fn the_bootstrap_route_is_supported_with_its_construction_check_and_stays_replicable() {
-    let (z, t, y) = columns();
-    let ctx = ExecutionContext::for_tests(3);
-    let first = study(table(&z, &t, &y), REPLICATES).run(&ctx).unwrap();
-    assert_eq!(first.support_status(), Some(CellStatus::Supported));
-    // A different seed draws different resamples, so the reference differs from the first run's:
-    // the check above is a statement about these streams, not about any stream.
-    let other = ExecutionContext::for_tests(4);
-    let values = reference_replicates(&other, &z, &t, &y, REPLICATES);
-    let second = study(table(&z, &t, &y), REPLICATES).run(&other).unwrap();
-    let mean = values.iter().sum::<f64>() / values.len() as f64;
-    let se = (values.iter().map(|v| (v - mean).powi(2)).sum::<f64>() / (values.len() as f64 - 1.0))
-        .sqrt();
-    let published = second.estimate().as_effect().unwrap().uncertainty.bootstrap.se.unwrap();
-    assert!(((published - se) / se).abs() < 1e-9, "seed 4: published {published} vs {se}");
-}

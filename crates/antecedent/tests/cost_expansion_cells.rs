@@ -14,7 +14,7 @@ use antecedent::{
 use antecedent_core::{AverageEffectQuery, CausalRng, ExecutionContext, StreamDomain, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::{
-    AipwAte, ClusterDml, DmlAte, DmlScore, FactorizedJointConfig, LearnerSpec, LinearSpec,
+    AipwAte, ClusterDml, FactorizedJointConfig, LearnerSpec, LinearSpec,
     PropensityNuisance, RidgeTuning,
 };
 use antecedent_graph::{Dag, DenseNodeId};
@@ -146,28 +146,6 @@ fn clustered_dml_cost_counts_folds_and_whole_clusters() {
     assert_eq!(cost.nuisance_fits_per_pass, Some(15));
 }
 
-/// The DML score route counts its own folds: 7 folds of the AIPW score fit 7 propensity and 14
-/// outcome models, the partially linear score 7 of each, and the executed run records 7 folds.
-#[test]
-fn dml_cost_uses_the_declared_folds_and_score() {
-    let (data, graph) = data_and_graph(400, 5);
-    let aipw = study_cost(&data, &graph, DmlAte::new().with_folds(7));
-    assert_eq!(aipw.fit_route, "dml(score=aipw)");
-    assert_eq!(aipw.crossfit_folds, Some(7));
-    assert_eq!((aipw.propensity_fits_per_pass, aipw.outcome_fits_per_pass), (Some(7), Some(14)));
-    let plr = study_cost(
-        &data,
-        &graph,
-        DmlAte::new().with_score(DmlScore::PartiallyLinear).with_folds(7),
-    );
-    assert_eq!((plr.propensity_fits_per_pass, plr.outcome_fits_per_pass), (Some(7), Some(7)));
-    assert!(aipw.seconds.is_none() && plr.seconds.is_none());
-
-    let ctx = ExecutionContext::for_tests(5);
-    let result = study(&data, &graph, DmlAte::new().with_folds(7)).run(&ctx).unwrap();
-    assert_eq!(result.estimate().as_effect().unwrap().crossfit.folds, Some(7));
-}
-
 /// A retarget fits nothing: the cost is the claim, contrast and row counts the reweighting reads.
 #[test]
 fn batch_retarget_cost_is_zero_fits_and_counts_claims_contrasts_and_rows() {
@@ -259,21 +237,3 @@ fn factorized_joint_cell_cost_follows_folds_orderings_and_route() {
     assert!(fits(&single, 2, &orderings) < fits(&more_folds, 2, &orderings));
 }
 
-/// A declaration the fit refuses before any fit is refused by the cost too, never costed.
-#[test]
-fn a_declaration_the_fit_refuses_is_not_costed() {
-    let config = FactorizedJointConfig::new(RidgeTuning::default());
-    for orderings in [vec![], vec![vec![0, 1], vec![0, 1]], vec![vec![0, 0]]] {
-        let error = estimate_joint_cell_cost(&config, 2, &orderings, None).unwrap_err();
-        assert!(
-            error.to_string().contains(antecedent_core::reason_details::joint_cells::ORDERING),
-            "{error}"
-        );
-    }
-    let bad = FactorizedJointConfig { folds: 1, ..config };
-    let error = estimate_joint_cell_cost(&bad, 2, &[vec![0, 1]], None).unwrap_err();
-    assert!(
-        error.to_string().contains(antecedent_core::reason_details::joint_cells::CONFIG),
-        "{error}"
-    );
-}

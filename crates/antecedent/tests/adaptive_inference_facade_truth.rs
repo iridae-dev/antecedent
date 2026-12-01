@@ -808,45 +808,6 @@ fn the_published_exclusion_probability_matches_the_binomial_enumeration() {
     close(exclusion_probability.expect("a truth was given"), expected, 1e-12, "exclusion");
 }
 
-#[test]
-fn the_published_anytime_bound_holds_at_the_stopping_time_and_has_the_closed_form_radius() {
-    // Thompson sampling stopped by a posterior-probability rule over ten looks: the
-    // time-uniform theorem bounds the exclusion probability at the stopping time by alpha.
-    let declared = procedure(
-        thompson_rule(),
-        vec![1; 10],
-        OutcomeObservation::COMPLETE,
-        StoppingRule::PosteriorProbabilityBest { threshold: 0.85, prior: BetaPrior::UNIFORM },
-        FinalSelection::NoSelection,
-    );
-    let alpha = 0.2;
-    for truth in [[0.5, 0.5], [0.2, 0.8], [0.0, 1.0], [0.9, 0.1], [0.45, 0.55]] {
-        let report = declared
-            .report(
-                &ProcedureReportRequest::AnytimeValid {
-                    alpha,
-                    tuning_samples: 5.0,
-                    observed: Some(vec![3, 1, 0, 0]),
-                    truth: Some(truth.to_vec()),
-                },
-                &ctx(),
-            )
-            .expect("the anytime report is published");
-        antecedent::evidence_unit!("capability", "adaptive_inference.procedure_anytime_exclusion");
-        let ProcedureReportBody::AnytimeValid { report: bounds, exclusion_probability } =
-            &report.body
-        else {
-            panic!("an anytime body")
-        };
-        let value = exclusion_probability.expect("a truth was given");
-        assert!(value <= alpha + 1e-12, "exclusion {value} at {truth:?} exceeds {alpha}");
-        let bounds = bounds.as_ref().expect("bounds at the observed counts");
-        close(bounds.alpha_per_cell, 0.1, 1e-12, "alpha per cell");
-        assert_eq!((bounds.bounds[1].lower, bounds.bounds[1].upper), (0.0, 1.0));
-        close(bounds.bounds[0].upper, (0.75 + radius(4.0, 0.1, 5.0)).min(1.0), 1e-15, "upper");
-    }
-}
-
 // -- adaptive_inference.procedure_ordered_p_value -----------------------------------------------
 
 const UCB_UNITS: usize = 6;

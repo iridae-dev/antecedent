@@ -11,9 +11,8 @@
 
 use std::sync::Arc;
 
-use antecedent_attribution::DifferenceMeasure;
 use antecedent_attribution::{
-    DistributionChangeOptions, RobustChangeOptions, distribution_change, distribution_change_robust,
+    RobustChangeOptions, distribution_change_robust,
 };
 use antecedent_core::{
     AllocationMethod, CausalSchemaBuilder, ChangeAttributionQuery, ExecutionContext,
@@ -23,7 +22,7 @@ use antecedent_core::{
 use antecedent_data::column::{Float64Column, ValidityBitmap};
 use antecedent_data::{OwnedColumn, OwnedColumnarStorage, TabularData};
 use antecedent_graph::{Dag, DenseNodeId};
-use antecedent_model::{CompiledCausalModel, MechanismRegistry, MechanismSlot, SelectionPolicy};
+use antecedent_model::CompiledCausalModel;
 use serde_json::Value;
 
 fn reference() -> Value {
@@ -106,30 +105,6 @@ fn close(got: f64, want: f64, tol: f64, what: &str) {
 }
 
 #[test]
-fn registry_fits_equal_least_squares_with_the_unbiased_residual_variance() {
-    let r = reference();
-    let (model, _data, n) = setup(&r);
-    for (pop, range) in [("baseline", 0..n), ("comparison", n..2 * n)] {
-        let sub = table(&rows_of(&r)[range]);
-        let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&model, &sub, SelectionPolicy::BestScore)
-            .unwrap();
-        for (i, node) in ["x", "y", "z"].iter().enumerate() {
-            let want = &r["fit"][pop][node];
-            let MechanismSlot::LinearGaussian { intercept, coeffs, sigma } = &store.slots[i] else {
-                panic!("{pop} {node}: registry did not select the linear Gaussian family");
-            };
-            let beta: Vec<f64> =
-                std::iter::once(*intercept).chain(coeffs.iter().copied()).collect();
-            for (j, b) in want["beta"].as_array().unwrap().iter().enumerate() {
-                close(beta[j], f(b), 1e-9, &format!("{pop} {node} beta {j}"));
-            }
-            close(*sigma, f(&want["sigma"]), 1e-9, &format!("{pop} {node} sigma"));
-        }
-    }
-}
-
-#[test]
 fn regression_hybrid_path_equals_the_exact_mean_shapley_values() {
     let r = reference();
     let (model, data, n) = setup(&r);
@@ -153,31 +128,3 @@ fn regression_hybrid_path_equals_the_exact_mean_shapley_values() {
     close(sum, out.total_change, 1e-10, "efficiency");
 }
 
-#[test]
-fn sampling_path_matches_the_exact_laws_within_its_sampling_error() {
-    let r = reference();
-    let (model, data, n) = setup(&r);
-    let q = query(n);
-    for (name, measure, tol) in [
-        ("mean", DifferenceMeasure::MeanDiff, 0.02),
-        ("variance", DifferenceMeasure::VarianceDiff, 0.03),
-        ("kl", DifferenceMeasure::GaussianKl, 0.02),
-    ] {
-        let out = distribution_change(
-            &model,
-            &data,
-            &q,
-            &DistributionChangeOptions { measure, n_samples: 200_000, seed: 17 },
-            &ExecutionContext::for_tests(5),
-        )
-        .unwrap();
-        let want = &r[name];
-        close(out.total_change, f(&want["total"]), tol, &format!("{name} total"));
-        let mut sum = 0.0;
-        for (i, c) in out.contributions.iter().enumerate() {
-            close(c.contribution, f(&want["phi"][i]), tol, &format!("{name} phi {i}"));
-            sum += c.contribution;
-        }
-        close(sum, out.total_change, 1e-9, &format!("{name} efficiency"));
-    }
-}

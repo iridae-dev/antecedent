@@ -115,17 +115,6 @@ fn source() -> DistributionArtifact {
     )
 }
 
-#[test]
-fn weighted_nonlinear_expected_utilities_regrets_and_evpi_match_the_hand_values() {
-    let result = evaluate_contract(&base(StructuralPolicy::ReportOnly, vec![]), &source()).unwrap();
-    assert!(near(result.actions[0].expected_utility, 5.0));
-    assert!(near(result.actions[1].expected_utility, 4.2));
-    assert!(near(result.actions[0].expected_regret.unwrap(), 0.6));
-    assert!(near(result.actions[1].expected_regret.unwrap(), 1.4));
-    assert!(near(result.evpi.unwrap(), 0.6));
-    assert_eq!(result.verdict, Verdict::UniquelyOptimal("A".into()));
-}
-
 /// P(y <= 2) = P(rows 3, 4) = .3 + .4 = 0.7. A constraint demanding 0.6 keeps A admissible; one
 /// demanding 0.75 excludes A without any penalty, so B (worth 4.2 < 5.0) is chosen and A keeps
 /// its own expected utility 5.0.
@@ -190,19 +179,3 @@ fn a_leader_in_every_structure_is_robust_with_ranges_computed_from_the_laws() {
     assert!(near(b_lo, 2.0) && near(b_hi, 2.5));
 }
 
-/// Structure s3: rows (1,1,10) (1,1,8) with weights .5 .5 gives `E[U_A]` = 1 and `E[U_B]` = 9, so B
-/// leads there and the choice depends on the structure; no action is selected.
-#[test]
-fn a_structure_where_another_action_leads_makes_the_choice_graph_dependent() {
-    let s3 = structure("s3", vec![0.5, 0.5], &[[1.0, 1.0, 10.0], [1.0, 1.0, 8.0]]);
-    let result = robust(&[s1(), s2(), s3]);
-    assert_eq!(
-        result.verdict,
-        RobustVerdict::GraphDependentChoice(vec![
-            ("s1".to_owned(), vec!["A".to_owned()]),
-            ("s2".to_owned(), vec!["A".to_owned()]),
-            ("s3".to_owned(), vec!["B".to_owned()]),
-        ])
-    );
-    assert_eq!(result.verdict.selected_action(), None);
-}

@@ -26,12 +26,11 @@ use antecedent_core::{
     AssumptionSet, AverageEffectQuery, ExecutionContext, RoleHint, StreamDomain,
 };
 use antecedent_estimate::{
-    AipwAte, AipwWorkspace, DmlAte, DmlScore, HydrateMapping, OUTCOME_PRIOR_ASSUMPTION_ID,
+    AipwAte, AipwWorkspace, DmlAte, HydrateMapping, OUTCOME_PRIOR_ASSUMPTION_ID,
     OutcomePriorSource,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::standard_normal;
-use antecedent_learn::{LearnerSpec, LinearSpec};
 use antecedent_prob::PosteriorQuantityKind;
 use table_support::{id, table};
 
@@ -268,30 +267,6 @@ fn assert_hand_computed(
 }
 
 #[test]
-fn the_prior_is_recorded_in_the_assumptions_and_the_score_table_provenance() {
-    let d = draw(60, 4_106);
-    let (data, estimand, query) = setup(&d);
-    let estimator =
-        DmlAte::new().with_folds(FOLDS).with_outcome_prior(source([0.0, 1.0], [1.0, 1.0]));
-    let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-    let fit =
-        estimator.fit(&problem, &ExecutionContext::for_tests(4_106), AssumptionSet::new()).unwrap();
-    assert!(fit.provenance.assumptions.entries.iter().any(|record| matches!(
-        &record.assumption,
-        antecedent_core::Assumption::PriorRestriction(prior)
-            if prior.id.as_ref() == OUTCOME_PRIOR_ASSUMPTION_ID
-    )));
-    let table = fit.scores.table.as_ref().expect("a score table");
-    assert!(
-        table.nuisance_provenance.contains(
-            "outcome=gaussian_prior_linear;prior=blake3:reference-source;mapping=identical"
-        ),
-        "{}",
-        table.nuisance_provenance
-    );
-}
-
-#[test]
 fn a_correct_propensity_keeps_the_estimate_consistent_under_a_badly_misspecified_prior() {
     // A prior pinned to the line 10 - 5 z for both arms: the outcome nuisance alone would give a
     // zero effect, yet the propensity is the true logistic, so the correction removes the bias.
@@ -315,78 +290,6 @@ fn a_correct_propensity_keeps_the_estimate_consistent_under_a_badly_misspecified
         (mean - 2.0).abs() <= 4.0 * se_of_mean && (mean - 2.0).abs() < 0.5,
         "mean {mean} (se {se_of_mean}) against the effect 2; the pinned outcome model alone gives 0"
     );
-}
-
-#[test]
-fn a_very_wide_prior_returns_the_unpenalized_cross_fitted_estimate() {
-    let d = draw(300, 4_103);
-    let (data, estimand, query) = setup(&d);
-    let ctx = ExecutionContext::for_tests(4_103);
-    let plain = DmlAte::new().with_folds(FOLDS).with_outcome(LearnerSpec::Linear(LinearSpec {}));
-    let reference = plain
-        .fit(&plain.prepare(&data, &estimand, &query).unwrap(), &ctx, AssumptionSet::new())
-        .unwrap();
-    let wide = DmlAte::new().with_folds(FOLDS).with_outcome_prior(source([3.0, -7.0], [1e5, 1e5]));
-    let fit = wide
-        .fit(&wide.prepare(&data, &estimand, &query).unwrap(), &ctx, AssumptionSet::new())
-        .unwrap();
-    assert!((fit.ate - reference.ate).abs() <= 1e-6, "{} vs {}", fit.ate, reference.ate);
-}
-
-#[test]
-fn a_prior_that_does_not_map_onto_the_outcome_design_is_refused_with_the_next_attempt() {
-    let d = draw(80, 4_104);
-    let (data, estimand, query) = setup(&d);
-    let ctx = ExecutionContext::for_tests(4_104);
-    // The source carries a treatment coefficient the per-arm outcome regression does not have.
-    let three = OutcomePriorSource::new(
-        vec![
-            PosteriorQuantityKind::Coefficient { index: 0, name: Some(Arc::from("intercept")) },
-            PosteriorQuantityKind::Coefficient { index: 1, name: Some(Arc::from("coef_t0")) },
-            PosteriorQuantityKind::Coefficient { index: 2, name: Some(Arc::from("coef_z2")) },
-        ],
-        vec![0.0, 2.0, 0.8],
-        vec![1.0, 1.0, 1.0],
-        None,
-        HydrateMapping::IdenticalCoefficientSubspace,
-        "blake3:three",
-    )
-    .unwrap();
-    let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(three);
-    let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-    let refused = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap_err();
-    assert_eq!(refused.reason_code(), Some("quantity_semantics_mismatch"), "{refused}");
-    assert!(refused.to_string().contains("PriorMapping.named_parameters"), "{refused}");
-    // A named pairing of the two shared coordinates maps.
-    let paired = OutcomePriorSource::new(
-        vec![
-            PosteriorQuantityKind::Coefficient { index: 0, name: Some(Arc::from("intercept")) },
-            PosteriorQuantityKind::Coefficient { index: 1, name: Some(Arc::from("coef_t0")) },
-            PosteriorQuantityKind::Coefficient { index: 2, name: Some(Arc::from("coef_z2")) },
-        ],
-        vec![0.0, 2.0, 0.8],
-        vec![1.0, 1.0, 1.0],
-        None,
-        HydrateMapping::NamedParameters {
-            pairs: vec![
-                ("intercept".into(), "intercept".into()),
-                ("coef_z2".into(), "coef_z2".into()),
-            ],
-        },
-        "blake3:three",
-    )
-    .unwrap();
-    let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(paired);
-    let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-    estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
-    // The partially linear score has no per-arm outcome regression to regularize.
-    let plr = DmlAte::new()
-        .with_folds(FOLDS)
-        .with_score(DmlScore::PartiallyLinear)
-        .with_outcome_prior(source([0.0, 0.0], [1.0, 1.0]));
-    let problem = plr.prepare(&data, &estimand, &query).unwrap();
-    let refused = plr.fit(&problem, &ctx, AssumptionSet::new()).unwrap_err();
-    assert_eq!(refused.reason_code(), Some("route_not_supported"), "{refused}");
 }
 
 // -- Composed external priors with named coordinates ------------------------------------------
@@ -515,34 +418,4 @@ mod composed {
         );
     }
 
-    #[test]
-    fn an_unnamed_composed_prior_is_positional_and_a_prior_with_no_matching_names_is_refused() {
-        let d = draw(60, 4_202);
-        let (data, estimand, query) = setup(&d);
-        let ctx = ExecutionContext::for_tests(4_202);
-        let two = {
-            let mut prior = PriorSet::new();
-            prior.push(PriorSpec::GaussianCoefficients(
-                GaussianCoefficientPrior::shared(2, 0.5, 0.4).unwrap(),
-            ));
-            prior
-        };
-        let positional =
-            OutcomePriorSource::from_composed(None, two.clone(), "composed:two").unwrap();
-        let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(positional);
-        let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-        let fit = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap();
-        hand_computed(&fit, &d, [0.5, 0.5], [0.4, 0.4]);
-        let stranger = OutcomePriorSource::from_composed(
-            Some(Arc::from(names(&["alpha", "beta"]))),
-            two,
-            "composed:strangers",
-        )
-        .unwrap();
-        let estimator = DmlAte::new().with_folds(FOLDS).with_outcome_prior(stranger);
-        let problem = estimator.prepare(&data, &estimand, &query).unwrap();
-        let refused = estimator.fit(&problem, &ctx, AssumptionSet::new()).unwrap_err();
-        assert_eq!(refused.reason_code(), Some("quantity_semantics_mismatch"), "{refused}");
-        assert!(refused.to_string().contains("coefficient_names"), "{refused}");
-    }
 }

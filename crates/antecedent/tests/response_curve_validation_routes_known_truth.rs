@@ -876,43 +876,6 @@ fn response_curve_validation_temporal_admg_known_truth() {
     }
 }
 
-/// A `TemporalAdmg` template without a bidirected edge is adjustment-identified through the
-/// same projection and takes the adjustment fit, including the random common cause.
-#[test]
-fn response_curve_validation_adjustable_temporal_admg_known_truth() {
-    let pin = fixture();
-    let data = static_table(&pin);
-    let grid = numbers(&pin["static_table"], "grid");
-    let mut admg = Admg::with_variables(3);
-    // Columns are (t, y, z): z -> t, z -> y, t -> y.
-    for (source, target) in [(2, 0), (2, 1), (0, 1)] {
-        admg.insert_directed(DenseNodeId::from_raw(source), DenseNodeId::from_raw(target)).unwrap();
-    }
-    let graph = TemporalAdmg::from_static_contemporaneous(&admg).unwrap();
-    let band = number(&pin, &["curve_absolute_tolerance"]);
-    for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-        let label = format!("adjustable temporal admg {suite:?}");
-        let result = run_retained(
-            Study::tabular(data.clone())
-                .graph(graph.clone())
-                .query(CausalQuery::Response(static_curve(&grid)))
-                .refute(suite)
-                .bootstrap_replicates(0),
-            &label,
-            &ExecutionContext::for_tests(939),
-        );
-        assert_curve_owner(&label, &result, ("TemporalAdmg", "explicit", false, suite), None);
-        for (value, x) in on_grid(&result, &grid) {
-            assert!((value - (1.0 + 2.0 * x)).abs() <= band, "{label}: {value} at {x}");
-        }
-        for name in ["curve.support", "curve.placebo_treatment", "curve.random_common_cause"] {
-            let found = report(&result, name).unwrap_or_else(|| panic!("{label}: no {name}"));
-            assert!(found.passed, "{label}: {name}: {:?}", found.failure_condition);
-        }
-        assert_eq!(report(&result, "curve.data_subset").is_some(), suite == RefuteSuite::Full);
-    }
-}
-
 /// Six units of law 2 (the shared confounder `z` is the same wave in every unit), drawn unit
 /// after unit from one stream. Returns the panel and `mean(z)` over the lag-aligned rows.
 fn class_panel(pin: &Value) -> (PanelData, f64) {

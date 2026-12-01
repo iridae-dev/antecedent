@@ -5,6 +5,7 @@
 //! view reads the lowered program the handle executes, and the executed result's
 //! contract is accepted as a verified program by the artifact consumer.
 // SPDX-License-Identifier: MIT OR Apache-2.0
+#![allow(dead_code, reason = "shared by several test binaries, each of which uses a subset")]
 
 use antecedent::analysis::RetainedOperation;
 use antecedent::planner::PlanStage;

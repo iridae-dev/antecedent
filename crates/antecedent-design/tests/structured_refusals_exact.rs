@@ -20,7 +20,7 @@
 use antecedent_contract::{ExternalTrustState, QuantityRole, ScientificQuantity};
 use antecedent_core::SupportStatus;
 use antecedent_design::composition_boundary::{
-    ActionStatus, BoundaryError, CoordinateIssue, DecisionInput, SupportPolicy, SupportedVerdict,
+    ActionStatus, CoordinateIssue, DecisionInput, SupportPolicy, SupportedVerdict,
     TrustEvidence, TrustRequirement, UnevaluatedReason, UnsupportedReason, evaluate_with_support,
 };
 use antecedent_design::decision_contract::{
@@ -145,24 +145,3 @@ fn a_mixed_composition_scores_exactly_the_valid_actions_and_reports_the_predicte
     assert_eq!(decision.dispositions[1].input_id, None);
 }
 
-#[test]
-fn requiring_every_action_refuses_with_exactly_the_three_unscored_actions_named() {
-    let error =
-        evaluate_with_support(&contract(), &[grid()], &SupportPolicy::require_all()).unwrap_err();
-    assert_eq!(
-        error,
-        BoundaryError::UnsupportedActions {
-            actions: vec!["treat".into(), "ghost".into(), "square".into()]
-        }
-    );
-    let refusal = error.to_refusal();
-    assert_eq!(refusal.stage, "compose");
-    assert_eq!(refusal.code, "decision_contract_unsatisfied");
-    assert_eq!(
-        refusal.detail,
-        antecedent_core::reason_details::composition_boundary::UNSUPPORTED_ACTION_NOT_COMPARABLE
-    );
-    assert_eq!(refusal.offending.as_deref(), Some("treat,ghost,square"));
-    assert!(refusal.remedy.is_some());
-    assert_eq!(refusal.validate(), Ok(()));
-}

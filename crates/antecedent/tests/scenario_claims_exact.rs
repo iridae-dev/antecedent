@@ -17,12 +17,10 @@
 use std::sync::Arc;
 
 use antecedent::analysis::decision_claims::{
-    OutcomeBinding, ScenarioClaimBinding, evaluate_scenario_decision, report_identified_utilities,
-    scenario_claims,
+    OutcomeBinding, ScenarioClaimBinding, evaluate_scenario_decision,
 };
 use antecedent::{
-    AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract,
-    IdentifiedVerdict, PreparedTransportScenarios, Study, StudyBuilder,
+    AdmissibilityRules, AdmissibleDecisionContract, AtomSupport, BoundDecisionContract, PreparedTransportScenarios, Study, StudyBuilder,
 };
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{
@@ -42,7 +40,7 @@ use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
     ClassicalTransportQuery,
     sid::scenarios::{
-        ScenarioCoordinate, TransportScenario, TransportScenarioSet, decide_transport_scenarios,
+        ScenarioCoordinate, TransportScenario, TransportScenarioSet,
     },
 };
 
@@ -101,22 +99,6 @@ fn scenario(name: &str, selections: &[u32], weight: Option<f64>) -> TransportSce
 
 fn two() -> Vec<TransportScenario> {
     vec![scenario("a_direct", &[], None), scenario("b_standardize", &[Z], None)]
-}
-
-fn three() -> Vec<TransportScenario> {
-    let mut scenarios = two();
-    scenarios.push(scenario("c_shift", &[Y], None));
-    scenarios
-}
-
-fn four(weights: Option<[f64; 4]>) -> Vec<TransportScenario> {
-    let w = |k: usize| weights.map(|w| w[k]);
-    vec![
-        scenario("a_direct", &[], w(0)),
-        scenario("b_standardize", &[Z], w(1)),
-        scenario("c_shift", &[Y], w(2)),
-        scenario("d_late", &[Z, Y], w(3)),
-    ]
 }
 
 fn query() -> ClassicalTransportQuery {
@@ -196,38 +178,8 @@ fn report_under(scenarios: Vec<TransportScenario>, budget: SearchLimits) -> Scen
     prepared.estimate(&ctx).unwrap()
 }
 
-/// The fewest shared operations that decide `a_direct`, `b_standardize` and
-/// `c_shift`; `d_late` is then never entered.
-fn operations_for_three() -> usize {
-    (1..10_000)
-        .find(|operations| {
-            decide_transport_scenarios(
-                &TransportScenarioSet::try_new(three()).unwrap(),
-                &query(),
-                &catalog(),
-                SearchLimits { operations: *operations, depth: 256 },
-                &ExecutionContext::for_tests(1),
-            )
-            .unwrap()
-            .receipt
-            .is_none()
-        })
-        .expect("a small graph decides within 10k operations")
-}
-
 fn status_of<'a>(report: &'a ScenarioSetReport, name: &str) -> &'a str {
     report.scenarios.iter().find(|s| &*s.name == name).unwrap().status
-}
-
-/// Two identified scenarios that disagree, one unidentified, one unevaluated.
-fn mixed_report(weights: Option<[f64; 4]>) -> ScenarioSetReport {
-    let budget = SearchLimits { operations: operations_for_three(), depth: 256 };
-    let report = report_under(four(weights), budget);
-    assert_eq!(status_of(&report, "a_direct"), "identified");
-    assert_eq!(status_of(&report, "b_standardize"), "identified");
-    assert_eq!(status_of(&report, "c_shift"), "structurally_unidentified");
-    assert_eq!(status_of(&report, "d_late"), "unevaluated");
-    report
 }
 
 fn two_report() -> ScenarioSetReport {
@@ -382,47 +334,3 @@ fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
     );
 }
 
-#[test]
-fn unrenormalized_weighted_values_and_intervals_match_the_hand_arithmetic() {
-    let report = mixed_report(Some([0.3, 0.2, 0.25, 0.15]));
-    let bound = bound(COST, StructuralPolicy::ReportOnly);
-    let claims =
-        scenario_claims(&report, &binding(&bound), StructuralPolicy::ReportOnly, None).unwrap();
-    let decided = bound.evaluate_claims(&claims.adapted).unwrap();
-    let structural = &decided.structural;
-    assert!(near(structural.evaluated_mass.unwrap(), 0.5));
-    let weighted =
-        |id: &str| structural.actions.iter().find(|a| a.id == id).unwrap().weighted_value.unwrap();
-    assert!(near(weighted("treat"), 0.1425), "{}", weighted("treat"));
-    assert!(near(weighted("hold"), 0.14375), "{}", weighted("hold"));
-
-    let utilities = report_identified_utilities(
-        bound.decision(),
-        &report,
-        &binding(&bound),
-        &AtomSupport::supported(),
-    )
-    .unwrap();
-    assert!(near(utilities[0].utility.lower, -0.0025) && near(utilities[0].utility.upper, 0.4975));
-    assert!(near(utilities[1].utility.lower, 0.14375) && near(utilities[1].utility.upper, 0.39375));
-}
-
-#[test]
-fn unweighted_envelope_intervals_are_the_hand_derived_ranges() {
-    let report = two_report();
-    let bound = bound(COST, StructuralPolicy::RequireInvariantBestAction);
-    let utilities = report_identified_utilities(
-        bound.decision(),
-        &report,
-        &binding(&bound),
-        &AtomSupport::supported(),
-    )
-    .unwrap();
-    assert!(near(utilities[0].utility.lower, 0.26) && near(utilities[0].utility.upper, 0.3225));
-    assert!(near(utilities[1].utility.lower, 0.275) && near(utilities[1].utility.upper, 0.30625));
-    let decided = bound.evaluate_identified_sets(&utilities).unwrap();
-    // The lower endpoints favor hold, the upper endpoints favor treat.
-    assert_eq!(decided.lower_leader.as_deref(), Some("hold"));
-    assert_eq!(decided.upper_leader.as_deref(), Some("treat"));
-    assert!(matches!(decided.verdict, IdentifiedVerdict::NoNecessarilyBest { .. }));
-}

@@ -78,22 +78,3 @@ fn the_effect_on_the_treated_matches_the_exact_posterior() {
     assert!((sd / r_sd - 1.0).abs() < 8.0 / root, "sd {sd} vs {r_sd}");
 }
 
-#[test]
-fn unequal_sampling_weights_and_ragged_histories_are_refused() {
-    let reference = reference();
-    assert!(
-        format!(
-            "{:?}",
-            prepare_history_outcome_model(&units(&reference, |i| 1.0 + (i % 2) as f64)).err()
-        )
-        .contains("route_not_supported"),
-        "route_not_supported"
-    );
-    let mut ragged = units(&reference, |_| 1.0);
-    ragged[0] = HistoryUnit::try_new(&[0.1, 0.2], 1.0, true, 1.0).unwrap().in_period(10);
-    assert!(
-        format!("{:?}", prepare_history_outcome_model(&ragged).err())
-            .contains("every history to have the same length"),
-        "every history to have the same length"
-    );
-}

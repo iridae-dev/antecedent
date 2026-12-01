@@ -1864,78 +1864,6 @@ fn native_contrast_reading_is_the_hand_computed_interval_and_is_keyed_by_its_sup
     }
 }
 
-/// The eight-unit geo experiment and the switchback below its measured support are
-/// annotated as not calibrated; the annotation is read from the result, not from the
-/// interval.
-#[test]
-fn native_contrast_reading_carries_its_calibration_annotation() {
-    let ctx = ExecutionContext::for_tests(901);
-    // Four units per program is below the 32 the equal-weight interval was measured at.
-    let (result, contrast) = eight_unit_geo_result(&ctx);
-    let reading = result.contrast_interval_reading(&contrast, LEVEL).unwrap();
-    assert_ne!(reading.calibration.status.as_str(), "calibrated");
-    // A switchback below 32 sequences per requested history is not calibrated.
-    let (result, contrast) = switchback_history_result(4, &ctx);
-    let reading = result.contrast_interval_reading(&contrast, LEVEL).unwrap();
-    assert_ne!(reading.calibration.status.as_str(), "calibrated");
-}
-
-/// The synthetic posterior is keyed by whether the declared prior mean of the residual
-/// variance is within a factor of two of the pre-period fit error, and a joint 95%
-/// conformal region over two rollouts is refused below 39 pre-periods.
-#[test]
-fn synthetic_readings_check_the_declared_prior_and_the_pre_period_count() {
-    use antecedent_estimate::joint_design::compiled::JointNativeDesignLaw;
-    let ctx = ExecutionContext::for_tests(902);
-    let (mut recipe, bayesian, contrast) = synthetic_rollout_fixture(14);
-    let JointDesignRecipe::SyntheticControl { observations, .. } = &mut recipe else {
-        unreachable!("synthetic template")
-    };
-    for (row, observation) in observations.iter_mut().enumerate() {
-        if observation.unit.starts_with("treated") {
-            observation.outcome += 0.1 * (1.7 * row as f64).sin();
-        }
-    }
-    let prepared = PreparedNativeJointDesign::compile(recipe, &ctx).unwrap();
-    let point = prepared.execute(JointDesignInference::Frequentist, &ctx).unwrap();
-    let JointNativeDesignLaw::SyntheticPoint(points) = point.law() else {
-        panic!("the frequentist synthetic law is a point fit");
-    };
-    let fit_error =
-        points.iter().map(|p| p.preperiod_rmse.powi(2)).sum::<f64>() / points.len() as f64;
-    assert!(fit_error > 0.0);
-    let JointDesignInference::SyntheticBayesian { prior } = bayesian else {
-        unreachable!("synthetic posterior")
-    };
-    for (ratio, support) in [
-        (1.0, "variance_prior_within_2x_preperiod_error"),
-        (4.0, "variance_prior_outside_2x_preperiod_error"),
-    ] {
-        let mut declared = prior.clone();
-        declared.variance_scale = ratio * fit_error * (declared.variance_shape - 1.0);
-        let result = prepared
-            .execute(JointDesignInference::SyntheticBayesian { prior: declared }, &ctx)
-            .unwrap();
-        let reading = result.contrast_interval_reading(&contrast, LEVEL).unwrap();
-        assert!(reading.bounds[0] < reading.bounds[1]);
-        assert_eq!(&*reading.basis.interval_method, "equal_tailed_posterior");
-        assert_eq!(&*reading.basis.dependence, support);
-        assert_eq!(reading.basis.row_count, 14);
-        assert_eq!(reading.basis.posterior_draws, Some(8000));
-        assert_ne!(reading.calibration.status.as_str(), "calibrated");
-    }
-    let conformal = prepared
-        .execute(
-            JointDesignInference::SyntheticConformal {
-                joint_level: LEVEL,
-                residual_exchangeability: "exchangeable treated residuals across periods".into(),
-            },
-            &ctx,
-        )
-        .and_then(|result| result.contrast_interval_reading(&contrast, LEVEL));
-    assert!(conformal.is_err(), "fourteen pre-periods cannot resolve a joint 95% region");
-}
-
 /// Both selected-value readings are the held-out estimate -/+ 1.959964 standard errors, are
 /// keyed by the smaller of the two samples, and replay.
 #[test]
@@ -1972,18 +1900,6 @@ fn selected_value_readings_are_the_heldout_normal_interval() {
     assert_eq!(
         replay_instrumented_selection(&bytes, Some(&request), &ctx).unwrap().report(),
         result.report()
-    );
-}
-
-/// A selected-value reading at a 50% level is annotated as not calibrated: no record is
-/// measured there.
-#[test]
-fn selected_value_reading_carries_its_calibration_annotation() {
-    let ctx = ExecutionContext::for_tests(903);
-    let result = randomized_selection(7, 240, 0.2).execute(10, 0.01, &ctx).unwrap();
-    assert_ne!(
-        result.selected_value_reading(0.5).unwrap().calibration.status.as_str(),
-        "calibrated"
     );
 }
 
@@ -2036,27 +1952,6 @@ fn population_reference_region_is_the_bonferroni_region_of_each_mode() {
     posterior.prepared().consume_current(&posterior.export_artifact().unwrap(), &ctx).unwrap();
 }
 
-/// A region at a joint 50% level is annotated as not calibrated: no record is measured
-/// there.
-#[test]
-fn population_reference_region_carries_its_calibration_annotation() {
-    let ctx = ExecutionContext::for_tests(904);
-    let (posterior, bindings) = reference_decomposition_design(false, 0x0028_F100, 512);
-    let (population, diagram) = population_change(&bindings);
-    let scope = ScientificConsumptionScope::IdentifiedCausal;
-    let decomposition =
-        posterior.decompose_population_reference(&population, &diagram, scope, &ctx).unwrap();
-    assert_ne!(
-        posterior
-            .population_reference_region(&decomposition, 0.5)
-            .unwrap()
-            .calibration
-            .status
-            .as_str(),
-        "calibrated"
-    );
-}
-
 /// The updated interval is the weighted 2.5% and 97.5% quantiles of the contrast over the
 /// draws of the updated law, recomputed here from the law.
 #[test]
@@ -2102,19 +1997,3 @@ fn updated_contrast_reading_is_the_weighted_equal_tailed_interval() {
     let _ = experiment_update_reading(&chain);
 }
 
-/// An updated contrast reading at a 50% level is annotated as not calibrated: no record is
-/// measured there.
-#[test]
-fn updated_contrast_reading_carries_its_calibration_annotation() {
-    let chain = experiment_update_replicate(3, 64);
-    assert_ne!(
-        chain
-            .fit
-            .updated_contrast_reading(&chain.updated, &chain.ledger, &chain.coefficients, 0.5)
-            .unwrap()
-            .calibration
-            .status
-            .as_str(),
-        "calibrated"
-    );
-}

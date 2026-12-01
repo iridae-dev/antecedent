@@ -842,22 +842,6 @@ fn external_likelihood_and_posterior_signals_give_the_frozen_update_values() {
     }
 }
 
-#[test]
-fn external_posterior_that_does_not_average_back_to_the_prior_refuses() {
-    // Predictive [1/2, 1/2] and posteriors [0.9, 0.1] and [0.25, 0.75] average to
-    // [0.575, 0.425], not the prior [1/2, 1/2].
-    let incoherent = json!({
-        "mode": "posterior",
-        "states": [0.0, 1.0],
-        "statistics": [0.0, 1.0],
-        "predictive": [0.5, 0.5],
-        "posterior": [[0.9, 0.1], [0.25, 0.75]],
-    });
-    let refused =
-        evaluate(guess_ranking_wire(external_candidate("study", incoherent, 0.0)), &ctx());
-    assert!(refused.is_err(), "an incoherent update must not be ranked");
-}
-
 // ------------------------------------------------------------------ durable study candidate
 
 fn joint_candidate() -> DurableStudyCandidate {

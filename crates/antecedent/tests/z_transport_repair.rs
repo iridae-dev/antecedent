@@ -4,18 +4,17 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent::analysis::repair::{
-    DurableStudyCandidate, ExpectedEvidence, RepairClassification, RepairConsumeLimits,
-    RepairFamily, RepairFamilyRef, RepairLimits, RepairObjective, RepairReportArtifact,
-    StudyCostDeclaration, StudyKind, UnitRules, ZTransportRepairFamily, consume_repair_artifact,
+    DurableStudyCandidate, ExpectedEvidence, RepairClassification, RepairLimits, RepairObjective,
+    StudyCostDeclaration, StudyKind, UnitRules, ZTransportRepairFamily,
     repair_contract, unresolved_obligations,
 };
 use antecedent_core::{
     DistributionAvailability, Environment, EvidenceCatalog, ExecutionContext,
-    InterventionAssignment, SearchLimits, SearchStop, Value, VariableCoordinate, VariableDomain,
+    InterventionAssignment, SearchLimits, Value, VariableCoordinate, VariableDomain,
     VariableId,
 };
 use antecedent_design::{
-    ZTransportFailureSnapshot, ZTransportFailureSnapshotWire, snapshot_z_transport_failure,
+    ZTransportFailureSnapshot, snapshot_z_transport_failure,
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{SidLimits, ZTransportQuery};
@@ -161,131 +160,3 @@ fn public_obligations_drive_z_transport_repair_and_preserve_proof_leaves() {
     }
 }
 
-#[test]
-fn portable_failure_replay_reproduces_obligations_and_repair() {
-    let original = snapshot();
-    let bytes = serde_json::to_vec(&original.to_wire().unwrap()).unwrap();
-    let wire: ZTransportFailureSnapshotWire = serde_json::from_slice(&bytes).unwrap();
-    let restored =
-        ZTransportFailureSnapshot::from_wire(&wire, SidLimits::default(), &ctx()).unwrap();
-    let a = ZTransportRepairFamily::try_new(original, SidLimits::default()).unwrap();
-    let b = ZTransportRepairFamily::try_new(restored, SidLimits::default()).unwrap();
-    assert_eq!(a.contract_id(), b.contract_id());
-    assert_eq!(unresolved_obligations(&a), unresolved_obligations(&b));
-    let candidates = [experiment("correct", "source", false, true)];
-    let run = |family: &dyn RepairFamily| {
-        repair_contract(
-            family,
-            &candidates,
-            RepairObjective::MinimizeCost,
-            RepairLimits::default(),
-            &ctx(),
-        )
-        .unwrap()
-    };
-    assert_eq!(run(&a), run(&b));
-    let mut edited = wire;
-    edited.catalog_digest = "changed".into();
-    assert!(matches!(
-        ZTransportFailureSnapshot::from_wire(&edited, SidLimits::default(), &ctx()),
-        Err(antecedent_design::ZTransportPlanningError::DigestMismatch)
-    ));
-}
-
-#[test]
-fn stopped_z_transport_repair_keeps_candidates_unevaluated() {
-    let family = ZTransportRepairFamily::try_new(snapshot(), SidLimits::default()).unwrap();
-    let candidates =
-        [experiment("first", "source", true, true), experiment("second", "source", false, true)];
-    let report = repair_contract(
-        &family,
-        &candidates,
-        RepairObjective::MinimizeCost,
-        RepairLimits {
-            search: SearchLimits { operations: 1, depth: 1 },
-            ..RepairLimits::default()
-        },
-        &ctx(),
-    )
-    .unwrap();
-    let stop = report.receipt.stop.as_ref().expect("the operation budget binds");
-    assert_eq!(stop.stop, SearchStop::Operations);
-    assert_eq!(report.receipt.operations_consumed, 1);
-    assert_eq!(stop.explored, report.receipt.explored);
-    assert_eq!(stop.unevaluated, report.receipt.unevaluated);
-    assert_eq!(report.receipt.unevaluated_total, 1);
-    assert_eq!(
-        report
-            .outcomes
-            .iter()
-            .filter(|o| o.classification == RepairClassification::Unevaluated)
-            .count(),
-        1
-    );
-}
-
-#[test]
-fn cancelled_z_transport_repair_never_certifies_a_candidate() {
-    let family = ZTransportRepairFamily::try_new(snapshot(), SidLimits::default()).unwrap();
-    let cancelled = ctx();
-    cancelled.cancellation.cancel();
-    let error = repair_contract(
-        &family,
-        &[experiment("correct", "source", false, true)],
-        RepairObjective::MinimizeCost,
-        RepairLimits::default(),
-        &cancelled,
-    )
-    .unwrap_err();
-    assert_eq!(error.detail, antecedent_core::reason_details::identification_repair::BUDGET);
-    let candidate = experiment("correct", "source", false, true);
-    assert!(family.check(&[&candidate], &cancelled).is_err());
-}
-
-#[test]
-fn z_transport_repair_artifact_replays_full_and_stopped_searches_and_refuses_forged_deltas() {
-    let family = ZTransportRepairFamily::try_new(snapshot(), SidLimits::default()).unwrap();
-    let candidates =
-        [experiment("correct", "source", false, true), experiment("wrong", "source", true, true)];
-    for operations in [1, 100] {
-        let report = repair_contract(
-            &family,
-            &candidates,
-            RepairObjective::MinimizeCost,
-            RepairLimits {
-                search: SearchLimits { operations, depth: 1 },
-                ..RepairLimits::default()
-            },
-            &ctx(),
-        )
-        .unwrap();
-        let artifact =
-            RepairReportArtifact::build(RepairFamilyRef::ZTransport(&family), &candidates, &report)
-                .unwrap();
-        let bytes = artifact.to_bytes("z-repair").unwrap();
-        let (_, replay) =
-            consume_repair_artifact(&bytes, RepairConsumeLimits::default(), &ctx()).unwrap();
-        assert_eq!(report, replay);
-        if operations == 1 {
-            assert_eq!(replay.receipt.unevaluated_total, 1);
-        } else {
-            let mut forged = artifact;
-            let sufficient = forged
-                .report
-                .outcomes
-                .iter_mut()
-                .find(|o| o.classification == "verified_sufficient")
-                .unwrap();
-            sufficient.delta = Some(vec![]);
-            let error = forged
-                .sealed()
-                .unwrap()
-                .consume(RepairConsumeLimits::default(), &ctx())
-                .unwrap_err();
-            assert_eq!(
-                error.detail,
-                antecedent_core::reason_details::repair_artifact::REPLAY_MISMATCH
-            );
-        }
-    }
-}

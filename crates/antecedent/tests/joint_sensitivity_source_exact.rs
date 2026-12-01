@@ -33,7 +33,6 @@ use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{
     SidLimits, ZTransportQuery, ZTransportResult, bind_z_transport_catalog, identify_z_transport,
 };
-use antecedent_io::IoError;
 use antecedent_validate::{JointDeviationSpec, JointFactor, JointFactorBound};
 
 const W: VariableId = VariableId::from_raw(0);
@@ -205,15 +204,6 @@ fn artifact(shift: f64) -> JointSensitivityArtifactWire {
     .unwrap()
 }
 
-fn refused(error: &IoError) -> (&'static str, String) {
-    match error {
-        IoError::Refused { code, message } => {
-            (code, message.split(':').next().unwrap_or_default().to_owned())
-        }
-        other => panic!("expected a reason-coded refusal, got {other:?}"),
-    }
-}
-
 fn surface_of(shift: f64) -> antecedent_io::sensitivity_artifact::SensitivityArtifact {
     use antecedent_contract::{QuantityRole, ScientificQuantity};
     use antecedent_io::sensitivity_artifact::{ActionUtility, SensitivityArtifact, UtilityTerm};
@@ -267,18 +257,3 @@ fn the_replayed_surface_is_the_hand_derived_range_and_moves_with_the_law() {
     }
 }
 
-#[test]
-fn a_surface_from_a_perturbed_law_is_not_replayed_by_the_unperturbed_source() {
-    use antecedent::analysis::sensitivity_source::SourceBackedSensitivity;
-    let context = ExecutionContext::for_tests(91);
-    let source = artifact(0.0).export().unwrap();
-    // The shifted law gives psi 0.435, not the source's 0.37: the replay recomputes 0.37.
-    let error = SourceBackedSensitivity::checked(&source, &surface_of(0.1), &context).unwrap_err();
-    assert_eq!(
-        refused(&error),
-        (
-            "invalid_argument",
-            antecedent_core::reason_details::sensitivity_source::SURFACE_MISMATCH.into()
-        )
-    );
-}

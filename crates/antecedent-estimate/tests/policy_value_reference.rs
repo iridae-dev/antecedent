@@ -19,7 +19,7 @@ use antecedent_estimate::policy_value::{
     MultiActionLimits, evaluate_binary_ipw_policy, evaluate_fixed_candidate_regret,
     evaluate_multi_action_cate, evaluate_multi_action_ipw_policy,
     evaluate_multi_action_policy_value_scores, evaluate_policy_value_ipw_scores,
-    evaluate_policy_value_scores, evaluate_uplift_bins, uplift_by_score_bin,
+    evaluate_policy_value_scores,
 };
 use serde_json::Value;
 
@@ -210,37 +210,6 @@ fn multi_action_scores_point_values_and_stratum_effects_match_the_exact_scores()
             );
             assert!(got.interval_95.is_none(), "twelve rows are below the interval floor");
         }
-    }
-}
-
-#[test]
-fn uplift_bins_match_the_exact_scores_and_a_singleton_bin_is_handled_as_documented() {
-    for case in cases("uplift") {
-        let (y, t, e) = (floats(&case["y"]), bools(&case["t"]), floats(&case["e"]));
-        let bins = idx(&case["bins"]);
-        let want = case["bins_expected"].as_array().unwrap();
-        let point = uplift_by_score_bin(&y, &t, &bins, &e, 3).unwrap();
-        let interval_form = evaluate_uplift_bins(&y, &t, &e, &bins, 3).unwrap();
-        for (b, w) in want.iter().enumerate() {
-            close(point[b].effect, w["effect"].as_f64().unwrap(), "uplift effect");
-            close(point[b].standard_error, w["se"].as_f64().unwrap(), "uplift se");
-            close(interval_form[b].effect, w["effect"].as_f64().unwrap(), "uplift effect");
-            close(interval_form[b].standard_error, w["se"].as_f64().unwrap(), "uplift se");
-            assert!(interval_form[b].interval_95.is_none());
-        }
-    }
-    for case in cases("uplift_singleton") {
-        let (y, t, e) = (floats(&case["y"]), bools(&case["t"]), floats(&case["e"]));
-        let bins = idx(&case["bins"]);
-        let point = uplift_by_score_bin(&y, &t, &bins, &e, 2).unwrap();
-        close(point[0].effect, case["first_effect"].as_f64().unwrap(), "first bin");
-        close(point[0].standard_error, case["first_se"].as_f64().unwrap(), "first se");
-        close(point[1].effect, case["second_effect"].as_f64().unwrap(), "singleton effect");
-        assert!(
-            point[1].standard_error.is_nan(),
-            "a singleton bin has no residual degrees of freedom, so its error is undefined"
-        );
-        assert!(evaluate_uplift_bins(&y, &t, &e, &bins, 2).is_err());
     }
 }
 

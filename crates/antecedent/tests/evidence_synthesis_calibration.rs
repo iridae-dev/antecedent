@@ -245,17 +245,6 @@ fn replicate_with_protocol(
     Some((candidate, half_width / rms_se))
 }
 
-#[test]
-fn legacy_synthesis_first_counter_roundtrips_the_real_artifact_without_changing_intervals() {
-    for design in [Design::FIXED_EFFECT, Design::MODERATE, Design::STRONG] {
-        for studies in [5, 15, 30] {
-            let (candidate, _) = replicate_with_protocol(design, studies, 75, 91_100, 0, 1)
-                .expect("legacy producer and artifact consumer");
-            assert_eq!(candidate.method, if design.fixed_effect { "wald_z" } else { "hksj_t" });
-        }
-    }
-}
-
 /// Largest median ratio of the interval half-width to the root-mean-square
 /// study standard error accepted at a study count.
 fn usefulness_bound(studies: usize) -> f64 {

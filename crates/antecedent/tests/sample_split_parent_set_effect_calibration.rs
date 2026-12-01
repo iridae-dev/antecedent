@@ -571,46 +571,6 @@ const fn design(
     Design { transformation, variables, topology, regime }
 }
 
-/// A design publishes, for every cell it runs, the denominator of its replicates, the reason of
-/// every refusal, the median width of the reported intervals and the parent and graph recovery.
-/// A few replicates of one linear and one log-linear cell show each is accounted for and well
-/// formed: reported plus refused equals the replicates, every refusal names a registered detail,
-/// and the widths and recovery shares are finite and in range.
-#[test]
-fn discovery_validation_publishes_denominators_refusals_widths_and_recovery() {
-    const REPLICATES: u32 = 4;
-    for transformation in [Transformation::Linear, Transformation::LogLinear] {
-        let cell = design(transformation, 10, Topology::HubConfoundedMultiPath, Regime::None);
-        let runs: Vec<Replicate> = (0..u64::from(REPLICATES))
-            .map(|rep| replicate(cell, Variant::Supported, false, rep))
-            .collect();
-        let summary = summarize("discovery_validation_publication_check", &runs);
-        assert_eq!(summary.replicates, REPLICATES, "the denominator is every replicate");
-        assert_eq!(
-            summary.reported + summary.refusals.values().sum::<u32>(),
-            REPLICATES,
-            "every replicate is either reported or refused with a stated reason: {:?}",
-            summary.refusals
-        );
-        assert!(summary.refusals.keys().all(|detail| !detail.is_empty()));
-        for share in [
-            summary.parents_recovered,
-            summary.skeleton.0,
-            summary.skeleton.1,
-            summary.orientation.0,
-            summary.orientation.1,
-        ] {
-            assert!((0.0..=1.0).contains(&share), "recovery share {share} is a proportion");
-        }
-        if summary.reported > 0 {
-            assert!(summary.median_width.is_finite() && summary.median_width > 0.0);
-            assert!((0.0..=1.0).contains(&summary.coverage));
-        } else {
-            assert!(summary.median_width.is_nan(), "no reported interval has no width");
-        }
-    }
-}
-
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage() {

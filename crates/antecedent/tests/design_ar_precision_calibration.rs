@@ -246,22 +246,3 @@ fn checked_design_iv_ar_full_method_error_rate_and_weak_boundaries() {
     }
 }
 
-#[test]
-fn checked_design_iv_roles_and_source_diagnostics_match_independent_quadratic() {
-    // Fixed engineering fixture: exact source/diagnostic parity, no empirical rate.
-    let pins: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../assurance/verification/conformance/recalculation/design_ar/expected.json"
-    ))
-    .unwrap();
-    assert!((pins["effect"].as_f64().unwrap() - 2.).abs() < f64::EPSILON);
-    let row = &pins["finite_f_oracles"][0];
-    assert_eq!(row["n"].as_u64(), Some(150));
-    assert_eq!(row["df"].as_u64(), Some(148));
-    assert!((row["level"].as_f64().unwrap() - 0.95).abs() < f64::EPSILON);
-    let critical = row["f_critical"].as_f64().unwrap();
-    assert!((anderson_rubin_kf_critical(0.95, 1, 148) - critical).abs() < 1e-8);
-    let r = request(150, 119, pins["strengths"][2].as_f64().unwrap());
-    let observation = execute_one(&r, 119, critical, true);
-    assert!(observation.finite);
-    assert!(observation.model_fits > 0);
-}

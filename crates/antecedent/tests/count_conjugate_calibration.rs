@@ -89,15 +89,6 @@ fn rate_replicate(n: usize, seed: u64) -> Option<((f64, f64), f64)> {
 }
 
 #[test]
-fn the_route_reports_the_closed_form_interval_for_a_known_cell() {
-    let (interval, theta) = exceedance_replicate(40, 7).expect("an exceedance cell");
-    assert!(interval.0 < interval.1);
-    assert!((0.0..=1.0).contains(&theta));
-    let (interval, lambda) = rate_replicate(30, 7).expect("a rate cell");
-    assert!(interval.0 < interval.1 && lambda > 0.0);
-}
-
-#[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn exceedance_route_covers_under_the_stated_prior() {
     let n = grid_n(40);

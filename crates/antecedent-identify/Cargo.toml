@@ -47,6 +47,18 @@ name = "causaleffect_transport_subset"
 path = "tests/causaleffect_transport_subset.rs"
 
 [[test]]
+name = "transport_exact_scm"
+path = "tests/transport_exact_scm.rs"
+
+[[test]]
+name = "suite_01"
+path = "tests/suite_01.rs"
+
+[[test]]
+name = "scenario_invariance_numeric"
+path = "tests/scenario_invariance_numeric.rs"
+
+[[test]]
 name = "counterfactual_transport_decisions"
 path = "tests/counterfactual_transport_decisions.rs"
 
@@ -59,69 +71,5 @@ name = "study_planning_search"
 path = "tests/study_planning_search.rs"
 
 [[test]]
-name = "transport_exact_scm"
-path = "tests/transport_exact_scm.rs"
-
-[[test]]
-name = "suite_01"
-path = "tests/suite_01.rs"
-
-[[test]]
-name = "idc_baked_levels"
-path = "tests/idc_baked_levels.rs"
-
-[[test]]
-name = "temporal_iv"
-path = "tests/temporal_iv.rs"
-
-[[test]]
-name = "idc_rule2_enumeration"
-path = "tests/idc_rule2_enumeration.rs"
-
-[[test]]
-name = "tiered_closure_enumeration"
-path = "tests/tiered_closure_enumeration.rs"
-
-[[test]]
-name = "path_specific_enumeration"
-path = "tests/path_specific_enumeration.rs"
-
-[[test]]
-name = "hedge_definition_enumeration"
-path = "tests/hedge_definition_enumeration.rs"
-
-[[test]]
-name = "cpdag_class_exhaustive"
-path = "tests/cpdag_class_exhaustive.rs"
-
-[[test]]
-name = "efficient_backdoor_optimality"
-path = "tests/efficient_backdoor_optimality.rs"
-
-[[test]]
-name = "cpdag_adjustment_envelope_exhaustive"
-path = "tests/cpdag_adjustment_envelope_exhaustive.rs"
-
-[[test]]
-name = "clamp_experiment_constraints"
-path = "tests/clamp_experiment_constraints.rs"
-
-[[test]]
-name = "temporal_mediation_population_regression"
-path = "tests/temporal_mediation_population_regression.rs"
-
-[[test]]
-name = "experimental_recovery_reference"
-path = "tests/experimental_recovery_reference.rs"
-
-[[test]]
-name = "identify_fixture_cases_fixtures_01"
-path = "tests/identify_fixture_cases_fixtures_01.rs"
-
-[[test]]
-name = "panel_unrolled_exact_scm"
-path = "tests/panel_unrolled_exact_scm.rs"
-
-[[test]]
-name = "scenario_invariance_numeric"
-path = "tests/scenario_invariance_numeric.rs"
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

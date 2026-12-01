@@ -150,18 +150,6 @@ fn one_version_leaves_a_split_unresolved() {
 }
 
 #[test]
-fn compiler_rejects_missing_premises_and_post_action_context() {
-    let ctx = ExecutionContext::for_tests(0);
-    let mut request = fixture(true);
-    request.version_exogenous_given_context = false;
-    assert!(Study::prepare_latent_soft_intervention(request.clone(), &ctx).is_err());
-    request.version_exogenous_given_context = true;
-    request.context.push(3);
-    request.candidates.pop();
-    assert!(Study::prepare_latent_soft_intervention(request, &ctx).is_err());
-}
-
-#[test]
 fn variance_only_change_does_not_release_a_single_shift_forecast() {
     let mut request = fixture(false);
     for row in &mut request.action {
@@ -216,15 +204,3 @@ fn compiler_meter_refuses_an_exhausted_search() {
     }
 }
 
-#[test]
-fn unearned_release_route_is_inspectable_and_refuses_execution() {
-    let ctx = ExecutionContext::for_tests(0);
-    let prepared = Study::prepare_latent_soft_intervention(fixture(true), &ctx).unwrap();
-    assert_eq!(prepared.plan_view().route(), PlanRoute::LatentSoftIntervention);
-    if !prepared.plan_view().support().supported() && antecedent_core::BUILD_FLAVOR == "release" {
-        let Err(error) = prepared.execute(&ctx) else {
-            panic!("expected the release evidence gate to refuse");
-        };
-        assert_eq!(error.reason_code(), Some("not_supported"));
-    }
-}

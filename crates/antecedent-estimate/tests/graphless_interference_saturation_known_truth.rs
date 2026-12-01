@@ -155,18 +155,6 @@ fn exposure(assignment: &[bool], i: usize) -> Option<&'static str> {
 }
 
 #[test]
-fn saturation_total_contrast_recovers_the_planted_exposure_effect_exactly() {
-    // y depends on the exposure only: 1 + 2 own + 3 neighbours + own * neighbours.
-    let f = fixture(|_, own, nbr| 1.0 + 2.0 * own + 3.0 * nbr + own * nbr);
-    let result = estimate_saturation_interference(&f.query, &f.network, &f.assignment).unwrap();
-    // y(1, 1) - y(0, 0) = 7 - 1: every exposed unit of a level has the same outcome, so the
-    // Hajek mean of each level is that outcome whatever the assignment.
-    assert!((result.estimate.contrast.hajek - 6.0).abs() < 1e-12);
-    assert!(result.estimate.minimum_exposure_probability > 0.0);
-    assert!((result.estimate.minimum_exposure_probability - EXPOSURE_PROBABILITY).abs() < 1e-12);
-}
-
-#[test]
 fn saturation_pointwise_interval_matches_the_cluster_neyman_welch_construction() {
     let f = fixture(|i, own, nbr| {
         let cluster_shock = 1.5 * (spread(10_000 + (i / SIZE) as u64) - 0.5);

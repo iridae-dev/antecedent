@@ -29,7 +29,7 @@ use antecedent_discovery::adjacency_mask::{
     dag_from_adjacency_mask, mask_is_dag, parents_of, set_edge,
 };
 use antecedent_discovery::{
-    AdjacencyMask, DiscoveryConstraints, DiscoveryWorkspace, EXACT_MARGINAL_MAX_NODES,
+    AdjacencyMask, DiscoveryConstraints, DiscoveryWorkspace,
     ExactDagPosterior, GraphPosterior, GraphPrior, LaggedLink, OrderMcmc, StructureMcmc,
     exact_dag_marginals,
 };
@@ -45,24 +45,6 @@ fn table(names: &[String], columns: &[Vec<f64>]) -> (TabularData, Vec<VariableId
     let storage = common::continuous_storage(names, columns.to_vec());
     let variables = (0..names.len()).map(|i| VariableId::from_raw(i as u32)).collect();
     (TabularData::new(storage), variables)
-}
-
-/// `a -> c <- b`, `c -> d -> e`, `a -> e`: a collider with a tail, informative but not
-/// degenerate at 120 rows.
-fn five_variable_columns(rows: usize) -> Vec<Vec<f64>> {
-    let mut rng = CausalRng::from_seed(2024);
-    let mut cols = vec![vec![0.0; rows]; 5];
-    for r in 0..rows {
-        let a = uniform(&mut rng);
-        let b = uniform(&mut rng);
-        let c = 0.8 * a + 0.8 * b + 0.8 * uniform(&mut rng);
-        let d = 0.7 * c + 0.8 * uniform(&mut rng);
-        let e = 0.6 * d + 0.4 * a + 0.8 * uniform(&mut rng);
-        for (col, v) in cols.iter_mut().zip([a, b, c, d, e]) {
-            col[r] = v;
-        }
-    }
-    cols
 }
 
 /// Roots `x_0..x_{k-1}` (variables `0..k`) and children `y_j = coef (x_j + x_{j+1 mod k}) + noise`
@@ -210,39 +192,6 @@ fn assert_chain_diagnostics_consistent(label: &str, post: &GraphPosterior) {
     let ess_min = post.diagnostics().ess_bulk_min.expect("ESS summary");
     let smallest = ess.iter().copied().fold(f64::INFINITY, f64::min);
     assert!(smallest <= ess_min + 1e-9, "{label}: min edge ESS {smallest} vs {ess_min}");
-}
-
-#[test]
-fn mcmc_matches_exhaustive_enumeration_on_five_variables() {
-    let cols = five_variable_columns(120);
-    let (data, vars) = table(&names(5), &cols);
-    let prior = GraphPrior::uniform();
-    let exact = ExactDagPosterior::new()
-        .run(
-            &data,
-            &vars,
-            &prior,
-            GraphScoreFamily::GaussianBic,
-            &mut DiscoveryWorkspace::default(),
-            &ExecutionContext::for_tests(1),
-        )
-        .unwrap();
-    assert_eq!(exact.n_graphs(), 29_281 - exact.rejected_invalid() as usize);
-    let support: HashSet<AdjacencyMask> = exact.atoms().iter().cloned().collect();
-    assert!(exact.atoms().iter().all(|mask| mask_is_dag(mask, 5)));
-
-    let structure =
-        StructureMcmc::new().with_schedule(4, 1000, 8000, 1).with_diagnostics_gate(false);
-    let post = run_structure(&structure, &data, &vars, &prior, 11);
-    assert_marginals_match("structure", &post, exact.edge_marginals());
-    assert!(post.atoms().iter().all(|mask| support.contains(mask)));
-    assert_chain_diagnostics_consistent("structure", &post);
-
-    let order = OrderMcmc::new().with_schedule(4, 1000, 8000, 1).with_diagnostics_gate(false);
-    let post = run_order(&order, &data, &vars, &prior, 12);
-    assert_marginals_match("order", &post, exact.edge_marginals());
-    assert!(post.atoms().iter().all(|mask| support.contains(mask)));
-    assert_chain_diagnostics_consistent("order", &post);
 }
 
 /// `ln` Gaussian-BIC local score of `node` on `parents` plus an intercept:
@@ -604,100 +553,6 @@ fn published_schedule_agrees_with_a_five_times_longer_run_on_the_twelve_variable
     }
 }
 
-/// The gate is not a formality at this size: a schedule far shorter than the published one is
-/// refused rather than published.
-#[test]
-fn a_short_twelve_variable_schedule_is_refused_by_the_gate() {
-    let k = 6;
-    let n = 2 * k;
-    let cols = ring_columns(k, 0.13, 300, 9);
-    let (data, vars) = table(&names(n), &cols);
-    for err in [
-        StructureMcmc::new()
-            .with_schedule(2, 20, 40, 1)
-            .run(
-                &data,
-                &vars,
-                &max_parents(3),
-                GraphScoreFamily::GaussianBic,
-                &mut DiscoveryWorkspace::default(),
-                &ExecutionContext::for_tests(3),
-            )
-            .unwrap_err(),
-        OrderMcmc::new()
-            .with_schedule(2, 20, 40, 1)
-            .run(
-                &data,
-                &vars,
-                &max_parents(3),
-                GraphScoreFamily::GaussianBic,
-                &mut DiscoveryWorkspace::default(),
-                &ExecutionContext::for_tests(3),
-            )
-            .unwrap_err(),
-    ] {
-        assert!(err.to_string().contains("diagnostics gate"), "{err}");
-    }
-}
-
-/// Sixteen variables: 240 edge bits, the most the inline words of an adjacency hold.
-#[test]
-fn structure_mcmc_runs_on_sixteen_variables() {
-    let k = 8;
-    let n = 2 * k;
-    let cols = ring_columns(k, 0.6, 400, 13);
-    let (data, vars) = table(&names(n), &cols);
-    let structure = StructureMcmc::new().with_schedule(2, 300, 300, 1).with_diagnostics_gate(false);
-    let post = run_structure(&structure, &data, &vars, &max_parents(3), 4);
-    assert_eq!(post.n_vars(), 16);
-    assert_eq!(post.edge_marginals().len(), 256);
-    assert!(post.atoms().iter().all(|mask| mask_is_dag(mask, n)));
-    assert!(post.atoms().iter().any(|mask| mask.words()[1] != 0), "edge bits past word 0");
-    let top = post.atoms()[0].clone();
-    assert!(dag_from_adjacency_mask(&top, n).is_ok());
-}
-
-/// Eighteen variables: the 306 edge bits no longer fit the inline words, and a parent set is a
-/// node set wider than sixteen bits. Both samplers run (order MCMC's subset DP is beyond its work
-/// budget at eighteen nodes, so it hands the graph to structure MCMC and says so), every atom is a
-/// DAG within the parent cap, and an edge required between the two highest nodes is in every
-/// atom, which puts its bit past the inline words.
-#[test]
-fn samplers_run_on_eighteen_variables_past_the_inline_words() {
-    let k = 9;
-    let n = 2 * k;
-    let cols = ring_columns(k, 0.6, 400, 13);
-    let (data, vars) = table(&names(n), &cols);
-    let mut prior = max_parents(3);
-    prior.constraints.required = Arc::from([link(&vars, n - 1, n - 2)]);
-
-    let structure = StructureMcmc::new().with_schedule(2, 300, 300, 1).with_diagnostics_gate(false);
-    let order = OrderMcmc::new().with_schedule(2, 300, 300, 1).with_diagnostics_gate(false);
-    for (label, post) in [
-        ("structure", run_structure(&structure, &data, &vars, &prior, 4)),
-        ("order", run_order(&order, &data, &vars, &prior, 5)),
-    ] {
-        assert_eq!(post.n_vars(), n, "{label}");
-        if label == "order" {
-            assert_eq!(post.algorithm().map(|a| &**a), Some("order_mcmc_via_structure_mcmc"));
-        }
-        assert_eq!(post.edge_marginals().len(), n * n, "{label}");
-        assert!(
-            post.atoms().iter().all(|mask| {
-                mask_is_dag(mask, n)
-                    && mask.has_edge(n, n - 1, n - 2)
-                    && mask.words().len() > 4
-                    && (0..n).all(|v| parents_of(mask, n, v).len() <= 3)
-            }),
-            "{label}"
-        );
-        assert!((post.edge_marginals()[(n - 1) * n + (n - 2)] - 1.0).abs() < 1e-12, "{label}");
-        let keys: HashSet<u64> = post.graph_keys().iter().copied().collect();
-        let masks: HashSet<AdjacencyMask> = post.atoms().iter().cloned().collect();
-        assert_eq!(keys.len(), masks.len(), "{label}: one graph key per distinct graph");
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Exact marginals by dynamic programming, against enumeration and against the samplers.
 // ---------------------------------------------------------------------------------------------
@@ -883,12 +738,6 @@ fn assert_exact_posterior_matches_enumeration(n: usize, seed: u64) {
     }
 }
 
-#[test]
-fn exact_marginals_equal_an_independent_enumeration_on_five_and_six_variables() {
-    assert_exact_posterior_matches_enumeration(5, 4_604_603);
-    assert_exact_posterior_matches_enumeration(6, 4_604_604);
-}
-
 /// Seven variables have 1,138,779,265 labelled DAGs: the enumeration visits every one.
 #[test]
 #[ignore = "acceptance workload: 1.1 billion DAGs at seven variables; run with --ignored in a release build"]
@@ -914,38 +763,6 @@ fn exact_posterior_matches_independent_enumeration_on_tractable_cases() {
     assert!(text.contains("search.operations"), "{text}");
     assert!(text.contains("exact DAG enumeration"), "{text}");
     assert!(!text.contains("order MCMC"), "{text}");
-}
-
-#[test]
-fn exact_marginals_respect_the_parent_cap_and_refuse_beyond_their_size() {
-    let cols = tractable_columns(6, 1000, 77);
-    let (data, vars) = table(&names(6), &cols);
-    let capped = max_parents(2);
-    let dp = exact_dag_marginals(
-        &data,
-        &vars,
-        &capped,
-        GraphScoreFamily::GaussianBic,
-        &ExecutionContext::for_tests(1),
-    )
-    .unwrap();
-    assert_close("parent cap of two", &dp.edge_marginals, &enumerated_marginals(&cols, 2));
-
-    let too_wide = EXACT_MARGINAL_MAX_NODES + 1;
-    let cols: Vec<Vec<f64>> = (0..too_wide).map(|i| cols[i % cols.len()].clone()).collect();
-    let (data, vars) = table(&names(too_wide), &cols);
-    let refused = exact_dag_marginals(
-        &data,
-        &vars,
-        &max_parents(3),
-        GraphScoreFamily::GaussianBic,
-        &ExecutionContext::for_tests(1),
-    )
-    .unwrap_err();
-    let text = refused.to_string();
-    assert!(text.contains("search.operations"), "{text}");
-    assert!(text.contains("exact marginal recursion"), "{text}");
-    assert!(!text.contains("at most"), "{text}");
 }
 
 /// Both samplers against the exact posterior at ten and twelve variables on 2,000 rows:

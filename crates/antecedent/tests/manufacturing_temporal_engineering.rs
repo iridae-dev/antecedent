@@ -1,0 +1,1480 @@
+//! Engineering tests of the surface `manufacturing_temporal.rs` covers. `manufacturing_temporal.rs` keeps the
+//! registered verification assertions and measurement tests of that surface.
+//!
+// SPDX-License-Identifier: MIT OR Apache-2.0
+
+#![allow(
+    deprecated,
+    reason = "these tests call the direct discovery functions the compiled route is compared with"
+)]
+
+use std::sync::Arc;
+
+use antecedent::AcceptedGraph;
+use antecedent::discovery::{GraphPosterior, SamplingSummary};
+use antecedent::io::encode_causal_posterior_bytes;
+use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, StructuralAggregationPolicy, Study};
+use antecedent_core::{
+    CausalQuery, CausalSchemaBuilder, ContinuousDomain, ExecutionContext, GridSpec,
+    IdentificationStatus, Intervention, Lag, MeasurementSpec, MediationContrast, MediationQuery,
+    ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, RoleHint,
+    SmallRoleSet, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec, Value, ValueType,
+    VariableId,
+};
+use antecedent_data::{
+    Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
+    TimeSeriesData, ValidityBitmap,
+};
+use antecedent_discovery::AdjacencyMask;
+use antecedent_discovery::adjacency_mask::{mask_is_dag, set_edge};
+use antecedent_discovery::dbn_posterior::temporal_dag_from_dbn_atoms;
+use antecedent_graph::{TemporalDag, ensure_lagged};
+use antecedent_identify::{
+    IdentificationError, TemporalBackdoorIdentifier, TemporalMediationIdentifier,
+};
+use antecedent_io::decode_causal_posterior_bytes;
+use antecedent_prob::InferenceDiagnostics;
+
+/// Records every progress label so a test can prove identification was
+/// computed exactly where the contract says (fresh run, prepare) and never on
+/// a prepared estimate or refresh click.
+#[derive(Default)]
+struct RecordingProgress(std::sync::Mutex<Vec<String>>);
+
+impl antecedent_core::ProgressSink for RecordingProgress {
+    fn report(&self, _fraction: f64, stage: &str) {
+        self.0.lock().unwrap().push(stage.to_owned());
+    }
+}
+
+fn recording_ctx(seed: u64) -> (ExecutionContext, Arc<RecordingProgress>) {
+    let sink = Arc::new(RecordingProgress::default());
+    let mut ctx = ExecutionContext::for_tests(seed);
+    ctx.progress = Some(Arc::clone(&sink) as Arc<dyn antecedent_core::ProgressSink>);
+    (ctx, sink)
+}
+
+fn identify_computations(sink: &RecordingProgress) -> usize {
+    sink.0.lock().unwrap().iter().filter(|stage| stage.as_str() == "identify.compute").count()
+}
+
+fn cached_count(result: &antecedent::StudyResult) -> usize {
+    result.diagnostics.iter().filter(|d| d.code.as_ref() == "exec.identify.cached").count()
+}
+
+fn has_structural_aggregation_policy(
+    result: &antecedent::StudyResult,
+    policy: StructuralAggregationPolicy,
+) -> bool {
+    result.diagnostics.iter().any(|diagnostic| {
+        diagnostic.code.as_ref() == "estimate.graph_posterior.structural_aggregation"
+            && diagnostic.message.contains(policy.as_str())
+    })
+}
+
+/// Distance-to-truth assertion; callers keep tolerances within a few times the observed deviation
+/// on these noise-free fixtures.
+fn assert_close(label: &str, got: f64, want: f64, tol: f64) {
+    let dev = (got - want).abs();
+    assert!(dev < tol, "{label}: got {got} want {want} (dev {dev:e} >= tol {tol:e})");
+}
+
+fn manufacturing_series(n: usize) -> (TimeSeriesData, TemporalDag, TemporalEffectQuery) {
+    let mut b = CausalSchemaBuilder::new();
+    b.add_variable(
+        "pressure",
+        ValueType::Continuous,
+        SmallRoleSet::from_hint(RoleHint::TreatmentCandidate),
+        None,
+        None,
+        MeasurementSpec::default(),
+    )
+    .unwrap();
+    b.add_variable(
+        "defect",
+        ValueType::Continuous,
+        SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
+        None,
+        None,
+        MeasurementSpec::default(),
+    )
+    .unwrap();
+    let schema = b.build().unwrap();
+    let mut pressure = vec![0.0; n];
+    let mut defect = vec![0.0; n];
+    for t in 1..n {
+        pressure[t] = ((t as f64) * 0.04).sin();
+        defect[t] = 0.9 * pressure[t - 1];
+    }
+    let cols = vec![
+        OwnedColumn::Float64(
+            Float64Column::new(
+                VariableId::from_raw(0),
+                Arc::from(pressure),
+                ValidityBitmap::all_valid(n),
+            )
+            .unwrap(),
+        ),
+        OwnedColumn::Float64(
+            Float64Column::new(
+                VariableId::from_raw(1),
+                Arc::from(defect),
+                ValidityBitmap::all_valid(n),
+            )
+            .unwrap(),
+        ),
+    ];
+    let storage = OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap();
+    let series = TimeSeriesData::try_new(
+        storage,
+        TimeIndex {
+            regularity: SamplingRegularity::Regular { interval_ns: 3_600_000_000_000 },
+            length: n,
+        },
+    )
+    .unwrap();
+
+    let mut g = TemporalDag::empty();
+    let p1 = ensure_lagged(&mut g, VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+    let d0 = ensure_lagged(&mut g, VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    g.insert_directed(p1, d0).unwrap();
+
+    let q = TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+        .with_policy(TemporalPolicy::pulse(-1))
+        .with_horizon_steps(1);
+    (series, g, q)
+}
+
+fn white_noise_pulse_series(
+    n: usize,
+    seed: u64,
+) -> (TimeSeriesData, TemporalDag, TemporalEffectQuery) {
+    let mut b = CausalSchemaBuilder::new();
+    b.add_variable(
+        "pressure",
+        ValueType::Continuous,
+        SmallRoleSet::from_hint(RoleHint::TreatmentCandidate),
+        None,
+        None,
+        MeasurementSpec::default(),
+    )
+    .unwrap();
+    b.add_variable(
+        "defect",
+        ValueType::Continuous,
+        SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
+        None,
+        None,
+        MeasurementSpec::default(),
+    )
+    .unwrap();
+    let schema = b.build().unwrap();
+    let mut pressure = vec![0.0; n];
+    let mut defect = vec![0.0; n];
+    let mut state = seed;
+    for t in 0..n {
+        state = state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+        let u = (state >> 33) as f64 / (1u64 << 31) as f64;
+        pressure[t] = u * 2.0 - 1.0;
+        if t > 0 {
+            defect[t] = 0.9 * pressure[t - 1];
+        }
+    }
+    let cols = vec![
+        OwnedColumn::Float64(
+            Float64Column::new(
+                VariableId::from_raw(0),
+                Arc::from(pressure),
+                ValidityBitmap::all_valid(n),
+            )
+            .unwrap(),
+        ),
+        OwnedColumn::Float64(
+            Float64Column::new(
+                VariableId::from_raw(1),
+                Arc::from(defect),
+                ValidityBitmap::all_valid(n),
+            )
+            .unwrap(),
+        ),
+    ];
+    let storage = OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap();
+    let series = TimeSeriesData::try_new(
+        storage,
+        TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: n },
+    )
+    .unwrap();
+    let mut g = TemporalDag::empty();
+    let p1 = ensure_lagged(&mut g, VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+    let d0 = ensure_lagged(&mut g, VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    g.insert_directed(p1, d0).unwrap();
+    let q = TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+        .with_policy(TemporalPolicy::pulse(-1))
+        .with_horizon_steps(1);
+    (series, g, q)
+}
+
+fn known_truth_dbn_posterior(
+    pin: &serde_json::Value,
+    weights: &[f64],
+    query: &TemporalEffectQuery,
+) -> GraphPosterior {
+    // Atom 0 is the valid lag-one effect graph. Atom 1 is also a valid DBN
+    // and adds pressure_{t-1} -> pressure_t. Stationarity extends that AR
+    // ancestry through every finite history boundary; TemporalBackdoor must
+    // return NotCertified at its cap and retain the atom's posterior weight
+    // as unidentified rather than letting the parameter prior upgrade it.
+    let valid_contemporaneous = pin["identified_atom"]["contemporaneous_mask"].as_u64().unwrap();
+    let noncertified_contemporaneous =
+        pin["unidentified_atom"]["contemporaneous_mask"].as_u64().unwrap();
+    let pressure_lag1_to_defect = pin["identified_atom"]["lag_mask"].as_u64().unwrap();
+    let pressure_ar_and_lag1_effect = pin["unidentified_atom"]["lag_mask"].as_u64().unwrap();
+    assert!(mask_is_dag(valid_contemporaneous, 2));
+    assert!(mask_is_dag(noncertified_contemporaneous, 2));
+    assert_eq!(pin["unidentified_atom"]["identification_error"], "NotCertified");
+    let variables = [VariableId::from_raw(0), VariableId::from_raw(1)];
+    let noncertified_graph = temporal_dag_from_dbn_atoms(
+        noncertified_contemporaneous,
+        pressure_ar_and_lag1_effect,
+        2,
+        1,
+        &variables,
+    )
+    .unwrap();
+    let error = TemporalBackdoorIdentifier::new()
+        .identify_temporal(&noncertified_graph, query)
+        .unwrap_err();
+    assert!(
+        matches!(error, IdentificationError::NotCertified { .. }),
+        "autoregressive DBN atom must remain unidentified, got {error:?}"
+    );
+
+    let contemporaneous_marginals = vec![0.0; 4];
+    let lagged_marginals: Vec<f64> = pin["lagged_edge_marginals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_f64().unwrap())
+        .collect();
+    assert_eq!(lagged_marginals, [weights[1], 1.0, 0.0, 0.0]);
+    GraphPosterior::from_atoms(
+        2,
+        weights.to_vec(),
+        vec![valid_contemporaneous, noncertified_contemporaneous],
+        contemporaneous_marginals.clone(),
+        contemporaneous_marginals,
+        SamplingSummary {
+            ess: 1.0 / weights.iter().map(|w| w * w).sum::<f64>(),
+            diagnostics: InferenceDiagnostics::analytic("known_truth_mixtures"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_lagged_marginals(1, lagged_marginals)
+    .unwrap()
+    .with_lag_masks(vec![pressure_lag1_to_defect, pressure_ar_and_lag1_effect])
+    .unwrap()
+    .with_algorithm("known_truth_fixture")
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "asserts the manufacturing DBN known-truth mixture across the frequentist and Bayesian arms for one policy"
+)]
+fn assert_manufacturing_dbn_known_truth_mixture(policy: TemporalPolicy, suite: RefuteSuite) {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let pin = &expected["temporal_effect"];
+    let n = usize::try_from(pin["n"].as_u64().unwrap()).unwrap();
+    let seed = pin["seed"].as_u64().unwrap();
+    let weights: Vec<f64> =
+        pin["posterior_weights"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let identified_mass = pin["identified_mass"].as_f64().unwrap();
+    let effect_truth = pin["expected_effect_given_identified"].as_f64().unwrap();
+    let unidentified_truth = pin["expected_unidentified_mass"].as_f64().unwrap();
+    let tolerance = pin["effect_abs_tolerance"].as_f64().unwrap();
+    assert!((weights[0] - identified_mass).abs() < 1e-12);
+    assert!((weights[1] - unidentified_truth).abs() < 1e-12);
+    assert!((pin["identified_atom"]["weight"].as_f64().unwrap() - weights[0]).abs() < 1e-12);
+    assert!((pin["unidentified_atom"]["weight"].as_f64().unwrap() - weights[1]).abs() < 1e-12);
+    assert!((pin["identified_atom"]["effect"].as_f64().unwrap() - effect_truth).abs() < 1e-12);
+    match policy {
+        TemporalPolicy::Pulse { at } => {
+            assert_eq!(at, i32::try_from(pin["pulse_at"].as_i64().unwrap()).unwrap());
+        }
+        TemporalPolicy::Sustained { from, until } => {
+            let pin_from = i32::try_from(pin["sustained_from"].as_i64().unwrap()).unwrap();
+            let pin_until = i32::try_from(pin["sustained_until"].as_i64().unwrap()).unwrap();
+            if from == until {
+                assert_eq!(from, pin_from);
+                assert_eq!(until, pin_until);
+            } else {
+                let multi = &expected["temporal_sustained_multistep"];
+                assert_eq!(from, i32::try_from(multi["sustained_from"].as_i64().unwrap()).unwrap());
+                assert_eq!(
+                    until,
+                    i32::try_from(multi["sustained_until"].as_i64().unwrap()).unwrap()
+                );
+            }
+        }
+        _ => panic!("known-truth DBN fixture covers Pulse and Sustained only"),
+    }
+
+    let (series, _g, q) = white_noise_pulse_series(n, seed);
+    let q = q.with_policy(policy);
+    let gp = known_truth_dbn_posterior(pin, &weights, &q);
+
+    let (ctx, sink) = recording_ctx(11);
+    let analysis = Study::series(series.clone())
+        .graph_posterior(gp)
+        .temporal_query(q)
+        .inference(InferenceMode::Bayesian(
+            BayesianConfig::conjugate().n_draws(256).prior_scale(1_000_000.0),
+        ))
+        .refute(suite)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let fresh = analysis.clone().run(&ctx).unwrap();
+    assert_eq!(identify_computations(&sink), 1, "fresh DBN-posterior execution identifies");
+    let mut prepared = analysis.prepare(&ctx).unwrap();
+    assert_eq!(identify_computations(&sink), 2, "prepare identifies the atoms once");
+    let click = prepared.estimate_series(&series, &ctx).unwrap();
+    let refreshed = prepared.refresh_series(series.clone(), &ctx).unwrap();
+    assert_eq!(
+        identify_computations(&sink),
+        2,
+        "prepared estimate and refresh clicks must reuse the frozen atom identification"
+    );
+    assert_eq!(click.support_status().unwrap().as_str(), "supported");
+    assert!(
+        (click.estimate().as_effect().unwrap().ate - fresh.estimate().as_effect().unwrap().ate)
+            .abs()
+            < 1e-12
+    );
+    assert!(
+        (refreshed.estimate().as_effect().unwrap().ate - click.estimate().as_effect().unwrap().ate)
+            .abs()
+            < 1e-12
+    );
+    // The one-shot facade prepares the checked plan and estimates from its
+    // retained atom proofs, so the fresh run reports the cached identification.
+    assert_eq!(cached_count(&fresh), 1, "fresh DBN-posterior execution seals then estimates");
+    assert_eq!(cached_count(&click), 1, "prepared execution must consume its cache exactly once");
+    assert_eq!(cached_count(&refreshed), 1, "same-schema refresh must reuse identification");
+    let post = fresh.posterior.as_ref().expect("DBN mixture posterior");
+    let click_post = click.posterior.as_ref().expect("prepared DBN mixture posterior");
+    let refreshed_post = refreshed.posterior.as_ref().expect("refreshed DBN mixture posterior");
+    assert_eq!(post.identification, IdentificationStatus::GraphDependent);
+    assert_eq!(click_post.identification, IdentificationStatus::GraphDependent);
+    assert!((post.unidentified_mass - unidentified_truth).abs() < 1e-12);
+    assert!((click_post.unidentified_mass - unidentified_truth).abs() < 1e-12);
+    assert!((refreshed_post.unidentified_mass - unidentified_truth).abs() < 1e-12);
+    let eq = post.effect_column().unwrap();
+    let click_eq = click_post.effect_column().unwrap();
+    let refreshed_eq = refreshed_post.effect_column().unwrap();
+    assert!((click_post.summaries.mean[click_eq] - post.summaries.mean[eq]).abs() < 1e-12);
+    assert!((refreshed_post.summaries.mean[refreshed_eq] - post.summaries.mean[eq]).abs() < 1e-12);
+    // The fixture is noise-free: observed Bayesian deviation is ~1e-5 under the 1e6 prior scale.
+    let tight = tolerance.min(1e-4);
+    assert_close("dbn bayes mean", post.summaries.mean[eq], effect_truth, tight);
+    assert_close("dbn click ate", click.estimate().as_effect().unwrap().ate, effect_truth, tight);
+    if suite != RefuteSuite::None {
+        assert!(!click.refutations.is_empty());
+        assert!(!click.predictive_checks.is_empty());
+        assert!(
+            click.diagnostics.iter().any(|d| d.code.as_ref() == "refute.envelope.effect_mixture"),
+            "DBN cheap/full must mix effect refuters across contributing atoms"
+        );
+        assert!(
+            click
+                .diagnostics
+                .iter()
+                .all(|d| d.code.as_ref() != "refute.dbn_posterior.effect_reference")
+        );
+    }
+    if suite == RefuteSuite::Full {
+        assert!(click_post.prior_sensitivity.is_some());
+    }
+}
+
+#[test]
+fn manufacturing_dbn_posterior_bayesian_sustained_multistep_envelope() {
+    assert_manufacturing_dbn_known_truth_mixture(
+        TemporalPolicy::sustained(-2, -1),
+        RefuteSuite::None,
+    );
+}
+
+#[test]
+fn manufacturing_dbn_posterior_multistep_sustained_supports_cheap_without_collapse() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let pin = &expected["temporal_effect"];
+    let n = usize::try_from(pin["n"].as_u64().unwrap()).unwrap();
+    let seed = pin["seed"].as_u64().unwrap();
+    let weights: Vec<f64> =
+        pin["posterior_weights"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let (series, _g, q) = white_noise_pulse_series(n, seed);
+    let q = q.with_policy(TemporalPolicy::sustained(-2, -1));
+    let gp = known_truth_dbn_posterior(pin, &weights, &q);
+    let ctx = ExecutionContext::for_tests(11);
+    for (inference, tol) in [
+        (InferenceMode::Frequentist, 1e-9),
+        (
+            InferenceMode::Bayesian(
+                BayesianConfig::conjugate().n_draws(64).prior_scale(1_000_000.0),
+            ),
+            1e-4,
+        ),
+    ] {
+        let result = Study::series(series.clone())
+            .graph_posterior(gp.clone())
+            .temporal_query(q.clone())
+            .inference(inference)
+            .refute(RefuteSuite::Cheap)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap()
+            .run(&ctx)
+            .unwrap();
+        assert_close(
+            "dbn multistep ate",
+            result.estimate().as_effect().unwrap().ate,
+            pin["expected_effect_given_identified"].as_f64().unwrap(),
+            tol,
+        );
+        assert!(!result.refutations.is_empty());
+    }
+}
+
+fn mediation_series(n: usize) -> (TimeSeriesData, MediationQuery) {
+    let mut b = CausalSchemaBuilder::new();
+    for name in ["t", "m", "y"] {
+        b.add_variable(
+            name,
+            ValueType::Continuous,
+            SmallRoleSet::from_hint(RoleHint::Context),
+            None,
+            None,
+            MeasurementSpec::default(),
+        )
+        .unwrap();
+    }
+    let schema = b.build().unwrap();
+    let mut t = vec![0.0; n];
+    let mut m = vec![0.0; n];
+    let mut y = vec![0.0; n];
+    for (i, slot) in t.iter_mut().enumerate() {
+        *slot = (0.071 * i as f64).sin() + 0.35 * (0.137 * i as f64).cos();
+    }
+    for i in 1..n {
+        m[i] = 0.8 * t[i - 1] + 0.12 * (0.43 * i as f64).sin();
+        y[i] = 0.25 * t[i - 1] + 0.55 * m[i] + 0.09 * (0.29 * i as f64).cos();
+    }
+    let cols = vec![
+        OwnedColumn::Float64(
+            Float64Column::new(VariableId::from_raw(0), Arc::from(t), ValidityBitmap::all_valid(n))
+                .unwrap(),
+        ),
+        OwnedColumn::Float64(
+            Float64Column::new(VariableId::from_raw(1), Arc::from(m), ValidityBitmap::all_valid(n))
+                .unwrap(),
+        ),
+        OwnedColumn::Float64(
+            Float64Column::new(VariableId::from_raw(2), Arc::from(y), ValidityBitmap::all_valid(n))
+                .unwrap(),
+        ),
+    ];
+    let storage = OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap();
+    let series = TimeSeriesData::try_new(
+        storage,
+        TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: n },
+    )
+    .unwrap();
+    let q = MediationQuery::binary(
+        VariableId::from_raw(0),
+        VariableId::from_raw(2),
+        [VariableId::from_raw(1)],
+        MediationContrast::Mediated,
+    );
+    (series, q)
+}
+
+fn known_truth_dbn_mediation_posterior(pin: &serde_json::Value, weights: &[f64]) -> GraphPosterior {
+    let identified_c = pin["identified_atom"]["contemporaneous_mask"].as_u64().unwrap();
+    let unidentified_c = pin["unidentified_atom"]["contemporaneous_mask"].as_u64().unwrap();
+    let identified_l = pin["identified_atom"]["lag_mask"].as_u64().unwrap();
+    let unidentified_l = pin["unidentified_atom"]["lag_mask"].as_u64().unwrap();
+    assert!(mask_is_dag(identified_c, 3));
+    assert!(mask_is_dag(unidentified_c, 3));
+    assert_eq!(pin["unidentified_atom"]["identification_error"], "NotCertified");
+    let variables = [VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2)];
+    let unidentified_graph =
+        temporal_dag_from_dbn_atoms(unidentified_c, unidentified_l, 3, 1, &variables).unwrap();
+    let q = MediationQuery::binary(
+        VariableId::from_raw(0),
+        VariableId::from_raw(2),
+        [VariableId::from_raw(1)],
+        MediationContrast::Mediated,
+    );
+    let error = TemporalMediationIdentifier {
+        allow_natural_controlled_alias: true,
+        ..TemporalMediationIdentifier::new()
+    }
+    .identify_with_horizon(&unidentified_graph, &q, 1)
+    .unwrap_err();
+    assert!(
+        matches!(error, IdentificationError::NotCertified { .. }),
+        "autoregressive mediation atom must remain unidentified, got {error:?}"
+    );
+    let contemporaneous_marginals = vec![0.0; 9];
+    let lagged_marginals: Vec<f64> = pin["lagged_edge_marginals"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_f64().unwrap())
+        .collect();
+    GraphPosterior::from_atoms(
+        3,
+        weights.to_vec(),
+        vec![identified_c, unidentified_c],
+        contemporaneous_marginals.clone(),
+        contemporaneous_marginals,
+        SamplingSummary {
+            ess: 1.0 / weights.iter().map(|w| w * w).sum::<f64>(),
+            diagnostics: InferenceDiagnostics::analytic("known_truth_mixtures"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_lagged_marginals(1, lagged_marginals)
+    .unwrap()
+    .with_lag_masks(vec![identified_l, unidentified_l])
+    .unwrap()
+    .with_algorithm("known_truth_fixture")
+}
+
+/// Without replicates the aggregate SE is withheld with a warning; no iid SE
+/// is substituted on the serially dependent lagged rows.
+#[test]
+fn manufacturing_dbn_posterior_frequentist_mediation_withholds_se_without_replicates() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let pin = &expected["temporal_mediation"];
+    let weights: Vec<f64> =
+        pin["posterior_weights"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let (series, q) = mediation_series(usize::try_from(pin["n"].as_u64().unwrap()).unwrap());
+    let result = Study::series(series)
+        .graph_posterior(known_truth_dbn_mediation_posterior(pin, &weights))
+        .query(CausalQuery::Mediation(q))
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(5))
+        .unwrap();
+    assert!(result.estimate().as_effect().unwrap().se_bootstrap().is_none());
+    assert!(result.estimate().as_effect().unwrap().se_analytic().is_nan());
+    assert!(
+        result
+            .diagnostics
+            .iter()
+            .any(|d| d.code.as_ref() == "estimate.dbn_posterior.mediation.no_uncertainty_method")
+    );
+    assert!(matches!(
+        result.mediation_grid().unwrap().slices[0].uncertainty,
+        antecedent_estimate::TemporalMediationUncertainty::Unavailable
+    ));
+}
+
+/// Two identified DBN atoms (the known-truth atom and a variant adding the
+/// lagged mediator edge `M_{t-1} → Y_t`) plus the unidentified atom: the
+/// published contrasts are the fixed-weight means of the atom fits, and one
+/// shared circular-block replicate refits both atoms for all three SEs.
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "one scenario kept in one body: the fixture, the run and the pinned assertions for manufacturing dbn posterior frequentist mediation mixes atoms in one replicate"
+)]
+fn manufacturing_dbn_posterior_frequentist_mediation_mixes_atoms_in_one_replicate() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let pin = &expected["temporal_mediation"];
+    let n = usize::try_from(pin["n"].as_u64().unwrap()).unwrap();
+    let tolerance = pin["effect_abs_tolerance"].as_f64().unwrap();
+    let effect_truth = pin["expected_effect_given_identified"].as_f64().unwrap();
+    let c = pin["identified_atom"]["contemporaneous_mask"].as_u64().unwrap();
+    let l = pin["identified_atom"]["lag_mask"].as_u64().unwrap();
+    let unidentified_l = pin["unidentified_atom"]["lag_mask"].as_u64().unwrap();
+    // Lag-mask bit `from * 3 + to`: M_{t-1} → Y_t is bit 5.
+    let lagged_mediator = l | (1 << 5);
+    let weights = [0.5, 0.3, 0.2];
+    let zeros = vec![0.0; 9];
+    let gp = GraphPosterior::from_atoms(
+        3,
+        weights.to_vec(),
+        vec![c, c, c],
+        zeros.clone(),
+        zeros,
+        SamplingSummary {
+            ess: 1.0 / weights.iter().map(|w| w * w).sum::<f64>(),
+            diagnostics: InferenceDiagnostics::analytic("known_truth_mixtures"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_lagged_marginals(1, vec![0.2, 1.0, 1.0, 0.0, 0.0, 0.3, 0.0, 0.0, 0.0])
+    .unwrap()
+    .with_lag_masks(vec![l, lagged_mediator, unidentified_l])
+    .unwrap()
+    .with_algorithm("known_truth_fixture");
+    let (series, q) = mediation_series(n);
+    let result = Study::series(series)
+        .graph_posterior(gp)
+        .query(CausalQuery::Mediation(q))
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(40)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(pin["seed"].as_u64().unwrap()))
+        .unwrap();
+    let structural = result.structural_response.as_ref().expect("structured posterior mass");
+    assert!(has_structural_aggregation_policy(
+        &result,
+        StructuralAggregationPolicy::GraphDependentAtoms,
+    ));
+    assert!((structural.identified_mass - 0.8).abs() < 1e-12, "{structural:?}");
+    assert!((structural.unidentified_mass - 0.2).abs() < 1e-12);
+    assert!(structural.unevaluable_mass.abs() < 1e-15);
+    let atom_values: Vec<(f64, f64)> = structural
+        .atoms
+        .iter()
+        .filter_map(|atom| match atom.value {
+            Some(antecedent_core::ResponseValue::Scalar(v)) => Some((atom.weight, v)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(atom_values.len(), 2);
+    // The lagged-mediator atom names another S(h), so the atoms disagree on estimand
+    // identity: no frozen-weight mean, no bootstrap band for one, and a graph-dependent
+    // status. The atoms keep their own values and the range of those values is published.
+    let effect = result.estimate().as_effect().unwrap();
+    assert!(effect.ate.is_nan(), "{}", effect.ate);
+    assert!(effect.se_bootstrap().is_none());
+    assert_eq!(result.identification.status, antecedent_core::IdentificationStatus::GraphDependent);
+    assert!(structural.conditional_on_identified.is_none());
+    // The known-truth atom recovers 0.44; the lagged-mediator atom is a
+    // different graph with its own S(h) and its own (graph-specific) value.
+    assert_close("med atom0", atom_values[0].1, effect_truth, tolerance.min(0.015));
+    assert!((atom_values[0].1 - atom_values[1].1).abs() > 1e-6, "{atom_values:?}");
+    assert!(
+        result
+            .diagnostics
+            .iter()
+            .any(|d| d.code.as_ref() == "identify.dbn_posterior.atom_horizon_sets_differ")
+    );
+    let lower = atom_values.iter().map(|(_, v)| *v).fold(f64::INFINITY, f64::min);
+    let upper = atom_values.iter().map(|(_, v)| *v).fold(f64::NEG_INFINITY, f64::max);
+    let set = structural.identified_set.as_ref().expect("atom range");
+    assert_eq!((set.lower[0], set.upper[0]), (lower, upper));
+    let slice = &result.mediation_grid().unwrap().slices[0];
+    let slice_set = slice.identified_set.as_ref().expect("the horizon's identified set");
+    assert_eq!((slice_set.lower, slice_set.upper), (lower, upper));
+    assert!(matches!(
+        slice.uncertainty,
+        antecedent_estimate::TemporalMediationUncertainty::Unavailable
+    ));
+    let codes: Vec<&str> = result.diagnostics.iter().map(|d| d.code.as_ref()).collect();
+    assert!(codes.contains(&"estimate.dbn_posterior.mediation.no_scalar_method"), "{codes:?}");
+    assert!(!codes.contains(&"estimate.dbn_posterior.mediation.shared_block"), "{codes:?}");
+}
+
+#[test]
+fn manufacturing_dbn_posterior_frequentist_mediation_refuses_multi_horizon() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let pin = &expected["temporal_mediation"];
+    let weights: Vec<f64> =
+        pin["posterior_weights"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let (series, query) = mediation_series(usize::try_from(pin["n"].as_u64().unwrap()).unwrap());
+    let mut query = query;
+    query.horizons = Arc::from([1u32, 2]);
+    let posterior = known_truth_dbn_mediation_posterior(pin, &weights);
+    let err = Study::series(series)
+        .graph_posterior(posterior)
+        .query(CausalQuery::Mediation(query))
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(43))
+        .unwrap_err();
+    assert!(
+        err.to_string().contains("one horizon") || err.to_string().contains("multi-horizon"),
+        "{err}"
+    );
+}
+
+#[test]
+fn manufacturing_dbn_posterior_mediation_retains_multiple_horizons() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let pin = &expected["temporal_mediation"];
+    let weights: Vec<f64> =
+        pin["posterior_weights"].as_array().unwrap().iter().map(|v| v.as_f64().unwrap()).collect();
+    let (series, query) = mediation_series(usize::try_from(pin["n"].as_u64().unwrap()).unwrap());
+    let mut query = query;
+    query.horizons = Arc::from([1u32, 2]);
+    let posterior = known_truth_dbn_mediation_posterior(pin, &weights);
+    let result = Study::series(series)
+        .graph_posterior(posterior)
+        .query(CausalQuery::Mediation(query))
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(256)))
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(43))
+        .unwrap();
+    assert_eq!(result.mediation_grid().unwrap().slices.len(), 2);
+    assert!(result.posterior.is_none());
+    assert!(result.mediation().is_none());
+}
+
+/// Two atoms, both genuinely identified (no autoregressive / not-certified
+/// atom): the plain known-truth atom, and a second atom whose S(h) also needs
+/// the lagged mediator (`lagged_mediator`, the same construction as
+/// `manufacturing_dbn_posterior_frequentist_mediation_mixes_atoms_in_one_replicate`).
+/// On a series too short to fit that atom's larger design, its estimation
+/// fails while identification did not: the failure must be counted as
+/// `unevaluable_mass`, not folded into `unidentified_mass`.
+#[test]
+fn manufacturing_dbn_posterior_bayesian_mediation_estimation_failure_is_not_unidentified_mass() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let pin = &expected["temporal_mediation"];
+    let c = pin["identified_atom"]["contemporaneous_mask"].as_u64().unwrap();
+    let l = pin["identified_atom"]["lag_mask"].as_u64().unwrap();
+    // Lag-mask bit `from * 3 + to`: M_{t-1} -> Y_t is bit 5.
+    let lagged_mediator = l | (1 << 5);
+    let weights = [0.6, 0.4];
+    let zeros = vec![0.0; 9];
+    let gp = GraphPosterior::from_atoms(
+        3,
+        weights.to_vec(),
+        vec![c, c],
+        zeros.clone(),
+        zeros,
+        SamplingSummary {
+            ess: 1.0 / weights.iter().map(|w| w * w).sum::<f64>(),
+            diagnostics: InferenceDiagnostics::analytic("known_truth_mixtures"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_lagged_marginals(1, vec![0.2, 1.0, 1.0, 0.0, 0.0, 0.4, 0.0, 0.0, 0.0])
+    .unwrap()
+    .with_lag_masks(vec![l, lagged_mediator])
+    .unwrap()
+    .with_algorithm("known_truth_fixture");
+    // Short enough that the extra-regressor atom's design cannot be fit
+    // (n below its column count plus the usual estimability floor), while the
+    // plain atom's smaller design still can be.
+    let (series, q) = mediation_series(3);
+    let result = Study::series(series)
+        .graph_posterior(gp)
+        .query(CausalQuery::Mediation(q))
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(256)))
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(43))
+        .unwrap();
+    let post = result.posterior.as_ref().expect("mixture posterior");
+    let demotion = result
+        .diagnostics
+        .iter()
+        .find(|d| d.code.as_ref() == "estimate.dbn_posterior.atom_demotion")
+        .expect("atom demotion diagnostic");
+    assert!(
+        demotion.message.contains("identify_unidentified=0"),
+        "both atoms are genuinely identified: {}",
+        demotion.message
+    );
+    assert!(
+        demotion.message.contains("estimate_demoted=1"),
+        "the lagged-mediator atom's estimation must fail on this short series: {}",
+        demotion.message
+    );
+    assert!(
+        post.unevaluable_mass > 0.0,
+        "an identified atom's estimation failure must be unevaluable_mass, not \
+         unidentified_mass: unidentified={} unevaluable={}",
+        post.unidentified_mass,
+        post.unevaluable_mass
+    );
+    assert!(
+        (post.unidentified_mass).abs() < 1e-12,
+        "no atom here is genuinely unidentified: unidentified={}",
+        post.unidentified_mass
+    );
+    assert_eq!(demotion.severity, antecedent_core::DiagnosticSeverity::Warning);
+}
+
+fn temporal_mean_curve(query: &TemporalEffectQuery) -> ResponseQuery {
+    ResponseQuery::new(ResponseFunctional::MeanCurve {
+        outcome: query.outcome,
+        treatment: ContinuousDomain::new(query.treatment, GridSpec::Values(Arc::from([0.0, 1.0]))),
+    })
+    .with_temporal(
+        TemporalResponseSpec::new(
+            vec![query.horizon_steps],
+            query.policy.clone(),
+            query.max_history_lag,
+        )
+        .unwrap(),
+    )
+}
+
+fn temporal_intervention_response(query: &TemporalEffectQuery) -> ResponseQuery {
+    ResponseQuery::new(ResponseFunctional::InterventionResponse {
+        outcome: query.outcome,
+        interventions: Arc::from([Intervention::set(query.treatment, Value::f64(1.0))]),
+    })
+    .with_temporal(
+        TemporalResponseSpec::new(
+            vec![query.horizon_steps],
+            query.policy.clone(),
+            query.max_history_lag,
+        )
+        .unwrap(),
+    )
+}
+
+fn response_values(result: &antecedent::StudyResult) -> Vec<f64> {
+    if let Some(mixture) = result.structural_response.as_ref() {
+        if let Some(value) = mixture.conditional_on_identified.as_ref() {
+            return response_value_points(value);
+        }
+    }
+    let response = result.response().expect("response");
+    match &response.estimate {
+        ResponseIdentification::PointIdentified(value)
+        | ResponseIdentification::PartiallyIdentified(value) => response_value_points(value),
+        ResponseIdentification::GraphDependent(atoms) => {
+            response_value_points(&atoms.first().expect("graph-dependent atom").1)
+        }
+        other @ ResponseIdentification::Unidentified { .. } => {
+            panic!("unexpected response estimate {other:?}")
+        }
+    }
+}
+
+fn response_value_points(value: &ResponseValue) -> Vec<f64> {
+    match value {
+        ResponseValue::Surface { mean, .. } => mean.to_vec(),
+        ResponseValue::Scalar(value) => vec![*value],
+        other => panic!("unexpected response value {other:?}"),
+    }
+}
+
+fn run_explicit_temporal_response(
+    series: &TimeSeriesData,
+    graph: TemporalDag,
+    query: ResponseQuery,
+    inference: InferenceMode,
+) -> antecedent::StudyResult {
+    Study::series(series.clone())
+        .graph(graph)
+        .query(CausalQuery::Response(query))
+        .inference(inference)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(11))
+        .unwrap()
+}
+
+#[test]
+fn dbn_posterior_intervention_response_cheap_and_full_mix_atom_refuters() {
+    let pin: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ))
+    .unwrap();
+    let temporal = &pin["temporal_effect"];
+    let n = usize::try_from(temporal["n"].as_u64().unwrap()).unwrap();
+    let seed = temporal["seed"].as_u64().unwrap();
+    let weights: Vec<f64> = temporal["posterior_weights"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|value| value.as_f64().unwrap())
+        .collect();
+    let (series, _graph, q) = white_noise_pulse_series(n, seed);
+    let response = temporal_intervention_response(&q);
+    for inference in [
+        InferenceMode::Frequentist,
+        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(32).prior_scale(1_000_000.0)),
+    ] {
+        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
+            let result = Study::series(series.clone())
+                .graph_posterior(known_truth_dbn_posterior(temporal, &weights, &q))
+                .query(CausalQuery::Response(response.clone()))
+                .inference(inference.clone())
+                .refute(suite)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap()
+                .run(&ExecutionContext::for_tests(11))
+                .unwrap();
+            assert_eq!(result.support_status().unwrap().as_str(), "supported");
+            assert!(
+                !result.refutations.is_empty(),
+                "{inference:?} {suite:?} must mix Pulse-native atom reports"
+            );
+            assert!(
+                result
+                    .diagnostics
+                    .iter()
+                    .any(|d| d.code.as_ref() == "refute.envelope.effect_mixture"
+                        || d.code.as_ref() == "refute.dbn_posterior.intervention_pulse_suite"),
+                "{inference:?} {suite:?} missing mixture diagnostic: {:?}",
+                result.diagnostics.iter().map(|d| d.code.as_ref()).collect::<Vec<_>>()
+            );
+        }
+    }
+}
+
+#[test]
+fn dbn_posterior_response_agrees_with_independent_atom_mix() {
+    // Both atoms share one backdoor-free adjustment set (the extra contemporaneous edge
+    // p_t -> d_t is not a confounder of p_{t-1} -> d_t), so they agree and the frozen-weight mix
+    // must reproduce that common value; the known truth {0, 0.9} is asserted independently. The
+    // weighting itself is pinned where atoms differ, by the mediation mixture test.
+    let (series, graph_a, q) = white_noise_pulse_series(80, 7);
+    let mut graph_b = graph_a.clone();
+    let p0 = ensure_lagged(&mut graph_b, VariableId::from_raw(0), Lag::CONTEMPORANEOUS).unwrap();
+    let d0 = ensure_lagged(&mut graph_b, VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    graph_b.insert_directed(p0, d0).unwrap();
+    let response = temporal_mean_curve(&q);
+    let inference = InferenceMode::Frequentist;
+    let a = run_explicit_temporal_response(&series, graph_a, response.clone(), inference.clone());
+    let b = run_explicit_temporal_response(&series, graph_b, response.clone(), inference.clone());
+    let values_a = response_values(&a);
+    let values_b = response_values(&b);
+    assert_eq!(values_a.len(), values_b.len());
+    assert_close("atom A truth", values_a[1], 0.9, 1e-9);
+    assert_close("atom B truth", values_b[1], 0.9, 1e-9);
+    let w_a = 0.55;
+    let w_b = 0.45;
+    let expected: Vec<f64> = values_a
+        .iter()
+        .zip(values_b.iter())
+        .map(|(left, right)| (w_a * left + w_b * right) / (w_a + w_b))
+        .collect();
+
+    let contemporaneous_a = AdjacencyMask::EMPTY;
+    let lag = 2u64;
+    let contemporaneous_b = set_edge(0, 2, 0, 1, true);
+    let gp = GraphPosterior::from_atoms(
+        2,
+        vec![w_a, w_b],
+        vec![contemporaneous_a, contemporaneous_b],
+        vec![0.0; 4],
+        vec![0.0; 4],
+        SamplingSummary {
+            ess: 1.0,
+            diagnostics: InferenceDiagnostics::analytic("independent_response_mix"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_lagged_marginals(1, vec![1.0, 0.0, 0.0, 0.0])
+    .unwrap()
+    .with_lag_masks(vec![lag, lag])
+    .unwrap();
+    let mixed = Study::series(series)
+        .graph_posterior(gp)
+        .query(CausalQuery::Response(response))
+        .inference(inference)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .run(&ExecutionContext::for_tests(11))
+        .unwrap();
+    assert_eq!(mixed.support_status().unwrap().as_str(), "supported");
+    // Both atoms share the same horizon estimand identity even though the DAGs
+    // differ; the functional mix is still a frozen-weight mean.
+    assert!(has_structural_aggregation_policy(
+        &mixed,
+        StructuralAggregationPolicy::SameEstimandWeightedMean,
+    ));
+    let got = response_values(&mixed);
+    assert_eq!(got.len(), expected.len());
+    for (value, want) in got.iter().zip(expected.iter()) {
+        assert!((value - want).abs() < 1e-8, "independent mix {value} != {want}");
+    }
+}
+
+#[test]
+fn manufacturing_dbn_posterior_discovered_prepare_reuses_identification() {
+    use antecedent::discovery::{
+        BayesianDiscoverParams, GraphMcmcSchedule, discover_dbn_posterior,
+    };
+
+    // A discovered posterior carries many atoms whose contemporaneous masks
+    // repeat across lag structures; the prepared path must key them without
+    // collision and must not re-identify on estimate or refresh clicks.
+    let (series, _g, q) = white_noise_pulse_series(400, 42);
+    let (ctx, sink) = recording_ctx(11);
+    let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
+    let schedule = GraphMcmcSchedule {
+        n_chains: 2,
+        n_warmup: 40,
+        n_draws: 60,
+        ..GraphMcmcSchedule::default()
+    };
+    let gp = discover_dbn_posterior(
+        &series,
+        &vars,
+        &BayesianDiscoverParams::default(),
+        1,
+        false,
+        &schedule,
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(identify_computations(&sink), 0, "structure discovery is not identification");
+    let analysis = Study::series(series.clone())
+        .graph_posterior(gp)
+        .temporal_query(q)
+        .inference(InferenceMode::Bayesian(
+            BayesianConfig::conjugate().n_draws(64).prior_scale(100.0),
+        ))
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let fresh = analysis.clone().run(&ctx).unwrap();
+    assert_eq!(identify_computations(&sink), 1);
+    let mut prepared = analysis.prepare(&ctx).unwrap();
+    assert_eq!(identify_computations(&sink), 2);
+    let click = prepared.estimate_series(&series, &ctx).unwrap();
+    let refreshed = prepared.refresh_series(series.clone(), &ctx).unwrap();
+    assert_eq!(identify_computations(&sink), 2, "clicks must not re-identify discovered atoms");
+    assert_eq!(click.support_status().unwrap().as_str(), "supported");
+    // The one-shot facade seals the discovered atoms, then estimates from them.
+    assert_eq!(cached_count(&fresh), 1);
+    assert_eq!(cached_count(&click), 1);
+    assert_eq!(cached_count(&refreshed), 1);
+    let post = fresh.posterior.as_ref().expect("DBN mixture posterior");
+    let click_post = click.posterior.as_ref().expect("prepared DBN mixture posterior");
+    let refreshed_post = refreshed.posterior.as_ref().expect("refreshed DBN mixture posterior");
+    assert!((0.0..=1.0).contains(&post.unidentified_mass));
+    assert!((click_post.unidentified_mass - post.unidentified_mass).abs() < 1e-12);
+    assert!((refreshed_post.unidentified_mass - post.unidentified_mass).abs() < 1e-12);
+    let eq = post.effect_column().unwrap();
+    let click_eq = click_post.effect_column().unwrap();
+    let refreshed_eq = refreshed_post.effect_column().unwrap();
+    assert!((click_post.summaries.mean[click_eq] - post.summaries.mean[eq]).abs() < 1e-12);
+    assert!((refreshed_post.summaries.mean[refreshed_eq] - post.summaries.mean[eq]).abs() < 1e-12);
+    assert_close("discovered mean", post.summaries.mean[eq], 0.9, 1e-3);
+}
+
+#[test]
+fn manufacturing_dbn_envelope_composed_prior_conflict() {
+    use antecedent::discovery::{
+        BayesianDiscoverParams, GraphMcmcSchedule, discover_dbn_posterior,
+    };
+    use antecedent_prob::{
+        ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
+        compose_external_priors,
+    };
+    use antecedent_validate::ConflictPolicy;
+
+    let (series, _g, q) = white_noise_pulse_series(400, 42);
+    let ctx = ExecutionContext::for_tests(11);
+    // Temporal pulse design is typically intercept + treatment (2 coefs).
+    let ncols = 2;
+    let mut mean = vec![0.0; ncols];
+    mean[1] = 0.9;
+    let mut source_prior = PriorSet::new();
+    source_prior.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior {
+        mean: Arc::from(mean),
+        variance: Arc::from(vec![0.25; ncols]),
+    }));
+    let sources = Arc::<[ExternalPriorSource]>::from(vec![ExternalPriorSource {
+        id: Arc::from("dbn_bank"),
+        prior: source_prior,
+        weight: ExternalPriorWeight::power(1.0).unwrap(),
+        ess: None,
+    }]);
+    let baseline = PriorSet::weakly_informative(ncols);
+    let composed = compose_external_priors(&sources, &baseline).unwrap();
+    let policy = ConflictPolicy::try_new(0.05, 1.0).unwrap();
+
+    // Discovery is now standalone: run it explicitly and feed the resulting
+    // `GraphPosterior` in via `.graph_posterior(..)` instead of the removed
+    // `.discover_dbn_posterior(..)` builder chain method.
+    let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
+    let schedule = GraphMcmcSchedule {
+        n_chains: 2,
+        n_warmup: 40,
+        n_draws: 60,
+        ..GraphMcmcSchedule::default()
+    };
+    let gp = discover_dbn_posterior(
+        &series,
+        &vars,
+        &BayesianDiscoverParams::default(),
+        1,
+        false,
+        &schedule,
+        &ctx,
+    )
+    .unwrap();
+
+    let analysis = Study::series(series)
+        .graph_posterior(gp)
+        .temporal_query(q)
+        .inference(InferenceMode::Bayesian(
+            BayesianConfig::conjugate().n_draws(48).prior_from_composed_with_baseline(
+                Arc::clone(&sources),
+                composed,
+                Some(policy),
+                baseline,
+            ),
+        ))
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let result = analysis.run(&ctx).unwrap();
+    let post = result.posterior.as_ref().expect("DBN mixture posterior");
+    assert_close(
+        "composed prior mean",
+        post.summaries.mean[post.effect_column().unwrap()],
+        0.9,
+        1e-4,
+    );
+    assert!(
+        post.conflict_summary.is_some()
+            || result.diagnostics.iter().any(|d| d.code.as_ref() == "bayes.prior_bank.conflict"),
+        "envelope should surface conflict when policy is set"
+    );
+}
+
+#[test]
+fn supplied_complete_temporal_pag_does_not_bypass_visibility() {
+    let (series, _g, q) = manufacturing_series(200);
+    let mut pag = antecedent_graph::TemporalPag::empty();
+    let p1 = pag.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+    let d0 = pag.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    pag.insert_directed(p1, d0).unwrap();
+    let analysis = Study::series(series)
+        .graph(AcceptedGraph::temporal_pag(pag))
+        .temporal_query(q)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let error = analysis.run(&ExecutionContext::for_tests(7)).unwrap_err();
+    assert!(matches!(error, antecedent::CausalError::NotIdentified { search_capped: false, .. }));
+    assert_eq!(error.reason_code(), Some("effect_not_identified"));
+    assert!(error.to_string().contains("no identified mass"));
+}
+
+#[test]
+fn incomplete_temporal_pag_does_not_certify_invisible_effect() {
+    let (series, _g, q) = manufacturing_series(200);
+    let mut pag = antecedent_graph::TemporalPag::empty();
+    let p1 = pag.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+    let d0 = pag.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    pag.insert_circle_arrow(p1, d0).unwrap();
+    let analysis = Study::series(series)
+        .graph(AcceptedGraph::temporal_pag(pag))
+        .temporal_query(q)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let error = analysis.run(&ExecutionContext::for_tests(7)).unwrap_err();
+    assert!(matches!(error, antecedent::CausalError::NotIdentified { search_capped: false, .. }));
+    assert_eq!(error.reason_code(), Some("effect_not_identified"));
+    assert!(error.to_string().contains("no identified mass"));
+}
+
+#[test]
+fn manufacturing_pressure_defect_bayesian() {
+    let expected: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/manufacturing/temporal_pressure_defect/expected.json"
+    ))
+    .unwrap();
+    let n = usize::try_from(expected["n"].as_u64().unwrap()).unwrap();
+    let expected_ate = expected["expected_ate"].as_f64().unwrap();
+    let tolerance = expected["ate_abs_tolerance"].as_f64().unwrap();
+    let interval_ns = expected["sampling_interval_ns"].as_u64().unwrap();
+    let treatment_lag = u32::try_from(expected["treatment_lag"].as_u64().unwrap()).unwrap();
+    let horizon_steps = u32::try_from(expected["horizon_steps"].as_u64().unwrap()).unwrap();
+    assert_eq!(expected["treatment"], "pressure");
+    assert_eq!(expected["outcome"], "defect");
+
+    let (series, g, q) = manufacturing_series(n);
+    assert_eq!(series.time_index().regularity, SamplingRegularity::Regular { interval_ns });
+    assert_eq!(q.policy, TemporalPolicy::pulse(-i32::try_from(treatment_lag).unwrap()));
+    assert_eq!(q.horizon_steps, horizon_steps);
+    let analysis = Study::series(series)
+        .graph(g)
+        .temporal_query(q)
+        .inference(InferenceMode::Bayesian(
+            BayesianConfig::conjugate().n_draws(256).prior_scale(100.0),
+        ))
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let ctx = ExecutionContext::for_tests(42);
+    let result = analysis.run(&ctx).unwrap();
+
+    let post = result.posterior.as_ref().expect("Bayesian temporal should attach posterior");
+    let eq = post.effect_column().unwrap();
+    let mean = post.summaries.mean[eq];
+    assert_close("pressure_defect mean", mean, expected_ate, tolerance.min(1e-4));
+    assert!((result.estimate().as_effect().unwrap().ate - mean).abs() < 1e-12);
+    let p_below = post.probability_below(0.0).unwrap();
+    assert!(p_below.is_finite(), "p_below_zero={p_below}");
+    let bytes = encode_causal_posterior_bytes(post, "temporal-pulse").unwrap();
+    let (meta, _) = decode_causal_posterior_bytes(&bytes).unwrap();
+    assert_eq!(meta.n_draws as usize, post.draws.n_draws);
+}
+
+/// A temporal PAG that reached the study via discovery must record the discovering
+/// algorithm, not the generic `supplied.` prefix.
+///
+/// Regression gate. The plan record's `discovery_algorithm` is surfaced to Python and
+/// serialized into artifacts, and `temporal_path` reads it to decide whether to emit the
+/// `temporal.pag.completed_to_dag` scientific diagnostic — the disclosure that
+/// identification went through PAG completion rather than class-aware temporal PAG ID.
+/// Recording a discovered graph as "supplied" makes a stored analysis misstate how its
+/// structure was obtained.
+#[test]
+fn discovered_temporal_pag_records_its_algorithm() {
+    let (series, _g, q) = manufacturing_series(80);
+    let mut pag = antecedent_graph::TemporalPag::empty();
+    let p1 = pag.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+    let d0 = pag.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    pag.insert_directed(p1, d0).unwrap();
+
+    // Arrives through the discovery-accept path, carrying its algorithm id.
+    let review = antecedent_graph::TemporalPagReview::from_pag(pag.clone(), "lpcmci");
+    let accepted = AcceptedGraph::accept(review).unwrap();
+    assert_eq!(accepted.algorithm_id(), Some("lpcmci"));
+
+    let plan = Study::series(series.clone())
+        .graph(accepted)
+        .temporal_query(q.clone())
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .plan(&ExecutionContext::for_tests(7))
+        .unwrap();
+    assert_eq!(
+        plan.logical.record.discovery_algorithm.as_deref(),
+        Some("lpcmci"),
+        "a discovered PAG must not be recorded as `supplied.`"
+    );
+
+    // An asserted PAG has no discovery algorithm.
+    let plan = Study::series(series)
+        .graph(AcceptedGraph::temporal_pag(pag))
+        .temporal_query(q)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .plan(&ExecutionContext::for_tests(7))
+        .unwrap();
+    assert_eq!(plan.logical.record.discovery_algorithm.as_deref(), None);
+}
+
+// ---------------------------------------------------------------------------
+// PulseEffect / SustainedEffect × TemporalDag × Frequentist × {cheap, full}
+// refuter coverage.
+//
+// `assurance/support/support_cells.toml` supports these 8 cells with
+// `staged = true`, but before this addition no test anywhere ever passed
+// `RefuteSuite::Cheap` or `RefuteSuite::Full` through the temporal Frequentist
+// path — every existing test used `RefuteSuite::None`. `execute_temporal`
+// (crates/antecedent/src/analysis/execute/temporal_path.rs) does wire
+// `run_refuters` with a `TemporalRefitContext`, so this closes a real gap
+// rather than a paper one: it exercises the suite and pins which refuters
+// the temporal-unfolded design actually runs (several of the static-DAG
+// refuters — Overlap, `OverlapRule`, Riesz, the drop-covariate Graph
+// refuter — are `NotApplicable` for a temporal unfolded design and are
+// silently dropped by `ValidationSuite::reports_only`, not surfaced as a
+// "skipped" report).
+//
+// The series is the same deterministic `t`/`y` design
+// `assurance/verification/conformance/response/temporal_dose_horizon` pins
+// (`y_i = 1 + 2*t_(i-1) + 3*t_(i-2)`, n chosen so both lag-aligned OLS
+// windows are exactly orthogonal): a `Pulse` at treatment lag 1 recovers the
+// structural coefficient 2.0 exactly, and the single-step `Sustained` window
+// at the same offset matches it (`assurance/support/support_cells.toml`'s own
+// "Projection matches Pulse at the same offset" language for the Sustained
+// cells).
+// ---------------------------------------------------------------------------
+
+fn dose_horizon_series() -> (TimeSeriesData, TemporalDag) {
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/response/temporal_dose_horizon/expected.json"
+    ))
+    .unwrap();
+    let n = usize::try_from(fixture["generation"]["n"].as_u64().unwrap()).unwrap();
+    let t: Vec<f64> = (0..n)
+        .map(|i| match i % 4 {
+            0 | 2 => 0.0,
+            1 => 1.0,
+            _ => -1.0,
+        })
+        .collect();
+    let y: Vec<f64> = (0..n)
+        .map(|i| {
+            1.0 + 2.0 * i.checked_sub(1).map_or(0.0, |j| t[j])
+                + 3.0 * i.checked_sub(2).map_or(0.0, |j| t[j])
+        })
+        .collect();
+
+    let mut builder = CausalSchemaBuilder::new();
+    builder
+        .add_variable(
+            "t",
+            ValueType::Continuous,
+            SmallRoleSet::from_hint(RoleHint::TreatmentCandidate),
+            None,
+            None,
+            MeasurementSpec::default(),
+        )
+        .unwrap();
+    builder
+        .add_variable(
+            "y",
+            ValueType::Continuous,
+            SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
+            None,
+            None,
+            MeasurementSpec::default(),
+        )
+        .unwrap();
+    let schema = builder.build().unwrap();
+    let columns = vec![
+        OwnedColumn::Float64(
+            Float64Column::new(VariableId::from_raw(0), Arc::from(t), ValidityBitmap::all_valid(n))
+                .unwrap(),
+        ),
+        OwnedColumn::Float64(
+            Float64Column::new(VariableId::from_raw(1), Arc::from(y), ValidityBitmap::all_valid(n))
+                .unwrap(),
+        ),
+    ];
+    let storage = OwnedColumnarStorage::try_new(schema, columns, None, None).unwrap();
+    let series = TimeSeriesData::try_new(
+        storage,
+        TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: n },
+    )
+    .unwrap();
+
+    let mut graph = TemporalDag::empty();
+    let t1 = ensure_lagged(&mut graph, VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+    let t2 = ensure_lagged(&mut graph, VariableId::from_raw(0), Lag::from_raw(2)).unwrap();
+    let y0 = ensure_lagged(&mut graph, VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+    graph.insert_directed(t1, y0).unwrap();
+    graph.insert_directed(t2, y0).unwrap();
+    (series, graph)
+}
+
+fn dose_horizon_pulse_query() -> TemporalEffectQuery {
+    TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+        .with_policy(TemporalPolicy::pulse(-1))
+        .with_horizon_steps(1)
+}
+
+/// Build + `prepare()` + `estimate_series()` (never the one-shot `.run()`) for a
+/// Frequentist temporal query, on either the explicit `TemporalDag` or the
+/// `AcceptedGraph::temporal_dag` wrapper for the `accepted` structure axis.
+///
+/// Returns the `estimate_series` `Result` directly (does not `unwrap()`): see
+/// `dose_horizon_full_suite_data_subset_masking_error` below — `RefuteSuite::Full`
+/// genuinely errors at every one of these coordinates, so callers must be able to
+/// assert the failure rather than have it hidden behind a panic message.
+fn run_temporal_frequentist_case(
+    accepted: bool,
+    query: TemporalEffectQuery,
+    suite: RefuteSuite,
+) -> Result<antecedent::result::StudyResult, antecedent::CausalError> {
+    let (series, graph) = dose_horizon_series();
+    let builder = Study::series(series.clone());
+    let builder = if accepted {
+        builder.graph(AcceptedGraph::temporal_dag(graph))
+    } else {
+        builder.graph(graph)
+    };
+    let analysis =
+        builder.temporal_query(query).refute(suite).bootstrap_replicates(0).build().unwrap_or_else(
+            |e| panic!("build failed for accepted={accepted}, suite={suite:?}: {e}"),
+        );
+    let ctx = ExecutionContext::for_tests(7);
+    let prepared = analysis
+        .prepare(&ctx)
+        .unwrap_or_else(|e| panic!("prepare failed for accepted={accepted}, suite={suite:?}: {e}"));
+    prepared.estimate_series(&series, &ctx)
+}
+
+fn assert_dose_horizon_ate(result: &antecedent::result::StudyResult) {
+    assert_eq!(result.support_status().unwrap().as_str(), "supported");
+    assert!(
+        (result.estimate().as_effect().unwrap().ate - 2.0).abs() < 1e-6,
+        "structural contrast is exactly 2.0 on the orthogonal-design fixture; got ate={}",
+        result.estimate().as_effect().unwrap().ate
+    );
+}
+
+/// `PlaceboAndRcc` (Placebo + `RandomCommonCause`, no `DataSubsetRefuter`) runs exactly
+/// those two refuters on this design. Historically this isolation was what pinned the
+/// since-fixed `DataSubsetRefuter` masking bug to that one refuter rather than the
+/// temporal refit path in general (see `assert_full_suite_data_subset_refuter_ran`);
+/// `Full` now also succeeds on the identical design, so this test just confirms the
+/// suite-restriction behavior on its own.
+#[test]
+fn dose_horizon_pulse_explicit_placebo_and_rcc_succeed() {
+    let result = run_temporal_frequentist_case(
+        false,
+        dose_horizon_pulse_query(),
+        RefuteSuite::PlaceboAndRcc,
+    )
+    .unwrap();
+    assert_dose_horizon_ate(&result);
+    let names: Vec<&str> = result.refutations.iter().map(|r| r.refuter.as_ref()).collect();
+    assert_eq!(names, vec!["placebo.treatment", "random.common_cause"]);
+}

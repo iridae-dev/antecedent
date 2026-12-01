@@ -65,10 +65,6 @@ name = "evsi_precision_calibration"
 path = "tests/evsi_precision_calibration.rs"
 
 [[test]]
-name = "sequential_evaluation_interval_construction"
-path = "tests/sequential_evaluation_interval_construction.rs"
-
-[[test]]
 name = "sequential_off_policy_interval_calibration"
 path = "tests/sequential_off_policy_interval_calibration.rs"
 
@@ -81,48 +77,8 @@ name = "suite_02"
 path = "tests/suite_02.rs"
 
 [[test]]
-name = "evsi_conjugate_reference"
-path = "tests/evsi_conjugate_reference.rs"
-
-[[test]]
-name = "graph_entropy_channel_reference"
-path = "tests/graph_entropy_channel_reference.rs"
-
-[[test]]
-name = "model_distinguish_reference"
-path = "tests/model_distinguish_reference.rs"
-
-[[test]]
-name = "ranking_statement_reference"
-path = "tests/ranking_statement_reference.rs"
-
-[[test]]
-name = "effect_width_reference"
-path = "tests/effect_width_reference.rs"
-
-[[test]]
-name = "winners_curse_reference"
-path = "tests/winners_curse_reference.rs"
-
-[[test]]
-name = "decision_reliability_reference"
-path = "tests/decision_reliability_reference.rs"
-
-[[test]]
-name = "decision_exact_reference"
-path = "tests/decision_exact_reference.rs"
-
-[[test]]
-name = "design_ranking_replay_reference"
-path = "tests/design_ranking_replay_reference.rs"
-
-[[test]]
 name = "certified_program_search_reference"
 path = "tests/certified_program_search_reference.rs"
-
-[[test]]
-name = "cells_01_finite_program_search"
-path = "tests/cells_01_finite_program_search.rs"
 
 [[test]]
 name = "decision_exact"
@@ -175,3 +131,11 @@ path = "tests/transported_decision_artifact_exact.rs"
 [[test]]
 name = "external_provider_exact"
 path = "tests/external_provider_exact.rs"
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"
+
+[[test]]
+name = "suite_engineering_02"
+path = "tests/suite_engineering_02.rs"

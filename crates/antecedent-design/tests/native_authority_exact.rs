@@ -17,10 +17,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ScientificQuantity;
-use antecedent_core::SupportStatus;
 use antecedent_design::composition_boundary::{
-    ActionStatus, BoundaryError, CalibrationStatus, DecisionInput, NativeExecutionRecord,
-    ProviderKind, ReceiptRef, SupportPolicy, SupportedVerdict, TrustEvidence, TrustRequirement,
+    ActionStatus, BoundaryError, DecisionInput, NativeExecutionRecord, SupportPolicy, SupportedVerdict, TrustEvidence, TrustRequirement,
     evaluate_with_support,
 };
 use antecedent_design::decision_contract::{
@@ -149,64 +147,3 @@ fn requiring_native_leaves_only_the_executed_source_and_its_hand_values_decide()
     assert_eq!(verdict, SupportedVerdict::Compared(Verdict::UniquelyOptimal("stay".into())));
 }
 
-#[test]
-fn unrestricted_the_first_listed_source_governs_and_trust_does_not_reorder() {
-    let n = build(
-        "N",
-        &source_n(),
-        &record("native-prov", "snapN", "exec-1"),
-        TrustRequirement::Unrestricted,
-    )
-    .unwrap();
-    let e = build("E", &source_e(), &TrustEvidence::None, TrustRequirement::Unrestricted).unwrap();
-    let (values, verdict) = utilities(&[e.clone(), n.clone()]);
-    assert_eq!(values, vec![("go".to_owned(), 10.0), ("stay".to_owned(), 4.0)]);
-    assert_eq!(verdict, SupportedVerdict::Compared(Verdict::UniquelyOptimal("go".into())));
-    let (values, verdict) = utilities(&[n, e]);
-    assert_eq!(values, vec![("go".to_owned(), 2.0), ("stay".to_owned(), 4.0)]);
-    assert_eq!(verdict, SupportedVerdict::Compared(Verdict::UniquelyOptimal("stay".into())));
-}
-
-#[test]
-fn only_a_matching_nonblank_record_grants_native_standing_and_keeps_the_exact_claim() {
-    let n = build(
-        "N",
-        &source_n(),
-        &record("native-prov", "snapN", "exec-1"),
-        TrustRequirement::Unrestricted,
-    )
-    .unwrap();
-    let p = n.provenance();
-    assert_eq!(p.provider_kind, ProviderKind::Native);
-    assert_eq!(p.trust, DistributionTrust::NativeSupported);
-    assert_eq!(p.calibration, CalibrationStatus::Exact);
-    assert_eq!(p.receipt, Some(ReceiptRef::NativeExecution { execution_id: "exec-1".into() }));
-
-    let unproven = [
-        TrustEvidence::None,
-        record("native-prov", "other-snapshot", "exec-1"),
-        record("other-prov", "snapN", "exec-1"),
-        record("native-prov", "snapN", "  "),
-    ];
-    for evidence in &unproven {
-        let input = build("N", &source_n(), evidence, TrustRequirement::Unrestricted).unwrap();
-        let p = input.provenance();
-        assert_eq!(p.provider_kind, ProviderKind::ExternalAttested);
-        assert_eq!(p.trust, DistributionTrust::Unverified);
-        assert_eq!(p.calibration, CalibrationStatus::ExactClaimUnverified);
-        assert_eq!(p.receipt, None);
-        assert_eq!(
-            build("N", &source_n(), evidence, TrustRequirement::Native).unwrap_err(),
-            BoundaryError::MetadataOnlyNativeClaim { input: "N".into() }
-        );
-    }
-    // An unmasked law is supported where a native record backs it, and missing evidence
-    // where nothing does.
-    assert_eq!(n.support().status_of(&quantity("p", "do(a=1)")), Some(SupportStatus::Supported));
-    let unproven =
-        build("N", &source_n(), &TrustEvidence::None, TrustRequirement::Unrestricted).unwrap();
-    assert_eq!(
-        unproven.support().status_of(&quantity("p", "do(a=1)")),
-        Some(SupportStatus::MissingEvidence)
-    );
-}

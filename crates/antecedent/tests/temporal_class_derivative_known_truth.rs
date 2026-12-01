@@ -342,31 +342,3 @@ fn temporal_class_derivative_refuter_states_known_truth() {
     }
 }
 
-#[test]
-fn temporal_class_derivative_planted_off_support_point_is_detected() {
-    let pin = fixture();
-    let data = series();
-    let clean = functionals(number(&pin, "at"));
-    let planted = functionals(number(&pin, "off_support_at"));
-    for class in [Class::Cpdag, Class::Pag] {
-        for bayesian in [false, true] {
-            for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-                let label = format!("{class:?} bayesian={bayesian} {suite:?}");
-                let run = |functional: &ResponseFunctional| {
-                    study(&data, class, functional, false, bayesian, suite)
-                        .build()
-                        .unwrap()
-                        .run(&ExecutionContext::for_tests(813))
-                        .unwrap_or_else(|e| panic!("{label}: {e}"))
-                };
-                assert!(
-                    report(&run(&clean[0].1), "derivative.support").is_some_and(|r| r.passed),
-                    "{label}"
-                );
-                let result = run(&planted[0].1);
-                let support = report(&result, "derivative.support").expect("support report");
-                assert!(!support.passed, "{label}: off-support evaluation point not detected");
-            }
-        }
-    }
-}

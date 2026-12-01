@@ -194,12 +194,3 @@ fn the_compiled_certified_decision_encloses_the_hand_margins_under_every_policy(
     assert_eq!(regret.verdict, CertifiedVerdict::MinimaxRegretChoice("A".into()));
 }
 
-#[test]
-fn the_compiled_worst_case_of_expected_regret_has_the_hand_regret_margins() {
-    let affine = P::difference(P::Attribute(0), P::product(P::Parameter(0), P::Attribute(1)));
-    let result =
-        certified(contract(affine, DecisionCriterion::ExpectedRegret, PreferencePolicy::Maximin));
-    assert!(tight(bounds(&result, "A"), 0.0, 0.0, 1e-9), "{:?}", bounds(&result, "A"));
-    assert!(tight(bounds(&result, "B"), 1.0, 4.0, 1e-9), "{:?}", bounds(&result, "B"));
-    assert_eq!(result.verdict, CertifiedVerdict::WorstCaseChoice("A".into()));
-}

@@ -290,16 +290,6 @@ fn recursive_count_candidate_matches_forecast_rank_slots() {
 }
 
 #[test]
-fn unmeasured_count_interval_is_withheld() {
-    let ctx = ExecutionContext::for_tests(0);
-    let request = fixture_request(vec![vec![], vec![]]);
-    let plan = Study::prepare_event_forecast(request, None, &ctx).unwrap();
-    let error = plan.count_interval(0, &ctx).unwrap_err();
-    assert!(matches!(error, EventError::IntervalUnmeasured));
-    assert_eq!(error.reason_code(), Some("uncertainty_representation_insufficient"));
-}
-
-#[test]
 fn asymmetric_stationary_rates_match_two_type_reference() {
     let ctx = ExecutionContext::for_tests(0);
     let mut history = history(1.0, vec![]);

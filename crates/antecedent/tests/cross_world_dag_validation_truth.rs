@@ -18,7 +18,6 @@
 
 use std::sync::Arc;
 
-use antecedent::analysis::RetainedOperation;
 use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, RefuteSuite, Study, StudyResult,
 };
@@ -362,72 +361,3 @@ fn nested_dag_validation_refutes_the_structural_direct_effect() {
     }
 }
 
-#[test]
-fn counterfactual_dag_validation_executes_from_the_retained_plan_without_the_builder() {
-    let ctx = ExecutionContext::for_tests(61);
-    let data = outcome_table(2.0);
-    for accepted in [false, true] {
-        for bayesian in [false, true] {
-            for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-                let coordinate = format!("accepted={accepted} bayesian={bayesian} {suite:?}");
-                let builder =
-                    counterfactual_builder(data.clone(), accepted, bayesian, suite, 1.5, 0.0);
-                let study = builder.clone().build().unwrap();
-                let prepared = study.prepare(&ctx).unwrap();
-                drop(builder);
-                drop(study);
-                let RetainedOperation::Counterfactual(plan) = prepared.retained_operation() else {
-                    panic!("{coordinate}: retained checked counterfactual plan")
-                };
-                assert_eq!(plan.graph().node_count(), 3, "{coordinate}");
-                let result = prepared.estimate(&data, &ctx).unwrap();
-                assert_eq!(result.support_status(), Some(CellStatus::Supported), "{coordinate}");
-                assert!(
-                    (result.counterfactual().unwrap().mean_ite - 3.0).abs() < 0.05,
-                    "{coordinate}"
-                );
-                assert!(
-                    result
-                        .refutations
-                        .iter()
-                        .any(|r| r.refuter.as_ref() == "target.placebo_treatment"),
-                    "{coordinate}"
-                );
-            }
-        }
-    }
-}
-
-#[test]
-fn nested_dag_validation_executes_from_the_retained_plan_without_the_builder() {
-    let ctx = ExecutionContext::for_tests(62);
-    let data = mediation_table(0.0);
-    for accepted in [false, true] {
-        for bayesian in [false, true] {
-            for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
-                let coordinate = format!("accepted={accepted} bayesian={bayesian} {suite:?}");
-                let builder = nested_builder(data.clone(), accepted, bayesian, suite);
-                let study = builder.clone().build().unwrap();
-                let prepared = study.prepare(&ctx).unwrap();
-                drop(builder);
-                drop(study);
-                let RetainedOperation::NestedCounterfactual(plan) = prepared.retained_operation()
-                else {
-                    panic!("{coordinate}: retained checked nested counterfactual plan")
-                };
-                assert_eq!(plan.graph().node_count(), 3, "{coordinate}");
-                let result = prepared.estimate(&data, &ctx).unwrap();
-                assert_eq!(result.support_status(), Some(CellStatus::Supported), "{coordinate}");
-                assert!((nde(&result) - 0.3).abs() < 0.02, "{coordinate}: {}", nde(&result));
-                assert_eq!(
-                    result
-                        .refutations
-                        .iter()
-                        .any(|r| r.refuter.as_ref() == "target.placebo_treatment"),
-                    suite != RefuteSuite::None,
-                    "{coordinate}"
-                );
-            }
-        }
-    }
-}

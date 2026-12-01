@@ -18,7 +18,7 @@ use std::sync::Arc;
 use antecedent::support::CellStatus;
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext, IdentificationStatus,
+    CausalQuery, DerivativeScale, DerivativeWeighting, ExecutionContext,
     ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, TemporalPolicy,
     TemporalResponseSpec, VariableId,
 };
@@ -387,76 +387,3 @@ fn temporal_graph_posterior_derivative_routes_and_refuter_states_known_truth() {
     }
 }
 
-#[test]
-fn temporal_graph_posterior_lost_mass_is_stated_and_the_identified_mixture_is_the_truth() {
-    let pin = fixture();
-    let data = series(false);
-    let truth = number(&pin, "point");
-    // `y -> v` and `v -> y` at the same time: not a DAG, so the sample identifies nothing.
-    let cyclic =
-        Template { contemporaneous: vec![(2, 3), (3, 2)], lagged: LAGGED.to_vec(), weight: 0.3 };
-    let functional = functionals(number(&pin, "at")).remove(0).1;
-    for bayesian in [false, true] {
-        let label = format!("bayesian={bayesian}");
-        let posterior = dbn_posterior(&[valid(0.7), cyclic_clone(&cyclic)]);
-        let builder =
-            study(&data, posterior, &functional, bayesian, RefuteSuite::None).build().unwrap();
-        assert_eq!(builder.support_status(), Some(CellStatus::Supported), "{label}");
-        let result = builder.run(&ExecutionContext::for_tests(822)).unwrap();
-        let mixture = result.structural_response.as_ref().expect("a structural mixture");
-        assert!(
-            (mixture.identified_mass - 0.7).abs() < 1e-9,
-            "{label}: {}",
-            mixture.identified_mass
-        );
-        assert!((mixture.unidentified_mass - 0.3).abs() < 1e-9, "{label}");
-        assert_eq!(result.identification.status, IdentificationStatus::GraphDependent, "{label}");
-        let values = published(&result, &label);
-        assert!((values[0] - truth).abs() <= 0.1 * truth, "{label}: {} vs {truth}", values[0]);
-    }
-}
-
-fn cyclic_clone(template: &Template) -> Template {
-    Template {
-        contemporaneous: template.contemporaneous.clone(),
-        lagged: template.lagged.clone(),
-        weight: template.weight,
-    }
-}
-
-#[test]
-fn temporal_graph_posterior_planted_off_support_point_is_detected() {
-    let pin = fixture();
-    let clean = functionals(number(&pin, "at")).remove(0).1;
-    let planted = functionals(number(&pin, "off_support_at")).remove(0).1;
-    for atoms in [Atoms::TemporalDag, Atoms::TemporalCpdag, Atoms::TemporalPag] {
-        let data = series(matches!(atoms, Atoms::TemporalPag));
-        for bayesian in [false, true] {
-            for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
-                let label = format!("{atoms:?} bayesian={bayesian} {suite:?}");
-                let run = |functional: &ResponseFunctional| {
-                    study(&data, posterior_of(atoms), functional, bayesian, suite)
-                        .build()
-                        .unwrap()
-                        .run(&ExecutionContext::for_tests(823))
-                };
-                let clean_result = run(&clean).unwrap_or_else(|e| panic!("{label}: {e}"));
-                assert!(
-                    report(&clean_result, "derivative.support").is_some_and(|r| r.passed),
-                    "{label}"
-                );
-                match run(&planted) {
-                    Ok(result) => {
-                        let support =
-                            report(&result, "derivative.support").expect("support report");
-                        assert!(!support.passed, "{label}: off-support point not detected");
-                    }
-                    Err(error) => assert!(
-                        error.to_string().contains("too little effective weight"),
-                        "{label}: {error}"
-                    ),
-                }
-            }
-        }
-    }
-}

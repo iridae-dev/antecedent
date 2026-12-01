@@ -85,46 +85,6 @@ fn seal(
 }
 
 #[test]
-fn the_trust_level_is_recoverable_from_the_artifact_and_part_of_its_identity() {
-    let (attested, attested_meta) = seal(ProviderTrust::ExternallyAttested).expect("attested");
-    let (verified, verified_meta) = seal(ProviderTrust::ExactRequestVerified).expect("verified");
-    let (plain, plain_meta) = TransportHandoffArtifact::seal(
-        &offer(),
-        &consumer(),
-        "effect",
-        TransportedInputPolicy::AcceptsTransported,
-    )
-    .expect("unlabelled");
-
-    assert_eq!(attested_meta.provider_trust.as_deref(), Some("externally_attested"));
-    assert_eq!(verified_meta.provider_trust.as_deref(), Some("verified_extension"));
-    assert_eq!(plain_meta.provider_trust, None);
-    assert_eq!(attested.provider_trust(), Some(ProviderTrust::ExternallyAttested));
-    assert_eq!(verified.provider_trust(), Some(ProviderTrust::ExactRequestVerified));
-    assert_eq!(plain.provider_trust(), None);
-
-    // The same claim at a different trust level is a different artifact.
-    assert_ne!(attested.identity(), verified.identity());
-    assert_ne!(attested.identity(), plain.identity());
-    // Neither is native target data.
-    assert!(!verified.is_native_target_data());
-
-    // Round trip through bytes keeps the label.
-    let bytes = TransportHandoffArtifact::to_bytes_with_provider_trust(
-        &offer(),
-        &consumer(),
-        "effect",
-        TransportedInputPolicy::AcceptsTransported,
-        ProviderTrust::ExactRequestVerified,
-        "handoff",
-    )
-    .expect("bytes");
-    let consumed =
-        TransportHandoffArtifact::from_bytes(&bytes, Some(verified.identity())).expect("consumes");
-    assert_eq!(consumed.provider_trust(), Some(ProviderTrust::ExactRequestVerified));
-}
-
-#[test]
 fn a_native_or_unverified_label_is_refused_and_an_edited_label_changes_identity() {
     for trust in [ProviderTrust::NativeSupported, ProviderTrust::Unverified] {
         assert_eq!(

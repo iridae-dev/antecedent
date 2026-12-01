@@ -25,7 +25,7 @@
     reason = "the shared cell fixtures are included whole; this file uses only their setup"
 )]
 
-#[path = "supported_compiler.rs"]
+#[path = "supported_compiler_engineering.rs"]
 mod fixtures;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};

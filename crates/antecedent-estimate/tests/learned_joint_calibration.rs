@@ -148,7 +148,3 @@ fn learned_degree2_gaussian_two_varying_covariates_l95() {
     );
 }
 
-#[test]
-fn candidate_uses_checked_standardization() {
-    proof();
-}

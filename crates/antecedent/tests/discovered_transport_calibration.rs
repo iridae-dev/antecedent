@@ -39,10 +39,7 @@ use antecedent_discovery::selective::{
     CiTestSpec, StaticAlgorithm, StaticDiscoveryContract, TemporalAlgorithm,
     TemporalDiscoveryContract, TemporalSelectiveDiscovery,
 };
-use antecedent_stats::ci::{
-    CiBatchRequest, CiWorkspace, ConditionalIndependenceTest, GSquared, SignificanceMethod,
-    SymbolicCmi,
-};
+use antecedent_stats::ci::GSquared;
 use antecedent_stats::{FdrAdjustment, MultipleTestingMethod, SparseDiscreteCi};
 use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
@@ -64,39 +61,6 @@ fn static_discrete_ci() -> CiTestSpec {
         "gsquared_analytic_sparse_fallback_symbolic_cmi_1023_within_stratum_permutations",
         Arc::new(SparseDiscreteCi::new(1023).unwrap()),
     )
-}
-
-#[test]
-fn sparse_discrete_ci_uses_the_declared_permutation_null() {
-    use antecedent_stats::SparseDiscreteCi;
-    use antecedent_stats::ci::{CiPreparationPlan, CiQuery, ConfidenceMethod};
-    let x = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
-    let y = [0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0];
-    let columns = [&x[..], &y[..]];
-    let queries = [CiQuery { x: 0, y: 1, z_start: 0, z_len: 0 }];
-    let request = CiBatchRequest {
-        columns: &columns,
-        queries: &queries,
-        z_flat: &[],
-        significance: SignificanceMethod::Analytic,
-        confidence: ConfidenceMethod::None,
-    };
-    let ctx = ExecutionContext::for_tests(71);
-    let provider = SparseDiscreteCi::new(199).unwrap();
-    let prepared = provider.prepare(&columns, &CiPreparationPlan::default(), &ctx).unwrap();
-    assert!(
-        GSquared::new().test_batch(&prepared, &request, &mut CiWorkspace::default(), &ctx).is_err()
-    );
-    let actual =
-        provider.test_batch(&prepared, &request, &mut CiWorkspace::default(), &ctx).unwrap();
-    let mut permutation = prepared;
-    permutation.plan.significance =
-        SignificanceMethod::BlockShuffle { replicates: 199, block_size: 1 };
-    let expected = SymbolicCmi::new()
-        .test_batch(&permutation, &request, &mut CiWorkspace::default(), &ctx)
-        .unwrap();
-    assert_eq!(actual.results[0].statistic.to_bits(), expected.results[0].statistic.to_bits());
-    assert_eq!(actual.results[0].p_value.to_bits(), expected.results[0].p_value.to_bits());
 }
 
 /// Why a replicate reported no interval, as a short stable label.
@@ -468,19 +432,6 @@ fn temporal_construction() -> Construction {
         functional: "target_interventional_contrast.pcmci_plus_full_allowed_edge_holm_including_contemporaneous.v1".into(),
         ..construction()
     }
-}
-
-#[test]
-fn temporal_construction_keeps_its_own_percentile_sampling_identity() {
-    let temporal = temporal_construction();
-    let pag = construction();
-    assert_eq!(temporal.graph_class, "TemporalCpdag");
-    assert_eq!(temporal.dependence, "block");
-    assert_eq!(temporal.interval_method, "block_percentile_bootstrap");
-    assert_eq!(temporal.se_kind, "percentile");
-    assert_eq!(pag.se_kind, "percentile_or_logical_support");
-    assert_ne!(temporal.interval_method, pag.interval_method);
-    assert_ne!(temporal.functional, pag.functional);
 }
 
 /// Complete-procedure coverage of the temporal contrast interval: PCMCI+ on the source series,

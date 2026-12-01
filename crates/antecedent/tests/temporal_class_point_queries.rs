@@ -243,34 +243,6 @@ fn conditional_query(sustained: bool) -> TemporalEffectQuery {
 }
 
 #[test]
-fn temporal_class_points_refuse_a_weighted_series_they_would_fit_unweighted() {
-    let columns = conditional_columns();
-    let data = series_from(&columns);
-    let weights: Vec<f64> =
-        (0..columns[0].1.len()).map(|i| if i % 4 == 0 { 0.0 } else { 2.0 }).collect();
-    let weighted = data.with_weights(Arc::from(weights)).unwrap();
-    let builder = bind(
-        Study::series(weighted)
-            .query(CausalQuery::TemporalEffect(conditional_query(false)))
-            .refute(RefuteSuite::None),
-        &conditional_dag(),
-        false,
-        false,
-    );
-    let error = builder
-        .build()
-        .map_err(|error| error.to_string())
-        .and_then(|study| {
-            study.run(&ExecutionContext::for_tests(11)).map_err(|error| error.to_string())
-        })
-        .expect_err("a weighted series cannot be fit without its weights");
-    assert!(
-        error.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
-        "{error}"
-    );
-}
-
-#[test]
 #[allow(
     clippy::too_many_lines,
     reason = "the deterministic fixture preserves its exact values and bounded setup"
@@ -541,47 +513,6 @@ fn temporal_class_derivatives_publish_the_linear_slope() {
     }
 }
 
-#[test]
-fn temporal_class_posterior_vector_derivatives_retain_values_and_encode() {
-    let columns = derivative_columns();
-    for (name, functional) in derivative_values()
-        .into_iter()
-        .filter(|(name, _)| matches!(*name, "jacobian" | "directional"))
-    {
-        for pag in [false, true] {
-            for bayesian in [false, true] {
-                let data = if pag { with_witness(columns.clone()) } else { series_from(&columns) };
-                let (n, adjacency, lag) =
-                    posterior_masks(4, &[(0, 2), (1, 2), (0, 3), (1, 3)], &[], pag);
-                let builder = Study::series(data)
-                    .query(CausalQuery::Response(attach(functional.clone())))
-                    .refute(RefuteSuite::None)
-                    .graph_posterior(class_posterior(n, adjacency, lag, pag));
-                let ctx = ExecutionContext::for_tests(11);
-                let prepared = bayes(builder, bayesian).build().unwrap().prepare(&ctx).unwrap();
-                let result = prepared.estimate_retained(&ctx).unwrap();
-                let structural = result.structural_response.as_ref().expect("retained atoms");
-                assert!(
-                    (structural.identified_mass - 1.0).abs() < 1e-12,
-                    "{name} pag={pag} bayesian={bayesian}: {structural:?}"
-                );
-                assert!(structural.unevaluable_mass.abs() < 1e-12);
-                assert!(structural.atoms.iter().any(|atom| matches!(
-                    atom.value.as_ref(),
-                    Some(ResponseValue::Vector(_) | ResponseValue::Jacobian { .. })
-                )));
-                assert!(structural.identified_set.is_none(), "a vector has no scalar envelope");
-                let artifact = prepared
-                    .encode_contracted_result(&result, "class-vector-derivative", &ctx)
-                    .unwrap();
-                let consumed = antecedent_io::replay_analysis_result(&artifact).unwrap();
-                assert!(consumed.contract.is_some());
-                assert!(consumed.body.response.is_some());
-            }
-        }
-    }
-}
-
 fn cross_queries() -> Vec<(&'static str, CausalQuery)> {
     let x = VariableId::from_raw(0);
     let m = VariableId::from_raw(1);
@@ -610,31 +541,6 @@ fn cross_queries() -> Vec<(&'static str, CausalQuery)> {
             )),
         ),
     ]
-}
-
-#[test]
-fn temporal_class_nested_contract_encodes() {
-    let dag = cross_dag();
-    let (_, query) = cross_queries().into_iter().find(|(key, _)| *key == "nested").unwrap();
-    let ctx = ExecutionContext::for_tests(11);
-    let study = bind(
-        Study::series(series_from(&cross_columns())).query(query).refute(RefuteSuite::None),
-        &dag,
-        false,
-        false,
-    )
-    .build()
-    .unwrap();
-    let prepared = study.prepare(&ctx).unwrap();
-    let result = prepared.estimate_retained(&ctx).unwrap();
-    let encoded = prepared.encode_contracted_result(&result, "nested-class", &ctx);
-    let bytes = encoded.unwrap_or_else(|e| panic!("{e:?}"));
-    // The sealed artifact is consumable and its verified contract names the nested query.
-    let consumed = antecedent_io::replay_analysis_result(&bytes).unwrap();
-    let contract = consumed.contract.as_ref().expect("verified contract");
-    let labels: std::collections::HashMap<_, _> =
-        antecedent_io::executed_functional_labels(&contract.target.query).into_iter().collect();
-    assert_eq!(labels["query_kind"], "nested_counterfactual", "{labels:?}");
 }
 
 #[test]

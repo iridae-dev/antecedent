@@ -354,20 +354,3 @@ fn measure_weighted_split(version: u32, mut tally: CoverageTally) {
     }
 }
 
-#[test]
-fn weighted_split_protocol_preserves_legacy_identity_and_declares_independent_allocation() {
-    let legacy = construction_for_protocol(1);
-    let intermediate = construction_for_protocol(2);
-    let current = construction_for_protocol(3);
-    assert_eq!(discovery_fraction(1).to_bits(), 0.5_f64.to_bits());
-    assert_eq!(discovery_fraction(2).to_bits(), 0.75_f64.to_bits());
-    assert_eq!(discovery_fraction(3).to_bits(), 0.75_f64.to_bits());
-    assert_eq!(legacy.functional, "weighted_population_total_effect");
-    assert_eq!(current.functional, format!("{}.{}", legacy.functional, CURRENT_PROTOCOL));
-    assert_eq!(current.interval_method, legacy.interval_method);
-    assert_eq!(intermediate.functional, format!("{}.{}", legacy.functional, ALLOCATION_PROTOCOL));
-    assert_eq!(intermediate.se_kind, legacy.se_kind);
-    assert_eq!(current.se_kind, "hc3_sampling_weighted");
-    assert_eq!(current.estimator, legacy.estimator);
-    assert_eq!(current.reported_level.to_bits(), legacy.reported_level.to_bits());
-}

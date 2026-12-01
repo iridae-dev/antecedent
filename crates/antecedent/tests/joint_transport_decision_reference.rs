@@ -236,22 +236,6 @@ fn the_effect_posterior_and_its_decision_equal_the_hand_solved_conjugate_posteri
     }
 }
 
-#[test]
-fn the_effect_decision_is_the_decision_of_the_planted_effect_not_of_the_baseline() {
-    // A baseline shift of 27 units leaves the planted effect, hence the verdict, unchanged,
-    // and moves the posterior of the effect only by the prior's shrinkage, written out here.
-    let low = analytic_posterior(3.0, 2.0);
-    let high = analytic_posterior(30.0, 2.0);
-    assert!((low.mean[0] - 2.0).abs() < 0.05 && (high.mean[0] - 2.0).abs() < 0.05);
-    let ctx = ExecutionContext::for_tests(91);
-    let result = compile_joint_transport_effect_decision(effect_request(30.0, 2.0, 1.0))
-        .unwrap()
-        .execute(&ctx)
-        .unwrap();
-    assert!((result.fit.target_effect_mean - high.mean[0]).abs() < 1e-9);
-    assert_eq!(result.decision.decision.verdict, Verdict::UniquelyOptimal("treat".into()));
-}
-
 fn predictive_request(
     base: f64,
     effect: f64,
@@ -346,57 +330,3 @@ fn the_predictive_worlds_follow_the_hand_solved_posterior_predictive_law() {
     }
 }
 
-/// A route's program reports the support decision of its unit; a run records what a release
-/// build would refuse only while a release build lacks evidence for that unit (a development
-/// build runs the route anyway, a release build with the unit supported records nothing).
-fn assert_support_is_reported_and_consulted(
-    plan_view: &antecedent::planner::PlanView,
-    refused: &[antecedent_core::support_gate::WouldRefuse],
-) {
-    let view = plan_view.unit_support().expect("the route is bound to its capability record");
-    assert_eq!(view.unit(), "transport.joint_transport_decision");
-    assert_eq!(view.supported(), view.status().as_str() == "supported");
-    assert_eq!(view.supported(), view.missing_evidence().is_empty());
-    if view.supported() && release_supports("transport.joint_transport_decision") {
-        assert!(refused.is_empty(), "{refused:?}");
-    }
-    assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
-}
-
-#[test]
-fn both_joint_transport_routes_report_and_consult_their_support_unit() {
-    let ctx = ExecutionContext::for_tests(91);
-    let plan = compile_joint_transport_effect_decision(effect_request(3.0, 2.0, 1.0)).unwrap();
-    plan.execute(&ctx).unwrap();
-    assert_support_is_reported_and_consulted(&plan.plan_view(), &ctx.would_refuse());
-
-    let (request, _) = predictive_request(3.0, 2.0, 1.0);
-    let ctx = ExecutionContext::for_tests(92);
-    let plan = compile_joint_transport_predictive_decision(request).unwrap();
-    plan.execute(&ctx).unwrap();
-    assert_support_is_reported_and_consulted(&plan.plan_view(), &ctx.would_refuse());
-}
-
-#[test]
-fn a_decision_off_the_effect_coordinate_and_an_impossible_correlation_refuse() {
-    // The effect decision reads exactly the target average-effect coordinate: a quantity that
-    // names another regime is not that coordinate.
-    let mut request = effect_request(3.0, 2.0, 1.0);
-    request.quantity.regime_id = "do(0=1)".into();
-    assert!(compile_joint_transport_effect_decision(request).is_err());
-    // A correlation of two disturbances lies in [-1, 1].
-    let (mut request, _) = predictive_request(3.0, 2.0, 1.0);
-    request.target_noise_correlation = 1.5;
-    assert!(compile_joint_transport_predictive_decision(request).is_err());
-    // A non-positive residual variance is no variance.
-    let (mut request, _) = predictive_request(3.0, 2.0, 1.0);
-    request.target_noise_variance = 0.0;
-    assert!(compile_joint_transport_predictive_decision(request).is_err());
-}
-
-/// Whether a release build supports the capability `unit`: no evidence missing. A development
-/// build supports a unit on its admitted compile recipe and records what a release build lacks.
-fn release_supports(unit: &str) -> bool {
-    antecedent_io_core::unit_support::capability_status(unit)
-        .is_some_and(|(_, missing)| missing.is_empty())
-}

@@ -1,4 +1,5 @@
 //! Independent known-Gaussian source/target DGP and original checked structural proof.
+#![allow(dead_code, reason = "shared by several test binaries, each of which uses a subset")]
 #![allow(clippy::cast_precision_loss, reason = "bounded source and row indices")]
 use super::candidate;
 use antecedent_core::{

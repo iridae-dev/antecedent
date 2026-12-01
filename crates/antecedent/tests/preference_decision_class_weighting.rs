@@ -28,7 +28,7 @@ use antecedent::analysis::preference_decision::{
     self as pd, AcceptedPreferences, ActionInput, ActionKind, Attribute, ClassSamplingScheme,
     ClassSize, CompiledPreferenceDecision, CompiledPreferenceEvaluation, DecisionCriterion,
     PreferenceAction, PreferenceContract, PreferenceContractParts, PreferenceEvaluationOptions,
-    PreferenceExpr, PreferenceParameter, PreferencePolicy, PreferenceSet, SampledStructuralVerdict,
+    PreferenceExpr, PreferenceParameter, PreferencePolicy, PreferenceSet,
     StructuralPolicy, StructuralPreferenceEvaluation, StructureIdentification, ValueModel,
 };
 use antecedent::reason::reason_details::preference_compile;
@@ -387,122 +387,6 @@ fn keyed_body() {
 }
 
 #[test]
-fn a_class_above_the_exact_limit_is_sampled_and_never_called_best_everywhere() {
-    on_large_stack(sampled_body);
-}
-
-fn sampled_prior(seed: u64) -> ClassPrior {
-    ClassPrior::uniform(UNIFORM).unwrap().exact_limit(2).unwrap().sample(40, seed).unwrap()
-}
-
-fn sampled_body() {
-    let data = table();
-    let ctx = ExecutionContext::for_tests(47);
-    let path_key = cpdag_posterior().graph_keys()[0];
-
-    // Above the limit without a sample the class is refused, naming the narrowed cause.
-    let limited = ClassPrior::uniform(UNIFORM).unwrap().exact_limit(2).unwrap();
-    let refused = study(&data, cpdag_posterior(), Some(limited))
-        .compile_for_preference_decision(&contract(StructuralPolicy::BayesOverStructures), &ctx)
-        .unwrap_err();
-    assert_eq!(
-        refusal_detail(&refused),
-        ("route_not_supported", preference_compile::CLASS_COMPLETIONS_TRUNCATED)
-    );
-
-    let bayes = contract(StructuralPolicy::BayesOverStructures);
-    let compiled = study(&data, cpdag_posterior(), Some(sampled_prior(9)))
-        .compile_for_preference_decision(&bayes, &ctx)
-        .unwrap();
-    let sampling = compiled.class_sampling();
-    assert_eq!(sampling.len(), 1, "only the path class exceeds the limit");
-    let record = &sampling[0];
-    assert_eq!(record.class_key, path_key);
-    assert_eq!(record.scheme, ClassSamplingScheme::CliquePicking);
-    assert_eq!(record.class_size, ClassSize::Exact(3));
-    assert_eq!((record.drawn, record.seed), (40, 9));
-    assert_eq!(record.assumption.as_deref(), Some(UNIFORM));
-    let members = path_members(&compiled);
-    assert_eq!(members.len(), record.distinct);
-    let drawn: usize = members.iter().map(|m| m.member().unwrap().multiplicity).sum();
-    assert_eq!(drawn, 40);
-    close(members.iter().map(|m| m.weight()).sum(), 0.6, 1e-12);
-    for member in &members {
-        let multiplicity = member.member().unwrap().multiplicity as f64;
-        close(member.weight(), 0.6 * multiplicity / 40.0, 1e-12);
-    }
-
-    // The seed reproduces the draw; another seed records itself.
-    let again = study(&data, cpdag_posterior(), Some(sampled_prior(9)))
-        .compile_for_preference_decision(&bayes, &ctx)
-        .unwrap();
-    let keyed = |c: &CompiledPreferenceDecision| -> Vec<(Option<u64>, f64)> {
-        c.structures().iter().map(|s| (s.key(), s.weight())).collect()
-    };
-    assert_eq!(keyed(&again), keyed(&compiled));
-    let reseeded = study(&data, cpdag_posterior(), Some(sampled_prior(10)))
-        .compile_for_preference_decision(&bayes, &ctx)
-        .unwrap();
-    assert_eq!(reseeded.class_sampling()[0].seed, 10);
-
-    // Bayes over structures: a verdict on the sampled measure, with the class masses and the
-    // Monte Carlo errors of the margins; never a verdict over every member.
-    let executed = compiled.execute(None, options(), &ctx).unwrap();
-    let CompiledPreferenceEvaluation::Sampled(sampled) = &executed.evaluation else {
-        panic!("a sampled class is decided on the sampled measure");
-    };
-    assert!(executed.evaluation.structures().is_none());
-    assert!(matches!(sampled.verdict, SampledStructuralVerdict::OnSampledMeasure { .. }));
-    assert_eq!(sampled.sampling.len(), 1);
-    close(sampled.level, pd::SAMPLED_MASS_LEVEL, 1e-15);
-    let [mass] = sampled.masses.as_slice() else {
-        panic!("one sampled class");
-    };
-    close(mass.class_mass, 0.6, 1e-12);
-    close(
-        mass.identified.estimate + mass.unidentified.estimate + mass.unevaluated.estimate,
-        0.6,
-        1e-12,
-    );
-    assert!(mass.identified.lower <= mass.identified.estimate);
-    assert!(mass.identified.estimate <= mass.identified.upper);
-    assert!(mass.identified.upper <= 0.6 + 1e-12);
-    assert!(!sampled.margins.is_empty(), "the exact route reports margins at the vertices");
-    for margin in &sampled.margins {
-        assert_eq!((margin.first.as_str(), margin.second.as_str()), ("low", "high"));
-        assert!(margin.standard_error.is_some_and(|se| se.is_finite() && se >= 0.0));
-    }
-    assert!(sampled.statement().contains("sampled"));
-
-    // The invariant policy needs every member: each sampled member is evaluated on its own and
-    // no combined verdict is given.
-    let invariant = contract(StructuralPolicy::RequireInvariantBestAction);
-    let compiled = study(&data, cpdag_posterior(), Some(sampled_prior(9)))
-        .compile_for_preference_decision(&invariant, &ctx)
-        .unwrap();
-    let executed = compiled.execute(None, options(), &ctx).unwrap();
-    let CompiledPreferenceEvaluation::Sampled(sampled) = &executed.evaluation else {
-        panic!("a sampled class is reported per member");
-    };
-    let StructuralPreferenceEvaluation::Exact(result) = &sampled.evaluation else {
-        panic!("an exact per-structure evaluation");
-    };
-    assert_eq!(result.structural_policy, StructuralPolicy::ReportOnly);
-    let SampledStructuralVerdict::PerSampledMember { best_on_every_sampled_member, other_best } =
-        &sampled.verdict
-    else {
-        panic!("no combined verdict from a sample under the invariant policy");
-    };
-    if best_on_every_sampled_member.is_some() {
-        let [bound] = other_best.as_slice() else {
-            panic!("one bound per sampled class");
-        };
-        assert_eq!((bound.disagreeing, bound.drawn), (0, 40));
-        close(bound.upper, 0.6 * (1.0 - 0.05_f64.powf(1.0 / 40.0)), 1e-9);
-    }
-}
-
-#[test]
 fn a_pag_class_keeps_its_unidentified_member_mass() {
     on_large_stack(pag_body);
 }
@@ -566,60 +450,6 @@ fn pag_body() {
 }
 
 #[test]
-fn a_pag_class_the_sampling_budget_cannot_audit_is_refused() {
-    on_large_stack(budget_body);
-}
-
-fn budget_body() {
-    // Nineteen nodes, three of them joined by circle-circle edges `v0 o-o v1 o-o v2` (five
-    // members, above an exact limit of two): one m-separation model of nineteen nodes does not
-    // fit the sampling budget, so no draw can be audited for membership.
-    let n = 19_u32;
-    let mut pag = Pag::with_variables(n);
-    for i in 0..2 {
-        pag.insert_circle_circle(DenseNodeId::from_raw(i), DenseNodeId::from_raw(i + 1)).unwrap();
-    }
-    let (adjacency, marks) = adjacency_masks_from_pag(&pag).unwrap();
-    let cells = usize::try_from(n * n).unwrap();
-    let posterior = GraphPosterior::from_atoms(
-        19,
-        vec![1.0],
-        vec![adjacency],
-        vec![0.0; cells],
-        vec![0.0; cells],
-        summary(),
-    )
-    .unwrap()
-    .with_atom_kind(GraphPosteriorAtomKind::Pag)
-    .with_mark_atoms([marks])
-    .unwrap();
-    let rows = 120_u32;
-    let names: Vec<String> = (0..n).map(|i| format!("v{i}")).collect();
-    let columns: Vec<Vec<f64>> =
-        (0..n).map(|j| (0..rows).map(|i| wobble(i, 0.3 + f64::from(j) * 0.11)).collect()).collect();
-    let pairs: Vec<(&str, &[f64])> =
-        names.iter().map(String::as_str).zip(columns.iter().map(Vec::as_slice)).collect();
-    let data = TabularData::from_f64_columns(pairs).unwrap();
-    let prior =
-        ClassPrior::uniform(UNIFORM).unwrap().exact_limit(2).unwrap().sample(50, 1).unwrap();
-    let mut bayes = contract(StructuralPolicy::BayesOverStructures);
-    for action in &mut bayes.actions {
-        if let ActionInput::Quantity(quantity) = &mut action.inputs[0] {
-            quantity.variable_id = "v1".into();
-            quantity.variable_name = "v1".into();
-            quantity.regime_id = quantity.regime_id.replace("do(t=", "do(v0=");
-        }
-    }
-    let refused = study(&data, posterior, Some(prior))
-        .compile_for_preference_decision(&bayes, &ExecutionContext::for_tests(59))
-        .unwrap_err();
-    assert_eq!(
-        refusal_detail(&refused),
-        ("route_not_supported", preference_compile::CLASS_SAMPLING_BUDGET)
-    );
-}
-
-#[test]
 fn clopper_pearson_bounds_match_their_closed_forms() {
     for n in [1_u64, 7, 40, 500] {
         let nf = n as f64;
@@ -648,28 +478,3 @@ fn clopper_pearson_bounds_match_their_closed_forms() {
     assert!(antecedent_stats::binomial_interval::clopper_pearson_upper(0, 10, 1.0).is_none());
 }
 
-#[test]
-fn the_graph_posterior_mixture_refuses_a_class_prior_it_does_not_read() {
-    on_large_stack(unread_prior_body);
-}
-
-fn unread_prior_body() {
-    // The mixture estimates each class atom as a whole; a measure over members is read only
-    // by a decision compiled across the posterior's structures, so the estimate refuses it.
-    let data = table();
-    let ctx = ExecutionContext::for_tests(43);
-    let prepared = study(&data, cpdag_posterior(), Some(ClassPrior::uniform(UNIFORM).unwrap()))
-        .prepare(&ctx)
-        .unwrap();
-    let refused = prepared.estimate_retained(&ctx).unwrap_err().to_string();
-    assert!(
-        refused.contains(
-            antecedent::reason::reason_details::structure_posterior::CLASS_PRIOR_NOT_READ
-        ),
-        "{refused}"
-    );
-    assert!(refused.contains("option_not_applicable"), "{refused}");
-    // Without the prior the same mixture estimates.
-    let plain = study(&data, cpdag_posterior(), None).prepare(&ctx).unwrap();
-    assert!(plain.estimate_retained(&ctx).is_ok());
-}

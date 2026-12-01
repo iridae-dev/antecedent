@@ -147,34 +147,3 @@ fn claim_labels_statuses_and_readable_values_follow_the_hand_derivation() {
     assert_eq!(consumed.value("r_joint", "v"), Some(3.0));
 }
 
-#[test]
-fn an_unsupplied_snapshot_reference_is_unresolved_but_does_not_fail_its_descendants() {
-    let consumed = consume(&bundle(MEAN_A), &SuppliedSources::default());
-    assert!(matches!(
-        consumed.node("snapshot").unwrap().status,
-        NodeStatus::ReferenceUnresolved { .. }
-    ));
-    assert_eq!(consumed.node("meanA").unwrap().status, NodeStatus::Verified);
-    assert_eq!(consumed.node("r_joint").unwrap().claim_label, Some(ClaimLabel::JointDraw));
-    // A wrong digest for the supplied snapshot fails the reference itself.
-    let wrong = consume(&bundle(MEAN_A), &SuppliedSources::default().with_data("S1", "other"));
-    assert!(matches!(
-        wrong.node("snapshot").unwrap().status,
-        NodeStatus::Failed { stage: BundleStage::GraphOrSnapshotMismatch, .. }
-    ));
-}
-
-#[test]
-fn changing_one_component_changes_the_digest_of_exactly_itself_and_its_descendants() {
-    let before = bundle(MEAN_A);
-    let after = bundle("law=mean_only;snap=S1;v=4");
-    let ids = [
-        "snapshot", "meanA", "jointB", "jointC", "r_mean", "r_mix", "r_joint", "r_strict", "r_bad",
-    ];
-    let changed: Vec<&str> = ids
-        .into_iter()
-        .filter(|id| before.chain_digest(id).unwrap() != after.chain_digest(id).unwrap())
-        .collect();
-    assert_eq!(changed, vec!["meanA", "r_mean", "r_mix", "r_strict"]);
-    assert_ne!(before.identity(), after.identity());
-}

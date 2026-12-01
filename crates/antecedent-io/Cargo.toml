@@ -77,13 +77,9 @@ name = "suite_01"
 path = "tests/suite_01.rs"
 
 [[test]]
-name = "suite_02"
-path = "tests/suite_02.rs"
+name = "sampled_counterfactual_transport_artifact_engineering"
+path = "tests/sampled_counterfactual_transport_artifact_engineering.rs"
 
 [[test]]
-name = "sample_split_effect_reference"
-path = "tests/sample_split_effect_reference.rs"
-
-[[test]]
-name = "sample_split_parent_set_effect_reference"
-path = "tests/sample_split_parent_set_effect_reference.rs"
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

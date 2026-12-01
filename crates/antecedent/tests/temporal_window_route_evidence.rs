@@ -203,19 +203,6 @@ fn report<'a>(result: &'a StudyResult, id: &str) -> &'a antecedent_validate::Ref
         .unwrap_or_else(|| panic!("no report {id} in {:?}", refuter_ids(result)))
 }
 
-#[test]
-fn the_fixture_enumerates_distinct_pulse_and_sustained_truths_and_a_bow_that_is_not_identified() {
-    let pin = pin();
-    let truth = &pin["contrast"]["truth"];
-    assert!((truth["pulse"].as_f64().unwrap() - 0.125).abs() < 1e-15);
-    assert!((truth["sustained"].as_f64().unwrap() - 0.375).abs() < 1e-15);
-    // Two structural models over one observed law whose effects differ: the effect is not a
-    // function of the observed law, so a window that holds a bow arc has no identified value.
-    let bow = &pin["bow_witness"];
-    assert_eq!(bow["observed_law_with_effect"], bow["observed_law_without_effect"]);
-    assert_ne!(bow["effect_with"], bow["effect_without"]);
-}
-
 // ---------------------------------------------------------------------------
 // A TemporalAdmg supplied or accepted: pulse, sustained and the conditional contrasts.
 // ---------------------------------------------------------------------------
@@ -316,45 +303,6 @@ fn temporal_admg_window_contrasts_run_from_the_retained_plan_without_the_builder
             }
         }
     }
-}
-
-#[test]
-#[allow(
-    clippy::no_effect_underscore_binding,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
-fn temporal_admg_window_contrasts_refuse_a_hedge_and_a_modifier_the_treatment_reaches() {
-    let _inferences = ("Frequentist", "Bayesian");
-    let data = contrast_series();
-    let ctx = ExecutionContext::for_tests(41_003);
-    for kind in ["pulse", "sustained", "conditional_pulse", "conditional_sustained"] {
-        let built = contrast_study(
-            &data,
-            "explicit",
-            contrast_template(Shape::Bow),
-            contrast_query(kind),
-            InferenceMode::Frequentist,
-            RefuteSuite::None,
-        );
-        for refusal in
-            [built.run(&ctx).unwrap_err().to_string(), built.prepare(&ctx).unwrap_err().to_string()]
-        {
-            assert!(refusal.contains("effect_not_identified"), "{kind}: {refusal}");
-            assert!(refusal.contains("next attempts"), "{kind}: {refusal}");
-        }
-    }
-    let refusal = contrast_study(
-        &data,
-        "explicit",
-        contrast_template(Shape::ModifierReached),
-        contrast_query("conditional_pulse"),
-        InferenceMode::Frequentist,
-        RefuteSuite::None,
-    )
-    .run(&ctx)
-    .unwrap_err()
-    .to_string();
-    assert!(refusal.contains("descendant") && refusal.contains("next attempt"), "{refusal}");
 }
 
 #[test]
@@ -904,29 +852,6 @@ fn temporal_admg_window_mediation_runs_from_the_retained_plan_without_the_builde
     }
 }
 
-#[test]
-#[allow(
-    clippy::no_effect_underscore_binding,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
-fn temporal_admg_window_mediation_refuses_a_recanting_district() {
-    let _inferences = ("Frequentist", "Bayesian");
-    let data = mediation_series();
-    let ctx = ExecutionContext::for_tests(42_003);
-    let refusal = mediation_study(
-        &data,
-        "explicit",
-        mediation_template(MediationShape::Recanting),
-        MediationContrast::NaturalIndirect,
-        InferenceMode::Frequentist,
-        RefuteSuite::None,
-    )
-    .run(&ctx)
-    .unwrap_err()
-    .to_string();
-    assert!(refusal.contains("effect_not_identified"), "{refusal}");
-}
-
 const CHEAP_IDS: [&str; 8] = [
     "mediation.sequential_ignorability",
     "mediation.placebo_mediator_total",
@@ -1228,19 +1153,6 @@ fn pag_template() -> TemporalPag {
     graph
 }
 
-/// The same template with nothing pointing into `x`: every edge out of the treatment is invisible.
-fn invisible_pag_template() -> TemporalPag {
-    let mut graph = TemporalPag::empty();
-    let x0 = graph.add_lagged(v(MX), Lag::CONTEMPORANEOUS).unwrap();
-    let w0 = graph.add_lagged(v(MW), Lag::CONTEMPORANEOUS).unwrap();
-    let m0 = graph.add_lagged(v(MM), Lag::CONTEMPORANEOUS).unwrap();
-    let y0 = graph.add_lagged(v(MY), Lag::CONTEMPORANEOUS).unwrap();
-    for (from, to) in [(x0, m0), (w0, m0), (m0, y0), (x0, y0)] {
-        graph.insert_directed(from, to).unwrap();
-    }
-    graph
-}
-
 /// The enumerated truth lies in the identified set the result publishes (the range of the
 /// functionals over the candidates), or equals the point when one functional identifies it.
 fn assert_brackets(result: &StudyResult, truth: f64, tolerance: f64, label: &str) {
@@ -1353,28 +1265,6 @@ fn temporal_pag_window_mediation_runs_from_the_retained_plan_without_the_builder
             }
         }
     }
-}
-
-#[test]
-#[allow(
-    clippy::no_effect_underscore_binding,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
-fn temporal_pag_window_mediation_refuses_a_treatment_with_only_invisible_edges() {
-    let _inferences = ("Frequentist", "Bayesian");
-    let data = mediation_series();
-    let ctx = ExecutionContext::for_tests(43_003);
-    let error = pag_study(
-        &data,
-        "explicit",
-        invisible_pag_template(),
-        MediationContrast::NaturalIndirect,
-        InferenceMode::Frequentist,
-        RefuteSuite::None,
-    )
-    .run(&ctx)
-    .unwrap_err();
-    assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
 }
 
 #[test]

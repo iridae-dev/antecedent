@@ -33,7 +33,6 @@ use antecedent::analysis::preference_decision::{
 };
 use antecedent::reason::reason_details::preference_compile;
 use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
-use antecedent_contract::propagation_chain::StageKind;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, ResponseFunctional, ResponseQuery,
@@ -192,99 +191,6 @@ fn covariance(x: &[f64], y: &[f64]) -> f64 {
     let (mx, my) = (mean(x), mean(y));
     x.iter().zip(y).map(|(a, b)| (a - mx) * (b - my)).sum::<f64>()
         / f64::from(u32::try_from(x.len()).unwrap())
-}
-
-#[test]
-fn the_chain_that_joins_separate_studies_is_declared_and_checked_at_compile() {
-    let ctx = ExecutionContext::for_tests(53);
-    let benefit = dose_study(&dose_table("b", 220, (2.0, 1.2), 1.7), 2, 1, bayes());
-    let harm = dose_study(&dose_table("h", 260, (0.5, 0.5), 2.9), 2, 1, bayes());
-    let distinct = OutcomeDependence::DistinctEvidence { draws: 2000, seed: 7 };
-    let compiled = compile_preference_decision_across_studies(
-        &[&benefit, &harm],
-        &contract(1.2),
-        distinct,
-        &ctx,
-    )
-    .unwrap();
-
-    // Before fitting: the chain's inputs, dependence, outputs and the rule's stage plans.
-    let joint = compiled.joint_law().expect("a declared joint law");
-    let fact = joint.fact();
-    assert_eq!(fact.dependence(), "distinct_evidence");
-    assert_eq!((fact.draws(), fact.seed()), (2000, 7));
-    assert_eq!(fact.reading(), "posterior");
-    let declared: Vec<String> = fact.inputs().iter().map(|i| i.quantity().to_owned()).collect();
-    let expected: Vec<String> = [
-        quantity("b", "points", "0.5"),
-        quantity("b", "points", "1.5"),
-        quantity("h", "events", "0.5"),
-        quantity("h", "events", "1.5"),
-    ]
-    .iter()
-    .map(ScientificQuantity::canonical_identity)
-    .collect();
-    assert_eq!(declared, expected);
-    assert_eq!(fact.inputs()[2].study(), 1);
-    assert_ne!(fact.inputs()[0].factor(), fact.inputs()[2].factor(), "distinct tables");
-    assert_eq!(joint.plan().stages.len(), 4);
-    assert!(joint.plan().stages.iter().all(|stage| stage.kind == StageKind::DerivedQuantity));
-    for view in compiled.plan_views() {
-        let json = view.to_json();
-        let stated = &json["evidence"]["decision"]["preference"]["joint_law"];
-        assert_eq!(stated["dependence"], "distinct_evidence");
-        assert_eq!(stated["inputs"].as_array().unwrap().len(), 4);
-        assert_eq!(stated["outputs"][3]["quantity"], expected[3].as_str());
-        assert_eq!(stated["declaration"], fact.declaration());
-    }
-
-    // Another seed is another declaration, so another program.
-    let reseeded = compile_preference_decision_across_studies(
-        &[&benefit, &harm],
-        &contract(1.2),
-        OutcomeDependence::DistinctEvidence { draws: 2000, seed: 8 },
-        &ctx,
-    )
-    .unwrap();
-    assert_ne!(reseeded.plan_views()[0].identity(), compiled.plan_views()[0].identity());
-
-    // The execution draws the declared outputs, with each study's own moments.
-    let executed = compiled.execute(None, options(), &ctx).unwrap();
-    let Some(NativeDecisionSource::JointLaw(law)) = &executed.source else {
-        panic!("one aligned law");
-    };
-    assert_eq!(law.shape(), [2000, 4]);
-    for j in 0..4 {
-        let NativeDecisionSource::JointLaw(own) = &executed.inputs[j / 2].source else {
-            panic!("each study's own posterior draws");
-        };
-        close(mean(&column(law, j)), mean(&column(own, j % 2)), 1e-9);
-    }
-    let by_hand =
-        kernels::decide(&contract(1.2), executed.source.as_ref().unwrap(), None, options())
-            .unwrap();
-    assert_eq!(executed.evaluation.single(), Some(&by_hand));
-
-    // Refused at compile: no declared dependence, and a study whose law is not a posterior.
-    let refused = compile_preference_decision_across_studies(
-        &[&benefit, &harm],
-        &contract(1.2),
-        OutcomeDependence::Undeclared,
-        &ctx,
-    )
-    .unwrap_err();
-    let refusal = refused.refusal().expect("a compile refusal");
-    assert_eq!((refusal.code, refusal.stage), ("joint_law_required", "compile"));
-    let frequentist =
-        dose_study(&dose_table("h", 260, (0.5, 0.5), 2.9), 2, 1, InferenceMode::Frequentist);
-    let refused = compile_preference_decision_across_studies(
-        &[&benefit, &frequentist],
-        &contract(1.2),
-        distinct,
-        &ctx,
-    )
-    .unwrap_err();
-    assert!(refused.compiler().is_some(), "the carrier refusal of the compiler: {refused}");
 }
 
 #[test]

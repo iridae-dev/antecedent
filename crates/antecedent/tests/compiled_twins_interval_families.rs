@@ -38,30 +38,10 @@
 )]
 
 use antecedent::Study;
-use antecedent::analysis::compiled_measured_interval::{MeasuredInference, MeasuredIntervalRun};
 use antecedent_core::ExecutionContext;
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(5)
-}
-
-/// The compiled run carries the direct measured inference bit for bit.
-fn assert_twin(direct: &MeasuredInference, run: &MeasuredIntervalRun) {
-    let (left, right) = (direct.report(), run.measured.report());
-    assert_eq!(left.scalars.len(), right.scalars.len());
-    for (a, b) in left.scalars.iter().zip(&right.scalars) {
-        assert_eq!(a.name, b.name);
-        assert_eq!(a.point.to_bits(), b.point.to_bits(), "point of {}", a.name);
-        assert_eq!(a.lower.to_bits(), b.lower.to_bits(), "lower bound of {}", a.name);
-        assert_eq!(a.upper.to_bits(), b.upper.to_bits(), "upper bound of {}", a.name);
-        assert_eq!(a.level.to_bits(), b.level.to_bits(), "level of {}", a.name);
-        assert_eq!(a.calibration, b.calibration, "calibration slot of {}", a.name);
-    }
-    assert_eq!(left, right, "the whole report");
-    assert_eq!(direct.export(), run.measured.export(), "the exported envelope");
-    assert_eq!(direct.source_artifact(), run.measured.source_artifact());
-    // The coverage that annotates the direct interval is recorded under this route.
-    assert_eq!(left.route, run.calibration_route);
 }
 
 /// `ln Gamma(n)` of a positive integer.
@@ -112,81 +92,14 @@ fn beta_quantile(a: u32, b: u32, p: f64) -> f64 {
     0.5 * (low + high)
 }
 
-#[test]
-fn the_independent_beta_quantiles_reproduce_closed_forms() {
-    // Beta(a, 1) has quantile p^(1/a); Beta(1, b) has 1 - (1 - p)^(1/b).
-    for p in [0.025, 0.5, 0.975] {
-        assert!((beta_quantile(5, 1, p) - p.powf(0.2)).abs() < 1e-9);
-        assert!((beta_quantile(1, 3, p) - (1.0 - (1.0 - p).powf(1.0 / 3.0))).abs() < 1e-9);
-    }
-}
-
 mod count_fitted {
-    use super::{Study, assert_twin, ctx};
+    use super::{Study, ctx};
     use antecedent::analysis::count_fitted_observation::{
-        CountFittedNodeWire, CountFittedObservation, ROUTE,
+        CountFittedNodeWire, CountFittedObservation,
     };
 
     fn levels() -> Vec<String> {
         vec!["0".into(), "1".into()]
-    }
-
-    /// `Z -> Y`, 100 rows: the fixture of the facade tests.
-    fn fitted() -> CountFittedObservation {
-        let nodes = vec![
-            CountFittedNodeWire {
-                name: "Z".into(),
-                levels: levels(),
-                parents: vec![],
-                counts: Some(vec![60, 40]),
-                declared_bits: None,
-            },
-            CountFittedNodeWire {
-                name: "Y".into(),
-                levels: levels(),
-                parents: vec![0],
-                counts: Some(vec![48, 12, 10, 30]),
-                declared_bits: None,
-            },
-        ];
-        CountFittedObservation::new(nodes, 100, "Y", "1", &[("Z".into(), "1".into())], Some(7))
-            .unwrap()
-    }
-
-    #[test]
-    fn the_compiled_count_fitted_interval_equals_the_direct_interval() {
-        for level in [0.95, 0.9, 0.5] {
-            let direct = fitted().interval(level, &ctx()).expect("reported");
-            let compiled = Study::compile_count_fitted_interval(fitted(), level).unwrap();
-            let run = compiled.execute(&ctx()).expect("reported");
-            assert_twin(&direct, &run);
-            assert_eq!(run.calibration_route, ROUTE);
-            let calibrated = fitted().calibrated_probability(level, &ctx()).unwrap();
-            assert_twin(&calibrated, &run);
-        }
-        // The draw count is part of the source; a changed count changes the program.
-        let more = fitted().with_draws(4000).unwrap();
-        let direct = more.interval(0.95, &ctx()).unwrap();
-        let run =
-            Study::compile_count_fitted_interval(more, 0.95).unwrap().execute(&ctx()).unwrap();
-        assert_twin(&direct, &run);
-    }
-
-    #[test]
-    fn a_refused_level_refuses_identically_through_the_compiled_route() {
-        let direct = fitted().interval(1.5, &ctx()).unwrap_err();
-        let compiled = Study::compile_count_fitted_interval(fitted(), 1.5).unwrap();
-        assert_eq!(compiled.execute(&ctx()).unwrap_err(), direct);
-    }
-
-    #[test]
-    fn the_count_fitted_program_identity_binds_the_counts_and_the_level() {
-        let identity = |observation: CountFittedObservation, level: f64| {
-            Study::compile_count_fitted_interval(observation, level).unwrap().lowered().identity()
-        };
-        assert_eq!(identity(fitted(), 0.95), identity(fitted(), 0.95));
-        assert_ne!(identity(fitted(), 0.95), identity(fitted(), 0.9));
-        assert_ne!(identity(fitted(), 0.95), identity(fitted().with_draws(4000).unwrap(), 0.95));
     }
 
     #[test]
@@ -219,11 +132,10 @@ mod count_fitted {
 }
 
 mod cohort_mean {
-    use super::{Study, assert_twin, ctx};
+    use super::{Study, ctx};
     use antecedent::analysis::cohort_decision::{
         CATE_FUNCTIONAL_ID, CohortBinding, CohortColumn, CohortDecisionSource, CohortOptions,
         ContrastDeclaration, FittedEffectModel, NativeCohortFit, fit_cohort_effect,
-        measured_cohort_interval,
     };
     use antecedent_io::quantity_wire::ScientificQuantityWire;
 
@@ -305,44 +217,6 @@ mod cohort_mean {
     }
 
     #[test]
-    fn the_compiled_cohort_interval_equals_the_direct_interval() {
-        let (x, t, y) = data(200);
-        let native = native_fit(&x, &t, &y);
-        let cohort = cohort_x(&x);
-        let source = source_of(&native, &cohort);
-        for level in [0.95, 0.9] {
-            let direct = measured_cohort_interval(&native, &source, level, &ctx()).unwrap();
-            let run = Study::compile_cohort_interval(native.clone(), source.clone(), level)
-                .unwrap()
-                .execute(&ctx())
-                .unwrap();
-            assert_twin(&direct, &run);
-        }
-        // An invalid level refuses identically.
-        let direct = measured_cohort_interval(&native, &source, 1.0, &ctx()).unwrap_err();
-        let compiled = Study::compile_cohort_interval(native, source, 1.0).unwrap();
-        assert_eq!(format!("{:?}", compiled.execute(&ctx()).unwrap_err()), format!("{direct:?}"));
-    }
-
-    #[test]
-    fn the_cohort_program_identity_binds_the_fit_the_cohort_and_the_level() {
-        let (x, t, y) = data(200);
-        let native = native_fit(&x, &t, &y);
-        let source = source_of(&native, &cohort_x(&x));
-        let identity = |level: f64| {
-            Study::compile_cohort_interval(native.clone(), source.clone(), level)
-                .unwrap()
-                .lowered()
-                .identity()
-        };
-        assert_eq!(identity(0.95), identity(0.95));
-        assert_ne!(identity(0.95), identity(0.9));
-        let other_cohort = source_of(&native, &cohort_x(&x)[..50]);
-        let other = Study::compile_cohort_interval(native.clone(), other_cohort, 0.95).unwrap();
-        assert_ne!(identity(0.95), other.lowered().identity());
-    }
-
-    #[test]
     fn the_compiled_cohort_interval_is_centred_on_the_true_cohort_mean_effect() {
         let (x, t, y) = data(200);
         let native = native_fit(&x, &t, &y);
@@ -363,7 +237,7 @@ mod cohort_mean {
 
 /// Beta-Bernoulli Thompson sampling with uniform priors, as in the adaptive facade tests.
 mod adaptive {
-    use super::{Study, assert_twin, beta_quantile, ctx};
+    use super::{Study, beta_quantile, ctx};
     use antecedent::analysis::adaptive_inference::{
         AdaptiveDesignDeclaration, AdaptiveInferenceSession, AdaptiveRequest, AssignmentFamily,
         DelayMechanism, InterimAnalysis, MonitoringStrategy, OutcomeAvailability, OutcomeStructure,
@@ -458,47 +332,6 @@ mod adaptive {
     }
 
     #[test]
-    fn the_compiled_adaptive_interval_equals_the_direct_interval() {
-        let session = session(thompson_trial([0.3, 0.5], 200, &[100, 200], 5));
-        let other_prior =
-            AdaptiveRequest::BayesianPosterior { look: 1, prior_alpha: 2.0, prior_beta: 3.0 };
-        for (request, id) in [(posterior(), "thompson"), (other_prior, "other-prior")] {
-            let direct = session.measured_interval(&request, id, &ctx()).expect("reported");
-            let run = Study::compile_adaptive_interval(&session, request, id)
-                .unwrap()
-                .execute(&ctx())
-                .expect("reported");
-            assert_twin(&direct, &run);
-            assert_eq!(run.calibration_route, "adaptive_interval");
-        }
-        // A paradigm the cell does not support refuses identically.
-        let weighting = AdaptiveRequest::AdaptiveWeighting {
-            look: 1,
-            plus_arm: 1,
-            minus_arm: Some(0),
-            scheme: "variance_stabilizing".to_owned(),
-            prior_mean: 0.5,
-            prior_strength: 1.0,
-            size_weighted: false,
-        };
-        let direct = session.measured_interval(&weighting, "weighting", &ctx()).unwrap_err();
-        let compiled = Study::compile_adaptive_interval(&session, weighting, "weighting").unwrap();
-        assert_eq!(compiled.execute(&ctx()).unwrap_err(), direct);
-    }
-
-    #[test]
-    fn the_adaptive_program_identity_binds_the_request_and_the_contract() {
-        let first = session(thompson_trial([0.3, 0.5], 200, &[100, 200], 5));
-        let second = session(thompson_trial([0.3, 0.5], 200, &[100, 200], 6));
-        let identity = |session: &AdaptiveInferenceSession, request: AdaptiveRequest, id: &str| {
-            Study::compile_adaptive_interval(session, request, id).unwrap().lowered().identity()
-        };
-        assert_eq!(identity(&first, posterior(), "a"), identity(&first, posterior(), "a"));
-        assert_ne!(identity(&first, posterior(), "a"), identity(&first, posterior(), "b"));
-        assert_ne!(identity(&first, posterior(), "a"), identity(&second, posterior(), "a"));
-    }
-
-    #[test]
     fn the_compiled_thompson_interval_is_the_recounted_beta_posterior() {
         let declaration = thompson_trial([0.3, 0.5], 200, &[100, 200], 5);
         // Successes and failures of the second arm over every unit available at the last look.
@@ -532,7 +365,7 @@ mod adaptive {
 
 /// A categorical choice study: four of six respondents choose the first of three options.
 mod choice {
-    use super::{Study, assert_twin, beta_quantile, ctx};
+    use super::{Study, beta_quantile, ctx};
     use antecedent::analysis::choice_inference::{
         ChoiceDesignDeclaration, ChoiceInferenceSession, ChoiceKernel, ChoiceLook, ChoiceRequest,
         ChoiceRespondent, StudyCandidate,
@@ -859,24 +692,6 @@ mod choice {
     }
 
     #[test]
-    fn the_compiled_choice_interval_equals_the_direct_interval() {
-        let session = session();
-        let request = ChoiceRequest::Posterior { look: 0 };
-        let direct = session.measured_interval(&request, "choice", &ctx()).expect("reported");
-        let run = Study::compile_choice_interval(&session, request, "choice")
-            .unwrap()
-            .execute(&ctx())
-            .expect("reported");
-        assert_twin(&direct, &run);
-        assert_eq!(run.calibration_route, "choice_interval");
-        // A look the study does not declare refuses identically.
-        let missing = ChoiceRequest::Posterior { look: 3 };
-        let direct = session.measured_interval(&missing, "missing", &ctx()).unwrap_err();
-        let compiled = Study::compile_choice_interval(&session, missing, "missing").unwrap();
-        assert_eq!(compiled.execute(&ctx()).unwrap_err(), direct);
-    }
-
-    #[test]
     fn the_compiled_choice_interval_is_the_beta_marginal_of_the_dirichlet_posterior() {
         // Uniform Dirichlet(1, 1, 1) and counts (4, 1, 1): the posterior is Dirichlet(5, 2, 2),
         // whose first share is Beta(5, 4) with mean 5/9.
@@ -946,10 +761,10 @@ mod choice {
 
 /// The exact-count dynamic SCM panel of the estimator tests.
 mod temporal {
-    use super::{Study, assert_twin, ctx};
+    use super::{Study, ctx};
     use antecedent::analysis::compiled_temporal_interval::TemporalDependentIntervalRequest;
-    use antecedent::analysis::{IntervalEstimand, temporal_dependent_interval};
-    use antecedent_core::ExecutionContext;
+    use antecedent::analysis::IntervalEstimand;
+    
     use antecedent_estimate::temporal_dependent_interval::{
         DependentIntervalConfig, SequenceHistory, UnitHistories,
     };
@@ -1020,61 +835,6 @@ mod temporal {
             estimand(),
             config(),
         )
-    }
-
-    #[test]
-    fn the_compiled_temporal_interval_equals_the_direct_interval() {
-        let direct =
-            temporal_dependent_interval(SNAPSHOT, Some(units(30)), SEQUENCE, estimand(), &config())
-                .expect("reported");
-        let compiled = Study::compile_temporal_dependent_interval(request()).unwrap();
-        // The direct entry runs under the production context of the design's seed; the
-        // compiled route under the caller's. The stream is seeded from the design.
-        for context in [ExecutionContext::production_default(config().seed), ctx()] {
-            let run = compiled.execute(&context).expect("reported");
-            assert_twin(&direct, &run);
-            assert_eq!(run.calibration_route, "temporal_interval");
-        }
-        // Too few units refuse identically.
-        let short = TemporalDependentIntervalRequest::new(
-            SNAPSHOT,
-            Some(units(4)),
-            SEQUENCE,
-            estimand(),
-            config(),
-        );
-        let direct =
-            temporal_dependent_interval(SNAPSHOT, Some(units(4)), SEQUENCE, estimand(), &config())
-                .unwrap_err();
-        let refused =
-            Study::compile_temporal_dependent_interval(short).unwrap().execute(&ctx()).unwrap_err();
-        assert_eq!(format!("{refused:?}"), format!("{direct:?}"));
-    }
-
-    #[test]
-    fn the_temporal_program_identity_binds_the_units_and_the_design() {
-        let identity = |request: TemporalDependentIntervalRequest| {
-            Study::compile_temporal_dependent_interval(request).unwrap().lowered().identity()
-        };
-        assert_eq!(identity(request()), identity(request()));
-        let reseeded = TemporalDependentIntervalRequest::new(
-            SNAPSHOT,
-            Some(units(30)),
-            SEQUENCE,
-            estimand(),
-            DependentIntervalConfig { seed: 8, ..config() },
-        );
-        assert_ne!(identity(request()), identity(reseeded));
-        let mut changed = units(30);
-        changed[0].histories[0].y = 1.0 - changed[0].histories[0].y;
-        let edited = TemporalDependentIntervalRequest::new(
-            SNAPSHOT,
-            Some(changed),
-            SEQUENCE,
-            estimand(),
-            config(),
-        );
-        assert_ne!(identity(request()), identity(edited));
     }
 
     #[test]

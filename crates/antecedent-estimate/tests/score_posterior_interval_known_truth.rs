@@ -66,15 +66,6 @@ fn assert_exact_law(name: &str, posterior: &ScorePosterior, scores: &[f64]) {
 }
 
 #[test]
-fn the_exact_law_is_uniform_for_two_scores_and_triangular_for_three() {
-    // Two scores: the mean is uniform between them. Three scores 0, 1, 2: the density is the
-    // triangle on [0, 2], so the distribution function at 1/2 is 1/8 and at 1 is 1/2.
-    assert!((exact_cdf(&[1.0, 3.0], 1.5) - 0.25).abs() < 1e-15);
-    assert!((exact_cdf(&[0.0, 1.0, 2.0], 0.5) - 0.125).abs() < 1e-15);
-    assert!((exact_cdf(&[0.0, 1.0, 2.0], 1.0) - 0.5).abs() < 1e-15);
-}
-
-#[test]
 fn the_sequential_regime_interval_is_the_exact_central_interval_of_the_hand_scores() {
     // Always-treat regime over two periods with p = 1/2 and no censoring. Backward from the
     // outcome: on a period whose action matches the regime, next = q + (next - q) / p;

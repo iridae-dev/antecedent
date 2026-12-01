@@ -238,15 +238,6 @@ fn graph_posterior_weighted_target_interval_covers_under_thin_overlap() {
     );
 }
 
-#[test]
-fn a_target_far_from_the_rows_is_refused_on_every_replicate() {
-    // The kernel at centre 6 with bandwidth 0.3 leaves no arm with effective rows.
-    let n = BASE_ROWS / 2;
-    for rep in 0..20 {
-        assert!(interval(6.0, 0.3, n, grid_seed(SEED_BASE + rep)).is_none());
-    }
-}
-
 fn assert_posterior_coverage_over(test: &'static str, centre: f64, bandwidths: &[f64]) {
     let n = grid_n(BASE_ROWS);
     for &bandwidth in bandwidths {
@@ -285,10 +276,3 @@ fn graph_posterior_weighted_target_credible_interval_covers_across_bandwidths() 
     );
 }
 
-#[test]
-fn a_target_far_from_the_rows_is_refused_under_bayesian_inference() {
-    let n = BASE_ROWS / 2;
-    for rep in 0..20 {
-        assert!(posterior_interval(6.0, 0.3, n, grid_seed(SEED_BASE + rep)).is_none());
-    }
-}

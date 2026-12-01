@@ -1,6 +1,7 @@
 //! Shared absolute comparisons and coded-refusal unpacking for estimate integration tests.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
+#![allow(dead_code, reason = "shared by several test binaries, each of which uses a subset")]
 
 use antecedent_estimate::EstimationError;
 

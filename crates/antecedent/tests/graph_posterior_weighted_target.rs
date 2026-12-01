@@ -206,58 +206,6 @@ fn the_route_equals_the_hand_mixture_over_the_answered_mass() {
     assert!(between > 0.0);
 }
 
-#[test]
-fn the_route_names_the_target_and_the_mixture_in_its_record() {
-    let result = route();
-    let unit = result.unit().expect("the weighted posterior has an exact owner");
-    assert_eq!(
-        (unit.kind(), unit.record_id().as_str()),
-        ("capability", "estimate.weighted_target_effect")
-    );
-    let effect = result.estimate().as_effect().unwrap();
-    let ids: Vec<String> = effect
-        .provenance
-        .assumptions
-        .entries
-        .iter()
-        .filter_map(|record| match &record.assumption {
-            antecedent_core::Assumption::ParametricRestriction(declared) => {
-                Some(declared.id.to_string())
-            }
-            _ => None,
-        })
-        .collect();
-    assert!(ids.iter().any(|id| id == "estimate.weighted_target_population"), "{ids:?}");
-    assert!(
-        result
-            .diagnostics
-            .iter()
-            .any(|d| d.code.as_ref() == "estimate.graph_posterior.weighted_target_mixture"
-                && d.message.contains("unanswered_mass=0.1")),
-        "the mixture note states the unanswered mass"
-    );
-}
-
-#[test]
-fn a_study_without_a_target_keeps_the_default_mixture_rule() {
-    // Without a declared population the structures disagree on their adjustment sets and the
-    // scalar is withheld, exactly as before the target seam existed.
-    let result = Study::tabular(data())
-        .graph_posterior(posterior())
-        .refute(RefuteSuite::None)
-        .query(query())
-        .build()
-        .unwrap()
-        .run(&ctx())
-        .unwrap();
-    assert!(
-        result
-            .diagnostics
-            .iter()
-            .all(|d| d.code.as_ref() != "estimate.graph_posterior.weighted_target_mixture")
-    );
-}
-
 // ---- the Bayesian path ----------------------------------------------------------------------
 
 fn bayesian() -> antecedent::inference::InferenceMode {
@@ -392,12 +340,3 @@ fn every_refuter_re_estimates_the_targeted_effect_under_bayesian_inference() {
     assert!(report(&result, "placebo.treatment").refuted_ate.abs() < 0.3);
 }
 
-#[test]
-fn the_cheap_and_placebo_suites_run_for_a_target_too() {
-    for bayes in [false, true] {
-        for suite in [RefuteSuite::Cheap, RefuteSuite::PlaceboAndRcc] {
-            let result = refuted(bayes, suite);
-            assert!(!result.refutations.is_empty(), "{suite:?} under bayes={bayes}");
-        }
-    }
-}

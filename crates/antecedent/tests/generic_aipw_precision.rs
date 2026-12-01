@@ -128,35 +128,6 @@ fn fit(n: usize, seed: u64) -> Option<Sample> {
         kernel_solves,
     })
 }
-fn independent_laws(z: &[f64]) -> [LawValue; 2] {
-    [false, true].map(|weighted| {
-        let w: Vec<_> = z.iter().map(|v| if weighted && *v > 0. { 3. } else { 1. }).collect();
-        let total = w.iter().sum::<f64>();
-        let mean = z.iter().zip(&w).map(|(z, w)| (2. + 0.5 * z) * w).sum::<f64>() / total;
-        let variance = z.len() as f64 / (z.len() - 1) as f64
-            * z.iter()
-                .zip(&w)
-                .map(|(z, w)| (w / total * (2. + 0.5 * z - mean)).powi(2))
-                .sum::<f64>();
-        LawValue { ate: mean, std_error: variance.sqrt() }
-    })
-}
-
-#[test]
-fn generic_aipw_known_weight_exact_scores_and_frozen_consumer_plumbing() {
-    // One engineering frame, no repeated statistical measurement.
-    let (n, seed) = (1200, 97);
-    let sample =
-        fit(n, seed).expect("original five-fold fit and independent frozen retarget must execute");
-    let r = request(n, seed);
-    let expected = independent_laws(&r.columns[2].1);
-    for (actual, oracle) in sample.laws.iter().zip(expected) {
-        assert!((actual.ate - oracle.ate).abs() < 1e-9);
-        assert!((actual.std_error - oracle.std_error).abs() < 1e-9);
-    }
-    assert_eq!(sample.fold_fit_sets, 10);
-    assert!(sample.kernel_solves >= 10);
-}
 
 #[test]
 #[ignore = "calibration: final measurement only"]

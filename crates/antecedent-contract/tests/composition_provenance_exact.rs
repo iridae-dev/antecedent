@@ -8,8 +8,6 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::BTreeSet;
-
 use antecedent_contract::{CompositionLink, CompositionStage as S, ProvenanceChain};
 
 type Row = (&'static str, S, Vec<&'static str>);
@@ -49,33 +47,3 @@ fn a_changed_link_changes_exactly_itself_and_its_descendants() {
     assert_eq!(changed, vec![0, 1, 2, 5, 7]);
 }
 
-/// The lineage of the claim is exactly its ancestors: the transformation, the distribution, the
-/// decision contract and the contract behind it. The data snapshot, the provider and the
-/// unrelated link are not behind the claim.
-#[test]
-fn the_lineage_of_the_claim_is_exactly_its_hand_derived_ancestors() {
-    let (chain, _) = chain("contract:c");
-    let lineage: BTreeSet<&str> =
-        chain.lineage("claim").unwrap().iter().map(|l| l.id.as_str()).collect();
-    assert_eq!(
-        lineage,
-        BTreeSet::from([
-            "claim",
-            "transform:joint",
-            "distribution:d1",
-            "decision:u1",
-            "contract:c"
-        ])
-    );
-    let stages: BTreeSet<S> = chain.stages_behind("claim").unwrap().into_iter().collect();
-    assert_eq!(
-        stages,
-        BTreeSet::from([
-            S::Claim,
-            S::Transformation,
-            S::DistributionArtifact,
-            S::DecisionContract,
-            S::CausalContract
-        ])
-    );
-}

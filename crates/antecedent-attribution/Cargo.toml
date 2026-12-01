@@ -12,6 +12,7 @@ keywords.workspace = true
 categories.workspace = true
 description = "Anomaly, distribution-change, root-cause, and Shapley attribution for the Antecedent causal inference engine; start with the `antecedent` crate"
 readme = "README.md"
+autotests = false
 
 [lints]
 workspace = true
@@ -44,3 +45,39 @@ harness = false
 [[bench]]
 name = "parallel_shapley"
 harness = false
+
+[[test]]
+name = "anomaly_arrow_reference"
+path = "tests/anomaly_arrow_reference.rs"
+
+[[test]]
+name = "distribution_change_reference"
+path = "tests/distribution_change_reference.rs"
+
+[[test]]
+name = "feature_relevance_reference"
+path = "tests/feature_relevance_reference.rs"
+
+[[test]]
+name = "intrinsic_influence_reference"
+path = "tests/intrinsic_influence_reference.rs"
+
+[[test]]
+name = "mechanism_change_detection_reference"
+path = "tests/mechanism_change_detection_reference.rs"
+
+[[test]]
+name = "path_reference"
+path = "tests/path_reference.rs"
+
+[[test]]
+name = "population_do_contrast_reference"
+path = "tests/population_do_contrast_reference.rs"
+
+[[test]]
+name = "unit_change_reference"
+path = "tests/unit_change_reference.rs"
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

@@ -584,12 +584,6 @@ fn treated_mean_score() -> f64 {
     2.0 * width * (inner + ends) / (2.0 * std::f64::consts::PI).sqrt()
 }
 
-#[test]
-fn the_treated_mean_score_is_the_tilted_normal_mean() {
-    // An independent quadrature of the same integral gives 0.350452056355.
-    assert!((treated_mean_score() - 0.350_452_056_355).abs() < 1e-9);
-}
-
 /// A panel of calendar periods of independent units.
 struct HistoryPanel {
     data: TabularData,

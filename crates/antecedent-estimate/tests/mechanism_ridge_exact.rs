@@ -172,25 +172,3 @@ fn one_parent_mechanism_posterior_is_the_exact_ridge_solution() {
     }
 }
 
-#[test]
-fn two_parent_mechanism_posterior_is_the_exact_ridge_solution() {
-    let a = [1.0, 0.0, 1.0, 0.0, 0.0, 1.0];
-    let b = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
-    let ys = [3.0, 2.0, 5.0, 1.0, 0.0, 4.5];
-    let yt = [4.5, 2.5, 6.5, 1.0, 0.0, 5.0];
-    let source = sample("source", &ys, &[("a", &a), ("b", &b)]);
-    let target = sample("target", &yt, &[("a", &a), ("b", &b)]);
-    for scale in [0.5, 1.0, 3.0] {
-        let posterior = route_posterior(&source, &target, scale);
-        let augmented = augmented_ridge(&[&a, &b], &ys, scale);
-        assert_eq!(posterior.len(), 3);
-        for (index, (got, want)) in posterior.iter().zip(&augmented).enumerate() {
-            close(*got, *want, &format!("coefficient {index}, s = {scale}"));
-        }
-    }
-    // The slope vector at a small prior scale is strictly shorter than at a large one.
-    let norm = |v: &[f64]| v[1] * v[1] + v[2] * v[2];
-    let tight = route_posterior(&source, &target, 0.5);
-    let loose = route_posterior(&source, &target, 3.0);
-    assert!(norm(&tight) < norm(&loose));
-}

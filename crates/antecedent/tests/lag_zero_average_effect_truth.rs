@@ -17,7 +17,7 @@ use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, InferenceMode, RefuteSuite, Study, StudyResult,
 };
 use antecedent_core::{
-    AverageEffectQuery, CausalQuery, ExecutionContext, Lag, TemporalEffectQuery, VariableId,
+    AverageEffectQuery, CausalQuery, ExecutionContext, Lag, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_discovery::adjacency_mask::set_edge;
@@ -188,10 +188,6 @@ fn suite_name(suite: RefuteSuite) -> &'static str {
 
 fn query() -> CausalQuery {
     CausalQuery::AverageEffect(AverageEffectQuery::with_levels(x(), y(), 0.0, 1.0))
-}
-
-fn lag_zero_pulse() -> CausalQuery {
-    CausalQuery::TemporalEffect(TemporalEffectQuery::pulse(x(), y(), 1.0))
 }
 
 fn run(
@@ -380,94 +376,3 @@ fn lag_zero_average_effect_matches_the_structural_coefficient_on_every_temporal_
     }
 }
 
-/// The alias is exactly the explicit lag-0 pulse, and omitting the confounder would not give
-/// the structural coefficient: the pulse on the DAG fitted on the law with the edge reproduces
-/// the alias bit for bit, and the unadjusted slope the fixture records lies outside the band.
-#[test]
-fn lag_zero_average_effect_is_the_explicit_pulse_and_the_adjustment_matters() {
-    let truth = truth();
-    let unadjusted = truth.document["unadjusted_plim"].as_f64().unwrap();
-    assert!((unadjusted - truth.beta).abs() > 5.0 * truth.effect_tolerance);
-    for class in [Class::TemporalDag, Class::TemporalCpdag, Class::TemporalPag] {
-        for structure in [Structure::Explicit, Structure::GraphPosterior] {
-            for inference in [InferenceMode::Frequentist, bayesian()] {
-                let alias = run(&truth, class, structure, &inference, RefuteSuite::None, query());
-                let direct =
-                    run(&truth, class, structure, &inference, RefuteSuite::None, lag_zero_pulse());
-                let (a_low, a_high) = ends(&alias);
-                let (d_low, d_high) = ends(&direct);
-                assert_eq!(a_low.to_bits(), d_low.to_bits(), "{class:?} {structure:?}");
-                assert_eq!(a_high.to_bits(), d_high.to_bits(), "{class:?} {structure:?}");
-                assert!((a_low - unadjusted).abs() > 3.0 * truth.effect_tolerance);
-            }
-        }
-    }
-}
-
-/// The retained plan runs every class and structure with the builder dropped.
-#[test]
-fn lag_zero_average_effect_cells_execute_from_the_retained_plan_with_the_builder_dropped() {
-    let truth = truth();
-    let context = ExecutionContext::for_tests(12);
-    for class in [Class::TemporalDag, Class::TemporalCpdag, Class::TemporalPag] {
-        for structure in [Structure::Explicit, Structure::Accepted, Structure::GraphPosterior] {
-            for suite in [RefuteSuite::None, RefuteSuite::Cheap] {
-                let data = match class {
-                    Class::TemporalPag => series(&truth, 0.0),
-                    _ => series(&truth, truth.gamma),
-                };
-                let base = Study::series(data.clone());
-                let builder = match (class, structure) {
-                    (Class::TemporalDag, Structure::Explicit) => base.graph(dag()),
-                    (Class::TemporalDag, Structure::Accepted) => {
-                        base.graph(AcceptedGraph::from(dag()))
-                    }
-                    (Class::TemporalCpdag, Structure::Explicit) => {
-                        base.graph(TemporalCpdag::from_temporal_dag(&dag()))
-                    }
-                    (Class::TemporalCpdag, Structure::Accepted) => {
-                        base.graph(AcceptedGraph::from(TemporalCpdag::from_temporal_dag(&dag())))
-                    }
-                    (Class::TemporalPag, Structure::Explicit) => base.graph(pag()),
-                    (Class::TemporalPag, Structure::Accepted) => {
-                        base.graph(AcceptedGraph::temporal_pag(pag()))
-                    }
-                    (Class::TemporalDag, Structure::GraphPosterior) => base.graph_posterior(
-                        posterior(GraphPosteriorAtomKind::Dag, lag_bit(3, 2, 0) | lag_bit(3, 2, 1)),
-                    ),
-                    (Class::TemporalCpdag, Structure::GraphPosterior) => {
-                        base.graph_posterior(posterior(
-                            GraphPosteriorAtomKind::Cpdag,
-                            lag_bit(3, 2, 0) | lag_bit(3, 2, 1),
-                        ))
-                    }
-                    (Class::TemporalPag, Structure::GraphPosterior) => base
-                        .graph_posterior(posterior(GraphPosteriorAtomKind::Pag, lag_bit(3, 2, 0))),
-                };
-                let builder = builder
-                    .query(query())
-                    .inference(InferenceMode::Frequentist)
-                    .refute(suite)
-                    .bootstrap_replicates(0);
-                let study = builder.clone().build().unwrap();
-                let prepared = study.prepare(&context).unwrap();
-                drop(builder);
-                drop(study);
-                assert!(prepared.plan().logical.record.estimator.is_some(), "{class:?}");
-                let result = prepared
-                    .estimate_series(&data, &context)
-                    .unwrap_or_else(|error| panic!("{class:?} {structure:?}: {error}"));
-                let (low, high) = ends(&result);
-                assert!(
-                    (low - truth.beta).abs() < truth.effect_tolerance,
-                    "{class:?} {structure:?}"
-                );
-                assert!(
-                    (high - truth.beta).abs() < truth.effect_tolerance,
-                    "{class:?} {structure:?}"
-                );
-                assert_eq!(result.refutations.is_empty(), suite == RefuteSuite::None);
-            }
-        }
-    }
-}

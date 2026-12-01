@@ -219,19 +219,3 @@ fn bayesian_regime_survival_matches_the_independent_g_formula() {
     }
 }
 
-#[test]
-fn the_exact_check_resolves_the_posterior_spread_of_the_hazard() {
-    // The first design is wide enough that the exact posterior mean of the survival contrast
-    // differs from the hazard-mode plug-in by many standard errors of the product's draws, so
-    // a posterior that collapsed to its mode would fail the comparison above.
-    let reference: Value = serde_json::from_str(include_str!(
-        "oracle_data/bayesian_temporal_regime_survival_reference.json"
-    ))
-    .unwrap();
-    let case = &reference["cases"][0];
-    let sd = floats(&case["mc"]["sd"])[0];
-    let band = SIGMAS * sd / (DRAWS as f64).sqrt() + 1e-5;
-    let exact = floats(&case["exact"]["mean"])[0];
-    let plug_in = floats(&case["exact"]["plug_in"])[0];
-    assert!((exact - plug_in).abs() > 4.0 * band, "{exact} vs {plug_in} (band {band})");
-}

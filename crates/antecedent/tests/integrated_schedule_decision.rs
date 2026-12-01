@@ -14,13 +14,12 @@ use antecedent::analysis::composition::{
     BundleLimits, BundleStage, CompositionBundle, NodeStatus, SuppliedSources, standard_consumer,
 };
 use antecedent::design::{
-    PreparedIntegratedScheduleDecision, ScheduleBundleError, ScheduleCalibrationDesign,
-    ScheduleDecisionDeclaration, ScheduleDecisionError, ScheduleSourceFit, ScheduleSourceSubject,
-    ScheduleStructure, ScheduleTargetCohort, compile_integrated_schedule_decision,
+    ScheduleBundleError, ScheduleCalibrationDesign,
+    ScheduleDecisionDeclaration, ScheduleDecisionError, ScheduleSourceSubject,
+    ScheduleStructure, compile_integrated_schedule_decision,
     compile_schedule_decision_bundle, consume_schedule_decision_bundle,
 };
 use antecedent_core::ExecutionContext;
-use antecedent_core::execution::AdmissionPool;
 use common::calibration::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
     map_replicates, n_sim, uniform,
@@ -214,40 +213,6 @@ fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
         reweighted.decision.scenarios[1].point_utilities,
         built.decision.scenarios[1].point_utilities
     );
-}
-
-#[test]
-fn missing_structure_is_actionable() {
-    let mut problem = declaration(false);
-    problem.structures.pop();
-    let err = PreparedIntegratedScheduleDecision::compile(
-        ScheduleSourceFit::fit(&exact_source()).unwrap(),
-        ScheduleTargetCohort::fit(&[true; 20]).unwrap(),
-        problem,
-    )
-    .unwrap_err();
-    assert_eq!(err, ScheduleDecisionError::MissingJointEvidence);
-}
-
-#[test]
-fn insufficient_scope_and_budget_are_refused() {
-    let source = exact_source();
-    let declaration = declaration(false);
-    let target = vec![true; 32];
-    let limited = ExecutionContext::for_tests(3).with_admission(AdmissionPool::fixed(1, 1));
-    assert!(matches!(
-        compile_schedule_decision_bundle(source.clone(), target, declaration.clone(), &limited),
-        Err(ScheduleBundleError::Resource(_))
-    ));
-    assert!(matches!(
-        compile_schedule_decision_bundle(
-            source,
-            vec![true; 19],
-            declaration,
-            &ExecutionContext::for_tests(3)
-        ),
-        Err(ScheduleBundleError::Procedure(ScheduleDecisionError::InadequateOverlap))
-    ));
 }
 
 #[test]
@@ -454,22 +419,3 @@ fn integrated_schedule_all_tied_optima_coverage() {
     coverage(true, "integrated_schedule_all_tied_optima_coverage");
 }
 
-#[test]
-fn schedule_evidence_and_terminal_readers_enforce_the_inner_artifact_limit() {
-    use antecedent::analysis::composition::{NodeKind, describe_artifact};
-
-    let bytes = vec![0; (32 << 20) + 1];
-    for (kind, stage) in [
-        (NodeKind::IntegratedScheduleEvidence, BundleStage::SwappedEvidence),
-        (NodeKind::IntegratedScheduleDecision, BundleStage::TamperedQuantity),
-    ] {
-        let malformed = describe_artifact(kind, &bytes[..256]).unwrap_err();
-        let at_limit = describe_artifact(kind, &bytes[..bytes.len() - 1]).unwrap_err();
-        let oversized = describe_artifact(kind, &bytes).unwrap_err();
-        assert_eq!(at_limit.stage, stage);
-        assert_eq!(oversized.stage, stage);
-        assert_eq!(at_limit.reason, malformed.reason);
-        assert_ne!(at_limit.reason, oversized.reason);
-        assert_eq!(oversized.reason, antecedent_io::IoError::TooLarge.to_string());
-    }
-}

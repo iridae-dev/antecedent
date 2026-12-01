@@ -169,32 +169,3 @@ fn independent_mechanism_slope_mdd_diagnostic() {
     measure("independent_mechanism_slope_mdd_diagnostic", false);
 }
 
-/// Ordinary one-snapshot numerical plumbing; no repeated sampling or error-rate measurement.
-#[test]
-fn mechanism_one_snapshot_independent_balanced_ols_oracle() {
-    let n = 512;
-    let seed = 97;
-    let delta = 0.5;
-    let result = fit(n, seed, true, delta).unwrap();
-    let mut rng = candidate::Generator::new(seed);
-    let x: Vec<_> = (0..n).map(|i| if i % 2 == 0 { -1. } else { 1. }).collect();
-    let source: Vec<_> = x.iter().map(|v| 1. + v + rng.normal()).collect();
-    let target: Vec<_> = x.iter().map(|v| 1. + (1. + delta) * v + 1.5 * rng.normal()).collect();
-    let plain = |y: &[f64]| {
-        let intercept = y.iter().sum::<f64>() / n as f64;
-        let slope = y.iter().zip(&x).map(|(a, b)| a * b).sum::<f64>() / n as f64;
-        let residual_variance =
-            y.iter().zip(&x).map(|(a, b)| (a - intercept - slope * b).powi(2)).sum::<f64>()
-                / (n - 2) as f64;
-        ([intercept, slope], residual_variance)
-    };
-    let (s, sv) = plain(&source);
-    let (t, tv) = plain(&target);
-    let se = ((sv + tv) / n as f64).sqrt();
-    for (j, c) in result.coefficients.iter().enumerate() {
-        assert!((c.difference - (t[j] - s[j])).abs() < 1e-9);
-        assert!((c.standard_error - se).abs() < 1e-9);
-        assert!((c.minimal_detectable_difference - DETECTABILITY_FACTOR * se).abs() < 1e-9);
-    }
-    assert!(!result.non_rejection_certifies_invariance);
-}

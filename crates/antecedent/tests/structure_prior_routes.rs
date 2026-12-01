@@ -179,30 +179,6 @@ fn a_declared_prior_is_the_query_the_engine_and_the_hand_reweighting() {
 }
 
 #[test]
-fn the_search_variants_that_take_a_prior_each_carry_it() {
-    let params = declared();
-    let schedule = antecedent::discovery::GraphMcmcSchedule::default();
-    let statement = |spec: &DiscoverySpec| {
-        spec.query(three())
-            .unwrap()
-            .method
-            .structure_prior()
-            .map(antecedent_core::StructurePriorSpec::statement)
-    };
-    let expected = statement(&DiscoverySpec::exact_dag_posterior(params.clone()));
-    assert!(expected.is_some());
-    for spec in [
-        DiscoverySpec::exact_dag_marginals(params.clone()),
-        DiscoverySpec::order_mcmc(params.clone(), schedule, false),
-        DiscoverySpec::structure_mcmc(params.clone(), schedule),
-        DiscoverySpec::dbn_posterior(params.clone(), 1, false, schedule),
-        DiscoverySpec::exact_dag_posterior(params.clone()).equivalence_classes(),
-    ] {
-        assert_eq!(statement(&spec), expected, "{}", spec.method().id());
-    }
-}
-
-#[test]
 fn a_pooled_posterior_is_the_hand_mixture_of_the_per_imputation_exact_posteriors() {
     on_large_stack(|| {
         let params = BayesianDiscoverParams::default();

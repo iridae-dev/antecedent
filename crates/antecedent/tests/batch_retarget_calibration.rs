@@ -144,42 +144,6 @@ fn construction(band: &SimultaneousBand) -> Construction {
     }
 }
 
-/// The band's structure on one replicate at a large sample: four members in claim order,
-/// each within four standard errors of the known truth, with `c` between the pointwise and the
-/// independent four-claim critical value.
-#[test]
-fn the_unpublished_band_has_the_declared_members_and_a_max_t_critical_value() {
-    let (band, rows) = replicate(2_000, 90_001, 5).expect("a complete covariance-bearing family");
-    let scored = construction(&band);
-    assert_eq!(scored.unit.as_deref(), Some("capability\testimate.batch_retarget_covariance"));
-    assert_eq!(scored.interval_method, INTERVAL);
-    assert_eq!(scored.reported_level.to_bits(), REPORTED_LEVEL.to_bits());
-    assert_eq!(rows, 2_000);
-    assert_eq!(band.members.len(), TRUTHS.len());
-    for (i, (member, truth)) in band.members.iter().zip(TRUTHS).enumerate() {
-        assert_eq!(member.name, format!("c{i}"));
-        assert!(
-            (member.value - truth).abs() < 4.0 * member.std_error,
-            "{}: {} vs {truth} (se {})",
-            member.name,
-            member.value,
-            member.std_error
-        );
-        assert!(member.std_error > 0.0 && member.std_error.is_finite());
-        assert!(
-            (member.upper - member.value - band.critical_value * member.std_error).abs() < 1e-12
-        );
-        assert!(
-            (member.value - member.lower - band.critical_value * member.std_error).abs() < 1e-12
-        );
-    }
-    // 1.96 is the single-claim value and about 2.57 the independent four-claim value.
-    // The upper bound is the independent four-claim value at level 0.95, 2.4909 (Sidak: positive
-    // or negative correlation can only lower the max-t critical value), plus 0.05 for the
-    // 10,000-draw Monte-Carlo error of the critical value; observed 2.399.
-    assert!(band.critical_value > 1.96 && band.critical_value < 2.54, "CV {}", band.critical_value);
-}
-
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn batch_retarget_max_t_simultaneous_band() {

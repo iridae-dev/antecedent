@@ -1,0 +1,1 @@
+suite_engineering_01: bayesian_basis_engineering, bayesian_basis_reference, nested_markov_bayesian_reference, nested_markov_bayesian_refusals, recipe_execution

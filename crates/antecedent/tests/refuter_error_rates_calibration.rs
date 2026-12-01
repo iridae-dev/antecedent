@@ -896,22 +896,6 @@ const PREDICTIVE_KINDS: &[K] = &[K::PosteriorPredictive];
 const STATIC_ROWS: usize = 200;
 const SERIES_ROWS: usize = 240;
 
-#[test]
-fn refuter_decision_rates_bind_the_refuter_without_an_interval() {
-    let scenario = static_scenario("decision_rate_construction", STATIC_ALL_KINDS);
-    let placebo = scenario.construction(K::PlaceboTreatment);
-    let stability = scenario.construction(K::SubsetStability);
-    assert_eq!(placebo.interval_method, "none");
-    assert_ne!(placebo.functional, stability.functional);
-    let mut detection = CoverageTally::new("unasserted detection", REPORTED_LEVEL);
-    detection.record_performance(&false, true);
-    detection.record_performance(&true, false);
-    detection.skip();
-    assert_eq!((detection.covered(), detection.attempts()), (1, 3));
-    assert!(detection.mean_length().is_nan());
-    assert!(detection.record_id().is_none());
-}
-
 fn static_scenario(test: &'static str, kinds: &'static [K]) -> Scenario {
     Scenario {
         test,

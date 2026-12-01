@@ -17,7 +17,7 @@ use antecedent_contract::{
     ObligationRegime, ObligationScope,
 };
 use antecedent_core::{
-    DistributionAvailability, EvidenceKind, InterventionAssignment, RegimeKind, Value, VariableId,
+    DistributionAvailability, InterventionAssignment, Value, VariableId,
 };
 use antecedent_design::{
     DurableStudyCandidate, ExpectedEvidence, StudyCostDeclaration, StudyKind, UnitRules,
@@ -164,35 +164,3 @@ fn the_addressing_table_matches_the_hand_derivation_and_picks_the_cheapest() {
     assert_eq!(cheapest.as_deref(), Some("exact"));
 }
 
-#[test]
-fn identity_ignores_order_and_label_but_tracks_every_declared_semantic() {
-    let base = candidate_c();
-    let mut reordered = base.clone();
-    reordered.label = Arc::from("renamed");
-    reordered.measured = vars(&[Z, Y]);
-    reordered.expected_evidence = Arc::from([evidence(1.0, &[Z, Y], true)]);
-    assert_eq!(base.semantic_id(), reordered.semantic_id());
-    let mut bigger = base.clone();
-    bigger.sample_size = 101;
-    let mut dearer = base.clone();
-    dearer.cost.units = 11;
-    let mut other_level = base.clone();
-    other_level.expected_evidence = Arc::from([evidence(0.0, &[Y, Z], true)]);
-    for changed in [&bigger, &dearer, &other_level] {
-        assert_ne!(base.semantic_id(), changed.semantic_id());
-    }
-    // The proposed regime of the one expected law: experimental, proposed, tied to the id.
-    let regimes = base.proposed_regimes(7).unwrap();
-    assert_eq!(regimes.len(), 1);
-    assert_eq!(regimes[0].kind, RegimeKind::Experimental);
-    assert_eq!(regimes[0].evidence_kind, EvidenceKind::Proposed);
-    assert_eq!(regimes[0].study.as_deref(), Some(&*base.semantic_id()));
-}
-
-#[test]
-fn a_joint_claim_without_joint_measurement_is_refused() {
-    let mut c = candidate_c();
-    c.joint_measurement = false;
-    let error = c.validate().unwrap_err();
-    assert_eq!(error.detail, antecedent_core::reason_details::study_candidate::WRONG_CONTRACT);
-}

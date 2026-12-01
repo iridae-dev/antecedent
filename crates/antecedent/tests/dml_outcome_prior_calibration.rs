@@ -34,12 +34,6 @@ const INTERVAL: &str = "analytic_se";
 const TRUTH: f64 = 2.0;
 const DGP: &str = "confounded_linear_two_covariates";
 
-/// One replicate: simulate `n` rows, fit the prior-regularized cross-fitted AIPW and return its
-/// normal interval with the row count.
-fn replicate(n: usize, seed: u64, mean: [f64; 3], sd: [f64; 3]) -> Option<((f64, f64), u64)> {
-    replicate_on(Route::Dml, n, seed, mean, sd)
-}
-
 /// The estimator that carries the prior.
 #[derive(Clone, Copy)]
 enum Route {
@@ -187,20 +181,6 @@ fn measure(route: Route, test: &'static str, mean: [f64; 3], sd: [f64; 3]) {
         tally.record(Some(interval), TRUTH);
     }
     tally.assert();
-}
-
-/// Each scored interval is finite and ordered, and the fit is centred near the effect.
-#[test]
-fn the_scored_interval_is_ordered_and_centred_near_the_effect() {
-    let ((lo, hi), rows) = replicate(1_500, 93_001, [0.0, 0.0, 0.0], [10.0, 10.0, 10.0])
-        .expect("a prior-regularized fit");
-    assert_eq!(rows, 1_500);
-    assert!(lo < hi);
-    // One replicate: the centre lies within four standard errors of the effect (whether a
-    // single interval covers is what the ignored coverage cells measure, not a smoke test).
-    let se = (hi - lo) / (2.0 * 1.959_963_984_540_054);
-    let centre = 0.5 * (lo + hi);
-    assert!((centre - TRUTH).abs() < 4.0 * se, "[{lo}, {hi}] against the effect {TRUTH}");
 }
 
 /// A weak prior (zero mean, standard deviation 10): the near-unpenalized outcome fit.

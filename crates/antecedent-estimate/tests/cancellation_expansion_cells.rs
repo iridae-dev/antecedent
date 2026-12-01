@@ -29,10 +29,10 @@ use antecedent_data::{
     Float64Column, OwnedColumn, OwnedColumnarStorage, TableView, TabularData, ValidityBitmap,
 };
 use antecedent_estimate::{
-    AdjustedEstimate, AipwAte, AipwWorkspace, ClusterDml, DmlAte, DmlScore, EffectEstimate,
+    AipwAte, AipwWorkspace, ClusterDml, EffectEstimate,
     EstimationError, FactorizedJointConfig, FactorizedJointFit, LearnerSpec, LinearSpec,
-    PropensityNuisance, RidgeTuning, compare_raw_adjusted, conditional_odds_ratio,
-    fit_factorized_joint_cells, orderings_for, raw_contrast,
+    PropensityNuisance, RidgeTuning,
+    fit_factorized_joint_cells, orderings_for,
 };
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_kernels::standard_normal;
@@ -41,28 +41,6 @@ fn tripping(checks: usize) -> ExecutionContext {
     let mut ctx = ExecutionContext::for_tests(5);
     ctx.cancellation = CancellationToken::cancel_after_checks(checks);
     ctx
-}
-
-fn pre_cancelled() -> ExecutionContext {
-    let ctx = ExecutionContext::for_tests(5);
-    ctx.cancellation.cancel();
-    ctx
-}
-
-/// The registered code and the message of a coded refusal.
-fn refused(error: &EstimationError) -> (&'static str, &str) {
-    match error {
-        EstimationError::Refused { code, message }
-        | EstimationError::RefusedWithFields { code, message, .. } => (*code, message.as_str()),
-        other => panic!("expected a coded refusal, got {other:?}"),
-    }
-}
-
-/// A refusal that is the cell's cancellation stop, never a verdict.
-fn assert_cancelled(error: &EstimationError, code: &str, detail: &str) {
-    let (got, message) = refused(error);
-    assert_eq!(got, code, "{error}");
-    assert!(message.contains(detail), "{message}");
 }
 
 // ---- penalized and clustered AIPW -----------------------------------------------------------
@@ -192,14 +170,6 @@ fn fit(
     est.fit(&problem, &mut AipwWorkspace::default(), ctx, AssumptionSet::new())
 }
 
-fn penalized(grid: &[f64]) -> AipwAte {
-    AipwAte {
-        propensity: PropensityNuisance::ridge_logistic(RidgeTuning::new(grid, 3).unwrap()),
-        ..AipwAte::new()
-    }
-    .with_bootstrap_replicates(0)
-}
-
 fn one_way(raw: &Raw) -> AipwAte {
     AipwAte { cluster_dml: Some(ClusterDml::new(20).unwrap()), ..AipwAte::new() }
         .with_bootstrap_replicates(0)
@@ -278,177 +248,9 @@ fn joint_fit(
     )
 }
 
-/// Every looping cell polls its context. Cancelled before the call, or tripped after `k` clean
-/// polls, each stops with its typed `cancelled_no_claim` refusal and no partial result; the
-/// same call completes under a live context, and a token that never trips changes nothing.
-///
-/// - Penalty selection polls once per penalty on every outer fold (5 folds x 2 penalties).
-/// - The whole-cluster fold loop polls once per fold, for the one-way and the two-way unit.
-/// - The cell loop, every conditional fit, every penalty and every learner fold of the
-///   factorized joint cells poll, on both the ridge and the learner route.
-#[test]
-fn every_looping_cell_stops_at_a_poll_with_a_typed_cancellation_and_no_partial_result() {
-    type Run<'a> = Box<dyn Fn(&ExecutionContext) -> Result<String, EstimationError> + 'a>;
-    struct Case<'a> {
-        label: &'static str,
-        detail: &'static str,
-        trips: &'static [usize],
-        run: Run<'a>,
-    }
-    let complete_estimate = |done: EffectEstimate| {
-        assert!(done.ate.is_finite() && done.scores.table.is_some());
-        format!("{:?}", done.ate)
-    };
-
-    let penalty_raw = draw(40, 6, 3);
-    let penalty_est = penalized(&[1.0, 10.0]);
-    let one = draw(40, 6, 4);
-    let two = draw_two_way(30, 3, 4, 4);
-    let one_est = one_way(&one);
-    let two_est = two_way(&two);
-    let data = joint_frame(&joint_sample(600, 9));
-    let ridge =
-        FactorizedJointConfig { seed: 7, ..FactorizedJointConfig::new(RidgeTuning::default()) };
-    let learner = FactorizedJointConfig {
-        learner: Some(LearnerSpec::Linear(LinearSpec {})),
-        ..FactorizedJointConfig { seed: 7, ..FactorizedJointConfig::new(RidgeTuning::default()) }
-    };
-    let cases = [
-        Case {
-            label: "penalized AIPW penalty grid",
-            detail: antecedent_core::reason_details::penalized_propensity::CANCELLED,
-            trips: &[1, 2, 5],
-            run: Box::new(|ctx: &ExecutionContext| {
-                fit(&penalty_est, &penalty_raw, ctx).map(complete_estimate)
-            }),
-        },
-        Case {
-            label: "one-way clustered DML folds",
-            detail: antecedent_core::reason_details::cluster_dml::CANCELLED,
-            trips: &[1, 3],
-            run: Box::new(|ctx: &ExecutionContext| fit(&one_est, &one, ctx).map(complete_estimate)),
-        },
-        Case {
-            label: "two-way clustered DML folds",
-            detail: antecedent_core::reason_details::cluster_dml::CANCELLED,
-            trips: &[1, 3],
-            run: Box::new(|ctx: &ExecutionContext| fit(&two_est, &two, ctx).map(complete_estimate)),
-        },
-        Case {
-            label: "factorized joint cells, ridge route",
-            detail: antecedent_core::reason_details::joint_cells::CANCELLED,
-            trips: &[1, 3, 8],
-            run: Box::new(|ctx: &ExecutionContext| {
-                joint_fit(&data, &ridge, ctx).map(|fit| format!("{:?}", fit.scores))
-            }),
-        },
-        Case {
-            label: "factorized joint cells, learner route",
-            detail: antecedent_core::reason_details::joint_cells::CANCELLED,
-            trips: &[1, 3, 8],
-            run: Box::new(|ctx: &ExecutionContext| {
-                joint_fit(&data, &learner, ctx).map(|fit| format!("{:?}", fit.scores))
-            }),
-        },
-    ];
-    for case in &cases {
-        let label = case.label;
-        let error = (case.run)(&pre_cancelled()).unwrap_err();
-        assert_cancelled(&error, "cancelled_no_claim", case.detail);
-        for &checks in case.trips {
-            let error = (case.run)(&tripping(checks)).unwrap_err();
-            assert_cancelled(&error, "cancelled_no_claim", case.detail);
-        }
-        let live = (case.run)(&ExecutionContext::for_tests(5)).unwrap();
-        let spared = (case.run)(&tripping(100_000)).unwrap();
-        assert_eq!(live, spared, "{label}: a token that never trips changes nothing");
-    }
-}
-
 // ---- matched case-control -------------------------------------------------------------------
 
-/// `discordant_cases` pairs whose case alone is exposed and `discordant_controls` pairs whose
-/// control alone is exposed; the conditional odds ratio is their ratio.
-fn pairs(discordant_cases: usize, discordant_controls: usize) -> (Vec<String>, Vec<f64>, Vec<f64>) {
-    let (mut stratum, mut case, mut exposed) = (Vec::new(), Vec::new(), Vec::new());
-    for p in 0..discordant_cases + discordant_controls {
-        let case_exposed = f64::from(u8::from(p < discordant_cases));
-        for (is_case, x) in [(1.0, case_exposed), (0.0, 1.0 - case_exposed)] {
-            stratum.push(format!("set{p}"));
-            case.push(is_case);
-            exposed.push(x);
-        }
-    }
-    (stratum, case, exposed)
-}
-
-/// Entry and every Newton iteration poll. With every pair concordant the solve is never
-/// reached, so a pre-cancelled context stopping it proves the entry poll; a trip after the
-/// entry poll proves the per-iteration one.
-#[test]
-fn matched_case_control_stops_at_entry_and_at_an_iteration() {
-    let (s, c, x) = pairs(7, 3);
-    let error = conditional_odds_ratio(&s, &c, &x, &pre_cancelled()).unwrap_err();
-    assert_cancelled(
-        &error,
-        "transport_budget_cancel",
-        antecedent_core::reason_details::matched_case_control::BUDGET,
-    );
-    let concordant: Vec<f64> = vec![1.0; s.len()];
-    let error = conditional_odds_ratio(&s, &c, &concordant, &pre_cancelled()).unwrap_err();
-    assert_cancelled(
-        &error,
-        "transport_budget_cancel",
-        antecedent_core::reason_details::matched_case_control::BUDGET,
-    );
-    for checks in [1, 2] {
-        let error = conditional_odds_ratio(&s, &c, &x, &tripping(checks)).unwrap_err();
-        assert_cancelled(
-            &error,
-            "transport_budget_cancel",
-            antecedent_core::reason_details::matched_case_control::BUDGET,
-        );
-    }
-    let fitted = conditional_odds_ratio(&s, &c, &x, &ExecutionContext::for_tests(5)).unwrap();
-    assert!((fitted.odds_ratio - 7.0 / 3.0).abs() < 1e-8, "{}", fitted.odds_ratio);
-}
-
 // ---- descriptive comparison -----------------------------------------------------------------
-
-/// The row pass polls at the first row, every 4096 rows and once after the pass.
-#[test]
-fn descriptive_comparison_stops_in_the_row_pass_without_a_contrast() {
-    let n = 10_000;
-    let outcome: Vec<f64> = (0..n).map(|i| (i % 7) as f64).collect();
-    let treatment: Vec<f64> = (0..n).map(|i| f64::from(u8::from(i % 3 == 0))).collect();
-    let error = raw_contrast(&outcome, &treatment, &pre_cancelled()).unwrap_err();
-    assert_cancelled(
-        &error,
-        "cancelled_no_claim",
-        antecedent_core::reason_details::descriptive_comparison::CANCELLED,
-    );
-    // Polls fall at rows 0, 4096 and 8192 and once after the pass, so a token that allows one,
-    // two or three clean polls stops at row 4096, row 8192 and after the pass respectively.
-    for checks in [1, 2, 3] {
-        let error = raw_contrast(&outcome, &treatment, &tripping(checks)).unwrap_err();
-        assert_cancelled(
-            &error,
-            "cancelled_no_claim",
-            antecedent_core::reason_details::descriptive_comparison::CANCELLED,
-        );
-    }
-    let adjusted = AdjustedEstimate::mean_difference(0.1, Some(0.02));
-    let error = compare_raw_adjusted(&outcome, &treatment, adjusted, &tripping(1)).unwrap_err();
-    assert_cancelled(
-        &error,
-        "cancelled_no_claim",
-        antecedent_core::reason_details::descriptive_comparison::CANCELLED,
-    );
-    let live = ExecutionContext::for_tests(5);
-    let raw = raw_contrast(&outcome, &treatment, &live).unwrap();
-    assert_eq!(raw.active.n + raw.control.n, n);
-    assert!(compare_raw_adjusted(&outcome, &treatment, adjusted, &live).is_ok());
-}
 
 // ---- poll counts equal the planned counts (cost checks) --------------------------------------
 
@@ -559,135 +361,3 @@ fn joint_cell_learner_polls_equal_the_plan() {
 
 // ---- DML score route ------------------------------------------------------------------------
 
-/// The cross-fit observes cancellation before every nuisance fit of the AIPW score (once per
-/// fold) and before each nuisance of the partially linear score; every stop under a tripping
-/// token is the typed `cancelled_no_claim` (`dml.cancelled`) stop and returns no estimate. Each call
-/// prepares a fresh problem, so the nuisance cache never answers in place of the fit.
-#[test]
-fn dml_stops_at_a_fold_and_every_stop_is_the_typed_cancellation() {
-    let raw = draw(40, 6, 6);
-    let (data, estimand, query) = build(&raw);
-    for (score, minimum_polls) in [(DmlScore::Aipw, 4 + 5), (DmlScore::PartiallyLinear, 2)] {
-        let est = DmlAte::new().with_score(score);
-        let call = |ctx: &ExecutionContext| -> Result<EffectEstimate, EstimationError> {
-            let problem = est.prepare(&data, &estimand, &query)?;
-            est.fit(&problem, ctx, AssumptionSet::new())
-        };
-        let stop = |error: &EstimationError| {
-            let (code, message) = refused(error);
-            code == "cancelled_no_claim"
-                && message.contains(antecedent_core::reason_details::dml::CANCELLED)
-        };
-        assert!(stop(&call(&pre_cancelled()).unwrap_err()));
-        let made = polls(call);
-        assert!(made >= minimum_polls, "{score:?}: {made} polls");
-        for checks in 0..made {
-            assert!(stop(&call(&tripping(checks)).unwrap_err()), "{score:?} at {checks}");
-        }
-        assert!(call(&tripping(made)).unwrap().ate.is_finite());
-    }
-}
-
-/// Plain (unpenalized, unclustered) cross-fitted AIPW polls once per fold: every stop is
-/// `cancelled_no_claim` (`aipw.cancelled`) with no estimate, the polls equal the folds the run
-/// records, and a token that never trips leaves the estimate bit-identical.
-#[test]
-fn plain_aipw_stops_at_a_fold_and_polling_changes_no_number() {
-    let raw = draw(40, 6, 8);
-    let est = AipwAte::new().with_bootstrap_replicates(0);
-    let live = fit(&est, &raw, &ExecutionContext::for_tests(5)).unwrap();
-    let folds = live.scores.table.as_ref().map(|t| t.n_folds as usize).unwrap();
-    let error = fit(&est, &raw, &pre_cancelled()).unwrap_err();
-    assert_cancelled(&error, "cancelled_no_claim", "aipw.cancelled");
-    for checks in 0..folds {
-        let error = fit(&est, &raw, &tripping(checks)).unwrap_err();
-        assert_cancelled(&error, "cancelled_no_claim", "aipw.cancelled");
-    }
-    assert_eq!(polls(|ctx| fit(&est, &raw, ctx)), folds);
-    let spared = fit(&est, &raw, &tripping(folds)).unwrap();
-    assert_eq!(spared.ate.to_bits(), live.ate.to_bits());
-    assert_eq!(spared.scores.table, live.scores.table);
-}
-
-/// Penalty selection polls once per penalty on every outer fold (5 folds x 2 penalties): a
-/// pre-cancelled context stops it with `cancelled_no_claim` and no estimate, a context tripped
-/// after the first penalty stops it at the next, and the same call completes when live.
-#[test]
-fn penalized_aipw_stops_at_a_penalty_without_a_partial_estimate() {
-    let raw = draw(40, 6, 3);
-    let est = penalized(&[1.0, 10.0]);
-    let error = fit(&est, &raw, &pre_cancelled()).unwrap_err();
-    assert_cancelled(
-        &error,
-        "cancelled_no_claim",
-        antecedent_core::reason_details::penalized_propensity::CANCELLED,
-    );
-    for checks in [1, 2, 5] {
-        let error = fit(&est, &raw, &tripping(checks)).unwrap_err();
-        assert_cancelled(
-            &error,
-            "cancelled_no_claim",
-            antecedent_core::reason_details::penalized_propensity::CANCELLED,
-        );
-    }
-    let done = fit(&est, &raw, &ExecutionContext::for_tests(5)).unwrap();
-    assert!(done.ate.is_finite() && done.scores.table.is_some());
-}
-
-/// The cell loop, every conditional fit, every penalty and every learner fold poll: both
-/// routes stop with `cancelled_no_claim` (`joint_cells.cancelled`) when cancelled before the
-/// call or after `k` clean polls, with no fit and no score table, and complete when live.
-#[test]
-fn factorized_joint_cells_stop_in_both_routes_without_a_partial_fit() {
-    let data = joint_frame(&joint_sample(600, 9));
-    let ridge =
-        FactorizedJointConfig { seed: 7, ..FactorizedJointConfig::new(RidgeTuning::default()) };
-    let learner = FactorizedJointConfig {
-        learner: Some(LearnerSpec::Linear(LinearSpec {})),
-        ..FactorizedJointConfig { seed: 7, ..FactorizedJointConfig::new(RidgeTuning::default()) }
-    };
-    for (name, config) in [("ridge", ridge), ("learner", learner)] {
-        let error = joint_fit(&data, &config, &pre_cancelled()).unwrap_err();
-        assert_cancelled(
-            &error,
-            "cancelled_no_claim",
-            antecedent_core::reason_details::joint_cells::CANCELLED,
-        );
-        for checks in [1, 3, 8] {
-            let error = joint_fit(&data, &config, &tripping(checks)).unwrap_err();
-            assert_cancelled(
-                &error,
-                "cancelled_no_claim",
-                antecedent_core::reason_details::joint_cells::CANCELLED,
-            );
-        }
-        let live = joint_fit(&data, &config, &ExecutionContext::for_tests(5)).unwrap();
-        let spared = joint_fit(&data, &config, &tripping(100_000)).unwrap();
-        assert_eq!(live.scores, spared.scores, "{name}: a token that never trips changes nothing");
-    }
-}
-
-/// The whole-cluster fold loop polls once per fold, for the one-way and the two-way unit.
-#[test]
-fn clustered_dml_stops_at_a_fold_without_a_partial_estimate() {
-    let one = draw(40, 6, 4);
-    let two = draw_two_way(30, 3, 4, 4);
-    for (name, est, raw) in [("one-way", one_way(&one), &one), ("two-way", two_way(&two), &two)] {
-        let error = fit(&est, raw, &pre_cancelled()).unwrap_err();
-        assert_cancelled(
-            &error,
-            "cancelled_no_claim",
-            antecedent_core::reason_details::cluster_dml::CANCELLED,
-        );
-        for checks in [1, 3] {
-            let error = fit(&est, raw, &tripping(checks)).unwrap_err();
-            assert_cancelled(
-                &error,
-                "cancelled_no_claim",
-                antecedent_core::reason_details::cluster_dml::CANCELLED,
-            );
-        }
-        let done = fit(&est, raw, &ExecutionContext::for_tests(5)).unwrap();
-        assert!(done.ate.is_finite() && done.scores.table.is_some(), "{name}");
-    }
-}

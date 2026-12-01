@@ -39,9 +39,9 @@ use antecedent_core::{
     CausalQuery, ExecutionContext, MediationContrast, MediationQuery, VariableId,
 };
 use antecedent_data::TimeSeriesData;
-use antecedent_estimate::{CircularBlockFamily, TemporalMediationUncertainty};
+use antecedent_estimate::TemporalMediationUncertainty;
 use common::calibration::{CoverageTally, RecordKey, grid_n, map_replicates, n_sim};
-use common::calibration_bind::{bind_all, constructions};
+use common::calibration_bind::bind_all;
 use common::driven_dgp::{BETA, Scenario, pulse, pulse_dag, pulse_series};
 use common::fixtures::{self, mediation_cpdag_two, mediation_series};
 use common::persistent_dgp;
@@ -75,10 +75,6 @@ fn mediation_query(contrast: MediationContrast) -> CausalQuery {
         .with_horizons(vec![1])
         .unwrap(),
     )
-}
-
-fn mediated_query() -> CausalQuery {
-    mediation_query(MediationContrast::Mediated)
 }
 
 /// The mediation contrasts, each executed as its own query with its own record,
@@ -362,96 +358,3 @@ fn pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage()
     gate_at(&tallies, &[[None, Some(0.935), None], [None, None, None]]);
 }
 
-/// The class slice's interval is the `TemporalDag` route's interval on the
-/// completions' shared design: same point, same circular-block SE.
-#[test]
-fn temporal_cpdag_mediation_slice_interval_is_the_shared_design_interval() {
-    let data = mediation_series(N, fixtures::MED_KAPPA, 11);
-    let (_, class) = run(data.clone(), false, RefuteSuite::None, 3).unwrap();
-    let (effect, se) = slice_effect(&class).expect("block interval on the class slice");
-    let dag = Study::series(data)
-        .graph(fixtures::mediation_dag())
-        .query(mediated_query())
-        .refute(RefuteSuite::None)
-        .build()
-        .unwrap()
-        .run(&ExecutionContext::for_tests(3))
-        .unwrap();
-    // The shared contrast is also near the path-product truth: 1.0 block SEs away here, so 2.5 SEs
-    // admits the seeded draw and refuses a null (0.3 / 0.07 = 4.3 SEs) or doubled effect.
-    assert!(
-        se > 0.0 && (effect - fixtures::mediation_truth()).abs() < 2.5 * se,
-        "{effect} +- {se}"
-    );
-    assert_eq!(effect, dag.estimate().as_effect().unwrap().ate, "same contrast");
-    assert_eq!(
-        Some(se),
-        dag.estimate().as_effect().unwrap().se_bootstrap(),
-        "same circular-block SE"
-    );
-}
-
-/// The shared contrast is the class result's **own** estimate, so the reported
-/// interval is the mediation circular-block SE a consumer can read, and the
-/// identified set stays beside it. A class whose completion enumeration was
-/// capped is not one contrast and keeps the unbanded set.
-#[test]
-fn temporal_cpdag_mediation_class_reports_the_circular_block_interval() {
-    let data = mediation_series(N, fixtures::MED_KAPPA, 11);
-    let (study, result) = run(data.clone(), false, RefuteSuite::None, 3).unwrap();
-    let (effect, se) = slice_effect(&result).expect("block interval on the class slice");
-    assert_eq!(
-        result.estimate().as_effect().unwrap().ate,
-        effect,
-        "the shared contrast is the result's estimate"
-    );
-    assert_eq!(
-        result.estimate().as_effect().unwrap().se_bootstrap(),
-        Some(se),
-        "under the shared circular-block SE"
-    );
-    assert_eq!(
-        result.estimate().as_effect().unwrap().uncertainty.block.family,
-        Some(CircularBlockFamily::Mediation),
-        "keyed to the mediation block family"
-    );
-    assert!(result.mediation().is_some(), "the mediation record travels with the scalar");
-    let contract = study.inspect().expect("inspect");
-    let methods: Vec<String> = constructions(&contract, &result)
-        .into_iter()
-        .map(|(construction, _, _)| construction.interval_method)
-        .collect();
-    assert_eq!(methods, ["circular_block_se"], "the class publishes a readable interval");
-    let set =
-        result.mediation_grid().expect("grid").slices[0].identified_set.expect("identified set");
-    assert_eq!((set.lower, set.upper), (effect, effect), "the set is that one contrast");
-
-    // Capped enumeration: the examined completions are not the whole class, so
-    // no single contrast is published and the set stays unbanded.
-    let capped_study = Study::series(data)
-        .graph(mediation_cpdag_two())
-        .query(mediated_query())
-        .refute(RefuteSuite::None)
-        .max_completions(1)
-        .build()
-        .unwrap();
-    let capped = capped_study.run(&ExecutionContext::for_tests(3)).unwrap();
-    assert!(
-        capped.estimate().as_effect().unwrap().ate.is_nan(),
-        "a capped class publishes no scalar"
-    );
-    assert!(capped.mediation().is_none());
-    let capped_contract = capped_study.inspect().expect("inspect");
-    let capped_methods: Vec<String> = constructions(&capped_contract, &capped)
-        .into_iter()
-        .map(|(construction, _, _)| construction.interval_method)
-        .collect();
-    assert_eq!(capped_methods, ["none"], "a capped class reports no interval");
-    assert!(
-        capped
-            .structural_response
-            .as_ref()
-            .is_some_and(|structural| structural.identified_set.is_some()),
-        "the unbanded identified set is still reported"
-    );
-}

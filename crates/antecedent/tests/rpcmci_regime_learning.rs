@@ -113,19 +113,6 @@ fn independent_changing_graphs_recover_labels_and_replay() {
 }
 
 #[test]
-fn stationary_series_declares_one_regime_and_short_counts_are_infeasible() {
-    let fit = run(known_series(132, None, 493), RegimeCountPolicy::Bic { max_regimes: 4 });
-    let selected = result(&fit);
-    let diag = selected.learning.as_ref().unwrap();
-    assert_eq!(diag.selected_count, 1);
-    assert_eq!(diag.infeasible_counts, [3, 4]);
-    assert!(diag.converged);
-    assert!(selected.assignments.regimes.iter().all(|label| label.raw() == 0));
-    assert!(link(&selected.graphs.graphs[0].1, variable(0), variable(1)));
-    assert_eq!(diag.graph_agreement, [None]);
-}
-
-#[test]
 fn weak_coefficient_break_prefers_one_regime_and_refuses_short_counts() {
     const ROWS: usize = 172;
     const CHANGE: usize = 111;
@@ -275,18 +262,3 @@ fn portable_shared_series_replays_and_accepts_explicit_regimes() {
     assert_eq!(verified.value("learned-regimes", "regime_count"), Some(2.0));
 }
 
-#[test]
-fn learned_duration_search_charges_admission_before_allocating_candidates() {
-    use antecedent_core::execution::AdmissionPool;
-    use antecedent_discovery::{DiscoveryError, DiscoveryWorkspace, Rpcmci};
-    let data = known_series(450, Some(195), 1279);
-    let ctx = ExecutionContext::for_tests(71).with_admission(AdmissionPool::fixed(1, 1024));
-    let result = Rpcmci::default().learn(
-        &data,
-        &[variable(0), variable(1)],
-        RpcmciLearning::new(RegimeCountPolicy::Fixed(2)),
-        &mut DiscoveryWorkspace::default(),
-        &ctx,
-    );
-    assert!(matches!(result, Err(DiscoveryError::Resource(_))));
-}

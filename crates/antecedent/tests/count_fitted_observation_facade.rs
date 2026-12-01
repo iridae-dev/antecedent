@@ -7,9 +7,8 @@
 #![allow(deprecated, reason = "the deprecated direct count-fitted interval is under test")]
 
 use antecedent::analysis::count_fitted_observation::{
-    CountFittedNodeWire, CountFittedObservation, MeasuredInference,
+    CountFittedNodeWire, CountFittedObservation,
 };
-use antecedent_core::ExecutionContext;
 
 fn levels() -> Vec<String> {
     vec!["0".into(), "1".into()]
@@ -44,63 +43,3 @@ fn the_point_value_is_the_posterior_mean_of_the_fitted_conditional() {
     assert!((point - 31.0 / 42.0).abs() < 1e-12, "{point}");
 }
 
-#[test]
-fn the_interval_is_reported_with_its_calibration_annotation() {
-    let claim = fitted();
-    let ctx = ExecutionContext::for_tests(5);
-    let measured = claim.interval(0.95, &ctx).expect("the interval is always reported");
-    let scalar = &measured.report().scalars[0];
-    assert!(scalar.lower <= scalar.point && scalar.point <= scalar.upper);
-    assert!((scalar.point - 31.0 / 42.0).abs() < 1e-12);
-    // Calibration only annotates: the status is whichever the records give at n = 100.
-    assert!(
-        ["calibrated", "outside_measured_scope", "measured_below_nominal", "not_measured"]
-            .contains(&scalar.calibration.status.as_str()),
-        "{:?}",
-        scalar.calibration
-    );
-    let again =
-        MeasuredInference::consume(measured.export(), measured.expectation(), &ctx).unwrap();
-    assert_eq!(again.export(), measured.export());
-}
-
-#[test]
-fn a_different_level_is_reported_at_that_level() {
-    let ctx = ExecutionContext::for_tests(5);
-    let measured = fitted().interval(0.5, &ctx).expect("the interval is reported");
-    let scalar = &measured.report().scalars[0];
-    assert!(scalar.lower <= scalar.point && scalar.point <= scalar.upper);
-    assert!((scalar.level - 0.5).abs() < 1e-12);
-}
-
-#[test]
-fn unknown_variables_and_zero_probability_evidence_are_refused_at_construction() {
-    let nodes = vec![CountFittedNodeWire {
-        name: "Z".into(),
-        levels: levels(),
-        parents: vec![],
-        counts: Some(vec![100, 0]),
-        declared_bits: None,
-    }];
-    let refusal = CountFittedObservation::new(nodes, 100, "W", "1", &[], None).unwrap_err();
-    assert!(!refusal.refusals.is_empty());
-}
-
-fn with_draws(draws: u32) -> CountFittedObservation {
-    let mut source = fitted().source().clone();
-    source.draws = draws;
-    CountFittedObservation::from_source(source).unwrap()
-}
-
-#[test]
-fn draw_counts_from_the_measured_minimum_are_calibrated_and_fewer_are_annotated() {
-    let ctx = ExecutionContext::for_tests(5);
-    for draws in [2000, 3000, 4000, 8000] {
-        let measured = with_draws(draws).interval(0.95, &ctx).expect("reported");
-        let scalar = &measured.report().scalars[0];
-        assert!(scalar.lower <= scalar.point && scalar.point <= scalar.upper, "{draws}");
-    }
-    // Fewer draws than the measured minimum are computed; calibration annotates, never gates.
-    let fewer = with_draws(1999).interval(0.95, &ctx).expect("reported");
-    assert_ne!(fewer.report().scalars[0].calibration.status, "calibrated");
-}

@@ -53,3 +53,7 @@ antecedent-test-support = { workspace = true }
 [[test]]
 name = "suite_01"
 path = "tests/suite_01.rs"
+
+[[test]]
+name = "suite_engineering_01"
+path = "tests/suite_engineering_01.rs"

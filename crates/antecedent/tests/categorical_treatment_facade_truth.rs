@@ -133,18 +133,6 @@ fn conjugate_contrasts(levels: &[String], outcome: &[f64], declared: &[String]) 
 }
 
 #[test]
-fn the_student_t_closed_form_matches_known_quantiles() {
-    // Hand values: t_1 is Cauchy, t_2 has F(t) = 1/2 + t / (2 sqrt(t^2 + 2)).
-    assert!((student_t_cdf(1.0, 1) - 0.75).abs() < 1e-15);
-    let t = 1.3_f64;
-    assert!((student_t_cdf(t, 2) - (0.5 + t / (2.0 * (t * t + 2.0).sqrt()))).abs() < 1e-15);
-    // t_3 has F(2) = 1/2 + (atan(2 / sqrt 3) + 2 sqrt(3) / 7) / pi = 0.930337015720578.
-    assert!((student_t_cdf(2.0, 3) - 0.930_337_015_720_578).abs() < 1e-12);
-    // The 97.5% point at 13 degrees of freedom (scipy.stats.t: 2.1603686564610).
-    assert!((student_t_quantile(0.975, 13) - 2.160_368_656_461_013).abs() < 1e-9);
-}
-
-#[test]
 fn reported_contrast_intervals_equal_the_conjugate_student_t_quantiles_through_the_facade() {
     let declared: Vec<String> = ["a", "b", "c"].iter().map(|s| (*s).to_owned()).collect();
     // Three levels of 14, 12 and 16 rows interleaved; outcomes differ by level with spread.
