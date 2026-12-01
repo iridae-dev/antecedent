@@ -17,7 +17,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::StudyBuilder;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::{ExecutionContext, SearchLimits};
 use antecedent_estimate::cpdag_scenarios::{CpdagScenarioReport, PreparedCpdagScenarios};
 use antecedent_estimate::scenario_covariance::ScenarioCovariance;
@@ -103,10 +104,11 @@ impl StudyBuilder {
         spec: &CovarianceSpec,
         ctx: &ExecutionContext,
     ) -> Result<ScenarioCovariance, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.shared_scenario_covariance")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::DeclaredScenarioCovariance,
             "StudyBuilder::scenario_shared_covariance",
+            rendered_question("antecedent.transport.scenario_covariance.v1", &[spec]),
         )
         .map_err(publication_refusal)?;
         publication.finish(spec.compute(ctx))
@@ -119,10 +121,11 @@ impl PreparedCpdagCompletionScenarios {
     /// # Errors
     /// A numerical failure or cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<CpdagScenarioReport, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.cpdag_completion")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::CpdagCompletionEstimate,
             "PreparedCpdagCompletionScenarios::estimate",
+            rendered_question("antecedent.transport.cpdag_completion.v1", &[self]),
         )
         .map_err(publication_refusal)?;
         let report = self.inner.evaluate(ctx)?;

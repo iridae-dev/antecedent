@@ -14,7 +14,8 @@ use std::collections::BTreeMap;
 
 use super::StudyBuilder;
 use super::transport_common::{EvidenceSearch, estimate_err};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::scientific_target::{HistoryIndexedTargetLaw, ScientificTarget};
 use antecedent_core::{EvidenceCatalog, ExecutionContext, Value, VariableId, reason_code};
 use antecedent_estimate::temporal_transport::{
@@ -168,10 +169,11 @@ impl PreparedTemporalTransport {
     /// A numerical failure, a history outside support the evaluator surfaces, or
     /// cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<TemporalSequenceReport, IoError> {
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.two_step_temporal")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::TwoStepTemporalEstimate,
             "PreparedTemporalTransport::estimate",
+            rendered_question("antecedent.transport.two_step_temporal.v1", &[self]),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         publication.finish(self.inner.evaluate(ctx).map_err(estimate_err))

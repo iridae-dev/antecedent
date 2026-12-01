@@ -566,12 +566,14 @@ impl TransportedMechanismComposition {
         query: CompositionQueryWire,
         ctx: &ExecutionContext,
     ) -> Result<MechanismCompositionExport, MechanismCompositionRefusal> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("transport.fitted_mechanism_query")),
+        let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::FittedMechanismQuery,
             "TransportedMechanismComposition::export",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.transport.fitted_mechanism_query.v1",
+                &[&self.inner.model().spec(), &query],
+            ),
         )
         .map_err(|error| MechanismCompositionRefusal {
             refusals: vec![ExternalRefusal::new(error.code(), "export", error.detail)],

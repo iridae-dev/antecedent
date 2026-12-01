@@ -35,8 +35,9 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use super::discovered_transport::{DISCOVERED_ENVELOPE_UNIT, discovered_support_refusal};
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use super::discovered_transport::discovered_support_refusal;
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use antecedent_core::{CanonicalWriter, ExecutionContext, TransportQuery, VariableId};
 use antecedent_discovery::selective::{DiscoveredStructure, DiscoveryOutcome, NativeResult};
 use antecedent_identify::TemporalCompletionGraph;
@@ -264,10 +265,21 @@ pub fn transport_discovered_temporal_structure_with_context(
     member_bound: usize,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTemporalTransportReport, DiscoveredTransportError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(DISCOVERED_ENVELOPE_UNIT),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DiscoveredTemporalClassEnvelope,
         "transport_discovered_temporal_structure_with_context",
+        rendered_question(
+            "antecedent.transport.discovered_temporal_envelope.v1",
+            &[
+                &outcome.structure_identity,
+                &outcome.result_identity,
+                &horizon,
+                &selection_targets,
+                query,
+                &member_bound,
+            ],
+        ),
     )
     .map_err(discovered_support_refusal)?;
     let exhausted = exhausted_bounds(outcome);
@@ -344,10 +356,21 @@ pub fn transport_temporal_class_with_context(
     member_bound: usize,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTemporalTransportReport, DiscoveredTransportError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(DISCOVERED_ENVELOPE_UNIT),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DiscoveredTemporalClassEnvelope,
         "transport_temporal_class_with_context",
+        rendered_question(
+            "antecedent.transport.discovered_temporal_class.v1",
+            &[
+                &class,
+                &exhausted_search_bounds,
+                &horizon,
+                &selection_targets,
+                query,
+                &member_bound,
+            ],
+        ),
     )
     .map_err(discovered_support_refusal)?;
     let envelope = across(
@@ -433,10 +456,25 @@ pub fn estimate_discovered_temporal_transport(
     evidence: &TransportEvidence<'_>,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportEstimate, DiscoveredTransportError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("transport.discovered_temporal_estimate")),
+    let (_, publication) = enter_family(
+        ctx,
+        ProgramCell::DiscoveredTemporalTransportEstimate,
         "estimate_discovered_temporal_transport",
+        rendered_question(
+            "antecedent.transport.discovered_temporal_estimate.v1",
+            &[
+                report,
+                query,
+                &evidence.source.storage().content_digest(),
+                &evidence.target.storage().content_digest(),
+                &evidence.target_sampling,
+                &evidence.rows_independent,
+                &evidence.bootstrap_replicates,
+                &evidence.block_length,
+                &evidence.limits,
+                &evidence.sid_limits,
+            ],
+        ),
     )
     .map_err(discovered_support_refusal)?;
     super::discovered_transport_estimate::validate_evidence_query(query)?;

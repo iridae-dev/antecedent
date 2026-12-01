@@ -54,6 +54,17 @@ impl ProgramPublication {
         result
     }
 
+    /// Record that the program returned its result with an interval stated by `method`.
+    pub(crate) fn returned_interval(self, method: &str) {
+        #[cfg(feature = "evidence-trace")]
+        if let Some(unit) = &self.unit {
+            crate::support::trace_interval(unit, method);
+        }
+        #[cfg(not(feature = "evidence-trace"))]
+        let _ = method;
+        let _ = self.finish(Ok::<(), ()>(()));
+    }
+
     #[cfg(feature = "evidence-trace")]
     fn finish_with<T, E>(
         self,
