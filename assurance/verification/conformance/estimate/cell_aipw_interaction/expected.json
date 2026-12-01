@@ -4,7 +4,7 @@
     "statistical_smoke"
   ],
   "evidence_kind": "internal_cross_check",
-  "evidence_source": "crates/antecedent/tests/numeric_pins.rs::joint_response_honors_requested_cell_and_retarget",
+  "evidence_source": "crates/antecedent/tests/numeric_pins_engineering.rs::joint_response_honors_requested_cell_and_retarget",
   "evidence_proposition": "On the seeded pure-interaction design, the active-cell response lies within the pinned tolerance of the declared 1.5, the baseline cell is near zero, retargeting is exact for the requested cell, and an invalid cell is refused.",
   "limitations": "Seeded synthetic realization; the declared 1.5 is the design constant, not an independently reviewed reference. A tolerance check is not a coverage or bias measurement.",
   "oracle": {

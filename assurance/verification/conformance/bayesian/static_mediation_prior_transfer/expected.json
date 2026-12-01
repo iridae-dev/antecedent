@@ -4,7 +4,7 @@
     "statistical_smoke"
   ],
   "evidence_kind": "internal_cross_check",
-  "evidence_source": "crates/antecedent/tests/bayesian_functional_routes.rs::static_mediation_named_prior_hydrates_only_the_outcome_treatment_slope",
+  "evidence_source": "crates/antecedent/tests/bayesian_functional_routes_engineering.rs::static_mediation_named_prior_hydrates_only_the_outcome_treatment_slope",
   "evidence_proposition": "A named ATE/delta prior transferred onto the mediation route hydrates only the outcome-mechanism treatment slope, keeps isotropic priors on the other mechanisms, and the source total effect stays within the pinned tolerance of the declared truth.",
   "limitations": "Seeded synthetic data; the declared truth is the data-generating arithmetic in the test. Checks prior routing and refusal behavior, not posterior calibration, mediation identification beyond the declared graph or any external reference.",
   "oracle": {

@@ -4,7 +4,7 @@
     "statistical_smoke"
   ],
   "evidence_kind": "internal_cross_check",
-  "evidence_source": "crates/antecedent/tests/manufacturing_temporal.rs::manufacturing_pressure_defect_bayesian",
+  "evidence_source": "crates/antecedent/tests/manufacturing_temporal_engineering.rs::manufacturing_pressure_defect_bayesian",
   "evidence_proposition": "On the lagged series defect_t=0.9*pressure_{t-1}, the Bayesian pulse effect at the declared lag and horizon lies within the pinned tolerance of 0.9 and the query carries the declared policy and sampling interval.",
   "limitations": "Synthetic series; the declared 0.9 is the structural coefficient. Tolerance check only, no posterior calibration or real-process validity.",
   "oracle": {

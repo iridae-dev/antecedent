@@ -42,8 +42,8 @@ evidence = [
 id = "scalar_refuter_does_not_certify_another_target"
 claim = "A claim on any target other than the scalar average effect refuses a scalar average-effect refutation, typed and naming the target-native suite as the next attempt; a report on another target is refused by the certificate."
 evidence = [
-  "crates/antecedent/tests/target_native_validation.rs::the_claim_refuses_a_scalar_average_effect_refutation_of_a_derivative",
-  "crates/antecedent/tests/target_native_validation.rs::a_report_on_another_program_does_not_certify_the_result",
+  "crates/antecedent/tests/target_native_validation_engineering.rs::the_claim_refuses_a_scalar_average_effect_refutation_of_a_derivative",
+  "crates/antecedent/tests/target_native_validation_engineering.rs::a_report_on_another_program_does_not_certify_the_result",
   "crates/antecedent-validate/tests/target_native.rs::a_scalar_average_effect_refuter_cannot_certify_another_target",
   "crates/antecedent-validate/tests/target_native.rs::a_report_on_another_target_is_refused_by_the_claim",
 ]

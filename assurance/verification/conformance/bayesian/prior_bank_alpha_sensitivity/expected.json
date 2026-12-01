@@ -18,7 +18,7 @@
     "software"
   ],
   "evidence_kind": "internal_cross_check",
-  "evidence_source": "crates/antecedent/tests/bayesian.rs::prior_bank_alpha_sensitivity",
+  "evidence_source": "crates/antecedent/tests/bayesian_engineering.rs::prior_bank_alpha_sensitivity",
   "evidence_proposition": "The external-prior alpha grid is retained, produces finite effect means and moves its endpoint closer to the source mean in this setup.",
   "limitations": "A single sensitivity-direction and routing consistency check; no independent numerical posterior reference or calibration is established."
 }

@@ -503,7 +503,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/composition_verification.rs::a_standing_is_stated_as_one_value_and_unstated_standing_is_refused"]
+checks = ["unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_standing_is_stated_as_one_value_and_unstated_standing_is_refused"]
 
 [[sites]]
 id = "contract.composition_graph.ClaimStanding.undeclared"
@@ -513,7 +513,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["adversarial:standing.graph_support_and_undeclared_trust_only_lower", "unit:crates/antecedent-contract/tests/composition_verification.rs::a_standing_is_stated_as_one_value_and_unstated_standing_is_refused"]
+checks = ["adversarial:standing.graph_support_and_undeclared_trust_only_lower", "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_standing_is_stated_as_one_value_and_unstated_standing_is_refused"]
 note = "Deliberate: the undeclared trust withdraws the node before its support is read, so it is never still valid and never keeps authority (generated law)."
 
 [[sites]]
@@ -524,7 +524,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/composition_verification.rs::a_provider_standing_nobody_stated_is_not_a_support"]
+checks = ["unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_provider_standing_nobody_stated_is_not_a_support"]
 
 [[sites]]
 id = "contract.composition_graph.CompositionNode.new"
@@ -534,7 +534,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["adversarial:standing.graph_support_and_undeclared_trust_only_lower", "unit:crates/antecedent-contract/tests/composition_verification.rs::a_standing_is_stated_as_one_value_and_unstated_standing_is_refused"]
+checks = ["adversarial:standing.graph_support_and_undeclared_trust_only_lower", "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_standing_is_stated_as_one_value_and_unstated_standing_is_refused"]
 note = "Deliberate: a node's support facet is a list of coordinates outside support, read only to withdraw; revalidation never raises a node above its earlier standing (claim_standing / revalidation records), so the default grants nothing: the generated law shows stating any node unsupported only lowers every class. Input nodes (data, population, diagram, source) carry no support claim; producers state claim standing explicitly."
 
 [[sites]]
@@ -545,7 +545,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/composition_verification.rs::a_standing_is_stated_as_one_value_and_unstated_standing_is_refused"]
+checks = ["unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_standing_is_stated_as_one_value_and_unstated_standing_is_refused"]
 
 [[sites]]
 id = "contract.composition_graph.CompositionGraph.add_node"
@@ -555,7 +555,7 @@ facets = ["support"]
 action = "check"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/composition_verification.rs::malformed_graphs_are_refused"]
+checks = ["unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::malformed_graphs_are_refused"]
 
 [[sites]]
 id = "contract.composition_graph.CompositionGraph.validate"
@@ -565,7 +565,7 @@ facets = ["calibration"]
 action = "check"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/composition_verification.rs::malformed_graphs_are_refused"]
+checks = ["unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::malformed_graphs_are_refused"]
 
 [[sites]]
 id = "contract.revalidate.ObservedEffect.from_stage_status"
@@ -575,7 +575,7 @@ facets = ["revalidation"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["adversarial:standing.stage_effect_is_its_class", "unit:crates/antecedent/tests/composition_verification_facade.rs::a_calibration_input_that_is_gone_withdraws_the_law_and_the_decision"]
+checks = ["adversarial:standing.stage_effect_is_its_class", "unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::a_calibration_input_that_is_gone_withdraws_the_law_and_the_decision"]
 note = "Fixed: a recomputation resting on a removed input was reported as a numerical effect; it is now a withdrawal, the stage status's own class."
 
 [[sites]]
@@ -596,7 +596,7 @@ facets = ["revalidation"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::invalidation_log_and_claim_freshness_drive_the_classification", "unit:crates/antecedent-contract/src/bridge/draws_tests.rs::a_withdrawn_source_withdraws_the_bridged_draws"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::invalidation_log_and_claim_freshness_drive_the_classification", "unit:crates/antecedent-contract/src/bridge/draws_tests.rs::a_withdrawn_source_withdraws_the_bridged_draws"]
 
 [[sites]]
 id = "contract.revalidate.ObservedEffect.from_claim_contract"
@@ -606,7 +606,7 @@ facets = ["revalidation"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::invalidation_log_and_claim_freshness_drive_the_classification"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::invalidation_log_and_claim_freshness_drive_the_classification"]
 
 [[sites]]
 id = "contract.revalidate.ObservedEffect.from_revalidation"
@@ -616,7 +616,7 @@ facets = ["revalidation"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::a_calibration_input_that_is_gone_withdraws_the_law_and_the_decision"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::a_calibration_input_that_is_gone_withdraws_the_law_and_the_decision"]
 
 [[sites]]
 id = "contract.revalidate.ledger_effects"
@@ -637,7 +637,7 @@ facets = ["trust", "support", "calibration", "revalidation"]
 action = "set"
 released = true
 status = "checked"
-checks = ["assurance:revalidation.raised_only_by_recomputation", "unit:crates/antecedent-contract/tests/composition_verification.rs::restored_support_recomputes_the_claims_that_were_never_supported_there", "unit:crates/antecedent-contract/tests/composition_verification.rs::calibration_raised_to_held_recomputes_its_owner"]
+checks = ["assurance:revalidation.raised_only_by_recomputation", "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::restored_support_recomputes_the_claims_that_were_never_supported_there", "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::calibration_raised_to_held_recomputes_its_owner"]
 
 [[sites]]
 id = "contract.revalidate.own_withdrawals"
@@ -647,7 +647,7 @@ facets = ["support", "trust", "obligations", "revalidation"]
 action = "set"
 released = true
 status = "checked"
-checks = ["assurance:revalidation.raised_only_by_recomputation", "unit:crates/antecedent-contract/tests/composition_verification.rs::replaced_scientific_premises_withdraw_old_authority_and_descendants"]
+checks = ["assurance:revalidation.raised_only_by_recomputation", "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::replaced_scientific_premises_withdraw_old_authority_and_descendants"]
 
 [[sites]]
 id = "contract.revalidate.trust_move_is_numerical"
@@ -687,7 +687,7 @@ facets = ["calibration", "revalidation"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/composition_verification.rs::calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not_refused", "unit:crates/antecedent-contract/tests/composition_verification.rs::a_different_calibration_record_is_not_inherited", "unit:crates/antecedent-contract/tests/composition_verification.rs::transported_calibration_is_never_inherited_by_a_different_target"]
+checks = ["unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::calibration_inherited_from_an_object_that_no_longer_holds_it_is_withdrawn_not_refused", "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::a_different_calibration_record_is_not_inherited", "unit:crates/antecedent-contract/tests/composition_verification_engineering.rs::transported_calibration_is_never_inherited_by_a_different_target"]
 
 [[sites]]
 id = "contract.revalidate.revalidate"
@@ -707,7 +707,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["adversarial:standing.graph_support_and_undeclared_trust_only_lower", "unit:crates/antecedent-contract/tests/transport_revalidation.rs::unchanged_scene_keeps_every_claim_and_its_earlier_authority"]
+checks = ["adversarial:standing.graph_support_and_undeclared_trust_only_lower", "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unchanged_scene_keeps_every_claim_and_its_earlier_authority"]
 note = "Deliberate, as CompositionNode::new: the scene's support facet only withdraws, and the facade states support, trust and calibration on every transported claim it builds."
 
 [[sites]]
@@ -718,7 +718,7 @@ facets = ["support", "trust", "calibration"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/transport_revalidation.rs::undeclared_references_are_refused_and_identity_ignores_declaration_order"]
+checks = ["unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::undeclared_references_are_refused_and_identity_ignores_declaration_order"]
 
 [[sites]]
 id = "contract.transport_revalidation.revalidate_transport"
@@ -728,7 +728,7 @@ facets = ["support", "trust", "calibration", "revalidation"]
 action = "compose"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/transport_revalidation.rs::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere", "unit:crates/antecedent-contract/tests/transport_revalidation.rs::recalibrating_at_the_new_target_restores_the_claim_after_recomputation", "unit:crates/antecedent-contract/tests/transport_revalidation.rs::inheriting_a_record_from_another_target_is_withdrawn_even_when_upstream_holds_it"]
+checks = ["unit:crates/antecedent-contract/tests/transport_revalidation.rs::changed_target_recomputes_a_point_claim_and_withdraws_a_claim_calibrated_elsewhere", "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::recalibrating_at_the_new_target_restores_the_claim_after_recomputation", "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::inheriting_a_record_from_another_target_is_withdrawn_even_when_upstream_holds_it"]
 
 [[sites]]
 id = "contract.transport_revalidation.withdrawal_reason"
@@ -738,7 +738,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/transport_revalidation.rs::claim_level_support_and_provider_trust_withdraw_only_what_relies_on_them", "unit:crates/antecedent-contract/tests/transport_revalidation.rs::unsupported_target_withdraws_every_claim_for_support_with_the_coordinates"]
+checks = ["unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::claim_level_support_and_provider_trust_withdraw_only_what_relies_on_them", "unit:crates/antecedent-contract/tests/transport_revalidation_engineering.rs::unsupported_target_withdraws_every_claim_for_support_with_the_coordinates"]
 
 [[sites]]
 id = "contract.ledger.loss_class"
@@ -819,7 +819,7 @@ facets = ["kind", "identification", "domains", "calibration", "obligations"]
 action = "set"
 released = true
 status = "checked"
-checks = ["adversarial:standing.bridged_claim_never_asserts_more_than_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge.rs::a_bridged_claim_keeps_every_unresolved_obligation_of_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge.rs::surrogate_bridge_matches_the_hand_computed_trial_level_regression", "unit:crates/antecedent-contract/tests/scientific_bridge.rs::a_bridged_claim_shares_its_sources_evidence_and_is_not_poolable_with_it", "unit:crates/antecedent-contract/tests/scientific_bridge.rs::an_associational_claim_is_never_a_bridge_source"]
+checks = ["adversarial:standing.bridged_claim_never_asserts_more_than_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge_engineering.rs::a_bridged_claim_keeps_every_unresolved_obligation_of_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge.rs::surrogate_bridge_matches_the_hand_computed_trial_level_regression", "unit:crates/antecedent-contract/tests/scientific_bridge_engineering.rs::a_bridged_claim_shares_its_sources_evidence_and_is_not_poolable_with_it", "unit:crates/antecedent-contract/tests/scientific_bridge_engineering.rs::an_associational_claim_is_never_a_bridge_source"]
 note = "Fixed: the bridged claim no longer restates the source's evaluated status (all three domains are unknown for the target quantity), and it carries every obligation the source left unresolved, or one standing for them (bridge_source_assumptions_unavailable) when the source's assumption slot is unavailable; the receipt lists them as source_assumption:<id>. The claim identity binds the contract and the source only, so no released identity changes."
 
 [[sites]]
@@ -830,7 +830,7 @@ facets = ["obligations", "domains"]
 action = "set"
 released = true
 status = "checked"
-checks = ["adversarial:standing.bridged_claim_never_asserts_more_than_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge.rs::a_bridged_claim_keeps_every_unresolved_obligation_of_its_source"]
+checks = ["adversarial:standing.bridged_claim_never_asserts_more_than_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge_engineering.rs::a_bridged_claim_keeps_every_unresolved_obligation_of_its_source"]
 
 [[sites]]
 id = "contract.bridge.BridgedClaim.freshness"
@@ -840,7 +840,7 @@ facets = ["revalidation"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/scientific_bridge.rs::a_withdrawn_source_makes_the_bridged_claim_inapplicable"]
+checks = ["unit:crates/antecedent-contract/tests/scientific_bridge_engineering.rs::a_withdrawn_source_makes_the_bridged_claim_inapplicable"]
 note = "Fixed: a withdrawn source left the bridged claim not withdrawn, so a receiver read a recomputation; the withdrawal is carried."
 
 [[sites]]
@@ -934,7 +934,7 @@ facets = ["calibration"]
 action = "check"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/interface_contract.rs::measured_calibration_is_carried_never_raised"]
+checks = ["unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::measured_calibration_is_carried_never_raised"]
 
 [[sites]]
 id = "contract.interface.resolve_inherited_calibration"
@@ -944,7 +944,7 @@ facets = ["calibration"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-contract/tests/interface_contract.rs::inherited_calibration_resolves_against_the_upstream_that_holds_it", "unit:crates/antecedent-contract/tests/interface_contract.rs::inherited_calibration_does_not_cross_changed_quantity"]
+checks = ["unit:crates/antecedent-contract/tests/interface_contract.rs::inherited_calibration_resolves_against_the_upstream_that_holds_it", "unit:crates/antecedent-contract/tests/interface_contract_engineering.rs::inherited_calibration_does_not_cross_changed_quantity"]
 
 [[sites]]
 id = "contract.evidence_envelope.EvidenceBinding.validate"
@@ -1312,7 +1312,7 @@ facets = ["calibration", "trust"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_an_unstated_mask_is_supported_only_for_a_native_law", "unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_unbacked_label_is_stored_unverified_and_its_exact_claim_unused", "unit:crates/antecedent-design/tests/native_authority_exact.rs::only_a_matching_nonblank_record_grants_native_standing_and_keeps_the_exact_claim", "adversarial:standing.design.missing_mask_is_never_supported"]
+checks = ["unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_an_unstated_mask_is_supported_only_for_a_native_law", "unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_unbacked_label_is_stored_unverified_and_its_exact_claim_unused", "unit:crates/antecedent-design/tests/native_authority_exact_engineering.rs::only_a_matching_nonblank_record_grants_native_standing_and_keeps_the_exact_claim", "adversarial:standing.design.missing_mask_is_never_supported"]
 note = "Fixed: a measured label from a provider that only attests (or proves nothing) was kept as measured; it is not measured, and the stored law's label is lowered with it, as an unbacked exact label already was. Native and exact-request-verified providers keep their label."
 
 [[sites]]
@@ -1323,7 +1323,7 @@ facets = ["support", "calibration", "trust"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_an_unstated_mask_is_supported_only_for_a_native_law", "unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_metadata_only_native_label_is_refused_as_native", "unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_missing_coordinate_beside_supported_action_joint_source", "unit:crates/antecedent-design/tests/native_authority_exact.rs::only_a_matching_nonblank_record_grants_native_standing_and_keeps_the_exact_claim", "adversarial:standing.design.missing_mask_is_never_supported", "unit:crates/antecedent/tests/multi_source_acceptance.rs::acceptance_the_joint_law_decision_matches_the_hand_derived_values"]
+checks = ["unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_an_unstated_mask_is_supported_only_for_a_native_law", "unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_metadata_only_native_label_is_refused_as_native", "unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_missing_coordinate_beside_supported_action_joint_source", "unit:crates/antecedent-design/tests/native_authority_exact_engineering.rs::only_a_matching_nonblank_record_grants_native_standing_and_keeps_the_exact_claim", "adversarial:standing.design.missing_mask_is_never_supported", "unit:crates/antecedent/tests/multi_source_acceptance.rs::acceptance_the_joint_law_decision_matches_the_hand_derived_values"]
 note = "Fixed: an artifact without a support mask read every coordinate as supported whoever produced it. The io-core absent-mask convention is the producer's statement, evidence only when a matching native execution record backs the law; from any other provider an unstated coordinate is missing evidence. A caller holding evidence for the unstated coordinates (a transport receipt) states it with from_distribution_artifact_with_unstated_support. The lineage digest of a mask-less non-native input changes with its labels; no stored artifact is replayed through this constructor."
 
 [[sites]]
@@ -1334,7 +1334,7 @@ facets = ["support"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/decision_transported_source.rs::a_support_floor_weakens_a_laws_coordinates_and_never_strengthens_them", "adversarial:standing.design.support_floor_never_strengthens"]
+checks = ["unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::a_support_floor_weakens_a_laws_coordinates_and_never_strengthens_them", "adversarial:standing.design.support_floor_never_strengthens"]
 
 [[sites]]
 id = "design.transported_bridge.TransportedSurrogateBridge.derive"
@@ -1344,7 +1344,7 @@ facets = ["obligations", "kind", "domains"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/transported_bridge.rs::the_premise_is_stated_in_the_contract_and_bound_to_the_diagram", "unit:crates/antecedent-design/tests/transported_bridge.rs::a_selection_arrow_into_the_terminal_outcome_refuses_naming_the_premise"]
+checks = ["unit:crates/antecedent-design/tests/transported_bridge_engineering.rs::the_premise_is_stated_in_the_contract_and_bound_to_the_diagram", "unit:crates/antecedent-design/tests/transported_bridge_engineering.rs::a_selection_arrow_into_the_terminal_outcome_refuses_naming_the_premise"]
 
 [[sites]]
 id = "design.decision_transported_source.TransportedResponse.declared_law"
@@ -1354,7 +1354,7 @@ facets = ["calibration", "trust"]
 action = "check"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/decision_transported_source.rs::a_transported_law_is_never_labelled_exact_measured_or_native"]
+checks = ["unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::a_transported_law_is_never_labelled_exact_measured_or_native"]
 
 [[sites]]
 id = "design.obligation_adapters.support_obligations"
@@ -1395,7 +1395,7 @@ facets = ["kind", "identification", "support"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/decision_adapters.rs::adapter_weighted_graph_atoms_never_renormalize_unidentified_mass", "unit:crates/antecedent-design/tests/decision_adapters.rs::adapter_unsupported_atom_keeps_its_support_status_beyond_unevaluated"]
+checks = ["unit:crates/antecedent-design/tests/decision_adapters_engineering.rs::adapter_weighted_graph_atoms_never_renormalize_unidentified_mass", "unit:crates/antecedent-design/tests/decision_adapters_engineering.rs::adapter_unsupported_atom_keeps_its_support_status_beyond_unevaluated"]
 
 [[sites]]
 id = "design.decision_adapters.adapt_graph_dependent_claims"
@@ -1405,7 +1405,7 @@ facets = ["kind", "identification"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/decision_adapters.rs::adapter_graph_dependent_claims_refuse_probabilities"]
+checks = ["unit:crates/antecedent-design/tests/decision_adapters_engineering.rs::adapter_graph_dependent_claims_refuse_probabilities"]
 
 [[sites]]
 id = "design.decision_adapters.adapt_point_claim"
@@ -1415,7 +1415,7 @@ facets = ["kind"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/decision_adapters.rs::adapter_point_claim_is_a_point_not_an_envelope"]
+checks = ["unit:crates/antecedent-design/tests/decision_adapters_engineering.rs::adapter_point_claim_is_a_point_not_an_envelope"]
 
 [[sites]]
 id = "design.decision_reliability.assess"
@@ -1425,7 +1425,7 @@ facets = ["kind", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/decision_reliability.rs::every_published_ranking_or_interval_route_is_reported_uncalibrated_outside_its_range"]
+checks = ["unit:crates/antecedent-design/tests/decision_reliability_engineering.rs::every_published_ranking_or_interval_route_is_reported_uncalibrated_outside_its_range"]
 note = "The test that pinned the attestation-dependent status of measured routes was removed; the surviving test covers only the outside-range direction."
 
 [[sites]]
@@ -1542,7 +1542,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-validate/tests/predictive_assessment.rs::a_case_count_beyond_every_measured_record_is_reported_outside_the_measured_scope"]
+checks = ["unit:crates/antecedent-validate/tests/predictive_assessment_engineering.rs::a_case_count_beyond_every_measured_record_is_reported_outside_the_measured_scope"]
 
 [[sites]]
 id = "facade.contract.StudyResult.claim_with_body"
@@ -1725,7 +1725,7 @@ facets = ["kind", "identification", "domains"]
 action = "compose"
 released = true
 status = "checked"
-checks = ["assurance:claim_standing.derivations_never_raised", "unit:crates/antecedent/tests/checked_claim_synthesis.rs::prepared_claims_synthesize_checked_contrast_and_weighted_aggregate", "unit:crates/antecedent/tests/checked_claim_synthesis.rs::mismatched_program_target_coefficients_and_support_are_refused"]
+checks = ["assurance:claim_standing.derivations_never_raised", "unit:crates/antecedent/tests/checked_claim_synthesis.rs::prepared_claims_synthesize_checked_contrast_and_weighted_aggregate", "unit:crates/antecedent/tests/checked_claim_synthesis_engineering.rs::mismatched_program_target_coefficients_and_support_are_refused"]
 note = "Its parent gate reads the shared rule status_identifies_a_point (unchanged meaning)."
 
 [[sites]]
@@ -1736,7 +1736,7 @@ facets = ["support", "identification"]
 action = "check"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/checked_claim_synthesis.rs::mismatched_program_target_coefficients_and_support_are_refused"]
+checks = ["unit:crates/antecedent/tests/checked_claim_synthesis_engineering.rs::mismatched_program_target_coefficients_and_support_are_refused"]
 
 [[sites]]
 id = "facade.checked_claim_composition.finish_checked_claim"
@@ -1766,7 +1766,7 @@ facets = ["kind", "domains"]
 action = "restore"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/scientific_bridge_facade.rs::a_surrogate_bridge_is_prepared_derived_exported_and_consumed_independently"]
+checks = ["unit:crates/antecedent/tests/scientific_bridge_facade_engineering.rs::a_surrogate_bridge_is_prepared_derived_exported_and_consumed_independently"]
 
 [[sites]]
 id = "facade.flagship_mixed.source_claim"
@@ -1787,7 +1787,7 @@ facets = ["support", "trust", "calibration"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/native_claims.rs::native_response_exposes_coordinates_support_and_native_trust", "unit:crates/antecedent/tests/native_claims.rs::native_unsupported_coordinates_are_withheld_not_silently_used"]
+checks = ["unit:crates/antecedent/tests/native_claims_engineering.rs::native_response_exposes_coordinates_support_and_native_trust", "unit:crates/antecedent/tests/native_claims_engineering.rs::native_unsupported_coordinates_are_withheld_not_silently_used"]
 
 [[sites]]
 id = "facade.composition_verification.library_transported_standing"
@@ -1808,7 +1808,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::the_ledger_supplies_standings_overlap_and_a_state_the_consumer_checks"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::the_ledger_supplies_standings_overlap_and_a_state_the_consumer_checks"]
 
 [[sites]]
 id = "facade.composition_verification.registry_resolved_calibration"
@@ -1818,7 +1818,7 @@ facets = ["calibration"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::a_declared_record_that_names_no_attesting_registry_record_reads_as_required"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::a_declared_record_that_names_no_attesting_registry_record_reads_as_required"]
 
 [[sites]]
 id = "facade.composition_verification.stage_effects"
@@ -1828,7 +1828,7 @@ facets = ["revalidation"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::a_calibration_input_that_is_gone_withdraws_the_law_and_the_decision", "unit:crates/antecedent/tests/composition_verification_facade.rs::replacing_the_data_snapshot_recomputes_the_fit_and_keeps_no_old_authority"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::a_calibration_input_that_is_gone_withdraws_the_law_and_the_decision", "unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::replacing_the_data_snapshot_recomputes_the_fit_and_keeps_no_old_authority"]
 
 [[sites]]
 id = "facade.composition_verification.CompositionVerification.verify"
@@ -1838,7 +1838,7 @@ facets = ["revalidation", "calibration", "trust"]
 action = "compose"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::a_target_change_recomputes_the_law_and_never_inherits_its_calibration", "unit:crates/antecedent/tests/composition_verification_facade.rs::a_re_measured_calibration_record_recomputes_the_law_and_leaves_the_fit_valid"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::a_target_change_recomputes_the_law_and_never_inherits_its_calibration", "unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::a_re_measured_calibration_record_recomputes_the_law_and_leaves_the_fit_valid"]
 
 [[sites]]
 id = "facade.transport_revalidation.provenance_trust"
@@ -1858,7 +1858,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/transport_standing_facade.rs::a_response_node_states_its_support_trust_and_calibration", "unit:crates/antecedent/tests/transport_revalidation_facade.rs::a_calibration_record_is_never_inherited_by_another_target"]
+checks = ["unit:crates/antecedent/tests/transport_standing_facade.rs::a_response_node_states_its_support_trust_and_calibration", "unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::a_calibration_record_is_never_inherited_by_another_target"]
 note = "Support is supported under the transport premise for an extrapolative receipt; the node built from it states support_label:<label>, and a scene claim's structure (selection diagrams) and sources carry the premise, so it never keeps authority when the premise moves."
 
 [[sites]]
@@ -1899,7 +1899,7 @@ facets = ["support"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/admg_posterior_ate.rs::admg_graph_posterior_inspect_and_execute_agree_on_support_status", "unit:crates/antecedent/tests/class_posterior_ate.rs::class_graph_posterior_inspect_and_execute_agree_on_support_status"]
+checks = ["unit:crates/antecedent/tests/admg_posterior_ate_engineering.rs::admg_graph_posterior_inspect_and_execute_agree_on_support_status", "unit:crates/antecedent/tests/class_posterior_ate_engineering.rs::class_graph_posterior_inspect_and_execute_agree_on_support_status"]
 
 [[sites]]
 id = "facade.transport_grid.TransportGridPoint.support_status"
@@ -2135,7 +2135,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/joint_response_calibration.rs::native_contrast_reading_carries_its_calibration_annotation", "unit:crates/antecedent/tests/joint_response_calibration.rs::selected_value_reading_carries_its_calibration_annotation"]
+checks = ["unit:crates/antecedent/tests/joint_response_calibration_engineering.rs::native_contrast_reading_carries_its_calibration_annotation", "unit:crates/antecedent/tests/joint_response_calibration_engineering.rs::selected_value_reading_carries_its_calibration_annotation"]
 
 [[sites]]
 id = "facade.joint_law_composed_basis.resolve"
@@ -2145,7 +2145,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/joint_response_calibration.rs::population_reference_region_carries_its_calibration_annotation", "unit:crates/antecedent/tests/joint_response_calibration.rs::updated_contrast_reading_carries_its_calibration_annotation"]
+checks = ["unit:crates/antecedent/tests/joint_response_calibration_engineering.rs::population_reference_region_carries_its_calibration_annotation", "unit:crates/antecedent/tests/joint_response_calibration_engineering.rs::updated_contrast_reading_carries_its_calibration_annotation"]
 
 [[sites]]
 id = "facade.learned_continuous.bootstrap_interval"
@@ -2175,7 +2175,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_an_estimate_without_an_interval_is_never_calibrated", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_a_published_interval_carries_its_slot_and_nothing_more", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_the_interval_basis_names_the_route_and_rederives", "unit:crates/antecedent/tests/multilevel_interval_calibration.rs::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld", "unit:crates/antecedent/tests/multilevel_interval_calibration.rs::the_pairwise_target_reports_its_interval_as_not_measured"]
+checks = ["unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_an_estimate_without_an_interval_is_never_calibrated", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_a_published_interval_carries_its_slot_and_nothing_more", "unit:crates/antecedent/src/analysis/multi_level_treatment.rs::site_the_interval_basis_names_the_route_and_rederives", "unit:crates/antecedent/tests/multilevel_interval_calibration.rs::a_published_interval_is_the_estimate_plus_or_minus_z_standard_errors_or_withheld", "unit:crates/antecedent/tests/multilevel_interval_calibration_engineering.rs::the_pairwise_target_reports_its_interval_as_not_measured"]
 note = "Fixed: an estimate with no positive standard error published no interval but reported the slot's status, so a matching record made the report read calibrated; with no interval the status is not_measured."
 
 [[sites]]
@@ -2226,7 +2226,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/sample_split_effect_facade.rs::an_interval_outside_the_measured_row_range_is_never_calibrated", "unit:crates/antecedent/tests/sample_split_effect_facade.rs::attestation_is_a_lookup_against_current_records_and_replays_when_it_holds"]
+checks = ["unit:crates/antecedent/tests/sample_split_effect_facade_engineering.rs::an_interval_outside_the_measured_row_range_is_never_calibrated", "unit:crates/antecedent/tests/sample_split_effect_facade_engineering.rs::attestation_is_a_lookup_against_current_records_and_replays_when_it_holds"]
 
 [[sites]]
 id = "io.measured_inference.aggregate_status"
@@ -2246,7 +2246,7 @@ facets = ["calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/scientific_bridge_interval_facade.rs::a_correction_inside_a_measured_record_is_published_bound_to_it", "unit:crates/antecedent/tests/scientific_bridge_interval_facade.rs::an_unscoped_request_a_posterior_and_an_not_measured_level_stay_refused"]
+checks = ["unit:crates/antecedent/tests/scientific_bridge_interval_facade.rs::a_correction_inside_a_measured_record_is_published_bound_to_it", "unit:crates/antecedent/tests/scientific_bridge_interval_facade_engineering.rs::an_unscoped_request_a_posterior_and_an_not_measured_level_stay_refused"]
 
 [[sites]]
 id = "io.bridge_distribution_interval.bridged_distribution_interval"
@@ -2330,7 +2330,7 @@ facets = ["support"]
 action = "compose"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/admg_posterior_response.rs::admg_graph_posterior_response_inspect_and_execute_agree"]
+checks = ["unit:crates/antecedent/tests/admg_posterior_response_engineering.rs::admg_graph_posterior_response_inspect_and_execute_agree"]
 
 [[sites]]
 id = "facade.inverse_outcome.classify_action"
@@ -2350,7 +2350,7 @@ facets = ["support"]
 action = "check"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/prepared_adjusted_retarget.rs::prepared_models_retarget_without_refits_and_keep_their_own_uncertainty"]
+checks = ["unit:crates/antecedent/tests/prepared_adjusted_retarget_engineering.rs::prepared_models_retarget_without_refits_and_keep_their_own_uncertainty"]
 
 [[sites]]
 id = "facade.contract.result_wire.support_label"
@@ -2462,7 +2462,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/selective_discovery_facade.rs::an_exhausted_search_bound_withdraws_every_downstream_claim", "unit:crates/antecedent/tests/selective_discovery_facade.rs::unchanged_discovery_leaves_every_downstream_claim_valid"]
+checks = ["unit:crates/antecedent/tests/selective_discovery_facade_engineering.rs::an_exhausted_search_bound_withdraws_every_downstream_claim", "unit:crates/antecedent/tests/selective_discovery_facade.rs::unchanged_discovery_leaves_every_downstream_claim_valid"]
 
 [[sites]]
 id = "facade.decision_claims.scenario_claims"
@@ -2492,7 +2492,7 @@ facets = ["support", "calibration", "trust"]
 action = "carry"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/native_claims.rs::native_unsupported_coordinates_are_withheld_not_silently_used"]
+checks = ["unit:crates/antecedent/tests/native_claims_engineering.rs::native_unsupported_coordinates_are_withheld_not_silently_used"]
 
 [[sites]]
 id = "facade.flagship_mixed.claim_node"
@@ -2512,7 +2512,7 @@ facets = ["revalidation"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::invalidation_log_and_claim_freshness_drive_the_classification"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::invalidation_log_and_claim_freshness_drive_the_classification"]
 
 [[sites]]
 id = "facade.composition_verification.invalidation_effects"
@@ -2522,7 +2522,7 @@ facets = ["revalidation"]
 action = "transform"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/composition_verification_facade.rs::a_removed_premise_withdraws_a_bound_result_and_data_only_recomputes_it"]
+checks = ["unit:crates/antecedent/tests/composition_verification_facade_engineering.rs::a_removed_premise_withdraws_a_bound_result_and_data_only_recomputes_it"]
 
 [[sites]]
 id = "facade.transport_revalidation.revalidate"
@@ -2532,7 +2532,7 @@ facets = ["revalidation", "support", "calibration", "trust"]
 action = "compose"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/tests/transport_revalidation_facade.rs::an_unsupported_target_withdraws_every_transported_claim", "unit:crates/antecedent/tests/transport_revalidation_facade.rs::a_changed_source_recomputes_only_the_claims_that_count_it"]
+checks = ["unit:crates/antecedent/tests/transport_revalidation_facade_engineering.rs::an_unsupported_target_withdraws_every_transported_claim", "unit:crates/antecedent/tests/transport_revalidation_facade.rs::a_changed_source_recomputes_only_the_claims_that_count_it"]
 
 [[sites]]
 id = "facade.exact.preview_transform_report"
@@ -2694,7 +2694,7 @@ facets = ["support", "trust"]
 action = "set"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/inverse_forward_source.rs::a_cohort_contrast_is_a_point_source_with_its_own_law_refusal", "unit:crates/antecedent-design/tests/inverse_forward_source.rs::a_composition_with_carried_mechanisms_is_not_native_target_data", "unit:crates/antecedent-design/tests/inverse_forward_source.rs::a_carried_composition_with_a_wrong_or_inflated_receipt_is_refused"]
+checks = ["unit:crates/antecedent-design/tests/inverse_forward_source.rs::a_cohort_contrast_is_a_point_source_with_its_own_law_refusal", "unit:crates/antecedent-design/tests/inverse_forward_source_engineering.rs::a_composition_with_carried_mechanisms_is_not_native_target_data", "unit:crates/antecedent-design/tests/inverse_forward_source_engineering.rs::a_carried_composition_with_a_wrong_or_inflated_receipt_is_refused"]
 note = "Fixed and versioned: a composition of native mechanisms was labelled supported although the composition assesses no support at the queried actions. Its origin is now version 2 (FORWARD_ORIGIN_VERSION_NATIVE_COMPOSITION) with support missing_evidence; version-1 origins still validate and keep their identity (the version is part of it), and version 2 refuses a native composition that says supported."
 
 [[sites]]
@@ -2705,7 +2705,7 @@ facets = ["support"]
 action = "check"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/decision_transported_source.rs::a_transported_law_is_never_labelled_exact_measured_or_native"]
+checks = ["unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::a_transported_law_is_never_labelled_exact_measured_or_native"]
 
 [[sites]]
 id = "design.obligation_adapters.identification_failure_obligations"
@@ -3610,7 +3610,7 @@ facets = ["obligations"]
 action = "carry"
 released = false
 status = "checked"
-checks = ["adversarial:standing.bridged_claim_never_asserts_more_than_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge.rs::a_bridged_claim_keeps_every_unresolved_obligation_of_its_source"]
+checks = ["adversarial:standing.bridged_claim_never_asserts_more_than_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge_engineering.rs::a_bridged_claim_keeps_every_unresolved_obligation_of_its_source"]
 
 [[sites]]
 id = "contract.bridge.with_source_assumptions"
@@ -3620,7 +3620,7 @@ facets = ["obligations"]
 action = "carry"
 released = false
 status = "checked"
-checks = ["adversarial:standing.bridged_claim_never_asserts_more_than_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge.rs::a_bridged_claim_keeps_every_unresolved_obligation_of_its_source"]
+checks = ["adversarial:standing.bridged_claim_never_asserts_more_than_its_source", "unit:crates/antecedent-contract/tests/scientific_bridge_engineering.rs::a_bridged_claim_keeps_every_unresolved_obligation_of_its_source"]
 
 [[sites]]
 id = "io_core.bridge_artifact.source_summary_replays"
@@ -3713,7 +3713,7 @@ facets = ["support", "trust", "calibration"]
 action = "set"
 released = false
 status = "checked"
-checks = ["unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_an_unstated_mask_is_supported_only_for_a_native_law", "unit:crates/antecedent-design/tests/decision_transported_source.rs::a_support_floor_weakens_a_laws_coordinates_and_never_strengthens_them"]
+checks = ["unit:crates/antecedent-design/tests/composition_boundary.rs::boundary_an_unstated_mask_is_supported_only_for_a_native_law", "unit:crates/antecedent-design/tests/decision_transported_source_engineering.rs::a_support_floor_weakens_a_laws_coordinates_and_never_strengthens_them"]
 
 [[sites]]
 id = "design.failure_routes.failure_routes"

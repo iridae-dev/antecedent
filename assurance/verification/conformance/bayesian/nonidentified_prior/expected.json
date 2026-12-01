@@ -7,7 +7,7 @@
     "software"
   ],
   "evidence_kind": "implementation_exists",
-  "evidence_source": "crates/antecedent/tests/bayesian.rs::nonidentified_prior",
+  "evidence_source": "crates/antecedent/tests/bayesian_engineering.rs::nonidentified_prior",
   "evidence_proposition": "The prior-bearing refusal retains NotIdentified, unidentified mass 1 and an assumption record.",
   "limitations": "This checks declared result tags and bookkeeping; it does not prove nonparametric nonidentification or justify an identified posterior."
 }

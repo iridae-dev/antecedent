@@ -19,7 +19,7 @@
     "software"
   ],
   "evidence_kind": "implementation_exists",
-  "evidence_source": "crates/antecedent/tests/bayesian.rs::prior_bank_conflict_shrink",
+  "evidence_source": "crates/antecedent/tests/bayesian_engineering.rs::prior_bank_conflict_shrink",
   "evidence_proposition": "The declared ConflictPolicy sets the applied power-prior alpha to zero when the conflict p-value is at most p_min, never raises alpha, and leaves alpha unchanged without conflict.",
   "limitations": "Evaluates a repository-authored rule; it validates no conflict-test calibration, numerical prior content or posterior behavior.",
   "oracle": {

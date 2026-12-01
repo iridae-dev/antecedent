@@ -378,7 +378,7 @@ configuration = { participants = 2000, weights = "unequal_survey", zero_weight_f
 expected = { kind = "value", outputs = ["estimate equals the independent weighted-population oracle", "target population stated", "effective sample size reported"] }
 targets = { runtime_seconds = 90, memory_bytes = 4294967296, rationale = "Weighted fits cost about one unweighted fit; variance construction adds a sandwich pass." }
 dataset = { generator = "survey_weighted_population", seed = 5590743, n = 2000, weight_cv = 0.8, effect = 0.4, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights.rs::weighting_is_the_hajek_effect_of_the_weighted_logistic_fit" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights_engineering.rs::weighting_is_the_hajek_effect_of_the_weighted_logistic_fit" }
 
 [[case]]
 id = "sampling_weights_matching_match_weighted_population_oracle"
@@ -388,7 +388,7 @@ configuration = { participants = 2000, weights = "unequal_survey", zero_weight_f
 expected = { kind = "value", outputs = ["estimate equals the independent weighted-population oracle", "target population stated", "effective sample size reported"] }
 targets = { runtime_seconds = 90, memory_bytes = 4294967296, rationale = "Weighted fits cost about one unweighted fit; variance construction adds a sandwich pass." }
 dataset = { generator = "survey_weighted_population", seed = 6113632, n = 2000, weight_cv = 0.8, effect = 0.4, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights.rs::matching_is_the_weighted_mean_of_matched_effects_with_its_donor_variance" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights_engineering.rs::matching_is_the_weighted_mean_of_matched_effects_with_its_donor_variance" }
 
 [[case]]
 id = "sampling_weights_randomized_trial_match_weighted_population_oracle"
@@ -428,7 +428,7 @@ configuration = { scales = [0.001, 1, 1000] }
 expected = { kind = "value", outputs = ["estimate, interval and effective sample size invariant to weight rescaling"] }
 targets = { runtime_seconds = 90, memory_bytes = 4294967296, rationale = "Weighted fits cost about one unweighted fit; variance construction adds a sandwich pass." }
 dataset = { generator = "survey_weighted_population", seed = 6635948, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights.rs::rescaling_the_weights_changes_neither_the_estimate_nor_the_interval_nor_the_effective_size" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights_engineering.rs::rescaling_the_weights_changes_neither_the_estimate_nor_the_interval_nor_the_effective_size" }
 
 [[case]]
 id = "sampling_weights_zero_weight_rows_excluded_with_accounting"
@@ -438,7 +438,7 @@ configuration = { zero_weight_fraction = 0.2, participants = 2000 }
 expected = { kind = "receipt", outputs = ["zero-weight rows excluded and counted", "estimate unchanged by deleting those rows"] }
 targets = { runtime_seconds = 90, memory_bytes = 4294967296, rationale = "Weighted fits cost about one unweighted fit; variance construction adds a sandwich pass." }
 dataset = { generator = "survey_weighted_population", seed = 8946990, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights.rs::a_zero_weight_row_is_a_deleted_row_that_is_counted" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights_engineering.rs::a_zero_weight_row_is_a_deleted_row_that_is_counted" }
 
 [[case]]
 id = "sampling_weights_clustered_variance"
@@ -448,7 +448,7 @@ configuration = { participants = 3000, clusters = 60, weights = "unequal_survey"
 expected = { kind = "value", outputs = ["design-based clustered standard error equals independent oracle"] }
 targets = { runtime_seconds = 90, memory_bytes = 4294967296, rationale = "Weighted fits cost about one unweighted fit; variance construction adds a sandwich pass." }
 dataset = { generator = "survey_weighted_population", seed = 6326264, n = 3000, icc = 0.1, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights.rs::linear_adjustment_cluster_se_is_the_weighted_cluster_sandwich" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights_engineering.rs::linear_adjustment_cluster_se_is_the_weighted_cluster_sandwich" }
 
 [[case]]
 id = "sampling_weights_invalid_weights_refused"
@@ -458,7 +458,7 @@ configuration = { invalid = ["negative", "nan", "all_zero"] }
 expected = { kind = "refusal", outputs = ["names the first invalid weight"], refusal = "sampling weights invalid" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Pre-fit validation." }
 dataset = { generator = "survey_weighted_population", seed = 4648198, n = 500, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights.rs::invalid_weights_are_refused_naming_the_first_offender" }
+evidence = { status = "bound", test = "crates/antecedent-estimate/tests/sampling_weights_engineering.rs::invalid_weights_are_refused_naming_the_first_offender" }
 
 [[case]]
 id = "weighted_matching_interval_calibrated"
@@ -498,7 +498,7 @@ configuration = { participants = 600, arms = 4, responses_per_participant = 3, b
 expected = { kind = "receipt", outputs = ["procedure runs to a declared stop", "resource receipt with checked counters (looks, states, work units, bytes)"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, rationale = "Run budgets follow the work of the planned design: at most 2,400 participants x 6 responses x 4 arms with batch looks and exact-law work counters." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 6562783, n = 600, effects = [0, 0.05, 0.1, 0.15], simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_procedure_executes_600_participants" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_procedure_executes_600_participants" }
 
 [[case]]
 id = "adaptive_procedure_executes_1200_participants"
@@ -508,7 +508,7 @@ configuration = { participants = 1200, arms = 4, responses_per_participant = 3, 
 expected = { kind = "receipt", outputs = ["procedure runs to a declared stop", "resource receipt with checked counters (looks, states, work units, bytes)"] }
 targets = { runtime_seconds = 240, memory_bytes = 4294967296, rationale = "Run budgets follow the work of the planned design: at most 2,400 participants x 6 responses x 4 arms with batch looks and exact-law work counters." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 6860415, n = 1200, effects = [0, 0.05, 0.1, 0.15], simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_procedure_executes_1200_participants" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_procedure_executes_1200_participants" }
 
 [[case]]
 id = "adaptive_procedure_executes_2400_participants"
@@ -518,7 +518,7 @@ configuration = { participants = 2400, arms = 4, responses_per_participant = 3, 
 expected = { kind = "receipt", outputs = ["procedure runs to a declared stop", "resource receipt with checked counters (looks, states, work units, bytes)"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, rationale = "Run budgets follow the work of the planned design: at most 2,400 participants x 6 responses x 4 arms with batch looks and exact-law work counters." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 7453855, n = 2400, effects = [0, 0.05, 0.1, 0.15], simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_procedure_executes_2400_participants" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_procedure_executes_2400_participants" }
 
 [[case]]
 id = "adaptive_repeated_measures_batch_ceiling_removed"
@@ -558,7 +558,7 @@ configuration = { artifact_bytes = "above limit" }
 expected = { kind = "refusal", outputs = ["refusal names the artifact limit; the run itself completed"], refusal = "artifact size limit" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Artifact limits are separate from run limits." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 5827042, n = 2400, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_artifact_size_limit_distinct_refusal" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_artifact_size_limit_distinct_refusal" }
 
 [[case]]
 id = "adaptive_run_cancellation_returns_partial_receipt"
@@ -568,7 +568,7 @@ configuration = { participants = 2400, cancel_after_looks = 3 }
 expected = { kind = "receipt", outputs = ["cancellation honoured within one batch", "receipt marks the run incomplete"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, rationale = "Run budgets follow the work of the planned design: at most 2,400 participants x 6 responses x 4 arms with batch looks and exact-law work counters." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 6718126, n = 2400, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_run_cancellation_returns_partial_receipt" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_run_cancellation_returns_partial_receipt" }
 
 [[case]]
 id = "adaptive_counters_checked_arithmetic_refuses_overflow"
@@ -588,7 +588,7 @@ configuration = { participants = 600, arms = 3, responses_per_participant = 3, r
 expected = { kind = "receipt", outputs = ["all four capabilities executed in one procedure", "assignment probabilities >= minimum exploration at every participant", "historical sources, discounts and effective sample sizes recorded"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, rationale = "Runtime scales with participants x responses x arms x looks; 2,400 participants with 4 arms is the largest planned case." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 7103449, n = 600, correlation = 0.3, priors = "informative_historical", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_beta_binomial_three_arm_600_three_responses" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_beta_binomial_three_arm_600_three_responses" }
 
 [[case]]
 id = "adaptive_beta_binomial_four_arm_1200_six_responses"
@@ -598,7 +598,7 @@ configuration = { participants = 1200, arms = 4, responses_per_participant = 6, 
 expected = { kind = "receipt", outputs = ["all four capabilities executed in one procedure", "assignment probabilities >= minimum exploration at every participant", "historical sources, discounts and effective sample sizes recorded"] }
 targets = { runtime_seconds = 240, memory_bytes = 4294967296, rationale = "Runtime scales with participants x responses x arms x looks; 2,400 participants with 4 arms is the largest planned case." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 5402708, n = 1200, correlation = 0.3, priors = "informative_historical", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_beta_binomial_four_arm_1200_six_responses" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_beta_binomial_four_arm_1200_six_responses" }
 
 [[case]]
 id = "adaptive_beta_binomial_four_arm_2400"
@@ -608,7 +608,7 @@ configuration = { participants = 2400, arms = 4, responses_per_participant = 6, 
 expected = { kind = "receipt", outputs = ["all four capabilities executed in one procedure", "assignment probabilities >= minimum exploration at every participant", "historical sources, discounts and effective sample sizes recorded"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, rationale = "Runtime scales with participants x responses x arms x looks; 2,400 participants with 4 arms is the largest planned case." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 6681309, n = 2400, correlation = 0.3, priors = "informative_historical", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_beta_binomial_four_arm_2400" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_beta_binomial_four_arm_2400" }
 
 [[case]]
 id = "adaptive_participant_aware_likelihood_matches_oracle"
@@ -618,7 +618,7 @@ configuration = { participants = 600, arms = 3, responses_per_participant = 3 }
 expected = { kind = "value", outputs = ["posterior parameters equal independent beta-binomial conjugate computation"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, rationale = "Runtime scales with participants x responses x arms x looks; 2,400 participants with 4 arms is the largest planned case." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 7944575, n = 600, correlation = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-stats/tests/adaptive_participant_family.rs::adaptive_participant_aware_likelihood_matches_oracle" }
+evidence = { status = "bound", test = "crates/antecedent-stats/tests/adaptive_participant_family_engineering.rs::adaptive_participant_aware_likelihood_matches_oracle" }
 
 [[case]]
 id = "adaptive_historical_borrowing_receipt"
@@ -628,7 +628,7 @@ configuration = { historical_sources = 2, discount = 0.5, arms = 4 }
 expected = { kind = "receipt", outputs = ["per-source discount", "effective historical sample size per arm", "prior-data conflict diagnostic"] }
 targets = { runtime_seconds = 60, memory_bytes = 4294967296, rationale = "Runtime scales with participants x responses x arms x looks; 2,400 participants with 4 arms is the largest planned case." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 4278190, n = 1200, priors = "informative_historical", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-stats/tests/adaptive_participant_family.rs::adaptive_historical_borrowing_receipt" }
+evidence = { status = "bound", test = "crates/antecedent-stats/tests/adaptive_participant_family_engineering.rs::adaptive_historical_borrowing_receipt" }
 
 [[case]]
 id = "adaptive_borrowing_frozen_before_recruitment"
@@ -638,7 +638,7 @@ configuration = { change_borrowing_after_first_participant = true }
 expected = { kind = "refusal", outputs = ["refusal names the frozen borrowing declaration"], refusal = "borrowing declaration frozen" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Freezing is a pre-run state check." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 2756012, n = 600, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_borrowing_frozen_before_recruitment" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_borrowing_frozen_before_recruitment" }
 
 [[case]]
 id = "adaptive_minimum_exploration_enforced"
@@ -648,7 +648,7 @@ configuration = { arms = 4, min_allocation = 0.1, dominated_arm = true }
 expected = { kind = "value", outputs = ["no assignment probability below 0.1 including dominated arms"] }
 targets = { runtime_seconds = 120, memory_bytes = 4294967296, rationale = "Runtime scales with participants x responses x arms x looks; 2,400 participants with 4 arms is the largest planned case." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 3445060, n = 1200, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_minimum_exploration_enforced" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_minimum_exploration_enforced" }
 
 [[case]]
 id = "adaptive_expected_loss_stop_at_completed_batch_boundary"
@@ -658,7 +658,7 @@ configuration = { participants = 1200, arms = 4, stopping = "expected_loss", bou
 expected = { kind = "receipt", outputs = ["decision recorded with look index and completed-participant count", "no decision on partial participants"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, rationale = "Looks are batch-wise; inference is closed-form per look so budgets mirror the family run." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 9274147, n = 1200, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_expected_loss_stop_at_completed_batch_boundary" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_expected_loss_stop_at_completed_batch_boundary" }
 
 [[case]]
 id = "adaptive_futility_stop_at_completed_batch_boundary"
@@ -668,7 +668,7 @@ configuration = { participants = 1200, arms = 4, stopping = "futility", boundary
 expected = { kind = "receipt", outputs = ["decision recorded with look index and completed-participant count", "no decision on partial participants"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, rationale = "Looks are batch-wise; inference is closed-form per look so budgets mirror the family run." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 7073496, n = 1200, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_futility_stop_at_completed_batch_boundary" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_futility_stop_at_completed_batch_boundary" }
 
 [[case]]
 id = "adaptive_recruitment_cap_stop_at_completed_batch_boundary"
@@ -678,7 +678,7 @@ configuration = { participants = 600, arms = 4, stopping = "recruitment_cap", bo
 expected = { kind = "receipt", outputs = ["decision recorded with look index and completed-participant count", "no decision on partial participants"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, rationale = "Looks are batch-wise; inference is closed-form per look so budgets mirror the family run." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 2822811, n = 600, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_recruitment_cap_stop_at_completed_batch_boundary" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_recruitment_cap_stop_at_completed_batch_boundary" }
 
 [[case]]
 id = "adaptive_partial_participant_batch_refused"
@@ -688,7 +688,7 @@ configuration = { incomplete_participants = 7 }
 expected = { kind = "refusal", outputs = ["refusal names incomplete participants"], refusal = "batch has incomplete participants" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Pre-look check." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 3914842, n = 600, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_partial_participant_batch_refused" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_partial_participant_batch_refused" }
 
 [[case]]
 id = "adaptive_confidence_sequence_reported_at_every_look"
@@ -698,7 +698,7 @@ configuration = { participants = 1200, arms = 4, looks = 12 }
 expected = { kind = "receipt", outputs = ["confidence-sequence reading at each performed look"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, rationale = "Looks are batch-wise; inference is closed-form per look so budgets mirror the family run." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 7634056, n = 1200, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_confidence_sequence_reported_at_every_look" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_confidence_sequence_reported_at_every_look" }
 
 [[case]]
 id = "adaptive_simultaneous_comparisons_against_control"
@@ -728,7 +728,7 @@ configuration = { participants = 1200 }
 expected = { kind = "receipt", outputs = ["assignment probabilities", "outcome availability", "prior updates", "decisions", "replay reproduces the result"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, rationale = "Looks are batch-wise; inference is closed-form per look so budgets mirror the family run." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 5803458, n = 1200, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_replay_contract_retains_assignment_outcomes_priors_decisions" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_replay_contract_retains_assignment_outcomes_priors_decisions" }
 
 [[case]]
 id = "adaptive_posterior_and_frequentist_claims_separate"
@@ -738,7 +738,7 @@ configuration = { participants = 1200 }
 expected = { kind = "receipt", outputs = ["posterior claims and confidence-sequence claims in separate fields with separate assumptions"] }
 targets = { runtime_seconds = 480, memory_bytes = 4294967296, rationale = "Looks are batch-wise; inference is closed-form per look so budgets mirror the family run." }
 dataset = { generator = "adaptive_beta_binomial_trial", seed = 3827572, n = 1200, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance.rs::adaptive_posterior_and_frequentist_claims_separate" }
+evidence = { status = "bound", test = "crates/antecedent/tests/adaptive_participant_acceptance_engineering.rs::adaptive_posterior_and_frequentist_claims_separate" }
 
 [[case]]
 id = "adaptive_full_procedure_null_effects_600"
@@ -898,7 +898,7 @@ configuration = { variables = 10, max_degree = 4, transformation = "linear", con
 expected = { kind = "value", outputs = ["graph with uncertainty status", "total effect or intervention mean ratio for the prespecified query", "published signal-strength, causal-sufficiency, distributional and intervention-support conditions"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "PC with degree <= 4 on <= 20 variables at <= 4,000 rows runs in seconds; budget covers CI tests and held-out estimation." }
 dataset = { generator = "sparse_connected_scm", seed = 9406696, n = 2000, variables = 10, max_degree = 4, transformation = "linear", edge_density = "sparse", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::sparse_linear_study_of_ten_variables_recovers_the_total_effect" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::sparse_linear_study_of_ten_variables_recovers_the_total_effect" }
 
 [[case]]
 id = "discovery_estimation_sparse_linear_15_variables"
@@ -908,7 +908,7 @@ configuration = { variables = 15, max_degree = 4, transformation = "linear", con
 expected = { kind = "value", outputs = ["graph with uncertainty status", "total effect or intervention mean ratio for the prespecified query", "published signal-strength, causal-sufficiency, distributional and intervention-support conditions"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "PC with degree <= 4 on <= 20 variables at <= 4,000 rows runs in seconds; budget covers CI tests and held-out estimation." }
 dataset = { generator = "sparse_connected_scm", seed = 6543082, n = 2000, variables = 15, max_degree = 4, transformation = "linear", edge_density = "sparse", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::sparse_linear_study_of_fifteen_variables_recovers_the_total_effect" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::sparse_linear_study_of_fifteen_variables_recovers_the_total_effect" }
 
 [[case]]
 id = "discovery_estimation_sparse_linear_20_variables"
@@ -918,7 +918,7 @@ configuration = { variables = 20, max_degree = 4, transformation = "linear", con
 expected = { kind = "value", outputs = ["graph with uncertainty status", "total effect or intervention mean ratio for the prespecified query", "published signal-strength, causal-sufficiency, distributional and intervention-support conditions"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "PC with degree <= 4 on <= 20 variables at <= 4,000 rows runs in seconds; budget covers CI tests and held-out estimation." }
 dataset = { generator = "sparse_connected_scm", seed = 8318872, n = 2000, variables = 20, max_degree = 4, transformation = "linear", edge_density = "sparse", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::sparse_linear_study_of_twenty_variables_recovers_the_total_effect" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::sparse_linear_study_of_twenty_variables_recovers_the_total_effect" }
 
 [[case]]
 id = "discovery_estimation_sparse_log_linear_10_variables"
@@ -928,7 +928,7 @@ configuration = { variables = 10, max_degree = 4, transformation = "log_linear",
 expected = { kind = "value", outputs = ["graph with uncertainty status", "total effect or intervention mean ratio for the prespecified query", "published signal-strength, causal-sufficiency, distributional and intervention-support conditions"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "PC with degree <= 4 on <= 20 variables at <= 4,000 rows runs in seconds; budget covers CI tests and held-out estimation." }
 dataset = { generator = "sparse_connected_scm", seed = 1861980, n = 2000, variables = 10, max_degree = 4, transformation = "log_linear", edge_density = "sparse", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::sparse_log_linear_study_of_ten_variables_recovers_the_mean_ratio" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::sparse_log_linear_study_of_ten_variables_recovers_the_mean_ratio" }
 
 [[case]]
 id = "discovery_estimation_sparse_log_linear_15_variables"
@@ -938,7 +938,7 @@ configuration = { variables = 15, max_degree = 4, transformation = "log_linear",
 expected = { kind = "value", outputs = ["graph with uncertainty status", "total effect or intervention mean ratio for the prespecified query", "published signal-strength, causal-sufficiency, distributional and intervention-support conditions"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "PC with degree <= 4 on <= 20 variables at <= 4,000 rows runs in seconds; budget covers CI tests and held-out estimation." }
 dataset = { generator = "sparse_connected_scm", seed = 7681054, n = 2000, variables = 15, max_degree = 4, transformation = "log_linear", edge_density = "sparse", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::sparse_log_linear_study_of_fifteen_variables_recovers_the_mean_ratio" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::sparse_log_linear_study_of_fifteen_variables_recovers_the_mean_ratio" }
 
 [[case]]
 id = "discovery_estimation_sparse_log_linear_20_variables"
@@ -948,7 +948,7 @@ configuration = { variables = 20, max_degree = 4, transformation = "log_linear",
 expected = { kind = "value", outputs = ["graph with uncertainty status", "total effect or intervention mean ratio for the prespecified query", "published signal-strength, causal-sufficiency, distributional and intervention-support conditions"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "PC with degree <= 4 on <= 20 variables at <= 4,000 rows runs in seconds; budget covers CI tests and held-out estimation." }
 dataset = { generator = "sparse_connected_scm", seed = 6203180, n = 2000, variables = 20, max_degree = 4, transformation = "log_linear", edge_density = "sparse", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::sparse_log_linear_study_of_twenty_variables_recovers_the_mean_ratio" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::sparse_log_linear_study_of_twenty_variables_recovers_the_mean_ratio" }
 
 [[case]]
 id = "discovery_log_linear_requires_positive_inputs"
@@ -958,7 +958,7 @@ configuration = { transformation = "log_linear", nonpositive_values = 5 }
 expected = { kind = "refusal", outputs = ["names the nonpositive column"], refusal = "log-linear inputs not positive" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Pre-fit validation." }
 dataset = { generator = "sparse_connected_scm", seed = 6305011, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::log_linear_inputs_must_be_positive_and_the_refusal_names_the_column" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::log_linear_inputs_must_be_positive_and_the_refusal_names_the_column" }
 
 [[case]]
 id = "discovery_transformation_must_be_declared_before_analysis"
@@ -968,7 +968,7 @@ configuration = { transformation = "undeclared" }
 expected = { kind = "refusal", outputs = ["refusal states the declaration is required before data are touched"], refusal = "transformation undeclared" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Pre-fit validation." }
 dataset = { generator = "sparse_connected_scm", seed = 8637246, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::the_transformation_must_be_declared_before_the_data_are_touched" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::the_transformation_must_be_declared_before_the_data_are_touched" }
 
 [[case]]
 id = "discovery_degree_above_four_refused"
@@ -978,7 +978,7 @@ configuration = { variables = 15, max_degree = 5 }
 expected = { kind = "refusal", outputs = ["names the declared and supported maximum degree"], refusal = "graph degree above supported" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Pre-fit validation." }
 dataset = { generator = "sparse_connected_scm", seed = 9971232, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::a_maximum_degree_above_four_is_refused_with_both_degrees_named" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::a_maximum_degree_above_four_is_refused_with_both_degrees_named" }
 
 [[case]]
 id = "discovery_parent_adjustment_linear_total_effect"
@@ -988,7 +988,7 @@ configuration = { variables = 15, participants = 2000, split_fraction = 0.5, pc 
 expected = { kind = "value", outputs = ["total effect on held-out rows", "analysis rows disjoint from discovery rows", "equal to independent oracle on the known parent set"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "A single discovery-then-estimate run at 2,000 rows and 15 variables." }
 dataset = { generator = "sparse_connected_scm", seed = 6342250, n = 2000, variables = 15, effect = 0.5, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::the_total_effect_is_the_least_squares_coefficient_given_the_true_parents_on_the_analysis_rows" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::the_total_effect_is_the_least_squares_coefficient_given_the_true_parents_on_the_analysis_rows" }
 
 [[case]]
 id = "discovery_parent_adjustment_log_linear_mean_ratio"
@@ -1018,7 +1018,7 @@ configuration = { variables = 15, ambiguous_treatment_parent_orientation = true 
 expected = { kind = "refusal", outputs = ["no arbitrary completion; ambiguous parents listed"], refusal = "treatment parent set ambiguous" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Refusal precedes estimation." }
 dataset = { generator = "sparse_connected_scm", seed = 6837750, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::an_undirected_edge_at_the_treatment_is_refused_and_named_not_completed" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::an_undirected_edge_at_the_treatment_is_refused_and_named_not_completed" }
 
 [[case]]
 id = "discovery_seeded_split_reproducible"
@@ -1028,7 +1028,7 @@ configuration = { seed_repeat = 2 }
 expected = { kind = "receipt", outputs = ["identical split, graph and estimate under the same seed", "different split under another seed"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "A single discovery-then-estimate run at 2,000 rows and 15 variables." }
 dataset = { generator = "sparse_connected_scm", seed = 8313357, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::the_same_seeds_give_the_same_split_graph_and_estimate_and_another_seed_another_split" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::the_same_seeds_give_the_same_split_graph_and_estimate_and_another_seed_another_split" }
 
 [[case]]
 id = "discovery_graph_uncertainty_preserved_in_claim"
@@ -1038,7 +1038,7 @@ configuration = { variables = 10 }
 expected = { kind = "receipt", outputs = ["claim carries the discovered-graph status and acceptance reason"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "A single discovery-then-estimate run at 2,000 rows and 15 variables." }
 dataset = { generator = "sparse_connected_scm", seed = 6725388, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade.rs::the_result_preserves_the_graph_status_and_the_attestation_reports_it" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_facade_engineering.rs::the_result_preserves_the_graph_status_and_the_attestation_reports_it" }
 
 [[case]]
 id = "pc_required_edges_supported_positive_example"
@@ -1668,7 +1668,7 @@ configuration = { cells = "dimension x sample size x topology x transformation" 
 expected = { kind = "receipt", outputs = ["all denominators, refusals, widths and graph recovery per cell"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Each replicate reruns discovery, acceptance and estimation; width target scales as 1/sqrt(n) from 0.60 on a unit effect at 1,000 rows. Reporting >= 0.90 is the release rule; 0.93 coverage floor allows about two Monte Carlo standard errors at 2,000 replicates." }
 dataset = { generator = "documentation_check", seed = 4180277, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs::discovery_validation_publishes_denominators_refusals_widths_and_recovery" }
+evidence = { status = "bound", test = "crates/antecedent/tests/sample_split_parent_set_effect_calibration_engineering.rs::discovery_validation_publishes_denominators_refusals_widths_and_recovery" }
 
 [[case]]
 id = "knowledge_regime_required_edges_discovery_then_estimation_validated"
@@ -1888,7 +1888,7 @@ configuration = { unmeasured_size = "above published limit" }
 expected = { kind = "refusal", outputs = ["refusal beyond published limit names the limit; two passing grid points are not read as unlimited"], refusal = "beyond measured range" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "100k-row workflows hold the data once plus nuisance fits; 8 GiB leaves headroom on a 16 GiB workstation." }
 dataset = { generator = "practitioner_observational_study", seed = 4326786, n = 1000000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration.rs::the_grids_span_the_published_limits" }
+evidence = { status = "bound", test = "crates/antecedent/tests/practitioner_scale_calibration_engineering.rs::the_grids_span_the_published_limits" }
 
 [[case]]
 id = "mediation_total_contrast_executed_and_bound"
@@ -1928,7 +1928,7 @@ configuration = { contrasts = 3 }
 expected = { kind = "receipt", outputs = ["shared dataset digest across contrasts with identical generator"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Evidence reconciliation reads registries and executes the existing workflows once per coordinate." }
 dataset = { generator = "registry_check", seed = 9924652, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/static_calibration.rs::mediation_contrasts_bind_separate_records_on_one_dataset" }
+evidence = { status = "bound", test = "crates/antecedent/tests/static_calibration_engineering.rs::mediation_contrasts_bind_separate_records_on_one_dataset" }
 
 [[case]]
 id = "posterior_interval_with_2000_draws_calibrated"
@@ -2348,7 +2348,7 @@ configuration = { clusters = 9 }
 expected = { kind = "value", outputs = ["degrees of freedom equal to the cluster count minus one"] }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Scores are O(n); iid interval at 100k cases is seconds." }
 dataset = { generator = "predictive_forecast_scores", seed = 4787019, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-validate/tests/predictive_assessment.rs::the_cluster_count_and_serial_bandwidth_set_the_degrees_of_freedom_at_any_case_count" }
+evidence = { status = "bound", test = "crates/antecedent-validate/tests/predictive_assessment_engineering.rs::the_cluster_count_and_serial_bandwidth_set_the_degrees_of_freedom_at_any_case_count" }
 
 [[case]]
 id = "predictive_score_serial_bandwidth_sets_degrees_of_freedom"
@@ -2358,7 +2358,7 @@ configuration = { dependence = "serial", truncation_lag = 2000 }
 expected = { kind = "value", outputs = ["degrees of freedom set by the serial truncation lag"] }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Scores are O(n); iid interval at 100k cases is seconds." }
 dataset = { generator = "predictive_forecast_scores", seed = 9569560, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-validate/tests/predictive_assessment.rs::the_cluster_count_and_serial_bandwidth_set_the_degrees_of_freedom_at_any_case_count" }
+evidence = { status = "bound", test = "crates/antecedent-validate/tests/predictive_assessment_engineering.rs::the_cluster_count_and_serial_bandwidth_set_the_degrees_of_freedom_at_any_case_count" }
 
 [[case]]
 id = "balanced_300_participant_independent_assignment_score_interval"
@@ -2878,7 +2878,7 @@ configuration = { undirected_edges = 72 }
 expected = { kind = "value", outputs = ["audit completes", "completion membership and equivalence-audit semantics preserved"] }
 targets = { runtime_seconds = 600, memory_bytes = 8589934592, rationale = "Search is exponential in the limiting structure; completed cases are chosen to finish within minutes with explicit visited-state caps." }
 dataset = { generator = "structured_graph_family", seed = 8275301, undirected_edges = 72, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-identify/tests/cpdag_completion.rs::a_seventy_two_edge_class_completes_with_the_oracle_completions_and_audited_identities" }
+evidence = { status = "bound", test = "crates/antecedent-identify/tests/cpdag_completion_engineering.rs::a_seventy_two_edge_class_completes_with_the_oracle_completions_and_audited_identities" }
 
 [[case]]
 id = "completed_pag_with_more_than_16_circle_endpoints"
@@ -2938,7 +2938,7 @@ configuration = { budget = "exhausted" }
 expected = { kind = "receipt", outputs = ["partial search labelled partial", "no class-wide claim from a partial search"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Search is exponential in the limiting structure; completed cases are chosen to finish within minutes with explicit visited-state caps." }
 dataset = { generator = "structured_graph_family", seed = 2694156, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-identify/tests/cpdag_completion.rs::a_partial_search_is_labelled_partial_and_supports_no_class_wide_claim" }
+evidence = { status = "bound", test = "crates/antecedent-identify/tests/cpdag_completion_engineering.rs::a_partial_search_is_labelled_partial_and_supports_no_class_wide_claim" }
 
 [[case]]
 id = "graph_search_budget_exhaustion_refused_precisely"
@@ -2958,7 +2958,7 @@ configuration = { mechanisms = 3, exogenous_terms_shared = 1 }
 expected = { kind = "value", outputs = ["a single exogenous draw used by every mechanism that names it"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Finite SCM enumeration of bounded joint states is exact and fast." }
 dataset = { generator = "finite_scm_enumeration", seed = 8584385, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs::one_exogenous_draw_is_used_by_every_mechanism_that_names_it" }
+evidence = { status = "bound", test = "crates/antecedent-counterfactual/tests/cross_world_execution_engineering.rs::one_exogenous_draw_is_used_by_every_mechanism_that_names_it" }
 
 [[case]]
 id = "shared_exogenous_finite_scm_one_realization_across_factual_and_counterfactual_worlds"
@@ -2968,7 +2968,7 @@ configuration = { mechanisms = 3, exogenous_terms_shared = 1 }
 expected = { kind = "value", outputs = ["exogenous value identical across worlds"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Finite SCM enumeration of bounded joint states is exact and fast." }
 dataset = { generator = "finite_scm_enumeration", seed = 2270213, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs::a_shared_term_keeps_one_realization_across_the_factual_and_counterfactual_worlds" }
+evidence = { status = "bound", test = "crates/antecedent-counterfactual/tests/cross_world_execution_engineering.rs::a_shared_term_keeps_one_realization_across_the_factual_and_counterfactual_worlds" }
 
 [[case]]
 id = "shared_exogenous_finite_scm_joint_state_bounds_retained"
@@ -2978,7 +2978,7 @@ configuration = { mechanisms = 3, exogenous_terms_shared = 1 }
 expected = { kind = "value", outputs = ["enumeration bound retained and exact variable elimination past it"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Finite SCM enumeration of bounded joint states is exact and fast." }
 dataset = { generator = "finite_scm_enumeration", seed = 8307012, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs::the_enumeration_bound_holds_at_its_edge_and_elimination_takes_over_past_it" }
+evidence = { status = "bound", test = "crates/antecedent-counterfactual/tests/cross_world_execution_engineering.rs::the_enumeration_bound_holds_at_its_edge_and_elimination_takes_over_past_it" }
 
 [[case]]
 id = "shared_exogenous_finite_scm_values_match_independent_enumeration"
@@ -3008,7 +3008,7 @@ configuration = { unsupported = "undeclared exogenous law" }
 expected = { kind = "refusal", outputs = ["refusal class: unsupported execution, not nonidentification"], refusal = "unsupported execution" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Finite SCM enumeration of bounded joint states is exact and fast." }
 dataset = { generator = "finite_scm_enumeration", seed = 5349220, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs::a_law_to_be_fitted_is_unsupported_execution_while_latent_confounding_is_nonidentification" }
+evidence = { status = "bound", test = "crates/antecedent-counterfactual/tests/cross_world_execution_engineering.rs::a_law_to_be_fitted_is_unsupported_execution_while_latent_confounding_is_nonidentification" }
 
 [[case]]
 id = "observational_nonidentification_not_reported_as_unsupported"
@@ -3028,7 +3028,7 @@ configuration = { target_utility = "declared" }
 expected = { kind = "value", outputs = ["target utility mechanism accepted and validated"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Target-value calculations are enumerations or closed forms; refresh and replay add a second pass." }
 dataset = { generator = "transported_policy_mdp", seed = 5943336, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation.rs::a_declared_target_utility_is_validated_then_accepted_and_echoed" }
+evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation_engineering.rs::a_declared_target_utility_is_validated_then_accepted_and_echoed" }
 
 [[case]]
 id = "transported_policy_target_utility_used_in_target_evaluation"
@@ -3058,7 +3058,7 @@ configuration = { target_utility = "declared" }
 expected = { kind = "value", outputs = ["required assumptions retained"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Target-value calculations are enumerations or closed forms; refresh and replay add a second pass." }
 dataset = { generator = "transported_policy_mdp", seed = 5879948, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation.rs::a_target_utility_keeps_the_transition_observation_and_support_premises" }
+evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation_engineering.rs::a_target_utility_keeps_the_transition_observation_and_support_premises" }
 
 [[case]]
 id = "transported_policy_target_utility_refresh_and_replay"
@@ -3068,7 +3068,7 @@ configuration = { target_utility = "declared" }
 expected = { kind = "value", outputs = ["refresh and replay reproduce the value"] }
 targets = { runtime_seconds = 60, memory_bytes = 2147483648, rationale = "Target-value calculations are enumerations or closed forms; refresh and replay add a second pass." }
 dataset = { generator = "transported_policy_mdp", seed = 9338664, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation.rs::refreshing_the_source_model_keeps_the_utility_declaration_and_recomputes_the_rest" }
+evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation_engineering.rs::refreshing_the_source_model_keeps_the_utility_declaration_and_recomputes_the_rest" }
 
 [[case]]
 id = "transported_policy_invalid_target_utility_refused"
@@ -3078,7 +3078,7 @@ configuration = { target_utility = "invalid" }
 expected = { kind = "refusal", outputs = ["names the invalid utility declaration"], refusal = "target utility invalid" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Target-value calculations are enumerations or closed forms; refresh and replay add a second pass." }
 dataset = { generator = "transported_policy_mdp", seed = 6082539, n = 2000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation.rs::a_target_utility_must_match_the_source_and_declare_its_provenance" }
+evidence = { status = "bound", test = "crates/antecedent-design/tests/transported_evaluation_engineering.rs::a_target_utility_must_match_the_source_and_declare_its_provenance" }
 
 [[case]]
 id = "graph_posterior_above_eight_variables_no_longer_refused"
@@ -3188,7 +3188,7 @@ configuration = { horizon = "absent" }
 expected = { kind = "refusal", outputs = ["horizon required"], refusal = "survival horizon" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Survival and policy estimators are weighted regressions or influence-function means." }
 dataset = { generator = "confounded_survival_study", seed = 2800566, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/observational_survival_policy_routes.rs::a_missing_horizon_and_an_undeclared_censoring_assumption_are_refused_separately" }
+evidence = { status = "bound", test = "crates/antecedent/tests/observational_survival_policy_routes_engineering.rs::a_missing_horizon_and_an_undeclared_censoring_assumption_are_refused_separately" }
 
 [[case]]
 id = "observational_survival_informative_censoring_undeclared_refused"
@@ -3198,7 +3198,7 @@ configuration = { censoring_assumption = "absent" }
 expected = { kind = "refusal", outputs = ["censoring assumption required"], refusal = "censoring assumption" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Survival and policy estimators are weighted regressions or influence-function means." }
 dataset = { generator = "confounded_survival_study", seed = 6644649, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/observational_survival_policy_routes.rs::a_missing_horizon_and_an_undeclared_censoring_assumption_are_refused_separately" }
+evidence = { status = "bound", test = "crates/antecedent/tests/observational_survival_policy_routes_engineering.rs::a_missing_horizon_and_an_undeclared_censoring_assumption_are_refused_separately" }
 
 [[case]]
 id = "observational_policy_value_calibrated_1000"
@@ -3238,7 +3238,7 @@ configuration = { policy_actions_outside_support = true }
 expected = { kind = "refusal", outputs = ["names the unsupported action"], refusal = "treatment support" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Survival and policy estimators are weighted regressions or influence-function means." }
 dataset = { generator = "confounded_policy_study", seed = 8661913, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/observational_survival_policy_routes.rs::reusing_the_evaluation_rows_to_learn_the_policy_and_unsupported_actions_are_refused" }
+evidence = { status = "bound", test = "crates/antecedent/tests/observational_survival_policy_routes_engineering.rs::reusing_the_evaluation_rows_to_learn_the_policy_and_unsupported_actions_are_refused" }
 
 [[case]]
 id = "survival_and_policy_known_truth_validated"
@@ -3278,7 +3278,7 @@ configuration = { structure = "pag", variables = 8, unidentified = true }
 expected = { kind = "refusal", outputs = ["structural range or precise refusal; no point effect"], refusal = "discovered structure unidentified" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Discovery plus transport adds one PAG or lag-structure pass to the transport route." }
 dataset = { generator = "discovered_transport_study", seed = 2997431, n = 4000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/discovered_transport_facade.rs::a_selected_cause_that_may_share_a_latent_cause_with_the_outcome_is_refused_with_its_members" }
+evidence = { status = "bound", test = "crates/antecedent/tests/discovered_transport_facade_engineering.rs::a_selected_cause_that_may_share_a_latent_cause_with_the_outcome_is_refused_with_its_members" }
 
 [[case]]
 id = "discovered_temporal_structure_transport_effect"
@@ -3308,7 +3308,7 @@ configuration = { structure = "temporal", lags = 2, variables = 6, unidentified 
 expected = { kind = "refusal", outputs = ["structural range or precise refusal; no point effect"], refusal = "discovered structure unidentified" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Discovery plus transport adds one PAG or lag-structure pass to the transport route." }
 dataset = { generator = "discovered_transport_study", seed = 1078821, n = 4000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent/tests/discovered_transport_facade.rs::a_temporal_pag_with_a_confoundable_selected_cause_is_refused_not_estimated" }
+evidence = { status = "bound", test = "crates/antecedent/tests/discovered_transport_facade_engineering.rs::a_temporal_pag_with_a_confoundable_selected_cause_is_refused_not_estimated" }
 
 [[case]]
 id = "discovered_transport_unresolved_structure_preserved"
@@ -3318,7 +3318,7 @@ configuration = { unresolved_circles = 3 }
 expected = { kind = "receipt", outputs = ["unresolved marks in artifact and claim"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Discovery plus transport adds one PAG or lag-structure pass to the transport route." }
 dataset = { generator = "discovered_transport_study", seed = 6650591, n = 4000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-identify/tests/discovered_transport.rs::identified_pag_class_transports_through_every_circle_completion" }
+evidence = { status = "bound", test = "crates/antecedent-identify/tests/discovered_transport_engineering.rs::identified_pag_class_transports_through_every_circle_completion" }
 
 [[case]]
 id = "discovered_transport_artifact_replay"
@@ -3418,7 +3418,7 @@ configuration = { rows = 200000, policy = "price := max(10, 0.85 * price)", down
 expected = { kind = "value", outputs = ["downstream demand mean equals the closed form E[intercept + slope * max(10, 0.85 * P)] within Monte Carlo error", "downstream revenue mean matches the same independent computation", "effect against the unintervened mean has the analytic sign and size"] }
 targets = { runtime_seconds = 60, memory_bytes = 1073741824, rationale = "Expression evaluation is one fused pass over the draw columns; a million draws of a four-node chain stay well inside a minute and hold two columns per node." }
 dataset = { generator = "pricing_chain_lognormal_price", seed = 4768601, n = 200000, price_location = 3.0, price_scale = 0.4, demand_slope = -0.8, revenue_noise = 0.5, truth = "lognormal price truncated below at 10 after scaling by 0.85; expectation by one-dimensional quadrature over the lognormal density, independent of the library", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::downstream_means_under_a_price_floor_match_the_closed_form_expectation" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::downstream_means_under_a_price_floor_match_the_closed_form_expectation" }
 
 [[case]]
 id = "intervention_expression_arithmetic_and_comparison_truth"
@@ -3428,7 +3428,7 @@ configuration = { rows = 100000, expressions = ["x := 2 * x + 1", "x := x - z", 
 expected = { kind = "value", outputs = ["transformed mean and variance equal the closed form for an affine map of the generated value", "comparison output is boolean and its rate equals the Gaussian tail probability"] }
 targets = { runtime_seconds = 60, memory_bytes = 1073741824, rationale = "Expression evaluation is one fused pass over the draw columns; a million draws of a four-node chain stay well inside a minute and hold two columns per node." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 3696036, n = 100000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::affine_and_comparison_programs_have_their_gaussian_closed_forms" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::affine_and_comparison_programs_have_their_gaussian_closed_forms" }
 
 [[case]]
 id = "intervention_expression_conditional_branch_selects_per_row"
@@ -3438,7 +3438,7 @@ configuration = { rows = 100000, expression = "x := if z > 0 then x + 2 else x",
 expected = { kind = "value", outputs = ["rows with positive z shift by exactly 2", "rows with non-positive z are unchanged", "branch mix matches the sampled z signs row by row"] }
 targets = { runtime_seconds = 60, memory_bytes = 1073741824, rationale = "Expression evaluation is one fused pass over the draw columns; a million draws of a four-node chain stay well inside a minute and hold two columns per node." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 3228334, n = 100000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::a_conditional_branch_selects_per_row_from_the_sampled_condition" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::a_conditional_branch_selects_per_row_from_the_sampled_condition" }
 
 [[case]]
 id = "intervention_expression_clipping_bounds_every_draw"
@@ -3448,7 +3448,7 @@ configuration = { rows = 100000, expression = "x := clip(x, -1, 1)", bounds = [-
 expected = { kind = "value", outputs = ["no draw lies outside the bounds", "draws inside the bounds are unchanged", "clipped mass equals the independent tail probability"] }
 targets = { runtime_seconds = 60, memory_bytes = 1073741824, rationale = "Expression evaluation is one fused pass over the draw columns; a million draws of a four-node chain stay well inside a minute and hold two columns per node." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 1700550, n = 100000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::clipping_bounds_every_draw_and_the_clipped_mass_is_the_tail_probability" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::clipping_bounds_every_draw_and_the_clipped_mass_is_the_tail_probability" }
 
 [[case]]
 id = "intervention_expression_transform_differs_from_assignment_replacement"
@@ -3458,7 +3458,7 @@ configuration = { rows = 100000, transform = "x := x + 1", replacement = "do(x =
 expected = { kind = "value", outputs = ["transform keeps the generated value's noise so downstream variance differs from the replacement", "replacement severs incoming edges while transform does not", "both match their analytic downstream moments"] }
 targets = { runtime_seconds = 60, memory_bytes = 1073741824, rationale = "Expression evaluation is one fused pass over the draw columns; a million draws of a four-node chain stay well inside a minute and hold two columns per node." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 8275267, n = 100000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_them" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::a_transform_keeps_the_noise_and_incoming_edges_while_an_assignment_replaces_them" }
 
 [[case]]
 id = "intervention_expression_explicit_variable_reference_reads_current_value"
@@ -3468,7 +3468,7 @@ configuration = { rows = 100000, expression = "x := 0.5 * z + x", reference = "z
 expected = { kind = "value", outputs = ["the reference reads the generated value of z in the same draw", "result equals the independent row-wise recomputation"] }
 targets = { runtime_seconds = 60, memory_bytes = 1073741824, rationale = "Expression evaluation is one fused pass over the draw columns; a million draws of a four-node chain stay well inside a minute and hold two columns per node." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 6292378, n = 100000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::an_explicit_reference_reads_the_current_value_of_the_other_variable_in_the_same_draw" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::an_explicit_reference_reads_the_current_value_of_the_other_variable_in_the_same_draw" }
 
 [[case]]
 id = "intervention_expression_compiled_overlay_matches_interpreted_evaluation"
@@ -3478,7 +3478,7 @@ configuration = { rows = 100000, expressions = ["arithmetic", "comparison", "con
 expected = { kind = "value", outputs = ["batch kernel output bit-identical to the scalar interpreter on every row", "same seed gives identical draws"] }
 targets = { runtime_seconds = 60, memory_bytes = 1073741824, rationale = "Expression evaluation is one fused pass over the draw columns; a million draws of a four-node chain stay well inside a minute and hold two columns per node." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 5418077, n = 100000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::the_batch_kernel_equals_the_scalar_interpreter_bit_for_bit" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::the_batch_kernel_equals_the_scalar_interpreter_bit_for_bit" }
 
 [[case]]
 id = "policy_circular_dependency_refused"
@@ -3488,7 +3488,7 @@ configuration = { policies = ["a := b + 1", "b := a * 2"] }
 expected = { kind = "refusal", outputs = ["names the cycle and the policies in it", "no draws produced"], refusal = "policy circular dependency" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Dependency validation is a static graph walk before any draw is made; it must be immediate and independent of row count." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 4180274, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::circular_dependencies_are_refused_naming_the_cycle_before_any_draw" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::circular_dependencies_are_refused_naming_the_cycle_before_any_draw" }
 
 [[case]]
 id = "policy_unavailable_variable_refused"
@@ -3498,7 +3498,7 @@ configuration = { policy = "x := w + 1", variable = "w" }
 expected = { kind = "refusal", outputs = ["names the missing variable and the policy"], refusal = "policy unavailable dependency" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Dependency validation is a static graph walk before any draw is made; it must be immediate and independent of row count." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 1999893, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::unavailable_dependencies_are_refused_before_any_draw" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::unavailable_dependencies_are_refused_before_any_draw" }
 
 [[case]]
 id = "policy_conflicting_directives_refused"
@@ -3508,7 +3508,7 @@ configuration = { policies = ["x := x + 1", "x := clip(x, 0, 1)"], composition =
 expected = { kind = "refusal", outputs = ["names both directives and the shared node"], refusal = "policy conflicting directive" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Dependency validation is a static graph walk before any draw is made; it must be immediate and independent of row count." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 3252513, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::conflicting_directives_on_one_node_are_refused_but_identical_repeats_are_not" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::conflicting_directives_on_one_node_are_refused_but_identical_repeats_are_not" }
 
 [[case]]
 id = "policy_invalid_output_type_refused"
@@ -3518,7 +3518,7 @@ configuration = { policy = "treatment := x * 2", node_type = "categorical" }
 expected = { kind = "refusal", outputs = ["names the node, expected type and expression type"], refusal = "policy output type" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Dependency validation is a static graph walk before any draw is made; it must be immediate and independent of row count." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 8142768, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::output_types_are_checked_against_the_expression_and_the_node" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::output_types_are_checked_against_the_expression_and_the_node" }
 
 [[case]]
 id = "policy_future_history_read_refused_on_temporal_route"
@@ -3538,7 +3538,7 @@ configuration = { policy = "x := max(10, 0.85 * x)", requested_route = "observat
 expected = { kind = "refusal", outputs = ["names the route and the supported routes"], refusal = "policy route not supported" }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Dependency validation is a static graph walk before any draw is made; it must be immediate and independent of row count." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 1965983, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::each_route_is_supported_separately" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::each_route_is_supported_separately" }
 
 [[case]]
 id = "policy_valid_composition_orders_by_dependency"
@@ -3548,7 +3548,7 @@ configuration = { policies = ["a := a + 1", "b := a * 2"], composition = "depend
 expected = { kind = "value", outputs = ["policies evaluated in dependency order", "result equals sequential application of the two maps"] }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Dependency validation is a static graph walk before any draw is made; it must be immediate and independent of row count." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 7091087, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::policies_are_evaluated_in_dependency_order_not_declaration_or_node_order" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::policies_are_evaluated_in_dependency_order_not_declaration_or_node_order" }
 
 [[case]]
 id = "policy_supports_simulation_counterfactual_and_identification_separately"
@@ -3558,7 +3558,7 @@ configuration = { policy = "x := max(10, 0.85 * x)", routes = ["simulation", "co
 expected = { kind = "value", outputs = ["a separate support decision per route", "each decision cites its reason code", "a route supported for simulation is not assumed supported for identification"] }
 targets = { runtime_seconds = 10, memory_bytes = 536870912, rationale = "Dependency validation is a static graph walk before any draw is made; it must be immediate and independent of row count." }
 dataset = { generator = "gaussian_chain_known_moments", seed = 5215020, n = 1000, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs.rs::each_route_is_supported_separately" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/intervention_programs_engineering.rs::each_route_is_supported_separately" }
 
 [[case]]
 id = "python_callback_batch_matches_equivalent_expression"
@@ -3678,7 +3678,7 @@ configuration = { rows = 64, draws = 512, seed = 7, policy = "price := max(10, 0
 expected = { kind = "value", outputs = ["Rust and Python draws bit-identical under the same seed", "identical policy identity in both"] }
 targets = { runtime_seconds = 120, memory_bytes = 2147483648, rationale = "Rust and Python each fit 64 finite-support rows and execute 512 seeded draws through the same compiled overlay; the exact fixture avoids platform-dependent Gaussian libm and fitted linear algebra." }
 dataset = { generator = "constant_price_8_balanced_binary_demand_parent", seed = 7, n = 64, simulated_representative = true, provenance = "Simulated representative finite-support parity fixture: price is constant 8, demand alternates 0/1 equally, and demand is a parent of price; exact probabilities and arithmetic avoid platform-dependent Gaussian libm and fitted linear algebra." }
-evidence = { status = "bound", test = "crates/antecedent/tests/policy_python_parity.rs::a_discrete_parent_policy_has_portable_rust_python_bits" }
+evidence = { status = "bound", test = "crates/antecedent/tests/policy_python_parity_engineering.rs::a_discrete_parent_policy_has_portable_rust_python_bits" }
 
 [[case]]
 id = "policy_identity_changes_target_and_contract_identity"
@@ -3748,7 +3748,7 @@ configuration = { rows = 4000, node = "y", parents = ["x"], candidates = ["linea
 expected = { kind = "value", outputs = ["selected family fits the known truth better than linear on held-out score", "held-out scores of all candidates retained and comparable", "selection provenance recorded"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 6477315, n = 4000, family = "threshold", noise_sd = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_a_threshold_mechanism" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_tree_ensemble_recovers_a_threshold_mechanism" }
 
 [[case]]
 id = "mechanism_selection_recovers_interaction_family"
@@ -3768,7 +3768,7 @@ configuration = { rows = 4000, node = "y", parents = ["x"], candidates = ["linea
 expected = { kind = "value", outputs = ["selected family fits the known truth better than linear on held-out score", "held-out scores of all candidates retained and comparable", "selection provenance recorded"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 7320675, n = 4000, family = "sinusoidal", noise_sd = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_a_sinusoidal_mechanism" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_tree_ensemble_recovers_a_sinusoidal_mechanism" }
 
 [[case]]
 id = "mechanism_selection_includes_tree_ensembles_as_candidates"
@@ -3778,7 +3778,7 @@ configuration = { rows = 4000, candidates = ["random_forest", "gradient_boosted_
 expected = { kind = "value", outputs = ["tree ensemble selected on piecewise-constant truth", "held-out error close to the noise floor", "each ensemble defines a full conditional sampling distribution"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 6048820, n = 4000, family = "threshold", noise_sd = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::additive_tree_noise_inversion_round_trips_and_samples_the_truth" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::additive_tree_noise_inversion_round_trips_and_samples_the_truth" }
 
 [[case]]
 id = "mechanism_selection_linear_truth_keeps_linear_family"
@@ -3788,7 +3788,7 @@ configuration = { rows = 4000, candidates = ["linear", "additive_spline", "rando
 expected = { kind = "value", outputs = ["linear family selected or tied within the declared tolerance", "no complexity chosen without held-out gain"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 2331947, n = 4000, family = "linear", noise_sd = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::linear_truth_keeps_the_linear_family" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::linear_truth_keeps_the_linear_family" }
 
 [[case]]
 id = "mechanism_selection_binary_node_selects_classifier"
@@ -3798,7 +3798,7 @@ configuration = { rows = 4000, node = "t", candidates = ["logistic", "tree_ensem
 expected = { kind = "value", outputs = ["classification family selected on held-out log loss", "conditional sampling distribution is Bernoulli with the fitted probability"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 4321846, n = 4000, family = "quadratic_logit", simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::a_binary_node_with_a_nonlinear_logit_selects_a_tree_classifier" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_binary_node_with_a_nonlinear_logit_selects_a_tree_classifier" }
 
 [[case]]
 id = "mechanism_selection_retains_failed_candidates_and_provenance"
@@ -3808,7 +3808,7 @@ configuration = { rows = 4000, candidates = ["linear", "random_forest", "candida
 expected = { kind = "value", outputs = ["failed candidate listed with its reason", "selection provenance names splits, scores and chosen family"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 1948424, n = 4000, family = "quadratic", noise_sd = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::a_root_cannot_be_a_tree_ensemble_and_the_failure_is_recorded" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::a_root_cannot_be_a_tree_ensemble_and_the_failure_is_recorded" }
 
 [[case]]
 id = "mechanism_selection_per_node_constraints_restrict_candidates"
@@ -3818,7 +3818,7 @@ configuration = { rows = 4000, constraints = { y = ["linear", "additive_spline"]
 expected = { kind = "value", outputs = ["only permitted families are scored for the constrained node", "other nodes use the full candidate set"] }
 targets = { runtime_seconds = 300, memory_bytes = 4294967296, rationale = "Candidate fitting is cross-validated per node; a handful of families on thousands of rows stays within minutes and holds one fold design at a time." }
 dataset = { generator = "nonlinear_mechanism_known_truth", seed = 8827312, n = 4000, family = "quadratic", noise_sd = 0.3, simulated_representative = true, provenance = "Simulated representative of the described study; the authors' original dataset is not available." }
-evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection.rs::per_node_constraints_are_honoured_and_recorded" }
+evidence = { status = "bound", test = "crates/antecedent-model/tests/mechanism_selection_engineering.rs::per_node_constraints_are_honoured_and_recorded" }
 
 [[case]]
 id = "mechanism_selection_time_series_uses_dependency_aware_splits"

@@ -58,7 +58,7 @@ id = "capacity_route"
 claim = "A table larger than the pool is refused resident with its quote and streamed through the weighted Gaussian capacity route to the summary a resident run returns."
 evidence = [
   "crates/antecedent/tests/file_table_capacity.rs::a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary",
-  "crates/antecedent/tests/file_table_capacity.rs::missing_values_are_refused_or_left_out_as_declared",
+  "crates/antecedent/tests/file_table_capacity_engineering.rs::missing_values_are_refused_or_left_out_as_declared",
   "python/tests/test_parquet_ingest.py::test_a_small_pool_refuses_a_resident_read_and_streams_the_summary",
 ]
 

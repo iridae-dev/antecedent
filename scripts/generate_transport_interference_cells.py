@@ -39,6 +39,8 @@ BEGIN = "# generated:transport-interference-cells:begin (scripts/generate_transp
 END = "# generated:transport-interference-cells:end"
 
 TEST = "crates/antecedent/tests/transport_interference_cell_evidence.rs"
+# The checked-execution tests are engineering tests and live beside the assertions.
+CHECKED_TEST = "crates/antecedent/tests/transport_interference_cell_evidence_engineering.rs"
 INFERENCES = ("Frequentist", "Bayesian")
 VALIDATIONS = ("none", "cheap", "full")
 CHEAP_FULL = ("cheap", "full")
@@ -346,7 +348,7 @@ def render_row(
         f"evidence_test = {toml_string(TEST)}",
         f"evidence_assertion = {toml_string(evidence_assertion(query, graph, structure, validation))}",
         "checked_execution = [",
-        f"  {{ estimator = {toml_string(estimator)}, test = {toml_string(TEST)}, "
+        f"  {{ estimator = {toml_string(estimator)}, test = {toml_string(CHECKED_TEST)}, "
         f"assertion = {toml_string(CHECKED[query])} }},",
         "]",
         f"limitations = {toml_string(limitations)}",
