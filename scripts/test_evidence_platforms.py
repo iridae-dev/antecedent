@@ -602,17 +602,40 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.checker = em.Checker(REPO)
-        # Stored records, earned on Apple silicon, that the tree holds current.
+        # Three records earned on Apple silicon against this tree: each binds the
+        # Apple-silicon recipes, registry and policy code as they are now, and selects
+        # compile-time units that every reviewed platform builds.
+        rows = {}
+        for platform in platforms.PLATFORMS.values():
+            registry = json.loads((REPO / platform.registry).read_bytes())
+            rows[platform.target] = {darwin_policy._sha(darwin_policy._canonical(darwin_policy._signature(row))): row
+                                     for row in registry["units"]}
+        darwin = json.loads((REPO / platforms.DARWIN.registry).read_bytes())
+        shared = sorted(identity for identity, row in rows[MAC].items()
+                        if row.get("source_projection") == "reviewed-safe"
+                        and all(identity in found for found in rows.values()))[:3]
+        selected = {identity: rows[MAC][identity] for identity in shared}
+        bound = {rel: cls.checker.input_digest("evidence_file", rel)
+                 for rel in (*platforms.DARWIN.recipes, platforms.DARWIN.registry, *platforms.DARWIN.policy_sources)}
         cls.stored = []
-        for binding, ref in em.inventory(REPO):
-            if len(cls.stored) == 3:
-                break
-            if ref and cls.checker.check(binding, ref)["current"]:
-                cls.stored.append((binding, ref))
-        if len(cls.stored) < 3:
-            raise unittest.SkipTest(
-                f"{len(cls.stored)} current records; cross-platform currency needs a current record from this tree"
-            )
+        for name in ("one", "two", "three"):
+            binding = {"kind": "scientific", "key": f"c::t::{name}", "fingerprint": name, "measurement": None}
+            built, _ = receipt(MAC)
+            built["artifact"]["recipe_sha256"] = {rel: bound[rel] for rel in platforms.DARWIN.recipes}
+            built["policy"].update(selected_unit_ids=sorted(selected), source_projection="reviewed-safe",
+                                   audit_selection_sha256=darwin_policy._selection_digest(darwin, selected))
+            manifest = {
+                "schema": em.SCHEMA, "normalization": em.NORMALIZATION, "record": binding,
+                "compiler": {k: cls.checker.pin[k] for k in ("release", "commit")},
+                "analyzer": em.ANALYZER, "fallbacks": [], "nix_build": built,
+                "inputs": [{"kind": "file", "path": "Cargo.lock", "role": "selection",
+                            "digest": cls.checker.input_digest("file", "Cargo.lock")}]
+                + [{"kind": "evidence_file", "path": rel, "digest": value, "role": "external"}
+                   for rel, value in sorted(bound.items())],
+            }
+            ref = em.manifest_id(manifest)
+            cls.checker.manifests[ref] = manifest
+            cls.stored.append((binding, ref))
 
     def as_earned_on(self, manifest: dict, target: str) -> dict:
         """`manifest` as the same pass earned on `target`: its policy, compiler host and recipes."""
@@ -647,7 +670,7 @@ class CrossPlatformCurrencyTests(unittest.TestCase):
     def test_a_record_is_current_on_every_host(self):
         self.assertEqual(len(self.stored), 3)
         for binding, ref in self.stored:
-            self.assertEqual(platforms.stored_platform(REPO, ref), MAC)
+            self.assertEqual(platforms.manifest_platform(self.checker.load(ref)), MAC)
             for host in (MAC, LINUX, LINUX_ARM, "riscv64gc-unknown-linux-gnu"):
                 with self.subTest(record=binding["key"], host=host):
                     self.assertEqual(self.check(binding, ref, host),
