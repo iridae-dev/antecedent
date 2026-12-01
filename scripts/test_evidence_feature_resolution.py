@@ -21,8 +21,8 @@ class IncludedModuleFeatures(unittest.TestCase):
         with patch.object(test_evidence, "cargo_listed", return_value=({name}, {name}, None)):
             self.assertEqual(test_evidence.resolve_rust_test(source, name, scientific=True), (name, []))
 
-    def test_suite_03_cross_world_evidence_resolves_its_module_feature(self):
-        source = REPO_ROOT / "crates/antecedent/tests/cross_world_edge_contrast.rs"
+    def test_suite_cross_world_evidence_resolves_its_module_feature(self):
+        source = REPO_ROOT / "crates/antecedent/tests/cross_world_edge_contrast_engineering.rs"
         self.assertEqual(
             test_evidence.rust_test_features(
                 source, "exact_linear_scm_truth_for_every_edge_set"
@@ -31,7 +31,7 @@ class IncludedModuleFeatures(unittest.TestCase):
         )
 
     def test_cargo_listing_enables_features_resolved_from_the_module(self):
-        source = REPO_ROOT / "crates/antecedent/tests/cross_world_edge_contrast.rs"
+        source = REPO_ROOT / "crates/antecedent/tests/cross_world_edge_contrast_engineering.rs"
         target = test_evidence.target_root(source)
         self.assertIsNotNone(target)
         commands = []

@@ -626,7 +626,10 @@ class OneScientificEntryPoint(unittest.TestCase):
         runner = self.read("scripts/test.sh")
         line = next(ln for ln in runner.splitlines() if ln.startswith("workspace=("))
         declared = line.split("--features ", 1)[1].rstrip(")").split(",")
-        self.assertEqual(sorted(declared), sorted(WORKSPACE_TEST_FEATURES))
+        # The lane also builds the optional learner and Gaussian-process features of the
+        # two crates that own them; every other feature is the workspace test build's.
+        optional = ("antecedent-learn/", "antecedent-model/")
+        self.assertEqual(sorted(f for f in declared if not f.startswith(optional)), sorted(WORKSPACE_TEST_FEATURES))
 
     def test_evidence_audit_has_no_second_runner(self):
         self.assertNotIn("run-scientific", self.read("scripts/evidence_audit.py"))

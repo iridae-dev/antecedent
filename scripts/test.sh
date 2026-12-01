@@ -149,6 +149,9 @@ if [[ "$suite" == dev ]]; then default_test_opt=0; fi
 export CARGO_PROFILE_TEST_OPT_LEVEL="${CARGO_PROFILE_TEST_OPT_LEVEL:-$default_test_opt}"
 export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 export CARGO_INCREMENTAL="${CARGO_INCREMENTAL:-0}"
+# The library crates hold large generated tables and orchestration code; without
+# incremental compilation, many codegen units let their code generation use every core.
+export CARGO_PROFILE_TEST_CODEGEN_UNITS="${CARGO_PROFILE_TEST_CODEGEN_UNITS:-256}"
 if [[ "${ANTECEDENT_TEST_RECEIPT_ACTIVE:-0}" != 1 ]]; then
   exec python3 "$ROOT/scripts/test_run_receipt.py" -- bash "$ROOT/scripts/test.sh" ${original_args[@]+"${original_args[@]}"}
 fi
@@ -246,7 +249,10 @@ python_engineering_tests() {
 }
 engineering_tests() {
   # The script suite does not consume Rust artifacts: it runs beside the workspace build.
-  ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" &
+  # The script tests check the compile environment the verification lane earns under,
+  # so they run without this lane's Cargo profile overrides.
+  env -u CARGO_PROFILE_TEST_OPT_LEVEL -u CARGO_PROFILE_TEST_DEBUG -u CARGO_PROFILE_TEST_CODEGEN_UNITS -u CARGO_INCREMENTAL \
+    ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" &
   local script_pid=$! status=0
   engineering_tests_of "${workspace[@]}" || status=$?
   wait "$script_pid" || status=$?
