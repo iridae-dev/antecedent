@@ -1,5 +1,5 @@
 //! Standing-transition laws over generated inputs, against the production functions the
-//! standing-site inventory (`assurance/proofs/standing_sites.toml`) names.
+//! standing-site inventory (`assurance/identity/standing_sites.toml`) names.
 //!
 //! The expected outcomes come from the rules proved in `assurance/proofs/Antecedent/Standing.lean`
 //! and `assurance/proofs/Antecedent/Revalidation.lean`: standing is never raised without evidence, a

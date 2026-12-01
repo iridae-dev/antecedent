@@ -1,5 +1,5 @@
 //! Standing laws of the contract crate over generated inputs, against the production
-//! functions the standing-site inventory (`assurance/proofs/standing_sites.toml`) names: a bridged
+//! functions the standing-site inventory (`assurance/identity/standing_sites.toml`) names: a bridged
 //! claim asserts nothing its source does not establish for the target and keeps every
 //! obligation its source left unresolved; a composition graph's support facet and an
 //! undeclared trust only ever lower a claim; and a ledger result resting on one a

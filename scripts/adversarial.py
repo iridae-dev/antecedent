@@ -364,27 +364,43 @@ def _run(root: Path, mutations: bool, runners: set[str] | None,
     return 0
 
 
+def receipt_owed(root: Path = REPO_ROOT) -> dict[str, list[str]]:
+    """The campaign receipt as owed work: absent, stale, incomplete or not matching the campaign."""
+    owing = formal_receipts.owed(root, [formal_receipts.campaign_record()])
+    if owing:
+        return owing
+    checker = formal_receipts.evidence.Checker(root)
+    receipt = checker.load("pass:formal:adversarial_campaign")
+    campaign = load(root)
+    cases = {case["id"] for case in campaign["cases"]}
+    mutations = {entry["id"]: set(entry["caught_by"]) for entry in campaign["mutations"]}
+    try:
+        execution = json.loads(receipt["formal_execution"]["campaign"])
+        detections = execution["detected_by"]
+        if (execution["cases"] != sorted(cases) or set(detections) != set(mutations)
+                or any(not detected or not set(detected) <= mutations[mid]
+                       for mid, detected in detections.items())):
+            return {"adversarial_campaign": [
+                "campaign receipt is missing required case executions or mutation detections"]}
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return {"adversarial_campaign": ["malformed campaign execution receipt"]}
+    return {}
+
+
+def errors(root: Path = REPO_ROOT) -> list[str]:
+    """The campaign declaration's problems: unknown cases, mutations that do not apply."""
+    return validate(root, load(root))
+
+
 def check_receipt(root: Path = REPO_ROOT) -> int:
-    record = formal_receipts.campaign_record()
-    errors = formal_receipts.check(root, [record])
-    if not errors:
-        checker = formal_receipts.evidence.Checker(root)
-        receipt = checker.load("pass:formal:adversarial_campaign")
-        campaign = load(root)
-        count = {case["id"] for case in campaign["cases"]}
-        mutations = {entry["id"]: set(entry["caught_by"]) for entry in campaign["mutations"]}
-        try:
-            execution = json.loads(receipt["formal_execution"]["campaign"])
-            detections = execution["detected_by"]
-            if (execution["cases"] != sorted(count) or set(detections) != set(mutations)
-                    or any(not cases or not set(cases) <= mutations[mid]
-                           for mid, cases in detections.items())):
-                errors.append("campaign receipt is missing required case executions or mutation detections")
-        except (TypeError, ValueError, KeyError, AttributeError):
-            errors.append("malformed campaign execution receipt")
-    for error in errors:
-        print(f"adversarial: {error}", file=sys.stderr)
-    return int(bool(errors))
+    owing = receipt_owed(root)
+    for rid, reasons in owing.items():
+        for reason in reasons:
+            print(f"adversarial: {rid}: {reason}", file=sys.stderr)
+    if owing:
+        print("adversarial: the campaign owes a receipt; earn with: "
+              "python3 scripts/adversarial.py run --mutations", file=sys.stderr)
+    return int(bool(owing))
 
 
 def main(argv: list[str]) -> int:

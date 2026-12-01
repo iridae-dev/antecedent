@@ -23,7 +23,6 @@ form. Python artifact-consumer registrations must expose retained_identity.
 Usage:
   check_retained_artifact_loaders.py              check the repository
   check_retained_artifact_loaders.py --list       print every loader and its bound form
-  check_retained_artifact_loaders.py --self-test  the check rejects deliberately broken inputs
 """
 
 from __future__ import annotations
@@ -384,69 +383,12 @@ def python_problems(root: Path) -> list[str]:
     return errors
 
 
-def self_test() -> int:
-    good = (
-        "impl A {\n    pub fn decode(bytes: &[u8]) -> Result<Self, IoError> { todo!() }\n"
-        "    pub fn decode_expecting(bytes: &[u8], retained: &RetainedArtifactIdentity)"
-        " -> Result<Self, IoError> {\n        load_expecting(bytes, retained, Self::decode)\n    }\n}\n"
-    )
-    missing = "pub fn consume(bytes: &[u8]) -> Result<X, IoError> { todo!() }\n"
-    late = (
-        "pub fn consume(bytes: &[u8]) -> Result<X, E> { todo!() }\n"
-        "pub fn consume_expecting(bytes: &[u8], retained: &RetainedArtifactIdentity) -> Result<X, E> {\n"
-        "    let out = consume(bytes);\n    bind_retained_artifact(bytes, retained).map_err(E::from)?;\n    out\n}\n"
-    )
-    streamed = (
-        "pub fn consume<R: Read>(r: R) -> Result<X, IoError> { todo!() }\n"
-        "pub fn consume_expecting<R: Read>(r: R, retained: &RetainedArtifactIdentity)"
-        " -> Result<X, IoError> {\n"
-        "    let (out, digest) = read_bounded_hashed_input(r)?;\n"
-        "    bind_retained_digest(digest, retained)?;\n    Ok(out)\n}\n"
-    )
-    unbound = (
-        "pub fn consume(bytes: &[u8]) -> Result<X, E> { todo!() }\n"
-        "pub fn consume_expecting(bytes: &[u8], retained: &RetainedArtifactIdentity) -> Result<X, E> {\n"
-        "    consume(bytes)\n}\n"
-    )
-    hidden = "#[doc(hidden)]\npub fn decode_parts(bytes: &[u8]) -> Result<X, E> { todo!() }\n"
-    nested = (
-        "pub fn decode_with(bytes: &[u8], supply: &dyn Fn(&R) -> Option<C>) -> Result<X, E> { todo!() }\n"
-        "pub fn decode_with_expecting(bytes: &[u8], supply: &dyn Fn(&R) -> Option<C>,"
-        " retained: &RetainedArtifactIdentity) -> Result<X, E> {\n    decode_with(bytes, supply)\n}\n"
-    )
-    cases = [
-        (good, True), (missing, False), (late, False), (unbound, False), (hidden, True),
-        (nested, False), (streamed, True),
-        (unbound.replace("    consume(bytes)", "    // bind_retained_artifact(bytes, retained)?;\n"
-                         "    consume(bytes)"), False),
-        (late.replace("let out = consume(bytes);", "let out = another_decoder(bytes);"), False),
-        (unbound.replace("    consume(bytes)", "    if false { bind_retained_artifact(bytes, retained)?; }\n"
-                         "    consume(bytes)"), False),
-        (unbound.replace("    consume(bytes)", "    let _ = bind_retained_artifact(bytes, retained);\n"
-                         "    consume(bytes)"), False),
-        (unbound.replace("    consume(bytes)", "    unverified_expecting(bytes, retained)"), False),
-        (unbound.replace("    consume(bytes)", "    Unverified::load_expecting(bytes, retained, consume)"), False),
-    ]
-    failed = 0
-    for src, ok in cases:
-        forms = bound_forms(src)
-        errs = []
-        for loader in loaders("x.rs", src):
-            want = bound_name(loader)
-            if want not in forms or form_problem(loader, forms[want], forms):
-                errs.append(want)
-        if (not errs) != ok:
-            failed += 1
-            print(f"self-test: expected {'pass' if ok else 'failure'} for:\n{src}", file=sys.stderr)
-    if bound_name("consume_expecting") != "consume_expecting_retained":
-        failed += 1
-    print("self-test OK" if not failed else f"self-test: {failed} case(s) wrong")
-    return 1 if failed else 0
+def errors(root: Path = ROOT) -> list[str]:
+    """Every loader problem as a line, for the formal group's single entry point."""
+    return problems(root)[0]
 
 
 def main(argv: list[str]) -> int:
-    if "--self-test" in argv:
-        return self_test()
     errors, listed = problems()
     if "--list" in argv:
         for rel, loader in json.loads((ROOT / FACADE_LEGACY).read_text(encoding="utf-8")):

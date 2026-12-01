@@ -33,13 +33,13 @@ this script owns; every other field is written by hand.
 
     python3 scripts/operation_records.py check        # every verified operation has a current record
     python3 scripts/operation_records.py --write      # regenerate the generated fields, add skeletons
-    python3 scripts/operation_records.py --self-test  # the check rejects deliberately broken inputs
 
 `check` reads files only and fails when a verified operation has no record, a record describes
 no verified operation, a field is empty without a reason, a referenced item, refusal token,
 carried identifier, route, test or assurance record does not exist, an assurance check binds
 an operation's item without the record listing the operation, or a generated field or the
-file's layout differs from what `--write` produces.
+file's layout differs from what `--write` produces. scripts/test_operation_records.py shows that
+deliberately broken inputs are rejected.
 """
 
 from __future__ import annotations
@@ -54,20 +54,18 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
         _assurance_sys.path.append(_assurance_entry)
 
 
-import copy
 import json
 import re
 import sys
 from pathlib import Path
 
-import identity_sites
 import rust_items
 from _repo import REPO_ROOT, load_toml
+from formal_index import Index
 
 RECORDS = Path("assurance/operation_records.toml")
 ASSURANCE = Path("assurance/proof_records.toml")
 SITES = Path("assurance/identity/identity_sites.toml")
-CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 COMPILED_PATH = Path("assurance/support/compiled_path.toml")
 COMPILED_UNITS = Path("assurance/support/compiled_units.toml")
 CAPABILITIES = Path("assurance/support/capability_records.toml")
@@ -120,10 +118,11 @@ class Sources:
 
     def __init__(self, root: Path, assurance: dict | None = None):
         self.root = root
-        self.assurance = assurance if assurance is not None else load_toml(root / ASSURANCE)
+        self.index = Index(root, records=assurance)
+        self.assurance = self.index.records
         self.sites = load_toml(root / SITES).get("sites", [])
-        self.campaign = {c["id"] for c in load_toml(root / CAMPAIGN).get("cases", [])}
-        self.harnesses = identity_sites._kani_harnesses(root)
+        self.campaign = self.index.names("adversarial")
+        self.harnesses = self.index.names("kani")
         rows = load_toml(root / COMPILED_PATH).get("row", [])
         self.compiled_rows = {row["path"]: row for row in rows}
         units = load_toml(root / COMPILED_UNITS)
@@ -137,7 +136,6 @@ class Sources:
             re.findall(r"^\s*([A-Z]\w*)\s*=>\s*\w+\s*,\s*unit\s+\"([^\"]*)\"", registry, re.M)
         )
         self._public: PublicApi | None = None
-        self._files: dict[str, rust_items.File | None] = {}
 
     def public_api(self) -> PublicApi:
         if self._public is None:
@@ -148,13 +146,7 @@ class Sources:
         return self._public
 
     def parsed(self, rel: str) -> rust_items.File | None:
-        if rel not in self._files:
-            path = self.root / rel
-            try:
-                self._files[rel] = rust_items.File(path.read_text(encoding="utf-8")) if path.is_file() else None
-            except rust_items.ParseError:
-                self._files[rel] = None
-        return self._files[rel]
+        return self.index.parsed(rel)
 
     def item_code(self, rel: str, locator: str) -> str | None:
         """The item's tokens with literals kept (comments and docs dropped)."""
@@ -300,7 +292,7 @@ def justification(src: Sources, op: dict) -> list[dict]:
         if site["file"] == op.get("file") and site["item"] == op.get("item"):
             checks = [c for c in site["checks"] if not c.startswith("assurance:")]
             if checks:
-                # An identity site's checks run on the production item (assurance/identity/identity_sites.py).
+                # An identity site's checks run on the production item (assurance/identity/site_inventory.py).
                 out.append({"site": site["id"], "kind": "identity_site", "names": checks})
     return out
 
@@ -365,17 +357,7 @@ def _impl_type(locator: str) -> str | None:
 
 
 def _test_exists(src: Sources, ref: str) -> bool:
-    kind, _, name = ref.partition(":")
-    if kind == "unit":
-        rel, _, test = name.rpartition("::")
-        path = src.root / rel
-        return path.is_file() and bool(re.search(
-            rf"#\[test\][^{{]*?fn\s+{re.escape(test)}\b", path.read_text(encoding="utf-8"), re.S))
-    if kind == "adversarial":
-        return name in src.campaign
-    if kind == "kani":
-        return name in src.harnesses
-    return False
+    return src.index.problem(ref, ("unit", "adversarial", "kani")) is None
 
 
 def _token_in(code: str, token: str) -> bool:
@@ -561,138 +543,24 @@ def write(root: Path = REPO_ROOT) -> int:
     return 0
 
 
-def check(root: Path = REPO_ROOT) -> int:
+def errors(root: Path = REPO_ROOT) -> list[str]:
+    """Every problem of the operation records at `root`, including a layout `--write` would change."""
     src = Sources(root)
     text = (root / RECORDS).read_text(encoding="utf-8")
     data = load_toml(root / RECORDS)
-    errors = validate(src, data)
-    if not errors and render(data) != text:
-        errors.append(f"{RECORDS} is not in the layout --write produces; run python3 scripts/operation_records.py --write")
-    for error in errors:
+    found = validate(src, data)
+    if not found and render(data) != text:
+        found.append(f"{RECORDS} is not in the layout --write produces; run python3 scripts/operation_records.py --write")
+    return found
+
+
+def check(root: Path = REPO_ROOT) -> int:
+    found = errors(root)
+    for error in found:
         print(f"operation records: {error}", file=sys.stderr)
-    if not errors:
-        print(f"operation records: {len(data['operations'])} verified operations described")
-    return 1 if errors else 0
-
-
-def self_test(root: Path = REPO_ROOT) -> int:
-    """Deliberately broken inputs must each be rejected, for the reason the case names."""
-    src = Sources(root)
-    data = load_toml(root / RECORDS)
-    if validate(src, data):
-        print("operation records self-test: the committed records do not pass", file=sys.stderr)
-        return 1
-    ops = data["operations"]
-
-    def index(pred) -> int:
-        return next(i for i, op in enumerate(ops) if pred(op))
-
-    with_premise = index(lambda op: any("refused_with" in p for p in op["premises"]))
-    with_empty = index(lambda op: op.get("empty"))
-    with_limitation = index(lambda op: op["limitations"])
-    bound = index(lambda op: any(_binds(r, op) for r in src.assurance["records"]))
-    modeled = index(lambda op: any(_binding(c, op) == "model" for r in src.assurance["records"] for c in r["checks"]))
-    # Two operations in one file, and two methods of one name on different types.
-    sibling = index(lambda op: any(o is not op and o["file"] == op["file"] and "impl:" not in o["item"]
-                                   and "impl:" not in op["item"] for o in ops))
-    sibling_item = next(o["item"] for o in ops if o["file"] == ops[sibling]["file"]
-                        and o is not ops[sibling] and "impl:" not in o["item"])
-    same_name = [(i, j) for i, a in enumerate(ops) for j, b in enumerate(ops)
-                 if i != j and a["file"] == b["file"] and "impl:" in a["item"] and "impl:" in b["item"]
-                 and a["id"].rsplit("::", 1)[-1] == b["id"].rsplit("::", 1)[-1]][0]
-
-    def broken(i: int, fn) -> dict:
-        d = copy.deepcopy(data)
-        fn(d["operations"][i])
-        return d
-
-    def without(i: int) -> dict:
-        d = copy.deepcopy(data)
-        del d["operations"][i]
-        return d
-
-    def premise(fn):
-        def edit(op):
-            fn(next(p for p in op["premises"] if "refused_with" in p))
-        return edit
-
-    def first_empty(op):
-        del op["empty"][next(iter(op["empty"]))]
-
-    def stale(op):
-        op["justification"] = op["justification"][1:]
-
-    def unbind(target: dict) -> Sources:
-        assurance = copy.deepcopy(src.assurance)
-        for record in assurance["records"]:
-            for check in record["checks"]:
-                for field in ("rust_items", "model_items"):
-                    for b in check.get(field, []):
-                        if b["file"] == target["file"]:
-                            b["items"] = [i for i in b["items"] if i != target["item"]]
-        return Sources(root, assurance)
-
-    def unlist(target: dict, only_binding: bool) -> Sources:
-        assurance = copy.deepcopy(src.assurance)
-        for record in assurance["records"]:
-            if not only_binding or _binds(record, target):
-                record["operations"] = [o for o in record["operations"] if o != target["id"]]
-                if only_binding:
-                    break
-        return Sources(root, assurance)
-
-    cases: list[tuple[str, Sources, dict, str]] = [
-        ("a verified operation without a record", src, without(0), "has no operation record"),
-        ("an empty field without a reason", src, broken(with_empty, first_empty), "is empty without a stated reason"),
-        ("a reason for a field that is not empty", src,
-         broken(with_limitation, lambda op: op.setdefault("empty", {}).update(limitations="none apply")),
-         "is not empty but `empty.limitations` gives a reason"),
-        ("an empty output", src, broken(0, lambda op: op.update(output=" ")), "`output` is empty"),
-        ("an item that does not exist", src, broken(0, lambda op: op.update(item="fn:no_such_operation#0")),
-         "no Rust item fn:no_such_operation#0"),
-        ("an item of another name", src, broken(sibling, lambda op: op.update(item=sibling_item)), "is not fn"),
-        ("a method of another type", src,
-         broken(same_name[0], lambda op: op.update(item=ops[same_name[1]]["item"])), "is a method of"),
-        ("a refusal token absent from the item", src,
-         broken(with_premise, premise(lambda p: p.update(refused_with="no_such_refusal_token"))),
-         "refusal token 'no_such_refusal_token' does not occur"),
-        ("a premise neither refused nor explained", src,
-         broken(with_premise, premise(lambda p: p.pop("refused_with"))), "names exactly one of"),
-        ("a test that does not exist", src,
-         broken(with_premise, premise(lambda p: p.update(tests=["adversarial:no.such.case"]))),
-         "test 'adversarial:no.such.case' does not exist"),
-        ("a route that does not exist", src, broken(0, lambda op: op.update(route="NoSuchRoute")),
-         "route 'NoSuchRoute' is not a PlanRoute"),
-        ("a stale generated field", src, broken(0, stale), "generated field `justification` is stale"),
-        ("an obligation carrier absent from the item", src, broken(0, lambda op: op["obligations"].append(
-            {"obligation": "something owed", "carried_in": "no_such_carrier"})),
-         "obligation carrier 'no_such_carrier' does not occur"),
-        ("a record of an operation no assurance record lists", unlist(ops[0], False), data,
-         "no assurance record lists it"),
-        ("an assurance record binding an item it does not list", unlist(ops[bound], True), data,
-         "binds its item but does not list it"),
-        ("a verified operation whose item no check binds", unbind(ops[modeled]), data,
-         "no check binds its item by digest"),
-    ]
-    failures = 0
-    for name, case_src, d, reason in cases:
-        errors = validate(case_src, d)
-        if not any(reason in e for e in errors):
-            print(f"operation records self-test: {name} was not rejected for it (got {errors[:2]})", file=sys.stderr)
-            failures += 1
-    # A record on a plan route whose unit is a capability takes its fields from that record.
-    route, row = next((r, u) for r, u in sorted(src.unit_routes.items()) if u["unit_kind"] == "capability"
-                      and u["unit"] in src.capabilities)
-    derived = generate(src, {**ops[0], "route": route})
-    capability = src.capabilities[row["unit"]]
-    if derived["inputs"] != [capability["evidence_family"]] or derived["implementation"].get("unit") != row["unit"] \
-            or not {"inputs", "output", "transformation"} <= set(derived["generated"]):
-        print("operation records self-test: a capability route did not supply inputs, output and transformation",
-              file=sys.stderr)
-        failures += 1
-    total = len(cases) + 1
-    print(f"operation records self-test: {total - failures}/{total} cases rejected for their reason")
-    return 1 if failures else 0
+    if not found:
+        print(f"operation records: {len(load_toml(root / RECORDS)['operations'])} verified operations described")
+    return 1 if found else 0
 
 
 def main(argv: list[str]) -> int:
@@ -700,8 +568,6 @@ def main(argv: list[str]) -> int:
         return check()
     if argv[:1] == ["--write"]:
         return write()
-    if argv[:1] == ["--self-test"]:
-        return self_test()
     print(__doc__, file=sys.stderr)
     return 2
 
