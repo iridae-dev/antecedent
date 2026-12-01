@@ -71,7 +71,7 @@ import sys
 from pathlib import Path
 
 # Comparison support only; reference calculations remain independent.
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[5] / "scripts"))
 import numpy as np
 from reference_compare import values_close as compare_values
 

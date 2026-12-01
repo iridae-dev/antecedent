@@ -37,7 +37,7 @@ from fractions import Fraction as F
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parents[2]
+ROOT = HERE.parents[4]
 TABLE = ROOT / "assurance/verification/conformance" / "estimate" / "admg_frontdoor_functional" / "expected.json"
 ATOL = 1e-12
 
