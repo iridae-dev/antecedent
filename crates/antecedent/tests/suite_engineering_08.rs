@@ -42,6 +42,8 @@ mod pag_admg_numeric_pins_engineering;
 mod pag_direct_identification_engineering;
 #[path = "pag_identified_envelope_numeric_pins_engineering.rs"]
 mod pag_identified_envelope_numeric_pins_engineering;
+#[path = "graphless_route_selection_engineering.rs"]
+mod graphless_route_selection_engineering;
 #[path = "panel_did_route.rs"]
 mod panel_did_route;
 #[path = "panel_link_contrast_route.rs"]
