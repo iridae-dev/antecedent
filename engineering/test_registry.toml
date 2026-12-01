@@ -12343,13 +12343,6 @@ path = "python/tests/test_typed_temporal_graph_posterior.py"
 gates = ["inventory"]
 
 [[test]]
-id = "audit-scripts-test-check-python-capabilities-py"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_check_python_capabilities.py"
-gates = ["inventory"]
-
-[[test]]
 id = "audit-scripts-test-recipe-equivalence-py"
 crate = "scripts"
 cargo_target = "script"
