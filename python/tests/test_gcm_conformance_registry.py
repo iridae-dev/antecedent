@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+import tomllib
 
 from _repo_text import REPO_ROOT
 
@@ -47,11 +48,11 @@ def test_the_conformance_gate_covers_every_capability_and_is_registered():
     # to tests the gate runs.
     assert conformance.problems() == []
 
-    # The gate runs in the release gate.
-    release = (REPO_ROOT / "scripts" / "gate_release.sh").read_text(encoding="utf-8")
-    assert "bash scripts/gate_gcm_conformance.sh" in release
-    selftests = (REPO_ROOT / "scripts" / "gate_selftests.sh").read_text(encoding="utf-8")
-    assert "scripts/gate_gcm_conformance.sh --self-test" in selftests
+    # The conformance rows resolve to exact tests in the static section of the gate.
+    gates = tomllib.loads((REPO_ROOT / "engineering" / "gates.toml").read_text(encoding="utf-8"))
+    static = [row["command"] for row in gates["check"] if row["section"] == "static"]
+    assert ["bash", "scripts/gate_gcm_conformance.sh"] in static
+    assert ["python3", "scripts/check_gcm_conformance.py"] in static
 
 
 def test_the_registry_checker_rejects_a_clause_without_evidence():

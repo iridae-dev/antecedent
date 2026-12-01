@@ -7,8 +7,9 @@
 #   1. requires CI_RUN_ID: a GitHub Actions `ci` run on this exact HEAD in which every
 #      display-name expansion of every `required_jobs` id (release/release.toml) concluded
 #      `success`, and a clean working tree
-#   2. runs every section of gate_release.sh, with cargo-deny required; the static section requires zero owed scientific records and zero owed calibration
-#      records (nothing is executed or re-recorded here)
+#   2. runs every section of gate_release.sh, with cargo-deny required; the records section
+#      requires every verification and measurement record current (nothing is executed or
+#      re-earned here)
 #   3. runs the release-only checks: the release inventory with no unresolved row, strict bounds
 #      and final claims, the exit-story verdict logic, the release-only scale
 #      cases, the release-closure receipts and the cross-language interchange
@@ -40,7 +41,7 @@ ci_workflow() {
 }
 
 # scripts/ci_workflow.py owns `release/release.toml`'s `required_jobs` too, so
-# this gate and gate_parity_schema.sh read the key through one reader.
+# this gate and scripts/gates.py read the key through one reader.
 required_jobs() {
   ci_workflow required-jobs
 }
@@ -134,14 +135,13 @@ if [[ "$local_only" == 0 ]]; then
   check_ci_run "$run_json" "$verification_head"
 fi
 
-# Every other section of the pull-request gate; the static section includes the record-currency
-# checks (the scientific section is the same pair as its own CI job).
+# Every section of the pull-request gate.
 # Keep static source readers busy while Cargo compiles. Finish both lanes before
 # starting the scale cases, which have measured wall-clock and memory budgets.
 export CARGO_PROFILE_TEST_OPT_LEVEL="${CARGO_PROFILE_TEST_OPT_LEVEL:-2}"
 export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-line-tables-only}"
 run_build_and_test_sections() {
-  for gate_section in python-lint public-api deny engineering development benches; do
+  for gate_section in python-lint public-api deny engineering development benches records; do
     echo "== release candidate: gate_release.sh --section ${gate_section} =="
     bash scripts/gate_release.sh --section "$gate_section" || return "$?"
   done
@@ -153,18 +153,28 @@ if [[ -x python/.venv/bin/python ]] && python/.venv/bin/python scripts/native_bu
 fi
 bash scripts/test.sh python-build
 export ANTECEDENT_SKIP_NATIVE_BUILD=1
-ANTECEDENT_STATIC_JOBS=2 bash scripts/gate_release.sh --section static &
+ANTECEDENT_GATE_JOBS=2 bash scripts/gate_release.sh --section static &
 static_pid=$!
 gate_status=0
 run_build_and_test_sections || gate_status=$?
 wait "$static_pid" || gate_status=$?
 if [[ "$gate_status" -ne 0 ]]; then exit "$gate_status"; fi
 
-echo "== release candidate: resolve citations against current science and engineering passes =="
-python3 scripts/gate_support.py --cited-tests --release-receipts "$ANTECEDENT_RC_RECEIPTS"
-
 echo "== release candidate: no implemented capability is left open =="
-python3 scripts/check_open_capabilities.py --require-zero
+python3 scripts/gate_evidence_closure.py --require-zero
+
+# Each case builds an overlay of the repo and runs a whole gate against it, so these take
+# minutes; they run here, not in the pull-request gate.
+echo "== release candidate: gate self-tests (broken inputs must fail) =="
+bash scripts/gate_gcm_conformance.sh --self-test
+python3 scripts/decision_exit_report_cli_selftest.py
+python3 scripts/check_retained_artifact_loaders.py --self-test
+python3 scripts/operation_records.py --self-test
+python3 scripts/check_release_claims.py --self-test
+python3 scripts/check_python_surface.py --self-test
+python3 scripts/verify_release_selftest.py
+python3 scripts/verify_wheel_matrix_selftest.py
+python3 scripts/selftest_cases.py calibration
 
 # The composition and decision exit stories are ordinary engineering tests (tier 2 runs them and
 # fails on any failing story); here only the verdict logic that joins their per-story tables is checked.
