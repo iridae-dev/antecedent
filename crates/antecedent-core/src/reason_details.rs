@@ -2886,7 +2886,6 @@ pub const REASON_DETAILS: &[&str] = &[
     "support_recipe.posterior_nested_full_suite",
     "support_recipe.static_design_on_temporal_graph",
     "support_recipe.static_query_on_temporal_graph",
-    "support_recipe.structure_without_graph",
     "support_recipe.temporal_contrast_on_static_graph",
     "support_recipe.tier_refuter_suite",
     "support_recipe.tier_structure_not_explicit",
@@ -6073,11 +6072,10 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("support_recipe.no_route", &["route_not_supported"]),
     ("support_recipe.pag_counterfactual_refuters", &["not_supported"]),
     ("support_recipe.posterior_nested_full_suite", &["not_supported"]),
-    ("support_recipe.static_design_on_temporal_graph", &["cell_not_applicable"]),
+    ("support_recipe.static_design_on_temporal_graph", &["not_supported"]),
     ("support_recipe.static_query_on_temporal_graph", &["cell_not_applicable"]),
-    ("support_recipe.structure_without_graph", &["cell_not_applicable"]),
     ("support_recipe.temporal_contrast_on_static_graph", &["cell_not_applicable"]),
-    ("support_recipe.tier_refuter_suite", &["cell_not_applicable"]),
+    ("support_recipe.tier_refuter_suite", &["not_supported"]),
     ("support_recipe.tier_structure_not_explicit", &["cell_not_applicable"]),
     ("support_recipe.unknown_tier_query", &["cell_not_applicable"]),
     ("survival.conditional_observation_identification_inputs", &["route_not_supported"]),
@@ -12953,8 +12951,6 @@ pub mod support_recipe {
     pub const STATIC_DESIGN_ON_TEMPORAL_GRAPH: &str = "support_recipe.static_design_on_temporal_graph";
     /// Detail `support_recipe.static_query_on_temporal_graph`.
     pub const STATIC_QUERY_ON_TEMPORAL_GRAPH: &str = "support_recipe.static_query_on_temporal_graph";
-    /// Detail `support_recipe.structure_without_graph`.
-    pub const STRUCTURE_WITHOUT_GRAPH: &str = "support_recipe.structure_without_graph";
     /// Detail `support_recipe.temporal_contrast_on_static_graph`.
     pub const TEMPORAL_CONTRAST_ON_STATIC_GRAPH: &str = "support_recipe.temporal_contrast_on_static_graph";
     /// Detail `support_recipe.tier_refuter_suite`.

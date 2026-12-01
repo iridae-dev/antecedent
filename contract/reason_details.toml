@@ -19075,20 +19075,14 @@ meaning = "The full suite of a natural direct effect over a graph posterior of D
 [[detail]]
 id = "support_recipe.static_design_on_temporal_graph"
 family = "support_recipe"
-codes = ["cell_not_applicable"]
-meaning = "A transport or interference query is typed against a static graph and does not denote on a TemporalDag, TemporalCpdag or TemporalPag."
+codes = ["not_supported"]
+meaning = "A transport or interference query on a TemporalDag, TemporalCpdag or TemporalPag is not supported yet: the routes read a static or contemporaneous graph. State it on a static graph or a TemporalAdmg."
 
 [[detail]]
 id = "support_recipe.static_query_on_temporal_graph"
 family = "support_recipe"
 codes = ["cell_not_applicable"]
 meaning = "A conditional effect or a mediation effect does not denote on a TemporalDag, TemporalCpdag or TemporalPag; latent confounding over time denotes on a TemporalAdmg, and mediation over a series is the temporal mediation effect."
-
-[[detail]]
-id = "support_recipe.structure_without_graph"
-family = "support_recipe"
-codes = ["cell_not_applicable"]
-meaning = "A randomized trial or a structure search supplies no graph, so a graph-class coordinate does not denote; such a study is decided by its design or its own query."
 
 [[detail]]
 id = "support_recipe.temporal_contrast_on_static_graph"
@@ -19099,8 +19093,8 @@ meaning = "A pulse, sustained, temporal-conditional or temporal-mediation contra
 [[detail]]
 id = "support_recipe.tier_refuter_suite"
 family = "support_recipe"
-codes = ["cell_not_applicable"]
-meaning = "The cheap and full suites name the scalar refuters of an average effect on one graph; a tier background's joint response and two-scenario envelope have no such refuter state. Use the `none` suite."
+codes = ["not_supported"]
+meaning = "The cheap and full suites are not supported yet on a tier background: no refuter state is built for the joint response or the two-scenario envelope. Use the `none` suite."
 
 [[detail]]
 id = "support_recipe.tier_structure_not_explicit"

@@ -15,8 +15,8 @@ See [ADR 0020](https://github.com/iridae-dev/antecedent/blob/v3.1.0/adr/0020-sup
 
 The Cartesian product (query × graph class × structure source × inference ×
 validation) is **4320** cells. That denominator is not a feature count.
-Of those cells, **1434** are typed impossibilities and
-**2886** are meaningful combinations.
+Of those cells, **1314** are typed impossibilities and
+**3006** are meaningful combinations.
 
 ## Supported units
 
@@ -61,11 +61,11 @@ whether it runs.
 | Status | Count | How to read it |
 |---|---|---|
 | Cartesian product | 4320 | Axis product, not a coverage score |
-| n/a | 1434 | Typed impossibilities (temporal query on a static graph, static query on a temporal graph, ATE-shaped cheap/full on a function-valued estimand, and similar). These are not holes. |
-| Meaningful remainder | 2886 | Combinations that could in principle be a claim |
+| n/a | 1314 | Typed impossibilities (temporal query on a static graph, static query on a temporal graph, ATE-shaped cheap/full on a function-valued estimand, and similar). These are not holes. |
+| Meaningful remainder | 3006 | Combinations that could in principle be a claim |
 | Supported (matrix units) | 0 | Staged path plus the row's recorded evidence contract and limitations; passes the support rule |
 | Not supported — listed cell fails the support rule | 2776 | Missing provenance, independent check, current passing record, or executable attribution. `scripts/gate_support.py --report` names the evidence each cell owes |
-| Not supported — reason on file | 110 | Same runtime outcome as any other refused cell; documented in `support_refusal_reasons.toml` |
+| Not supported — reason on file | 230 | Same runtime outcome as any other refused cell; documented in `support_refusal_reasons.toml` |
 | Not supported — no reason on file | 0 | No matching explanatory row; the compiler still requires current scientific evidence |
 
 The headline counts matrix cells with current credited scientific evidence. The Cartesian
@@ -145,11 +145,9 @@ supported. A cell is exactly one of supported / n/a / not supported.
 
 - queries ∈ {PulseEffect, SustainedEffect, TemporalConditionalPulse, TemporalConditionalSustained, TemporalMediationEffect} ∧ graph_classes ∈ {Dag, Admg, Cpdag, Pag, CoDetermined, Unknown} — Temporal contrast queries require a temporal graph class: a pulse, sustained, temporal-conditional or temporal-mediation contrast is indexed by a lag and a horizon, and a static graph class has no time index for either.
 - queries ∈ {ConditionalEffect, MediationEffect} ∧ graph_classes ∈ {TemporalDag, TemporalCpdag, TemporalPag} — Static queries do not denote on TemporalDag, TemporalCpdag, or TemporalPag. TemporalPag stays the equivalence class only for the temporal queries supported on it. Latent confounding over time denotes on TemporalAdmg. An AverageEffect on a temporal graph denotes the lag-0 contrast and is a refused, executing cell (assurance/support/support_refusal_reasons.toml).
-- queries ∈ {TransportQuery, InterferenceQuery} ∧ graph_classes ∈ {TemporalDag, TemporalCpdag, TemporalPag} — TransportQuery and InterferenceQuery are typed against static graphs; they do not denote on a temporal graph class.
 - queries ∈ {AnomalyAttribution, AverageDerivative, ChangeAttribution, ConditionalEffect, Counterfactual, DirectionalDerivative, Elasticity, InterventionalDistribution, InterventionResponse, MediationEffect, NestedCounterfactualEffect, PathSpecificEffect, PointDerivative, ResponseCurve, ResponseJacobian, SemiElasticity, TransportQuery, InterferenceQuery} ∧ graph_classes ∈ {Unknown} — Unknown-tier cells support the two-scenario AverageEffect envelope only.
 - queries ∈ {AnomalyAttribution, AverageDerivative, ChangeAttribution, ConditionalEffect, Counterfactual, DirectionalDerivative, Elasticity, InterventionalDistribution, NestedCounterfactualEffect, MediationEffect, PathSpecificEffect, PointDerivative, ResponseCurve, ResponseJacobian, SemiElasticity, TransportQuery, InterferenceQuery} ∧ graph_classes ∈ {CoDetermined} — CoDetermined cells support AverageEffect and joint InterventionResponse only.
 - graph_classes ∈ {CoDetermined, Unknown} ∧ structures ∈ {accepted, graph_posterior} — Tier-rule backgrounds are an explicit structure source.
-- queries ∈ {AverageEffect, InterventionResponse} ∧ graph_classes ∈ {CoDetermined, Unknown} ∧ validations ∈ {cheap, full} — cheap and full name the ATE-shaped scalar refuter suite; CoDetermined joint IR and the Unknown envelope have no supported scalar-refuter state.
 
 ## Refusal reasons
 
@@ -168,6 +166,8 @@ row here yet.
 - queries ∈ {Counterfactual} ∧ graph_classes ∈ {Pag} ∧ structures ∈ {graph_posterior} ∧ validations ∈ {cheap, full} — A counterfactual over a graph posterior of PAG atoms under cheap or full validation is refused, as on a supplied PAG. The effect on the treated is identified only through a visible treatment edge, so the treatment has an observed parent whose association with the outcome runs through the treatment; the placebo treatment permutes the treatment and leaves that association on the outcome with no mechanism to carry it, so its statistic is nonzero on a correctly specified design and the refuter state would flag valid data. Next attempt: a placebo that permutes the treatment within the strata of its parents and re-derives the outcome part the treatment carries, then earn it with a planted-violation and a clean-case test.
 - queries ∈ {Counterfactual} ∧ graph_classes ∈ {Pag} ∧ structures ∈ {explicit, accepted} ∧ validations ∈ {cheap, full} — A counterfactual on a PAG under cheap or full validation is refused. The effect on the treated is identified only through a visible treatment edge, so the treatment has an observed parent whose association with the outcome runs through the treatment; the placebo treatment permutes the treatment and leaves that association on the outcome with no mechanism to carry it, so its statistic is nonzero on a correctly specified design and the refuter state would flag valid data. Next attempt: a placebo that permutes the treatment within the strata of its parents and re-derives the outcome part the treatment carries, then earn it with a planted-violation and a clean-case test.
 - queries ∈ {NestedCounterfactualEffect} ∧ graph_classes ∈ {Dag} ∧ structures ∈ {graph_posterior} ∧ validations ∈ {full} — A natural direct effect over a graph posterior of Dag atoms is refused under full validation. The full suite runs the Dag-native refuters on every atom, which need linear-Gaussian mechanism families a discrete atom table does not have, so every atom fails and the failure would read as non-identification. Next attempt: answer the full suite of a Dag atom through the functional refuter state, as the ADMG atoms are, then earn it with the atom-mixture fixture.
+- queries ∈ {TransportQuery, InterferenceQuery} ∧ graph_classes ∈ {TemporalDag, TemporalCpdag, TemporalPag} — A transport or interference query on a TemporalDag, TemporalCpdag or TemporalPag is not supported yet: the routes read a static or contemporaneous graph. Next attempt: state it on a static graph or a TemporalAdmg.
+- queries ∈ {AverageEffect, InterventionResponse} ∧ graph_classes ∈ {CoDetermined, Unknown} ∧ validations ∈ {cheap, full} — The cheap and full suites are not supported yet on a tier background: no refuter state is built for the CoDetermined joint response or the Unknown two-scenario envelope. Next attempt: use the none suite.
 
 ## Supported cells
 

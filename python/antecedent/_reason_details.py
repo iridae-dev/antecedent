@@ -3651,7 +3651,6 @@ class support_recipe:  # noqa: N801
     POSTERIOR_NESTED_FULL_SUITE: Final = "support_recipe.posterior_nested_full_suite"
     STATIC_DESIGN_ON_TEMPORAL_GRAPH: Final = "support_recipe.static_design_on_temporal_graph"
     STATIC_QUERY_ON_TEMPORAL_GRAPH: Final = "support_recipe.static_query_on_temporal_graph"
-    STRUCTURE_WITHOUT_GRAPH: Final = "support_recipe.structure_without_graph"
     TEMPORAL_CONTRAST_ON_STATIC_GRAPH: Final = "support_recipe.temporal_contrast_on_static_graph"
     TIER_REFUTER_SUITE: Final = "support_recipe.tier_refuter_suite"
     TIER_STRUCTURE_NOT_EXPLICIT: Final = "support_recipe.tier_structure_not_explicit"
@@ -6957,7 +6956,6 @@ ALL: Final[tuple[str, ...]] = (
     "support_recipe.posterior_nested_full_suite",
     "support_recipe.static_design_on_temporal_graph",
     "support_recipe.static_query_on_temporal_graph",
-    "support_recipe.structure_without_graph",
     "support_recipe.temporal_contrast_on_static_graph",
     "support_recipe.tier_refuter_suite",
     "support_recipe.tier_structure_not_explicit",
@@ -10250,11 +10248,10 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "support_recipe.no_route": ("route_not_supported",),
     "support_recipe.pag_counterfactual_refuters": ("not_supported",),
     "support_recipe.posterior_nested_full_suite": ("not_supported",),
-    "support_recipe.static_design_on_temporal_graph": ("cell_not_applicable",),
+    "support_recipe.static_design_on_temporal_graph": ("not_supported",),
     "support_recipe.static_query_on_temporal_graph": ("cell_not_applicable",),
-    "support_recipe.structure_without_graph": ("cell_not_applicable",),
     "support_recipe.temporal_contrast_on_static_graph": ("cell_not_applicable",),
-    "support_recipe.tier_refuter_suite": ("cell_not_applicable",),
+    "support_recipe.tier_refuter_suite": ("not_supported",),
     "support_recipe.tier_structure_not_explicit": ("cell_not_applicable",),
     "support_recipe.unknown_tier_query": ("cell_not_applicable",),
     "survival.conditional_observation_identification_inputs": ("route_not_supported",),

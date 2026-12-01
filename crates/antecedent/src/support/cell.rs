@@ -366,6 +366,11 @@ impl SupportStructure {
         Self::Discovered,
     ];
 
+    /// The structures of a support-matrix coordinate: a supplied, reviewed or posterior graph.
+    /// A randomized trial and a structure search supply no graph; their studies are graphless
+    /// and capability units, not matrix coordinates.
+    pub const MATRIX: [Self; 3] = [Self::Explicit, Self::Accepted, Self::GraphPosterior];
+
     /// Wire name.
     #[must_use]
     pub const fn as_str(self) -> &'static str {

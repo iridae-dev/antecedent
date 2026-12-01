@@ -10,7 +10,9 @@
 //! coordinate instead of at the data:
 //!
 //! 1. denotation: whether the query is defined on the graph class and structure (the
-//!    temporal attachment of `support::axis::query_axis`, and the tier-background rules);
+//!    temporal attachment of `support::axis::query_axis`, and the tier-background rules),
+//!    then whether a denoting combination is built yet (transport and interference on a
+//!    temporal class, refuter suites on a tier background);
 //! 2. the data modality the coordinate reads and its route cell (`classify_route`, then
 //!    `Study::route_input_classified` for a fixed structure or `GraphPosteriorCell::classify`
 //!    for a graph posterior);
@@ -75,21 +77,19 @@ impl Recipe {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 #[non_exhaustive]
 pub enum RecipeRefusal {
-    /// A randomized trial or a structure search supplies no graph.
-    StructureWithoutGraph,
     /// A temporal contrast on a static graph class.
     TemporalContrastOnStaticGraph,
     /// A conditional or mediation effect on a plain temporal class.
     StaticQueryOnTemporalGraph,
-    /// A transport or interference query on a plain temporal class.
-    StaticDesignOnTemporalGraph,
     /// A query other than the average-effect envelope on an Unknown tier background.
     UnknownTierQuery,
     /// A query other than the average effect or joint response on a CoDetermined background.
     CoDeterminedTierQuery,
     /// A tier background supplied other than explicitly.
     TierStructureNotExplicit,
-    /// A cheap or full suite on a tier background.
+    /// A transport or interference query on a plain temporal class: not supported yet.
+    StaticDesignOnTemporalGraph,
+    /// A cheap or full suite on a tier background: not supported yet.
     TierRefuterSuite,
     /// The compiler has no route cell for the coordinate.
     NoRoute,
@@ -105,14 +105,13 @@ pub enum RecipeRefusal {
 
 impl RecipeRefusal {
     /// Every refusal, in the order [`recipe`] checks them.
-    pub const ALL: [Self; 13] = [
-        Self::StructureWithoutGraph,
+    pub const ALL: [Self; 12] = [
         Self::TemporalContrastOnStaticGraph,
         Self::StaticQueryOnTemporalGraph,
-        Self::StaticDesignOnTemporalGraph,
         Self::UnknownTierQuery,
         Self::CoDeterminedTierQuery,
         Self::TierStructureNotExplicit,
+        Self::StaticDesignOnTemporalGraph,
         Self::TierRefuterSuite,
         Self::NoRoute,
         Self::ChangeAttributionRefuters,
@@ -125,7 +124,6 @@ impl RecipeRefusal {
     #[must_use]
     pub const fn detail(self) -> &'static str {
         match self {
-            Self::StructureWithoutGraph => detail::STRUCTURE_WITHOUT_GRAPH,
             Self::TemporalContrastOnStaticGraph => detail::TEMPORAL_CONTRAST_ON_STATIC_GRAPH,
             Self::StaticQueryOnTemporalGraph => detail::STATIC_QUERY_ON_TEMPORAL_GRAPH,
             Self::StaticDesignOnTemporalGraph => detail::STATIC_DESIGN_ON_TEMPORAL_GRAPH,
@@ -147,14 +145,11 @@ impl RecipeRefusal {
     pub const fn is_not_applicable(self) -> bool {
         matches!(
             self,
-            Self::StructureWithoutGraph
-                | Self::TemporalContrastOnStaticGraph
+            Self::TemporalContrastOnStaticGraph
                 | Self::StaticQueryOnTemporalGraph
-                | Self::StaticDesignOnTemporalGraph
                 | Self::UnknownTierQuery
                 | Self::CoDeterminedTierQuery
                 | Self::TierStructureNotExplicit
-                | Self::TierRefuterSuite
         )
     }
 }
@@ -167,12 +162,17 @@ impl std::fmt::Display for RecipeRefusal {
 
 /// The compile recipe of `cell`, or why it has none. Reads no data and no evidence.
 ///
+/// `cell` is a support-matrix coordinate ([`axis_product`]); a structure outside
+/// [`SupportStructure::MATRIX`] has no matrix route, since its study is a graphless or
+/// capability unit decided elsewhere.
+///
 /// # Errors
 ///
 /// The first [`RecipeRefusal`] that applies, in [`RecipeRefusal::ALL`] order.
 #[doc(hidden)]
 pub fn recipe(cell: SupportCell) -> Result<Recipe, RecipeRefusal> {
     denotes(cell)?;
+    built(cell)?;
     let route = route_cell(cell).ok_or(RecipeRefusal::NoRoute)?;
     admit_validation(cell)?;
     let estimators: Vec<EstimatorId> = EstimatorId::ALL
@@ -186,12 +186,13 @@ pub fn recipe(cell: SupportCell) -> Result<Recipe, RecipeRefusal> {
     Ok(Recipe { route, estimators })
 }
 
-/// Every coordinate of the axis product, in axis declaration order.
+/// Every support-matrix coordinate: the product of the query, graph-class, matrix-structure
+/// ([`SupportStructure::MATRIX`]), inference and validation axes, in declaration order.
 #[doc(hidden)]
 pub fn axis_product() -> impl Iterator<Item = SupportCell> {
     SupportQuery::ALL.into_iter().flat_map(|query| {
         SupportGraphClass::ALL.into_iter().flat_map(move |graph_class| {
-            SupportStructure::ALL.into_iter().flat_map(move |structure| {
+            SupportStructure::MATRIX.into_iter().flat_map(move |structure| {
                 SupportInference::ALL.into_iter().flat_map(move |inference| {
                     SupportValidation::ALL.into_iter().map(move |validation| SupportCell {
                         query,
@@ -254,23 +255,14 @@ const fn is_tier(class: SupportGraphClass) -> bool {
 /// Whether the query is defined on the graph class and structure.
 fn denotes(cell: SupportCell) -> Result<(), RecipeRefusal> {
     let class = cell.graph_class;
-    if matches!(cell.structure, SupportStructure::RandomizedTrial | SupportStructure::Discovered) {
-        return Err(RecipeRefusal::StructureWithoutGraph);
-    }
     let temporal_class = is_plain_temporal(class) || class == SupportGraphClass::TemporalAdmg;
     if is_temporal_contrast(cell.query) && !temporal_class {
         return Err(RecipeRefusal::TemporalContrastOnStaticGraph);
     }
-    if is_plain_temporal(class) {
-        match cell.query {
-            SupportQuery::ConditionalEffect | SupportQuery::MediationEffect => {
-                return Err(RecipeRefusal::StaticQueryOnTemporalGraph);
-            }
-            SupportQuery::TransportQuery | SupportQuery::InterferenceQuery => {
-                return Err(RecipeRefusal::StaticDesignOnTemporalGraph);
-            }
-            _ => {}
-        }
+    if is_plain_temporal(class)
+        && matches!(cell.query, SupportQuery::ConditionalEffect | SupportQuery::MediationEffect)
+    {
+        return Err(RecipeRefusal::StaticQueryOnTemporalGraph);
     }
     if class == SupportGraphClass::Unknown && cell.query != SupportQuery::AverageEffect {
         return Err(RecipeRefusal::UnknownTierQuery);
@@ -283,7 +275,17 @@ fn denotes(cell: SupportCell) -> Result<(), RecipeRefusal> {
     if is_tier(class) && cell.structure != SupportStructure::Explicit {
         return Err(RecipeRefusal::TierStructureNotExplicit);
     }
-    if is_tier(class) && cell.validation != SupportValidation::None {
+    Ok(())
+}
+
+/// Coordinates that denote but whose route is not built yet.
+fn built(cell: SupportCell) -> Result<(), RecipeRefusal> {
+    if is_plain_temporal(cell.graph_class)
+        && matches!(cell.query, SupportQuery::TransportQuery | SupportQuery::InterferenceQuery)
+    {
+        return Err(RecipeRefusal::StaticDesignOnTemporalGraph);
+    }
+    if is_tier(cell.graph_class) && cell.validation != SupportValidation::None {
         return Err(RecipeRefusal::TierRefuterSuite);
     }
     Ok(())
@@ -305,6 +307,9 @@ fn reads_series(cell: SupportCell) -> bool {
 
 /// The route cell the coordinate compiles as.
 fn route_cell(cell: SupportCell) -> Option<RouteCell> {
+    if !SupportStructure::MATRIX.contains(&cell.structure) {
+        return None;
+    }
     if cell.structure == SupportStructure::GraphPosterior {
         return posterior_cell(cell).map(RouteCell::GraphPosterior);
     }
@@ -592,7 +597,8 @@ mod tests {
         for structure in SupportStructure::ALL {
             assert_eq!(SupportStructure::parse(structure.as_str()), Some(structure));
         }
-        assert_eq!(axis_product().count(), 24 * 10 * 5 * 2 * 3);
+        assert_eq!(axis_product().count(), 24 * 10 * 3 * 2 * 3);
+        assert!(axis_product().all(|cell| SupportStructure::MATRIX.contains(&cell.structure)));
     }
 
     #[test]
