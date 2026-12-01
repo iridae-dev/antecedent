@@ -165,6 +165,8 @@ SNAPSHOT: dict[str, set[str]] = {
     "transport.JointTransportSource": {"data", "id", "identity", "noise_variance", "population"},
     "transport.JointTransportTarget": {"data", "identity", "population"},
     "transport.JointTransportPosterior": {
+        "citations",
+        "method_provenance",
         "calibration",
         "diagnostics",
         "draw_names",
@@ -184,6 +186,8 @@ SNAPSHOT: dict[str, set[str]] = {
         "to_rows",
     },
     "transport.TemporalIntervalCandidate": {
+        "citations",
+        "method_provenance",
         "calibration",
         "claim",
         "export",
@@ -218,6 +222,8 @@ SNAPSHOT: dict[str, set[str]] = {
         "g11",
     },
     "transport.NestedMarkovPosteriorCandidate": {
+        "citations",
+        "method_provenance",
         "prior",
         "coordinate_order",
         "parameter_mean",
@@ -239,6 +245,8 @@ SNAPSHOT: dict[str, set[str]] = {
         "to_rows",
     },
     "transport.NestedFisherCandidate": {
+        "citations",
+        "method_provenance",
         "calibration",
         "covariance",
         "export",
@@ -256,6 +264,8 @@ SNAPSHOT: dict[str, set[str]] = {
         "to_rows",
     },
     "transport.SampledRecoveryCandidate": {
+        "citations",
+        "method_provenance",
         "calibration",
         "effect",
         "effect_standard_error",
@@ -505,6 +515,8 @@ SNAPSHOT: dict[str, set[str]] = {
     },
     "AnalysisResult": {
         "would_refuse",
+        "performance_assays",
+        "performance_evidence",
         "citations",
         "method_provenance",
         "counterfactual_contrasts",
@@ -613,6 +625,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "mechanism_sensitivity",
         "participants",
         "plan_rank_drop",
+        "save_compiled_study",
         "plan_view",
         "preflight",
         "preview_transform",
@@ -723,6 +736,7 @@ SNAPSHOT: dict[str, set[str]] = {
         "PropensityWeighting",
         "SeKind",
         "UNSET",
+        "learner_estimator",
     },
     "estimators.Overlap": {"clip", "trim"},
     "estimators.Aipw": {

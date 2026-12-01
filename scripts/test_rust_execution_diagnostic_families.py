@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class DiagnosticFamilyExecutionTests(unittest.TestCase):
     def witnesses(self, key, *, root=ROOT, change=lambda text: text):
         source, owner, name = key
-        contents = (ROOT / source).read_text()
+        contents = (ROOT / source).read_text(encoding="utf-8")
         _, items = rust_items(ROOT / source)
         signature = SimpleNamespace(impl_owner=owner, name=name)
         witnesses = []
@@ -59,15 +59,15 @@ class DiagnosticFamilyExecutionTests(unittest.TestCase):
             for source in {_HELPERS[name][0] for key in keys for name in _ENTRIES[key][1]}:
                 destination = root / source
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_text((ROOT / source).read_text())
+                destination.write_text((ROOT / source).read_text(encoding="utf-8"), encoding="utf-8")
             for key in keys:
                 self.assertEqual(len(self.witnesses(key, root=root)), 1)
             source = root / _DATA
-            text = source.read_text().replace(
+            text = source.read_text(encoding="utf-8").replace(
                 "None => antecedent_validate::data_diagnostics::diagnose_data(",
                 "None => diagnose_data(",
             )
-            source.write_text(text)
+            source.write_text(text, encoding="utf-8")
             for key in keys:
                 self.assertEqual(self.witnesses(key, root=root), [])
 

@@ -191,15 +191,21 @@ print("AnomalyAttribution query agrees; calibration:", found.calibration.status)
 # %% [markdown]
 # ## A refusal
 #
-# Cheap and full validation suites are not defined for a change attribution: there is no
-# detectable violation for them to probe. The request is refused with a typed error instead
-# of returning an unvalidated answer.
+# Cheap and full validation suites are not supported for a change attribution: there is no
+# detectable violation for them to probe. A release build refuses the request with a typed
+# error instead of returning an unvalidated answer; a development build runs it and records
+# the refusal it would have made.
 
 # %%
 try:
-    require_success(ant.analyze(table, graph=dag, query=query, refute="cheap"))
+    validated = require_success(ant.analyze(table, graph=dag, query=query, refute="cheap"))
 except CausalUnsupportedError as error:
     assert "Cheap and full validation of a change attribution is refused" in str(error)
     print("refused:", getattr(error, "reason_code", None) or type(error).__name__, "-", error)
 else:
-    raise AssertionError("validation of a change attribution was accepted")
+    assert ant.build_flavor() == "development", "validation of a change attribution was accepted"
+    assert any(
+        "Cheap and full validation of a change attribution is refused" in entry["detail"]
+        for entry in validated.would_refuse
+    )
+    print("development build: would have refused", validated.would_refuse[0]["code"])

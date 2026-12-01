@@ -343,7 +343,7 @@ class EarnedPublicationTests(Fixture):
         trace = sr.trace_file(self.root, info["selector"])
         trace.parent.mkdir(parents=True)
         trace.write_text("unit\ttest\ttests::reference\tcapability\towner\tsupported\n"
-                         "unit-return\ttest\ttests::reference\tcapability\towner\n")
+                         "unit-return\ttest\ttests::reference\tcapability\towner\n", encoding="utf-8")
         result = sr.publication_observations(self.root, info, Path("/nix/store/build/bin/test"))
         self.assertEqual(result, {"executed": ["capability\towner"], "returned": ["capability\towner"]})
         with self.assertRaisesRegex(ValueError, "event has no successful test"):

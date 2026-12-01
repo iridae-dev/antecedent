@@ -39,8 +39,60 @@ _PLATFORM_DIGEST = re.compile(
 )
 
 
+_NO_LIMIT = (
+    "No limit is recorded beyond the blockers below.",
+    "<p>No limit is recorded beyond the blockers below.</p>",
+)
+
+
+def _is_heading(line: str) -> bool:
+    return line.startswith(("#", "<h2", "<h3"))
+
+
+def _is_calibration_standing(line: str) -> bool:
+    text = line.removeprefix("- ").removeprefix("<li>")
+    return text.startswith(("Calibration status is ", "Calibration is "))
+
+
+def _record_neutral(report: str) -> str:
+    """The report with its calibration standing masked.
+
+    The standing comes from the measurement records, not from the code under test. The
+    calibration section is compared as a placeholder (as the Rust report goldens do). The
+    calibration lines of the summary and limits, which a standing adds or omits, are dropped,
+    and a limits section that held nothing else reads as the report that records no limit."""
+    out: list[str] = []
+    lines = report.splitlines()
+    index = 0
+    while index < len(lines):
+        line = lines[index]
+        if line in ("### Calibration", "<h3>Calibration</h3>", "### Limits", "<h3>Limits</h3>"):
+            end = index + 1
+            while end < len(lines) and not _is_heading(lines[end]):
+                end += 1
+            body = lines[index + 1 : end]
+            if "Calibration" in line:
+                out.append("<calibration section>")
+            else:
+                kept = [entry for entry in body if not _is_calibration_standing(entry)]
+                if all(entry.strip() in ("", "<ul>", "</ul>") for entry in kept):
+                    # The section's own trailing blank line separates it from the next one,
+                    # as it does after the no-limit sentence.
+                    out.extend(["<no limit>"] + ([""] if body and body[-1] == "" else []))
+                else:
+                    out.extend([line, *kept])
+            index = end
+            continue
+        if line in _NO_LIMIT:
+            out.append("<no limit>")
+        elif not _is_calibration_standing(line):
+            out.append(line)
+        index += 1
+    return "\n".join(out)
+
+
 def _portable(report: str) -> str:
-    return _PLATFORM_DIGEST.sub(r"\1<digest>", report)
+    return _PLATFORM_DIGEST.sub(r"\1<digest>", _record_neutral(report))
 
 
 _SECTIONS = [

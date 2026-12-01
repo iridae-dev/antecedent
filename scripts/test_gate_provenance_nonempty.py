@@ -30,7 +30,7 @@ class ProvenanceNonempty(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             source = Path(tmp) / "generator.rs"
-            source.write_text("fn make<T>(x: T) -> [T; 1] { [x] }")
+            source.write_text("fn make<T>(x: T) -> [T; 1] { [x] }", encoding="utf-8")
             first, error = items_digest(source, ["fn make"])
             self.assertIsNone(error)
             self.assertIsNotNone(first)
@@ -43,7 +43,7 @@ class ProvenanceNonempty(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             source = root / "contract.rs"
-            source.write_text("fn decode() -> bool { true }\n")
+            source.write_text("fn decode() -> bool { true }\n", encoding="utf-8")
             items = ["fn decode"]
             artifact = {"role": "implementation", "path": source.name, "items": items,
                         "sha256": items_digest(source, items)[0]}
@@ -57,7 +57,7 @@ class ProvenanceNonempty(unittest.TestCase):
                 entry = generator.record_entry("contract", record, {}, {"contract"})
                 self.assertEqual(entry["digest"], record["non_algorithm_review"]["record_sha256"])
                 self.assertEqual(entry["review"], "non_algorithm_review")
-                source.write_text("fn decode() -> bool { false }\n")
+                source.write_text("fn decode() -> bool { false }\n", encoding="utf-8")
                 self.assertEqual(generator.record_entry("contract", record, {}, {"contract"})["review"], "none")
 
     def run_gate(self, factory):

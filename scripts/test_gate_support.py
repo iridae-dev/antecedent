@@ -111,17 +111,17 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                 ' Ok(estimate)\n'
                 '}\n'
             )
-            source.write_text(text)
+            source.write_text(text, encoding="utf-8")
             self.assertEqual(
                 gate_support.standalone_capability_publishers(root), {"estimate.posterior"},
             )
-            source.write_text(text.replace("receipt.returned()", "other.returned()"))
+            source.write_text(text.replace("receipt.returned()", "other.returned()"), encoding="utf-8")
             self.assertFalse(gate_support.standalone_capability_publishers(root))
             source.write_text(text.replace(
                 "receipt.returned()", "let receipt = other(); receipt.returned()",
-            ))
+            ), encoding="utf-8")
             self.assertFalse(gate_support.standalone_capability_publishers(root))
-            source.write_text(text.replace("Ok(None)", "other_gate().map(Some)"))
+            source.write_text(text.replace("Ok(None)", "other_gate().map(Some)"), encoding="utf-8")
             problems = []
             self.assertFalse(gate_support.standalone_capability_publishers(root, problems=problems))
             self.assertEqual(problems, [
@@ -145,14 +145,14 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                 ' publication.finish(Ok(product))\n'
                 '}\n'
             )
-            source.write_text(source_text)
+            source.write_text(source_text, encoding="utf-8")
             self.assertEqual(
                 gate_support.standalone_capability_publishers(root),
                 {"compose.point", "compose.spread"},
             )
             source.write_text(source_text.replace(
                 'UnitId::new("compose.spread")', 'unverified_owner',
-            ))
+            ), encoding="utf-8")
             problems = []
             self.assertFalse(gate_support.standalone_capability_publishers(root, problems=problems))
             self.assertEqual(problems, [
@@ -167,23 +167,23 @@ class CompilerOwnedCapabilities(unittest.TestCase):
             declaration = (
                 '\nraw_products! {\n    Point => "raw_native.rust_point", "example::point";\n}\n'
             )
-            source.write_text(declaration)
+            source.write_text(declaration, encoding="utf-8")
             raw = gate_support.raw_native_claims(root)
             binding = root / "python/src/point.rs"
             binding.parent.mkdir(parents=True)
             binding.write_text(
                 '#[pyfunction]\nfn rust_point() { crate::direct_publication::capture('
-                'antecedent::support::raw_native::rust_point().unwrap()) }'
+                'antecedent::support::raw_native::rust_point().unwrap()) }', encoding="utf-8"
             )
             self.assertIn("expected Rust success boundary", gate_support.raw_native_publication_problems(root)[0])
-            source.write_text(declaration + 'fn rust_point() { let publication = RawNativeProduct::Point.begin(None)?; Ok(publication.finish(1)) }')
+            source.write_text(declaration + 'fn rust_point() { let publication = RawNativeProduct::Point.begin(None)?; Ok(publication.finish(1)) }', encoding="utf-8")
             self.assertEqual(gate_support.raw_native_publication_problems(root), [])
             cited = declaration.replace('"example::point";', '"example::point", "independent_truth";')
-            source.write_text(cited + 'fn rust_point() { let publication = RawNativeProduct::Point.begin(None)?; Ok(publication.finish(1)) }')
+            source.write_text(cited + 'fn rust_point() { let publication = RawNativeProduct::Point.begin(None)?; Ok(publication.finish(1)) }', encoding="utf-8")
             self.assertIn("does not call the Rust publisher", gate_support.raw_native_publication_problems(root)[0])
             assertion = root / gate_support.RAW_NATIVE_TESTS
             assertion.parent.mkdir()
-            assertion.write_text('#[test]\nfn independent_truth() { assert_eq!(rust_point().unwrap().0, 1); }')
+            assertion.write_text('#[test]\nfn independent_truth() { assert_eq!(rust_point().unwrap().0, 1); }', encoding="utf-8")
             self.assertEqual(gate_support.raw_native_publication_problems(root), [])
         key = ("capability", "raw_native.rust_point")
         self.assertEqual(set(raw), {key})

@@ -282,7 +282,7 @@ def test_native_and_compact_fit_program_receipts_preserve_the_shared_digest() ->
         / "fixtures"
         / "native_cohort_fit_program.json"
     )
-    fixture = json.loads(fixture_path.read_text())
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
     inputs = fixture["input"]
     native = require_success(cd.compile_native_cohort_fit(**inputs))
     assert native.plan_view()["route"] == "NativeCohortFit"

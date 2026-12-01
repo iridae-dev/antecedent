@@ -114,7 +114,12 @@ def _text_io_offenders(path: Path, root: Path) -> list[str]:
             and func.id == "open"
             or (isinstance(func, ast.Attribute) and func.attr == "open")
         ):
-            if _is_binary_open(node):
+            # `os.open` returns a file descriptor and decodes nothing.
+            if _is_binary_open(node) or (
+                isinstance(func, ast.Attribute)
+                and isinstance(func.value, ast.Name)
+                and func.value.id == "os"
+            ):
                 continue
             found.append(f"{path.relative_to(root)}:{node.lineno}")
     return found

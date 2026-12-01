@@ -132,7 +132,7 @@ class Store:
         path = self._path(prefix)
         while True:
             try:
-                handle = open(path, mode)
+                handle = open(path, "ab") if mode == "ab" else open(path, "rb+")
             except FileNotFoundError:
                 if create:
                     raise

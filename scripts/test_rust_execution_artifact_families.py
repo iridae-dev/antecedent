@@ -52,11 +52,11 @@ class ArtifactFamilyTests(unittest.TestCase):
             root = Path(tmp)
             source = root / (_ANALYSIS + path)
             source.parent.mkdir(parents=True)
-            original = (ROOT / (_ANALYSIS + path)).read_text()
+            original = (ROOT / (_ANALYSIS + path)).read_text(encoding="utf-8")
             source.write_text(original.replace(
                 "self.evaluate_within_program(&scoped)\n    }",
                 "self.execute(&scoped)\n    }",
-            ))
+            ), encoding="utf-8")
             for owner, name in (
                 ("SequentialPolicyReliabilityPlan", "export"),
                 ("", "consume_sequential_policy_reliability"),

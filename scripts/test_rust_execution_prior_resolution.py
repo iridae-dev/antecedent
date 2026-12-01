@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class PriorResolutionBoundaryTests(unittest.TestCase):
     def witnesses(self, key, *, root=ROOT, change=lambda text: text):
         source, owner, name = key
-        contents = (ROOT / source).read_text()
+        contents = (ROOT / source).read_text(encoding="utf-8")
         _, items = rust_items(ROOT / source)
         signature = SimpleNamespace(impl_owner=owner, name=name)
         witnesses = []
@@ -44,14 +44,14 @@ class PriorResolutionBoundaryTests(unittest.TestCase):
             for source, *_ in _ENTRIES[key][1]:
                 destination = root / source
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_text((ROOT / source).read_text())
+                destination.write_text((ROOT / source).read_text(encoding="utf-8"), encoding="utf-8")
             self.assertEqual(len(self.witnesses(key, root=root)), 1)
             builder = root / _BUILDER
-            text = builder.read_text().replace(
+            text = builder.read_text(encoding="utf-8").replace(
                 "selection.resolve_for_fit(table, query.outcome)",
                 "selection.resolve(table, query.outcome)",
             )
-            builder.write_text(text)
+            builder.write_text(text, encoding="utf-8")
             self.assertEqual(self.witnesses(key, root=root), [])
 
     def test_admitted_publisher_must_report_the_actual_interval_method(self):

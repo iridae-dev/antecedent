@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def classify(root: Path, source: str, name: str, *, owner=None, edit=lambda text: text):
-    raw = (root / _ANALYSIS / source).read_text()
+    raw = (root / _ANALYSIS / source).read_text(encoding="utf-8")
     syntax = lex(raw).kept_skeleton
     start = re.search(r"\bpub\s+fn\s+" + name + r"\b", syntax).start()
     brace = syntax.index("{", start)
@@ -66,10 +66,10 @@ class RecalculationExecutionTests(unittest.TestCase):
             root = Path(directory)
             path = root / _ANALYSIS / source
             path.parent.mkdir(parents=True)
-            path.write_text((ROOT / _ANALYSIS / source).read_text().replace(
+            path.write_text((ROOT / _ANALYSIS / source).read_text(encoding="utf-8").replace(
                 "Ok(PropagationChainPlan { lowered: Arc::new(lowered), program })",
                 "let _ = run_now(ctx)?; Ok(PropagationChainPlan { lowered: Arc::new(lowered), program })",
-            ))
+            ), encoding="utf-8")
             self.assertIsNone(classify(root, source, name))
 
     def test_dr_prediction_requires_its_declared_unit_and_successful_model_output(self):

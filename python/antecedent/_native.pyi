@@ -482,7 +482,12 @@ class AteAnalysisResult:
     anomaly: list[AnomalyScores] | None
     change_attribution: ChangeAttributionResult | None
     evidence_status: str | None
+    performance_evidence: str
+    performance_assays: dict[str, str]
     would_refuse: list[tuple[str, str, list[str]]]
+    def multi_arm_means_json(
+        self, population: str, units_json: str, regimes_json: str
+    ) -> tuple[str | None, str | None]: ...
 
 class ResponseAnalysisResult:
     method_provenance_json: str | None
@@ -5593,6 +5598,7 @@ class JointDistributionArtifact:
     shape: tuple[int, int]
     n_draws: int
     metadata_json: str
+    method_provenance_json: str | None
     def __init__(self, metadata_json: str, draws: NDArray[np.float64]) -> None: ...
     @staticmethod
     def load(data: bytes, expected_identity_json: str) -> JointDistributionArtifact: ...
@@ -8607,8 +8613,6 @@ def planning_unit_support_py(request_json: str) -> str: ...
 
 class _ArrayFit:
     def metadata_json(self) -> str: ...
-    @property
-    def method_provenance_json(self) -> str | None: ...
     def value(self, name: str) -> float | None: ...
     def values_page(self, *, offset: int = 0, limit: int = 64) -> list[tuple[str, float]]: ...
     def assumptions_page(self, *, offset: int = 0, limit: int = 64) -> list[str]: ...
@@ -14796,7 +14800,7 @@ def integrated_schedule_decision_compile(
     memory_bytes: int | None = None,
 ) -> tuple[IntegratedSchedulePlanHandle | None, str | None]: ...
 def integrated_schedule_decision_consume(
-    data: bytes,
+    bytes: bytes,
     expected_identity: str,
     *,
     seed: int = 1,

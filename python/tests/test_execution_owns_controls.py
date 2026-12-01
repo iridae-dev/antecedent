@@ -145,6 +145,12 @@ ALLOWLIST: dict[str, str] = {
     "antecedent.latent_class.latent_class_effects:seed": "seed recorded on the result and replayed from the artifact",
     "antecedent.nonlinear_mediation.mediation_effects:seed": "bootstrap seed recorded on the result and artifact",
     "antecedent.scientific_bridge.PreparedDistributionBridge.derive:seed": "mapping seed recorded with the derived table",
+    "antecedent.scientific_bridge.PreparedDistributionBridge.compile_sampling:seed": "mapping refit seed bound in the compiled bridge",
+    "antecedent.scientific_bridge.PreparedDistributionBridge.shared_trial_bootstrap_source:seed": "bootstrap stream of the trial resample, recorded with the source",
+    "antecedent.scientific_bridge.compile_trial_bridge_confidence_interval:seed": "refit stream of the trial experiment, bound in the compiled image",
+    "antecedent.longitudinal_joint_sensitivity.LongitudinalSensitivityReport:seed": "stream recorded on the report",
+    "antecedent._factory_learners.regressor:seed": "the learner's declared random_state, applied before every fit",
+    "antecedent._factory_learners.classifier:seed": "the learner's declared random_state, applied before every fit",
     "antecedent.sequential_evaluation.rollout:seed": "stream recorded on the rollout estimate",
     "antecedent.decision_reliability.sequential_policy_reliability:seed": "declared rollout or bootstrap stream, in the program identity and replayed from the artifact",
     "antecedent.graph_imputation_decision.GaussianResidual:seed": (

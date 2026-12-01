@@ -22,7 +22,7 @@ class PreparedFamilyExecutionTests(unittest.TestCase):
     def check(self, name, source, owner, *, root=ROOT, changed=lambda text: text):
         method = name.rsplit("::", 1)[-1]
         source_path = _EXECUTION if source == "execution.rs" else _ANALYSIS + source
-        contents = (ROOT / source_path).read_text()
+        contents = (ROOT / source_path).read_text(encoding="utf-8")
         syntax = lex(contents).kept_skeleton
         [head] = re.finditer(r"\bpub\s+fn\s+" + re.escape(method) + r"\b", syntax)
         opening = syntax.index("{", head.end())
@@ -49,12 +49,12 @@ class PreparedFamilyExecutionTests(unittest.TestCase):
             root = Path(path)
             cloned = root / _ANALYSIS / source
             cloned.parent.mkdir(parents=True)
-            original = (ROOT / _ANALYSIS / source).read_text()
+            original = (ROOT / _ANALYSIS / source).read_text(encoding="utf-8")
             changed = original.replace(
                 "    fn materialize_inner(", "    fn unrelated_materialize_inner(",
             )
             self.assertNotEqual(changed, original)
-            cloned.write_text(changed)
+            cloned.write_text(changed, encoding="utf-8")
             self.assertIsNone(self.check(name, source, owner, root=root))
 
     def test_current_joint_response_consumer_checks_the_exact_program(self):

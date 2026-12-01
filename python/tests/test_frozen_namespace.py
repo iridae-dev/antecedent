@@ -313,6 +313,8 @@ _EXPECTED_STAGE_ALL = {
         "plan_experiment",
         "rank_designs",
         "rank_structural",
+        "WinningDesign",
+        "project_winning_design",
     },
     "experiment": {
         "ANCOVAEstimate",
@@ -636,6 +638,13 @@ _EXPECTED_STAGE_ALL = {
         "evaluate_sequential_doubly_robust",
         "evaluate_sequential_gformula",
         "MarginalStructuralModelResult",
+        "FittedRegimeQ",
+        "FixedScheduleContrasts",
+        "LearnedScheduleClass",
+        "LongitudinalCalibrationDesign",
+        "LongitudinalScheduleResult",
+        "ScheduleContrast",
+        "ScheduleLearningResult",
     },
     "survival": {
         "CompetingRisksOutcome",
@@ -648,6 +657,7 @@ _EXPECTED_STAGE_ALL = {
         "SurvivalOutcome",
         "estimate_cumulative_incidence_ipcw",
         "estimate_survival_ipcw",
+        "StratifiedCensoringSurvival",
     },
     "priors": {
         "BandwidthSensitivityRow",

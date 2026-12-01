@@ -18,6 +18,7 @@ import json
 import sys
 from pathlib import Path
 
+import antecedent
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import composition_bundle as cb
@@ -61,6 +62,15 @@ def _rust_bundle_bytes() -> bytes:
     return path.read_bytes()
 
 
+# The committed fixtures were sealed by a release build; a development build stamps every
+# manifest it seals, which changes the identities these byte pins compare.
+_RELEASE_ONLY = pytest.mark.skipif(
+    antecedent.build_flavor() != "release",
+    reason="byte pin: a development build stamps the manifests it seals",
+)
+
+
+@_RELEASE_ONLY
 def test_xsurface_rust_built_bundle_verifies_under_the_python_declared_identity() -> None:
     expected = bundle_gen.build_bundle()
     consumed = require_success(
@@ -87,6 +97,7 @@ def test_xsurface_rust_built_bundle_refuses_another_identity_and_changed_bytes()
         require_success(cb.consume_bundle(_flip_middle_byte(data), expected_identity=identity))
 
 
+@_RELEASE_ONLY
 def test_xsurface_python_bundle_identity_equals_the_committed_fixture_constant() -> None:
     path = FIXTURES / bundle_gen.PY_IDENTITY
     if not path.is_file():

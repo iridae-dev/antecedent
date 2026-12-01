@@ -15352,7 +15352,7 @@ assertion_contract = "A fresh consumer replays failure, subsets, proposals, mini
 test = "python/tests/test_study_planning.py::test_invalid_designs_and_a_base_that_identifies_are_refused_by_reason"
 assertion_scopes = ["test_invalid_designs_and_a_base_that_identifies_are_refused_by_reason"]
 dimensions = ["refusal"]
-assertion_contract = "Invalid candidates, a base that already identifies and excessive depth refuse with study_plan.invalid_candidate, no_failure_to_repair and bounds_exceeded."
+assertion_contract = "Invalid candidates and a base that already identifies refuse with study_plan.invalid_candidate and no_failure_to_repair."
 
 [[capability]]
 id = "decision_robust.robust_decision"

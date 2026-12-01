@@ -31,28 +31,28 @@ class RegistryPublicationTest(unittest.TestCase):
     def test_failed_registry_write_leaves_previous_bytes_readable(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "coverage.toml"
-            path.write_text("# previous\n")
+            path.write_text("# previous\n", encoding="utf-8")
             with patch.object(collector, "write_text", side_effect=OSError("out of space")):
                 with self.assertRaises(OSError):
                     collector.write_registry({}, path)
-            self.assertEqual(path.read_text(), "# previous\n")
+            self.assertEqual(path.read_text(encoding="utf-8"), "# previous\n")
             self.assertEqual(list(path.parent.iterdir()), [path])
 
     def test_concurrent_collector_reads_after_other_writer_publishes(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "coverage.toml"
-            path.write_text("before")
+            path.write_text("before", encoding="utf-8")
             ready = threading.Event()
             observed = []
             def read_under_lock():
                 ready.set()
                 with collector.registry_lock(path):
-                    observed.append(path.read_text())
+                    observed.append(path.read_text(encoding="utf-8"))
             with collector.registry_lock(path):
                 thread = threading.Thread(target=read_under_lock)
                 thread.start()
                 self.assertTrue(ready.wait(5))
-                path.write_text("after")
+                path.write_text("after", encoding="utf-8")
             thread.join(5)
             self.assertEqual(observed, ["after"])
 
@@ -260,7 +260,7 @@ class FixedDesignCollectionTest(unittest.TestCase):
         payload["replicates"] = 400
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "test.log"
-            path.write_text("calibration-record " + json.dumps(payload) + "\n")
+            path.write_text("calibration-record " + json.dumps(payload) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(SystemExit, "not measured at grid"):
                 collector.merged_records([path])
             record = collector.merged_records([path], assays={rid: definition})[rid]
@@ -269,7 +269,7 @@ class FixedDesignCollectionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "defining Rust assay"):
                 collector.merged_records([path], assays={rid: {**definition, "product": "sibling"}})
             foreign = {**payload, "id": "cov.legacy.v2_validation_none"}
-            path.write_text("calibration-record " + json.dumps(foreign) + "\n")
+            path.write_text("calibration-record " + json.dumps(foreign) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "not a declared assay"):
                 collector.merged_records([path], assays={rid: definition})
 
@@ -1224,7 +1224,7 @@ class FamilyDecisionRecordTest(unittest.TestCase):
                    "bound_replicates": 1999}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "run.p0.log"
-            path.write_text("calibration-record " + json.dumps(payload) + "\n")
+            path.write_text("calibration-record " + json.dumps(payload) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "bound owner on every attempt"):
                 collector.record_lines([path])
 

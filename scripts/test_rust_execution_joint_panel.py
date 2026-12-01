@@ -101,7 +101,7 @@ class JointPanelExecutionTest(unittest.TestCase):
         name = "replay_randomized_selection"
         _, items = rust_items(ROOT / source)
         [item] = [item for item in items if item.kind == "fn" and item.name == name]
-        definition = (ROOT / source).read_text()[item.start:item.body[1]]
+        definition = (ROOT / source).read_text(encoding="utf-8")[item.start:item.body[1]]
         for before, after in (
             ("Entry::Replay", "Entry::Public"),
             ("result.report() != d.report", "result.report() == d.report"),
@@ -122,10 +122,10 @@ class JointPanelExecutionTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             copy = Path(temporary) / source
             copy.parent.mkdir(parents=True)
-            copy.write_text((ROOT / source).read_text().replace(
+            copy.write_text((ROOT / source).read_text(encoding="utf-8").replace(
                 "let physical = source::physical_choice(&data)?;",
                 "let physical = source::physical_choice(&data)?; let _ = estimate(ctx)?;",
-            ))
+            ), encoding="utf-8")
             self.assertFalse(_prepares(Path(temporary), source, owner, body))
 
     def test_stored_outputs_keep_current_identity_and_ledger(self):

@@ -313,7 +313,11 @@ def test_every_loader_takes_a_retained_identity_and_binds_it_first(
     # The binding runs before the loader reads anything: other bytes than the retained ones are
     # refused as a binding mismatch, never as a decode failure of the garbage.
     with warnings.catch_warnings():
-        warnings.simplefilter("error", AntecedentDeprecationWarning)
+        # A bound call never warns about an unbound artifact; a loader that is deprecated for
+        # another reason (a route outside the compiler) may still say so.
+        warnings.filterwarnings(
+            "error", message=".*without a retained identity", category=AntecedentDeprecationWarning
+        )
         assert MISMATCH in _refusal_text(lambda: _call_mismatched(loader, OTHER))
     if warns_unbound:
         with pytest.warns(AntecedentDeprecationWarning, match="retained"):

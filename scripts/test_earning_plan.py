@@ -26,7 +26,7 @@ class EarningPlanTests(unittest.TestCase):
             root = Path(directory)
             source = root / "tests" / "example.rs"
             source.parent.mkdir()
-            source.write_text('#[test]\n#[ignore = "science"]\nfn exact() { assert!(true); }\n')
+            source.write_text('#[test]\n#[ignore = "science"]\nfn exact() { assert!(true); }\n', encoding="utf-8")
             row = {"evidence_test": "tests/example.rs", "evidence_assertion": "exact"}
             info = {"crate": "antecedent", "target": ["--test", "example"], "libtest": "exact"}
             manifest = root / "crates" / "antecedent" / "Cargo.toml"
@@ -38,7 +38,7 @@ example = ["internal"]
 development = []
 evidence-trace = []
 internal = []
-''')
+''', encoding="utf-8")
             with patch("earning_plan.all_scientific_rows", return_value=[row]), \
                  patch("earning_plan.locate", return_value={"selector": "example::example::exact"}), \
                  patch("earning_plan.rust_execution_info", return_value=info):
@@ -81,7 +81,7 @@ mod unrelated {
 }
 #[test]
 fn exact() {}
-''')
+''', encoding="utf-8")
             self.assertEqual(rust_test_declaration_problems(path, "exact", features=True), [])
             self.assertEqual(rust_test_features(path, "exact"), ["one", "two"])
             self.assertTrue(rust_test_declaration_problems(path, "exact"))
@@ -111,7 +111,7 @@ macro_rules! generate {
             for index, (source, expected) in enumerate(examples):
                 with self.subTest(index=index):
                     path = Path(directory) / f"trial{index}.rs"
-                    path.write_text(source)
+                    path.write_text(source, encoding="utf-8")
                     self.assertIs(_macro_test(path, "exact"), expected)
 
     def test_exact_work_is_grouped_without_borrowing_a_sibling_assay(self):

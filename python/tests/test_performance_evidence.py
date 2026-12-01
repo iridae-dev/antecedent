@@ -145,4 +145,8 @@ def test_raw_publication_uses_the_native_admission_and_exact_receipt(raw_native_
         point, receipt = _native.capture_direct_publication(_native.difference_in_differences, args)
         assert np.isfinite(point)
         assert receipt is not None
-        assert receipt[:4] == ("difference_in_differences", unit, supported, "no_interval_reported")
+        assert receipt[:2] == ("difference_in_differences", unit)
+        assert receipt[3] == "no_interval_reported"
+        if _native.build_flavor() == "release":
+            # A development build admits every unit; the release admission follows the records.
+            assert receipt[2] == supported

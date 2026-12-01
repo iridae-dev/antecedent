@@ -252,10 +252,12 @@ def test_anomaly_validation_publishes_target_stability_reports(suite):
         assert "target.bootstrap_stability" not in reports
 
 
+@pytest.mark.skipif(
+    ant.build_flavor() != "release",
+    reason="a support refusal: a development build runs the route and notes the refusal",
+)
 @pytest.mark.parametrize("suite", ["cheap", "full"])
 def test_change_attribution_validation_is_refused(suite):
-    # The native known-truth test documents why this specific refuter is refused:
-    # tests/attribution_refuter_known_truth.rs::a_change_attribution_validation_is_refused_for_want_of_a_detectable_violation.
     data = _two_period_chain()
     noisy = {name: values + _NOISE[: len(values)] for name, values in data.items()}
     with pytest.raises(CausalUnsupportedError):

@@ -81,7 +81,7 @@ SCHEMES: dict[str, tuple[int, list[float], dict[str, object], str]] = {
             "stratum_ids": [f"stratum-{i // 20}" for i in range(40)],
             "replicates": 100,
         },
-        "ClusterSamplingAssumptionUnion",
+        "StratifiedClusterSamplingAssumptionUnion",
     ),
     "moving_block": (
         41,
@@ -98,7 +98,7 @@ SCHEMES: dict[str, tuple[int, list[float], dict[str, object], str]] = {
             "block_length": 4,
             "replicates": 100,
         },
-        "MovingBlockSamplingAssumptionUnion",
+        "StratifiedMovingBlockSamplingAssumptionUnion",
     ),
     "panel_block": (
         53,
@@ -109,7 +109,7 @@ SCHEMES: dict[str, tuple[int, list[float], dict[str, object], str]] = {
             "block_length": 4,
             "replicates": 100,
         },
-        "MovingBlockSamplingAssumptionUnion",
+        "PanelBlockSamplingAssumptionUnion",
     ),
 }
 

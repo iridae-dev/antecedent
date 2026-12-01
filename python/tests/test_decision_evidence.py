@@ -171,7 +171,12 @@ def test_compile_states_admissible_adjustments_before_any_fit():
     )
     assert compiled["unit_of_analysis"] == "assignment cluster"
     verdicts = {v["strategy"]: v["admissible"] for v in compiled["adjustment_verdicts"]}
-    assert verdicts == {"none": True, "fixed_cuped": True, "learned_regression": False}
+    assert verdicts == {
+        "none": True,
+        "fixed_cuped": True,
+        "learned_regression": False,
+        "cluster_total_slope": True,
+    }
     with pytest.raises(DecisionEvidenceRefusal) as caught:
         de.compile_experiment(
             outcomes=COMPONENTS,

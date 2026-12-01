@@ -220,6 +220,7 @@ SEED_OPTIONAL = (
     "transport_mixed_api.rs::estimate",
     "transport_mz_api.rs::estimate",
     "transport_z_api.rs::estimate",
+    "preferences_api.rs::execute_supplied",
 )
 
 

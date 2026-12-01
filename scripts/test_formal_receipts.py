@@ -38,7 +38,7 @@ class FormalReceiptsTest(unittest.TestCase):
             for relative, body in contents.items():
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(body)
+                path.write_text(body, encoding="utf-8")
             record = {"id": "test", "trusted": ["reviewed model"],
                       "checks": [{"kind": "verified_implementation"}]}
             checker = formal_receipts.evidence.Checker(root)
@@ -46,15 +46,15 @@ class FormalReceiptsTest(unittest.TestCase):
             (root / "parity").mkdir(exist_ok=True)
             formal_receipts.publish(root, [manifest])
             self.assertEqual(formal_receipts.check(root, [record]), [])
-            (root / "README.md").write_text("unrelated")
+            (root / "README.md").write_text("unrelated", encoding="utf-8")
             self.assertEqual(formal_receipts.check(root, [record]), [])
             for relative, diagnostic in (("crates/library/src/helper.rs", "tree:crates"),
                                          ("assurance/proofs/rust/ImportedModel.lean", "tree:assurance/proofs/rust")):
                 with self.subTest(relative=relative):
                     path = root / relative
-                    path.write_text("changed")
+                    path.write_text("changed", encoding="utf-8")
                     self.assertIn(diagnostic, " ".join(formal_receipts.check(root, [record])))
-                    path.write_text(contents[relative])
+                    path.write_text(contents[relative], encoding="utf-8")
             changed = dict(record, trusted=["stronger assumption"])
             self.assertIn("manifest does not bind", " ".join(formal_receipts.check(root, [changed])))
 
@@ -66,7 +66,7 @@ class FormalReceiptsTest(unittest.TestCase):
                 formal_receipts.manifest(spec, "b" * 40, {"lean": "test"}, checker)
             ])
             self.assertEqual(formal_receipts.check(root, [spec]), [])
-            (root / model).write_text("different production model")
+            (root / model).write_text("different production model", encoding="utf-8")
             self.assertIn(f"file:{model}", " ".join(formal_receipts.check(root, [spec])))
 
     def test_lean_lint_handles_nested_comments_and_strings(self):

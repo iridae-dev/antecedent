@@ -19,14 +19,14 @@ class MethodAssertions(unittest.TestCase):
         path = root / source
         path.parent.mkdir(parents=True)
         (path.parent.parent / "Cargo.toml").write_text(
-            '[package]\nname="antecedent-kernel"\nversion="0.1.0"\n'
+            '[package]\nname="antecedent-kernel"\nversion="0.1.0"\n', encoding="utf-8"
         )
         path.write_text(
             "fn square(x: i32) -> i32 { x * x }\n"
             "#[cfg(test)] mod tests {\n"
             "#[test]\nfn squared_two() { assert_eq!(super::square(2), 4); }\n"
             "#[test]\nfn another_test() { assert_eq!(super::square(3), 9); }\n"
-            "}\n"
+            "}\n", encoding="utf-8"
         )
         return root, source
 
@@ -55,7 +55,7 @@ class MethodAssertions(unittest.TestCase):
             test_path.parent.mkdir()
             test_path.write_text(
                 "#[test] fn squared_two() { assert_eq!(2 * 2, 4); }\n"
-                "#[test] fn another_test() { assert_eq!(3 * 3, 9); }\n"
+                "#[test] fn another_test() { assert_eq!(3 * 3, 9); }\n", encoding="utf-8"
             )
             tested = test_path.relative_to(root).as_posix()
             for role, path, items in (
@@ -66,7 +66,7 @@ class MethodAssertions(unittest.TestCase):
                 self.assertIsNone(problem)
                 parts.extend(("[[method_review.artifacts]]", f'role = "{role}"', f'path = "{path}"',
                               f"items = {json.dumps(items)}", f'sha256 = "{part}"'))
-            provenance.write_text("\n".join(parts) + "\n")
+            provenance.write_text("\n".join(parts) + "\n", encoding="utf-8")
             selector = "antecedent-kernel::point::squared_two"
             by_name = {selector, "antecedent-kernel::lib::squared_two",
                        "antecedent-kernel::point::another_test"}
@@ -74,8 +74,8 @@ class MethodAssertions(unittest.TestCase):
                 self.assertEqual(methods.by_selector(methods.owners(root, by_name)),
                                  {selector: ["square"]})
                 # The same assertion and method labels cannot revive a stale review.
-                provenance.write_text(provenance.read_text().replace(
-                    'feature_id = "square"', 'feature_id = "different_square"'))
+                provenance.write_text(provenance.read_text(encoding="utf-8").replace(
+                    'feature_id = "square"', 'feature_id = "different_square"'), encoding="utf-8")
                 self.assertEqual(methods.owners(root, by_name), {})
 
     def test_exact_inline_scope_does_not_take_credit_for_a_facade_claim(self):
@@ -127,7 +127,7 @@ class MethodAssertions(unittest.TestCase):
             for name in ("first", "second"):
                 fixture = root / "assurance/verification/conformance" / name / "expected.json"
                 fixture.parent.mkdir(parents=True)
-                fixture.write_text('{"oracle":{"kind":"closed_form"}}')
+                fixture.write_text('{"oracle":{"kind":"closed_form"}}', encoding="utf-8")
             (root / source).write_text(
                 '#[test]\nfn first() { let values = shared(); assert!(!values.is_empty()); }\n'
                 '#[test]\nfn second() { let values = load_expected_json(&second_dir()); assert!(values.is_object()); }\n'
@@ -136,7 +136,7 @@ class MethodAssertions(unittest.TestCase):
                 '#[test]\nfn unused_path() { let path = PathBuf::new().join("../../assurance/verification/conformance/second/expected.json"); assert!(path.is_file()); }\n'
                 'fn shared() -> &\'static str { FIRST_FIXTURE }\n'
                 'const FIRST_FIXTURE: &str = include_str!("../../../assurance/verification/conformance/first/expected.json");\n'
-                'fn second_dir() -> PathBuf { conformance_dir("second") }\n'
+                'fn second_dir() -> PathBuf { conformance_dir("second") }\n', encoding="utf-8"
             )
             for name in ("first", "second"):
                 other = "first" if name == "second" else "second"

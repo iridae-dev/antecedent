@@ -287,8 +287,8 @@ def attribution_snapshots(directory: Path) -> dict[Path, str]:
     coverage["attesting_record_ids"] = []
     target = directory / "coverage_records.json"
     encoded = render(coverage)
-    if not target.is_file() or target.read_text() != encoded:
-        target.write_text(encoded)
+    if not target.is_file() or target.read_text(encoding="utf-8") != encoded:
+        target.write_text(encoded, encoding="utf-8")
     return {ROOT / rel: hashlib.sha256((directory / Path(rel).name).read_bytes()).hexdigest()
             for rel in SNAPSHOT_PATHS}
 
@@ -320,7 +320,7 @@ def run_one(target: str, executable: str, timeout: int = TIMEOUT_SECONDS) -> dic
     listed = subprocess.run([executable, "--list", "--format", "terse", "--include-ignored"],
                             capture_output=True, text=True, check=False)
     listed_names = [line.rsplit(": ", 1)[0] for line in listed.stdout.splitlines() if line.endswith(": test")]
-    (TRACES / f"{trace_stem(target)}.tests").write_text("".join(name + "\n" for name in listed_names))
+    (TRACES / f"{trace_stem(target)}.tests").write_text("".join(name + "\n" for name in listed_names), encoding="utf-8")
     if listed.returncode or not listed_names:
         # A binary whose tests a feature gate compiled out would otherwise pass and link nothing.
         return {"status": "no_tests", "seconds": 0.0, "failed_tests": []}
@@ -347,7 +347,7 @@ def run_one(target: str, executable: str, timeout: int = TIMEOUT_SECONDS) -> dic
         return {"status": "build_failed"}
     passed = set(re.findall(r"^test (\S+) \.\.\. ok$", done.stdout, re.M))
     if done.returncode or not passed or passed != set(listed_names):
-        trace.with_suffix(".failures.txt").write_text(done.stdout[-8000:] + done.stderr[-8000:])
+        trace.with_suffix(".failures.txt").write_text(done.stdout[-8000:] + done.stderr[-8000:], encoding="utf-8")
         return {"status": "failed", "failed_tests": sorted(set(listed_names) - passed)}
     return {"status": "ok", **observations(trace, binary_of(target), passed)}
 
@@ -361,7 +361,7 @@ def atomic_json(path: Path, value: dict) -> None:
 @contextmanager
 def trace_lock():
     TRACES.mkdir(parents=True, exist_ok=True)
-    with (TRACES / ".capture.lock").open("a") as lock:
+    with (TRACES / ".capture.lock").open("a", encoding="utf-8") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
 
@@ -381,7 +381,7 @@ def cmd_run(args: argparse.Namespace) -> int:
 
 @functools.cache
 def compiler_pin() -> dict:
-    return tomllib.loads((ROOT / "tools/evidence-analyzer/pin.toml").read_text())
+    return tomllib.loads((ROOT / "tools/evidence-analyzer/pin.toml").read_text(encoding="utf-8"))
 
 
 def pinned_tools(tools: dict) -> bool:

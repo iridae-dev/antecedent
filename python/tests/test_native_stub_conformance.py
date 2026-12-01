@@ -41,6 +41,7 @@ _STUB_ONLY = {
     "CalibrationStatus",  # Literal alias of the four calibration status words
     "_PeriodPrior",  # tuple alias of the period-refresh prior wire form
     "_PeriodWindow",  # tuple alias of the period-refresh window wire form
+    "_DidLevelPairs",  # returned by `categorical_did_groups`; the class is not a module attribute
 }
 
 

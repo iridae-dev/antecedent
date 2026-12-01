@@ -25,6 +25,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from _repo import load_toml
+
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = ROOT / "target" / "assurance-move-snapshot.json"
 REASON = "assurance directory move"
@@ -318,7 +320,7 @@ def snapshot() -> int:
     import assurance
     import evidence_residue as residue
 
-    records = assurance.load_toml(ROOT / assurance.RECORDS).get("records", [])
+    records = load_toml(ROOT / assurance.RECORDS).get("records", [])
     proof = {}
     for record in records:
         proof[record["id"]] = _digest_parts(assurance, ROOT, record)
@@ -366,7 +368,7 @@ def rebind_proofs() -> int:
     import proofs
 
     saved = _load_snapshot()["proof"]
-    data = proofs.load_toml(ROOT / proofs.RECORDS)
+    data = load_toml(ROOT / proofs.RECORDS)
     text = (ROOT / proofs.RECORDS).read_text(encoding="utf-8")
     updated = refused = 0
     for record in data.get("records", []):
@@ -811,7 +813,7 @@ def rebind_formal() -> int:
     cache: dict[tuple[str, str], bool] = {}
     updates = {}
     refused = 0
-    for record in proofs.load_toml(ROOT / proofs.RECORDS)["records"]:
+    for record in load_toml(ROOT / proofs.RECORDS)["records"]:
         old = previous.get(record["id"])
         if old is None or not _formal_definition_moved(old, record):
             refused += 1

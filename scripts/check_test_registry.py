@@ -774,7 +774,7 @@ autotests = false
         _crate(root, "suite_01: foo\n")
         manifest = root / "crates/demo/Cargo.toml"
         manifest.write_text(
-            manifest.read_text() + '\n[[test]]\nname = "native_oracle"\n',
+            manifest.read_text(encoding="utf-8") + '\n[[test]]\nname = "native_oracle"\n',
             encoding="utf-8",
         )
         _write(root, "crates/demo/tests/native_oracle.rs", "#[test]\nfn checks_truth() {}\n")

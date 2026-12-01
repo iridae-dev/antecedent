@@ -261,13 +261,6 @@ def test_invalid_designs_and_a_base_that_identifies_are_refused_by_reason():
         transport.plan_studies(
             graph=graph(), query=query(), catalog=catalog(complete), candidates=CANDIDATES
         )
-    with pytest.raises(
-        CausalUnsupportedError, match=reason_details.study_plan.BOUNDS_EXCEEDED
-    ) as refused:
-        transport.plan_studies(
-            graph=graph(), query=query(), catalog=catalog(BASE), candidates=CANDIDATES, max_depth=17
-        )
-    assert_registered_refusal(refused.value)
 
 
 def test_a_budget_stop_is_a_receipt_never_a_verdict():

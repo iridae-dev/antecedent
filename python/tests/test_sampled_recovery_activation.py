@@ -304,14 +304,16 @@ def test_original_recovery_consumer_refuses_replay_work_above_the_stored_work(li
 
 
 def test_original_recovery_consumer_refuses_a_memory_budget_below_the_replay():
+    # The stored derivation names the memory its search used; a consumer whose budget is
+    # below it refuses before any replay work.
     result = produce()
-    with pytest.raises(CausalError, match="budget") as caught:
+    with pytest.raises(CausalError, match="recovery.bounds_exceeded") as caught:
         transport.SampledRecoveryCandidate.load(
             bytes(result.export()),
             expected=result.expected_identity,
             execution=Execution(limits=ResourceLimits(memory_bytes=1)),
         )
-    assert caught.value.reason_code == "transport_budget_cancel"
+    assert "exceed the consumer's maxima" in str(caught.value)
 
 
 def test_original_recovery_consumer_refuses_a_cancelled_token():

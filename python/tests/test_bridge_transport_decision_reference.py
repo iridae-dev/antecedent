@@ -196,7 +196,7 @@ def test_the_compiled_routes_report_the_support_unit_of_their_records() -> None:
         assessment=assess(),
         execution=execution,
     )
-    _consistent(assessed.unit_support(), "transport.bridge_decision")
+    _consistent(assessed.unit_support(), "transport.bridge_decision.assessed")
     _consistent(assess().unit_support(), "transport.bridge_premise_assessment")
     # Reading the decision changes no identity.
     assert conditional.plan_view()["identity"] == conditional.program_identity

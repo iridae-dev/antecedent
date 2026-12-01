@@ -101,7 +101,7 @@ class ReceiptTests(unittest.TestCase):
     def test_only_a_completed_target_can_supply_a_receipt(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "trace.tsv"
-            path.write_text("record\tsuite\ta\tr\n")
+            path.write_text("record\tsuite\ta\tr\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "no successful test"):
                 observations(path, "suite", {"b"})
             facts = observations(path, "suite", {"a"})
@@ -147,7 +147,7 @@ class ReceiptTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "trace.tsv"
             path.write_text("route\tsuite\ttest\tR\t-\t-\tmatrix\tother\n"
-                            "route\tsuite\ttest\tR\tcapability\tx\n")
+                            "route\tsuite\ttest\tR\tcapability\tx\n", encoding="utf-8")
             observed = observations(path, "suite", {"test"})
         self.assertEqual(observed["unowned_routes"], ["R"])
         self.assertEqual(observed["routes"]["R"], ["capability\tx"])
@@ -275,12 +275,12 @@ class ReceiptTests(unittest.TestCase):
             path = Path(temp) / "trace.tsv"
             event = "record-owner\tsuite\tcase\tr\tcapability\tx\n"
             returned = "unit-return\tsuite\tcase\tcapability\tx\n"
-            path.write_text(returned * 2 + event * 2)
+            path.write_text(returned * 2 + event * 2, encoding="utf-8")
             report = observations(path, "suite", {"case"})["tests"]["case"]
             self.assertEqual(report["returned"], ["capability\tx"])
             self.assertEqual(report["record_owners"], {"r": "capability\tx"})
             for conflict in (event.replace("\tx\n", "\ty\n"), "record\tsuite\tcase\tr\n"):
-                path.write_text(event + conflict)
+                path.write_text(event + conflict, encoding="utf-8")
                 with self.assertRaisesRegex(ValueError, "conflicting emissions"):
                     observations(path, "suite", {"case"})
 

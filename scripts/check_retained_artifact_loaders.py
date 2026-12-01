@@ -337,10 +337,10 @@ def problems(root: Path = ROOT) -> tuple[list[str], list[tuple[str, str, str]]]:
     files = [p for d in CRATES for p in sorted((root / d).rglob("*.rs"))]
     files += sorted((root / FACADE_ROOT).rglob("*.rs"))
     inventory = root / FACADE_LEGACY
-    legacy = Counter(tuple(entry) for entry in json.loads(inventory.read_text())) if inventory.is_file() else Counter()
+    legacy = Counter(tuple(entry) for entry in json.loads(inventory.read_text(encoding="utf-8"))) if inventory.is_file() else Counter()
     seen_legacy = Counter()
     cohort = root / COHORT_LOWER
-    cohort_forms = bound_forms(cohort.read_text()) if cohort.is_file() else {}
+    cohort_forms = bound_forms(cohort.read_text(encoding="utf-8")) if cohort.is_file() else {}
     for path in files:
         rel = path.relative_to(root).as_posix()
         if "/tests/" in rel or rel.endswith("tests.rs") or "test_support" in rel:
@@ -449,7 +449,7 @@ def main(argv: list[str]) -> int:
         return self_test()
     errors, listed = problems()
     if "--list" in argv:
-        for rel, loader in json.loads((ROOT / FACADE_LEGACY).read_text()):
+        for rel, loader in json.loads((ROOT / FACADE_LEGACY).read_text(encoding="utf-8")):
             print(f"{rel}: {loader} -> compatibility API; use io::load_retained_artifact")
         for rel, loader, want in listed:
             print(f"{rel}: {loader} -> {want}")

@@ -86,7 +86,7 @@ def test_portable_shared_series_replays_in_fresh_process_and_reviews_each_graph(
         (
             Path(__file__).resolve().parents[2]
             / "assurance/verification/conformance/discovery/rpcmci_shared_portable.json"
-        ).read_text()
+        ).read_text(encoding="utf-8")
     )
     config = RPCMCI(
         n_regimes=2, min_regime_len=48, starts=4, alpha=0.01, fdr=False, switch_penalty=18.0

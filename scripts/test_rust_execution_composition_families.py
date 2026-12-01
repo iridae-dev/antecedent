@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class CompositionFamilyExecutionTests(unittest.TestCase):
     def witnesses(self, key, *, root=ROOT, change=lambda text: text):
         source, owner, name = key
-        contents = resolve_rust((ROOT / source).read_text())
+        contents = resolve_rust((ROOT / source).read_text(encoding="utf-8"))
         _, items = rust_items(ROOT / source)
         signature = SimpleNamespace(impl_owner=owner, name=name)
         witnesses = []
@@ -58,18 +58,18 @@ class CompositionFamilyExecutionTests(unittest.TestCase):
             }:
                 destination = root / source
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_text((ROOT / source).read_text())
+                destination.write_text((ROOT / source).read_text(encoding="utf-8"), encoding="utf-8")
             for key in keys:
                 self.assertEqual(len(self.witnesses(key, root=root)), 1)
             source = root / "crates/antecedent/src/analysis/propagation_chain_decision.rs"
-            original = source.read_text()
+            original = source.read_text(encoding="utf-8")
             changed = original.replace(
                 'UnitId::new("composition.propagation_chain")',
                 'UnitId::new("composition.source_evidence")',
                 1,
             )
             self.assertNotEqual(original, changed)
-            source.write_text(changed)
+            source.write_text(changed, encoding="utf-8")
             for key in keys:
                 self.assertEqual(self.witnesses(key, root=root), [])
 

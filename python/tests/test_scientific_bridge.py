@@ -599,7 +599,7 @@ def test_a_missing_assumption_and_an_assumption_naming_no_evidence_are_refused()
 
 def test_value_kinds_are_not_interchangeable():
     held_and_requested = [(a, b) for a in sb.VALUE_KINDS for b in sb.VALUE_KINDS if a != b]
-    assert len(held_and_requested) == 20
+    assert len(held_and_requested) == 42
     for held, requested in held_and_requested:
         contract = surrogate_contract(source_value=held, target_value=requested)
         error = refused(

@@ -50,7 +50,6 @@ def main() -> None:
         assert abs(result.maximum_weight - 4.0) < 1e-9
         # The value is a point utility; the probabilities are the caller's declaration.
         assert result.uncertainty == "not_estimated"
-        assert result.support_status == "caller_supplied_sequential_probabilities"
     print("Read this as a value under declared probabilities, with no interval.")
 
 

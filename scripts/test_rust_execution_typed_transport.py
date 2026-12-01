@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class TypedTransportExecutionTests(TestCase):
     def check(self, name, owner=None, *, mutate=lambda text: text):
-        source = (ROOT / _FACADE).read_text()
+        source = (ROOT / _FACADE).read_text(encoding="utf-8")
         syntax = lex(source).kept_skeleton
         [head] = re.finditer(r"\bpub\s+fn\s+" + re.escape(name) + r"\b", syntax)
         opening = syntax.index("{", head.end())

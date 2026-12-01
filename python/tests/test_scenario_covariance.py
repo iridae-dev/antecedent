@@ -286,7 +286,9 @@ def _one_row_covariance():
         (
             lambda: exact(family("a", "b"), max_compositions=461),
             "execution_resource_limit",
-            reason_details.scenario_covariance.EXACT_ENUMERATION_CAP,
+            # The count vectors are admitted by the execution quote; above the declared
+            # number it stops with the search receipt's operations stop.
+            "search.operations",
         ),
         (
             lambda: exact([estimator("a"), estimator("a")]),

@@ -32,7 +32,7 @@ class MatrixAdmissionTests(unittest.TestCase):
             output.parent.mkdir(parents=True)
 
             def digest(matrix):
-                output.write_text(render_matrix_admission(matrix))
+                output.write_text(render_matrix_admission(matrix), encoding="utf-8")
                 return file_digest(output, root)
 
             matrix = {"na_rules": [], "closed_rules": [], "supported": [_row("AverageEffect")]}

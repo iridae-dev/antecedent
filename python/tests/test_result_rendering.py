@@ -33,6 +33,15 @@ GRAPH_DEPENDENT = ant.Cpdag.from_directed_undirected(
 )
 
 
+def _summary(result) -> str:
+    """``repr(result)`` without the note a development build adds for a route a release build
+    would refuse: whether a route would be refused follows the support records, not this code."""
+    text = repr(result)
+    if text.startswith("development build: would have refused ("):
+        text = text.split("\n", 1)[1]
+    return text
+
+
 def _continuous(n: int = 400, seed: int = 0) -> dict[str, np.ndarray]:
     rng = np.random.default_rng(seed)
     z = rng.normal(size=n)
@@ -136,7 +145,7 @@ def test_banner_and_repr_say_the_identification_status(
     assert _banner(html) == banner
     if status == "PartiallyIdentified":
         assert "Not identified" not in html
-    assert repr(result).startswith(repr_prefix)
+    assert _summary(result).startswith(repr_prefix)
 
 
 def test_a_noncausal_status_is_neither_identified_nor_a_failed_identification():
@@ -178,7 +187,7 @@ def test_parametric_identification_keeps_its_qualifier():
             )
         )
     assert result.identification.status == "IdentifiedUnderParametricRestrictions"
-    assert repr(result).startswith("<AnalysisResult identified under parametric restrictions ")
+    assert _summary(result).startswith("<AnalysisResult identified under parametric restrictions ")
     assert "identified under parametric restrictions" in repr(result.identification)
     assert _banner(result._repr_html_()) == ("ar-ok", "Identified under parametric restrictions")
     staged = ant.Identification.from_view(result.identification, graph=GRAPH, query=result.query)
@@ -210,7 +219,7 @@ def test_supported_design_routes_are_nonparametric():
         assert result.identification.status == "NonparametricallyIdentified"
         assert result.identification.method.startswith(method_prefix)
         assert _banner(result._repr_html_()) == ("ar-ok", "Identified")
-        assert repr(result).startswith("<AnalysisResult identified ")
+        assert _summary(result).startswith("<AnalysisResult identified ")
         assert "parametric restrictions" not in repr(result)
         assert "parametric restrictions" not in repr(result.identification)
 

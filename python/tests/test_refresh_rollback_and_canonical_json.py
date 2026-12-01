@@ -91,7 +91,8 @@ def test_freeze_recurses_into_tuples_and_mappings() -> None:
 
 
 def test_canonical_form_refuses_non_finite_and_keeps_finite_values() -> None:
-    digest = _load("_digest")
+    # The array form hashes through the extension, so the module is loaded in its package.
+    digest = importlib.import_module("antecedent._digest")
     with pytest.raises(ValueError, match="JSON"):
         digest._plain([float("nan")])
     with pytest.raises(ValueError, match="JSON"):
