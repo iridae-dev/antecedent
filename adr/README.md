@@ -37,3 +37,4 @@ compatibility analysis where applicable. See [how Antecedent works](../docs/conc
 | [0030](0030-caller-surface.md) | Caller surface for 3.1 (one lifecycle; learners, decisions and saved studies; where a compatibility wrapper lives) |
 | [0031](0031-unified-evidence-records.md) | Unified evidence records (one entry per executable unit; links from execution; no evidence lost between 3.0 and 3.1) |
 | [0032](0032-units-derived-from-the-compiler.md) | Units derived from the compiler (a recipe function decides which units exist; one hand-authored claims file) |
+| [0033](0033-surface-robustness-records.md) | Surface robustness records (fuzz and adversarial evidence per derived surface element; unit changes flag the surfaces that reach them) |
