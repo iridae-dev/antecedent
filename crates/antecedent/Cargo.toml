@@ -2151,6 +2151,10 @@ path = "tests/gcm_capability_calibration.rs"
 name = "remaining_capability_calibration"
 path = "tests/remaining_capability_calibration.rs"
 
+[[test]]
+name = "retained_sensitivity_capability_calibration"
+path = "tests/retained_sensitivity_capability_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"
