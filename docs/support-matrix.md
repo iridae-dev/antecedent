@@ -64,7 +64,7 @@ whether it runs.
 | n/a | 1434 | Typed impossibilities (temporal query on a static graph, static query on a temporal graph, ATE-shaped cheap/full on a function-valued estimand, and similar). These are not holes. |
 | Meaningful remainder | 2886 | Combinations that could in principle be a claim |
 | Supported (matrix units) | 0 | Staged path plus the row's recorded evidence contract and limitations; passes the support rule |
-| Not supported — listed cell fails the support rule | 2776 | Missing provenance, independent check, current passing record, or executable attribution. `scripts/gate_support.py --report` names the evidence each cell owes |
+| Not supported — listed cell fails the support rule | 2776 | Missing provenance, independent check, current passing record, or executable attribution. `assurance/unit_index.json` names the evidence each cell owes |
 | Not supported — reason on file | 110 | Same runtime outcome as any other refused cell; documented in `support_refusal_reasons.toml` |
 | Not supported — no reason on file | 0 | No matching explanatory row; the compiler still requires current scientific evidence |
 
@@ -75,8 +75,7 @@ Every supported cell also executes each of its supported estimators from a
 retained checked operation with no builder alive: its `checked_execution`
 entries in `assurance/support/support_cells.toml` cite, per estimator, the executing
 test that drops its builder, executes the retained plan, and inspects it.
-`scripts/gate_citations.py` resolves those citations and
-`scripts/gate_checked_execution.py` checks what they execute.
+the test lanes run those citations.
 
 Interval calibration of the 0 matrix cells: 0 have coverage records; 0 across 0 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 0 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.calibration`).
 

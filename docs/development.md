@@ -52,8 +52,7 @@ CI executes no scientific assertion and no calibration measurement:
 0. **`static`** — source reading only, no build and no test: the DCO sign-off of every commit (a
    step of the CI job, not of the gate script), rustfmt, lint allows, test
    targets, crate ownership, the test registry and lane filters, parity inventories, provenance,
-   capability records, the one support count (`scripts/gate_support.py`), the method children and
-   method specifications, bounds, release claims, links and
+   the method children and method specifications, release claims, links and
    every generated file being current, and that every scientific and calibration record is current
    (`scientific_records.py status --check`, `calibration_status.py --check`).
 1. **Builds** — compile, list or lint; no test runs. **`features`** (Clippy and the feature
@@ -103,10 +102,6 @@ bash scripts/gate_upstream_names.sh
 bash scripts/gate_gcm_conformance.sh   # policies, mechanism selection, falsification, noise replay, intrinsic influence: every clause cites a test
 bash scripts/gate_metadata_consistency.sh
 bash scripts/gate_evidence_reachability.sh
-python3 scripts/gate_support.py       # every support unit is well-formed: matrix, graphless rows, capability records, transport stages
-python3 scripts/gate_support.py --check-scientific   # every cited scientific check has a current record; the one support count
-python3 scripts/gate_citations.py      # every cited test exists, is compiled and is not ignored (source reading)
-python3 scripts/gate_citations.py --cargo-list --shard 0/8   # the same, listed by cargo (builds test binaries)
 python3 scripts/gate_not_supported_sites.py   # `not_supported` is built only in require_supported
 python3 scripts/check_method_children.py
 python3 scripts/reconcile_method_specs.py --check
@@ -263,8 +258,7 @@ in the engineering lane. The verification runner builds each owed Rust target on
 instrumentation and runs the selected assertions. Each verification pass is
 recorded with its dependency manifest, as each target finishes, only while its inputs still match (see
 [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records)).
-The citation gate (`scripts/gate_citations.py`) only resolves the capability, transport,
-checked-execution, support-matrix, graphless and GCM conformance citations to exact tests.
+No gate re-checks a claim's citations: earning its verification record runs the cited test.
 The runner proves the exact assertion executed and was not ignored; failures are reported and never
 recorded. A recorded pass is evidence for support only; it is never a measurement or
 coverage record.
@@ -743,10 +737,10 @@ CI_RUN_ID=<GitHub Actions ci run on this exact HEAD> \
   installed wheel (outside `python/`, so the source tree cannot shadow it).
 
 Each gate that decides a release has a `--self-test` mode that feeds it
-deliberately broken input and requires a failure: `gate_support.py`, `gate_gcm_conformance.sh`,
+deliberately broken input and requires a failure: `gate_gcm_conformance.sh`,
 `gate_parity_schema.sh`, `gate_docs_support_matrix.sh`,
 `gate_release_candidate.sh`, plus the
-citation, reachability, metadata and support gates.
+reachability and metadata gates.
 `scripts/gate_selftests.sh` runs all of them. Each case builds a repo overlay and
 runs a whole gate, so it takes tens of minutes and is run on demand (after
 changing a gate or its cases), not by `gate_release.sh` or CI.

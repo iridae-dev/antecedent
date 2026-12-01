@@ -534,7 +534,7 @@ evidence_assertion = "trial_result_is_replayed_and_refresh_is_atomic"
 # theoretical witnesses, statistical calibration, inferential plumbing (one seeded
 # run that checks wiring, not coverage) and resampling properties (a width fact
 # shown on a test-built resampler, not a library refusal) apart; `limits` states what
-# the pair does not establish. scripts/gate_citations.py resolves every row.
+# the pair does not establish. The test lanes run every row.
 
 [[fixture_evidence]]
 id = "transport_direct_regression.positive"

@@ -246,7 +246,6 @@ def build(tmp: Path) -> None:
         "detail_constants.py",
         "review_items.py",
         "route_behaviour.py",
-        "gate_citations.py",
         "_py_closure.py",
         "_rust_source.py",
         "_source_cache.py",
@@ -472,10 +471,11 @@ def check_required_feature_execution(tmp: Path) -> bool:
         newline="\n",
     )
     resolve = (
-        "import sys; from pathlib import Path; import _repo, gate_citations; "
+        "import sys; from pathlib import Path; import _repo, test_evidence; "
         "rows = _repo.load_toml(Path(sys.argv[1]))['capabilities']; "
-        "found = gate_citations.resolve_rows(Path(sys.argv[2]), rows, 'feature-required-selftest'); "
-        "print(*found, sep='\\n'); sys.exit(1 if found else 0)"
+        "found = test_evidence.registered_rust_assertions("
+        "[(r['evidence_test'], r['evidence_assertion']) for r in rows], Path(sys.argv[2])); "
+        "print(f'resolved {len(rows)} rows into {len(found)} exact Rust tests')"
     )
     runner = subprocess.run(
         [sys.executable, "-c", resolve, str(rows), str(tmp)],

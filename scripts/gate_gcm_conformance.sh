@@ -4,9 +4,8 @@
 # invocation.
 #
 # The registry contract (every clause cited, every cited test and benchmark present, every
-# owned acceptance case bound to a test the lanes run) is checked statically; every
-# [[conformance]] row is resolved to an exact, non-ignored test by scripts/gate_citations.py
-# with the other cited rows. The engineering lane runs them (the tree-provider rows with the
+# owned acceptance case bound to a test the lanes run) is checked statically. The
+# engineering lane runs the [[conformance]] rows (the tree-provider rows with the
 # optional-feature step of scripts/test.sh); scientific rows run through
 # assurance/verification/scientific_records.py run (owed only). Each [[performance]] benchmark runs in Criterion's smoke
 # mode, which executes its in-process regression and reuse assertions; a full timing run is

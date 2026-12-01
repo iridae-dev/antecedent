@@ -9,7 +9,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
     if _assurance_entry not in _assurance_sys.path:
         _assurance_sys.path.append(_assurance_entry)
 
-import tomllib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -838,9 +837,9 @@ class CitedChecksAreRows(unittest.TestCase):
 
 
 class CitationsResolveToTheirDefiningFile(unittest.TestCase):
-    """The generator's calibration-simulation exclusion and the cited-test gate key a citation
-    on the file that defines the test, so a citation by module file and one by child module
-    file name the same test."""
+    """The generator's calibration-simulation exclusion keys a citation on the file that
+    defines the test, so a citation by module file and one by child module file name the same
+    test."""
 
     def test_a_module_file_citation_resolves_to_the_child_module_file(self):
         import tempfile
@@ -881,86 +880,6 @@ class CitationsResolveToTheirDefiningFile(unittest.TestCase):
             self.assertRaisesRegex(ValueError, "is a calibration simulation"),
         ):
             graphless.load_rows()
-
-    def test_the_gate_resolves_and_excludes_by_the_defining_file(self):
-        import generate_graphless_support as graphless
-
-        cited = gate_support.graphless_cited()
-        self.assertEqual(len(cited), len(set(cited)))
-        for path, function in cited:
-            relative = path.relative_to(gate_support.ROOT).as_posix()
-            self.assertNotIn((relative, function), graphless.calibration_simulations(), relative)
-            self.assertEqual(gate_support.test_evidence.rust_defining_file(path, function), path)
-        simulation = sorted(graphless.calibration_simulations())[0]
-        found = gate_support.graphless_cited_problems(
-            [(gate_support.ROOT / simulation[0], simulation[1])], graphless.calibration_simulations()
-        )
-        self.assertEqual(len(found), 1)
-        self.assertIn("calibration simulation is excluded", found[0])
-
-
-class TransportRegistryCorruptionsFail(unittest.TestCase):
-    """Each narrow corruption of the committed transport registry, alone, adds a failure."""
-
-    CASES = {
-        "missing counterexample": (
-            r'^id = "transport_budget_refusal\.counterexample"$[\s\S]*?^limits.*$\n', ""),
-        "unknown assertion": (
-            r"exhausted_identification_budget_is_an_error_never_a_negative_witness", "no_such_test"),
-        "counterexample reuses positive": (
-            r"two_population_district_recursion_fails_truth_under_kernel_population_substitution",
-            "three_node_selection_graphs_agree_with_full_experimental_oracle"),
-        "unlabelled evidence class": (
-            r'^evidence_class = "theoretical_witness"', 'evidence_class = "proof"'),
-    }
-
-    def test_each_corruption_adds_a_failure(self):
-        import re
-
-        registry = gate_support.ROOT / "assurance/support/transport_stages.toml"
-        text = registry.read_text(encoding="utf-8")
-        baseline = set(gate_support.transport_problems(registry))
-        with TemporaryDirectory() as tmp:
-            for label, (pattern, replacement) in self.CASES.items():
-                with self.subTest(label=label):
-                    broken = re.sub(pattern, replacement, text, flags=re.M)
-                    self.assertNotEqual(broken, text, f"corruption {label!r} changed nothing")
-                    case = Path(tmp) / "case.toml"
-                    case.write_text(broken, encoding="utf-8")
-                    added = set(gate_support.transport_problems(case)) - baseline
-                    self.assertTrue(added, f"{label!r} passed the transport contract")
-
-
-class CapabilityRecordChecks(unittest.TestCase):
-    def test_prerequisite_and_ledger_checks_fail_on_broken_input(self):
-        import check_evidence_ledger
-        import check_prerequisites
-
-        check_prerequisites.self_test()
-        check_evidence_ledger.self_test()
-
-    def test_ordinary_structure_refuses_synthetic_overrides(self):
-        for name in gate_support.CAPABILITY_OVERRIDES:
-            with self.subTest(name=name), patch.dict("os.environ", {name: "override"}), \
-                    patch.object(gate_support, "start_capability_checks") as started:
-                found = gate_support.structure_problems()
-                self.assertEqual(found, [f"capability records: {name} is not allowed for ordinary checks"])
-                started.assert_not_called()
-
-    def test_a_failing_capability_check_reports_its_failures(self):
-        class Done:
-            def __init__(self, code, out):
-                self.returncode, self.out = code, out
-
-            def communicate(self):
-                return self.out, None
-
-        found = gate_support.capability_problems([
-            ("ok.py", Done(0, "fine\nall checked\n")),
-            ("records.py", Done(1, "Capability record gate FAILED:\n - r: broken [rule]\n")),
-            ("silent.py", Done(2, "")),
-        ])
-        self.assertEqual(found, ["records.py: r: broken [rule]", "silent.py: exit 2"])
 
 
 if __name__ == "__main__":

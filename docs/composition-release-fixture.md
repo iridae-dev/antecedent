@@ -98,7 +98,6 @@ The fixture reports these instead of reaching into internals.
 
     cargo test -p antecedent --test composition_release_fixture
     pytest python/tests/test_composition_release_fixture.py
-    python3 scripts/gate_citations.py
     bash scripts/gate_composition_exit.sh
 
 ## Closed

@@ -1783,8 +1783,7 @@ def checked_execution_citation_problems(test_rel: str, assertion: str) -> list[s
     """The cited test resolves as an executing test and its body proves checked execution.
 
     Python citations are checked statically here (no pytest collection per
-    citation); `scripts/gate_citations.py --cargo-list` resolves every cited
-    Python node in one pytest collection, which also proves collection."""
+    citation); running the cited node in the test lane proves collection."""
     path = ROOT / str(test_rel)
     try:
         path.resolve().relative_to(ROOT.resolve())

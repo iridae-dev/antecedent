@@ -6,8 +6,8 @@
 # classify_estimator supports a route only when its EstimatorId is listed.
 # Checked execution: `checked_execution` cites, per supported estimator, the
 # executing test that drops its builder, executes the retained checked plan
-# and inspects it (scripts/gate_citations.py resolves the citations;
-# scripts/gate_checked_execution.py checks what they execute).
+# and inspects it (the test lanes run the citations; earning a record shows they
+# execute).
 
 [[cell]]
 query = "NestedCounterfactualEffect"

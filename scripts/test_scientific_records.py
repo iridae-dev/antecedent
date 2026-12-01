@@ -613,11 +613,7 @@ class OneScientificEntryPoint(unittest.TestCase):
     def read(self, relative: str) -> str:
         return (self.root / relative).read_text(encoding="utf-8")
 
-    def test_the_registry_resolver_cannot_execute_or_publish_evidence(self):
-        resolver = self.read("scripts/gate_citations.py")
-        static = resolver[resolver.index("def resolve_rows("):resolver.index("def matrix_rows(")]
-        self.assertNotIn("subprocess", static)
-        self.assertNotIn("ANTECEDENT_EVIDENCE_PASSED_OUT", resolver)
+    def test_the_verification_recipe_builds_optimized_and_records_no_gate_session(self):
         records = self.read("assurance/verification/scientific_records.py")
         recipe = self.read("assurance/nix/evidence-common.nix")
         self.assertIn("CARGO_PROFILE_TEST_OPT_LEVEL=2", recipe)
