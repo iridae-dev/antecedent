@@ -188,9 +188,12 @@ rust_tests() {
 # The orchestration crates (the facade, its artifact I/O, design, contract and the Python
 # binding) are large and do little arithmetic: the engineering lane compiles them unoptimized.
 # The numerical crates keep the optimization Cargo.toml gives them.
+orchestration_packages=(antecedent antecedent-io antecedent-io-core antecedent-design antecedent-contract antecedent-py)
 engineering_config=()
-for package in antecedent antecedent-io antecedent-io-core antecedent-design antecedent-contract antecedent-py; do
+extension_config=()
+for package in "${orchestration_packages[@]}"; do
   engineering_config+=(--config "profile.test.package.$package.opt-level=0")
+  extension_config+=(--config "profile.dev.package.$package.opt-level=0")
 done
 engineering_tests_of() {
   local selection engineering_targets=()
@@ -201,30 +204,42 @@ engineering_tests_of() {
 doctests() {
   cargo test --locked --doc "$@"
 }
+# The extension the engineering Python tests load: the binding crate built with the profile
+# settings and features of the lane's Rust test build. Cargo's dev and test profiles share
+# library artifacts when their settings agree, so every workspace library is compiled once
+# for both and only the binding is compiled here. `--examples` selects the dev-dependency
+# features the test build resolves.
+engineering_extension() {
+  local python="$ROOT/python/.venv/bin/python" target_dir="${CARGO_TARGET_DIR:-$ROOT/target}" built suffix
+  CARGO_PROFILE_DEV_OPT_LEVEL="$CARGO_PROFILE_TEST_OPT_LEVEL" CARGO_PROFILE_DEV_DEBUG="$CARGO_PROFILE_TEST_DEBUG" \
+    PYO3_PYTHON="$python" cargo build --locked "${extension_config[@]}" "${workspace[@]}" --lib --examples || return
+  for built in "$target_dir/debug/lib_native.dylib" "$target_dir/debug/lib_native.so" "$target_dir/debug/_native.dll"; do
+    [[ -f "$built" ]] && break
+  done
+  suffix="$("$python" -c 'import importlib.machinery as m; print(m.EXTENSION_SUFFIXES[0])')" || return
+  cp "$built" "$ROOT/python/antecedent/_native$suffix"
+}
 prepare_python_extension() {
   # Engineering tests run on the development build, so routes whose records are owed run
   # instead of refusing; python-build prepares the release extension consumers get.
-  local native_features=()
-  local native_profile=(--release)
-  if [[ "$suite" != python-build ]]; then
-    # Engineering tests run a non-LTO build; python-build keeps release parity.
-    native_features=(--features development)
-    native_profile=(--profile engineering)
-    # The Python tests exercise the binding, not numerical throughput.
-    export CARGO_PROFILE_ENGINEERING_OPT_LEVEL="${CARGO_PROFILE_ENGINEERING_OPT_LEVEL:-1}"
-  fi
   if [[ "${ANTECEDENT_SKIP_NATIVE_BUILD:-0}" != 1 ]]; then
     uv sync --project "$ROOT/python" --locked --group dev --no-install-project
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" begin)
-    # uv selects this project's venv; an inherited Conda prefix must not make
-    # maturin see two competing environments.
-    (cd "$ROOT/python" && env -u CONDA_PREFIX uv run --no-sync maturin develop ${native_profile[@]} --locked ${native_features[@]+"${native_features[@]}"})
+    if [[ "$suite" == python-build ]] || ! compgen -G "$ROOT/python/.venv/lib/python*/site-packages/antecedent.pth" > /dev/null; then
+      # The release extension, and the first install of the project into its environment.
+      # uv selects this project's venv; an inherited Conda prefix must not make
+      # maturin see two competing environments.
+      (cd "$ROOT/python" && env -u CONDA_PREFIX uv run --no-sync maturin develop --release --locked)
+    fi
+    if [[ "$suite" != python-build ]]; then
+      engineering_extension || return
+    fi
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" stamp)
   fi
   (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" check)
 }
 python_tests() {
-  prepare_python_extension
+  prepare_python_extension || return
   (cd "$ROOT/python" && uv run --no-sync pytest "$@")
 }
 
@@ -261,14 +276,21 @@ engineering_tests() {
   env -u CARGO_PROFILE_TEST_OPT_LEVEL -u CARGO_PROFILE_TEST_DEBUG -u CARGO_INCREMENTAL \
     ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" \
     --exclude-module test_docs_publication &
-  local script_pid=$! status=0
+  local script_pid=$! python_pid status=0
+  # The extension build compiles the workspace libraries the Rust tests link; the Python
+  # tests then run beside the Rust test build and run.
+  prepare_python_extension || status=$?
+  if [[ "$status" -ne 0 ]]; then wait "$script_pid"; return "$status"; fi
+  local python_engineering_args=()
+  python_engineering_selection --durations=30 -n auto --maxprocesses=8 --dist worksteal
+  (cd "$ROOT/python" && uv run --no-sync pytest "${python_engineering_args[@]}") &
+  python_pid=$!
   engineering_tests_of "${workspace[@]}" || status=$?
+  wait "$python_pid" || status=$?
   wait "$script_pid" || status=$?
   if [[ "$status" -ne 0 ]]; then return "$status"; fi
   doctests "${engineering_config[@]}" "${workspace[@]}"
-  python_engineering_tests --durations=30 -n auto --maxprocesses=8 --dist worksteal
 }
-
 
 case "$suite" in
   dev|rust)

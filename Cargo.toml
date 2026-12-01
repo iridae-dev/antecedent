@@ -182,13 +182,6 @@ opt-level = 2
 lto = "thin"
 codegen-units = 1
 
-# The extension the engineering lane tests: release code generation without LTO, built in
-# parallel. Release parity is `python-build` and the CI `python-native` job.
-[profile.engineering]
-inherits = "release"
-lto = false
-codegen-units = 16
-
 [profile.bench]
 lto = "thin"
 codegen-units = 1
