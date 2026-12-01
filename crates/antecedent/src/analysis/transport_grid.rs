@@ -3,7 +3,6 @@ use super::{
     ExactPreparedState, ExactStudyResult, PreparedStudy, StatisticalPreparedState,
     StatisticalStudyResult, StudyBuilder,
 };
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 pub use antecedent_contract::TransportGridFailure;
 use antecedent_core::{ExecutionContext, IdentityDomain, NodeRef, VariableDomain, VariableId};
 use antecedent_estimate::{EmpiricalTableOptions, StatisticalTransportInput};
@@ -885,18 +884,20 @@ impl PreparedStudy<TransportGridState> {
         entry: &'static str,
     ) -> Result<TransportGridResult, IoError> {
         let statistical = self.state.template.statistical;
-        let publication = match statistical {
-            true => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.grid_empirical")),
-                entry,
+        let cell = if statistical {
+            crate::planner::lowered::ProgramCell::TransportGridEmpirical
+        } else {
+            crate::planner::lowered::ProgramCell::TransportGridExact
+        };
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            cell,
+            entry,
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.transport_grid.estimate.v1",
+                &[&entry, &statistical],
             ),
-            false => begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("transport.grid_exact")),
-                entry,
-            ),
-        }
+        )
         .map_err(antecedent_estimate::EstimationError::from)?;
         publication.finish(self.evaluate_grid(ctx))
     }
