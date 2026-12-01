@@ -303,7 +303,6 @@ const GP_BAYES_CELL: Cell = Cell {
 /// withheld by the runtime, so treating graph dispersion as a sampling band
 /// would measure the wrong object.
 #[doc = "antecedent-calibration-group 484 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l90.intervention_response_dag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
@@ -1366,7 +1365,6 @@ fn run_codetermined(data: TabularData, seed: u64) -> Option<(Study, StudyResult)
 /// `cell.aipw` joint cell mean on the `CoDetermined` closure, the study default
 /// for a same-tier joint intervention.
 #[doc = "antecedent-calibration-group 491 grid"]
-#[doc = "antecedent-calibration-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l90.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via assurance/measurement.sh"]
