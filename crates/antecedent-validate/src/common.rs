@@ -717,26 +717,26 @@ pub(crate) fn noise_replace_refute(
     })
 }
 
-    #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "a zero-spread replicate set yields exactly p = 1 or p = 0 by construction, so exact equality is intended"
-    )]
-    fn replicate_p_value_zero_sd_matches_hypothesis_is_one() {
-        // All replicates identical (SD = 0) and equal to the hypothesized value.
-        let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], 1.5).unwrap();
-        assert_eq!(p, 1.0);
-    }
+#[test]
+#[allow(
+    clippy::float_cmp,
+    reason = "a zero-spread replicate set yields exactly p = 1 or p = 0 by construction, so exact equality is intended"
+)]
+fn replicate_p_value_zero_sd_matches_hypothesis_is_one() {
+    // All replicates identical (SD = 0) and equal to the hypothesized value.
+    let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], 1.5).unwrap();
+    assert_eq!(p, 1.0);
+}
 
-    #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "a zero-spread replicate set yields exactly p = 1 or p = 0 by construction, so exact equality is intended"
-    )]
-    fn replicate_p_value_zero_sd_away_from_hypothesis_is_zero() {
-        let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], 0.0).unwrap();
-        assert_eq!(p, 0.0);
-    }
+#[test]
+#[allow(
+    clippy::float_cmp,
+    reason = "a zero-spread replicate set yields exactly p = 1 or p = 0 by construction, so exact equality is intended"
+)]
+fn replicate_p_value_zero_sd_away_from_hypothesis_is_zero() {
+    let p = replicate_p_value(&[1.5, 1.5, 1.5, 1.5], 0.0).unwrap();
+    assert_eq!(p, 0.0);
+}
 
 #[cfg(test)]
 mod tests {

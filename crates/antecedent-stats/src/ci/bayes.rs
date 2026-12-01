@@ -892,7 +892,8 @@ mod tests {
             sxy / (sxx * syy).sqrt()
         };
         let intercept = vec![1.0; n];
-        let want0 = log_bf10_from_partial_corr(partial_corr(std::slice::from_ref(&intercept)), n, 0);
+        let want0 =
+            log_bf10_from_partial_corr(partial_corr(std::slice::from_ref(&intercept)), n, 0);
         let wantz =
             log_bf10_from_partial_corr(partial_corr(&[intercept, z1.clone(), z2.clone()]), n, 2);
         assert!((bf0 - want0).abs() < 1e-9, "bf0={bf0} want={want0}");

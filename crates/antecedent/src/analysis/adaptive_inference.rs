@@ -307,7 +307,9 @@ impl AdaptiveInferenceSession {
             .map_or_else(
                 || AdaptiveInferenceRefusal {
                     code: antecedent_core::reason_code!("invalid_argument"),
-                    detail: antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED.to_owned(),
+                    detail:
+                        antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED
+                            .to_owned(),
                     message: "the live result has no registered publication owner".to_owned(),
                 },
                 result_support_refusal,

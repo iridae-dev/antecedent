@@ -268,7 +268,11 @@ fn measurement_point_matches_the_fixture() {
         .map(|j| {
             let p: f64 = (0..3).map(|t| confusion[j * 3 + t] * pi[t]).sum();
             let ybar: f64 = (0..3).map(|t| confusion[j * 3 + t] * pi[t] * mu[t]).sum::<f64>() / p;
-            #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a rounded non-negative expected count of at most n rows")]
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "a rounded non-negative expected count of at most n rows"
+            )]
             let count = (p * n).round() as u64;
             ObservedClassSummary { count, mean: ybar, variance: 1.0 }
         })

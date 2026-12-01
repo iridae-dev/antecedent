@@ -1616,18 +1616,15 @@ fn duplicate_world(world: ScientificWorldId, family: CyclicFamily) -> CyclicInte
     )
 }
 
-    #[test]
-    fn the_nonlinear_work_bound_counts_draws_iterations_and_order_squared() {
-        let policy = SolvePolicy {
-            max_iterations: 10,
-            max_total_iterations: 1_000,
-            ..SolvePolicy::default()
-        };
-        let (work, _) = nonlinear_world_cost(4, 100, 3, &policy);
-        assert_eq!(work, Some(100 * 30 * 16), "per-block bound over three blocks is lower");
-        let (work, _) = nonlinear_world_cost(4, 100, 500, &policy);
-        assert_eq!(work, Some(100 * 1_000 * 16), "the total bound is lower over many blocks");
-    }
+#[test]
+fn the_nonlinear_work_bound_counts_draws_iterations_and_order_squared() {
+    let policy =
+        SolvePolicy { max_iterations: 10, max_total_iterations: 1_000, ..SolvePolicy::default() };
+    let (work, _) = nonlinear_world_cost(4, 100, 3, &policy);
+    assert_eq!(work, Some(100 * 30 * 16), "per-block bound over three blocks is lower");
+    let (work, _) = nonlinear_world_cost(4, 100, 500, &policy);
+    assert_eq!(work, Some(100 * 1_000 * 16), "the total bound is lower over many blocks");
+}
 
 #[cfg(test)]
 mod admission_tests {

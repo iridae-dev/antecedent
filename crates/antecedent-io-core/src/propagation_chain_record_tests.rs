@@ -290,7 +290,8 @@ fn predictive_law_requires_a_quantity_coordinate() {
     );
     let missing = draft.plan().expect_err("coordinate required");
     assert!(
-        matches!(&missing, Error::Malformed(_)) && missing.to_string().contains("scientific quantity"),
+        matches!(&missing, Error::Malformed(_))
+            && missing.to_string().contains("scientific quantity"),
         "{missing:?}"
     );
 }

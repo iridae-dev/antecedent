@@ -295,19 +295,19 @@ pub fn unsupported_route(message: &str) -> EstimationError {
     )
 }
 
-    #[test]
-    fn invalid_weights_are_refused_naming_the_first_offender() {
-        let negative = SamplingWeights::new(vec![1.0, 2.0, -0.5, f64::NAN]).unwrap_err();
-        let text = negative.to_string();
-        assert!(text.starts_with("reason=sampling_weights_invalid:"), "{text}");
-        assert!(text.contains("-0.5") && text.contains("source row 2"), "{text}");
-        let nan = SamplingWeights::new(vec![1.0, f64::NAN]).unwrap_err().to_string();
-        assert!(nan.contains("NaN") && nan.contains("source row 1"), "{nan}");
-        let infinite = SamplingWeights::new(vec![f64::INFINITY]).unwrap_err().to_string();
-        assert!(infinite.contains("source row 0"), "{infinite}");
-        let zero = SamplingWeights::new(vec![0.0, 0.0]).unwrap_err().to_string();
-        assert!(zero.contains("every sampling weight is zero"), "{zero}");
-    }
+#[test]
+fn invalid_weights_are_refused_naming_the_first_offender() {
+    let negative = SamplingWeights::new(vec![1.0, 2.0, -0.5, f64::NAN]).unwrap_err();
+    let text = negative.to_string();
+    assert!(text.starts_with("reason=sampling_weights_invalid:"), "{text}");
+    assert!(text.contains("-0.5") && text.contains("source row 2"), "{text}");
+    let nan = SamplingWeights::new(vec![1.0, f64::NAN]).unwrap_err().to_string();
+    assert!(nan.contains("NaN") && nan.contains("source row 1"), "{nan}");
+    let infinite = SamplingWeights::new(vec![f64::INFINITY]).unwrap_err().to_string();
+    assert!(infinite.contains("source row 0"), "{infinite}");
+    let zero = SamplingWeights::new(vec![0.0, 0.0]).unwrap_err().to_string();
+    assert!(zero.contains("every sampling weight is zero"), "{zero}");
+}
 
 #[cfg(test)]
 mod tests {

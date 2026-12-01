@@ -366,7 +366,8 @@ impl ChoiceInferenceSession {
             .map_or_else(
                 || ChoiceInferenceRefusal {
                     code: antecedent_core::reason_code!("invalid_argument"),
-                    detail: antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED.to_owned(),
+                    detail: antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED
+                        .to_owned(),
                     message: "the live result has no registered publication owner".to_owned(),
                 },
                 result_support_refusal,
