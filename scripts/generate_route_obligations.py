@@ -93,11 +93,15 @@ def load_sources(root: Path = ROOT) -> dict:
 
 
 def uncertainty(cell: dict, records: list[str], boundary: set[str]) -> str:
-    if cell.get("calibration_reason") == "no_interval_reported":
-        return "no_interval_reported"
-    if not records:
-        return "not_measured"
-    return "boundary_record" if boundary.intersection(records) else "coverage_records"
+    """What the cell and its constructions state: their coverage records, else the cell's
+    derived reason for having none."""
+    import unit_index
+
+    if records:
+        return "boundary_record" if boundary.intersection(records) else "coverage_records"
+    if unit_index.calibration_reason("matrix", cell, records) == unit_index.NO_INTERVAL:
+        return unit_index.NO_INTERVAL
+    return "not_measured"
 
 
 def supported_row(cell: dict, matrix_cell: dict | None, records: list[str] = (),

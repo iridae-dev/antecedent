@@ -21652,13 +21652,6 @@ path = "scripts/test_support_snapshot_roles.py"
 gates = ["inventory"]
 
 [[test]]
-id = "audit-support-calibration-lines"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_support_calibration.py"
-gates = ["inventory"]
-
-[[test]]
 id = "audit-facade-fit-lock"
 crate = "antecedent"
 cargo_target = "lib"
@@ -25155,10 +25148,10 @@ path = "assurance/measurement/test_calibration_shards.py"
 gates = ["inventory"]
 
 [[test]]
-id = "scripts-test-check-open-capabilities"
+id = "scripts-test-gate-evidence-closure"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_check_open_capabilities.py"
+path = "scripts/test_gate_evidence_closure.py"
 gates = ["inventory"]
 
 [[test]]
@@ -28126,10 +28119,10 @@ path = "scripts/test_direct_producers.py"
 gates = ["inventory"]
 
 [[test]]
-id = "scripts-test-evidence-attribution"
+id = "scripts-test-unit-sources"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_evidence_attribution.py"
+path = "scripts/test_unit_sources.py"
 gates = ["inventory"]
 
 [[test]]
@@ -28159,13 +28152,6 @@ crate = "antecedent-io-core"
 cargo_target = "lib"
 path = "crates/antecedent-io-core/src/unit_support.rs"
 gates = ["inventory", "named"]
-
-[[test]]
-id = "scripts-test-evidence-residue"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_evidence_residue.py"
-gates = ["inventory"]
 
 [[test]]
 id = "scripts-test-method-assertions"

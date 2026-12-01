@@ -166,21 +166,17 @@ else:
 
 ensure_scripts_on_path()
 
-# --- supported cells: reason-code eligibility comes from the registry row ---
+# --- supported cells: a derived calibration reason stays within its code's query scope ---
+import unit_index  # noqa: E402
+
 lic = load_toml(root / "assurance/support/support_cells.toml").get(
     "cell", []
 )
 for cell in lic:
     label = f"{cell.get('query')}/{cell.get('graph_class')}/{cell.get('inference')}"
-    cited = cell.get("calibration_reason")
-    if cited == "no_interval_reported" and cell.get("interval_method") not in (
-        None,
-        "none",
-        "None",
-    ):
-        problems.append(
-            f"support_cells.toml {label}: no_interval_reported cannot declare an interval method"
-        )
+    # Only the no-interval reason is query-scoped, and it follows from the interval
+    # declaration alone, so the cell's coverage records do not matter here.
+    cited = unit_index.calibration_reason("matrix", cell, ["any"])
     scope = codes.get(cited, {}).get("queries") if isinstance(cited, str) else None
     if scope is not None and cell.get("query") not in scope:
         problems.append(

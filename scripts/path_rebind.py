@@ -3,7 +3,7 @@
 
 A stored path may be rewritten only by substituting a moved prefix. A byte that
 is not that substitution stays a real change: fingerprints are carried and
-resolution digests rebound only when every compared input passes that test.
+proof digests rebound only when every compared input passes that test.
 """
 
 from __future__ import annotations
@@ -318,46 +318,15 @@ def _sha(parts: list[str]) -> str:
 
 def snapshot() -> int:
     import assurance
-    import evidence_residue as residue
 
     records = load_toml(ROOT / assurance.RECORDS).get("records", [])
     proof = {}
     for record in records:
         proof[record["id"]] = _digest_parts(assurance, ROOT, record)
-    sources = residue.claim_sources()
-    claims = {}
-    for unit, row in sources.items():
-        payload = _unit_payload(sources, unit)
-        if payload is not None:
-            claims[f"{unit[0]}:{unit[1]}"] = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-    import evidence_baseline as baseline
-
-    items = {}
-    for item in baseline.load()["items"]:
-        payload = {"kind": item["kind"], "id": item["id"], "evidence": item["evidence"]}
-        items[f"{item['kind']}:{item['id']}"] = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
-    SNAPSHOT.write_text(json.dumps({"proof": proof, "claims": claims, "items": items}), encoding="utf-8")
-    print(f"snapshotted {len(proof)} proof records, {len(claims)} claims, {len(items)} baseline items")
+    SNAPSHOT.write_text(json.dumps({"proof": proof}), encoding="utf-8")
+    print(f"snapshotted {len(proof)} proof records")
     return 0
-
-
-def _unit_payload(sources: dict, unit: tuple[str, str]):
-    import evidence_residue as residue
-
-    if unit[0] == "construction":
-        from unit_index import construction_binding
-
-        cell, _, key = unit[1].partition("#")
-        row = sources.get(("matrix", cell))
-        if row is None or not key:
-            return None
-        binding = construction_binding(row, key)
-        if binding is None:
-            return None
-        return {"construction": unit[1], "cell": residue.claim(row), "definition": binding}
-    row = sources.get(unit)
-    return residue.claim(row) if row is not None else None
 
 
 def _load_snapshot() -> dict:
@@ -402,67 +371,6 @@ def rebind_proofs() -> int:
         (ROOT / proofs.RECORDS).write_text(text, encoding="utf-8", newline="\n")
     print(f"proof digests rebound {updated}; refused {refused}")
     return 1 if refused else 0
-
-
-def rebind_resolutions() -> int:
-    import evidence_residue as residue
-
-    saved = _load_snapshot()
-    sources = residue.claim_sources()
-    import evidence_baseline as baseline
-
-    items = {(item["kind"], item["id"]): item for item in baseline.load()["items"]}
-    text = residue.RESOLUTIONS.read_text(encoding="utf-8")
-    updated = refused = 0
-    for resolution in residue.load_resolutions():
-        item_key = residue.unit_key(str(resolution.get("item", "")))
-        item = items.get(item_key)
-        if item is None:
-            continue
-        old_item = saved["items"].get(f"{item_key[0]}:{item_key[1]}")
-        new_item = json.dumps(
-            {"kind": item["kind"], "id": item["id"], "evidence": item["evidence"]},
-            sort_keys=True, separators=(",", ":"))
-        item_ok = old_item is not None and rewrite_text(old_item) == new_item
-        if item_ok and resolution.get("baseline_digest") != residue.item_digest(item):
-            old = resolution["baseline_digest"]
-            new = residue.item_digest(item)
-            text = _replace_digest(text, old, new)
-            updated += 1
-        elif not item_ok and resolution.get("baseline_digest") != residue.item_digest(item):
-            refused += 1
-            print(f"resolution {resolution.get('item')}: baseline changed beside the path prefix")
-        for unit_text, old_digest in (resolution.get("unit_digests") or {}).items():
-            unit = residue.unit_key(str(unit_text))
-            payload = _unit_payload(sources, unit)
-            old_payload = saved["claims"].get(f"{unit[0]}:{unit[1]}")
-            new_payload = None if payload is None else json.dumps(payload, sort_keys=True, separators=(",", ":"))
-            new_digest = None if payload is None else residue.digest(payload)
-            if old_payload is not None and new_payload is not None and rewrite_text(old_payload) == new_payload:
-                if old_digest != new_digest and new_digest is not None:
-                    text = _replace_digest(text, old_digest, new_digest)
-                    updated += 1
-            elif old_digest != new_digest:
-                refused += 1
-                print(f"resolution {resolution.get('item')}: {unit_text} changed beside the path prefix")
-    if text != residue.RESOLUTIONS.read_text(encoding="utf-8"):
-        residue.RESOLUTIONS.write_text(text, encoding="utf-8", newline="\n")
-    print(f"resolution digests rebound {updated}; refused {refused}")
-    return 1 if refused else 0
-
-
-def _replace_digest(text: str, old: str, new: str) -> str:
-    lines = []
-    for line in text.splitlines(keepends=True):
-        if "baseline_digest" in line or "unit_digests" in line:
-            line = line.replace(f'"{old}"', f'"{new}"')
-        lines.append(line)
-    return "".join(lines)
-
-
-_REF = re.compile(rb'"(?P<key>@|table)":"(?P<addr>[0-9a-f]{64})"')
-_CHUNKS = re.compile(rb'"@chunks":\[(?P<body>[^\]]*)\]')
-_ADDR = re.compile(rb"[0-9a-f]{64}")
 
 
 def rebind_membership_paths() -> int:
@@ -866,8 +774,6 @@ def main(argv: list[str]) -> int:
         return rewrite_objects()
     if command == "rebind-proofs":
         return rebind_proofs()
-    if command == "rebind-resolutions":
-        return rebind_resolutions()
     if command == "rebind-formal":
         return rebind_formal()
     if command == "rebind-membership":
@@ -877,7 +783,7 @@ def main(argv: list[str]) -> int:
     if command == "carry-calibration":
         return carry_calibration()
     print("usage: path_rebind.py snapshot|rewrite-files|rewrite-objects|rebind-proofs|"
-          "rebind-resolutions|rebind-formal|rebind-membership|carry-scientific|carry-calibration",
+          "rebind-formal|rebind-membership|carry-scientific|carry-calibration",
           file=sys.stderr)
     return 2
 

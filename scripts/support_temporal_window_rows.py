@@ -31,7 +31,6 @@ for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assuran
 import sys
 from pathlib import Path
 
-from support_calibration import calibration_lines
 
 ROOT = Path(__file__).resolve().parents[1]
 SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
@@ -230,14 +229,6 @@ def row(
     checked: str,
     limitations: str,
 ) -> str:
-    cell = {
-        "query": query,
-        "graph_class": klass,
-        "structure": structure,
-        "inference": inference,
-        "validation": validation,
-        "estimators": [ESTIMATOR],
-    }
     return (
         "[[cell]]\n"
         f'query = "{query}"\n'
@@ -255,7 +246,6 @@ def row(
         f'  {{ estimator = "{ESTIMATOR}", test = "{TEST}", assertion = "{checked}" }},\n'
         "]\n"
         f'limitations = "{limitations}"\n'
-        + calibration_lines(cell)
     )
 
 

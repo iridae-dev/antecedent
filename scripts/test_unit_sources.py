@@ -1,7 +1,7 @@
-"""Regression checks for the graph-imputation transport probe and multi-unit assertions."""
+"""How an execution link credits the units it reached."""
 import unittest
 
-from evidence_residue import credits
+from unit_sources import credits
 
 
 class AttributionTests(unittest.TestCase):
