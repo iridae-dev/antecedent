@@ -119,3 +119,12 @@ A flagged pass is cleared by the cheapest sufficient step:
 ## Amendment: what the gates check
 
 The migration baseline, its resolutions and the claim-file differential are removed. A matrix unit's calibration reason is derived from its interval declaration and linked coverage records and is never declared on the claim. The gates check record currency and closure only; the checks a unit's claim must satisfy are verification's, applied when a record is earned.
+
+## Amendment: a missing measurement refuses, a measurement never does
+
+A published output that owes a measurement (coverage for an interval, scoring against known
+truth for a point estimate or a decision) is refused in a release build when its unit has no
+current measurement record, missing or flagged. A development build runs it and reports that
+a release build would refuse it, and why. What a current record says never refuses: a use
+outside the measured range, or a result measured below nominal, is reported on the result as
+an annotation. Support is still decided by verification alone.
