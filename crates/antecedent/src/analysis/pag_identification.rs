@@ -18,9 +18,7 @@ use crate::planner::lowered::{
     ProgramIdentityScope, ScientificProblem, StandaloneCompositionLoweredParts, UncertaintyReading,
 };
 use crate::planner::statistical::{Realization, StatisticalProgram};
-use crate::support::unit::{
-    SupportKey, UnitId, begin_publication, require_program, require_program_unscoped,
-};
+use crate::support::unit::{SupportKey, UnitId, require_program, require_program_unscoped};
 
 const COMPILE: &str = "antecedent.identify.compile_pag_identification";
 const CONSUME: &str = "antecedent.identify.consume_pag_identification";
@@ -188,7 +186,8 @@ impl CompiledPagIdentification {
         ) -> Result<PagIdentificationArtifact, PagReplayError>,
     ) -> Result<PagIdentificationArtifact, PagReplayError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let publication = begin_publication(Some(&scoped), &SupportKey::Unit(UNIT), COMPILE)?;
+        let publication =
+            crate::analysis::program_handle::gate_named_program(&scoped, self.lowered.route())?;
         let artifact = execute(self.problem.clone(), &scoped)?;
         if matches!(artifact.proof(), PagIdentificationProof::ResourceStop { .. }) {
             return Ok(artifact);
