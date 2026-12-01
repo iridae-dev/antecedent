@@ -29,7 +29,9 @@ class SharedReaderTests(unittest.TestCase):
     def test_reviewed_readers_use_their_exact_compiler_definitions(self):
         for signature in _BY_SIGNATURE:
             with self.subTest(signature=signature):
-                self.assertEqual(self.classify(signature)["disposition"], "consumer")
+                self.assertEqual(
+                    self.classify(signature)["disposition"], _BY_SIGNATURE[signature].disposition
+                )
 
     def test_replacing_the_checked_dependency_invalidates_only_its_readers(self):
         original = Path.read_bytes

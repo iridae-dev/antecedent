@@ -663,7 +663,9 @@ class ExecutableLinkCurrency(unittest.TestCase):
             patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
         ):
             expected = [
-                (empty, empty, "owed", False),
+                # The claim source cites a check below the facade, so today's citation links the
+                # recorded pass even when no link was retained: still not executed, so flagged.
+                (empty, empty, "flagged", False),
                 (citation, citation, "flagged", False),
                 (gate_only, gate_only, "flagged", False),
                 (credited, credited, "current", True),
@@ -708,6 +710,53 @@ class ExecutableLinkCurrency(unittest.TestCase):
         self.assertEqual(unit["scientific_executed"], [pass_id])
         self.assertEqual(unit["state"]["scientific"], "current")
         self.assertEqual(unit["state"]["calibration_evidence"], "not_applicable")
+
+    def test_a_cited_kernel_pass_backs_only_a_unit_that_publishes_no_result(self):
+        kernel = "antecedent-contract::lib::ledger::union_matches_the_hand_count"
+        facade = "antecedent::suite_01::ledger::union_matches_the_hand_count"
+        contract = ("capability", "ledger.contract")
+        publisher = ("graphless", "design:kind:method")
+        sources = {contract: {"support_unit": False},
+                   publisher: {"calibration_reason": "no_interval_reported"}}
+        cases = [
+            (contract, kernel, "current", [kernel]),
+            (contract, facade, "flagged", []),
+            (publisher, kernel, "flagged", []),
+        ]
+        for key, pass_id, science, executed in cases:
+            links = {"passes": {pass_id: {"cited": [list(key)]}}, "records": {}, "unadmitted_records": []}
+            with (
+                self.subTest(unit=key, check=pass_id),
+                patch("evidence_residue.claim_sources", return_value={key: sources[key]}),
+                patch("evidence_residue.load_resolutions", return_value=[]),
+                patch("evidence_baseline.load", return_value={"items": []}),
+                patch.object(unit_index, "read", return_value={}),
+                patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
+                patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+                earned(links),
+            ):
+                data = unit_index.build(attesting_ids=[], candidates={key: "supported"}, links=links,
+                                        verified_links=links, ledger_current={pass_id})
+                unit = unit_index.resolve(data)[key]
+                self.assertEqual(unit["scientific_current"], [pass_id])
+                self.assertEqual(unit["scientific_executed"], executed)
+                self.assertEqual(unit["state"]["scientific"], science)
+
+    def test_retained_citations_follow_the_claim_source(self):
+        kernel = "antecedent-model::typed::refit_matches_the_target_fit"
+        facade = "antecedent::suite_09::typed::refit_is_carried"
+        old, new = ("capability", "typed.transport"), ("capability", "typed.composition")
+        retained = {kernel: {"cited": [list(old)]}, facade: {"cited": [list(old)]},
+                    "antecedent-model::typed::uncited": {"cited": [list(old)]},
+                    "antecedent-model::typed::returned": {"returned": [list(old)]}}
+        required = {new: {kernel, facade, "antecedent-model::typed::returned"}}
+        self.assertEqual(unit_index.current_citations(retained, required), {
+            kernel: {"cited": [list(new)]},
+            facade: {},
+            "antecedent-model::typed::uncited": {},
+            "antecedent-model::typed::returned": {"returned": [list(old)]},
+        })
+        self.assertEqual(unit_index.current_citations({}, required)[kernel], {"cited": [list(new)]})
 
     def test_historical_resolution_cannot_transfer_current_performance(self):
         source = ("graphless", "design:kind:source")

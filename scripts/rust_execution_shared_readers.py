@@ -39,6 +39,7 @@ class _Review:
     witness: str
     entries: dict[str, tuple[str, str, str]]
     dependencies: dict[str, str]
+    disposition: str = "consumer"
 
 
 def _review(
@@ -47,8 +48,15 @@ def _review(
     bindings: str,
     entries: dict[str, str],
     dependencies: dict[str, str],
+    disposition: str = "consumer",
 ) -> _Review:
-    return _Review(witness, {path: (source, item, bindings) for path, item in entries.items()}, dependencies)
+    """A reviewed reader. A reader that also opens a unit publication is `computed`."""
+    return _Review(
+        witness,
+        {path: (source, item, bindings) for path, item in entries.items()},
+        dependencies,
+        disposition,
+    )
 
 
 _REVIEWS = (
@@ -107,7 +115,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/predictive_assessment.rs',
         "Replays the retained candidate and validation information under the caller's limits and verifies its expected identity.",
-        'c6b893cd0fedc80b43dccc2ea0f5f81de060a0496175673b282492c700a31f89',
+        '9f8435376ecefae2740591f0cf12f0ad97fdae3dad8f7756ddd9cc4a80f6ab24',
         {
             'antecedent::analysis::api::consume_predictive_assessment_artifact':
                 '727ad9e58050d8119e5ed0ba0fd472f124df361fc0136b292f90d3dc880731f2',
@@ -198,7 +206,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/temporal_counterfactual.rs',
         'Verifies the retained temporal counterfactual against its reconstructed result.',
-        '77276b110dbc784d948263d20bfda4d46ef7d5fc5c37c31e42455c56f005a172',
+        '949e1630398040b60d7dbb3c757d656601e8e2573ba5fcc4b75307e9da25e205',
         {
             'antecedent::analysis::temporal_counterfactual::TemporalCounterfactual::consume':
                 'fb8c7d9faa857e154e812973e00017385ba63f317dc482a8cf752329d6912b36',
@@ -211,7 +219,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/temporal_counterfactual.rs',
         'Verifies the retained multi-action counterfactual against its reconstructed result.',
-        '77276b110dbc784d948263d20bfda4d46ef7d5fc5c37c31e42455c56f005a172',
+        '949e1630398040b60d7dbb3c757d656601e8e2573ba5fcc4b75307e9da25e205',
         {
             'antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual::consume':
                 '60cd24503abc4f455caec811e6cf1fe2e17f49240728905771e5ec680e32c66f',
@@ -272,7 +280,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent-model/src/discretized_scm_artifact.rs':
-                'f5d0e09b3588bd5754e21e72cc9ac12ce6c81fcfcb72c018780d378300a37d8e',
+                '20b822bb864e2c0b78aac1711bc1952f751c17f726d53e291ad732c7e7b8ecc2',
         },
     ),
     _review(
@@ -290,16 +298,20 @@ _REVIEWS = (
     ),
     _review(
         'crates/antecedent/src/analysis/repair.rs',
-        'Validates the retained repair report by recomputing it within the supplied limits.',
+        'Admits the repair-search receipt unit, then publishes the retained repair report only '
+        'after recomputing it within the supplied limits.',
         '2797dc13a994877416267028e80e1bf8ec21193a4bfdc835313090c30fec6b03',
         {
             'antecedent::analysis::repair::consume_repair_artifact':
-                'd68048616666ff8f2a6779aed606fe409f5ee024d8b6ae78a31ca86bc2dd63d4',
+                'eddbd3de200795756f38c0d2e5b93e9e4a80ace21e65d5857b3c81e17df9493c',
         },
         {
             'crates/antecedent-design/src/repair_artifact.rs':
                 'f30e2f3b74a0af209d721b6373bcef5a1c3f23462043d1557aad1ff6219fcfe8',
         },
+        # The reader opens the `design.repair_search_receipt` publication around the replay,
+        # so it publishes that unit rather than only consuming a retained result.
+        disposition="computed",
     ),
     _review(
         'crates/antecedent/src/counterfactual_id/artifact.rs',
@@ -345,7 +357,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/rpcmci_portable.rs':
-                '46495431c35df783dae68e07fc1ec76827b9b013cdb4844e07d7fe1b5d5fb9bb',
+                'fb7c8d800143b85b9695d8aa0dae0dbd84da2ff4304b079b9fb37146ab40a072',
         },
     ),
     _review(
@@ -435,9 +447,9 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/contract.rs':
-                '5354ec046ccf9c81344a20d4804bf10e230268c5e8c8e15e1fa1619ecfb16974',
+                '89a566c2ec58fee9eeb7a9fa2fe61a8ad8fc614493c89b11fdae3cee9af0b083',
             'crates/antecedent/src/analysis/contract/claim.rs':
-                '3a93f6f5ca89fd56ff5cb087c875c6d828c06400c7b87f67ca00cfcc286f2b43',
+                'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
     ),
     _review(
@@ -450,7 +462,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/contract/claim.rs':
-                '3a93f6f5ca89fd56ff5cb087c875c6d828c06400c7b87f67ca00cfcc286f2b43',
+                'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
     ),
     _review(
@@ -465,9 +477,9 @@ _REVIEWS = (
             'crates/antecedent/src/analysis/compiled_study.rs':
                 'b4c8cd20a90e4f674f7f2f69128adc6d7e4f374747685705c9cd732931684fff',
             'crates/antecedent/src/analysis/contract.rs':
-                '5354ec046ccf9c81344a20d4804bf10e230268c5e8c8e15e1fa1619ecfb16974',
+                '89a566c2ec58fee9eeb7a9fa2fe61a8ad8fc614493c89b11fdae3cee9af0b083',
             'crates/antecedent/src/analysis/contract/claim.rs':
-                '3a93f6f5ca89fd56ff5cb087c875c6d828c06400c7b87f67ca00cfcc286f2b43',
+                'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
     ),
     _review(
@@ -480,9 +492,9 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/contract.rs':
-                '5354ec046ccf9c81344a20d4804bf10e230268c5e8c8e15e1fa1619ecfb16974',
+                '89a566c2ec58fee9eeb7a9fa2fe61a8ad8fc614493c89b11fdae3cee9af0b083',
             'crates/antecedent/src/analysis/contract/claim.rs':
-                '3a93f6f5ca89fd56ff5cb087c875c6d828c06400c7b87f67ca00cfcc286f2b43',
+                'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
     ),
     _review(
@@ -551,9 +563,9 @@ _REVIEWS = (
             'crates/antecedent/src/report.rs':
                 '3825cbbf3502352289616aa04e88c2f30f6ab58f2aa2d08836dbda4e990301ee',
             'crates/antecedent/src/analysis/contract.rs':
-                '5354ec046ccf9c81344a20d4804bf10e230268c5e8c8e15e1fa1619ecfb16974',
+                '89a566c2ec58fee9eeb7a9fa2fe61a8ad8fc614493c89b11fdae3cee9af0b083',
             'crates/antecedent/src/analysis/contract/claim.rs':
-                '3a93f6f5ca89fd56ff5cb087c875c6d828c06400c7b87f67ca00cfcc286f2b43',
+                'e2e6a73a31c392ce96fa513f28c46d61b71d8640dda5fce7808753736fc1cf88',
         },
     ),
     _review(
@@ -624,7 +636,7 @@ _REVIEWS = (
             'crates/antecedent/src/analysis/transported_cohort.rs':
                 '4d7efa6e3c5bf2352ade0d0e474554d72dec977b7be5c8161b824639809b04b2',
             'crates/antecedent-learn/src/transported_effect.rs':
-                '779708dd84afa9cab7de652516c36d7ce683db82423f09a206cc0d1c0ad007da',
+                '53d41d5a9a77fd6c17d2b4ed16ac04278bb754f89ba4f837f11020a2ea300618',
         },
     ),
     _review(
@@ -660,7 +672,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/bootstrap_retention.rs',
         'Uses the shared admitted storage path for retained bootstrap draws and failure count.',
-        '6a9b861112e9c5ee56c4c9048cee92688be9e451a84eb610f3b6337ddf72670a',
+        '171b79b5e362ea3fa18c2d56f53310a529deb033a23b4f3c3529d1b2455ce528',
         {
             'antecedent::bootstrap_retention::RetainedBootstrap::spill':
                 '93bec83efb069e4e5cdfb4365d9849a5ac1b42d808a8f7beba4f5aa17dc99c17',
@@ -669,7 +681,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/bootstrap_retention.rs':
-                '34a235d6d91c2dfb655131eb78f34f2272fe79409130baf98c70087c25f60a73',
+                '44a98fa9b40106e58e95edf7d5f7f0cfcb640fb3cb473562fd6df1c82733ee29',
             'crates/antecedent/src/retained_refresh.rs':
                 'f431fbc1b93001bd2440b55564c2c340c88565c176ecb016e4baa82f6d351b67',
             'crates/antecedent-state/src/disk_retention.rs':
@@ -808,4 +820,4 @@ def classify_shared_reader(root, fn, definition, body: str) -> dict | None:
             return None
     except (OSError, ValueError):
         return None
-    return dict(disposition="consumer", source=source, witness=review.witness)
+    return dict(disposition=review.disposition, source=source, witness=review.witness)

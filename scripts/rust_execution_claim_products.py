@@ -42,11 +42,17 @@ _ENTRIES = {
             (_PROGRAMS, None, "compile_decision_reliability_derivation",
              "6d4a16ea4bab927c0fc605c9a69a6cb3bfb5879ba91a6122e658e731a360787f"),
             (_PROGRAMS, "CompiledDecisionReliabilityDerivation", "execute",
-             "b41683bbcbd7fadff2f3acb2ca4c697cd2c38a2b7b67f980945c9bc2ada04b3d"),
+             "cc64cf8018ff35ebfa5b1d66f23d937d12b5d38ae379cc258343da8891b12046"),
+            # The compiled derivation also publishes each derived component under its own unit.
+            (_PROGRAMS, None, "publish_derived_components",
+             "9af2e5c7c9816e4e649a588c13044be1281aacc40ab53f9a0a33949529d4bfd1"),
+            (_PROGRAMS, None, "publish_component",
+             "da41599af8ec42fb06624a4e831bb7f433c5cfd2b645c809c11d0e83e2c65490"),
         ),
         ((_FAMILIES, 'DecisionReliabilityDerivation => PropagationChain, unit "decision_reliability.derived_numerical_interval";'),),
         "forwarded",
-        "Checks the retained draws and claim, then returns their new compiled uncertainty derivation",
+        "Checks the retained draws and claim, then returns their new compiled uncertainty derivation, "
+        "which publishes each derived component under its own unit",
     ),
     "antecedent::PreparedMechanismComposition::inverse_forward_source_typed": (
         _INVERSE,

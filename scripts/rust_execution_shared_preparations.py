@@ -11,6 +11,7 @@ from hashlib import sha256
 import re
 
 from _rust_source import lex
+from detail_constants import resolve_rust
 from test_evidence import rust_items
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
@@ -35,6 +36,9 @@ def _matching_items(path, data, owner, name):
 
     masked, items = rust_items(path)
     source = masked.skeleton
+    # Item spans index the detail-resolved text `rust_items` parsed, not the raw file: a
+    # resolved detail constant changes the length of everything after it.
+    resolved = resolve_rust(data)
     found = []
     for item in items:
         if item.kind != "fn" or item.name != name:
@@ -50,7 +54,7 @@ def _matching_items(path, data, owner, name):
                 for scope in re.finditer(r"\bimpl\s+([^{}]+)\{", prefix)
             )
         if matches:
-            found.append(data[item.start:item.body[1]])
+            found.append(resolved[item.start:item.body[1]])
     return found
 
 
@@ -99,10 +103,10 @@ _FAMILIES = (
     (
         'Checks the feature carrier and study contracts, then constructs a lowered decision without evaluating its outcomes', 'prepared',
         (
-            ('execute/compile_preference/outcomes.rs', None, 'compile_prepared', 'bd3e749922ef5f4fccabe0df34bc0dde86358a87717a3884860b14d47da40f2b'),
-            ('execute/compile_preference.rs', None, 'compile_entries', '0e2b6146e56e7aae83f2b4737f29f3dac6e26686bac5ab3a6d2b28bba2df5f2c'),
+            ('execute/compile_preference/outcomes.rs', None, 'compile_prepared', '15b0675e330274af0c9dbc37e8624c1dd2c3f20fc21231840cc4adf0a0239eaf'),
+            ('execute/compile_preference.rs', None, 'compile_entries', 'd85670fa5585529d6f961218962e660feeb23e2ab2be0196b6345fb9f0011805'),
             ('execute/compile_preference/structures.rs', None, 'compile_structure', '99cf6f8ee843e29992d471f94e204f748a01d8c4db344a8387b4fe55cbe92501'),
-            ('execute/compile_preference/atoms.rs', None, 'compile_posterior', '6c4473097236b39d029a83564ab685deefc2d03e3483fdfc289a7370daa79bfb'),
+            ('execute/compile_preference/atoms.rs', None, 'compile_posterior', '5598ddf75bf6ea05a126e0ee9f8b58b37aacaa793317b1cd131f4ecbfc249629'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
             ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
@@ -122,7 +126,7 @@ _FAMILIES = (
     (
         'Binds the exact joint scenario and decision contracts to the anchor and lowers their execution', 'prepared',
         (
-            ('execute/compile_robust.rs', None, 'compile', 'e6d3dfa906dd41959415d27668809ef1f0ce6a36406f0205b63b2113b91a26ea'),
+            ('execute/compile_robust.rs', None, 'compile', '7026a6906309a442d883448362c7885615fd4f8ef692a044cf64958f981f0f5e'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
             ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
@@ -201,7 +205,7 @@ _FAMILIES = (
     (
         'Retains the declared descriptive request under the lowered program identity', 'prepared',
         (
-            ('descriptive_programs.rs', None, 'lower', '491eaccd1f1f965c4d03d46a744b5ff30203a0ec492d3c687faece2d1861e37e'),
+            ('descriptive_programs.rs', None, 'lower', '9dcaaa6b57872463e548d14d7b62534f979fab357e521662e5f2b1965a28bfde'),
         ),
         {
             'antecedent::analysis::descriptive_programs::compile_descriptive': ('descriptive_programs.rs', '6fbde0e24822e8c958cc9bb2b0386d02786d9abe44fe2c5802f6f8c8f39e04bb'),
@@ -210,7 +214,7 @@ _FAMILIES = (
     (
         'Retains the exact prediction and data request for deferred execution', 'prepared',
         (
-            ('temporal_linear_prediction.rs', None, 'lower', 'fae288555717c9d05e60363968f75c6a0113c99ed131cae292216518799317cf'),
+            ('temporal_linear_prediction.rs', None, 'lower', '908931fcb15a19d8fb49f0fe23a37efa7de8dffdb516f7199f6807b153b382f0'),
         ),
         {
             'antecedent::analysis::temporal_linear_prediction::compile_temporal_prediction': ('temporal_linear_prediction.rs', '75f8daacad0232a6c2c63dcfe82c8d6a29f0c54ef8d669c9603e63187e5e4773'),
@@ -219,7 +223,7 @@ _FAMILIES = (
     (
         'Retains the declared source and target identification premises for deferred execution', 'prepared',
         (
-            ('transport_identification.rs', None, 'lower', 'e99ed503290f78820545caeb2af3450532bed9fa26a8e0c2198d6c6415af10cb'),
+            ('transport_identification.rs', None, 'lower', '636acfa1645b04a92b0641729c35bda074de7384e3f10164a1e2a9d3248d5719'),
         ),
         {
             'antecedent::analysis::transport_identification::compile_transport_identification': ('transport_identification.rs', '5520fa69929eacc40ea5b53e1d8bca5984d1c2318cae87455335eaf52b7cf43c'),
@@ -297,8 +301,8 @@ _FAMILIES = (
     (
         'Checks the retained program against the newly bound exact z-transport plan', 'prepared',
         (
-            ('z_transport.rs', None, 'require_empirical_counts', '95a69c59b10cdc7f5a5de1a47ccc449a0d33cb3c0a08185dd70e9a77b8108f62'),
-            ('z_transport.rs', None, 'verify_plan_program', 'b8c141d2f36be44bdc7b1285c5050cbf92d81c5db27d34c1af9f410dac5fcf5e'),
+            ('z_transport.rs', None, 'require_empirical_counts', '2aa8bce811413a99e49d91da4a46062323cdb0b7e3c985a64ec04414310196fa'),
+            ('z_transport.rs', None, 'verify_plan_program', '11cf16af7e7f8d543d6f1f1ec051b907fab538dba27d454d43e38db21fbd425c'),
             ('@transport_exact.rs', None, 'prepare_exact_z_transport', '7cd861d0278e9da6a6f94e603f0c27e0bc0c7863d76d38a444db5c227d133d0e'),
             ('@transport_exact.rs', None, 'compile_exact_z_transport', 'f06bae0b765911f2b322b67dc9bf28a9fbd4d7057b18fb4b74cd5559e8c0fbb6'),
         ),
@@ -319,9 +323,9 @@ _FAMILIES = (
     (
         'Checks the supplied samples and binds their identities to the retained latent-soft-intervention program', 'prepared',
         (
-            ('latent_soft_intervention.rs', 'LatentSoftInterventionRequest', 'validate', '5aaee9067b3b4b18d053e3d569d4d1fe85f73e98c5a2ab412423c2d0df65cc10'),
-            ('latent_soft_intervention.rs', 'LatentSoftInterventionRequest', 'source_digest', '5e9e3f6336652476dad884982b4d26b696242ac756e7c26ed3381c6cbaaeb13f'),
-            ('lowering/latent_soft_intervention.rs', None, 'lower', '3167e84eb59f2a0cb3dcfe5e95330ae882a66c5869b2fa4a7e40e00537be33a9'),
+            ('latent_soft_intervention.rs', 'LatentSoftInterventionRequest', 'validate', 'b2143f1a30f44de35d2de9b7f99a699e016f95f5fb1d687341e1c3a6ea25aa96'),
+            ('latent_soft_intervention.rs', 'LatentSoftInterventionRequest', 'source_digest', '9bcbe91b3cd1245018d1ba29d04edadd69837d504c49ddd0ddd6c29de38b13aa'),
+            ('lowering/latent_soft_intervention.rs', None, 'lower', '4a4f2ac96840f04c202c50cb85192f2e4333644bf9af6dec00f06812a392ae0d'),
         ),
         {
             'antecedent::Study::prepare_latent_soft_intervention': ('latent_soft_intervention.rs', 'ab247acb228375152d1a17e96f8c1cd96eda8446b7071d3d7486983efe69803b'),
@@ -348,7 +352,7 @@ _FAMILIES = (
     (
         'Binds treatment and response grid inputs to the verified transport identification, deferring evaluation', 'prepared',
         (
-            ('transport_response_grid.rs', None, 'lower', '370dbf00cae7f42f27428c6086150a7f6bbfef9b7d134bea9bf389c11aa0491f'),
+            ('transport_response_grid.rs', None, 'lower', '451fe149c4af707d57dd40d90f3e341fddc16ffddc0c8c9b7ad0be9094747fdd'),
         ),
         {
             'antecedent::Study::compile_transport_response_grid': ('transport_response_grid.rs', '92ef1b8221f9287fce96af612315de237f040bcc374206b297c953c98d728724'),
@@ -403,8 +407,8 @@ _FAMILIES = (
         (
             ('scientific_bridge.rs', 'ScientificBridgeDistributionResult', 'chain_stage', '33e81362c1878c12833403ff43eb79880848fed326b37a3bea8d02deb572c253'),
             ('scientific_bridge.rs', None, 'compile_bridge_chain_stage', 'abb7290abfe40ae0a092ac8bcf80ac25d04063257b6144ace2056c3a265acad4'),
-            ('propagation_chain.rs', None, 'compile_propagation_chain', '4c8835204b5f8b2846a2c794f5f553604990e722fb6b4db97ffed64ec5de60fc'),
-            ('propagation_chain.rs', None, 'compile_chain', 'bc31a275adb9770d4a2ef834591a203e02f8d41f0a094de7db336cf1a8b00735'),
+            ('propagation_chain.rs', None, 'compile_propagation_chain', 'f7fc6cd189f67a487a9d1841e90e107a6f5895827cab634c52726ed3c55a90ee'),
+            ('propagation_chain.rs', None, 'compile_chain', 'fef4e640549bb9ada92c6d8073700db5ed0933e0fd7e4a1ed7a88234b2d7d7b0'),
         ),
         {
             'antecedent::ScientificBridgeDistributionResult::compile_chain_stage': ('scientific_bridge.rs', '8547ff1b8c82920699ab22aea2ac11b6a833c39a96f6e79060d7682024d69c48'),
@@ -457,9 +461,9 @@ _FAMILIES = (
     (
         'Checks the scenario premises and retains one deferred exact plan per compatible completion', 'prepared',
         (
-            ('crates/antecedent-io/src/cpdag_completion_artifact.rs', 'CpdagScenarioPremises', 'prepare', '783d46c6d6c8df0f273b333d51b68af7e4a655af7b3ad790ff8856561f4d1048'),
+            ('crates/antecedent-io/src/cpdag_completion_artifact.rs', 'CpdagScenarioPremises', 'prepare', '1e3b1a6b2ff9477001acea67f8c8e3fe5fe2e6ba53156a21d1c7c0dd6c6f2628'),
             ('@cpdag_scenarios.rs', None, 'prepare_cpdag_scenarios', 'ff8b1d6883e082e91d05b34d1fcd210f3a7c9aaacfba5810f15baee443306bba'),
-            ('@transport_scenarios.rs', None, 'prepare_transport_scenarios', '6b67c6ecc345cbc286482b96ad0da325e087939cb2a55b202fd127e9f5182970'),
+            ('@transport_scenarios.rs', None, 'prepare_transport_scenarios', '084f8e27640e45ad55a81de43e58569df24fbaabf2e03e04f6a2550820863f14'),
         ),
         {
             'antecedent::StudyBuilder::cpdag_completion_scenarios': ('cpdag_scenarios.rs', '9f69576ff85c058ca5d0b5699f0baa0308513ed65edffb6e5ec5c37e1993996c'),
@@ -490,8 +494,8 @@ _FAMILIES = (
     (
         'Checks the temporal decision and target law before retaining the deferred sequence plan', 'prepared',
         (
-            ('temporal_transport.rs', 'StudyBuilder', 'temporal_transport_sequence', '4739a6da4225311b32d3c9c8c184aa89956a11f38710cf84d22a26e83ce20de1'),
-            ('temporal_transport.rs', 'StudyBuilder', 'history_indexed_target_law', '55f0c47a8bbd07d3d846597d0705d11fa5fb9fdba47317a7191685e21611e60a'),
+            ('temporal_transport.rs', 'StudyBuilder', 'temporal_transport_sequence', 'f3762c8cdc5b0f5f419c5e4592d20573b7ff73d6c51cd6878bf5c66d33f36fe2'),
+            ('temporal_transport.rs', 'StudyBuilder', 'history_indexed_target_law', '24aabde3b8ed3c10ea6324050d2e7b654e67c784738a9ac225db6d609fc6f544'),
             ('@temporal_transport.rs', None, 'prepare_temporal_sequence', 'bfbdccac72760d068adef321023e32d35310662ca57027559dd157042476f71d'),
         ),
         {
@@ -502,9 +506,9 @@ _FAMILIES = (
     (
         'Checks the z-transport proof and empirical counts where requested, and binds the exact plan without running it', 'prepared',
         (
-            ('z_transport.rs', 'StudyBuilder', 'z_transport', '9fb33516b60ddd2f3e539e186e5d683cd3e99dd6c3937fa1a19db602823519ad'),
-            ('z_transport.rs', None, 'checked_program', 'fe204e5728ec1c74afb4edb2e5a6aaeafe9a7e163ecfc4906dda538c59d77fdd'),
-            ('z_transport.rs', None, 'require_empirical_counts', '95a69c59b10cdc7f5a5de1a47ccc449a0d33cb3c0a08185dd70e9a77b8108f62'),
+            ('z_transport.rs', 'StudyBuilder', 'z_transport', 'b9198d8355b5f02d63480ec71b8abdf4f8451d75914707712a4525391b2a370b'),
+            ('z_transport.rs', None, 'checked_program', 'faa8fbfc0083acb8414c4ab5fc98f20def06d9c869e2c1e05b874a7832dd2e1d'),
+            ('z_transport.rs', None, 'require_empirical_counts', '2aa8bce811413a99e49d91da4a46062323cdb0b7e3c985a64ec04414310196fa'),
             ('@transport_exact.rs', None, 'prepare_exact_z_transport', '7cd861d0278e9da6a6f94e603f0c27e0bc0c7863d76d38a444db5c227d133d0e'),
             ('@transport_exact.rs', None, 'compile_exact_z_transport', 'f06bae0b765911f2b322b67dc9bf28a9fbd4d7057b18fb4b74cd5559e8c0fbb6'),
         ),
@@ -526,8 +530,8 @@ _FAMILIES = (
     (
         'Checks and seals the declared adaptive procedure without analysing outcomes or sampling its law', 'prepared',
         (
-            ('adaptive_procedure_declaration.rs', 'AdaptiveProcedure', 'from_contract', 'eef2e8ee3d9f4fb570ea794d152f2f8859a896e3441ecc741ab6ff4eb6289b1f'),
-            ('adaptive_procedure_declaration.rs', 'AdaptiveProcedure', 'contract_agreement', 'cc45d7fee18d3d54509e6b8692a077016f74eea36c90718554fb524d4319876f'),
+            ('adaptive_procedure_declaration.rs', 'AdaptiveProcedure', 'from_contract', 'b162888f16c6a68bf60481dc3c8c48c381000673876f2e7fb7ae0ed37cf2f981'),
+            ('adaptive_procedure_declaration.rs', 'AdaptiveProcedure', 'contract_agreement', '81b31e5dfbac7a365edaf32cc1f293d94964f090e63337099891fe6c2b3528e9'),
             ('adaptive_procedure_declaration.rs', 'AdaptiveProcedure', 'sealed', '43ff0afc719faea58440695c1867840d821db4ee48ce410cf6244ff774a729fd'),
         ),
         {
@@ -546,14 +550,14 @@ _FAMILIES = (
     (
         'Projects evidence needs and next actions from the compiled identification refusal without estimating or ranking', 'prepared',
         (
-            ('evidence_plan.rs', 'Study', 'retained_failure', 'a9143f3dffb3db6dec648c024bf98fdbabcc936de738b2a84112ccc56031ded1'),
+            ('evidence_plan.rs', 'Study', 'retained_failure', '677847600ad7d5d911ca39fff1795254a54d3b39af28099af7801a93ae1171d3'),
             ('contract.rs', None, 'failure_evidence_needs', 'ee5299fc3af44cf3d5855cc5cdc1cee72f0b3658dd7387e42a05f1501f26af03'),
             ('contract/evidence_needs.rs', None, 'derive', '912cc11c8ddf8895088323db96d092dab7d3e0c75911efe5f39dc829fca8c327'),
             ('contract/failure_inputs.rs', None, 'failure_inputs_of', 'ef9761dd6f23bd271d1215dd5ccd49c8dd67ed1de01b091b9b08dc9de5e6be5d'),
             ('fallback.rs', None, 'failure_capability', '9c00c18e103957ae69981d26bb4cd55ef13ddd380b5647919e2ffc67765862d1'),
             ('fallback.rs', None, 'failure_capability_parts', '07f65371677f55b15bd051439818a95343f5982b4df1f85844083b2c66a4c5e9'),
-            ('crates/antecedent-design/src/failure_routes.rs', None, 'failure_routes', 'd82dce1a9238b8bc1f01262f73524ab7a19b6763533496d7c64e7e921e60e798'),
-            ('crates/antecedent-design/src/candidate_generation.rs', None, 'generate_candidates', '5678541a7cdb96c91c037d7bd42cf5f592c699602660e214fb19063ca6c5f9c5'),
+            ('crates/antecedent-design/src/failure_routes.rs', None, 'failure_routes', '270c6c8e045fcca67507353389d3b8410c3a7995c5ea25636eb5580a4260c2f0'),
+            ('crates/antecedent-design/src/candidate_generation.rs', None, 'generate_candidates', '840ef2634b11413d341abfaa9aa049f0f20bc4125fe02b3591b36320bc61dca4'),
             ('execute/compile.rs', 'super::Study', 'compile_for_goal', '75749b25479e52609edd1b262d2eafad6ed99d608972819634b76a1fe445e428'),
             ('execute/compile.rs', 'super::Study', 'compile_with_retained_identification', 'c20018c292b39d100dd73f3d2e9c5ae71ce9a5b36d04456547c16cd398a8dc74'),
             ('execute/compile.rs', 'super::Study', 'compile_with_route', '4418a3e5a1916fbe78d08cb5970ae5c55c6ea984132ffb22acf03fb29cc55711'),
@@ -567,8 +571,8 @@ _FAMILIES = (
     (
         'Rechecks the analysis rows against the retained split and binds them without refitting discovery', 'consumer',
         (
-            ('crates/antecedent-discovery/src/selective/reuse.rs', 'SampleSplitReceipt', 'verify_against_source', 'ae4bbda828f6c738e540fdf67d6710b91d21ad9ce0011923985253ea0c0602d8'),
-            ('crates/antecedent-discovery/src/selective/reuse.rs', 'SampleSplitReceipt', 'check_analysis_table', 'f497b5153824617e308d156fafa4cc81302ae77b77eb728193ab9052c98b22dd'),
+            ('crates/antecedent-discovery/src/selective/reuse.rs', 'SampleSplitReceipt', 'verify_against_source', 'a09277d58c4bfa874501ec9259528bf5ba0be31eca4ae3e24e56f30bb505cdba'),
+            ('crates/antecedent-discovery/src/selective/reuse.rs', 'SampleSplitReceipt', 'check_analysis_table', 'd515b5686c09c7f8a7ddf2bdc7a1d1ca3c69c083d932927f06a6d23fb358922f'),
         ),
         {
             'antecedent::analysis::sample_split_analysis::SplitDiscovery::check_analysis_table': ('sample_split_analysis.rs', 'd47f0399ff06e0ed929b88221bb1ec954c2af2cd611db28af21536d0cb28f55c'),

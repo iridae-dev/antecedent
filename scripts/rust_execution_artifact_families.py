@@ -87,7 +87,7 @@ _REVIEWS = {
         "computed", "Admits and seals the exact categorical fit with the declared row semantics", (),
     ),
     ("dose_grid_functional.rs", "DoseGridFunctional", "evaluate_with_context"): (
-        "computed", "Admits the local quadratic row or forwards the declared bias-aware artifact",
+        "computed", "Admits the local quadratic row (under the quadratic-dose unit when it attests an exact quadratic mean) or forwards the declared bias-aware artifact",
         (
             (_DOSE_BIAS, "Study", "seal_dose_grid_bias_aware"),
             (_DOSE_BIAS, "CompiledDoseGridBiasAware", "evaluate"),
@@ -158,7 +158,7 @@ _BODIES = {
     ('compiled_dose_grid_bias_aware.rs', 'CompiledDoseGridBiasAware', 'evaluate'): "58946b577b2beb6e74c1b716782c32af3cbdb5d37a4ad2c91a4f978cdb128c41",
     ('compiled_dose_grid_bias_aware.rs', 'CompiledDoseGridBiasAware', 'execute'): "475df70094a85c6c36299fd74f7f70a09c19d396381200356160124dba6ae86f",
     ('compiled_dose_grid_bias_aware.rs', 'Study', 'seal_dose_grid_bias_aware'): "e48274abb5b8851c28e698dad9a82170fa8ad5e33bb9d97a86e2ca6bde45ae17",
-    ('dose_grid_functional.rs', 'DoseGridFunctional', 'evaluate_with_context'): "18bd5b2faeecddaa618da7dfa75ee9e1b3ffda3be0b16a6f8cf77bce54a1af72",
+    ('dose_grid_functional.rs', 'DoseGridFunctional', 'evaluate_with_context'): "a694f0be4390240d1e5a693202a259cd84ffb735aec0aca2ac1878d82e8a9894",
     ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity'): "c598c1be6b422a40b125adc960c3715538ff53fb1aabef721fb383426312f0b8",
     ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity_at_treatment_level'): "1af14361bcdc0cc03968b6060a2226cd8e383a6230b5f306f10e7a83a86acc4e",
     ('exact.rs', 'PreparedStudy<ExactPreparedState>', 'mechanism_sensitivity_conditional_mechanism'): "f82b7a91addb04837ba843f73c0dca1670070a2f8625a97dccfc4f24306c7084",
