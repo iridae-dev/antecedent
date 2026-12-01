@@ -30,7 +30,6 @@ use super::structure_route::{
     DiscoverData, DiscoveredStructure, DiscoverySpec, admit, panel_of_units, run_discovery,
 };
 use crate::error::CausalError;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Stage name of a stability search, for cancellation.
 const STABILITY_STAGE: &str = "discover.stability";
@@ -374,10 +373,14 @@ pub fn published_stability_frequencies(
     requested: u32,
     ctx: &ExecutionContext,
 ) -> Result<StructureStability, CausalError> {
-    let publication = begin_publication(
-        Some(ctx),
-        &SupportKey::Unit(UnitId::new("discovery.structure_posterior")),
+    let (_, publication) = crate::analysis::supplied_terminal::enter_family(
+        ctx,
+        crate::planner::lowered::ProgramCell::StructureStabilityFrequencies,
         "tabulate",
+        crate::analysis::supplied_terminal::rendered_question(
+            "antecedent.discovery.structure_stability.v1",
+            &[&reference, &resamples, &requested],
+        ),
     )
     .map_err(|error| CausalError::Compile { message: error.to_string() })?;
     publication.finish(
