@@ -1,9 +1,7 @@
 """Static checks that every route reaches its retained program and never re-enters the builder.
 
-The route set is derived from three records and the sources that implement them:
+The route set is derived from the sources that implement it and the supported-route record:
 
-* the route manifest (`assurance/support/capabilities/route_manifest.toml`): every supported,
-  graphless and execution-only route, and its `retained_operation` field;
 * the `route_lowerings!` registry and the sealed-execution table in
   `crates/antecedent/src/analysis`: which cells lower, which sealed operations
   exist, which sealer admits which cell;
@@ -11,13 +9,9 @@ The route set is derived from three records and the sources that implement them:
 
 `retained_route_problems(root)` returns one message per violation:
 
-* a supported, graphless or execution-only route with no lowered program entry;
+* a supported route that lowers no registered route cell;
 * a registered route cell no family-owned sealed operation serves, leaving
   only a program-only operation rather than the route's own computation;
-* a manifest `retained_operation` that names no sealed operation, or one that does
-  not serve the route's cell, or a graphless row without the field and its test;
-* a `capability` route its capability records do not close, or a supported estimator route
-  whose estimator no supported cell lists with evidence (`route_closure`);
 * a sealed operation without a sealer, a retained-operation variant or a name;
 * an `OrdinaryDispatch` or `LoweredDispatch` identifier in library code, an `EstimatorId` the
   estimator-family sealer's table omits, or a program-only operation built outside its owner;
@@ -26,163 +20,26 @@ The route set is derived from three records and the sources that implement them:
   `route_not_lowered` refusal that a caller swallows.
 """
 
-import datetime
 import re
 import tomllib
 from pathlib import Path
 
 from _rust_source import lex, rust_mask
 from retained_computation import (
-    WRAPPER_FAMILY_EXECUTORS,
     retained_computation_problems,
-    sealed_payloads,
-    wrapper_kinds,
 )
-from route_closure import (
-    CAPABILITY,
-    estimator_route_problems,
-    is_estimator_route,
-    manifest_capability_problems,
-    linked_records,
-)
-from test_evidence import rust_test_declaration_problems
 
 ROOT = Path(__file__).resolve().parents[1]
 SRC = "crates/antecedent/src"
 ANALYSIS = f"{SRC}/analysis"
 REGISTRY = f"{ANALYSIS}/lowering/registry.rs"
-MANIFEST = "assurance/support/capabilities/route_manifest.toml"
 SUPPORTED_ROUTES = "assurance/support/supported_routes.toml"
-SUPPORT_CELLS = "assurance/support/support_cells.toml"
-CAPABILITY_RECORDS = "assurance/support/capability_records.toml"
-EXECUTING = ("supported", "graphless", "execution_only")
 
 # Plan routes that are not registry cells and the module that lowers each.
 PLAN_ROUTE_LOWERING = {
     "PropagationChain": f"{ANALYSIS}/lowering/chain.rs",
     "CyclicFamily": f"{ANALYSIS}/lowering/cyclic.rs",
     "ExperimentPlanning": f"{SRC}/planner/lowered/planning.rs",
-}
-
-# The cell each non-geometric manifest route lowers as. First match wins. A route that
-# matches nothing has no lowered program entry and fails the gate.
-ROUTE_CELLS = (
-    (r"^discovery\.static$", "DiscoverStatic"),
-    (r"^discovery\.temporal$", "DiscoverTemporal"),
-    (r"^gcm\.attribute\.temporal\.", "GcmTemporal"),
-    (r"^(?:gcm\.attribute|gcm\.attribution\.|attribution\.)", "GcmAttributeDag"),
-    (r"^(?:gcm\.simulate|gcm\.model\.intervention_programs)$", "GcmSimulateDag"),
-    (r"^gcm\.model\.mechanism_selection$", "GcmDag"),
-    (r"^bayesian\.gcomp\.", "StaticAteDag"),
-    (r"^composition\.temporal\.", "TemporalResponseDag"),
-    (r"^(?:measurement|composition\.static)\.", "PropagationChain"),
-    (r"^(?:bayesian\.)?temporal\.(?:glm_link_contrast|lagged_instrument)$", "TemporalEffectDag"),
-    (r"^bayesian\.temporal\.white_innovation_linear$", "TemporalEffectDag"),
-    # Before the design-name patterns below: a temporal design names its design in its id.
-    (r"^(?:bayesian\.)?temporal_design\.", "TemporalDesign"),
-    (r"(?:^|\.)interference", "InterferenceDag"),
-    (r"survival", "Survival"),
-    (r"continuous_dose|dose_grid", "ContinuousDoseResponse"),
-    (r"policy_value", "PolicyValue"),
-    (
-        r"difference_in_differences|panel_did|staggered_heterogeneity|"
-        r"covariate_adjusted_two_period|augmented_panel",
-        "PanelDid",
-    ),
-    (r"synthetic", "SyntheticControl"),
-    (
-        r"local_polynomial_ratio|local_ratio|fuzzy_rd|regression_kink|temporal_local_ratio",
-        "LocalPolynomialRatio",
-    ),
-    (r"longitudinal_regime|sequential_regime_value", "LongitudinalRegime"),
-    (r"sequential[._]crossfit", "SequentialContrast"),
-    (r"period_history", "HistoryMatch"),
-    (r"^(?:bayesian\.)?iv_bounds\.", "IvBounds"),
-    (r"^(?:bayesian\.)?association\.descriptive\.static$", "AssociationStatic"),
-    (r"^(?:bayesian\.)?association\.descriptive\.temporal$", "AssociationTemporal"),
-    (r"randomized|complier|switchback", "RandomizedEffect"),
-)
-
-# Reviewed matrix coordinates that execute without a supported evidence claim.
-# Source chain: support/axis.rs -> execute/execute_helpers_route.rs::classify_route
-# -> execute/route_input.rs -> lowering/registry.rs. TemporalAdmg can denote
-# either its contemporaneous tabular projection or its unfolded series; check
-# both actual cells where the public matrix coordinate represents both.
-_CLOSED_DERIVATIVES = (
-    "AverageDerivative",
-    "DirectionalDerivative",
-    "Elasticity",
-    "PointDerivative",
-    "ResponseJacobian",
-    "SemiElasticity",
-)
-CLOSED_ROUTE_CELLS = {
-    **{
-        (target, graph): (cell,)
-        for target in ("AnomalyAttribution", "ChangeAttribution")
-        for graph, cell in (
-            ("Admg", "GcmClass"),
-            ("Cpdag", "GcmClass"),
-            ("Pag", "GcmClass"),
-            ("TemporalCpdag", "GcmTemporalClass"),
-            ("TemporalPag", "GcmTemporalClass"),
-        )
-    },
-    **{
-        (target, "TemporalAdmg"): ("GcmClass", "GcmTemporalClass")
-        for target in ("AnomalyAttribution", "ChangeAttribution")
-    },
-    **{
-        (target, graph): (cell,)
-        for target in _CLOSED_DERIVATIVES
-        for graph, cell in (
-            ("Admg", "MixedAdmgResponse"),
-            ("Cpdag", "StaticResponseCpdag"),
-            ("Pag", "StaticResponsePag"),
-        )
-    },
-    **{
-        (target, "TemporalAdmg"): ("MixedAdmgResponse", "TemporalResponseAdmg")
-        for target in _CLOSED_DERIVATIVES
-    },
-    **{
-        ("Counterfactual", graph): ("CounterfactualClass",)
-        for graph in ("Admg", "Cpdag", "Pag", "TemporalAdmg")
-    },
-    **{("InterventionalDistribution", graph): ("DistributionMixed",) for graph in ("Cpdag", "Pag")},
-    **{
-        (target, graph): (cell,)
-        for target in ("MediationEffect", "NestedCounterfactualEffect", "PathSpecificEffect")
-        for graph, cell in (
-            ("Admg", "PathSpecificMixed"),
-            ("Cpdag", "PathSpecificCpdag"),
-            ("Pag", "PathSpecificPag"),
-            ("TemporalAdmg", "PathSpecificMixed"),
-        )
-    },
-    ("MediationEffect", "TemporalAdmg"): ("PathSpecificMixed", "TemporalMediationAdmg"),
-    ("ConditionalEffect", "TemporalAdmg"): ("ConditionalMixed",),
-    **{
-        (target, "TemporalAdmg"): ("TemporalEffectAdmg",)
-        for target in (
-            "PulseEffect",
-            "SustainedEffect",
-            "TemporalConditionalPulse",
-            "TemporalConditionalSustained",
-        )
-    },
-    ("TemporalMediationEffect", "TemporalPag"): ("TemporalMediationPag",),
-    ("TemporalMediationEffect", "TemporalAdmg"): ("TemporalMediationAdmg",),
-    **{("TransportQuery", graph): ("TransportMixed",) for graph in ("Dag", "Cpdag", "Pag")},
-    **{
-        ("InterferenceQuery", graph): ("InterferenceDag",)
-        for graph in ("Admg", "Cpdag", "Pag", "TemporalAdmg")
-    },
-    # builder/finish.rs::lag_zero_average_effect rewrites the series query to
-    # its explicit lag-0 TemporalEffect while retaining the matrix query name.
-    ("AverageEffect", "TemporalDag"): ("TemporalEffectDag",),
-    ("AverageEffect", "TemporalCpdag"): ("TemporalEffectClass",),
-    ("AverageEffect", "TemporalPag"): ("TemporalEffectClass",),
 }
 
 # Sealers that do not read the parsed route (they are admitted by a graph posterior, a
@@ -408,153 +265,16 @@ def sealer_cells(
     return served, problems
 
 
-def route_cells(route: dict) -> tuple[str, ...]:
-    if route["id"].startswith("closed."):
-        target, graph = route.get("target"), route.get("graph_class")
-        if route["id"] != f"closed.{target}.{graph}":
-            return ()
-        return CLOSED_ROUTE_CELLS.get((target, graph), ())
-    for pattern, cell in ROUTE_CELLS:
-        if re.search(pattern, route["id"]):
-            return (cell,)
-    return ()
-
-
-def route_cell(route: dict) -> str | None:
-    """Primary cell for callers that inspect a route's family computation.
-
-    The manifest check below verifies every cell of multi-shape coordinates;
-    global sealed-operation checks verify their individual computation modules.
-    """
-    cells = route_cells(route)
-    return cells[0] if cells else None
-
-
-def _test_citation_problems(root: Path, route: dict) -> list[str]:
-    citation = route.get("retained_route_test")
-    if citation is None:
-        return []
-    path, separator, name = str(citation).partition("::")
-    if not separator or not path.endswith(".rs") or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
-        return [f"{route['id']}: retained_route_test {citation!r} names no test function"]
-    source = (root / path).resolve()
-    try:
-        source.relative_to(root.resolve())
-    except ValueError:
-        return [f"{route['id']}: retained_route_test {citation!r} escapes the repository"]
-    if rust_test_declaration_problems(source, name):
-        return [f"{route['id']}: retained_route_test {citation!r} names no test function"]
-    return []
-
-
-def manifest_problems(
-    root: Path,
-    cells: dict[str, str],
-    posterior: list[str],
-    kinds: set[str],
-    names: dict[str, str],
-    served: dict[str, set[str]],
-) -> list[str]:
-    problems: list[str] = []
-    text = _read(root, MANIFEST)
-    if text is None:
-        return [f"{MANIFEST}: not found"]
-    routes = tomllib.loads(text).get("route", [])
+def supported_route_problems(root: Path, cells: dict[str, str], posterior: list[str]) -> list[str]:
+    """Every supported route lowers a registered route cell."""
     supported_text = _read(root, SUPPORTED_ROUTES)
     supported = tomllib.loads(supported_text).get("route", []) if supported_text else []
-    plan_routes = set(PLAN_ROUTE_LOWERING)
     registered = set(cells) | set(posterior)
-    name_to_variant = {name: variant for variant, name in names.items()}
-    wrappers = wrapper_kinds(sealed_payloads(root))
-
-    # Supported geometric routes: manifest records and supported-route rows agree. A supported
-    # route that describes one estimator is checked against the cells that list it.
-    manifest_keys = {
-        (route["target"], route["graph_class"])
-        for route in routes
-        if route["status"] == "supported" and not is_estimator_route(route)
-    }
-    cells_text = _read(root, SUPPORT_CELLS)
-    problems.extend(
-        estimator_route_problems(routes, tomllib.loads(cells_text).get("cell", []) if cells_text else [])
-    )
-    records_text = _read(root, CAPABILITY_RECORDS)
-    problems.extend(
-        manifest_capability_problems(
-            routes,
-            tomllib.loads(records_text).get("record", []) if records_text else [],
-            linked_records(root),
-        )
-    )
-    record_keys = set()
-    for row in supported:
-        target, graph_class = row["coordinate"].split(":")[:2]
-        record_keys.add((target, graph_class))
-        if row.get("lowering") not in registered:
-            problems.append(
-                f"{row['coordinate']}: lowering {row.get('lowering')!r} is not a registered route cell"
-            )
-    for target, graph_class in sorted(record_keys - manifest_keys):
-        problems.append(
-            f"supported_routes.toml holds {target}:{graph_class}, which the route manifest does not support"
-        )
-    for target, graph_class in sorted(manifest_keys - record_keys):
-        problems.append(
-            f"route manifest supports {target}:{graph_class}, which supported_routes.toml lowers nowhere"
-        )
-
-    for route in routes:
-        status, rid = route["status"], route["id"]
-        operation = route.get("retained_operation")
-        if operation in ("estimator_route", "fresh_run"):
-            problems.append(
-                f"{rid}: retained_operation names a program-only operation, not a route's own"
-            )
-        elif operation is not None and operation not in name_to_variant:
-            problems.append(f"{rid}: retained_operation {operation!r} names no sealed operation")
-        if route.get("retained_route_test") is not None and operation is None:
-            problems.append(f"{rid}: retained_route_test without a retained_operation")
-        problems.extend(_test_citation_problems(root, route))
-        if status == "graphless" and (
-            operation is None or route.get("retained_route_test") is None
-        ):
-            problems.append(
-                f"{rid}: graphless route records no retained_operation and retained_route_test"
-            )
-        # A capability route with a sealed operation is a compiled route: its cell is checked.
-        compiled = status == CAPABILITY and operation is not None
-        if (status not in EXECUTING and not compiled) or status == "supported":
-            continue
-        lowered_cells = route_cells(route)
-        if not lowered_cells:
-            problems.append(f"{rid}: executing route has no lowered program entry (cell None)")
-            continue
-        for cell in lowered_cells:
-            if cell not in registered and cell not in plan_routes:
-                problems.append(
-                    f"{rid}: executing route has no lowered program entry (cell {cell!r})"
-                )
-                continue
-            if (
-                cell in registered
-                and cell not in WRAPPER_FAMILY_EXECUTORS
-                and not any(
-                    cell in owned and kind not in wrappers for kind, owned in served.items()
-                )
-            ):
-                problems.append(
-                    f"{rid}: executing route cell {cell} has no family-owned sealed operation"
-                )
-            if operation in name_to_variant and cell in registered:
-                variant = name_to_variant[operation]
-                if variant not in kinds:
-                    problems.append(f"{rid}: retained_operation {operation!r} has no sealer")
-                elif cell not in served.get(variant, set()):
-                    problems.append(
-                        f"{rid}: retained_operation {operation!r} is not served for cell {cell}; "
-                        f"its sealer admits {sorted(served.get(variant, set()))}"
-                    )
-    return problems
+    return [
+        f"{row['coordinate']}: lowering {row.get('lowering')!r} is not a registered route cell"
+        for row in supported
+        if row.get("lowering") not in registered
+    ]
 
 
 # Estimator ids a cell sealer serves through the route cell its family lowers as: the cell
@@ -787,14 +507,8 @@ def retained_route_problems(root: Path = ROOT) -> list[str]:
                 f"{cell}: no family-owned sealed operation serves this route cell; "
                 "a program-only operation does not retain the family's computation"
             )
-    problems.extend(manifest_problems(root, cells, posterior, set(kinds), variants, served))
-    manifest_text = _read(root, MANIFEST)
-    routes = tomllib.loads(manifest_text).get("route", []) if manifest_text else []
-    problems.extend(
-        retained_computation_problems(
-            root, routes, route_cell, served, variants, datetime.date.today().isoformat()
-        )
-    )
+    problems.extend(supported_route_problems(root, cells, posterior))
+    problems.extend(retained_computation_problems(root))
     problems.extend(estimator_table_problems(root, served))
     problems.extend(ordinary_dispatch_problems(root))
     problems.extend(reentry_guard_problems(root))

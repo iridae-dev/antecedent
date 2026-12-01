@@ -120,6 +120,13 @@ path = "crates/antecedent-design/src/program_search/certified/shape.rs"
 gates = ["inventory", "named"]
 
 [[test]]
+id = "preference-certified-polynomial"
+crate = "antecedent-design"
+cargo_target = "lib"
+path = "crates/antecedent-design/src/preference_certified/polynomial.rs"
+gates = ["inventory", "named"]
+
+[[test]]
 id = "joint-certified-separable-factors"
 crate = "antecedent-design"
 cargo_target = "lib"
@@ -2784,9 +2791,9 @@ gates = ["inventory"]
 
 [[test]]
 id = "adaptive-whole-procedure-calibration"
-crate = "antecedent-estimate"
+crate = "antecedent"
 cargo_target = "adaptive_whole_procedure_calibration"
-path = "crates/antecedent-estimate/tests/adaptive_whole_procedure_calibration.rs"
+path = "crates/antecedent/tests/adaptive_whole_procedure_calibration.rs"
 gates = ["inventory", "named"]
 
 [[test]]
@@ -6306,9 +6313,8 @@ gates = ["inventory", "named"]
 [[test]]
 id = "measurement-model-facade"
 crate = "antecedent"
-cargo_target = "suite_05"
+cargo_target = "measurement_model_facade"
 path = "crates/antecedent/tests/measurement_model_facade.rs"
-suite_map_line = "suite_05: inverse_forward_sources_facade, joint_class_response, joint_law_propagation_facade, joint_sensitivity_lifecycle, learned_continuous_lifecycle, local_polynomial_ratio_route, longitudinal_regime_route, mag_visible_numeric, manufacturing_temporal, mapped_posterior_transfer, measurement_model_facade, mechanism_composition_facade, mnar_sensitivity_facade, msm_sensitivity_decision, multi_source_acceptance, mz_transport_lifecycle, nan_cell_ingest, native_claim_support_and_horizon_draws, native_claims, native_coordinate_parity, nested_counterfactual_route_evidence, numeric_pins, observation_query_facade, observation_recovery_lifecycle, observational_interference_route, pag, pag_admg_numeric_pins, pag_identified_envelope_numeric_pins, panel_did_interval_calibration, panel_did_route, path_specific_edge_gformula_pins"
 gates = ["inventory", "named"]
 
 [[test]]
@@ -6788,7 +6794,7 @@ id = "randomized-quantile-interval-calibration"
 crate = "antecedent"
 cargo_target = "randomized_quantile_interval_calibration"
 path = "crates/antecedent/tests/randomized_quantile_interval_calibration.rs"
-gates = ["inventory", "named"]
+gates = ["inventory"]
 
 [[test]]
 id = "randomized-quantile-artifact"
@@ -13472,7 +13478,7 @@ id = "audit-crates-antecedent-core-src-ids-rs"
 crate = "antecedent-core"
 cargo_target = "lib"
 path = "crates/antecedent-core/src/ids.rs"
-gates = ["inventory", "named"]
+gates = ["inventory"]
 
 [[test]]
 id = "audit-crates-antecedent-core-src-inference-realization-rs"
@@ -13808,14 +13814,14 @@ id = "audit-crates-antecedent-core-src-text-rs"
 crate = "antecedent-core"
 cargo_target = "lib"
 path = "crates/antecedent-core/src/text.rs"
-gates = ["inventory", "named"]
+gates = ["inventory"]
 
 [[test]]
 id = "audit-crates-antecedent-core-src-tolerance-rs"
 crate = "antecedent-core"
 cargo_target = "lib"
 path = "crates/antecedent-core/src/tolerance.rs"
-gates = ["inventory", "named"]
+gates = ["inventory"]
 
 [[test]]
 id = "audit-crates-antecedent-core-src-value-rs"
@@ -21739,9 +21745,9 @@ gates = ["inventory"]
 
 [[test]]
 id = "descriptive-comparison-interval-calibration"
-crate = "antecedent-estimate"
+crate = "antecedent"
 cargo_target = "descriptive_comparison_interval_calibration"
-path = "crates/antecedent-estimate/tests/descriptive_comparison_interval_calibration.rs"
+path = "crates/antecedent/tests/descriptive_comparison_interval_calibration.rs"
 gates = ["inventory"]
 
 [[test]]

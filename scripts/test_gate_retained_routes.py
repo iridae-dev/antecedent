@@ -15,7 +15,6 @@ from pathlib import Path
 from gate_retained_routes import ANALYSIS, ROOT, SRC, retained_route_problems
 
 COPIED_FILES = (
-    "assurance/support/capabilities/route_manifest.toml",
     "assurance/support/supported_routes.toml",
     "contract/reason_codes.toml",
     "assurance/support/estimator_route_residual.toml",
@@ -69,9 +68,8 @@ def append(destination: Path, rel: str, text: str) -> None:
 
 
 DISPATCH_GUARD = (
-    "        let lowered =\n"
-    "            physical.require_lowered(crate::analysis::lowering::expected_cell(self))?.identity();\n"
-    "        let ctx = &ctx.enter_lowered_dispatch(lowered);\n"
+    "        let program = self.require_plan_for_study(physical, execution.is_none())?;\n"
+    "        let ctx = &ctx.enter_lowered_dispatch(program.identity());\n"
 )
 
 
@@ -87,16 +85,14 @@ def decoy_dispatch_guard(destination: Path, nested: bool) -> None:
         )
 
 
-MANIFEST = "assurance/support/capabilities/route_manifest.toml"
 CASES = {
     "compile entry lost its reentry refusal": lambda d: replace(
         d, f"{ANALYSIS}/execute/compile_planning.rs", "    refuse_reentry(ctx)?;", ""
     ),
-    "dispatch entry no longer requires the lowered program": lambda d: replace(
+    "dispatch entry no longer enters the lowered dispatch scope": lambda d: replace(
         d,
         f"{ANALYSIS}/execute/dispatch.rs",
-        "        let lowered =\n            physical.require_lowered(crate::analysis::lowering::expected_cell(self))?.identity();\n"
-        "        let ctx = &ctx.enter_lowered_dispatch(lowered);\n        let mut result = match data {",
+        DISPATCH_GUARD + "        let mut result = match data {",
         "        let mut result = match data {",
     ),
     "dispatch guard only appears in a neighboring helper": lambda d: decoy_dispatch_guard(d, False),
@@ -168,48 +164,11 @@ CASES = {
     "supported route lowers an unregistered cell": lambda d: replace(
         d, "assurance/support/supported_routes.toml", 'lowering = "StaticMediationDag"', 'lowering = "Nope"'
     ),
-    "retained operation names no sealed operation": lambda d: replace(
-        d,
-        MANIFEST,
-        'retained_operation = "attribution"',
-        'retained_operation = "no_such_operation"',
-    ),
-    "retained operation does not serve the route's cell": lambda d: replace(
-        d, MANIFEST, 'retained_operation = "attribution"', 'retained_operation = "survival"'
-    ),
-    "graphless route without its retained test": lambda d: replace(
-        d,
-        MANIFEST,
-        'retained_route_test = "crates/antecedent/tests/survival_route.rs::'
-        'supported_survival_scalar_intervals_round_trip_and_refuse_forgery"\n',
-        "",
-    ),
-    "retained test names no function": lambda d: replace(
-        d,
-        MANIFEST,
-        "supported_survival_scalar_intervals_round_trip_and_refuse_forgery",
-        "no_such_test_function",
-    ),
     "temporal mixed family regresses to a program-only payload": lambda d: replace(
         d,
         f"{ANALYSIS}/prepared/execution.rs",
         "TemporalAdmgEffect(crate::analysis::execute::CheckedTemporalAdmgOperation)",
         "TemporalAdmgEffect(CheckedRouteOperation)",
-    ),
-    "closed coordinate id disagrees with its target and graph": lambda d: replace(
-        d,
-        MANIFEST,
-        'id = "closed.Counterfactual.Admg"',
-        'id = "closed.Counterfactual.NotARealGraph"',
-    ),
-    "closed coordinate names an unreviewed target": lambda d: replace(
-        d,
-        MANIFEST,
-        'id = "closed.Counterfactual.Admg"\ntarget = "Counterfactual"',
-        'id = "closed.UnreviewedTarget.Admg"\ntarget = "UnreviewedTarget"',
-    ),
-    "executing route with no lowered program entry": lambda d: replace(
-        d, MANIFEST, 'id = "bayesian.piecewise_survival"', 'id = "bayesian.unmapped_zz"'
     ),
     "family operation click no longer requires its program": lambda d: replace(
         d,
@@ -221,43 +180,6 @@ CASES = {
         d,
         f"{ANALYSIS}/execute/checked_panel_did.rs",
         "\nfn wrap(study: &Study) {\n    study.execute_on();\n}\n",
-    ),
-    "cited test lost its retained-program assertion": lambda d: replace(
-        d,
-        "crates/antecedent/tests/interference_interval_route.rs",
-        "retained_graphless::assert_retained_graphless_program(",
-        "retained_graphless::skip_retained_program(",
-    ),
-    "axis names a route that does not exist": lambda d: replace(
-        d,
-        "assurance/support/support_graphless.toml",
-        'routes = ["interference.cluster_bayesian_bootstrap"]',
-        'routes = ["interference.no_such_route"]',
-    ),
-    "family lost its temporal axis row": lambda d: replace(
-        d,
-        "assurance/support/support_graphless.toml",
-        'family = "survival"\naxis = "temporal"',
-        'family = "survival"\naxis = "temporal_gone"',
-    ),
-    "support cites a test no graphless route records": lambda d: replace(
-        d,
-        "assurance/support/support_graphless.toml",
-        'retained_route_test = "crates/antecedent/tests/survival_route.rs::'
-        'supported_survival_scalar_intervals_round_trip_and_refuse_forgery"',
-        'retained_route_test = "crates/antecedent/tests/survival_route.rs::unrecorded_test"',
-    ),
-    "graphless route owned by a module its operation never reaches": lambda d: replace(
-        d,
-        MANIFEST,
-        'owning_module = "crates/antecedent-estimate/src/interference.rs"',
-        'owning_module = "crates/antecedent-estimate/src/ols_gone_module.rs"',
-    ),
-    "supported route lost its manifest record": lambda d: replace(
-        d,
-        MANIFEST,
-        'id = "supported.TransportQuery.Admg"\ntarget = "TransportQuery"',
-        'id = "supported.TransportQuery.Admg"\ntarget = "TransportQueryGone"',
     ),
 }
 

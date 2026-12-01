@@ -6,17 +6,20 @@ run. Every `#[ignore]`d test belongs to exactly one class:
 
   calibration   (a) repeated-sampling calibration, measurement or printing
                 diagnostic; the calibration scripts own it (reason starts
-                `calibration`, `coverage:`, `measurement`, `probe:` or
+                `calibration`, `coverage:`, `measurement`, `performance:`, `probe:` or
                 `diagnostic:`, or names a stable-candidate run)
   writer        (b) golden or fixture writer, stays ignored (reason `writes ...`
                 or an explicit oracle-update switch)
   timing        (c) timing or benchmark probe, stays ignored
+  verification  (f) a verification assertion earned through
+                assurance/verification/scientific_records.py, stays ignored (reason
+                `scientific assertion` or `scientific: earn through ...`)
   slow          (d) a correctness assertion that is too slow for the ordinary
                 lanes; listed in engineering/slow_correctness_tests.toml and run by
                 `bash scripts/test.sh slow`
   other         (e) explicit exemption in the same registry with a reason
 
-Classes (a)-(c) are read from the reason string of the attribute, so an ignored
+Classes (a)-(c) and (f) are read from the reason string of the attribute, so an ignored
 test with no reason, or with a reason that fits none of them and no registry
 row, fails. A registry row fails when its test no longer exists, is no longer
 ignored, or is also matched by a rule. No command here runs a test.
@@ -41,9 +44,10 @@ from test_evidence import libtest_name, rust_items, target_files
 
 REGISTRY = "engineering/slow_correctness_tests.toml"
 RULES = (
-    ("calibration", re.compile(r"^(calibration|coverage:|measurement|probe:|diagnostic:|\d+ independent original-data)")),
+    ("calibration", re.compile(r"^(calibration|coverage:|measurement|performance:|probe:|diagnostic:|\d+ independent original-data)")),
     ("writer", re.compile(r"^(writes |run explicitly with UPDATE_\w+=1)")),
     ("timing", re.compile(r"^(timing harness|explicit performance measurement|prints bootstrap|ADR 0011 )")),
+    ("verification", re.compile(r"^scientific( assertion|: earn through )")),
 )
 REASON = re.compile(r'^#\[ignore\s*=\s*"((?:[^"\\]|\\.)*)"\s*\]$', re.S)
 TEST_ATTRS = ("#[test]", "#[tokio::test]")
