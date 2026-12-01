@@ -151,8 +151,13 @@ fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
             format!("graphless.{}.{}.{}", get("family"), get("design"), get("method"))
         })
         .collect();
-    let graphless_tests: BTreeSet<String> =
-        rows.iter().filter_map(|r| value(r, "retained_route_test")).collect();
+    // A retained test moved beside the assertions of its file keeps its name: the previous
+    // inventory cites `<stem>.rs::name`, the current one `<stem>_engineering.rs::name`.
+    let graphless_tests: BTreeSet<String> = rows
+        .iter()
+        .filter_map(|r| value(r, "retained_route_test"))
+        .map(|test| test.replacen("_engineering.rs::", ".rs::", 1))
+        .collect();
     // Capability records the support model supports.
     let supported_records: BTreeSet<String> =
         tables(&read("assurance/support/capability_records.toml"), "[[record]]")
