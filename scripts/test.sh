@@ -256,9 +256,11 @@ python_engineering_tests() {
 engineering_tests() {
   # The script suite does not consume Rust artifacts: it runs beside the workspace build.
   # The script tests check the compile environment the verification lane earns under,
-  # so they run without this lane's Cargo profile overrides.
+  # so they run without this lane's Cargo profile overrides. The publication tests read
+  # rendered notebook previews; the docs workflow renders them and runs those tests.
   env -u CARGO_PROFILE_TEST_OPT_LEVEL -u CARGO_PROFILE_TEST_DEBUG -u CARGO_INCREMENTAL \
-    ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" &
+    ANTECEDENT_SCRIPT_TEST_JOBS="${ANTECEDENT_SCRIPT_TEST_JOBS:-3}" uv run --frozen --script "$ROOT/scripts/run_script_tests.py" \
+    --exclude-module test_docs_publication &
   local script_pid=$! status=0
   engineering_tests_of "${workspace[@]}" || status=$?
   wait "$script_pid" || status=$?

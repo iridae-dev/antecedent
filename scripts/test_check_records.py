@@ -42,7 +42,7 @@ class Currency(unittest.TestCase):
                   patch.object(records, "report_status", return_value=0),
                   redirect_stdout(io.StringIO())):
                 self.assertEqual(check_records.verification(path), 0)
-            self.assertEqual(json.loads(path.read_text()), [["crates/c/tests/t.rs", "a"]])
+            self.assertEqual(json.loads(path.read_text(encoding="utf-8")), [["crates/c/tests/t.rs", "a"]])
             path.unlink()
             with (patch.object(records, rows, return_value=[row]),
                   patch.object(records, "classify", return_value=([row], [])),
