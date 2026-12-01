@@ -398,6 +398,17 @@ impl FamilyPublication {
     pub(crate) fn returned(self) {
         let _ = self.finish(Ok::<(), ()>(()));
     }
+
+    /// Record that the entry returned its result with an interval of `method`. The program
+    /// of a family states its interval through its claim.
+    pub(crate) fn returned_interval(self, method: &str) {
+        match self {
+            Self::Program(publication) => {
+                let _ = publication.finish(Ok::<(), ()>(()));
+            }
+            Self::Nested(publication) => publication.returned_interval(method),
+        }
+    }
 }
 
 /// Run an entry as the compiled program of its family `cell`: outside a lowered dispatch the
