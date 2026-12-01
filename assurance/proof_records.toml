@@ -84,6 +84,10 @@ rust_items = [
     ] },
 ]
 
+[records.result]
+inputs_digest = "9a7b4af1892397bbd0ebfe20333bafebeb2af95e38c92066fcea0ecd514faf6c"
+checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
+
 [[records]]
 id = "identity.order_insensitive_declarations"
 proposition = "For an order-insensitive declaration list written as its length followed by its elements sorted under a total order, reordering the list never changes the written stream, any other change (an element added, removed or replaced) always changes it, and two such lists written in sequence cannot trade elements. Under a collision-free hash, two lists have the same identity exactly when they are the same up to order."
@@ -119,6 +123,10 @@ model_items = [
     { file = "crates/antecedent-contract/src/evidence_ledger/operation.rs", items = ["fn:write_ids#0"] },
     { file = "crates/antecedent-contract/src/evidence_ledger/source.rs", items = ["impl:TransportIdentity#0/fn:encode#0"] },
 ]
+
+[records.result]
+inputs_digest = "b0f8469524d822485bac533d33e758a1d0bdd836c641e9c14add7a770d47e5fc"
+checked_commit = "7cb802699e11d5a4cdd7ee80c77fa4b6bc18b14c"
 
 [[records]]
 id = "identity.canonical_framing_injective"
@@ -261,6 +269,10 @@ rust_items = [
     ] },
 ]
 
+[records.result]
+inputs_digest = "133961c4a5471a258519d5b112b749c8d20d9b3b885fc2940677214794d89f9f"
+checked_commit = "1fffc6c00674a29c7bd314566589538007b5c9fe"
+
 [[records]]
 id = "acceptance.retained_expected_identity"
 proposition = "bind returns Bound only when the presented slot matches the required one, the consumer passed a retained expected identity, and every facet (payload, coordinates, prior, alignment, cyclic-solution tag) equals it. Without a retained expectation nothing is bound; a self-description can only cause a refusal; a matching presentation without a false self-description is bound. In the claim slot that accept_claim_expecting uses, a replayed claim binds exactly when its claim id equals the claim id the consumer retained."
@@ -325,6 +337,10 @@ rust_items = [
         "fn:accept#0",
     ] },
 ]
+
+[records.result]
+inputs_digest = "0432de19ed2b76dc39e79ac2a65c8d400c2f14c78a02b52fbcf4ba12e4a1a923"
+checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
 
 [[records]]
 id = "contract.transformations_keep_obligations"
@@ -392,6 +408,10 @@ rust_items = [
     { file = "crates/antecedent-core/src/assumption.rs", items = ["enum:AssumptionStatus#0"] },
 ]
 
+[records.result]
+inputs_digest = "b2721a2bcaacecd4401ef1abc832069c3078eae4ca304972a1dfbec65cb5ae58"
+checked_commit = "e70acee826841f385bb6b9afb44d1e3edb73f3f3"
+
 [[records]]
 id = "identity.static_graph_and_law_identities"
 proposition = "The static DAG and ADMG identification identity wires depend only on the labelled graph: building the same graph with its nodes in any dense order gives the same wire, a schema-aligned graph keeps the unlabelled wire of earlier releases, and two graphs share a wire only when their variables, directed edges and bidirected pairs agree. Every identity site that canonicalizes a collection is listed in assurance/identity/identity_sites.toml with its classification (ordered, set, multiset) and the production checks that cover it."
@@ -430,6 +450,10 @@ rust_items = [
         "impl:LabelOrder#0/fn:remap_sorted#0",
     ] },
 ]
+
+[records.result]
+inputs_digest = "c891873cada361037d05162514cb573f0001035d7983a9bc01091197096e6d04"
+checked_commit = "9d5ae8e36f9e33a1ee02f15468451cce01923410"
 
 [[records]]
 id = "claim_standing.derivations_never_raised"
@@ -518,6 +542,10 @@ rust_items = [
     ] },
 ]
 
+[records.result]
+inputs_digest = "4c622ed17aaeeaf734f16bdb33f7865bcff5fe93900fc6cf9949608f61c24a87"
+checked_commit = "e70acee826841f385bb6b9afb44d1e3edb73f3f3"
+
 [[records]]
 id = "claim_standing.handoff_chain_keeps_losses"
 proposition = "Chaining two handoff receipts omits exactly what either hop omitted, keeps every unresolved item and every unavailable operation of either hop, retains no field any hop omitted and no field no hop declared retained, and retains nothing across receipts about different claims, which it marks discontinuous. A chain is equivalent to its input claim only if neither hop omitted or left anything unresolved, the hops describe one path, and the chain ends at the claim it started from. Along any chain of hops, nothing any hop omitted is ever retained. The production retention rule computes exactly the specification's rule."
@@ -572,6 +600,10 @@ rust_items = [
         "fn:chain_retains#0",
     ] },
 ]
+
+[records.result]
+inputs_digest = "4fbc034ef59f18a0dbc94a453099a0c343aa519edf76e38759dfbd5025d27105"
+checked_commit = "e70acee826841f385bb6b9afb44d1e3edb73f3f3"
 
 [[records]]
 id = "revalidation.raised_only_by_recomputation"
@@ -686,6 +718,10 @@ rust_items = [
     ] },
 ]
 
+[records.result]
+inputs_digest = "de50139b1d91f6c9bc05b75d4eb480efa1973dcbdaa6e4c92d278b76b2ec0c02"
+checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
+
 [[records]]
 id = "support.summary_never_better_than_label"
 proposition = "check_static_point_labels accepts a static grid's summary only when every coordinate label is at most as severe as the summary and the summary is one of the labels; it accepts the worst label; and a grid with a missing-evidence coordinate is summarized as missing evidence or refused. The production severity order is the specification's."
@@ -745,6 +781,10 @@ rust_items = [
         "impl:SupportStatus#0/fn:severity#0",
     ] },
 ]
+
+[records.result]
+inputs_digest = "288cece717d85f33c6ad5b02464dac7afcb8392612d902780a98f8f8f58d75eb"
+checked_commit = "03c0e895ce0a5401468b38751ff7d567996b410d"
 
 [[records]]
 id = "acceptance.retained_artifact"
@@ -1289,3 +1329,6 @@ rust_items = [
     ] },
 ]
 
+[records.result]
+inputs_digest = "45d8ada1e6418755fa2c3c78ccac2e7b792eafbab1f59051f8adf4d3616a8c5e"
+checked_commit = "9d5ae8e36f9e33a1ee02f15468451cce01923410"

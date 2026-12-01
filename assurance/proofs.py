@@ -266,10 +266,19 @@ def owed_report(owed: dict[str, list[str]], total: int, command: str) -> list[st
     return lines
 
 
+def load_records(path: Path) -> dict:
+    """The record definitions. A `[records.result]` block is not read: receipts are the only
+    evidence this module checks."""
+    data = load_toml(path)
+    for record in data.get("records", []):
+        record.pop("result", None)
+    return data
+
+
 def check(root: Path = REPO_ROOT) -> int:
     """The formal group: proof records and receipts, site inventories, operation records,
     the adversarial campaign and its receipt, and the retained artifact loader scan."""
-    data = load_toml(root / RECORDS)
+    data = load_records(root / RECORDS)
     records = data["records"]
     groups: list[tuple[str, list[str]]] = []
     structural = validate(root, data, load_toml(root / TOOLCHAIN))
@@ -403,7 +412,7 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
 def run(ids: list[str], root: Path = REPO_ROOT) -> int:
     try:
         with formal_receipts.committed_source(root) as (source, head):
-            data = load_toml(source / RECORDS)
+            data = load_records(source / RECORDS)
             toolchain = load_toml(source / TOOLCHAIN)
             chosen = [record for record in data["records"] if not ids or record["id"] in ids]
             unknown = set(ids) - {record["id"] for record in chosen}
