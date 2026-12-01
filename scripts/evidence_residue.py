@@ -59,11 +59,13 @@ def claim_sources() -> dict[tuple[str, str], dict]:
         return tomllib.loads((ROOT / path).read_text(encoding="utf-8"))
 
     rows: dict[tuple[str, str], dict] = {}
-    for cell in read(eb.CELLS).get("cell", []):
+    # The baseline constants stay at the historical parity/ paths. Live claims
+    # are the support registries.
+    for cell in read("assurance/support/support_cells.toml").get("cell", []):
         rows[("matrix", eb.cell_ident(cell))] = cell
-    for row in read(eb.GRAPHLESS).get("support", []):
+    for row in read("assurance/support/support_graphless.toml").get("support", []):
         rows[("graphless", eb.graphless_ident(row))] = row
-    for record in read(eb.CAPABILITIES).get("record", []):
+    for record in read("assurance/support/capability_records.toml").get("record", []):
         rows[("capability", str(record["id"]))] = record
     from gate_support import raw_native_claims
 

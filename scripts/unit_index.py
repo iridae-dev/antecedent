@@ -362,6 +362,15 @@ def refused_interval_units(links: dict, units: dict) -> dict[tuple[str, str], st
     return refused
 
 
+def not_a_measured_claim(row: dict | None) -> bool:
+    """The record declares that this capability is not a measured claim.
+
+    Absence is not a declaration. An empty inference output list still owes a
+    product when the unit publishes.
+    """
+    return bool(row) and row.get("measured_claim") is False
+
+
 def publishes_product(kind: str, row: dict | None) -> bool:
     """Whether this unit declares a computed output whose performance can be scored."""
     if kind == "construction":
@@ -372,10 +381,13 @@ def publishes_product(kind: str, row: dict | None) -> bool:
         return True
     if kind != "capability":
         return False
+    if not_a_measured_claim(row):
+        return False
     from gate_support import capability_product, compiled_capability_publishers
 
     publishers = compiled_capability_publishers()
     # Compiler ownership and an explicit Rust publication still owe a check.
+    # `measured_claim = false` is the exception, and it is written on the record.
     if row.get("rust_publication") or row.get("id") in publishers:
         return True
     # A supported contract with no inference output publishes no estimand.
@@ -426,6 +438,8 @@ def performance_states(
 ) -> tuple[dict[str, str], dict[str, dict], str]:
     """Judge exact recorded assays and declared products without transferring between them."""
     source = source or {}
+    if not_a_measured_claim(source):
+        publishes = False
     products = {
         output["id"]: sorted(set(output.get("allocated_coverage_records", [])))
         for output in source.get("inference_outputs", [])

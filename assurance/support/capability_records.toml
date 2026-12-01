@@ -8,6 +8,10 @@
 # unit is counted once, by the matrix or graphless source, and the record's routes are entry
 # points of that unit. scripts/gate_support.py applies the one support rule and prints the one
 # count. Routes listed below are entry points, never a support count of their own.
+#
+# `measured_claim = false` declares that this capability is not a measured claim. It owes no
+# performance product, including when a compiler route or a Rust publication owns it. The
+# declaration is on the record. An empty inference output list is not this declaration.
 version = 1
 
 [[record]]
@@ -782,6 +786,7 @@ fixtures = [
 [[record]]
 id = "design.study_planning"
 capability = "design.study_planning"
+measured_claim = false
 status = "supported"
 consumer_question = "Given a failed multi-source (mz) or mixed-source decision and a declared universe of candidate studies with integer costs, which cheapest subset of at most three studies would, if it delivered exactly the declared regimes, make the same route identify the query, and which factor or proof step does it repair?"
 theorem = "No new identification theorem. Sufficiency is the soundness of the multi-source route (TR^mz, R-443 Theorems 3-5 and Corollary 1, paper-inherited as in the multi-source limited-experiment record) or the mixed-source route (sound, incomplete bounded rule search, mixed_source_proof_rules.v1) re-run on the preview catalog: a candidate subset is sufficient only when the re-run decision returns Identified and the derivation re-checks (binds, and for mixed-source replays through the independent checker) against the preview catalog. Minimum-cost intervention design is NP-complete in general (Akbari, Etesami and Kiyavash, ICML 2022; graph class and intervention model not verified: paper-inherited), so the planner is an exhaustive, bounded enumeration of a declared universe in cost order, not an optimizer. Positivity of every proposed regime is an explicit premise (Revisiting the General Identifiability Problem, arXiv 2206.01081). 'No sufficient candidate' is none_certified within the universe, never impossible; the only theorem-limited shortcut is a replayed multi-source ProvenNonTransportable base decision (paper-inherited through the multi-source record), whose obstruction concerns the declared controllable sets, so no in-controllable study repairs it; a new population or a wider controllable set is outside this universe."
@@ -4716,6 +4721,7 @@ fixtures = [
 [[record]]
 id = "estimate.joint_cells_caller_learners"
 capability = "estimate.joint_cells_caller_learners"
+measured_claim = false
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "For a few jointly intervened binary treatment components under a declared adjustment set, what is the mean outcome under each joint cell when the cell outcome models and the factorized propensity conditionals are fitted by the caller's own learners?"
@@ -9894,6 +9900,7 @@ inherited_coverage_records = []
 [[record]]
 id = "composition.source_evidence"
 capability = "composition.source_evidence"
+measured_claim = false
 inference_inventory_disposition = "inherited_actual_source_diagnostics_no_new_uncertainty_transformation"
 inference_outputs = []
 status = "supported"
@@ -9948,6 +9955,7 @@ surface_values = ["SourceEvidenceError"]
 [[record]]
 id = "composition.source_projection"
 capability = "composition.source_projection"
+measured_claim = false
 inference_inventory_disposition = "exact_affine_transformation_of_original_points_no_new_inference"
 inference_outputs = []
 status = "supported"
@@ -9999,6 +10007,7 @@ refusals = [
 [[record]]
 id = "composition.source_lineage"
 capability = "composition.source_lineage"
+measured_claim = false
 inference_inventory_disposition = "inherited_actual_source_diagnostics_no_new_uncertainty_transformation"
 inference_outputs = []
 status = "supported"
@@ -10046,6 +10055,7 @@ refusals = [
 [[record]]
 id = "sensitivity.source_lineage"
 capability = "sensitivity.source_lineage"
+measured_claim = false
 inference_inventory_disposition = "inherited_actual_source_diagnostics_no_new_uncertainty_transformation"
 inference_outputs = []
 status = "supported"
@@ -10085,6 +10095,7 @@ refusals = [
 [[record]]
 id = "design.conditional_study_ranking"
 capability = "design.conditional_study_ranking"
+measured_claim = false
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "Can an actually executed native/two-provider point decision route explicit conditional candidate declarations through original structural study ranking and replay the full handoff against actual fresh scientific state?"
@@ -10128,6 +10139,7 @@ inference_outputs = []
 [[record]]
 id = "recalculation.native_execution_attempts"
 capability = "recalculation.native_execution_attempts"
+measured_claim = false
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "Can actual attempted/completed/failed native component work be inspected on an original success, refusal or cancellation without fabricating a successful receipt or losing retained scientific state?"
@@ -18256,6 +18268,7 @@ inference_outputs = []
 [[record]]
 id = "cyclic.component_posterior_decisions"
 capability = "cyclic.component_posterior_decisions"
+measured_claim = false
 status = "supported"
 consumer_question = "Can feedback declared between components with explicit coefficients be fitted jointly from common training rows, decided between hard-clamp action worlds, optionally through a logistic bounded transform, and replayed independently?"
 theorem = "Connected scalar or vector components with declared coupling coefficients lower to one specified cyclic system whose solvability is certified globally; the declared coupling coefficients are fitted jointly from one common set of training rows and the fitted system is solved in each action world on shared disturbances. For a component pair whose consumer depends on the clamped producer with coupling b and self weight s, the paired change is b / (1 - s) for each posterior draw. A bounded decision applies the logistic transform to each real-valued fitted draw after fitting, so the bounded values lie in [0, 1] while the structural ports and Gaussian disturbances remain real-valued. The result is conditional on the declared components, coefficients, covariance and sampler schedule; calibration stays not_measured and a cycle among components is solved only through this jointly fitted route."
@@ -18591,6 +18604,7 @@ fixtures = [
 [[record]]
 id = "composition.release_boundary_fixture"
 capability = "composition.release_boundary_fixture"
+measured_claim = false
 status = "supported"
 consumer_question = "Does one scenario that corrects a measured exposure, composes mechanisms, pools shared study evidence, decides from the resulting causal claim and revalidates it after new observations hold together through the public Rust and Python surfaces, with every unsupported conversion, withdrawal and dependence gap refused?"
 theorem = "No new theorem. The scenario composes existing routes: Rogan-Gladen correction of a misclassified binary prevalence (Rogan and Gladen 1978), truncated-factorization execution of declared finite mechanisms, inverse-variance and generalized-least-squares pooling, the joint-law rule, and the expectation of an affine utility of a declared mean. Every number is a closed form: prevalence (0.41+0.8-1)/0.7 = 0.3, pooled effect 0.15, excess risk 0.3*0.15 = 0.045, utility 1000*0.045-30 = 15. The claim graph classifies each downstream claim still_valid, recompute or withdrawn; a fresh consumer recomputes the decision against closed forms written in the consumer."
@@ -18860,6 +18874,7 @@ inference_outputs = []
 [[record]]
 id = "transport.typed_mechanism_transport"
 capability = "transport.typed_mechanism_transport"
+measured_claim = false
 status = "supported"
 consumer_question = "Which fitted nonlinear or non-Gaussian mechanisms of a source population may be carried into a composition for a target population under a declared selection diagram, which must be refitted on target data, and what does the transported composition compute?"
 theorem = "A fitted typed mechanism (polynomial or expression conditional mean under Gaussian, heteroscedastic Gaussian, log-normal, Bernoulli, Poisson or gamma response) of variable V estimated in a source population is carried to the target only if no selection node points into V; a selection arrow into V is the statement that the mechanism differs, so V is used only from a target fit and is refused without one (Pearl and Bareinboim 2014). A target fit supplied for a mechanism declared invariant is compared with the source fit by a Wald test of the full parameter vectors with summed covariances; a rejection refuses the transport and a non-rejection is not evidence of invariance. The interventional means of the composition are Monte Carlo over the structural model with the outcome's exact conditional mean; their first-order parameter variance is g' Sigma g with the source covariance for a carried mechanism and the target covariance for a refit one, joined by a declared dependence; the Monte Carlo error is reported apart and the transport assumption adds no variance."
@@ -19378,6 +19393,7 @@ surface_values = ["TrialRandomization", "TrialCompatibilityOptions", "TrialMembe
 [[record]]
 id = "discovery.per_population"
 capability = "discovery.per_population"
+measured_claim = false
 status = "supported"
 consumer_question = "What structure does one discovery contract return on each of several populations searched separately, and where do the structures differ?"
 theorem = "One declared contract is run on each population's own rows through its own statistic store, data identity and stage inputs, with nothing pooled. Each run keeps its own algorithmic guarantee. Differences between the structures are descriptive: no function turns them into selection targets, a selection diagram or an invariance test, and no error rate for cross-population agreement is claimed. A pooled search (stacked rows or context variables) is refused because its cross-population invariance assumptions are declarations that belong to the transport contract and cannot be inferred from the data."
@@ -19439,6 +19455,7 @@ inference_outputs = []
 [[record]]
 id = "discovery.sample_split_analysis"
 capability = "discovery.sample_split_analysis"
+measured_claim = false
 status = "supported"
 consumer_question = "Can discovery and estimation use disjoint rows of one static table with a recorded, re-derivable split, so an analysis interval is at least conditional on the selected graph?"
 theorem = "Rows are split into a discovery part and an analysis part by an explicit row set or a seeded permutation with a discovery fraction; rows outside the analysis mask or incomplete in a declared variable are excluded first and recorded; the parts are disjoint and non-empty and the split receipt re-derives the partition from the rule, the row count and the recorded exclusions. An interval computed on the analysis rows is then an interval given the graph selected on the discovery rows, not for the whole method: miss probability is bounded by alpha_n plus the probability that the selected graph is not in the true equivalence class, and the cost of a split scales as 1/sqrt(1 - f). Reusing the same rows has no tractable truncated law for CI-test PC/FCI selection and no correction is implemented. No coverage claim is made."
@@ -20548,6 +20565,7 @@ inference_outputs = []
 [[record]]
 id = "decision.transported_source"
 capability = "decision.transported_source"
+measured_claim = false
 status = "supported"
 consumer_question = "Can a transported point or law, with its transport receipt, be the source of a decision, and under which acceptance, support and uncertainty rules?"
 theorem = "A transported response is a value (a point of one or more mean coordinates, or a law) with a receipt: route, source and target populations, transport identity digests, assumptions, a support label (extrapolative at best) and an uncalibrated-standard-error disposition. A decision on it is the existing affine expected utility of the transported mean, or the probability criterion of a transported law; a law is never inferred from a mean and an interval is refused. The receipt travels with the decision, the default support policy refuses a transported label, and labels are never inflated to native, exact or measured. The route label of a typed source (cohort effect, mechanism, policy, synthesis) must carry digest identities; hand-declared text identities are for declared routes only."
@@ -20613,6 +20631,7 @@ inference_outputs = []
 [[record]]
 id = "decision.transported_decision_artifact"
 capability = "decision.transported_decision_artifact"
+measured_claim = false
 status = "supported"
 consumer_question = "Can a transported point decision be exported and consumed so that a fresh consumer re-evaluates it rather than trusting stored numbers?"
 theorem = "The export holds the transported response (a point), the decision contract and the evaluated verdict; the consumer rebuilds the contract (identity recomputed), validates the receipt, re-evaluates the decision and requires identity and action values bit for bit equal to the stored ones. A transported law is not exportable (a law has no canonical point wire here), a retained expected identity is enforced, and counts and sizes are bounded."
@@ -20718,6 +20737,7 @@ inference_outputs = []
 [[record]]
 id = "inverse.cohort_forward_source"
 capability = "inverse.cohort_forward_source"
+measured_claim = false
 status = "supported"
 consumer_question = "Can the weighted cohort-mean contrast of a retained fitted effect model be the forward claim of a finite-action inverse query?"
 theorem = "The cohort-mean contrast tau_bar is a mean of the action response and answers a target mean; it is a point source, so a quantile or probability constraint is refused point_only_law_requested. A cohort declared to be the model's own population is a native source of the cohort record; a cohort from another population under a declared covariate shift is a transported source: it is accepted only with its receipt and explicit acceptance of a transported input, labelled extrapolative, with the model's standard error kept as a diagnostic, and refused identically by every consumer that does not accept it."
@@ -20760,6 +20780,7 @@ inference_outputs = []
 [[record]]
 id = "inverse.transported_forward_source"
 capability = "inverse.transported_forward_source"
+measured_claim = false
 status = "supported"
 consumer_question = "Can a transported response (a declared point or law, a transported policy value, a transported synthesis) be the forward claim of a finite-action inverse query?"
 theorem = "A transported response with its receipt is a forward source only when the input policy accepts a transported input; the receipt (route, populations, diagram identity, assumptions, extrapolative support) is bound into the origin and re-derived on consume. A transported point answers a target mean and refuses a quantile or probability; a transported law answers them under the same acceptance. The default native-only policy refuses with not_supported."
@@ -20804,6 +20825,7 @@ inference_outputs = []
 [[record]]
 id = "inverse.observational_scenarios"
 capability = "inverse.observational_scenarios"
+measured_claim = false
 status = "supported"
 consumer_question = "Given an observational joint law of covariates and an outcome, how likely is each scenario of a covariate event given an outcome event, and the converse, as an associational description?"
 theorem = "For a supplied aligned observational law (draws with optional importance weights) of a scenario coordinate X and an outcome Y, the event E = {Y in region}: P(E), P(S | E) = P(S and E) / P(E), P(E | S) and the lift P(E | S) / P(E) are Bayes inversions by weighted counting, with the Kish effective sample size of the weights. The result is labelled associational: it does not rank actions and is not an intervention effect. A joint law of X and Y is required (a marginal law or a response curve carries none), the meaning must be observational (an empirical outcome or a posterior predictive), conditioning on the outcome coordinate itself is refused, and an event with no mass is refused."
@@ -20925,6 +20947,7 @@ inference_outputs = []
 [[record]]
 id = "model.discretized_scm_artifact"
 capability = "model.discretized_scm_artifact"
+measured_claim = false
 status = "supported"
 consumer_question = "Can a discretized composition be exported and consumed so that a fresh consumer re-derives it from the carried premises rather than trusting stored numbers?"
 theorem = "The export carries the source composition premises, the plan and the claimed edges, values and mean errors; the consumer re-runs the discretization and requires identity and every claimed edge, value and mean error to match bit for bit. An edited premise is re-derived and does not match; an edited claimed number is refused against the re-derivation; a self-consistent artifact for another composition fails the expected identity."
@@ -22000,6 +22023,7 @@ inference_outputs = [{ id = "estimate.uncertainty.weighted_aipw_att_interval", f
 [[record]]
 id = "design.fallback_evidence_needs"
 capability = "design.fallback_evidence_needs"
+measured_claim = false
 status = "not_supported"
 consumer_question = "What evidence would resolve the identification refusal retained by an opt-in fallback?"
 theorem = "The directed or bidirected graph is checked for the original identification failure. The evidence-needs product includes obligations with their proof steps, next actions and candidate templates. A ranking requires declared candidate studies and the request-specific theorem and value checks. This output is separate from the causal refusal and the independently executed association."
@@ -22512,6 +22536,7 @@ fixtures = [
 [[record]]
 id = "validate.discovery_stability"
 capability = "validate.discovery_stability"
+measured_claim = false
 status = "supported"
 consumer_question = "How stable is a temporal structure search on the study's own data: under block resampling, surrogate and simulated nulls, its significance level, maximum lag and test, across environments and within declared regimes?"
 theorem = "Each check reruns the study's own PCMCI-family search with the engine the compiled search runs, configured from the study's parameters, and tabulates what it selects: link frequencies over fixed-length moving-block resamples (PCMCI; PCMCI+ orientations; per-regime frequencies of regime PCMCI under the declared labels held fixed), the selection over a grid of significance levels, maximum lags or tests, the empirical false-positive rate on permuted or phase-randomized surrogates and on simulated independent Gaussian series judged by a band at the study's level, and the link agreement between discovery and held-out environments (J-PCMCI+). The reported frequencies, rates and agreements are exact tabulations of the search's decisions on the perturbed data. Not inherited: no recovery or error-rate statement about the discovered graph, no nominal level for the frequencies, and no coverage of them as estimates of the search's sampling law."
@@ -22715,6 +22740,7 @@ nominal_level = "0.95"
 [[record]]
 id = "decision.compiled_joint_scenarios"
 capability = "decision.compiled_joint_scenarios"
+measured_claim = false
 status = "supported"
 consumer_question = "Which action remains admissible under explicitly supplied joint scenarios, and what remains unresolved?"
 theorem = "The shared compiler binds a finite joint scenario carrier to the anchor causal target and identification, decision declaration and source content. The existing structural/robust evaluator evaluates joint rows within each scenario and applies invariant, maximin or report-only policy across scenarios. No posterior is inferred. Scientific standing is conditional on the declared joint laws and exhaustiveness; incomplete search or unidentified states force an incomplete verdict while retaining per-state values and unrenormalized mass."
@@ -24846,6 +24872,7 @@ evidence_assertion = "an_assessment_of_another_mapping_is_not_the_assessment_of_
 [[record]]
 id = "transport.bridge_decision.robust"
 capability = "transport.bridge_decision.robust"
+measured_claim = false
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "Which action maximizes worst-case utility across the discrepancy envelope measured by the matched assessment?"
@@ -25978,6 +26005,7 @@ fixtures = [
 [[record]]
 id = "design.adaptive_policy_search"
 capability = "design.adaptive_policy_search"
+measured_claim = false
 status = "supported"
 consumer_question = "Within declared bounded policy families and a declared response source, which history-dependent policy reaches the best expected (or lower-tail) path utility under the declared path constraints, how optimistic is its in-sample value, and does the compiled search reproduce the direct search exactly?"
 theorem = "The compiled AdaptivePolicySearch route executes the prepared search (seeded elite-refit generations, coordinate polish, fixed evaluation budget, hard and chance path constraints, common random draws, held-out re-evaluation) against the response source bound at execution, and returns the direct search's result exactly. Hand anchors: on a stationary N(0, 1) state with stage utility u (z - 0.5) over ten steps the treat-above-threshold optimum is 10 (phi(0.5) - 0.5 (1 - Phi(0.5))) = 1.978 and the best fixed schedule is never to treat; a linear-quadratic problem reaches its steady-state Riccati gain and cost; a noiseless one-step utility -(u - 0.3)^2 on [0, 1] has its optimum at u = 0.3 with value 0. No global-optimality certificate is claimed; an exhausted budget is reported as incomplete."
@@ -26056,6 +26084,7 @@ fixtures = [
 [[record]]
 id = "transport.classical_identification"
 capability = "transport.classical_identification"
+measured_claim = false
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "Is the target population's interventional distribution transportable from the declared source experiments, a finite evidence catalog or a collection of source populations, and by which checked formula or which obstruction?"
@@ -26129,6 +26158,7 @@ fixtures = [
 [[record]]
 id = "transport.z_identification"
 capability = "transport.z_identification"
+measured_claim = false
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "Is the target population's interventional distribution transportable from a source that can run experiments only on a declared set of controllable variables, or from two such sources combined, and by which checked formula or which obstruction?"
@@ -27348,6 +27378,7 @@ truth_grid_allocation = "2048, 4096 and 8192 source subjects, with one independe
 [[record]]
 id = "discovery.learned_rpcmci_replay"
 capability = "discovery.learned_rpcmci_replay"
+measured_claim = false
 status = "supported"
 consumer_question = "Can I replay a learned RPCMCI result from its original observations and inspect or accept a particular regime graph?"
 theorem = "Replay rebuilds the compiled discovery from one complete regularly spaced series and the retained seed, then compares the complete diagnostic report and artifact identity. Reviewing a regime returns its temporal CPDAG, original rows and endpoints of contiguous lag windows."

@@ -185,6 +185,34 @@ class CompilerOwnedCapabilities(unittest.TestCase):
             {**metadata, "id": "interval.refusal"}, publishers,
         ))
 
+    def test_measured_claim_false_owes_no_product_even_when_compiled(self):
+        declared = {
+            "id": "interval.product",
+            "status": "supported",
+            "inference_claim": "none",
+            "inference_outputs": [],
+            "rust_publication": "crates/example.rs",
+            "measured_claim": False,
+        }
+        owed = {key: value for key, value in declared.items() if key != "measured_claim"}
+        scored = {
+            **owed,
+            "inference_claim": "interval",
+            "inference_outputs": [{
+                "id": "wald",
+                "public_producers": ["route.interval"],
+                "allocated_coverage_records": ["cov.wald"],
+            }],
+        }
+        with patch.object(gate_support, "compiled_capability_publishers", return_value={"interval.product"}):
+            self.assertFalse(unit_index.publishes_product("capability", declared))
+            self.assertTrue(unit_index.publishes_product("capability", owed))
+            self.assertTrue(unit_index.publishes_product("capability", scored))
+        declared_states = unit_index.performance_states(declared, [], set(), set(), True)
+        owed_states = unit_index.performance_states(owed, [], set(), set(), True)
+        self.assertEqual(declared_states, ({}, {}, "not_applicable"))
+        self.assertEqual(owed_states[2], "owed")
+
     def test_count_candidate_remains_product_despite_legacy_status(self):
         import evidence_residue
 
