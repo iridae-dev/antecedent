@@ -71,8 +71,9 @@ use crate::analysis::recalc_temporal::{
     TemporalUnitWire, execute_temporal_with_receipt,
 };
 use crate::analysis::scientific_bridge::{PreparedScientificBridge, ScientificBridgeRefusal};
+use crate::analysis::supplied_terminal::{enter_family, rendered_question};
+use crate::planner::lowered::ProgramCell;
 use crate::support::DeferredPublications;
-use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 use crate::{BayesianConfig, Study};
 
@@ -597,10 +598,11 @@ impl FlagshipWorkflow {
         policy: &MixedModulePolicy,
     ) -> Result<Self, FlagshipError> {
         let dependence = dependence.under(policy)?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("composition.flagship_mixed")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::FlagshipMixed,
             "antecedent.analysis.FlagshipWorkflow.execute_with_policy",
+            rendered_question("antecedent.flagship_mixed.v1", &[&dependence, policy]),
         )
         .map_err(FlagshipError::NotSupported)?;
         publication.finish(on_route_stack(|| {
@@ -745,10 +747,14 @@ impl FlagshipWorkflow {
     ) -> Result<UtilityReplay, FlagshipError> {
         self.authority.require_valid()?;
         require_finite(benefit)?;
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("composition.flagship_utility_update")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::FlagshipUtilityUpdate,
             "antecedent.analysis.FlagshipWorkflow.utility_only",
+            rendered_question(
+                "antecedent.flagship_utility_update.v1",
+                &[&benefit.to_bits(), &self.temporal_request, &self.bayesian_request],
+            ),
         )
         .map_err(FlagshipError::NotSupported)?;
         let previous = (
@@ -809,10 +815,14 @@ impl FlagshipWorkflow {
         if !(prior_scale.is_finite() && prior_scale > 0.0) {
             return Err(FlagshipError::Route("a prior scale is a finite positive number"));
         }
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("composition.flagship_prior_update")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::FlagshipPriorUpdate,
             "antecedent.analysis.FlagshipWorkflow.prior_change",
+            rendered_question(
+                "antecedent.flagship_prior_update.v1",
+                &[&prior_scale.to_bits(), &self.temporal_request, &self.bayesian_request],
+            ),
         )
         .map_err(FlagshipError::NotSupported)?;
         let previous = self.bayesian_request.inference.prior_scale;
@@ -860,10 +870,14 @@ impl FlagshipWorkflow {
                 "a replacement period must still contain the retained two-step histories",
             ));
         }
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("composition.flagship_period_update")),
+        let (_, publication) = enter_family(
+            ctx,
+            ProgramCell::FlagshipPeriodUpdate,
             "antecedent.analysis.FlagshipWorkflow.period_change",
+            rendered_question(
+                "antecedent.flagship_period_update.v1",
+                &[&period, &self.temporal_request, &self.bayesian_request],
+            ),
         )
         .map_err(FlagshipError::NotSupported)?;
         let previous = self.temporal_request.period;
