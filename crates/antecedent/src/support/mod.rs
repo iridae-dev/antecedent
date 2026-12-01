@@ -110,6 +110,21 @@ pub fn capability_route_units() -> impl Iterator<Item = (&'static str, &'static 
     crate::analysis::lowering::capability_route_units()
 }
 
+/// Every construction unit the compiler lowers: for each coordinate with a recipe, the
+/// constructions its builder attaches to it (`<cell>#<key>`), by the builder's own scope match.
+/// Data-free; backs the generated construction units.
+#[doc(hidden)]
+pub fn construction_units() -> Vec<String> {
+    let mut units = Vec::new();
+    for cell in axis_product() {
+        let Ok(found) = recipe(cell) else { continue };
+        for key in crate::analysis::construction_keys(&cell, found.estimators()) {
+            units.push(UnitRef::Construction { cell, key }.record_id());
+        }
+    }
+    units
+}
+
 /// The graphless route of one published output: the route the study's lowered program
 /// selected whose key `output` accepts. `None` when the plan carries no program or the
 /// program selected no such route; execution never names a route of its own.

@@ -2123,6 +2123,33 @@ fn construction_applies(
             .all(|(values, axis)| values == "*" || values.split('|').any(|value| value == axis))
 }
 
+/// The construction keys that apply to `cell` when it runs with one of `estimators`: the keys
+/// `carry_construction` turns into the cell's construction units, by the same scope and
+/// estimator match (`construction_applies`). Data-free; backs the generated construction units.
+pub(crate) fn construction_keys(
+    cell: &crate::support::SupportCell,
+    estimators: &[EstimatorId],
+) -> Vec<&'static str> {
+    let mut keys: Vec<&'static str> = TEMPORAL_MODALITY_CHECKS
+        .iter()
+        .filter(|(_, _, _, scope, _)| construction_applies(cell, scope, "*", None))
+        .map(|(_, key, ..)| *key)
+        .collect();
+    for (key, _, scope, method) in CONSTRUCTION_CHECKS {
+        let applies = if *method == "*" {
+            construction_applies(cell, scope, method, None)
+        } else {
+            estimators.iter().any(|id| construction_applies(cell, scope, method, Some(*id)))
+        };
+        if applies {
+            keys.push(key);
+        }
+    }
+    keys.sort_unstable();
+    keys.dedup();
+    keys
+}
+
 fn require_supported_bayesian_estimator(
     carry: &Carry,
     support_status: Option<CellStatus>,

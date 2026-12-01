@@ -32,6 +32,7 @@ use super::latency::{ComputeBudget, LatencyMode};
 
 mod admission;
 mod finish;
+pub(crate) use finish::construction_keys;
 mod policy_constraints;
 mod randomized_adjustment;
 mod routes;
