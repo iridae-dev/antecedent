@@ -313,6 +313,10 @@ macro_rules! compiled_terminal {
             }
 
             /// Enter execution: scope the context and pass the support gate.
+            #[allow(
+                dead_code,
+                reason = "a family whose refusals keep their own type gates through gate_program"
+            )]
             fn enter(
                 &self,
                 ctx: &antecedent_core::ExecutionContext,

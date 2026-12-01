@@ -954,6 +954,40 @@ const PINNED: &[(C, R, &str, F)] = &[
         F::Structural,
     ),
     (C::TypedTransportInterval, R::TypedTransportInterval, "TypedTransportInterval", F::Structural),
+    (
+        C::JointLawTransportedSpread,
+        R::JointLawTransportedSpread,
+        "JointLawTransportedSpread",
+        F::PropagationChain,
+    ),
+    (C::JointLawTransported, R::JointLawTransported, "JointLawTransported", F::PropagationChain),
+    (C::JointLawLinearSpread, R::JointLawLinearSpread, "JointLawLinearSpread", F::PropagationChain),
+    (
+        C::JointLawLinearMoments,
+        R::JointLawLinearMoments,
+        "JointLawLinearMoments",
+        F::PropagationChain,
+    ),
+    (
+        C::JointLawAlignedFunctional,
+        R::JointLawAlignedFunctional,
+        "JointLawAlignedFunctional",
+        F::PropagationChain,
+    ),
+    (
+        C::JointLawFunctionalSpread,
+        R::JointLawFunctionalSpread,
+        "JointLawFunctionalSpread",
+        F::PropagationChain,
+    ),
+    (C::JointLawExceedance, R::JointLawExceedance, "JointLawExceedance", F::PropagationChain),
+    (C::JointLawMixture, R::JointLawMixture, "JointLawMixture", F::PropagationChain),
+    (
+        C::JointLawDependenceEnvelope,
+        R::JointLawDependenceEnvelope,
+        "JointLawDependenceEnvelope",
+        F::PropagationChain,
+    ),
 ];
 
 #[test]

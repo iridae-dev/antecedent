@@ -100,6 +100,15 @@ units = [
   "inverse.composed_forward_source",
   "inverse.observational_scenarios",
   "inverse.transported_forward_source",
+  "joint_law.aligned_nonlinear_functional",
+  "joint_law.composed_exceedance",
+  "joint_law.composed_spread_aligned_functional",
+  "joint_law.composed_spread_linear",
+  "joint_law.composed_spread_transported",
+  "joint_law.dependence_envelope",
+  "joint_law.known_weight_mixture",
+  "joint_law.linear_moment_propagation",
+  "joint_law.transported_composition",
   "joint_response.interval_readings",
   "measurement.detection_dependent_prevalence",
   "measurement.exposure_misclassification",
@@ -296,6 +305,15 @@ JointBayesianTransport = "transport.joint_bayesian"
 JointCellsLearnerFit = "estimate.joint_cells_caller_learners"
 JointComponentPosteriorDecision = "cyclic.component_posterior_decisions"
 JointDesign = "joint_response.interval_readings"
+JointLawAlignedFunctional = "joint_law.aligned_nonlinear_functional"
+JointLawDependenceEnvelope = "joint_law.dependence_envelope"
+JointLawExceedance = "joint_law.composed_exceedance"
+JointLawFunctionalSpread = "joint_law.composed_spread_aligned_functional"
+JointLawLinearMoments = "joint_law.linear_moment_propagation"
+JointLawLinearSpread = "joint_law.composed_spread_linear"
+JointLawMixture = "joint_law.known_weight_mixture"
+JointLawTransported = "joint_law.transported_composition"
+JointLawTransportedSpread = "joint_law.composed_spread_transported"
 JointMeasuredObservation = "observation_query.finite_law_conditioning"
 JointOutcomeBridge = "scientific_bridge.distribution_bridges"
 JointPanelExperiment = "joint_response.interval_readings"

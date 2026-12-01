@@ -615,3 +615,34 @@ fn compiled_typed_mechanism_routes_equal_the_direct_entries() {
     // A program compiled for the point refuses to read an interval.
     assert!(point.interval(&ctx()).is_err());
 }
+
+// --- a joint-law propagation -------------------------------------------------------------------
+
+/// The joint-law entries compile their propagation; there is no direct path left to compare,
+/// so the compiled linear-moment route reproduces the hand value.
+#[test]
+fn a_joint_law_propagation_runs_through_its_compiled_family() {
+    use antecedent::analysis::joint_law_propagation::{
+        LinearDependence, MomentInput, propagate_linear_moments,
+    };
+    use antecedent_contract::{InputRole, PropagationOperation};
+    let input = |id: &str, mean: f64| MomentInput {
+        id: id.into(),
+        evidence_id: "snap-enum".into(),
+        role: InputRole::Estimate,
+        mean,
+    };
+    let claim = propagate_linear_moments(
+        PropagationOperation::Contrast,
+        &[input("x", 0.5), input("y", 1.2)],
+        &[1.0, -1.0],
+        &[0.25, -0.2, -0.2, 0.96],
+        &LinearDependence::Covariance { id: "joint-enumeration".into() },
+        &ctx(),
+    );
+    // Var(X - Y) = 0.25 + 0.96 + 0.4.
+    if let Some(claim) = owed(claim) {
+        assert!((claim.value("variance").unwrap() - 1.61).abs() < 1e-12);
+        assert!((claim.value("mean").unwrap() + 0.7).abs() < 1e-12);
+    }
+}

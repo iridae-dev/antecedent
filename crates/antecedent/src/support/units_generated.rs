@@ -138,6 +138,24 @@ pub(crate) const INVERSE_OBSERVATIONAL_SCENARIOS: UnitId =
     UnitId::new("inverse.observational_scenarios");
 pub(crate) const INVERSE_TRANSPORTED_FORWARD_SOURCE: UnitId =
     UnitId::new("inverse.transported_forward_source");
+pub(crate) const JOINT_LAW_ALIGNED_NONLINEAR_FUNCTIONAL: UnitId =
+    UnitId::new("joint_law.aligned_nonlinear_functional");
+pub(crate) const JOINT_LAW_COMPOSED_EXCEEDANCE: UnitId =
+    UnitId::new("joint_law.composed_exceedance");
+pub(crate) const JOINT_LAW_COMPOSED_SPREAD_ALIGNED_FUNCTIONAL: UnitId =
+    UnitId::new("joint_law.composed_spread_aligned_functional");
+pub(crate) const JOINT_LAW_COMPOSED_SPREAD_LINEAR: UnitId =
+    UnitId::new("joint_law.composed_spread_linear");
+pub(crate) const JOINT_LAW_COMPOSED_SPREAD_TRANSPORTED: UnitId =
+    UnitId::new("joint_law.composed_spread_transported");
+pub(crate) const JOINT_LAW_DEPENDENCE_ENVELOPE: UnitId =
+    UnitId::new("joint_law.dependence_envelope");
+pub(crate) const JOINT_LAW_KNOWN_WEIGHT_MIXTURE: UnitId =
+    UnitId::new("joint_law.known_weight_mixture");
+pub(crate) const JOINT_LAW_LINEAR_MOMENT_PROPAGATION: UnitId =
+    UnitId::new("joint_law.linear_moment_propagation");
+pub(crate) const JOINT_LAW_TRANSPORTED_COMPOSITION: UnitId =
+    UnitId::new("joint_law.transported_composition");
 pub(crate) const JOINT_RESPONSE_INTERVAL_READINGS: UnitId =
     UnitId::new("joint_response.interval_readings");
 pub(crate) const MEASUREMENT_DETECTION_DEPENDENT_PREVALENCE: UnitId =

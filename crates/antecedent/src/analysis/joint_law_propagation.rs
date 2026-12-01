@@ -57,6 +57,7 @@ use antecedent_stats::{
     DecisionVerdict, NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate,
 };
 
+use crate::planner::lowered::ProgramCell;
 use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The refusals of a propagation request: each with a registered reason code,
@@ -919,28 +920,22 @@ impl ComposedInterval {
 
 // ------------------------------------------------------------- execution
 
-/// Check `declared` against the propagation rule, execute `numbers` and seal
-/// the claim.
-///
-/// # Errors
-/// A refusal of the rule (with its registered code and remedy), numbers that do
-/// not fit the supported route, a failed computation or cancellation.
-pub fn propagate(
+/// The program family a propagation compiles to, and the entry its publication names: one
+/// family per operation, reading and dependence the propagation rule admits.
+fn propagation_cell(
     declared: &PropagationRequest,
-    numbers: PropagationRequestWire,
-    ctx: &ExecutionContext,
-) -> Result<PropagationClaim, Refusal> {
+    numbers: &PropagationRequestWire,
+) -> (ProgramCell, &'static str) {
     use PropagationRequestWire as Wire;
 
     let spread = declared.reading == RequestedReading::Spread;
     let transported = declared.operation == PropagationOperation::TransportedComposition;
-    let publication = match &numbers {
+    match numbers {
         Wire::LinearCombination { .. } | Wire::AlignedLinearCombination { .. }
             if transported && spread =>
         {
-            begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("joint_law.composed_spread_transported")),
+            (
+                ProgramCell::JointLawTransportedSpread,
                 "antecedent.joint_law_propagation.propagate_transported_spread",
             )
         }
@@ -949,68 +944,144 @@ pub fn propagate(
         | Wire::AlignedFunctional { .. }
             if transported =>
         {
-            begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("joint_law.transported_composition")),
+            (
+                ProgramCell::JointLawTransported,
                 "antecedent.joint_law_propagation.propagate_transported",
             )
         }
-        Wire::LinearCombination { .. } if spread => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.composed_spread_linear")),
+        Wire::LinearCombination { .. } if spread => (
+            ProgramCell::JointLawLinearSpread,
             "antecedent.joint_law_propagation.propagate_linear_moments_spread",
         ),
-        Wire::AlignedLinearCombination { .. } if spread => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.composed_spread_linear")),
+        Wire::AlignedLinearCombination { .. } if spread => (
+            ProgramCell::JointLawLinearSpread,
             "antecedent.joint_law_propagation.propagate_aligned_linear_spread",
         ),
         Wire::LinearCombination { .. } | Wire::AlignedLinearCombination { .. } => {
-            begin_publication(
-                Some(ctx),
-                &SupportKey::Unit(UnitId::new("joint_law.linear_moment_propagation")),
-                "antecedent.joint_law_propagation.propagate",
-            )
+            (ProgramCell::JointLawLinearMoments, "antecedent.joint_law_propagation.propagate")
         }
-        Wire::AlignedFunctional { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.aligned_nonlinear_functional")),
+        Wire::AlignedFunctional { .. } => (
+            ProgramCell::JointLawAlignedFunctional,
             "antecedent.joint_law_propagation.propagate_aligned_functional",
         ),
-        Wire::AlignedFunctionalSpread { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.composed_spread_aligned_functional")),
+        Wire::AlignedFunctionalSpread { .. } => (
+            ProgramCell::JointLawFunctionalSpread,
             "antecedent.joint_law_propagation.propagate_spread",
         ),
-        Wire::AlignedExceedance { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.composed_exceedance")),
+        Wire::AlignedExceedance { .. } => (
+            ProgramCell::JointLawExceedance,
             "antecedent.joint_law_propagation.propagate_composed_exceedance",
         ),
-        Wire::MixtureExceedance { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.composed_exceedance")),
+        Wire::MixtureExceedance { .. } => (
+            ProgramCell::JointLawExceedance,
             "antecedent.joint_law_propagation.propagate_mixture_exceedance",
         ),
-        Wire::Mixture { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.known_weight_mixture")),
-            "antecedent.joint_law_propagation.propagate_mixture",
-        ),
-        Wire::FrechetEnvelope { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.dependence_envelope")),
+        Wire::Mixture { .. } => {
+            (ProgramCell::JointLawMixture, "antecedent.joint_law_propagation.propagate_mixture")
+        }
+        Wire::FrechetEnvelope { .. } => (
+            ProgramCell::JointLawDependenceEnvelope,
             "antecedent.joint_law_propagation.propagate_dependence_envelope",
         ),
-        Wire::CorrelationRange { .. } | Wire::PooledCorrelationRange { .. } => begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("joint_law.dependence_envelope")),
+        Wire::CorrelationRange { .. } | Wire::PooledCorrelationRange { .. } => (
+            ProgramCell::JointLawDependenceEnvelope,
             "antecedent.joint_law_propagation.propagate_correlation_range",
         ),
     }
-    .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
-    let artifact = JointLawPropagationArtifactWire::seal(declared, numbers, ctx)?;
-    publication.finish(Ok(PropagationClaim { declared: declared.clone(), artifact }))
+}
+
+/// Check `declared` against the propagation rule, execute `numbers` and seal
+/// the claim, through the compiled program of the propagation's family. Inside a lowered
+/// dispatch the propagation is one step of the enclosing program and publishes under its
+/// family's unit.
+///
+/// # Errors
+/// A refusal of the rule (with its registered code and remedy), numbers that do
+/// not fit the supported route, a failed computation, a release build's refusal of a family
+/// whose unit is not supported, or cancellation.
+pub fn propagate(
+    declared: &PropagationRequest,
+    numbers: PropagationRequestWire,
+    ctx: &ExecutionContext,
+) -> Result<PropagationClaim, Refusal> {
+    if ctx.lowered_dispatch().is_some() {
+        let (cell, entry) = propagation_cell(declared, &numbers);
+        let unit = cell.plan_route().unit().unwrap_or(JOINT_LAW_STAGE);
+        let publication = begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new(unit)), entry)
+            .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
+        let artifact = JointLawPropagationArtifactWire::seal(declared, numbers, ctx)?;
+        return publication.finish(Ok(PropagationClaim { declared: declared.clone(), artifact }));
+    }
+    compile_joint_law_propagation(declared.clone(), numbers, ctx)?.execute(ctx)
+}
+
+crate::analysis::supplied_terminal::compiled_terminal! {
+    /// A compiled joint-law propagation: a declared composition checked against the
+    /// propagation rule and its numbers sealed into a claim.
+    #[derive(Clone, Debug)]
+    CompiledJointLawPropagation {
+        declared: PropagationRequest,
+        numbers: PropagationRequestWire,
+    }
+}
+
+/// Compile the propagation of `numbers` under the declared composition `declared`. The family
+/// is the one the operation, reading and dependence select.
+///
+/// # Errors
+/// `public_builder_reentry` inside a lowered dispatch, with the joint-law stage's code.
+pub fn compile_joint_law_propagation(
+    declared: PropagationRequest,
+    numbers: PropagationRequestWire,
+    ctx: &ExecutionContext,
+) -> Result<CompiledJointLawPropagation, Refusal> {
+    use crate::analysis::supplied_terminal::{
+        Reading, admit_compile, lower_entry, rendered_question,
+    };
+    use crate::planner::lowered::FunctionalKind;
+    let compile_refusal = |error: crate::error::CausalError| {
+        Refusal::one(
+            ExternalRefusal::new(
+                antecedent_core::reason_code!("invalid_argument"),
+                JOINT_LAW_STAGE,
+                antecedent_core::reason_details::joint_law_propagation::PUBLICATION_NOT_SUPPORTED,
+            )
+            .with_offending(error.to_string()),
+        )
+    };
+    admit_compile(ctx).map_err(compile_refusal)?;
+    let (cell, _) = propagation_cell(&declared, &numbers);
+    // The numbers are bit patterns and the declaration names its inputs and rule; both
+    // renderings are exact.
+    let question = rendered_question("antecedent.joint_law.propagation.v1", &[&declared, &numbers]);
+    let lowered = lower_entry(
+        cell,
+        "joint_law.propagation.v1",
+        FunctionalKind::PropagatedChain,
+        "supplied_joint_law",
+        question,
+        "joint_law_propagation_artifact::JointLawPropagationArtifactWire::seal",
+        Reading::Exact,
+        antecedent_contract::ClaimKind::Point,
+    )
+    .map_err(compile_refusal)?;
+    Ok(CompiledJointLawPropagation { lowered, declared, numbers })
+}
+
+impl CompiledJointLawPropagation {
+    /// Check the composition, execute the numbers and seal the claim.
+    ///
+    /// # Errors
+    /// As [`propagate`].
+    pub fn execute(&self, ctx: &ExecutionContext) -> Result<PropagationClaim, Refusal> {
+        use crate::analysis::program_handle::gate_program;
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        let publication = gate_program(&scoped, self)
+            .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
+        let artifact =
+            JointLawPropagationArtifactWire::seal(&self.declared, self.numbers.clone(), &scoped)?;
+        publication.finish(Ok(PropagationClaim { declared: self.declared.clone(), artifact }))
+    }
 }
 
 pub(super) fn publication_refusal(refusal: antecedent_core::NotSupported) -> ExternalRefusal {

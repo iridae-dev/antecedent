@@ -469,6 +469,24 @@ macro_rules! program_families {
             TypedTransportUncertainty => Structural, unit "transport.typed_mechanism_uncertainty";
             /// The first-order interval of a transported typed-mechanism contrast.
             TypedTransportInterval => Structural, unit "transport.typed_mechanism_interval";
+            /// The resampling spread of a transported composition of joint-law inputs.
+            JointLawTransportedSpread => PropagationChain, unit "joint_law.composed_spread_transported";
+            /// A transported composition of joint-law inputs.
+            JointLawTransported => PropagationChain, unit "joint_law.transported_composition";
+            /// The resampling spread of a linear combination of joint-law inputs.
+            JointLawLinearSpread => PropagationChain, unit "joint_law.composed_spread_linear";
+            /// The mean and variance of a linear combination of joint-law inputs.
+            JointLawLinearMoments => PropagationChain, unit "joint_law.linear_moment_propagation";
+            /// A nonlinear functional of inputs under their aligned joint law.
+            JointLawAlignedFunctional => PropagationChain, unit "joint_law.aligned_nonlinear_functional";
+            /// The resampling spread of a functional under an aligned joint law.
+            JointLawFunctionalSpread => PropagationChain, unit "joint_law.composed_spread_aligned_functional";
+            /// The probability that a composed quantity exceeds a threshold.
+            JointLawExceedance => PropagationChain, unit "joint_law.composed_exceedance";
+            /// A known-weight mixture of joint-law inputs.
+            JointLawMixture => PropagationChain, unit "joint_law.known_weight_mixture";
+            /// The envelope of a composition over the dependence its inputs admit.
+            JointLawDependenceEnvelope => PropagationChain, unit "joint_law.dependence_envelope";
         }
     };
 }
