@@ -1526,15 +1526,7 @@ pub mod rollout_artifact {
         expected: &RolloutExpectation,
         retained: &antecedent_io_core::RetainedArtifactIdentity,
     ) -> Result<RolloutArtifact, IoError> {
-        let publication = begin_publication(
-            None,
-            &SupportKey::Unit(UnitId::new("composition.rollout_state")),
-            "rollout_artifact::consume_expecting",
-        )
-        .map_err(refused)?;
-        publication.finish(antecedent_design::rollout_artifact::consume_expecting(
-            bytes, expected, retained,
-        ))
+        antecedent_io_core::load_expecting(bytes, retained, |bound| consume(bound, expected))
     }
 }
 /// Checked scientific standing carried from a compiled response into a decision.
