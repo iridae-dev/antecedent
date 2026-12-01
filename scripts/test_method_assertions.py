@@ -82,7 +82,8 @@ class MethodAssertions(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root, source = self.fixture(directory)
             selector = "antecedent-kernel::lib::squared_two"
-            row = {"id": "square", "registry": "parity/kernel.toml", "status": "done",
+            row = {"id": "square", "registry": "assurance/verification/oracle_closure.toml",
+                   "status": "closed",
                    "evidence_test": source, "evidence_assertion": "squared_two",
                    "evidence_kind": "internal_known_truth", "roles": ["scientific"],
                    "known_truth_reference": {
@@ -92,12 +93,12 @@ class MethodAssertions(unittest.TestCase):
                    }}
             with patch("test_evidence.ROOT", root), patch.object(methods, "claim_rows", return_value=[
                 row, {**row, "registry": "assurance/support/support_cells.toml"},
-                {**row, "registry": "parity/kernel_other.toml", "known_truth_reference": {
+                {**row, "registry": "assurance/verification/records.toml", "known_truth_reference": {
                     **row["known_truth_reference"], "source": source + "::another_test",
                 }},
             ]):
                 self.assertEqual(methods.by_selector(methods.owners(root, {selector})),
-                                 {selector: ["parity/kernel.toml::square"]})
+                                 {selector: ["assurance/verification/oracle_closure.toml::square"]})
 
     def test_current_method_evidence_does_not_publish_support(self):
         selector = "antecedent-kernel::lib::squared_two"

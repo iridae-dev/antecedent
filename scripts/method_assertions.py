@@ -29,11 +29,10 @@ from evidence_kinds import (
 from provenance_links import method_review_problems, non_algorithm_review_problems
 from test_evidence import rust_items, static_rust_test
 
-PUBLIC_CLAIMS = {
-    "assurance/support/support_cells.toml",
-    "assurance/support/support_graphless.toml",
-    "assurance/support/capability_records.toml",
-    "assurance/support/supported_routes.toml",
+# A lower-layer proposition is owned by the live oracle-closure ledger. The retired
+# parity inventories are not a registry, so a method row is never named parity/.
+METHOD_REGISTRIES = {
+    "assurance/verification/oracle_closure.toml",
 }
 
 
@@ -151,9 +150,9 @@ def fixture_names_assertion(root: Path, row: dict) -> bool:
 def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
     """Resolve selected checks to explicit lower-layer propositions.
 
-    A named parity proposition with its own independent reference or a digest-bound
-    assertion in a formal source review can own a test. This grants no ownership to
-    facade routes sharing its algorithm.
+    A closed oracle-closure proposition with its own independent reference, or a
+    digest-bound assertion in a formal source review, can own a test. This grants
+    no ownership to facade routes sharing its algorithm.
     """
     selected_names = {name.rsplit("::", 1)[-1] for name in selectors}
     found: dict[str, dict] = {}
@@ -211,13 +210,7 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
         source, name = row.get("evidence_test"), row.get("evidence_assertion")
         accepted = row.get("status") in ("done", "supported") or (
             registry == closure and (row.get("status") == "closed" or row.get("id") in supplementary))
-        if (registry in PUBLIC_CLAIMS or (
-                Path(registry).parent != Path("parity")
-                and registry not in {
-                    "assurance/support/support_cells.toml",
-                    "assurance/support/capability_records.toml",
-                    "assurance/verification/oracle_closure.toml",
-                })
+        if (registry not in METHOD_REGISTRIES
                 or not row.get("id") or not source or name not in selected_names
                 or not accepted
                 or row.get("evidence_kind") not in KNOWN_TRUTH_KINDS

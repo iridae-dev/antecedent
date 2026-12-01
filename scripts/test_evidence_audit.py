@@ -92,7 +92,7 @@ class Classification(unittest.TestCase):
             root = Path(tmp)
             crate = root / "crates/p"
             (crate / "src").mkdir(parents=True)
-            (root / "parity").mkdir()
+            (root / "assurance/verification").mkdir(parents=True)
             (root / "engineering").mkdir()
             (crate / "Cargo.toml").write_text('[package]\nname="p"\nversion="0.1.0"\nautotests=false\n', encoding="utf-8")
             source = crate / "src/lib.rs"
@@ -102,7 +102,7 @@ class Classification(unittest.TestCase):
             registry.write_text('[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\ncalibration_acceptance_assertions=["truth"]\n', encoding="utf-8")
             rows = evidence.registered_calibration_acceptance(root)
             self.assertEqual(rows[0]["libtest_name"], "tests::truth")
-            (root / "parity/claim.toml").write_text('[[claim]]\nevidence_kind="internal_known_truth"\nevidence_test="crates/p/src/lib.rs"\nevidence_assertion="truth"\n', encoding="utf-8")
+            (root / "assurance/verification/claim.toml").write_text('[[claim]]\nevidence_kind="internal_known_truth"\nevidence_test="crates/p/src/lib.rs"\nevidence_assertion="truth"\n', encoding="utf-8")
             claim, = audit.claim_rows(root)
             self.assertEqual(claim["evidence_activity"], "calibration_acceptance")
             with self.assertRaisesRegex(ValueError, "empty"):
@@ -813,10 +813,11 @@ class Classification(unittest.TestCase):
     def test_claim_reader_classifies_calibration_for_every_report_consumer(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "parity").mkdir()
+            (root / "assurance/verification").mkdir(parents=True)
+            (root / "engineering").mkdir()
             (root / "engineering/test_registry.toml").write_text("test = []\n", encoding="utf-8")
             (root / "python/tests").mkdir(parents=True)
-            (root / "parity/example.toml").write_text(
+            (root / "assurance/verification/example.toml").write_text(
                 '[[claim]]\nevidence_kind = "internal_known_truth"\n'
                 'evidence_test = "python/tests/test_example.py"\n'
                 'evidence_assertion = "test_acceptance"\n', encoding="utf-8"
