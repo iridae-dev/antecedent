@@ -362,7 +362,7 @@ Every supported cell also executes each of its supported estimators from a
 retained checked operation with no builder alive: its `checked_execution`
 entries in `assurance/support/support_cells.toml` cite, per estimator, the executing
 test that drops its builder, executes the retained plan, and inspects it.
-the test lanes run those citations.
+The engineering test lane runs those citations.
 
 {calibration_md}
 

@@ -49,6 +49,7 @@ GENERATED: dict[str, Check] = {
     "dictionary-tables": dictionary_tables,
     "method-provenance": ["scripts/generate_method_provenance.py", "--check"],
     "provenance-citations": ["scripts/verify_provenance_citations.py", "--check"],
+    "supported-bounds": ["scripts/generate_supported_bounds.py", "--check"],
     "engineering-filter": ["scripts/evidence_audit.py", "rust-engineering-filter", "--check"],
 }
 
