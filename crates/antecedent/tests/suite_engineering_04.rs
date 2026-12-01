@@ -104,6 +104,8 @@ mod composition_facade_engineering;
 mod composition_ledger_decision_engineering;
 #[path = "composition_release_fixture_engineering.rs"]
 mod composition_release_fixture_engineering;
+#[path = "composition_verification_facade.rs"]
+mod composition_verification_facade;
 #[path = "composition_verification_facade_engineering.rs"]
 mod composition_verification_facade_engineering;
 #[path = "conditional_effect_admg_validation_truth_engineering.rs"]
@@ -116,5 +118,3 @@ mod context_effects;
 mod continuous_dose_policy_graphless_facade_truth;
 #[path = "continuous_dose_policy_route.rs"]
 mod continuous_dose_policy_route;
-#[path = "continuous_dose_route.rs"]
-mod continuous_dose_route;

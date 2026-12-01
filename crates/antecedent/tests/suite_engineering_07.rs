@@ -4,6 +4,10 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "interference_estimators_known_truth_engineering.rs"]
+mod interference_estimators_known_truth_engineering;
+#[path = "interference_graphless_facade_truth.rs"]
+mod interference_graphless_facade_truth;
 #[path = "interference_interval_route.rs"]
 mod interference_interval_route;
 #[path = "intervention_response_class_validation_truth_engineering.rs"]
@@ -32,6 +36,8 @@ mod joint_response_calibration_engineering;
 mod joint_sensitivity_calibration_engineering;
 #[path = "joint_sensitivity_lifecycle_engineering.rs"]
 mod joint_sensitivity_lifecycle_engineering;
+#[path = "joint_sensitivity_source_exact.rs"]
+mod joint_sensitivity_source_exact;
 #[path = "joint_sensitivity_source_exact_engineering.rs"]
 mod joint_sensitivity_source_exact_engineering;
 #[path = "joint_transport_decision_reference_engineering.rs"]
@@ -113,7 +119,3 @@ mod mnar_sensitivity_facade;
 mod msm_sensitivity_decision;
 #[path = "multi_source_acceptance_engineering.rs"]
 mod multi_source_acceptance_engineering;
-#[path = "multilevel_interval_calibration_engineering.rs"]
-mod multilevel_interval_calibration_engineering;
-#[path = "mz_transport_lifecycle.rs"]
-mod mz_transport_lifecycle;

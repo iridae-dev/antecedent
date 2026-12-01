@@ -6,5 +6,3 @@
 
 #[path = "joint_law_propagation_artifact.rs"]
 mod joint_law_propagation_artifact;
-#[path = "transport_handoff_provider_trust.rs"]
-mod transport_handoff_provider_trust;

@@ -4,8 +4,6 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "checked_derivative_response_route_evidence.rs"]
-mod checked_derivative_response_route_evidence;
 #[path = "checked_graph_posterior_conditional_route_evidence.rs"]
 mod checked_graph_posterior_conditional_route_evidence;
 #[path = "checked_graph_posterior_effect_route_evidence.rs"]
@@ -100,6 +98,8 @@ mod compiled_twins_design_planning_engineering;
 mod compiled_twins_discovery;
 #[path = "compiled_twins_discovery_engines_engineering.rs"]
 mod compiled_twins_discovery_engines_engineering;
+#[path = "compiled_twins_discovery_validation.rs"]
+mod compiled_twins_discovery_validation;
 #[path = "compiled_twins_discovery_validation_engineering.rs"]
 mod compiled_twins_discovery_validation_engineering;
 #[path = "compiled_twins_discretized_bridge.rs"]

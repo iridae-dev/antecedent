@@ -14,6 +14,8 @@ mod artifact_compat_inherited;
 mod artifact_compat_sequential_reliability_golden;
 #[path = "cells_01_finite_program_search.rs"]
 mod cells_01_finite_program_search;
+#[path = "certified_program_search_reference.rs"]
+mod certified_program_search_reference;
 #[path = "choice_record.rs"]
 mod choice_record;
 #[path = "cohort_decision_input.rs"]
@@ -88,6 +90,8 @@ mod evidence_plan_engineering;
 mod evsi_conjugate_reference;
 #[path = "evsi_engineering.rs"]
 mod evsi_engineering;
+#[path = "external_provider_exact.rs"]
+mod external_provider_exact;
 #[path = "external_provider_exact_engineering.rs"]
 mod external_provider_exact_engineering;
 #[path = "graph_entropy_channel_reference.rs"]

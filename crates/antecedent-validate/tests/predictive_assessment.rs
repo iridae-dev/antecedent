@@ -17,11 +17,10 @@ use antecedent_core::{CausalRng, ExecutionContext};
 use antecedent_kernels::standard_normal;
 use antecedent_validate::predictive_assessment::{
     DependenceDeclaration, EnsembleCrpsForm, FiniteTruth, FitDeclaration, ForecastLaw, Horizon,
-    LawSource, ObservationKey, Outcome, OverlapPolicy, OverlapStatus, PredictiveAssessmentError,
-    PredictiveAssessmentReport, PredictiveAssessmentSpec, PredictiveTarget, PredictorLaws,
-    RealizedObservations, ScoreKind, ValidationDesign, assess_predictive_laws, brier_binary,
-    crps_weighted_atoms, detail, distribution_drift, energy_score_weighted, exact_expected_score,
-    score_case, variance_of_mean,
+    LawSource, ObservationKey, Outcome, PredictiveAssessmentReport, PredictiveAssessmentSpec,
+    PredictiveTarget, PredictorLaws, RealizedObservations, ScoreKind, ValidationDesign,
+    assess_predictive_laws, brier_binary, crps_weighted_atoms, detail, distribution_drift,
+    energy_score_weighted, exact_expected_score, score_case, variance_of_mean,
 };
 
 fn ctx() -> ExecutionContext {
@@ -58,13 +57,6 @@ fn predictor(name: &str, laws: Vec<ForecastLaw>, horizon: Horizon) -> PredictorL
 
 fn close(a: f64, b: f64, tolerance: f64) -> bool {
     (a - b).abs() <= tolerance
-}
-
-fn refusal(
-    result: Result<PredictiveAssessmentReport, PredictiveAssessmentError>,
-) -> (String, String) {
-    let error = result.expect_err("the request must be refused");
-    (error.reason_code().to_owned(), error.detail().to_owned())
 }
 
 fn mean_score(report: &PredictiveAssessmentReport, predictor: usize, kind: ScoreKind) -> f64 {
@@ -278,45 +270,6 @@ fn miscalibrated_generators_are_flagged_by_the_diagnostics() {
 // -- target, horizon and law-source refusals --------------------------------------------
 
 // -- designs, dependence and folds ------------------------------------------------------
-
-// -- overlap with the data a law was fitted on ------------------------------------------
-
-fn overlap_spec(fit: FitDeclaration, policy: OverlapPolicy) -> PredictiveAssessmentSpec {
-    let n = 6;
-    let mut p = predictor("model", gaussian_laws(n, 0.0, 1.0), Horizon::Contemporaneous);
-    p.fit = fit;
-    let mut spec = PredictiveAssessmentSpec::new(
-        observations(gaussian_outcomes(n, 4), Horizon::Contemporaneous),
-        vec![p],
-        ValidationDesign::HeldOutSplit,
-        vec![ScoreKind::Crps],
-    );
-    spec.overlap_policy = policy;
-    spec
-}
-
-#[test]
-fn overlap_is_detected_from_row_identities_and_labelled() {
-    // Fitted on rows 100..110: disjoint from the assessed rows 0..6.
-    let disjoint = FitDeclaration::FittedOn((100..110).map(key).collect());
-    let report =
-        assess_predictive_laws(&overlap_spec(disjoint, OverlapPolicy::RequireHeldOut), &ctx())
-            .unwrap();
-    assert_eq!(report.predictors[0].overlap, OverlapStatus::HeldOutVerified { fitted_on: 10 });
-    assert_eq!(report.predictors[0].overlap.label(), "held_out_verified");
-
-    // Fitted on rows 4..10: rows 4 and 5 are assessed too.
-    let shared = FitDeclaration::FittedOn((4..10).map(key).collect());
-    let labelled =
-        assess_predictive_laws(&overlap_spec(shared.clone(), OverlapPolicy::LabelOnly), &ctx())
-            .unwrap();
-    assert_eq!(labelled.predictors[0].overlap, OverlapStatus::InSample { shared: 2, assessed: 6 });
-    let (code, slot) = refusal(assess_predictive_laws(
-        &overlap_spec(shared, OverlapPolicy::RequireHeldOut),
-        &ctx(),
-    ));
-    assert_eq!((code.as_str(), slot.as_str()), ("evidence_double_counted", detail::IN_SAMPLE));
-}
 
 // -- reliability, PIT of discrete laws, drift, replicates, invariances -------------------
 

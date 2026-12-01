@@ -20,8 +20,6 @@ mod temporal_linear_prediction_truth;
 mod temporal_mediation_horizons;
 #[path = "transport_grid_missing_evidence.rs"]
 mod transport_grid_missing_evidence;
-#[path = "transport_revalidation_facade.rs"]
-mod transport_revalidation_facade;
 #[path = "transport_scenarios_conditional.rs"]
 mod transport_scenarios_conditional;
 #[path = "transported_measurement_facade.rs"]

@@ -451,19 +451,11 @@ def publishes_product(kind: str, row: dict | None) -> bool:
 
 def has_scientific_claim(row: dict | None, *, publishes: bool,
                          required: set[str]) -> bool:
-    """Typed refusals and a presentation-only operation inventory grant no scientific standing."""
-    if publishes or required or not row:
-        return True
-    if row.get("support_unit") is False:
-        return False
-    routes = row.get("routes") or []
-    refusal_witness = any(
-        fixture.get("role") == "negative" and str(fixture.get("evidence_test", "")).endswith(".rs")
-        and selector(fixture["evidence_test"], fixture.get("evidence_assertion", ""))
-        for fixture in row.get("fixtures", ())
-    )
-    return not (row.get("status") == "not_supported" and row.get("closed_question") and routes
-                and all(route.get("status") == "closed" for route in routes) and refusal_witness)
+    """A unit owes verification when it publishes a result or a test declares it (ADR 0032).
+
+    A record that publishes no result, a typed refusal and a presentation-only operation
+    inventory owe none: their checks are engineering tests or operation assurance."""
+    return bool(publishes or required or not row)
 
 
 def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> list[str]:

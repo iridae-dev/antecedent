@@ -26,10 +26,10 @@ of the roadmap's operation records:
                     the identifier it is carried in (`carried_in`)
     limitations     what is not justified
 
-An operation may instead (or also) be justified by verification tests that exercise it: the
-optional `verification_tests` lists their selectors, `unit:<file>::<test fn>` for a Rust `#[test]`
+An operation may instead (or also) be justified by tests that exercise it (engineering tests, or verification tests a unit also relies on): the
+optional `tests` lists their selectors, `unit:<file>::<test fn>` for a Rust `#[test]`
 and `python:<file>::<test fn>` for a Python test function. Each becomes a justification entry of
-kind `verification_test`, a kind kept apart from the proof checks (it names no tool, binds no item
+kind `test`, a kind kept apart from the proof checks (it names no tool, binds no item
 by digest and is never merged into one "verified" label). A record justified by tests alone has
 `bound_by = []`; it makes no calibration claim and never raises standing.
 
@@ -86,8 +86,8 @@ FIELDS = (
     "obligations", "limitations",
 )
 KEY_FIELDS = ("id", "file", "item")
-OPTIONAL_KEYS = ("route", "empty", "verification_tests")
-TEST_KIND = "verification_test"
+OPTIONAL_KEYS = ("route", "empty", "tests")
+TEST_KIND = "test"
 LIST_FIELDS = {"inputs", "premises", "obligations", "limitations"}
 MAY_BE_EMPTY = {"premises", "obligations", "limitations"}
 ALWAYS_GENERATED = ("justification", "implementation")
@@ -304,7 +304,7 @@ def justification(src: Sources, op: dict) -> list[dict]:
             if checks:
                 # An identity site's checks run on the production item (assurance/identity/site_inventory.py).
                 out.append({"site": site["id"], "kind": "identity_site", "names": checks})
-    for selector in op.get("verification_tests", []):
+    for selector in op.get("tests", []):
         out.append({"kind": TEST_KIND, "test": selector})
     return out
 
@@ -368,7 +368,7 @@ def _impl_type(locator: str) -> str | None:
     return m.group(0) if m else None
 
 
-def _verification_test_problem(src: Sources, ref: str) -> str | None:
+def _test_problem(src: Sources, ref: str) -> str | None:
     """Why a verification-test selector names no test, or None when it does."""
     kind, _, name = ref.partition(":")
     if kind == "unit":
@@ -411,18 +411,18 @@ def validate(src: Sources, data: dict) -> list[str]:
         if missing or extra:
             errors.append(f"{oid}: missing {sorted(missing)} unexpected {sorted(extra)}")
             continue
-        tests = op.get("verification_tests", [])
+        tests = op.get("tests", [])
         if not isinstance(tests, list) or not all(isinstance(t, str) for t in tests):
-            errors.append(f"{oid}: `verification_tests` is a list of test selectors")
+            errors.append(f"{oid}: `tests` is a list of test selectors")
             tests = []
         if len(set(tests)) != len(tests):
-            errors.append(f"{oid}: `verification_tests` names a test twice")
+            errors.append(f"{oid}: `tests` names a test twice")
         for ref in tests:
-            problem = _verification_test_problem(src, ref)
+            problem = _test_problem(src, ref)
             if problem is not None:
-                errors.append(f"{oid}: verification test {ref!r} {problem}")
+                errors.append(f"{oid}: test {ref!r} {problem}")
         if oid not in verified and not tests:
-            errors.append(f"{oid}: no assurance record lists it in `operations` and no verification test justifies it; "
+            errors.append(f"{oid}: no assurance record lists it in `operations` and no test justifies it; "
                           "records describe justified operations")
         # Attachment: the item exists, in the operation's crate, under the operation's name.
         crate = oid.split("::")[0]
@@ -544,7 +544,7 @@ def render(data: dict) -> str:
     out = [HEADER]
     for op in data.get("operations", []):
         out.append("[[operations]]")
-        for key in (*KEY_FIELDS, "route", "verification_tests", "generated", *FIELDS, "empty"):
+        for key in (*KEY_FIELDS, "route", "tests", "generated", *FIELDS, "empty"):
             if key in op:
                 out += _field(key, op[key])
         out.append("")

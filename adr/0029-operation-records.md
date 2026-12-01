@@ -83,21 +83,21 @@ machine-readable statement of their inputs or premises anywhere.
 - The bound artifact loader forms that `acceptance.retained_artifact` covers are described
   through `load_expecting` and `bind_retained_artifact`, not one record each.
 
-## Amendment: operations justified by verification tests
+## Amendment: operations justified by tests
 
 A record that publishes no result is a unit only if the compiler lowers it (ADR 0032).
-The checks of the others belong to operation assurance, and many of them are verification
-tests rather than proofs. An operation record may therefore be justified by the
-verification tests that exercise the operation, as a kind of justification distinct from
-proof checks.
+The checks of the others belong to operation assurance, and many of them are tests rather
+than proofs. Those tests are ordinary engineering tests, or verification tests when a unit
+also relies on them. An operation record may therefore be justified by the tests that
+exercise the operation, as a kind of justification distinct from proof checks.
 
-- The record names those tests by selector in `verification_tests`: `unit:<file>::<test fn>`
+- The record names those tests by selector in `tests`: `unit:<file>::<test fn>`
   for a Rust `#[test]` and `python:<file>::<test fn>` for a Python test function. The check
   fails for a selector that names no test, names a kind it does not know, or is listed
   twice.
 - An operation is described when an assurance record lists it in `operations` or when its
-  record names at least one verification test. A record that has neither is refused.
-- Each selector becomes a generated justification entry of kind `verification_test`. The
+  record names at least one test. A record that has neither is refused.
+- Each selector becomes a generated justification entry of kind `test`. The
   entry names the test and nothing more: it carries no tool, and no digest binds the
   operation's item to it. Proof checks keep their own kinds, tools and bindings, and the
   two sorts of entry are listed side by side, never merged into one "verified" label.

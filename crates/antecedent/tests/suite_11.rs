@@ -8,8 +8,6 @@
 mod continuous_measurement_facade;
 #[path = "data_diagnostics.rs"]
 mod data_diagnostics;
-#[path = "descriptive_fallback.rs"]
-mod descriptive_fallback;
 #[path = "experiment_planning.rs"]
 mod experiment_planning;
 #[path = "flagship_shared_parameter.rs"]

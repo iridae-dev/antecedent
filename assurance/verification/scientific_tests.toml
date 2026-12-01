@@ -2516,13 +2516,6 @@ fixtures = []
 why = "Every fixed temporal DAG support coordinate executes; the posterior 95% interval covers the mediated truth."
 
 [[test]]
-evidence_test = "crates/antecedent-design/tests/certified_program_search_reference.rs"
-evidence_assertion = "the_certified_bound_is_sound_and_the_certificate_is_tight_against_independent_truth"
-kind = "reference"
-fixtures = ["crates/antecedent-design/tests/oracle_data/certified_program_search_reference.json"]
-why = "Certified upper bound sound and certificate tight against 20 independently computed true maxima."
-
-[[test]]
 evidence_test = "crates/antecedent/tests/checked_temporal_graph_posterior_response_route_evidence.rs"
 evidence_assertion = "all_temporal_graph_posterior_response_coordinates_execute_from_retained_atoms"
 kind = "route_sweep"
@@ -2563,27 +2556,6 @@ evidence_assertion = "counterfactual_graph_posterior_executes_from_the_retained_
 kind = "known_truth"
 fixtures = ["assurance/verification/conformance/estimate/cross_world_counterfactual_posterior"]
 why = "Counterfactual graph-posterior effect equals the weighted mean of the atoms' closed forms under every suite."
-
-[[test]]
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
-evidence_assertion = "time_ordered_splits_remove_the_inflation_that_serial_dependence_causes"
-kind = "simulation"
-fixtures = []
-why = "Shuffled splits inflate a flexible family's score under serial dependence by >0.1; time-ordered splits do not and agree on independent rows."
-
-[[test]]
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
-evidence_assertion = "a_tree_ensemble_recovers_an_interaction_mechanism"
-kind = "known_truth"
-fixtures = []
-why = "Tree ensemble wins model selection on data generated from an interaction mechanism."
-
-[[test]]
-evidence_test = "crates/antecedent-model/tests/mechanism_selection.rs"
-evidence_assertion = "a_tree_ensemble_recovers_a_quadratic_mechanism"
-kind = "known_truth"
-fixtures = []
-why = "Tree ensemble wins model selection on data generated from a quadratic mechanism."
 
 [[test]]
 evidence_test = "crates/antecedent/src/analysis/joint_panel/experiment/native/tests.rs"

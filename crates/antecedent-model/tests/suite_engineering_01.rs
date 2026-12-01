@@ -14,6 +14,8 @@ mod cyclic_world;
 mod discretized_scm_artifact;
 #[path = "discretized_scm_engineering.rs"]
 mod discretized_scm_engineering;
+#[path = "discretized_scm_reference.rs"]
+mod discretized_scm_reference;
 #[path = "discretized_scm_reference_engineering.rs"]
 mod discretized_scm_reference_engineering;
 #[path = "evidence_requirement_reference_engineering.rs"]

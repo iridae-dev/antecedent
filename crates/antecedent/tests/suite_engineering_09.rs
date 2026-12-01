@@ -4,6 +4,8 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "preference_decision_compiled_outcomes.rs"]
+mod preference_decision_compiled_outcomes;
 #[path = "preference_decision_compiled_plan_facts.rs"]
 mod preference_decision_compiled_plan_facts;
 #[path = "preference_decision_compiled_program_identity.rs"]
@@ -66,6 +68,8 @@ mod rank_drop_estimate_engineering;
 mod recalc_adjusted_engineering;
 #[path = "recalc_attempt.rs"]
 mod recalc_attempt;
+#[path = "recalc_attempt_exact_effect.rs"]
+mod recalc_attempt_exact_effect;
 #[path = "recalc_bayesian_engineering.rs"]
 mod recalc_bayesian_engineering;
 #[path = "recalc_bayesian_standing.rs"]
@@ -114,5 +118,3 @@ mod resampling_accuracy;
 mod response_cells_known_truth;
 #[path = "response_curve_posterior_validation_truth_engineering.rs"]
 mod response_curve_posterior_validation_truth_engineering;
-#[path = "response_curve_validation_known_truth_engineering.rs"]
-mod response_curve_validation_known_truth_engineering;

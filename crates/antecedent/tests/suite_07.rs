@@ -26,8 +26,6 @@ mod short_series_measurement;
 mod smoothed_dose_lifecycle;
 #[path = "smoothed_dose_posterior_facade.rs"]
 mod smoothed_dose_posterior_facade;
-#[path = "source_projection.rs"]
-mod source_projection;
 #[path = "specification_conformance.rs"]
 mod specification_conformance;
 #[path = "staged_attribution_transport_interference.rs"]

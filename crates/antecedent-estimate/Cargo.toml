@@ -362,9 +362,6 @@ name = "sequential_contrast_reference"
 name = "shared_scenario_covariance_reference"
 
 [[test]]
-name = "support_coordinate_ess_exact"
-
-[[test]]
 name = "survival_posterior_reference"
 
 [[test]]
@@ -410,10 +407,6 @@ path = "tests/suite_01.rs"
 [[test]]
 name = "suite_02"
 path = "tests/suite_02.rs"
-
-[[test]]
-name = "suite_04"
-path = "tests/suite_04.rs"
 
 [[test]]
 name = "counterfactual_transport_execution_engineering"
