@@ -343,6 +343,27 @@ fixtures = [
   { id = "transport.learned_continuous_trial.facade_recorded_reference.truth", role = "truth", intent = "Through StudyBuilder::learned_continuous_transport, the published point, scores, membership and arm predictions equal the frozen 40-digit reference on both sampling designs, to 1e-6 relative.", evidence_test = "crates/antecedent/tests/transport_facade_truth.rs", evidence_assertion = "the_published_point_scores_and_nuisances_match_the_recorded_reference" },
 ]
 
+[[record.inference_outputs]]
+id = "transport.learned_continuous_trial.point.mean_contrast"
+fields = ["estimate"]
+method = "Cross-fitted augmented inverse-odds estimate of the target mean contrast, published by the point route with no interval."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "PreparedLearnedContinuous::estimate"
+public_producers = ["antecedent.PreparedLearnedContinuous.estimate_refresh", "antecedent.transport.advanced.PreparedLearnedContinuous.estimate"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/learned_continuous.rs; crates/antecedent-estimate/src/learned_continuous.rs"
+truth_design = "Good learned-continuous law on a nested cohort of 35000 rows, 20000 expected in the trial: trial z ~ N(0, 1), target z ~ N(0.5, 1), y = z + a (2 + z) + e; target mean contrast exactly 2.5."
+truth_fixtures = ["crates/antecedent/tests/transport_capability_calibration.rs::learned_continuous_point_matches_the_known_contrast"]
+nominal_level = "not_applicable"
+boundary = "Point only, both nuisance families correctly specified and good overlap. The analytic and bootstrap intervals are the products of transport.learned_continuous_trial.analytic_interval and transport.learned_continuous_trial.bootstrap_interval."
+acceptance_threshold = "Absolute error at most 0.1, five standard errors of the augmented estimate at this size."
+activation_disposition = "retain_point_until_an_exact_assay_earns"
+allocation_status = "new_method_identity_no_legacy_coverage_inheritance"
+measurement_design_status = "harness_written_not_measured"
+truth_grid_allocation = "One dataset at one size."
+
 
 [[record]]
 id = "transport.two_step_temporal"
@@ -22791,7 +22812,7 @@ estimand = "Average derivative of the mean outcome in the declared treatment dir
 inference_claim = "interval"
 coverage_records = []
 candidate_coverage_records = []
-inference_notes = "The band is annotated with calibration status; its whole-method coverage designs are the frozen derivative_calibration frequentist Jacobian and directional tests, owed to the calibration measurement, so the annotation is not_measured until they exist. Calibration annotates and never withholds the band."
+inference_notes = "The band is annotated with calibration status. This unit's own coverage assay is crates/antecedent/tests/estimate_capability_calibration.rs::gam_derivative_band_covers_the_additive_jacobian, which scores the band the Study route publishes with the additive-GAM estimator against the analytic Jacobian of a known additive surface; the frozen derivative_calibration frequentist Jacobian and directional tests measure the same band for the ResponseJacobian and DirectionalDerivative Dag matrix cells that run it. The annotation is not_measured until a current record exists. Calibration annotates and never withholds the band."
 owners = ["antecedent-estimate", "antecedent"]
 identity_inputs = ["treatment columns", "adjusters", "smoothing penalties", "knots", "evaluation point", "result values"]
 wire_changes = ["None: the band is reported on the existing derivative result."]
@@ -22811,6 +22832,27 @@ fixtures = [
   { id = "estimate.response_gam_derivative.reference_cases.artifact", role = "artifact", intent = "A frequentist static Dag derivative coordinate, including the additive-GAM Jacobian and directional derivative, is sealed in the contracted result and read back by the independent consumer.", evidence_test = "crates/antecedent/tests/checked_derivative_response_route_evidence.rs", evidence_assertion = "all_frequentist_static_dag_derivative_coordinates_are_sealed_and_dependency_refused" },
   { id = "estimate.response_gam_derivative.facade_study_route.truth", role = "truth", intent = "The Study derivative route with the additive-GAM estimator publishes the frozen exact gradient and the HC2 coefficient-sandwich band for the Jacobian and directional derivative.", evidence_test = "crates/antecedent/tests/estimate_facade_truth.rs", evidence_assertion = "gam_derivative_study_route_publishes_the_exact_gradient_and_hc2_sandwich_band" },
 ]
+
+[[record.inference_outputs]]
+id = "estimate.response_gam_derivative.pointwise_band"
+fields = ["ResponseUncertainty::PointwiseBand lower", "ResponseUncertainty::PointwiseBand upper"]
+method = "Coefficient-sandwich (HC2) normal pointwise band around the additive-GAM plug-in derivative on the identity scale."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "CheckedDerivativeResponseOperation::execute"
+public_producers = ["antecedent_estimate.response_gam_derivative.pointwise_band"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/execute/checked_static_response.rs; crates/antecedent-estimate/src/response/plugin.rs"
+truth_design = "1000 iid rows: x ~ N(0, 1), a1 = 0.5 x + N(0, 1), a2 = 0.3 x + N(0, 1), y1 = 1 + 1.5 a1 + 0.5 a1^2 - 0.5 a2 + x + N(0, 1), y2 = 0.25 a1 + 1.5 a2 + 0.5 x + N(0, 1); the Jacobian at (a1, a2) = (0.5, 0) is (2, -0.5; 0.25, 1.5)."
+truth_fixtures = ["crates/antecedent/tests/estimate_capability_calibration.rs::gam_derivative_band_covers_the_additive_jacobian"]
+nominal_level = "0.95"
+boundary = "Frequentist identity-scale Jacobian of an additive surface with Gaussian noise and one low-dimensional adjuster, explicit additive-GAM estimator at its default smoothing; each coordinate is scored separately (pointwise, not simultaneous)."
+acceptance_threshold = "The harness coverage band around nominal 0.95 at each coordinate; a refusal or a withheld band counts as a miss."
+activation_disposition = "retain_unmeasured_interval_until_an_exact_assay_earns"
+allocation_status = "new_method_identity_no_legacy_coverage_inheritance"
+measurement_design_status = "harness_written_not_measured"
+truth_grid_allocation = "One size: 1000 rows; n_sim datasets."
 
 [[record]]
 id = "recalculation.prepared_score_retarget"

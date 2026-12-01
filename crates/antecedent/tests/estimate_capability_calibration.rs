@@ -15,6 +15,8 @@
 
 mod common;
 
+use std::sync::Arc;
+
 use antecedent::analysis::categorical_treatment::{
     CategoricalResultWire, CategoricalSpecWire, CategoricalTreatment, CategoricalTreatmentRequest,
     CovarianceKindWire, LevelScaleWire, MonotonicityDirectionWire,
@@ -42,9 +44,14 @@ use antecedent::{
     BatchStudy, BayesianConfig, EstimatorId, GraphSelectionPerImputation, InferenceMode,
     RefuteSuite, Study, estimate_with_graph_selection_per_imputation,
 };
-use antecedent_core::{AverageEffectQuery, CausalRng, ExecutionContext, StreamDomain, VariableId};
+use antecedent_core::{
+    AverageEffectQuery, CausalQuery, CausalRng, DerivativeScale, ExecutionContext,
+    ResponseFunctional, ResponseQuery, ResponseUncertainty, StreamDomain, VariableId,
+};
 use antecedent_data::{ImputationSpec, TableView, TabularData};
-use antecedent_estimate::{AnalyticSeKind, DmlAte, LinearAdjustmentAte, SamplingWeights};
+use antecedent_estimate::{
+    AnalyticSeKind, ContinuousResponseOptions, DmlAte, LinearAdjustmentAte, SamplingWeights,
+};
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_io_core::quantity_wire::ScientificQuantityWire;
 use antecedent_kernels::standard_normal;
@@ -2658,4 +2665,158 @@ fn graph_selection_point_recovers_the_effect() {
         tally.record_performance(&[point, spread][..], success);
     }
     tally.assert_performance("pooled_point_within_four_stacked_posterior_sd_of_the_effect");
+}
+
+// ---------------------------------------------------------------------------------------------
+// Additive-GAM derivative: the pointwise coefficient-sandwich band of the Jacobian.
+// ---------------------------------------------------------------------------------------------
+
+/// Rows per GAM derivative replicate.
+const GAM_ROWS: usize = 1000;
+/// Evaluation point `(a1, a2)` of the Jacobian.
+const GAM_AT: [f64; 2] = [0.5, 0.0];
+/// Row-major outcomes x treatments of the true Jacobian at [`GAM_AT`]: `dY1/dA1 = 1.5 + a1`,
+/// `dY1/dA2 = -0.5`, `dY2/dA1 = 0.25`, `dY2/dA2 = 1.5`, read off the generating equations of
+/// [`gam_data`]. The surface is additive, so the covariate average of the derivative is the
+/// derivative itself.
+const GAM_JACOBIAN: [f64; 4] = [2.0, -0.5, 0.25, 1.5];
+
+/// Columns `a1`(0), `a2`(1), `x`(2), `y1`(3), `y2`(4); `x` confounds both treatments:
+/// `Y1 = 1 + 1.5 A1 + 0.5 A1^2 - 0.5 A2 + X + e`, `Y2 = 0.25 A1 + 1.5 A2 + 0.5 X + e`.
+fn gam_data(seed: u64) -> TabularData {
+    let mut z = gaussian(seed);
+    let mut cols: [Vec<f64>; 5] = std::array::from_fn(|_| Vec::with_capacity(GAM_ROWS));
+    for _ in 0..GAM_ROWS {
+        let x = z();
+        let a1 = 0.5 * x + z();
+        let a2 = 0.3 * x + z();
+        cols[0].push(a1);
+        cols[1].push(a2);
+        cols[2].push(x);
+        cols[3].push(1.0 + 1.5 * a1 + 0.5 * a1 * a1 - 0.5 * a2 + x + z());
+        cols[4].push(0.25 * a1 + 1.5 * a2 + 0.5 * x + z());
+    }
+    TabularData::from_f64_columns([
+        ("a1", cols[0].as_slice()),
+        ("a2", cols[1].as_slice()),
+        ("x", cols[2].as_slice()),
+        ("y1", cols[3].as_slice()),
+        ("y2", cols[4].as_slice()),
+    ])
+    .expect("table")
+}
+
+/// `x -> a1, a2, y1, y2` and each treatment into each outcome.
+fn gam_graph() -> Dag {
+    let mut graph = Dag::with_variables(5);
+    for (s, t) in [(2, 0), (2, 1), (2, 3), (2, 4), (0, 3), (0, 4), (1, 3), (1, 4)] {
+        graph.insert_directed(DenseNodeId::from_raw(s), DenseNodeId::from_raw(t)).expect("edge");
+    }
+    graph
+}
+
+/// The band the Study route publishes with the additive-GAM derivative estimator, one
+/// `(lower, upper)` per Jacobian coordinate; `None` when the run refuses or withholds it.
+fn gam_band(replicate: u64) -> Option<Vec<(f64, f64)>> {
+    let seed = stream_seed(replicate, 0x6A3D);
+    let functional = ResponseFunctional::Jacobian {
+        outcomes: Arc::from([VariableId::from_raw(3), VariableId::from_raw(4)]),
+        treatments: Arc::from([VariableId::from_raw(0), VariableId::from_raw(1)]),
+        at: Arc::from(GAM_AT),
+        scale: DerivativeScale::Identity,
+    };
+    let result = Study::tabular(gam_data(seed))
+        .graph(gam_graph())
+        .query(CausalQuery::Response(ResponseQuery::new(functional)))
+        .estimator(EstimatorId::ResponseGamDerivative)
+        .inference(InferenceMode::Frequentist)
+        .response_options(ContinuousResponseOptions {
+            confidence_level: LEVEL,
+            ..ContinuousResponseOptions::default()
+        })
+        .refute(RefuteSuite::None)
+        .build()
+        .ok()?
+        .run(&ExecutionContext::for_tests(seed))
+        .ok()?;
+    assert_eq!(
+        result.logical_plan.estimator.as_deref(),
+        Some(EstimatorId::ResponseGamDerivative.as_str()),
+        "the additive-GAM derivative ran"
+    );
+    match &result.response()?.uncertainty {
+        ResponseUncertainty::PointwiseBand { lower, upper, level, .. } => {
+            assert!((level - LEVEL).abs() < 1e-12, "band level {level} != {LEVEL}");
+            Some(lower.iter().copied().zip(upper.iter().copied()).collect())
+        }
+        _ => None,
+    }
+}
+
+#[doc = "antecedent-calibration-group 2331 once"]
+#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_0"]
+#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_1"]
+#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_2"]
+#[doc = "antecedent-calibration-assay capability:estimate.response_gam_derivative estimate.response_gam_derivative.pointwise_band cov.response_jacobian.dag.frequentist.analytic_se.l95.gam_derivative_band_covers_the_additive_jacobian.v2_validation_not_applicable.j_3"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn gam_derivative_band_covers_the_additive_jacobian() {
+    let unit = "estimate.response_gam_derivative";
+    let test = "gam_derivative_band_covers_the_additive_jacobian";
+    let construction = Construction {
+        query: "ResponseJacobian".into(),
+        graph_class: "Dag".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: EstimatorId::ResponseGamDerivative.as_str().into(),
+        interval_method: "analytic_se".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: "all_observed.mean.complete".into(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    };
+    let mut tallies: Vec<CoverageTally> = (0..GAM_JACOBIAN.len())
+        .map(|j| {
+            CoverageTally::for_record(
+                RecordKey { test, dgp: "gam_data", interval: "analytic_se" },
+                LEVEL,
+            )
+            .labelled(format!("j={j}"))
+            .measures("capability", unit)
+            .for_product("estimate.response_gam_derivative.pointwise_band")
+        })
+        .collect();
+    for band in map_replicates(n_sim(), gam_band) {
+        for (j, tally) in tallies.iter_mut().enumerate() {
+            match &band {
+                Some(band) => {
+                    tally.bind_validation(
+                        &construction,
+                        ScopeFacts {
+                            row_count: GAM_ROWS as u64,
+                            replicates_ok: None,
+                            posterior_draws: None,
+                            unidentified_mass: 0.0,
+                        },
+                        "not_applicable",
+                    );
+                    tally.record(Some(band[j]), GAM_JACOBIAN[j]);
+                }
+                None => tally.skip(),
+            }
+        }
+    }
+    for (j, tally) in tallies.iter().enumerate() {
+        assert_eq!(
+            tally.record_id(),
+            Some(format!(
+                "cov.response_jacobian.dag.frequentist.analytic_se.l95.{test}.v2_validation_not_applicable.j_{j}"
+            ))
+        );
+        tally.assert();
+    }
 }

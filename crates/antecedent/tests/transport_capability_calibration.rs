@@ -32,8 +32,9 @@ mod smoothed_dgp;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use antecedent::StudyBuilder;
+use antecedent::analysis::IntervalEstimand;
 use antecedent::analysis::bayesian_posterior_row::ResidualPriorWire;
+use antecedent::analysis::compiled_temporal_interval::TemporalDependentIntervalRequest;
 use antecedent::analysis::discovered_transport::{
     DiscoveredTransportReport, transport_discovered_structure_with_context,
 };
@@ -49,6 +50,7 @@ use antecedent::analysis::typed_transported_mechanism::{
     TypedTransportRequest, transport_typed_mechanisms,
 };
 use antecedent::analysis::{TransportGridData, TransportGridQuery};
+use antecedent::{Study, StudyBuilder};
 use antecedent_core::{
     CausalRng, ContinuousDomain, DistributionAvailability, Environment, EvidenceCatalog,
     EvidenceKind, EvidenceRegime, ExecutionContext, GridSpec, Lag, RegimeId, RegimeKind,
@@ -69,6 +71,12 @@ use antecedent_estimate::scenario_covariance::{
     CovarianceMethod, ExactEnumerationOptions, ScenarioRowEstimator, SharedRowBootstrapOptions,
     exact_or_bootstrap_covariance,
 };
+use antecedent_estimate::temporal_dependent_interval::{
+    DependentIntervalConfig, IntervalMethod, SequenceHistory, UnitHistories,
+};
+use antecedent_estimate::temporal_initial_state::{
+    InitialStateLaw, InitialStatePopulation, InitialStateSpec,
+};
 use antecedent_estimate::{
     DoseBasis, EmpiricalTableOptions, EstimationError, LearnedContinuousOptions, LearnerSpec,
     LinearSpec, RegimeSample, SmoothedDoseInput, SmoothedDoseOptions, StatisticalTransportInput,
@@ -82,6 +90,7 @@ use antecedent_identify::{
 };
 use antecedent_identify::{TransportFormula, TransportIdentification, TransportIdentifier};
 use antecedent_io::smoothed_dose_posterior_artifact::SmoothedDosePosteriorModelWire;
+use antecedent_io::temporal_interval_artifact::TemporalIntervalArtifactWire;
 use antecedent_model::compose::{
     MechanismContext, MechanismOrigin, MechanismProvenance, SelectionDiagramDeclaration,
     SelectionNodeDeclaration,
@@ -93,8 +102,8 @@ use antecedent_stats::{
 };
 
 use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim, stream_seed,
-    unit_uniform,
+    Construction, CoverageTally, RecordKey, ScopeFacts, gaussian, map_replicates, n_sim,
+    stream_seed, uniform, unit_uniform,
 };
 
 const LEVEL: f64 = 0.95;
@@ -1262,6 +1271,174 @@ fn learned_trial_point_matches_the_known_contrast() {
         None,
         &[fit.estimate],
         &[(learned_dgp::Scenario::Good.truth(), 0.1)],
+    );
+}
+
+#[doc = "antecedent-calibration-group 2329 once"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial transport.learned_continuous_trial.point.mean_contrast cov.learned_continuous_point.not_applicable.frequentist.none.l95.learned_continuous_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn learned_continuous_point_matches_the_known_contrast() {
+    // A nested cohort of 35 000 rows, 20 000 expected in the trial. Both nuisance families are
+    // correctly specified (the outcome is linear in z within each arm, and the trial and
+    // target covariate laws N(0, 1) and N(0.5, 1) differ by a log-odds linear in z), so the
+    // target contrast is E[2 + z] = 2.5 under N(0.5, 1). The standard error of the augmented
+    // estimate is about 0.02 at this size; the tolerance is five of those.
+    let (trial, target) = (20_000, 15_000);
+    let (diagram, query, names) = learned_dgp::graph();
+    let input = learned_dgp::draw(
+        learned_dgp::Design::NestedCohort,
+        learned_dgp::Scenario::Good,
+        trial,
+        target,
+        0x4C46,
+    );
+    let rows = input.outcome.len() as u64;
+    let ctx = ctx();
+    let result = StudyBuilder::learned_continuous_transport(
+        diagram,
+        query,
+        input,
+        learned_options(0),
+        names,
+        &ctx,
+    )
+    .and_then(|prepared| prepared.estimate(&ctx))
+    .unwrap_or_else(|err| panic!("learned continuous point refused: {err:?}"));
+    assert_eq!(result.publication_unit(), Some("transport.learned_continuous_trial"));
+    let fit = result.estimate();
+    score_exact(
+        "transport.learned_continuous_trial",
+        "transport.learned_continuous_trial.point.mean_contrast",
+        "learned_continuous_point_matches_the_known_contrast",
+        "learned_continuous_point",
+        "cov.learned_continuous_point.not_applicable.frequentist.none.l95.learned_continuous_point_matches_the_known_contrast.v2_validation_not_applicable.hand_value",
+        rows,
+        None,
+        &[fit.estimate],
+        &[(learned_dgp::Scenario::Good.truth(), 0.1)],
+    );
+}
+
+// -- whole-unit dependent temporal interval -------------------------------------------------------
+
+/// Independent units of the dependent-interval design.
+const TEMPORAL_UNITS: usize = 100;
+/// Whole-unit bootstrap replicates of the measured protocol.
+const TEMPORAL_REPLICATES: usize = 500;
+/// The marginalized response under do(0, 0) with target initial-state law (0.3, 0.7).
+///
+/// Every unit carries each of the 16 binary (s0, a1, l2, a2) histories once, so the
+/// intermediate state is 0 or 1 with probability 1/2 given (s0, a1). Under do(0, 0) the
+/// history mean is 0.3 + 0.1 l2 + 0.1 s0 + 0.2 s0 l2 (the unit shock and history noise are
+/// mean zero): 0.35 at s0 = 0 and 0.55 at s0 = 1, so 0.3 * 0.35 + 0.7 * 0.55 = 0.49.
+const TEMPORAL_TRUTH: f64 = 0.49;
+
+/// One panel: a shared +-0.2 unit shock (probability 1/2 each) gives within-unit dependence,
+/// and each history adds independent N(0, 0.1^2) noise.
+fn temporal_units(n: usize, seed: u64) -> Vec<UnitHistories> {
+    let mut coin = uniform(seed, 0x7E31);
+    let mut noise = gaussian(stream_seed(seed, 0x7E32));
+    (0..n)
+        .map(|unit| {
+            let shock = if coin() < 0.5 { 0.2 } else { -0.2 };
+            let mut histories = Vec::with_capacity(16);
+            for s0 in 0..2u32 {
+                for a1 in 0..2u32 {
+                    for l2 in 0..2u32 {
+                        for a2 in 0..2u32 {
+                            let base = 0.3
+                                + 0.1 * f64::from(l2)
+                                + 0.1 * f64::from(s0)
+                                + 0.2 * f64::from(s0 * l2)
+                                + 0.05 * f64::from(a1 + a2);
+                            histories.push(SequenceHistory::two_step(
+                                histories.len() as u64,
+                                s0,
+                                a1,
+                                l2,
+                                a2,
+                                base + shock + 0.1 * noise(),
+                            ));
+                        }
+                    }
+                }
+            }
+            UnitHistories { unit_id: unit as u64, histories }
+        })
+        .collect()
+}
+
+/// The studentized whole-unit interval the compiled `TemporalDependentInterval` program
+/// publishes, read from the original source artifact its measured run carries.
+fn temporal_band(rep: u64) -> Option<Covered> {
+    let seed = stream_seed(rep, 0x7E30);
+    let law = InitialStateLaw::new(
+        InitialStatePopulation::Target,
+        "fixed_target",
+        vec![(0, 0.3), (1, 0.7)],
+    )
+    .ok()?;
+    let request = TemporalDependentIntervalRequest::new(
+        &format!("independent-units-{rep}"),
+        Some(temporal_units(TEMPORAL_UNITS, seed)),
+        [0, 0],
+        IntervalEstimand::Marginalized(InitialStateSpec::Law(law)),
+        DependentIntervalConfig {
+            replicates: TEMPORAL_REPLICATES,
+            seed: stream_seed(seed, 0x7E33),
+            method: IntervalMethod::Studentized,
+            ..DependentIntervalConfig::default()
+        },
+    );
+    let run = Study::compile_temporal_dependent_interval(request)
+        .ok()?
+        .execute(&ExecutionContext::for_tests(rep))
+        .ok()?;
+    let source = TemporalIntervalArtifactWire::decode(run.measured.source_artifact()).ok()?;
+    let result = &source.result;
+    assert_eq!(result.method, "studentized", "the published interval is the bootstrap-t");
+    assert!((result.level - LEVEL).abs() < 1e-12, "published level {}", result.level);
+    Some(Covered {
+        band: (result.lower, result.upper),
+        truth: TEMPORAL_TRUTH,
+        rows: result.units,
+        replicates: u32::try_from(result.replicates.len()).ok(),
+        draws: None,
+    })
+}
+
+#[doc = "antecedent-calibration-group 2330 once"]
+#[doc = "antecedent-calibration-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_dependent_interval_covers_the_marginalized_response.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn temporal_dependent_interval_covers_the_marginalized_response() {
+    let unit = "temporal.dependent_interval";
+    let runs = map_replicates(n_sim(), temporal_band);
+    score_coverage(
+        unit,
+        "dependent_temporal_interval.studentized",
+        "temporal_dependent_interval_covers_the_marginalized_response",
+        "independent_units_shared_shock_fixed_target",
+        "bootstrap_studentized",
+        "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_dependent_interval_covers_the_marginalized_response.v2_validation_not_applicable",
+        &Construction {
+            query: "TemporalTransport".into(),
+            graph_class: "SelectionAdmg".into(),
+            structure: "fixed".into(),
+            modality: "panel".into(),
+            inference: "Frequentist".into(),
+            estimator: "dependent_temporal_interval".into(),
+            interval_method: "bootstrap_studentized".into(),
+            se_kind: String::new(),
+            dependence: "whole_unit".into(),
+            posterior: String::new(),
+            functional: "marginalized_initial_state".into(),
+            identification: "point".into(),
+            reported_level: LEVEL,
+            unit: Some(format!("capability\t{unit}")),
+        },
+        runs,
     );
 }
 
