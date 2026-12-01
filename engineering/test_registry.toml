@@ -11109,10 +11109,24 @@ path = "scripts/test_check_release_closure.py"
 gates = ["inventory"]
 
 [[test]]
-id = "check-test-targets-script"
+id = "check-test-registry-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_check_test_targets.py"
+path = "scripts/test_check_test_registry.py"
+gates = ["inventory"]
+
+[[test]]
+id = "check-generated-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_check_generated.py"
+gates = ["inventory"]
+
+[[test]]
+id = "check-registry-integrity-script"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_check_registry_integrity.py"
 gates = ["inventory"]
 
 [[test]]
@@ -12341,13 +12355,6 @@ id = "audit-python-tests-test-typed-temporal-graph-posterior-py"
 crate = "python"
 cargo_target = "script"
 path = "python/tests/test_typed_temporal_graph_posterior.py"
-gates = ["inventory"]
-
-[[test]]
-id = "audit-scripts-test-check-python-capabilities-py"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_check_python_capabilities.py"
 gates = ["inventory"]
 
 [[test]]

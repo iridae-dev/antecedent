@@ -1,4 +1,10 @@
 #!/usr/bin/env python3
+"""Cross-file metadata consistency.
+
+Every check here exists because a fact stated in two places drifted apart and nothing
+caught it. The rule is: one canonical machine-readable source, and every restatement
+validated against it, never two hand-maintained copies.
+"""
 import json
 import re
 import sys

@@ -99,11 +99,12 @@ machine, are steps of `scripts/gate_release.sh`:
 
 ```bash
 python3 scripts/check_architecture.py   # crate ownership, unsafe policy, and the Python bindings using only the facade
-bash scripts/gate_upstream_names.sh
+python3 scripts/check_parity_inventories.py   # every parity inventory: done rows have evidence, exit artifacts exist
+python3 scripts/gate_upstream_names.py
 bash scripts/gate_composition.sh   # composition consuming contract/claim tests resolve to real tests
 bash scripts/gate_transport.sh     # transport stage contracts; every fixture family has a positive and a counterexample
 bash scripts/gate_gcm_conformance.sh   # policies, mechanism selection, falsification, noise replay, intrinsic influence: every clause cites a test
-bash scripts/gate_metadata_consistency.sh
+python3 scripts/gate_metadata_consistency.py
 bash scripts/gate_evidence_reachability.sh
 python3 scripts/gate_support.py       # the one support rule over every unit, and the one support count
 python3 scripts/gate_support.py --cited-tests   # every cited test is compiled and not ignored (builds test binaries)
@@ -113,7 +114,7 @@ python3 scripts/check_method_children.py
 python3 scripts/reconcile_method_specs.py --check
 python3 scripts/check_acceptance_manifest.py --require-bound
 bash scripts/gate_checked_execution.sh   # every supported estimator cites a test that executes from its retained checked plan
-bash scripts/gate_docs_support_matrix.sh
+python3 scripts/check_generated.py   # every generated file matches its generator
 bash scripts/gate_public_api.sh   # published crates' public items match release/public_api/*.txt
 bash scripts/test.sh                  # engineering, then owed scientific and owed calibration
 bash assurance/measurement.sh   # coverage / CI Type I: measure what is not current, collect, print the status
@@ -394,7 +395,7 @@ axis, the attestation and the scope checks unchanged), governed by the lowest
 coverage over those points in the measurement and the confirmation, and it
 reports that range as the scope. A row count in the failing region, or between
 it and the range, is still `measured_below_nominal` / `boundary_record`.
-`scripts/gate_parity_schema.sh` checks that the stated range is exactly what the
+`assurance/measurement/calibration_status.py --check` checks that the stated range is exactly what the
 grid and the confirmation establish.
 
 `antecedent_io_core::calibration::resolve_passing_range(record, rows)` says why a
@@ -641,7 +642,7 @@ The collector refuses to stamp HEAD while the sources a manifest reads
 row (a supported cell whose every reported-level record is a boundary also states
 `calibration_reason = "boundary_record"` beside its list), and regenerates `crates/antecedent-io-core/data/coverage_records.json`
 (the snapshot `coverage_records_data` loads).
-`scripts/gate_parity_schema.sh` then checks what those rows claim. To collect
+`assurance/measurement/calibration_status.py --check` then checks what those rows claim. To collect
 logs measured at another commit, pass `--sha <commit>`; those records carry no
 manifest and stay owed to a probe or a re-measurement.
 
@@ -745,7 +746,6 @@ CI_RUN_ID=<GitHub Actions ci run on this exact HEAD> \
 
 Each gate that decides a release has a `--self-test` mode that feeds it
 deliberately broken input and requires a failure: `gate_composition.sh`, `gate_transport.sh`, `gate_gcm_conformance.sh`,
-`gate_parity_schema.sh`, `gate_docs_support_matrix.sh`,
 `gate_release_candidate.sh`, plus the
 citation, reachability, metadata and support gates.
 `scripts/gate_selftests.sh` runs all of them. Each case builds a repo overlay and

@@ -42,5 +42,5 @@ Measured locally on macOS 26.5.2 arm64, 2026-09-07, optimized Criterion build,
 
 The short local measurement is a regression reference, not a portable latency
 guarantee. the `benches` section of `gate_release.sh` executes this case and its output assertion.
-`GATE_CRITERION_MEANS=1 bash scripts/gate_hot_path_baselines.sh` additionally
+`GATE_CRITERION_MEANS=1 python3 scripts/gate_hot_path_baselines.py` additionally
 checks locally available Criterion means against the declared gate.

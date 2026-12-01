@@ -5,7 +5,9 @@ Every row in engineering/test_registry.toml must name a source file that exists.
 A crate with autotests = false compiles only src/ unit tests, [[test]] paths,
 and files a suite_NN.rs aggregator includes with #[path]; an included file must
 also be listed in that crate's tests/suite_map.txt. A registry that points at
-nothing does not pass.
+nothing does not pass. Registered or not, every tests/*.rs file of such a crate must be
+compiled by some target: a `#[path]` include is followed transitively, relative to the
+including file, so a file pulled in by another included file counts as compiled.
 
 Gates that already cite a path (checked_execution, support, evidence,
 composition, transport, decision) require evidence_path, and that file must
@@ -159,6 +161,23 @@ def compiled_by(crate_dir: Path, manifest: dict) -> dict[str, tuple[str, str]]:
             kind = "suite" if suite.name.startswith("suite_") else "included"
             found.setdefault(included.relative_to(crate_dir.resolve()).as_posix(), (name, kind))
     return found
+
+
+def orphans_of(crate_dir: Path) -> list[str]:
+    """tests/*.rs files of a crate with `autotests = false` that no test target compiles."""
+    manifest = load_toml(crate_dir / "Cargo.toml")
+    if manifest.get("package", {}).get("autotests", True):
+        return []
+    boundary = crate_dir.parent.parent if crate_dir.parent.name == "crates" else crate_dir
+    compiled: set[Path] = set()
+    for entry in manifest.get("test", []):
+        rel = entry.get("path", f"tests/{entry['name']}.rs")
+        compiled |= set(target_files((crate_dir / rel).resolve(), boundary.resolve()))
+    return [
+        f"{crate_dir.name}/tests/{f.name}"
+        for f in sorted(crate_dir.glob("tests/*.rs"))
+        if f.resolve() not in compiled
+    ]
 
 
 def evidence_problems(root: Path, entry_id: str, rel: object, head: str | None) -> list[str]:
@@ -424,6 +443,12 @@ def problems(root: Path, head: str | None) -> list[str]:
             errors.append(f"FAIL: {entry_id}: consolidated test requires suite_map_line")
         elif suite_line.strip() != line[0]:
             errors.append(f"FAIL: {entry_id}: suite_map_line does not match tests/suite_map.txt")
+    for manifest_path in sorted(root.glob("crates/*/Cargo.toml")):
+        for orphan in orphans_of(manifest_path.parent):
+            errors.append(
+                f"FAIL: crates/{orphan} is compiled by no test target; "
+                "add it to a suite_NN.rs or a [[test]] entry"
+            )
     registered = {e.get("path") for e in entries if isinstance(e, dict)}
     for rel in unregistered(root, registered):
         errors.append(f"FAIL: {rel}: test file has no registry row")

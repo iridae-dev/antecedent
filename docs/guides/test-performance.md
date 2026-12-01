@@ -46,9 +46,8 @@ Most integration files are compiled into a few consolidated `suite_NN` targets
 per crate (`scripts/consolidate_tests.py`). The files stay where they are, are
 included with `#[path]`, and are listed in the crate's `tests/suite_map.txt`.
 Calibration harnesses and any target a script names with `--test` stay
-separate. `scripts/check_test_targets.py` fails when a test file is not
-compiled, and `scripts/check_test_registry.py` fails when a registry row
-names a missing file or a stale suite-map line.
+separate. `scripts/check_test_registry.py` fails when a test file is compiled by no
+target, when a registry row names a missing file and when a suite-map line is stale.
 
 ## Lanes
 

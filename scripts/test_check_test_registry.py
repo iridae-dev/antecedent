@@ -1,4 +1,4 @@
-"""Test-target checker: unit tests."""
+"""Test-registry checker: tests compiled by no target."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 from _repo import ensure_scripts_on_path
 
 ensure_scripts_on_path()
-import check_test_targets as check  # noqa: E402
+import check_test_registry as check  # noqa: E402
 
 
 def crate_with(root: Path, files: dict[str, str], manifest: str) -> Path:
@@ -100,7 +100,8 @@ class TestTargetChecks(unittest.TestCase):
                 self.assertEqual(check.orphans_of(crate), expected, name)
 
     def test_the_repository_has_no_orphans(self) -> None:
-        self.assertEqual(check.main(), 0)
+        crates = sorted(check.ROOT.glob("crates/*/Cargo.toml"))
+        self.assertEqual([o for m in crates for o in check.orphans_of(m.parent)], [])
 
 
 if __name__ == "__main__":

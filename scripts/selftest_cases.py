@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Broken-input self-tests for the ledger and docs gates.
 
-    python3 scripts/selftest_cases.py docs     # gate_docs_support_matrix.sh --self-test
-    python3 scripts/selftest_cases.py schema   # gate_parity_schema.sh --self-test
+    python3 scripts/selftest_cases.py docs     # generate_claim_inventory.py --check
+    python3 scripts/selftest_cases.py schema   # check_registry_integrity.py
     python3 scripts/selftest_cases.py calibration  # calibration_status.py --check
     python3 scripts/selftest_cases.py reachability  # gate_evidence_reachability.sh --self-test
-    python3 scripts/selftest_cases.py metadata  # gate_metadata_consistency.sh --self-test
+    python3 scripts/selftest_cases.py metadata  # gate_metadata_consistency.py
+
+These build an overlay of the whole repository per case and take minutes, so they are
+release-candidate checks, not part of the fast script tests.
 
 Each case builds a disposable overlay of the repo (files are hard linked where
 possible; ignored build products under `python/` are linked to reuse the built
@@ -214,7 +217,7 @@ def in_block(header: str, row_id: str, fn: Mutation) -> Mutation:
 
 
 def docs_cases() -> list[bool]:
-    g = "gate_docs_support_matrix.sh"
+    g = "generate_claim_inventory.py --check"
     return [
         case(g, "control", {}, [], must_fail=False),
         # Hand prose is not a fact source. Deferral and strength words outside
@@ -345,9 +348,15 @@ calibration_sha = "{"1" * 40}"
 
 
 def schema_cases() -> list[bool]:
-    g = "gate_parity_schema.sh"
+    g = "check_registry_integrity.py"
     return [
         case(g, "control", {}, [], must_fail=False),
+        case(
+            g,
+            "retired_capability_catalog_put_back",
+            {"release/release.toml": append('[[capabilities]]\nid = "selftest"')},
+            ["capability inventories are retired"],
+        ),
         case(
             g,
             "no_interval_reported_out_of_scope",
@@ -667,7 +676,7 @@ def reachability_cases() -> list[bool]:
 
 
 def metadata_cases() -> list[bool]:
-    g = "gate_metadata_consistency.sh"
+    g = "gate_metadata_consistency.py"
     return [
         case(g, "control", {}, [], must_fail=False),
         # The closed GAM row's test stops loading its fixture; the file still names

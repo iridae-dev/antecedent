@@ -38,6 +38,25 @@ from pathlib import Path
 
 from _repo import load_toml
 
+RETIRED_CATALOG_DIRECTORIES = ("contract", "release", "engineering", "assurance/support")
+
+
+def retired_catalog_problems(root: Path) -> list[str]:
+    """Registry files that carry a `[[capabilities]]` table, a retired catalog.
+
+    Support lives in `assurance/support`; evidence lives in the verification and
+    measurement records. A catalog put back would match no honesty check.
+    """
+    problems = []
+    for base in RETIRED_CATALOG_DIRECTORIES:
+        for path in sorted(root.glob(f"{base}/*.toml")):
+            if re.search(r"^\[\[capabilities\]\]", path.read_text(encoding="utf-8"), re.M):
+                problems.append(
+                    f"{path.relative_to(root).as_posix()}: capability inventories are retired; "
+                    "support is assurance/support and evidence is a verification record"
+                )
+    return problems
+
 # The gates run from the repository root (or from an overlay of it in a self-test).
 ROOT = Path.cwd()
 
