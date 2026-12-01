@@ -223,15 +223,15 @@ prepare_python_extension() {
   # Engineering tests run on the development build, so routes whose records are owed run
   # instead of refusing; python-build prepares the release extension consumers get.
   if [[ "${ANTECEDENT_SKIP_NATIVE_BUILD:-0}" != 1 ]]; then
-    uv sync --project "$ROOT/python" --locked --group dev --no-install-project
+    # --inexact keeps an installed project; the engineering tests import the package
+    # from python/ with the extension beside it.
+    uv sync --project "$ROOT/python" --locked --group dev --no-install-project --inexact
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" begin)
-    if [[ "$suite" == python-build ]] || ! compgen -G "$ROOT/python/.venv/lib/python*/site-packages/antecedent.pth" > /dev/null; then
-      # The release extension, and the first install of the project into its environment.
+    if [[ "$suite" == python-build ]]; then
       # uv selects this project's venv; an inherited Conda prefix must not make
       # maturin see two competing environments.
       (cd "$ROOT/python" && env -u CONDA_PREFIX uv run --no-sync maturin develop --release --locked)
-    fi
-    if [[ "$suite" != python-build ]]; then
+    else
       engineering_extension || return
     fi
     (cd "$ROOT/python" && uv run --no-sync python "$ROOT/scripts/native_build_identity.py" stamp)
@@ -240,7 +240,7 @@ prepare_python_extension() {
 }
 python_tests() {
   prepare_python_extension || return
-  (cd "$ROOT/python" && uv run --no-sync pytest "$@")
+  (cd "$ROOT/python" && PYTHONPATH="$ROOT/python${PYTHONPATH:+:$PYTHONPATH}" uv run --no-sync pytest "$@")
 }
 
 python_engineering_selection() {
@@ -283,7 +283,7 @@ engineering_tests() {
   if [[ "$status" -ne 0 ]]; then wait "$script_pid"; return "$status"; fi
   local python_engineering_args=()
   python_engineering_selection --durations=30 -n auto --maxprocesses=8 --dist worksteal
-  (cd "$ROOT/python" && uv run --no-sync pytest "${python_engineering_args[@]}") &
+  (cd "$ROOT/python" && PYTHONPATH="$ROOT/python${PYTHONPATH:+:$PYTHONPATH}" uv run --no-sync pytest "${python_engineering_args[@]}") &
   python_pid=$!
   engineering_tests_of "${workspace[@]}" || status=$?
   wait "$python_pid" || status=$?
