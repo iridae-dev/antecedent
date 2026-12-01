@@ -233,12 +233,14 @@ impl PreparedObservationRecovery {
     /// # Errors
     /// Cancellation or an evaluation refusal.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<ObservationRecoveryResult, IoError> {
-        use crate::support::unit::{SupportKey, UnitId, begin_publication};
-
-        let publication = begin_publication(
-            Some(ctx),
-            &SupportKey::Unit(UnitId::new("recovery.binary_observation")),
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter_family(
+            ctx,
+            crate::planner::lowered::ProgramCell::ObservationRecoveryEstimate,
             "PreparedObservationRecovery::estimate",
+            crate::analysis::supplied_terminal::rendered_question(
+                "antecedent.observation_recovery.estimate.v1",
+                &[&self.requests, &self.limits],
+            ),
         )
         .map_err(antecedent_estimate::EstimationError::from)?;
         let recovered = evaluate_exact_recovery(&self.derivation, &self.observed, ctx)
