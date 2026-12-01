@@ -66,8 +66,6 @@ class OperationRecordsTest(unittest.TestCase):
                                             for r in src.assurance["records"] for c in r["checks"]))
         verified = records.verified_operations(src.assurance)
         tested = self.index(lambda op: op.get("verification_tests") and op["id"] not in verified)
-        python_op = self.index(lambda op: records.item_kind(op) == "python")
-        spec_op = self.index(lambda op: records.item_kind(op) == "spec")
         # Two operations in one file, and two methods of one name on different types.
         sibling = self.index(lambda op: any(o is not op and o["file"] == op["file"] and "impl:" not in o["item"]
                                             and "impl:" not in op["item"] for o in ops))
@@ -143,21 +141,6 @@ class OperationRecordsTest(unittest.TestCase):
             ("a stale verification-test justification", src,
              self.broken(tested, lambda op: op["justification"].pop()),
              "generated field `justification` is stale"),
-            ("a Python function that does not exist", src,
-             self.broken(python_op, lambda op: op.update(item="py:no_such_function")), "no python item py:no_such_function"),
-            ("a Python record keyed by another path", src,
-             self.broken(python_op, lambda op: op.update(id="python::antecedent::elsewhere::capability_matrix")),
-             "a python record is keyed"),
-            ("a Python record outside the package", src,
-             self.broken(python_op, lambda op: op.update(file="scripts/operation_records.py", item="py:check")),
-             "a python record is keyed"),
-            ("a specification file that does not exist", src,
-             self.broken(spec_op, lambda op: op.update(file="spec/no_such_file.md")), "no spec item spec:file"),
-            ("a specification record keyed by another path", src,
-             self.broken(spec_op, lambda op: op.update(id="spec::consumer::other")), "a spec record is keyed"),
-            ("a Python premise token absent from the function", src,
-             self.broken(python_op, lambda op: op["premises"].append(
-                 {"premise": "x", "refused_with": "no_such_refusal_token"})), "does not occur"),
             ("a record of an operation no assurance record lists", self.unlist(ops[0], False), data,
              "no assurance record lists it"),
             ("an assurance record binding an item it does not list", self.unlist(ops[bound], True), data,

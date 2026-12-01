@@ -107,11 +107,3 @@ proof checks.
 - Such a record makes no calibration claim and never raises a result's standing. A test
   that passes shows the operation behaves as the test states in the cases it runs; it
   discharges no obligation.
-
-The defining item of a record is a Rust item by default. An operation implemented in the
-Python package or defined by the portable specification has its own kind of item: a
-function under `python/antecedent/` (`py:<function>`, keyed `python::<module>::<function>`)
-or a file under `spec/` (`spec:file`, keyed `spec::<path>`). These kinds have no public-API
-snapshot, compiled-path row or digest binding, so they are justified by verification tests
-only, and the checker searches a refusal token or carrier in the function's source or the
-specification file's text.

@@ -2681,31 +2681,21 @@ limitations = [
 empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
 
 [[operations]]
-id = "python::antecedent::recalc_capabilities::capability_matrix"
-file = "python/antecedent/recalc_capabilities.py"
-item = "py:capability_matrix"
+id = "antecedent_discovery::structure_mcmc::StructureMcmc::run"
+file = "crates/antecedent-discovery/src/structure_mcmc.rs"
+item = "impl:StructureMcmc#0/fn:run#0"
 verification_tests = [
-    "python:python/tests/test_recalc_capabilities.py::test_empty_session_and_python_predictor_wrapper_do_not_prove_retention",
-    "python:python/tests/test_recalc_capabilities.py::test_matrix_covers_all_families_operations_and_complete_identity_categories",
-    "python:python/tests/test_recalc_capabilities.py::test_readable_results_or_flags_never_grant_execution",
-    "python:python/tests/test_recalc_capabilities.py::test_live_score_and_resume_adapters_execute_at_the_declared_coordinate",
-    "python:python/tests/test_recalc_capabilities.py::test_verified_predictor_supports_point_prediction_without_becoming_score_state",
+    "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::order_and_structure_samplers_match_the_exact_marginals_under_per_edge_priors",
 ]
 generated = ["implementation", "justification"]
-inputs = [
-    "Sixty finite capability cells, actual callable adapter paths, native-backed retention checks, flag-only adversarial cases, and independent artifact consumers.",
-]
-output = "Nonnumeric operation capability and unavailable-state refusal."
+inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+output = "Posterior edge marginals under per-edge priors, estimated by sampling and compared with the exact marginals."
 premises = []
-transformation = "The finite inventory of recalculation capability cells, each naming the adapter entry point that executes it and the identity it requires."
+transformation = "Samples graphs from the posterior under per-edge priors by Markov chain Monte Carlo over structures."
 justification = [
-    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_empty_session_and_python_predictor_wrapper_do_not_prove_retention" },
-    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_matrix_covers_all_families_operations_and_complete_identity_categories" },
-    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_readable_results_or_flags_never_grant_execution" },
-    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_live_score_and_resume_adapters_execute_at_the_declared_coordinate" },
-    { kind = "verification_test", test = "python:python/tests/test_recalc_capabilities.py::test_verified_predictor_supports_point_prediction_without_becoming_score_state" },
+    { kind = "verification_test", test = "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::order_and_structure_samplers_match_the_exact_marginals_under_per_edge_priors" },
 ]
-implementation = { defined_in = "python", bound_by = [] }
+implementation = { public_path = "antecedent_discovery::StructureMcmc::run", compiled_path = ["antecedent_discovery::StructureMcmc::run: forwarder"], bound_by = [] }
 obligations = []
 limitations = [
     "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
@@ -2713,35 +2703,113 @@ limitations = [
 empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
 
 [[operations]]
-id = "spec::consumer::validate"
-file = "spec/consumer/validate.py"
-item = "spec:file"
+id = "antecedent_discovery::ci_screened_posterior::CiScreenedPosterior::screen_then_exact_marginals"
+file = "crates/antecedent-discovery/src/ci_screened_posterior.rs"
+item = "impl:CiScreenedPosterior#1/fn:screen_then_exact_marginals#0"
 verification_tests = [
-    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumer_accepts_and_rejects_the_committed_fixtures",
-    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumer_rejects_mutated_copies_of_every_accepted_fixture",
-    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::committed_fixtures_regenerate_bit_for_bit",
-    "unit:crates/antecedent/tests/specification_conformance.rs::the_clean_room_consumer_agrees_with_the_implementation_on_every_distinct_identity",
-    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::schema_vocabularies_equal_the_implementations",
-    "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumers_vocabulary_tables_equal_the_implementations",
-    "python:python/tests/test_interface_contract.py::test_the_clean_room_consumer_accepts_an_exported_artifact_and_rejects_mutations",
+    "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::the_screened_route_runs_the_exact_marginals_on_the_selected_variables",
 ]
 generated = ["implementation", "justification"]
-inputs = [
-    "Conformance fixtures generated by the Rust implementation from real contracts, ledgers and bundles, positive and negative.",
-]
-output = "none: a format specification and its conformance evidence."
+inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+output = "Edge marginals conditional on the screen, over the selected variables."
 premises = []
-transformation = "A clean-room consumer of the portable specification: decodes an artifact container, checks it against the schemas, and recomputes its identities independently of the Rust implementation."
+transformation = "Screens variables by conditional independence tests, then runs the exact marginals on the selected variables."
 justification = [
-    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumer_accepts_and_rejects_the_committed_fixtures" },
-    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumer_rejects_mutated_copies_of_every_accepted_fixture" },
-    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::committed_fixtures_regenerate_bit_for_bit" },
-    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance.rs::the_clean_room_consumer_agrees_with_the_implementation_on_every_distinct_identity" },
-    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::schema_vocabularies_equal_the_implementations" },
-    { kind = "verification_test", test = "unit:crates/antecedent/tests/specification_conformance_engineering.rs::the_clean_room_consumers_vocabulary_tables_equal_the_implementations" },
-    { kind = "verification_test", test = "python:python/tests/test_interface_contract.py::test_the_clean_room_consumer_accepts_an_exported_artifact_and_rejects_mutations" },
+    { kind = "verification_test", test = "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::the_screened_route_runs_the_exact_marginals_on_the_selected_variables" },
 ]
-implementation = { defined_in = "spec", bound_by = [] }
+implementation = { public_path = "antecedent_discovery::CiScreenedPosterior::screen_then_exact_marginals", compiled_path = ["antecedent_discovery::CiScreenedPosterior::screen_then_exact_marginals: forwarder"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_discovery::edge_prior::pair_logs"
+file = "crates/antecedent-discovery/src/edge_prior.rs"
+item = "fn:pair_logs#0"
+verification_tests = [
+    "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::hard_tiers_win_over_soft_tiers",
+]
+generated = ["implementation", "justification"]
+inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+output = "Per ordered pair, the log prior of the edge being present and absent."
+premises = []
+transformation = "Builds the per-ordered-pair log prior table from the edge map, the global inclusion probability and the soft-tier penalty."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::hard_tiers_win_over_soft_tiers" },
+]
+implementation = { visibility = "crate", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_discovery::exact_marginals::exact_dag_marginals"
+file = "crates/antecedent-discovery/src/exact_marginals.rs"
+item = "fn:exact_dag_marginals#0"
+verification_tests = [
+    "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::hard_tiers_win_over_soft_tiers",
+]
+generated = ["implementation", "justification"]
+inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+output = "Exact edge marginals and log evidence of the Gaussian-BIC posterior over DAGs."
+premises = []
+transformation = "Sums the exact Gaussian-BIC posterior over all DAGs of a variable set by the sink recursion, with the declared constraints and edge prior."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-discovery/tests/edge_prior_reference.rs::hard_tiers_win_over_soft_tiers" },
+]
+implementation = { public_path = "antecedent_discovery::exact_dag_marginals", bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_model::registry::MechanismRegistry::assign_and_fit_with"
+file = "crates/antecedent-model/src/registry/mod.rs"
+item = "impl:MechanismRegistry#0/fn:assign_and_fit_with#0"
+verification_tests = [
+    "unit:crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_a_quadratic_mechanism",
+    "unit:crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_an_interaction_mechanism",
+    "unit:crates/antecedent-model/tests/mechanism_selection.rs::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes",
+]
+generated = ["implementation", "justification"]
+inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+output = "Per node, the assigned mechanism family, its candidate scores and the fitted store."
+premises = []
+transformation = "Scores the candidate mechanism families of each node by validation folds, assigns the selected family and fits it."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_a_quadratic_mechanism" },
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/mechanism_selection.rs::a_tree_ensemble_recovers_an_interaction_mechanism" },
+    { kind = "verification_test", test = "unit:crates/antecedent-model/tests/mechanism_selection.rs::time_ordered_splits_remove_the_inflation_that_serial_dependence_causes" },
+]
+implementation = { public_path = "antecedent_model::MechanismRegistry::assign_and_fit_with", compiled_path = ["antecedent_model::MechanismRegistry::assign_and_fit_with: forwarder"], bound_by = [] }
+obligations = []
+limitations = [
+    "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
+]
+empty = { obligations = "no requirement is recorded for this operation", premises = "every refusal is raised by a callee, so no refusal token occurs in this item" }
+
+[[operations]]
+id = "antecedent_design::program_search::certified::PreparedCertifiedSearch::execute"
+file = "crates/antecedent-design/src/program_search/certified.rs"
+item = "impl:PreparedCertifiedSearch#0/fn:execute#0"
+verification_tests = [
+    "unit:crates/antecedent-design/tests/certified_program_search_reference.rs::the_certified_bound_is_sound_and_the_certificate_is_tight_against_independent_truth",
+]
+generated = ["implementation", "justification"]
+inputs = ["The declared inputs of the operation as exercised by the cited tests."]
+output = "A certified bound on the objective with the retained frontier, or no certificate when no valid global bound exists."
+premises = []
+transformation = "Runs the certified best-bound subdivision of a prepared objective over its controls and restrictions."
+justification = [
+    { kind = "verification_test", test = "unit:crates/antecedent-design/tests/certified_program_search_reference.rs::the_certified_bound_is_sound_and_the_certificate_is_tight_against_independent_truth" },
+]
+implementation = { public_path = "antecedent_design::program_search::certified::PreparedCertifiedSearch::execute", bound_by = [] }
 obligations = []
 limitations = [
     "Justified by verification tests only: no proof check covers this operation, and no check binds its item by digest.",
