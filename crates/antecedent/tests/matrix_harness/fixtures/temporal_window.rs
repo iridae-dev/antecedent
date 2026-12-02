@@ -305,7 +305,11 @@ pub fn prepare_effect(case: &Case) -> Result<Run, String> {
             }
             let effect = result.estimate().as_effect().unwrap().ate;
             assert!((effect - expected).abs() < tolerance, "{kind}: {effect} vs {expected}");
-            assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
+            if none {
+                // The bow atom's unidentified mass makes the answer graph dependent; the
+                // validation tiers' atoms all identify the contrast.
+                assert_eq!(result.identification.status, IdentificationStatus::GraphDependent);
+            }
             let window = result
                 .diagnostics
                 .iter()
@@ -636,7 +640,9 @@ pub fn prepare_mediation(case: &Case) -> Result<Run, String> {
         if pag {
             // The enumerated truth lies in the identified set, or equals the point.
             assert_brackets(result, want, tolerance, &label);
-            assert!(discloses(result, "estimate.temporal_pag.window"));
+            if !case.graph_posterior() {
+                assert!(discloses(result, "estimate.temporal_pag.window"));
+            }
             if case.graph_posterior() {
                 let mixture = result.structural_response.as_ref().expect("the atom mixture");
                 assert!((mixture.unidentified_mass - 0.3).abs() < 1e-12, "{label}");

@@ -463,8 +463,10 @@ fn bayesian_gcomp(case: &Case, sustained: bool) -> Run {
                     assert!(names.contains(&"prior_predictive"), "{names:?}");
                     assert!(names.contains(&"posterior_predictive"), "{names:?}");
                     assert!(result.refutations.iter().all(|r| r.comparison.is_finite()));
-                    assert!(
-                        !names.iter().any(|name| name.contains("prior_sensitivity")),
+                    // Prior sensitivity is full-only; cheap must not add it.
+                    assert_eq!(
+                        names.iter().any(|name| name.contains("prior_sensitivity")),
+                        suite == RefuteSuite::Full,
                         "{names:?}"
                     );
                 } else {

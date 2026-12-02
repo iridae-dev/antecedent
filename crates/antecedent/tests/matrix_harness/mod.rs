@@ -11,7 +11,9 @@
 //! Each case asserts, beyond the fixture's own known-truth check:
 //!
 //! * the result names the coordinate's matrix unit, so the study ran the coordinate's route
-//!   (query, graph class, structure, inference and validation as the fixture built them);
+//!   (query, graph class, structure, inference and validation as the fixture built them), or a
+//!   construction of exactly that coordinate when the recipe's estimator is reached only through
+//!   one (a declared premise or a data modality), which the case then declares instead;
 //! * execution dispatched a lowered program;
 //! * the estimator ran, on a structure that selects one (a graph posterior's executor fixes the
 //!   per-atom estimator its recipe names);
@@ -218,12 +220,16 @@ fn run_case(fixture: &fixtures::Fixture, case: &Case) -> Option<String> {
         let study = builder.refute(case.suite()).build().unwrap_or_else(|e| panic!("build: {e}"));
         let result = study.run(&ctx).unwrap_or_else(|e| panic!("run: {e}"));
         drop(study);
-        let unit = UnitRef::Matrix(case.cell);
-        assert_eq!(
-            result.unit(),
-            Some(&unit),
-            "the result does not name the coordinate's unit (the fixture built another route)"
-        );
+        // The coordinate's matrix unit, or a construction of exactly that coordinate when the
+        // recipe's estimator is reached only through one (a declared premise, a data modality).
+        let unit = match result.unit() {
+            Some(UnitRef::Matrix(cell)) if *cell == case.cell => UnitRef::Matrix(case.cell),
+            Some(unit @ UnitRef::Construction { cell, .. }) if *cell == case.cell => unit.clone(),
+            other => panic!(
+                "the result names {other:?}, not the coordinate's unit (the fixture built another \
+                 route)"
+            ),
+        };
         assert!(
             result.lowered_program_identity().is_some(),
             "execution dispatched no lowered program"
@@ -237,9 +243,17 @@ fn run_case(fixture: &fixtures::Fixture, case: &Case) -> Option<String> {
         }
         check(case, &result);
         validation_contract(case, &result);
+        unit
     }));
     match outcome {
-        Ok(()) => {
+        Ok(UnitRef::Construction { cell, key }) => {
+            antecedent::evidence_unit!(
+                "construction",
+                &UnitRef::Construction { cell, key }.record_id()
+            );
+            None
+        }
+        Ok(_) => {
             antecedent::evidence_unit!("matrix", &case.unit_id());
             None
         }

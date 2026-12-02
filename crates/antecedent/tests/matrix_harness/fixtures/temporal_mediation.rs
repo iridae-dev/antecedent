@@ -473,7 +473,14 @@ fn posterior(case: &Case) -> Result<Run, String> {
         };
         let ate = result.estimate().as_effect().unwrap().ate;
         assert!((ate - effect_truth).abs() < tolerance, "mediated {ate} vs {effect_truth}");
-        let mixture = result.structural_response.as_ref().expect("structured posterior mass");
+        // A Bayesian DBN mediation publishes its mixed posterior, which carries the unidentified
+        // mass (checked below); the frequentist result carries the structured mixture.
+        let Some(mixture) = result.structural_response.as_ref() else {
+            assert!(case.bayesian() && dag, "structured posterior mass");
+            let post = result.posterior.as_ref().expect("DBN mediation mixture posterior");
+            assert!((post.unidentified_mass - unidentified_truth).abs() < 1e-12);
+            return;
+        };
         assert!(
             (mixture.unidentified_mass - unidentified_truth).abs() < 1e-12,
             "unidentified mass"

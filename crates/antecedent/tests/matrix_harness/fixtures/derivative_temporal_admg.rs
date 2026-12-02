@@ -31,7 +31,8 @@ use antecedent_core::{
     CausalQuery, DerivativeScale, DerivativeWeighting, Lag, ResponseFunctional as F, ResponseQuery,
     TemporalPolicy, TemporalResponseSpec, VariableId,
 };
-use antecedent_data::TimeSeriesData;
+use antecedent_data::{TabularData, TimeSeriesData};
+use antecedent_estimate::ContinuousResponseOptions;
 use antecedent_graph::TemporalAdmg;
 use serde_json::Value;
 
@@ -145,17 +146,17 @@ fn functional(key: Key, at: f64) -> F {
 /// The derivative cases of the temporal ADMG class.
 ///
 /// On a fixed structure the lagged template is answered by the temporal response estimator of the
-/// inference mode or by the functional's static response estimator, which the recipe also admits:
-/// the static estimator reads the same lag-aligned design (`y(t)` on `x(t-1)`, adjusted for the
-/// observed confounder `z(t-1)`), so the structural slope of the pin is its truth as well.
+/// inference mode. The functional's static response estimator, which the recipe also admits, runs
+/// on the contemporaneous projection ([`prepare_projection`]).
 pub fn prepare(case: &Case) -> Result<Run, String> {
     if case.graph_posterior() {
         return derivative_class::prepare_posterior(case);
     }
     let key = Key::of(case.query()).ok_or_else(|| case.no_design())?;
-    if case.estimator != key.static_estimator() {
-        require_temporal(case)?;
+    if case.estimator == key.static_estimator() {
+        return Ok(prepare_projection(case, key));
     }
+    require_temporal(case)?;
     let pin = pin();
     let slope = number(&pin, "slope_y");
     let truths = match key {
@@ -166,9 +167,7 @@ pub fn prepare(case: &Case) -> Result<Run, String> {
     let query = ResponseQuery::new(functional(key, number(&pin, "at"))).with_temporal(
         TemporalResponseSpec::new(vec![1_u32], TemporalPolicy::pulse(-1), None).unwrap(),
     );
-    let builder = Study::series(series())
-        .query(CausalQuery::Response(query))
-        .estimator(EstimatorSpec::Default(case.estimator));
+    let builder = Study::series(series()).query(CausalQuery::Response(query));
     let builder = if case.accepted() {
         builder.graph(AcceptedGraph::from(template()))
     } else {
@@ -216,4 +215,114 @@ pub fn prepare(case: &Case) -> Result<Run, String> {
             assert_predictive_checks(result, &label, suite, false, true);
         }
     }))
+}
+
+// ------------------------------------------------------------------ the contemporaneous projection
+
+/// Rows of the projection design.
+const N_PROJECTION: usize = 800;
+/// The evaluation point of the projection design.
+const AT: f64 = 2.0;
+
+/// The static response estimators on a temporal ADMG whose nodes are all contemporaneous (each
+/// variable once): without a bidirected edge it projects to the back-door DAG, so the selected
+/// static estimator runs on tabular data. Factored from `response_cells_known_truth.rs`.
+///
+/// `y = 5 + 2 a - 0.5 b`, `v = 1 + 0.25 a + 1.5 b` with `a` and `b` deterministic, independent
+/// causes of both (variable ids `a = 0, b = 1, y = 2, v = 3`). The derivative of `y` in `a` is 2
+/// at every point, so the identity derivative and the average derivative are 2, the elasticity is
+/// `2 at / E[y | do(a = at)]` with `E[y | do(a)] = 5 + 2 a - 0.5 mean(b)` from the rows, the
+/// log-treatment semi-elasticity is `2 at`, and the Jacobian of `(y, v)` in `(a, b)` at
+/// `(at, 0)` is `(2, -0.5, 0.25, 1.5)`, its product with the direction `(1, 2)` being
+/// `(1, 3.25)`. The surface is linear, so the kernel-weighted local fit, the additive GAM and the
+/// Riesz average derivative are unbiased on it; the tolerances are the source's.
+fn prepare_projection(case: &Case, key: Key) -> Run {
+    let n = N_PROJECTION;
+    let a: Vec<f64> =
+        (0..n).map(|i| 2.0 + (i as f64 * 0.71).sin() + 0.2 * (i as f64 * 0.13).cos()).collect();
+    let b: Vec<f64> = (0..n).map(|i| (i as f64 * 1.13).cos()).collect();
+    let y: Vec<f64> = a.iter().zip(&b).map(|(a, b)| 5.0 + 2.0 * a - 0.5 * b).collect();
+    let w: Vec<f64> = a.iter().zip(&b).map(|(a, b)| 1.0 + 0.25 * a + 1.5 * b).collect();
+    let mean_b = b.iter().sum::<f64>() / n as f64;
+    let data = TabularData::from_f64_columns([
+        ("a", a.as_slice()),
+        ("b", b.as_slice()),
+        ("y", y.as_slice()),
+        ("v", w.as_slice()),
+    ])
+    .unwrap();
+    let level = 5.0 + 2.0 * AT - 0.5 * mean_b;
+    let point =
+        |scale| F::PointDerivative { outcome: v(2), treatment: v(0), at: AT, order: 1, scale };
+    let (functional, truth, tolerance): (F, Vec<f64>, f64) = match key {
+        Key::Point => (point(DerivativeScale::Identity), vec![2.0], 0.01),
+        Key::Elasticity => (point(DerivativeScale::LogLog), vec![2.0 * AT / level], 0.01),
+        Key::SemiTreatment => (point(DerivativeScale::LogTreatment), vec![2.0 * AT], 0.01),
+        Key::Average => (
+            F::AverageDerivative {
+                outcome: v(2),
+                treatment: v(0),
+                weighting: DerivativeWeighting::Observed,
+            },
+            vec![2.0],
+            0.08,
+        ),
+        Key::Directional => (
+            F::DirectionalDerivative {
+                outcomes: Arc::from([v(2), v(3)]),
+                treatments: Arc::from([v(0), v(1)]),
+                at: Arc::from([AT, 0.0]),
+                direction: Arc::from([1.0, 2.0]),
+            },
+            vec![2.0 * 1.0 - 0.5 * 2.0, 0.25 * 1.0 + 1.5 * 2.0],
+            1e-6,
+        ),
+        Key::Jacobian => (
+            F::Jacobian {
+                outcomes: Arc::from([v(2), v(3)]),
+                treatments: Arc::from([v(0), v(1)]),
+                at: Arc::from([AT, 0.0]),
+                scale: DerivativeScale::Identity,
+            },
+            vec![2.0, -0.5, 0.25, 1.5],
+            1e-6,
+        ),
+    };
+    let mut graph = TemporalAdmg::empty();
+    let nodes: Vec<_> =
+        (0..4).map(|i| graph.add_lagged(v(i), Lag::CONTEMPORANEOUS).unwrap()).collect();
+    for (from, to) in [(0, 2), (0, 3), (1, 2), (1, 3)] {
+        graph.insert_directed(nodes[from], nodes[to]).unwrap();
+    }
+    let builder = Study::tabular(data);
+    let builder = if case.accepted() {
+        builder.graph(AcceptedGraph::from(graph))
+    } else {
+        builder.graph(graph)
+    };
+    let builder = builder
+        .query(CausalQuery::Response(ResponseQuery::new(functional)))
+        .estimator(case.estimator)
+        .inference(if case.bayesian() {
+            InferenceMode::Bayesian(BayesianConfig::laplace().n_draws(64))
+        } else {
+            InferenceMode::Frequentist
+        })
+        .response_options(ContinuousResponseOptions {
+            bandwidth: Some(0.35),
+            ..ContinuousResponseOptions::default()
+        });
+    let builder =
+        if case.suite() == RefuteSuite::None { builder } else { builder.bootstrap_replicates(12) };
+    Run::new(builder, 805, move |case, result| {
+        let label = case.label();
+        let values = published(result, &label);
+        assert_eq!(values.len(), truth.len(), "{label}: value count");
+        for (got, want) in values.iter().zip(&truth) {
+            assert!(
+                (got - want).abs() < tolerance,
+                "{label}: published {got} vs closed form {want}"
+            );
+        }
+    })
 }

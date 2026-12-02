@@ -240,8 +240,14 @@ fn bayes(draws: usize) -> InferenceMode {
     InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(draws).prior_scale(1_000_000.0))
 }
 
+/// The unidentified mass a result states: on its structural mixture, or for a Bayesian result
+/// that publishes the mixed posterior, on the posterior (`manufacturing_temporal.rs`).
 fn unidentified_mass(result: &StudyResult) -> f64 {
-    result.structural_response.as_ref().expect("structural mixture").unidentified_mass
+    match (result.structural_response.as_ref(), result.posterior.as_ref()) {
+        (Some(mixture), _) => mixture.unidentified_mass,
+        (None, Some(posterior)) => posterior.unidentified_mass,
+        (None, None) => panic!("neither a structural mixture nor a posterior states the mass"),
+    }
 }
 
 fn posterior(case: &Case) -> Result<Run, String> {
