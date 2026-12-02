@@ -10,8 +10,8 @@
 # it first with `cd python && uv run maturin develop --release`, or set COMPOSITION_EXIT_BUILD_PYTHON=1),
 # and joins them with scripts/composition_exit_report.py.
 #
-# Status per story: PASS / FAIL. Exit status is nonzero on any FAIL. Calibration is printed afterwards
-# as an annotation (assurance/measurement/calibration_status.py intervals) and never changes the verdict.
+# Status per story: PASS / FAIL. Exit status is nonzero on any FAIL. Measurement is printed afterwards
+# as an annotation (assurance/measurement/measurement_status.py intervals) and never changes the verdict.
 # The stories are ordinary engineering tests that tier 2 of scripts/gate_release.sh already runs and
 # fails on; this script only prints their per-story table on demand.
 set -euo pipefail
@@ -52,5 +52,5 @@ python3 scripts/composition_exit_report.py --rust "$tmp/rust.log" --python "$tmp
 
 echo
 echo "== calibration annotation (informational) =="
-python3 assurance/measurement/calibration_status.py intervals || true
+python3 assurance/measurement/measurement_status.py intervals || true
 exit "$status"

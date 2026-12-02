@@ -117,7 +117,7 @@ records. The caller supplies no record. The interval is reported with the
 resulting calibration status: `calibrated` when a current record matches,
 otherwise `outside_measured_scope`, `measured_below_nominal` or `not_measured`.
 
-The measured design (`joint_law_composed_interval_calibration.rs`): the whole
+The measured design (`joint_law_composed_interval_measurement.rs`): the whole
 method is the component estimators, their sampling covariance and the supported
 route, and the normal-approximation interval built on the composed value at
 0.95. DGPs are correlated and independent Gaussian pairs and a skewed pair with

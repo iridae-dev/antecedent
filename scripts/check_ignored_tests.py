@@ -4,16 +4,16 @@
 An ignored test runs in no ordinary lane, so each one must say where it does
 run. Every `#[ignore]`d test belongs to exactly one class:
 
-  calibration   (a) repeated-sampling calibration, measurement or printing
-                diagnostic; the calibration scripts own it (reason starts
-                `calibration`, `coverage:`, `measurement`, `performance:`, `probe:` or
+  measurement   (a) repeated-sampling measurement, measurement or printing
+                diagnostic; the measurement scripts own it (reason starts
+                `measurement`, `coverage:`, `measurement`, `performance:`, `probe:` or
                 `diagnostic:`, or names a stable-candidate run)
   writer        (b) golden or fixture writer, stays ignored (reason `writes ...`
                 or an explicit oracle-update switch)
   timing        (c) timing or benchmark probe, stays ignored
   verification  (f) a verification assertion earned through
-                assurance/verification/scientific_records.py, stays ignored (reason
-                `scientific assertion` or `scientific: earn through ...`)
+                assurance/verification/verification_records.py, stays ignored (reason
+                `verification assertion` or `verification: earn through ...`)
   slow          (d) a correctness assertion that is too slow for the ordinary
                 lanes; listed in engineering/slow_correctness_tests.toml and run by
                 `bash scripts/test.sh slow`
@@ -44,10 +44,10 @@ from test_evidence import libtest_name, rust_items, target_files
 
 REGISTRY = "engineering/slow_correctness_tests.toml"
 RULES = (
-    ("calibration", re.compile(r"^(calibration|coverage:|measurement|performance:|probe:|diagnostic:|\d+ independent original-data)")),
+    ("measurement", re.compile(r"^(measurement|coverage:|measurement|performance:|probe:|diagnostic:|\d+ independent original-data)")),
     ("writer", re.compile(r"^(writes |run explicitly with UPDATE_\w+=1)")),
     ("timing", re.compile(r"^(timing harness|explicit performance measurement|prints bootstrap|ADR 0011 )")),
-    ("verification", re.compile(r"^scientific( assertion|: earn through )")),
+    ("verification", re.compile(r"^verification( assertion|: earn through )")),
 )
 REASON = re.compile(r'^#\[ignore\s*=\s*"((?:[^"\\]|\\.)*)"\s*\]$', re.S)
 TEST_ATTRS = ("#[test]", "#[tokio::test]")
@@ -212,7 +212,7 @@ def classify(root: Path) -> tuple[list[dict], list[str]]:
             if t["class"] is None:
                 problems.append(
                     f"{t['path']}: macro {t['macro']} generates ignored tests with reason {t['reason']!r}; "
-                    "a macro-generated ignore must carry a calibration, writer or timing reason"
+                    "a macro-generated ignore must carry a measurement, writer or timing reason"
                 )
         elif key in slow_keys:
             t["class"] = "slow"
@@ -303,11 +303,11 @@ def main(argv: list[str] | None = None) -> int:
         print(nextest_filter(rows))
         return 0
     counts = Counter(t["class"] for t in ignored)
-    summary = ", ".join(f"{k}={counts[k]}" for k in ("calibration", "writer", "timing", "slow", "other"))
+    summary = ", ".join(f"{k}={counts[k]}" for k in ("measurement", "writer", "timing", "slow", "other"))
     print(f"{len(ignored)} ignore sites classified (a macro counts once): {summary}")
     if args.command == "report":
         for t in sorted(ignored, key=lambda t: (t["class"], t["path"], t["name"] or "")):
-            if t["class"] not in ("calibration",):
+            if t["class"] not in ("measurement",):
                 print(f"  {t['class']:8} {t['path']}::{t['name'] or 'macro ' + t['macro']}  [{t['reason']}]")
     return 0
 

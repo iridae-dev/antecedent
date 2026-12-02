@@ -2,7 +2,7 @@
 //!
 //! Every replicate runs the staged `Study` path. The treatment and the outcome
 //! residual are independent stationary processes of one noise family
-//! ([`Noise`]): AR(1) (`common::calibration::ar1_noise`), AR(2)(0.3, 0.5), an
+//! ([`Noise`]): AR(1) (`common::measurement::ar1_noise`), AR(2)(0.3, 0.5), an
 //! ARMA(1,1)(0.5, 0.4) and an MA(2)(0.6, 0.4) robustness design. The treatment's
 //! persistence is latent (the temporal identifier certifies no autoregressive
 //! treatment edge), and the residual autocorrelation is latent too, so every DGP
@@ -25,11 +25,11 @@ use antecedent_core::{
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalCpdag, TemporalDag, ensure_lagged};
-use common::calibration::{
+use common::measurement::{
     CoverageTally, REPORTED_LEVEL, RecordKey, ar1_noise, grid_n, map_replicates, n_sim,
     quantile_interval,
 };
-use common::calibration_bind::bind_all;
+use common::measurement_bind::bind_all;
 
 /// Effect of `x_{t-1}` on `y_t`.
 const BETA1: f64 = 0.8;
@@ -158,7 +158,7 @@ fn arma_noise(n: usize, phi: &[f64], theta: &[f64], sd: f64, seed: u64) -> Vec<f
         ma_inf.push(v);
     }
     let scale = sd / ma_inf.iter().map(|w| w * w).sum::<f64>().sqrt();
-    let mut z = common::calibration::gaussian(seed);
+    let mut z = common::measurement::gaussian(seed);
     let burn = 500;
     let mut innovations = Vec::with_capacity(n + burn);
     let mut series: Vec<f64> = Vec::with_capacity(n + burn);
@@ -337,7 +337,7 @@ macro_rules! dag_coverage {
     ($($(#[$attr:meta])* $test:ident => ($cell:expr, $regime:expr $(, $measured:expr)?);)*) => {$(
         $(#[$attr])*
         #[test]
-        #[ignore = "calibration: run via assurance/measurement.sh"]
+        #[ignore = "measurement: run via assurance/measurement.sh"]
         fn $test() {
             coverage(
                 stringify!($test),
@@ -352,153 +352,153 @@ macro_rules! dag_coverage {
 }
 
 dag_coverage! {
-    #[doc = "antecedent-calibration-group 322 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 322 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_iid_nominal_90_coverage => (Cell::Pulse, Regime::IID);
-    #[doc = "antecedent-calibration-group 323 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 323 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ar1_rho05_n160_nominal_90_coverage =>
         (Cell::Pulse, Regime::RHO05_N160);
-    #[doc = "antecedent-calibration-group 324 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 324 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ar1_rho09_n400_nominal_90_coverage =>
         (Cell::Pulse, Regime::RHO09_N400);
-    #[doc = "antecedent-calibration-group 325 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 325 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ar1_rho05_n60_nominal_90_coverage =>
         (Cell::Pulse, Regime::RHO05_N60, [Some(0.884), None, None]);
-    #[doc = "antecedent-calibration-group 326 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 326 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_iid_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::IID);
-    #[doc = "antecedent-calibration-group 327 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 327 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_ar1_rho05_n160_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::RHO05_N160);
-    #[doc = "antecedent-calibration-group 328 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 328 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_ar1_rho09_n400_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::RHO09_N400);
-    #[doc = "antecedent-calibration-group 329 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 329 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_ar1_rho05_n60_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::RHO05_N60, [Some(0.884), None, None]);
-    #[doc = "antecedent-calibration-group 330 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 330 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_iid_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_iid_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::IID);
-    #[doc = "antecedent-calibration-group 331 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 331 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_ar1_rho05_n160_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::RHO05_N160);
-    #[doc = "antecedent-calibration-group 332 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 332 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_ar1_rho09_n400_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::RHO09_N400);
-    #[doc = "antecedent-calibration-group 333 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 333 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar1_rho05_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_ar1_rho05_n60_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::RHO05_N60, [Some(0.883), None, None]);
     // AR(2)(0.3, 0.5) treatment and residual: the REML autoregressive factor with the
     // residual-scale term brings coverage into the band down to n = 60 (the
     // kernel-and-AR(1) factor gave 0.81 at n = 60 and 0.87 at n = 160).
-    #[doc = "antecedent-calibration-group 338 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 338 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ar2_n60_nominal_90_coverage =>
         (Cell::Pulse, Regime::AR2_N60, [Some(0.860), None, None]);
-    #[doc = "antecedent-calibration-group 339 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 339 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ar2_n100_nominal_90_coverage =>
         (Cell::Pulse, Regime::AR2_N100, [None, Some(0.884), None]);
-    #[doc = "antecedent-calibration-group 340 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 340 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ar2_n160_nominal_90_coverage =>
         (Cell::Pulse, Regime::AR2_N160, [Some(0.868), None, None]);
-    #[doc = "antecedent-calibration-group 341 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 341 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ar2_n400_nominal_90_coverage => (Cell::Pulse, Regime::AR2_N400);
-    #[doc = "antecedent-calibration-group 342 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 342 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_ar2_n60_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::AR2_N60, [Some(0.860), None, None]);
-    #[doc = "antecedent-calibration-group 343 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 343 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_ar2_n100_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::AR2_N100, [None, Some(0.884), None]);
-    #[doc = "antecedent-calibration-group 344 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 344 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_ar2_n160_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::AR2_N160, [Some(0.868), None, None]);
-    #[doc = "antecedent-calibration-group 345 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 345 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_ar2_n400_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::AR2_N400);
-    #[doc = "antecedent-calibration-group 346 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 346 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_ar2_n60_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::AR2_N60, [Some(0.862), None, None]);
-    #[doc = "antecedent-calibration-group 347 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 347 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_ar2_n100_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::AR2_N100);
-    #[doc = "antecedent-calibration-group 348 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 348 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_ar2_n160_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::AR2_N160);
-    #[doc = "antecedent-calibration-group 349 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 349 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_ar2_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_ar2_n400_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::AR2_N400, [None, None, Some(0.883)]);
     // ARMA(1,1) and MA(2) robustness designs: outside the AR(q) family the factor fits.
-    #[doc = "antecedent-calibration-group 350 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 350 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_arma11_n60_nominal_90_coverage => (Cell::Pulse, Regime::ARMA11_N60);
-    #[doc = "antecedent-calibration-group 351 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 351 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_arma11_n100_nominal_90_coverage =>
         (Cell::Pulse, Regime::ARMA11_N100);
-    #[doc = "antecedent-calibration-group 352 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 352 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_arma11_n160_nominal_90_coverage =>
         // Grid point 1 measures 0.893 at 8000 replicates (right at the precision
         // floor 0.893): a named boundary, not noise (reproduced on rerun).
         (Cell::Pulse, Regime::ARMA11_N160, [None, Some(0.893), None]);
-    #[doc = "antecedent-calibration-group 353 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 353 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_arma11_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_arma11_n400_nominal_90_coverage =>
         (Cell::Pulse, Regime::ARMA11_N400);
-    #[doc = "antecedent-calibration-group 354 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 354 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_arma11_n60_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::ARMA11_N60);
-    #[doc = "antecedent-calibration-group 355 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_arma11_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 355 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_single_arma11_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_single_arma11_n400_nominal_90_coverage =>
         (Cell::SingleSustained, Regime::ARMA11_N400);
-    #[doc = "antecedent-calibration-group 356 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 356 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_arma11_n60_nominal_90_coverage =>
         // Grid point 2 measures 0.893 at 8000 replicates (right at the precision
         // floor 0.893): a named boundary, not noise (reproduced on rerun).
         (Cell::MultiSustained, Regime::ARMA11_N60, [None, None, Some(0.893)]);
-    #[doc = "antecedent-calibration-group 357 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 357 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n100_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_arma11_n100_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::ARMA11_N100);
-    #[doc = "antecedent-calibration-group 358 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 358 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_arma11_n160_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::ARMA11_N160, [None, None, Some(0.878)]);
-    #[doc = "antecedent-calibration-group 359 grid"]
-    #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 359 grid"]
+    #[doc = "antecedent-measurement-assay matrix:SustainedEffect/TemporalDag/accepted/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_sustained_multi_arma11_n400_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_sustained_multi_arma11_n400_nominal_90_coverage =>
         (Cell::MultiSustained, Regime::ARMA11_N400);
-    #[doc = "antecedent-calibration-group 360 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ma2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 360 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ma2_n60_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ma2_n60_nominal_90_coverage =>
         (Cell::Pulse, Regime::MA2_N60, [Some(0.876), None, None]);
-    #[doc = "antecedent-calibration-group 361 grid"]
-    #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ma2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-measurement-group 361 grid"]
+    #[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_pulse_ma2_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
     bayesian_temporal_pulse_ma2_n160_nominal_90_coverage => (Cell::Pulse, Regime::MA2_N160);
 }
 
@@ -640,7 +640,7 @@ macro_rules! mediation_coverage {
     ($($(#[$attr:meta])* $test:ident => ($regime:expr $(, $measured:expr)?);)*) => {$(
         $(#[$attr])*
         #[test]
-        #[ignore = "calibration: run via assurance/measurement.sh"]
+        #[ignore = "measurement: run via assurance/measurement.sh"]
         fn $test() {
             mediation_coverage(
                 stringify!($test),
@@ -660,22 +660,22 @@ macro_rules! mediation_coverage {
 // property of the shared posterior construction, not a per-design defect.
 // Values are each cell's own 2000-replicate recheck measurement.
 mediation_coverage! {
-    #[doc = "antecedent-calibration-group 335 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_iid_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_iid_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_iid_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 335 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_iid_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_iid_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_iid_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_iid_nominal_90_coverage =>
         (Regime::IID, [[None, None, None], [None, None, Some(0.883)], [None, None, None]]);
-    #[doc = "antecedent-calibration-group 336 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 336 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_ar1_rho05_n160_nominal_90_coverage =>
         (Regime::RHO05_N160, [[None, None, None], [None, Some(0.915), None], [None, None, None]]);
-    #[doc = "antecedent-calibration-group 337 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 337 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_ar1_rho09_n400_nominal_90_coverage => (
         Regime::RHO09_N400,
         [
@@ -684,10 +684,10 @@ mediation_coverage! {
             [Some(0.921), None, None],
         ]
     );
-    #[doc = "antecedent-calibration-group 362 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 362 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n60_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_ar2_n60_nominal_90_coverage => (
         Regime::AR2_N60,
         [
@@ -696,10 +696,10 @@ mediation_coverage! {
             [None, Some(0.931), Some(0.933)],
         ]
     );
-    #[doc = "antecedent-calibration-group 363 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 363 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n100_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_ar2_n100_nominal_90_coverage => (
         Regime::AR2_N100,
         [
@@ -708,10 +708,10 @@ mediation_coverage! {
             [Some(0.939), Some(0.927), Some(0.921)],
         ]
     );
-    #[doc = "antecedent-calibration-group 364 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 364 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n160_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_ar2_n160_nominal_90_coverage => (
         Regime::AR2_N160,
         [
@@ -720,18 +720,18 @@ mediation_coverage! {
             [Some(0.927), Some(0.941), Some(0.914)],
         ]
     );
-    #[doc = "antecedent-calibration-group 365 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n400_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n400_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n400_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 365 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n400_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n400_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_ar2_n400_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_ar2_n400_nominal_90_coverage => (
         Regime::AR2_N400,
         [[Some(0.923), None, None], [Some(0.921), None, None], [Some(0.924), None, None]]
     );
-    #[doc = "antecedent-calibration-group 366 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 366 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n60_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_arma11_n60_nominal_90_coverage => (
         Regime::ARMA11_N60,
         [
@@ -740,15 +740,15 @@ mediation_coverage! {
             [Some(0.931), Some(0.920), None],
         ]
     );
-    #[doc = "antecedent-calibration-group 367 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n160_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n160_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n160_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 367 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n160_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n160_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n160_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_arma11_n160_nominal_90_coverage => (Regime::ARMA11_N160);
-    #[doc = "antecedent-calibration-group 368 grid"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n400_nominal_90_coverage.v2_validation_none.direct"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n400_nominal_90_coverage.v2_validation_none.mediated"]
-    #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n400_nominal_90_coverage.v2_validation_none.total"]
+    #[doc = "antecedent-measurement-group 368 grid"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n400_nominal_90_coverage.v2_validation_none.direct"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n400_nominal_90_coverage.v2_validation_none.mediated"]
+    #[doc = "antecedent-measurement-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_mediation_arma11_n400_nominal_90_coverage.v2_validation_none.total"]
     bayesian_temporal_mediation_arma11_n400_nominal_90_coverage => (Regime::ARMA11_N400);
 }
 
@@ -784,10 +784,10 @@ fn tyz_cpdag() -> TemporalCpdag {
     g
 }
 
-#[doc = "antecedent-calibration-group 334 grid"]
-#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_temporal_cpdag_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-measurement-group 334 grid"]
+#[doc = "antecedent-measurement-assay matrix:PulseEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_temporal_cpdag_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn bayesian_temporal_cpdag_class_prior_ar1_rho05_n160_nominal_90_coverage() {
     let regime = Regime::RHO05_N160.at_grid();
     let prior = ClassPrior::from_ordered([0.5, 0.5]).unwrap();

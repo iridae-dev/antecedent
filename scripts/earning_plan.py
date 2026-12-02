@@ -27,18 +27,18 @@ from pathlib import Path
 
 from _repo import REPO_ROOT as ROOT
 from _repo import scientific_target_feature_args
-from calibration_groups import calibration_test
-from calibration_runner import build_features, load_groups
-from calibration_status import load_records
+from measurement_groups import calibration_test
+from measurement_runner import build_features, load_groups
+from measurement_status import load_records
 from collect_coverage_records import measurement_product
-from scientific_records import all_scientific_rows, locate, rust_execution_info
+from verification_records import all_verification_rows, locate, rust_execution_info
 from test_evidence import rust_items, rust_test_declaration_problems, rust_test_features
 from unit_index import OUT, not_a_measured_claim
 
 
 def science_selectors(root: Path) -> dict:
     selectors = defaultdict(list)
-    for row in all_scientific_rows(root):
+    for row in all_verification_rows(root):
         path = root / row["evidence_test"]
         name = row["evidence_assertion"]
         if rust_test_declaration_problems(path, name, features=True, allow_ignored=True):
@@ -190,8 +190,8 @@ def plan(index: dict, assertions: dict, assays: dict, *,
 
     def add(unit, lane, state, record=None, product=None, historical=()):
         unit_id = f"{unit['kind']}:{unit['id']}"
-        exact = (assertions if lane == "scientific" else assays).get(record)
-        if exact is not None and lane == "calibration" and "declared_unit" in exact and (
+        exact = (assertions if lane == "verification" else assays).get(record)
+        if exact is not None and lane == "measurement" and "declared_unit" in exact and (
             exact["declared_unit"], exact["declared_product"]
         ) != (unit_id, product):
             exact = None
@@ -210,7 +210,7 @@ def plan(index: dict, assertions: dict, assays: dict, *,
                 # The collector will reject this tally unless the unit really publishes; the
                 # inventory is static, so this is reported for review rather than refused.
                 item["publisher_inventory"] = "absent"
-        elif lane == "scientific":
+        elif lane == "verification":
             item["reason"] = (
                 "unresolved_assertion_selector" if record and "::" in record
                 else "missing_independent_assertion"
@@ -234,10 +234,10 @@ def plan(index: dict, assertions: dict, assays: dict, *,
     for unit in index["units"]:
         if unit["claim"] is None:
             continue
-        science = unit["state"]["scientific"]
+        science = unit["state"]["verification"]
         if science in {"owed", "flagged"}:
-            for assertion in unit["scientific_owed"] or [None]:
-                add(unit, "scientific", science, assertion)
+            for assertion in unit["verification_owed"] or [None]:
+                add(unit, "verification", science, assertion)
         record = capability_records.get(unit["id"]) if unit["kind"] == "capability" else None
         if not unit["publishes_product"] or not_a_measured_claim(unit) or not_a_measured_claim(record):
             continue
@@ -253,7 +253,7 @@ def plan(index: dict, assertions: dict, assays: dict, *,
             owned = products.setdefault(product, {"assays": [], "state": "owed"})["assays"]
             if assay not in owned:
                 owned.append(assay)
-        performance = unit["state"]["calibration_evidence"]
+        performance = unit["state"]["measurement_evidence"]
         performance_assays = unit.get("performance_assays", {})
         assigned = set()
         for product, obligation in products.items():
@@ -261,24 +261,24 @@ def plan(index: dict, assertions: dict, assays: dict, *,
             for assay in obligation["assays"]:
                 state = performance_assays.get(assay, "owed")
                 if state in {"owed", "flagged"}:
-                    add(unit, "calibration", state, assay, product)
+                    add(unit, "measurement", state, assay, product)
             if not obligation["assays"] and obligation["state"] in {"owed", "flagged"}:
-                add(unit, "calibration", obligation["state"], product=product)
+                add(unit, "measurement", obligation["state"], product=product)
         for assay, state in performance_assays.items():
             if assay not in assigned and state in {"owed", "flagged"}:
-                add(unit, "calibration", state, assay)
+                add(unit, "measurement", state, assay)
         if not products and not performance_assays and performance in {"owed", "flagged"}:
             # A record whose assay names another unit is that unit's return, not a
             # historical assay of this one.
             owner_id = f"{unit['kind']}:{unit['id']}"
             historical = []
-            for slot in unit.get("calibration", ()):
+            for slot in unit.get("measurement", ()):
                 ident = index["records"][slot]
                 owner = (assays.get(ident) or {}).get("declared_unit")
                 if owner not in (None, owner_id):
                     continue
                 historical.append(ident)
-            add(unit, "calibration", performance, historical=historical)
+            add(unit, "measurement", performance, historical=historical)
     if declared:
         raise ValueError(f"source assays name unknown publishing units: {sorted(declared)}")
     builds = [
@@ -304,7 +304,7 @@ def check_definitions(document: dict | None = None) -> int:
     """1 when an owed unit or product lacks an exact runnable definition."""
     document = current_plan() if document is None else document
     for unit, assays in sorted(document["unpublished_assay_units"].items()):
-        print(f"calibration {unit}: absent from the compiler's publisher inventory "
+        print(f"measurement {unit}: absent from the compiler's publisher inventory "
               f"(review before earning); {len(assays)} declared assay(s), e.g. {assays[0]}")
     missing = [row for row in document["work"] if row["status"] == "missing_definition"]
     for row in missing[:20]:

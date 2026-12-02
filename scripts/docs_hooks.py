@@ -1,4 +1,4 @@
-"""MkDocs publication transforms; never rewrite scientific evidence sources."""
+"""MkDocs publication transforms; never rewrite verification evidence sources."""
 
 import hashlib
 import json

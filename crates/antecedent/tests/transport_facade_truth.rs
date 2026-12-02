@@ -348,7 +348,7 @@ fn target_value_by_hand(p_faulty: f64) -> f64 {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_target_native_utility_is_published_at_its_hand_dynamic_programming_value() {
     antecedent::evidence_unit!("capability", "transport.policy_evaluation");
     const UNIT: &str = "transport.policy_evaluation";
@@ -395,7 +395,7 @@ fn a_target_native_utility_is_published_at_its_hand_dynamic_programming_value() 
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_period_shift_is_published_at_the_hand_value_of_the_target_period() {
     antecedent::evidence_unit!("capability", "transport.period_shift_policy");
     const UNIT: &str = "transport.period_shift_policy";
@@ -483,7 +483,7 @@ fn adaptive_declaration() -> AdaptiveDesignDeclaration {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_adaptive_arm_means_weight_by_the_recorded_probabilities() {
     antecedent::evidence_unit!("capability", "transport.adaptive_trial_source");
     const UNIT: &str = "transport.adaptive_trial_source";
@@ -615,7 +615,7 @@ fn synthesize(
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn two_distinct_transports_pool_with_independent_transport_errors() {
     antecedent::evidence_unit!("capability", "transport.synthesis_pooling");
     let mut ledger = EvidenceLedger::new();
@@ -640,7 +640,7 @@ fn two_distinct_transports_pool_with_independent_transport_errors() {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn borrowing_with_a_point_mass_tau_publishes_inverse_variance_on_inflated_variances() {
     antecedent::evidence_unit!("capability", "transport.synthesis_borrowing");
     let mut ledger = EvidenceLedger::new();
@@ -668,7 +668,7 @@ fn borrowing_with_a_point_mass_tau_publishes_inverse_variance_on_inflated_varian
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_transported_prior_carries_its_extra_variance_once() {
     antecedent::evidence_unit!("capability", "transport.synthesis_transported_prior");
     let mut ledger = EvidenceLedger::new();
@@ -762,7 +762,7 @@ fn surrogate_bridge(
 /// transported response, so it carries a claim into `children` and refuses the native claim as
 /// not transported. The truth is the same trial-level line.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_bridge_value_is_the_hand_trial_level_line() {
     antecedent::evidence_unit!("capability", "transport.surrogate_bridge_premise");
     const UNIT: &str = "transport.surrogate_bridge_premise";
@@ -800,7 +800,7 @@ fn the_published_bridge_value_is_the_hand_trial_level_line() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_proportional_range_scales_with_the_magnitude_of_a_negative_point() {
     antecedent::evidence_unit!("capability", "transport.assumption_range");
     const UNIT: &str = "transport.assumption_range";
@@ -906,7 +906,7 @@ fn conditional_published(
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn a_seeded_four_node_sample_is_published_at_the_enumerated_conditional_truth() {
     antecedent::evidence_unit!("capability", "transport.admg_conditional");
     let pairs: Vec<(usize, usize)> = (0..4).flat_map(|a| (a + 1..4).map(move |b| (a, b))).collect();
@@ -1027,7 +1027,7 @@ fn dirichlet_preimage(
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn conditional_transport_on_published_dirichlet_means_is_the_enumerated_truth() {
     const UNIT: &str = "transport.admg_conditional.bayesian";
     antecedent::evidence_unit!("capability", UNIT);
@@ -1125,7 +1125,7 @@ fn multi_source_risks(data: ExactTransportData) -> Option<[f64; 2]> {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_identified_multi_source_formula_is_published_at_the_target_interventional_truth() {
     antecedent::evidence_unit!("capability", "transport.mz_exact_point");
     use transport_fixture::mz_fixture::{X, Y, evidence, source_b_scm, target_scm};
@@ -1147,7 +1147,7 @@ fn the_identified_multi_source_formula_is_published_at_the_target_interventional
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_multi_source_formula_on_published_dirichlet_means_is_the_target_truth() {
     use transport_fixture::mz_fixture::{X, Y, evidence, target_scm};
     const UNIT: &str = "transport.multi_source_limited_experiment.bayesian";
@@ -1190,7 +1190,7 @@ fn temporal_published(data: &ExactTransportData, a1: u8, a2: u8) -> Option<f64> 
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_sequence_is_one_intervention_and_never_per_step_products() {
     use transport_fixture::temporal_fixture::{A1, A2, L2, Y, laws, source_scm, target_scm, truth};
     antecedent::evidence_unit!("capability", "transport.two_step_temporal");
@@ -1219,7 +1219,7 @@ fn the_published_sequence_is_one_intervention_and_never_per_step_products() {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_two_step_sequence_on_published_dirichlet_means_is_the_target_truth() {
     use transport_fixture::temporal_fixture::{laws, source_scm, target_scm, truth};
     const UNIT: &str = "transport.two_step_temporal.bayesian";
@@ -1368,7 +1368,7 @@ fn regime(id: u32, population: &str, interventions: &[u32], measured: &[u32]) ->
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_completions_are_the_brute_force_truth_sets() {
     const UNIT: &str = "transport.cpdag_completion";
     antecedent::evidence_unit!("capability", UNIT);
@@ -1568,7 +1568,7 @@ fn invariance_scenario(name: &str, selections: &[u32]) -> TransportScenario {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
     antecedent::evidence_unit!("capability", "transport.finite_scenario_envelope");
     const UNIT: &str = "transport.scenario_invariance";
@@ -1649,7 +1649,7 @@ fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
 // ---------------------------------------------------------------------------
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_score_posterior_means_are_the_hand_shrinkage_of_two_scores() {
     const LEARNED: &str = "transport.learned_continuous_trial.bayesian";
     const DOSE: &str = "transport.smoothed_dose_response.bayesian";
@@ -1727,7 +1727,7 @@ fn linear_scenario(id: &str, snapshot: &str, terms: Vec<ScoreTermWire>) -> Covar
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_shared_row_covariance_is_the_closed_form() {
     antecedent::evidence_unit!("capability", "transport.shared_scenario_covariance");
     const UNIT: &str = "transport.shared_scenario_covariance";
@@ -1777,7 +1777,7 @@ fn the_published_shared_row_covariance_is_the_closed_form() {
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_covariance_posterior_is_the_hand_value_of_the_two_row_enumeration() {
     const UNIT: &str = "transport.shared_scenario_covariance.bayesian";
     antecedent::evidence_unit!("capability", UNIT);
@@ -2104,7 +2104,7 @@ fn assert_moments(fit: &Moments<'_>, o: &Oracle, degree: usize, raws: &[&Raw], t
 /// kernel check's target has forty rows. The closed form reads the target only through its
 /// covariate mean, so the same oracle applies.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_joint_posterior_moves_toward_a_tighter_prior_by_the_analytic_amount() {
     antecedent::evidence_unit!("capability", "transport.joint_bayesian");
     const UNIT: &str = "transport.joint_bayesian";
@@ -2182,7 +2182,7 @@ fn the_joint_posterior_moves_toward_a_tighter_prior_by_the_analytic_amount() {
 /// moments are checked against the hand-written closed form (the kernel check's independent
 /// anchor), for every varying-block and sharing configuration.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_learned_linear_basis_publishes_the_closed_form_joint_moments() {
     antecedent::evidence_unit!("capability", "transport.learned_joint");
     const UNIT: &str = "transport.learned_joint";
@@ -2298,7 +2298,7 @@ fn standardizing_diagram(
 }
 
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_point_scores_and_nuisances_match_the_recorded_reference() {
     antecedent::evidence_unit!("capability", "transport.learned_continuous_trial");
     const UNIT: &str = "transport.learned_continuous_trial";
@@ -2423,7 +2423,7 @@ fn dr_learner_fit() -> Vec<u8> {
 /// outside, mass outside, per-feature target range) in its receipt, and refuses a partially
 /// covered cohort naming the rows outside.
 #[test]
-#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+#[ignore = "verification: earn through assurance/verification/verification_records.py"]
 fn the_published_transport_reports_overlap_mass_and_ranges_by_hand() {
     use antecedent::analysis::cohort_decision::{CohortBinding, CohortColumn};
     use antecedent::analysis::transported_cohort::{

@@ -10,23 +10,23 @@ mod temporal_parent_adjustment;
 mod temporal_point_uncertainty;
 #[path = "temporal_prior_transfer.rs"]
 mod temporal_prior_transfer;
-#[cfg(feature = "calibration-internal")]
-#[path = "temporal_recalc_calibration_engineering.rs"]
-mod temporal_recalc_calibration_engineering;
-#[path = "temporal_response_calibration_engineering.rs"]
-mod temporal_response_calibration_engineering;
+#[cfg(feature = "measurement-internal")]
+#[path = "temporal_recalc_measurement_engineering.rs"]
+mod temporal_recalc_measurement_engineering;
 #[path = "temporal_response_dose_identification.rs"]
 mod temporal_response_dose_identification;
 #[path = "temporal_response_facade_engineering.rs"]
 mod temporal_response_facade_engineering;
+#[path = "temporal_response_measurement_engineering.rs"]
+mod temporal_response_measurement_engineering;
 #[path = "temporal_response_observation_adjusted_reference.rs"]
 mod temporal_response_observation_adjusted_reference;
 #[path = "temporal_response_redundancy.rs"]
 mod temporal_response_redundancy;
 #[path = "temporal_route_support_rows.rs"]
 mod temporal_route_support_rows;
-#[path = "temporal_routes_calibration_engineering.rs"]
-mod temporal_routes_calibration_engineering;
+#[path = "temporal_routes_measurement_engineering.rs"]
+mod temporal_routes_measurement_engineering;
 #[path = "temporal_scenario_boundaries.rs"]
 mod temporal_scenario_boundaries;
 #[path = "temporal_sequential_gcomp_class_known_truth.rs"]
@@ -63,8 +63,8 @@ mod transport_sensitivity_facade;
 mod transport_standing_facade;
 #[path = "transport_weighted_target.rs"]
 mod transport_weighted_target;
-#[path = "transport_weighted_target_calibration.rs"]
-mod transport_weighted_target_calibration;
+#[path = "transport_weighted_target_measurement.rs"]
+mod transport_weighted_target_measurement;
 #[path = "transported_cohort_facade.rs"]
 mod transported_cohort_facade;
 #[path = "transported_constructors_facade.rs"]
@@ -83,8 +83,8 @@ mod treatment_score_product;
 mod trial_ipw_decision_reference_engineering;
 #[path = "typed_transported_mechanism_facade_engineering.rs"]
 mod typed_transported_mechanism_facade_engineering;
-#[path = "typed_transported_mechanism_interval_calibration_engineering.rs"]
-mod typed_transported_mechanism_interval_calibration_engineering;
+#[path = "typed_transported_mechanism_interval_measurement_engineering.rs"]
+mod typed_transported_mechanism_interval_measurement_engineering;
 #[path = "unavailable_a_declarations_engineering.rs"]
 mod unavailable_a_declarations_engineering;
 #[path = "unavailable_b_measurement_route_declarations.rs"]
@@ -97,16 +97,16 @@ mod unavailable_b_static_temporal_refusals;
 mod unsupported_design_routes;
 #[path = "unsupported_refuter_states_and_mechanism_bootstrap.rs"]
 mod unsupported_refuter_states_and_mechanism_bootstrap;
-#[path = "weighted_interval_calibration_engineering.rs"]
-mod weighted_interval_calibration_engineering;
+#[path = "weighted_interval_measurement_engineering.rs"]
+mod weighted_interval_measurement_engineering;
 #[path = "weighted_route_boundary.rs"]
 mod weighted_route_boundary;
-#[path = "weighted_target_effect_calibration_engineering.rs"]
-mod weighted_target_effect_calibration_engineering;
 #[path = "weighted_target_effect_engineering.rs"]
 mod weighted_target_effect_engineering;
-#[path = "weighted_target_transport_calibration_engineering.rs"]
-mod weighted_target_transport_calibration_engineering;
+#[path = "weighted_target_effect_measurement_engineering.rs"]
+mod weighted_target_effect_measurement_engineering;
+#[path = "weighted_target_transport_measurement_engineering.rs"]
+mod weighted_target_transport_measurement_engineering;
 #[path = "weighted_target_trial_transport_engineering.rs"]
 mod weighted_target_trial_transport_engineering;
 #[path = "white_innovation_route.rs"]

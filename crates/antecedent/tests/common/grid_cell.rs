@@ -18,10 +18,10 @@ use std::cell::RefCell;
 
 use antecedent::{Study, StudyResult};
 
-use crate::common::calibration::{
+use crate::common::measurement::{
     Construction, CoverageTally, GRID_POINTS, RecordKey, ScopeFacts, map_replicates, n_sim,
 };
-use crate::common::calibration_bind::constructions;
+use crate::common::measurement_bind::constructions;
 use crate::common::reported::{GATE_LEVEL, REPORTED_LEVEL, ResponseCoordinate, gate_at};
 
 /// `[reported level, gate level]` intervals of one scored target.

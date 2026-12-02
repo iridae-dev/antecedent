@@ -28,7 +28,7 @@ use antecedent_core::{
 use antecedent_data::{PanelData, PanelUnit, TimeSeriesData};
 use antecedent_graph::{TemporalCpdag, TemporalDag, ensure_lagged};
 
-use super::calibration::gaussian;
+use super::measurement::gaussian;
 
 /// Treatment column.
 pub const T: VariableId = VariableId::from_raw(0);

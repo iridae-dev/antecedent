@@ -11,7 +11,7 @@ copied_tests = false
 papers = [
 ]
 implementation_deviations = [
- "Whole-procedure calibration designs (data-generating process, nominal level, support range, boundary probes) are frozen in crates/antecedent-estimate/tests/adaptive_inference_calibration.rs and are not measured; a reported interval carries that status as an annotation.",
+ "Whole-procedure calibration designs (data-generating process, nominal level, support range, boundary probes) are frozen in crates/antecedent-estimate/tests/adaptive_inference_measurement.rs and are not measured; a reported interval carries that status as an annotation.",
 ]
 upstream_implementations_observed = []
 test_sources = [

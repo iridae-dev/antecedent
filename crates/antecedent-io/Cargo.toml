@@ -21,9 +21,10 @@ workspace = true
 # Development build (never default): `not_supported` routes run and results list `would_refuse`.
 development = ["antecedent-core/development", "antecedent-kernels/development", "antecedent-contract/development", "antecedent-data/development", "antecedent-discovery/development", "antecedent-io-core/development", "antecedent-estimate/development", "antecedent-expr/development", "antecedent-graph/development", "antecedent-identify/development", "antecedent-learn/development", "antecedent-model/development", "antecedent-prob/development", "antecedent-stats/development", "antecedent-validate/development"]
 default = []
-# Calibration-harness seams only (candidate observers used by the coverage studies).
-# Every interval route is compiled in every build; calibration is an annotation.
-calibration-internal = ["antecedent-estimate/calibration-internal", "antecedent-learn/calibration-internal"]
+# Measurement-harness seams only (candidate observers used by the coverage studies).
+# Every interval route is compiled in every build; measurement is an annotation.
+measurement-internal = ["antecedent-estimate/measurement-internal", "antecedent-learn/measurement-internal"]
+calibration-internal = ["measurement-internal"]  # deprecated-name: former name of measurement-internal
 
 # Hidden seams that seal and open artifact containers from raw parts, for the
 # tamper and resealed-edit tests. Not part of the supported API; the crate's
@@ -58,15 +59,15 @@ antecedent-io = { path = ".", features = ["test-util"] }
 antecedent-test-support = { workspace = true }
 blake3 = { workspace = true }
 # The io interval tests recompute the closed mz bootstrap, compiled only under this feature.
-antecedent-estimate = { workspace = true, features = ["calibration-internal"] }
+antecedent-estimate = { workspace = true, features = ["measurement-internal"] }
 
 [[test]]
-name = "nested_markov_bayesian_calibration"
-path = "tests/nested_markov_bayesian_calibration.rs"
+name = "nested_markov_bayesian_measurement"
+path = "tests/nested_markov_bayesian_measurement.rs"
 
 [[test]]
-name = "posterior_summary_calibration"
-path = "tests/posterior_summary_calibration.rs"
+name = "posterior_summary_measurement"
+path = "tests/posterior_summary_measurement.rs"
 
 [[test]]
 name = "sampled_counterfactual_transport_artifact"

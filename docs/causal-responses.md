@@ -463,7 +463,7 @@ refuse a positive `Frequentist(bootstrap=...)` rather than ignoring it.
 
 Each published band reports its calibration status. The calibration design for
 these bands is linear-Gaussian simulations with iid and AR(1) residuals
-(`crates/antecedent/tests/temporal_response_calibration.rs`, 400 replicates,
+(`crates/antecedent/tests/temporal_response_measurement.rs`, 400 replicates,
 `n = 160`). With iid and AR(1) `rho = 0.5` residuals on every
 Frequentist cell, and with an AR(1) `phi = 0.9` treatment, the dose curve covers
 at 0.945-0.948 pointwise and 0.948 simultaneous, and the shift response at 0.943
@@ -601,7 +601,7 @@ observations; an observation mechanism on a derivative is refused.
 Mean curves on `Cpdag` / `Pag` are a separate class-aware cell. The definitions below are the
 supported forms, not support to run every constructor argument. The coverage
 design for the published derivative intervals is
-`crates/antecedent/tests/derivative_calibration.rs`; each interval reports its
+`crates/antecedent/tests/derivative_measurement.rs`; each interval reports its
 calibration status.
 
 - `ResponseCurve(treatment, outcome, grid=...)` evaluates

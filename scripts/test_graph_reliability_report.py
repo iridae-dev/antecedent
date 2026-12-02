@@ -56,7 +56,7 @@ class ReliabilityReportTests(unittest.TestCase):
             self.assertFalse(problems(report))
             report["dataset_bins"].pop()
             self.assertTrue(problems(report))
-            path.write_text("calibration-smoke graph discovery coverage slice; no measurement verdict\n"
+            path.write_text("measurement-smoke graph discovery coverage slice; no measurement verdict\n"
                             "test result: ok. 1 passed; 0 failed;\n", encoding="utf-8")
             self.assertTrue(any("smoke" in why for why in log_problems(path)[0]))
 
@@ -64,7 +64,7 @@ class ReliabilityReportTests(unittest.TestCase):
         def false_pass_and_inconsistent_cluster_denominator():
             report = two_populated_bins(0)
             report["reliability_passed"] = True
-            with self.assertRaisesRegex(ValueError, "scientific verdict"):
+            with self.assertRaisesRegex(ValueError, "verification verdict"):
                 check_report(report)
             report["bins"][0]["cluster_residual_squares"] = 40_000
             with self.assertRaisesRegex(ValueError, "cluster_residual_squares"):

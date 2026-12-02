@@ -20,7 +20,7 @@ use antecedent::design::{
     consume_schedule_decision_bundle,
 };
 use antecedent_core::ExecutionContext;
-use common::calibration::{
+use common::measurement::{
     Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
     map_replicates, n_sim, uniform,
 };
@@ -403,16 +403,16 @@ fn coverage(tied: bool, name: &'static str) {
     );
 }
 
-#[doc = "antecedent-calibration-group 1837 grid"]
-#[doc = "antecedent-calibration-assay capability:design.integrated_schedule_decision design.integrated_schedule_decision.final_optimum_set cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_unique_optima_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-group 1837 grid"]
+#[doc = "antecedent-measurement-assay capability:design.integrated_schedule_decision design.integrated_schedule_decision.final_optimum_set cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_unique_optima_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn integrated_schedule_unique_optima_coverage() {
     coverage(false, "integrated_schedule_unique_optima_coverage");
 }
 
-#[doc = "antecedent-calibration-group 1838 grid"]
-#[doc = "antecedent-calibration-assay capability:design.integrated_schedule_decision design.integrated_schedule_decision.final_optimum_set cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_all_tied_optima_coverage.v2_validation_not_applicable"]
+#[doc = "antecedent-measurement-group 1838 grid"]
+#[doc = "antecedent-measurement-assay capability:design.integrated_schedule_decision design.integrated_schedule_decision.final_optimum_set cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_all_tied_optima_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn integrated_schedule_all_tied_optima_coverage() {

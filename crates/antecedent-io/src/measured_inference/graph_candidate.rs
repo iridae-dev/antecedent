@@ -3109,7 +3109,7 @@ pub(crate) fn consume_measured(
 ///
 /// # Errors
 /// Invalid source, cancellation, or resource refusal.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[doc(hidden)]
 pub fn calibration_candidate(
     bytes: &[u8],

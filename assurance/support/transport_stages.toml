@@ -499,7 +499,7 @@ evidence = "binary_randomized_source_and_explicit_IID_target_sampling"
 functional = "target_mean_treatment_contrast"
 guarantee = "cross_fitted_augmented_inverse_odds_score"
 limits = "Known randomized treatment probabilities; nested-cohort nonparticipants or separately sampled representative target. Joint outer refit intervals remain nominal and uncalibrated: the transport.trial_ipw coverage records measure the analyze-cell estimator, not this three-fold cross-fitted augmented inverse-odds score, so none is cited. No recursive-factor or dependent-sampling support."
-calibration_reason = "estimator_grid_not_measured"
+measurement_reason = "estimator_grid_not_measured"
 evidence_test = "python/tests/test_learned_transport.py"
 evidence_assertion = "test_canonical_trial_executes_retained_checked_score_after_builder_disposal"
 
@@ -524,7 +524,7 @@ evidence = "embedded_sample_snapshot_and_out_of_fold_score_inputs"
 functional = "target_binary_treatment_contrast"
 guarantee = "identification_and_score_replay_with_interval_bookkeeping"
 limits = "Does not rerun nuisance training or establish nuisance consistency, calibration, or bootstrap coverage."
-calibration_reason = "estimator_grid_not_measured"
+measurement_reason = "estimator_grid_not_measured"
 evidence_test = "crates/antecedent/src/analysis/learned_trial.rs"
 evidence_assertion = "trial_result_is_replayed_and_refresh_is_atomic"
 
@@ -1811,7 +1811,7 @@ evidence_assertion = "test_consumer_recomputes_points_and_contrasts_after_builde
 
 [[routes]]
 route = "antecedent.transport.multi_source_z_transport.uncertainty_joint_bootstrap"
-notes = "Counted laws report a nominal pointwise joint percentile-bootstrap interval annotated by calibration (crates/antecedent/tests/mz_transport_lifecycle.rs::counted_laws_report_the_interval_with_its_calibration_annotation and python/tests/test_transport_multi_source.py::test_counted_laws_report_the_interval_with_its_calibration_annotation). Coverage is measured in crates/antecedent/tests/mz_transport_calibration.rs; the estimator is antecedent_estimate::mz_transport_bootstrap_interval."
+notes = "Counted laws report a nominal pointwise joint percentile-bootstrap interval annotated by calibration (crates/antecedent/tests/mz_transport_lifecycle.rs::counted_laws_report_the_interval_with_its_calibration_annotation and python/tests/test_transport_multi_source.py::test_counted_laws_report_the_interval_with_its_calibration_annotation). Coverage is measured in crates/antecedent/tests/mz_transport_measurement.rs; the estimator is antecedent_estimate::mz_transport_bootstrap_interval."
 
 # Path-specific edge-intervention cell (assurance/support/capability_records.toml, counterfactual.path_specific_edge).
 # A counterfactual stage API, not a transport route: it uses this registry because it has no Study query and so no support-matrix coordinate.
@@ -2551,7 +2551,7 @@ notes = "Python surface of the interval route: the pointwise joint outer bootstr
 
 [[routes]]
 route = "antecedent.transport.smoothed_dose.uncertainty_joint_outer_bootstrap"
-notes = "The pointwise joint outer bootstrap interval is annotated by calibration, never withheld by it. Coverage is measured in crates/antecedent/tests/smoothed_dose_calibration.rs; the estimator is antecedent_estimate::smoothed_dose_interval_internal."
+notes = "The pointwise joint outer bootstrap interval is annotated by calibration, never withheld by it. Coverage is measured in crates/antecedent/tests/smoothed_dose_measurement.rs; the estimator is antecedent_estimate::smoothed_dose_interval_internal."
 
 # Joint mechanism deviations (record sensitivity.joint_mechanism: the exact
 # assumption range only). The separate, promoted interval routes belong to record
@@ -3024,7 +3024,7 @@ functional = "untrimmed_all_observed_mean_ate"
 guarantee = "one_way_cluster_t_interval_at_measured_coordinate"
 reference = "docs/guides/clustered-dml.md"
 limits = "The published 95% one-way cluster t interval uses the cluster-sandwich SE and G - 1 reference degrees of freedom; coverage was measured for 300–800 rows. Dyadic intervals and other coordinates are not covered by that record."
-evidence_test = "crates/antecedent/tests/cluster_dml_calibration_engineering.rs"
+evidence_test = "crates/antecedent/tests/cluster_dml_measurement_engineering.rs"
 evidence_assertion = "the_scored_interval_is_the_published_t_interval"
 
 [[routes]]

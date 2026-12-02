@@ -130,7 +130,7 @@ the span of the record's sample-size grid points, and nothing beyond it is
 inferred: three passing grid points support the span they bracket, not an
 unlimited range, and a larger sample is `outside_measured_scope` with reason
 `sample_size_outside_measured_range`. The ranges below are the designs the
-calibration gate measures (`crates/antecedent/tests/practitioner_scale_calibration.rs`);
+calibration gate measures (`crates/antecedent/tests/practitioner_scale_measurement.rs`);
 a design that fails at any grid point is recorded as a named boundary over its
 whole range and reports `measured_below_nominal`, and a result stays
 `not_measured` until a record exists.

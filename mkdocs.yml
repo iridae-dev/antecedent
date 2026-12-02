@@ -211,7 +211,7 @@ nav:
   - Hot paths: hot_paths.md
   - Callback security: callback-security.md
   - Cyclic-system scope: development/cyclic-systems.md
-  - Calibration runtime: calibration-runtime.md
+  - Measurement runtime: measurement-runtime.md
   - Evidence and acceptance:
     - Practitioner acceptance: practitioner-acceptance.md
     - Acceptance manifest: acceptance-manifest.md

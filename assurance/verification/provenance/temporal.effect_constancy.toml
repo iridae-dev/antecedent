@@ -28,7 +28,7 @@ upstream_implementations_observed = []
 
 test_sources = [
   "crates/antecedent-estimate/tests/effect_constancy.rs",
-  "crates/antecedent-estimate/tests/effect_constancy_calibration.rs",
+  "crates/antecedent-estimate/tests/effect_constancy_measurement.rs",
   "crates/antecedent-io/tests/effect_constancy_artifact.rs",
   "python/tests/test_effect_constancy.py",
  "60-digit mpmath evaluation of Cochran's Q, the Wald statistic, chi-square tails, normal contrast p-values and Holm values over eight regimes (crates/antecedent-estimate/tests/effect_constancy_reference.rs, frozen from crates/antecedent-estimate/tests/oracle_data/effect_constancy_reference.py)",

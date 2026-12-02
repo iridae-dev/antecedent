@@ -321,7 +321,7 @@ impl DoseGridRow {
     /// Bind one actual pointwise internal candidate under the exact-quadratic premise.
     /// Returns `None` for absent points or the unrestricted bias-uncorrected row.
     /// This records the declared model/design, not proof of randomization or coverage.
-    #[cfg(feature = "calibration-internal")]
+    #[cfg(feature = "measurement-internal")]
     #[must_use]
     pub fn quadratic_calibration_basis(
         &self,

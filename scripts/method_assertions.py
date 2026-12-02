@@ -1,4 +1,4 @@
-"""Exact lower-layer scientific propositions, scoped to their own reviewed source."""
+"""Exact lower-layer verification propositions, scoped to their own reviewed source."""
 
 from __future__ import annotations
 
@@ -214,8 +214,8 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
                 or not row.get("id") or not source or name not in selected_names
                 or not accepted
                 or row.get("evidence_kind") not in KNOWN_TRUTH_KINDS
-                or "scientific" not in row["roles"] or row.get("calibration_simulation")
-                or row.get("evidence_activity") == "calibration_acceptance"):
+                or "verification" not in row["roles"] or row.get("measurement_simulation")
+                or row.get("evidence_activity") == "measurement_acceptance"):
             continue
         if exact_selector(root, source, name) not in selectors:
             continue
@@ -238,7 +238,7 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
     # belongs to the clause rather than the capability's public result.
     registered = {
         (row["evidence_test"], row["evidence_assertion"]): row["why"]
-        for row in load_if_present(root / "assurance/verification/scientific_tests.toml").get("test", [])
+        for row in load_if_present(root / "assurance/verification/verification_tests.toml").get("test", [])
         if row.get("evidence_assertion") in selected_names and row.get("why")
         and row.get("kind") in ("known_truth", "reference", "posterior", "simulation")
     }
@@ -265,7 +265,7 @@ def load_if_present(path: Path) -> dict:
 
 
 def by_selector(scopes: dict[str, dict]) -> dict[str, list[str]]:
-    """Scientific pass selector -> all exact scopes this assertion establishes."""
+    """Verification pass selector -> all exact scopes this assertion establishes."""
     selected: dict[str, list[str]] = defaultdict(list)
     for scope, row in sorted(scopes.items()):
         for selector in row["assertions"]:

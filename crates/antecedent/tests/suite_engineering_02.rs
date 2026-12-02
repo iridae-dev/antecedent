@@ -6,34 +6,16 @@
 
 #[path = "bayesian_temporal_white_innovation_known_truth.rs"]
 mod bayesian_temporal_white_innovation_known_truth;
-#[path = "bounds_association_calibration_engineering.rs"]
-mod bounds_association_calibration_engineering;
-#[path = "bounds_association_statements_calibration_engineering.rs"]
-mod bounds_association_statements_calibration_engineering;
+#[path = "bounds_association_measurement_engineering.rs"]
+mod bounds_association_measurement_engineering;
+#[path = "bounds_association_statements_measurement_engineering.rs"]
+mod bounds_association_statements_measurement_engineering;
 #[path = "bounds_association_support.rs"]
 mod bounds_association_support;
 #[path = "build_quasi_experimental_synthetic_dependence.rs"]
 mod build_quasi_experimental_synthetic_dependence;
 #[path = "build_small_gaps_class_nonfinite.rs"]
 mod build_small_gaps_class_nonfinite;
-#[path = "calibration_admg_engineering.rs"]
-mod calibration_admg_engineering;
-#[path = "calibration_anomaly_bayesian_engineering.rs"]
-mod calibration_anomaly_bayesian_engineering;
-#[path = "calibration_backlog_engineering.rs"]
-mod calibration_backlog_engineering;
-#[path = "calibration_binding_engineering.rs"]
-mod calibration_binding_engineering;
-#[path = "calibration_decision_contract.rs"]
-mod calibration_decision_contract;
-#[path = "calibration_design_engineering.rs"]
-mod calibration_design_engineering;
-#[path = "calibration_grid_binding.rs"]
-mod calibration_grid_binding;
-#[path = "calibration_response_engineering.rs"]
-mod calibration_response_engineering;
-#[path = "calibration_temporal_engineering.rs"]
-mod calibration_temporal_engineering;
 #[path = "callback_downstream_exact_engineering.rs"]
 mod callback_downstream_exact_engineering;
 #[path = "callback_nested_overlap_facade.rs"]
@@ -120,3 +102,21 @@ mod checked_counterfactual_route_evidence;
 mod checked_derivative_response_route_evidence;
 #[path = "checked_graph_posterior_conditional_route_evidence.rs"]
 mod checked_graph_posterior_conditional_route_evidence;
+#[path = "measurement_admg_engineering.rs"]
+mod measurement_admg_engineering;
+#[path = "measurement_anomaly_bayesian_engineering.rs"]
+mod measurement_anomaly_bayesian_engineering;
+#[path = "measurement_backlog_engineering.rs"]
+mod measurement_backlog_engineering;
+#[path = "measurement_binding_engineering.rs"]
+mod measurement_binding_engineering;
+#[path = "measurement_decision_contract.rs"]
+mod measurement_decision_contract;
+#[path = "measurement_design_engineering.rs"]
+mod measurement_design_engineering;
+#[path = "measurement_grid_binding.rs"]
+mod measurement_grid_binding;
+#[path = "measurement_response_engineering.rs"]
+mod measurement_response_engineering;
+#[path = "measurement_temporal_engineering.rs"]
+mod measurement_temporal_engineering;

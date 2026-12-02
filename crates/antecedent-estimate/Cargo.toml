@@ -28,9 +28,10 @@ ml-neural = ["antecedent-learn/ml-neural"]
 # Exposes the closed interval estimators (`learned_continuous_interval_internal`,
 # `mz_transport_bootstrap_interval` and its draw machinery, the Frequentist plug-in
 # gradient band `ContinuousResponseEstimator::plugin_gradient_interval_internal`) to the
-# calibration harness. Pass `--features calibration-internal` to compile it.
+# measurement harness. Pass `--features measurement-internal` to compile it.
 # No released build carries it.
-calibration-internal = []
+measurement-internal = []
+calibration-internal = ["measurement-internal"]  # deprecated-name: former name of measurement-internal
 
 [dependencies]
 antecedent-graph = { workspace = true }
@@ -55,8 +56,8 @@ criterion = { workspace = true }
 serde_json = { workspace = true }
 
 [[test]]
-name = "quadratic_dose_calibration"
-required-features = ["calibration-internal"]
+name = "quadratic_dose_measurement"
+required-features = ["measurement-internal"]
 
 [[bench]]
 name = "propensity_bootstrap"
@@ -86,13 +87,13 @@ harness = false
 name = "adaptive_inference"
 
 [[test]]
-name = "adaptive_inference_calibration"
+name = "adaptive_inference_measurement"
 
 [[test]]
 name = "adaptive_interval_exact"
 
 [[test]]
-name = "adaptive_procedure_prior_predictive_calibration"
+name = "adaptive_procedure_prior_predictive_measurement"
 
 [[test]]
 name = "admg_conditional_posterior_exact"
@@ -107,7 +108,7 @@ name = "ancova_reference"
 name = "augmented_did_reference"
 
 [[test]]
-name = "bayesian_dose_grid_calibration"
+name = "bayesian_dose_grid_measurement"
 
 [[test]]
 name = "bayesian_local_ratio_reference"
@@ -137,7 +138,7 @@ name = "cancellation_expansion_cells"
 name = "categorical_treatment_posterior"
 
 [[test]]
-name = "choice_interval_calibration"
+name = "choice_interval_measurement"
 
 [[test]]
 name = "choice_interval_construction"
@@ -152,16 +153,16 @@ name = "clustered_score_posterior_exact"
 name = "cohort_linear_effect"
 
 [[test]]
-name = "cohort_linear_effect_calibration"
+name = "cohort_linear_effect_measurement"
 
 [[test]]
 name = "complier_posterior_reference"
 
 [[test]]
-name = "conjugate_prior_calibration"
+name = "conjugate_prior_measurement"
 
 [[test]]
-name = "count_fitted_posterior_calibration"
+name = "count_fitted_posterior_measurement"
 
 [[test]]
 name = "counterfactual_transport_execution"
@@ -188,7 +189,7 @@ name = "dose_posterior_reference"
 name = "effect_constancy"
 
 [[test]]
-name = "effect_constancy_calibration"
+name = "effect_constancy_measurement"
 
 [[test]]
 name = "estimate_association_reference"
@@ -227,19 +228,19 @@ name = "iv_bounds_interval_reference"
 name = "joint_bayesian_transport"
 
 [[test]]
-name = "joint_bayesian_transport_calibration"
+name = "joint_bayesian_transport_measurement"
 
 [[test]]
 name = "joint_cell_factorized"
 
 [[test]]
-name = "knn_matching_calibration"
+name = "knn_matching_measurement"
 
 [[test]]
 name = "latent_class_posterior_exact"
 
 [[test]]
-name = "learned_joint_calibration"
+name = "learned_joint_measurement"
 
 [[test]]
 name = "learned_joint_transport"
@@ -251,7 +252,7 @@ name = "marginal_structural_model_reference"
 name = "matched_case_control"
 
 [[test]]
-name = "matched_odds_ratio_interval_calibration"
+name = "matched_odds_ratio_interval_measurement"
 
 [[test]]
 name = "measurement_models"
@@ -260,7 +261,7 @@ name = "measurement_models"
 name = "mechanism_discrepancy"
 
 [[test]]
-name = "mechanism_discrepancy_calibration"
+name = "mechanism_discrepancy_measurement"
 
 [[test]]
 name = "mechanism_ridge_exact"
@@ -281,7 +282,7 @@ name = "mz_transport_execution"
 name = "nested_markov_binary_reference"
 
 [[test]]
-name = "nested_markov_fisher_calibration"
+name = "nested_markov_fisher_measurement"
 
 [[test]]
 name = "nested_markov_uncertainty"
@@ -290,13 +291,13 @@ name = "nested_markov_uncertainty"
 name = "neyman_randomization_enumeration"
 
 [[test]]
-name = "nonlinear_mediation_interval_calibration"
+name = "nonlinear_mediation_interval_measurement"
 
 [[test]]
 name = "observation_recovery_execution"
 
 [[test]]
-name = "observational_effects_calibration"
+name = "observational_effects_measurement"
 
 [[test]]
 name = "observational_policy_reference"
@@ -335,7 +336,7 @@ name = "recovery_held_out_regimes"
 name = "recovery_sampled"
 
 [[test]]
-name = "recovery_whole_method_calibration"
+name = "recovery_whole_method_measurement"
 
 [[test]]
 name = "sampling_weights"
@@ -347,7 +348,7 @@ name = "sampling_weights_reference"
 name = "scenario_covariance"
 
 [[test]]
-name = "scenario_covariance_calibration"
+name = "scenario_covariance_measurement"
 
 [[test]]
 name = "scenario_covariance_posterior_exact"
@@ -392,10 +393,10 @@ name = "temporal_regime_survival_reference"
 name = "temporal_transport_execution"
 
 [[test]]
-name = "temporal_unit_calibration"
+name = "temporal_unit_measurement"
 
 [[test]]
-name = "treatment_inference_calibration"
+name = "treatment_inference_measurement"
 
 [[test]]
 name = "z_transport_cited_evidence"

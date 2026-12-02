@@ -4,13 +4,13 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
-#[path = "interference_observational_calibration.rs"]
-mod interference_observational_calibration;
-#[path = "interference_saturation_calibration.rs"]
-mod interference_saturation_calibration;
-#[path = "local_polynomial_ratio_calibration.rs"]
-mod local_polynomial_ratio_calibration;
-#[path = "longitudinal_g_formula_calibration.rs"]
-mod longitudinal_g_formula_calibration;
+#[path = "interference_observational_measurement.rs"]
+mod interference_observational_measurement;
+#[path = "interference_saturation_measurement.rs"]
+mod interference_saturation_measurement;
+#[path = "local_polynomial_ratio_measurement.rs"]
+mod local_polynomial_ratio_measurement;
+#[path = "longitudinal_g_formula_measurement.rs"]
+mod longitudinal_g_formula_measurement;
 #[path = "multiple_imputation.rs"]
 mod multiple_imputation;

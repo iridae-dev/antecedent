@@ -3,7 +3,7 @@
 
     python3 scripts/selftest_cases.py docs     # generate_claim_inventory.py --check
     python3 scripts/selftest_cases.py schema   # check_registry_integrity.py
-    python3 scripts/selftest_cases.py calibration  # calibration_status.py --check
+    python3 scripts/selftest_cases.py measurement  # measurement_status.py --check
 
 These build an overlay of the whole repository per case and take minutes, so they are
 release-candidate checks, not part of the fast script tests.
@@ -337,7 +337,7 @@ role = "{role}"
 {points}]
 dgp = "{suite}::confounded_scm"
 test = "{suite}::linear_adjustment_analytic_ci_coverage"
-calibration_sha = "{"1" * 40}"
+measurement_sha = "{"1" * 40}"
 """
 
 
@@ -420,7 +420,7 @@ def schema_cases() -> list[bool]:
 
 
 def calibration_cases() -> list[bool]:
-    g = "calibration_status.py --check"
+    g = "measurement_status.py --check"
     return [
         case(g, "control", {}, [], must_fail=False),
         case(
@@ -568,7 +568,7 @@ def main(argv: list[str]) -> int:
     suites = {
         "docs": docs_cases,
         "schema": schema_cases,
-        "calibration": calibration_cases,
+        "measurement": calibration_cases,
     }
     if len(argv) != 1 or argv[0] not in suites:
         print(f"usage: {sys.argv[0]} {{{'|'.join(suites)}}}")

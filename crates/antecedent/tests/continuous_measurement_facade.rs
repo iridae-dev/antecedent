@@ -181,7 +181,7 @@ fn logistic_calibration_and_linear_simex_recover_the_slope() {
 }
 
 #[test]
-#[ignore = "scientific assertion"]
+#[ignore = "verification assertion"]
 fn identity_link_outcome_error_returns_the_hand_calculated_slope() {
     antecedent::evidence_unit!("capability", "measurement.continuous_outcome_error");
     let outcome = [0.0, 2.0, 5.0, 5.0];
@@ -196,7 +196,7 @@ fn identity_link_outcome_error_returns_the_hand_calculated_slope() {
 }
 
 #[test]
-#[ignore = "scientific assertion"]
+#[ignore = "verification assertion"]
 fn linear_regression_calibration_returns_the_hand_corrected_slope() {
     antecedent::evidence_unit!("capability", "measurement.continuous_regression_calibration");
     let outcome = [0.0, 2.0, 5.0, 5.0];

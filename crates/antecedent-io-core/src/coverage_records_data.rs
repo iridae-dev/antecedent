@@ -174,7 +174,7 @@ pub(crate) static FUNCTIONAL_IDENTITY_ALIASES: StaticTable<FunctionalIdentityAli
     table(functional_identity_aliases);
 
 /// Ids of the records in [`RECORDS`] that attest the tree this snapshot was
-/// generated from (`assurance/measurement/calibration_status.py`: the record's dependency
+/// generated from (`assurance/measurement/measurement_status.py`: the record's dependency
 /// fingerprint is unchanged since it was measured or last passed a probe). Regenerated
 /// with the registry; a `calibrated` slot requires its governing record to be
 /// listed.
@@ -276,7 +276,7 @@ struct RawRecord {
     confirmed_passing_range: Option<[u64; 2]>,
     dgp: String,
     test: String,
-    calibration_sha: String,
+    measurement_sha: String,
 }
 
 #[derive(Deserialize)]
@@ -344,7 +344,7 @@ impl CoverageRecord {
             confirmed_passing_range: raw.confirmed_passing_range.map(|[lo, hi]| (lo, hi)),
             dgp: leak_str(raw.dgp),
             test: leak_str(raw.test),
-            calibration_sha: leak_str(raw.calibration_sha),
+            calibration_sha: leak_str(raw.measurement_sha),
         }
     }
 }

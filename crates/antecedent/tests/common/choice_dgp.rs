@@ -5,7 +5,7 @@
 #![allow(dead_code, reason = "shared by several test binaries, each of which uses a subset")]
 #![allow(clippy::cast_precision_loss, reason = "bounded simulation sizes and small indices")]
 
-use super::calibration::{self, uniform};
+use super::measurement::{self, uniform};
 
 /// Independent Marsaglia-Tsang gamma draw (shape at least one); the product sampler is not
 /// reused.
@@ -23,7 +23,7 @@ pub fn gamma(shape: f64, normal: &mut impl FnMut() -> f64, unit: &mut impl FnMut
 
 /// A Dirichlet draw from independent gammas.
 pub fn dirichlet(alpha: &[f64], seed: u64) -> Vec<f64> {
-    let mut normal = calibration::gaussian(seed);
+    let mut normal = measurement::gaussian(seed);
     let mut unit = uniform(seed, 11);
     let g: Vec<f64> = alpha.iter().map(|a| gamma(*a, &mut normal, &mut unit)).collect();
     let total: f64 = g.iter().sum();

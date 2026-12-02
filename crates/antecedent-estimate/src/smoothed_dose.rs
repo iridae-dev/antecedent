@@ -2341,7 +2341,7 @@ pub fn smoothed_dose_interval_internal(
                     Some(evaluation.grid.iter().map(|p| p.estimate).collect::<Vec<_>>()),
                 )),
                 Err(err) => {
-                    if std::env::var_os("ANTECEDENT_CALIBRATION_DIAGNOSTIC").is_some() {
+                    if std::env::var_os("ANTECEDENT_MEASUREMENT_DIAGNOSTIC").is_some() {
                         eprintln!("smoothed dose bootstrap replicate {replicate}: {err}");
                     }
                     cancelled(inner)?;

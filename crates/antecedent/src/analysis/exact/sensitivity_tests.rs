@@ -208,7 +208,7 @@ fn close(actual: f64, expected: f64) {
 }
 
 #[test]
-#[ignore = "scientific assertion"]
+#[ignore = "verification assertion"]
 fn shared_outcome_kernel_matches_the_finite_contamination_extrema() {
     crate::evidence_unit!("capability", "sensitivity.fixed_graph.outcome_kernel");
     let (plan, spec) = fixture(false, 0.3);
@@ -221,7 +221,7 @@ fn shared_outcome_kernel_matches_the_finite_contamination_extrema() {
 }
 
 #[test]
-#[ignore = "scientific assertion"]
+#[ignore = "verification assertion"]
 fn treatment_level_kernel_keeps_the_control_arm_fixed() {
     crate::evidence_unit!("capability", "sensitivity.fixed_graph.treatment_level_kernel");
     let (plan, spec) = fixture(false, 0.5);
@@ -236,7 +236,7 @@ fn treatment_level_kernel_keeps_the_control_arm_fixed() {
 }
 
 #[test]
-#[ignore = "scientific assertion"]
+#[ignore = "verification assertion"]
 fn root_mechanism_changes_only_the_target_marginal() {
     crate::evidence_unit!("capability", "sensitivity.fixed_graph.root_mechanism");
     let (plan, spec) = fixture(false, 0.53);
@@ -254,7 +254,7 @@ fn root_mechanism_changes_only_the_target_marginal() {
 }
 
 #[test]
-#[ignore = "scientific assertion"]
+#[ignore = "verification assertion"]
 fn conditional_mechanism_perturbs_the_nonroot_factor_by_parent_stratum() {
     crate::evidence_unit!("capability", "sensitivity.fixed_graph.conditional_mechanism");
     let (plan, spec) = fixture(true, 0.27);

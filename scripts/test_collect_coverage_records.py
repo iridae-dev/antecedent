@@ -86,7 +86,7 @@ class ConditionalDgpReferenceTest(unittest.TestCase):
 
 class PassingGroupHarvestTest(unittest.TestCase):
     def test_partial_run_uses_actual_runner_verdicts_only_after_its_start(self) -> None:
-        import calibration_groups as groups
+        import measurement_groups as groups
 
         sha = "a" * 40
         good = groups.Group(1, "test: good", False, True)
@@ -121,7 +121,7 @@ class PassingGroupHarvestTest(unittest.TestCase):
                 path = root / name
                 result = "FAILED. 0 passed; 1 failed;" if failed else "ok. 1 passed; 0 failed;"
                 path.write_text(
-                    f"test result: {result} finished in 0.1s\ncalibration-measured-at {measured}\n",
+                    f"test result: {result} finished in 0.1s\nmeasurement-measured-at {measured}\n",
                     encoding="utf-8",
                 )
                 return path
@@ -133,7 +133,7 @@ class PassingGroupHarvestTest(unittest.TestCase):
             incomplete = [log("partial.p0.log"), log("partial.p2.log")]
             wrong_sha = [log("wrong.log", measured="b" * 40)]
             unfinished = log("unfinished.log")
-            unfinished.write_text("test t ... calibration-recheck t: extend\n" + unfinished.read_text(encoding="utf-8"), encoding="utf-8")
+            unfinished.write_text("test t ... measurement-recheck t: extend\n" + unfinished.read_text(encoding="utf-8"), encoding="utf-8")
             with (patch.object(collector, "required_records_at", return_value={}),
                   patch.object(collector, "source_assays", return_value={})):
                 self.assertEqual(
@@ -150,7 +150,7 @@ class PassingGroupHarvestTest(unittest.TestCase):
             for point in range(3):
                 log = Path(directory) / f"whole_file.p{point}.log"
                 log.write_text(
-                    f"test result: ok. 2 passed; 0 failed;\ncalibration-measured-at {sha}\n",
+                    f"test result: ok. 2 passed; 0 failed;\nmeasurement-measured-at {sha}\n",
                     encoding="utf-8",
                 )
                 logs.append(log)
@@ -175,15 +175,15 @@ class RequiredGroupRecordsTest(unittest.TestCase):
             def commit(message: str) -> str:
                 git("add", ".")
                 git(
-                    "-c", "user.name=Calibration Test", "-c", "user.email=calibration@example.org",
+                    "-c", "user.name=Measurement Test", "-c", "user.email=measurement@example.org",
                     "-c", "commit.gpgsign=false", "commit", "-q", "-m", message,
                 )
                 return git("rev-parse", "HEAD")
 
             git("init", "-q")
             write_text(root / "README", "before the obligations ledger\n")
-            historical_sha = commit("historical calibration")
-            obligations = root / "assurance" / "measurement" / "calibration_obligations.toml"
+            historical_sha = commit("historical measurement")
+            obligations = root / "assurance" / "measurement" / "measurement_obligations.toml"
             obligations.parent.mkdir(parents=True)
             write_text(
                 obligations,
@@ -198,15 +198,15 @@ class RequiredGroupRecordsTest(unittest.TestCase):
             def write_log(name: str, point: int, *ids: str) -> Path:
                 log = log_dir / name
                 lines = [
-                    "calibration-record " + json.dumps(_point(
+                    "measurement-record " + json.dumps(_point(
                         point, 0.9, "named_boundary", id=rid, measured_at=measured_sha, boundary=True,
                     ))
                     for rid in ids
                 ]
                 lines.extend([
                     "test result: ok. 1 passed; 0 failed;",
-                    f"calibration-measured-at {measured_sha}",
-                    "calibration-decision-context {}",
+                    f"measurement-measured-at {measured_sha}",
+                    "measurement-decision-context {}",
                 ])
                 write_text(log, "\n".join(lines) + "\n")
                 return log
@@ -220,7 +220,7 @@ class RequiredGroupRecordsTest(unittest.TestCase):
                 self.assertEqual(collector.required_records_at(newer_sha), {group: [reported]})
                 incomplete = [write_log(f"{group}.p{k}.log", k, reported) for k in range(3)]
                 diagnostic = write_log("diagnostic.log", 1)
-                message = r"missing required calibration records:[\s\S]+optimum_set at grid point\(s\) 0, 1, 2"
+                message = r"missing required measurement records:[\s\S]+optimum_set at grid point\(s\) 0, 1, 2"
                 with self.assertRaisesRegex(SystemExit, message):
                     collector.load_records(measured_sha, log_dir, allow_gate_only=True)
                 self.assertEqual(
@@ -245,7 +245,7 @@ class RequiredGroupRecordsTest(unittest.TestCase):
                 self.assertEqual(collector.passing_group_logs(logs, measured_sha), sorted(logs))
                 bound = collector.load_records(measured_sha, log_dir, selected_logs=logs)
                 self.assertEqual(set(bound), {reported, sibling})
-                self.assertTrue(all(record["calibration_sha"] == measured_sha for record in bound.values()))
+                self.assertTrue(all(record["measurement_sha"] == measured_sha for record in bound.values()))
 
 
 class FixedDesignCollectionTest(unittest.TestCase):
@@ -260,7 +260,7 @@ class FixedDesignCollectionTest(unittest.TestCase):
         payload["replicates"] = 400
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "test.log"
-            path.write_text("calibration-record " + json.dumps(payload) + "\n", encoding="utf-8")
+            path.write_text("measurement-record " + json.dumps(payload) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(SystemExit, "not measured at grid"):
                 collector.merged_records([path])
             record = collector.merged_records([path], assays={rid: definition})[rid]
@@ -269,7 +269,7 @@ class FixedDesignCollectionTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "defining Rust assay"):
                 collector.merged_records([path], assays={rid: {**definition, "product": "sibling"}})
             foreign = {**payload, "id": "cov.legacy.v2_validation_none"}
-            path.write_text("calibration-record " + json.dumps(foreign) + "\n", encoding="utf-8")
+            path.write_text("measurement-record " + json.dumps(foreign) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "not a declared assay"):
                 collector.merged_records([path], assays={rid: definition})
 
@@ -286,8 +286,8 @@ class FixedDesignCollectionTest(unittest.TestCase):
         )
         payload["id"] = payload["id"].replace("percentile_bootstrap", "none")
         record = collector.merge_grid(payload["id"], {1: payload}, fixed=True)
-        record["calibration_sha"] = "a" * 40
-        check = lambda: collector.calibration_status.record_shape_problems(
+        record["measurement_sha"] = "a" * 40
+        check = lambda: collector.measurement_status.record_shape_problems(
             record, collector, Path("."), resolves=lambda *args: True,
         )
         self.assertFalse(any("probe must" in problem for problem in check()))
@@ -299,7 +299,7 @@ class AppendAttestedRecordsTest(unittest.TestCase):
     def test_owed_run_refreshes_stale_ids_and_retains_current_siblings(self):
         existing = {rid: {"id": rid} for rid in ("current", "by_probe", "owed")}
         measured = {rid: {"id": rid, "new": True} for rid in (*existing, "missing")}
-        with patch.object(collector.calibration_status, "tree_fingerprints", return_value={
+        with patch.object(collector.measurement_status, "tree_fingerprints", return_value={
             "current": "manifest:measurement", "by_probe": "manifest:attestation", "owed": None,
         }):
             updates, replacements = collector.owed_updates(existing, measured, [])
@@ -311,8 +311,8 @@ class AppendAttestedRecordsTest(unittest.TestCase):
         self.assertEqual(merged["owed"], measured["owed"])
 
     def test_append_preserves_old_rows_and_original_sha(self) -> None:
-        old = {"old": {"id": "old", "calibration_sha": "old-sha", "observed": 0.8}}
-        new = {"new": {"id": "new", "calibration_sha": "new-sha", "observed": 0.9}}
+        old = {"old": {"id": "old", "measurement_sha": "old-sha", "observed": 0.8}}
+        new = {"new": {"id": "new", "measurement_sha": "new-sha", "observed": 0.9}}
         merged = collector.append_attested_records(old, new)
         self.assertEqual(set(merged), {"old", "new"})
         self.assertEqual(merged["old"], old["old"])
@@ -325,10 +325,10 @@ class AppendAttestedRecordsTest(unittest.TestCase):
 
     def test_replace_record_requires_explicit_collision_allowlist_and_fresh_evidence(self) -> None:
         old = {
-            "changed": {"id": "changed", "calibration_sha": "old"},
-            "unrelated": {"id": "unrelated", "calibration_sha": "old", "observed": 0.95},
+            "changed": {"id": "changed", "measurement_sha": "old"},
+            "unrelated": {"id": "unrelated", "measurement_sha": "old", "observed": 0.95},
         }
-        new = {"changed": {"id": "changed", "calibration_sha": "new", "observed": 0.951}}
+        new = {"changed": {"id": "changed", "measurement_sha": "new", "observed": 0.951}}
         merged = collector.append_attested_records(
             old, new, mode="--keep-existing", replace_ids=["changed"]
         )
@@ -341,12 +341,12 @@ class AppendAttestedRecordsTest(unittest.TestCase):
                 collector.append_attested_records(old, new, replace_ids=[invalid])
 
     def test_keep_existing_cli_preserves_stale_rows_and_previous_gate_evidence(self) -> None:
-        old = {"id": "old", "calibration_sha": "old-sha"}
-        new = {"id": "new", "calibration_sha": "new-sha"}
+        old = {"id": "old", "measurement_sha": "old-sha"}
+        new = {"id": "new", "measurement_sha": "new-sha"}
         with tempfile.TemporaryDirectory() as directory:
             ledger = Path(directory) / "gates.toml"
             ledger.write_text(
-                '[[gate]]\ngroup="old-gate"\npassed=1\ncalibration_sha="old-sha"\n',
+                '[[gate]]\ngroup="old-gate"\npassed=1\nmeasurement_sha="old-sha"\n',
                 encoding="utf-8",
             )
             argv = [
@@ -374,8 +374,8 @@ class AppendAttestedRecordsTest(unittest.TestCase):
                 generated.assert_not_called()
                 self.assertEqual(write.call_args.args[0], {"old": old, "new": new})
                 self.assertEqual(write.call_args.kwargs, {})
-                self.assertEqual(old["calibration_sha"], "old-sha")
-                self.assertEqual(gates.call_args.args[1]["old-gate"]["calibration_sha"], "old-sha")
+                self.assertEqual(old["measurement_sha"], "old-sha")
+                self.assertEqual(gates.call_args.args[1]["old-gate"]["measurement_sha"], "old-sha")
 
     def test_defer_generated_requires_unchanged_support_cells(self) -> None:
         with (
@@ -401,9 +401,9 @@ class SupportedCellSyncTest(unittest.TestCase):
             f'structure="explicit"\ninference="{inference}"\nvalidation="none"\n'
             'estimators=["functional.effect"]\n'
             + (
-                'calibration = ["frontdoor"]\ncalibration_reason = "boundary_record"\n'
+                'measurement = ["frontdoor"]\nmeasurement_reason = "boundary_record"\n'
                 if bound
-                else 'calibration_reason = "estimator_grid_not_measured"\n'
+                else 'measurement_reason = "estimator_grid_not_measured"\n'
             )
         )
 
@@ -487,13 +487,13 @@ class SupportedCellSyncTest(unittest.TestCase):
                 )
             self.assertEqual(path.read_text(encoding="utf-8"), source)
 
-    def test_a_bound_calibration_list_is_refused(self) -> None:
+    def test_a_bound_measurement_list_is_refused(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "supported.toml"
             path.write_text(self.source(), encoding="utf-8", newline="\n")
             with (
                 patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]),
-                self.assertRaisesRegex(SystemExit, "binds a calibration list"),
+                self.assertRaisesRegex(SystemExit, "binds a measurement list"),
             ):
                 collector.sync_supported_cells({"frontdoor": self.record("functional.effect")})
 
@@ -516,10 +516,10 @@ class SupportedCellSyncTest(unittest.TestCase):
     def scientific_owner_evidence_errors(cell: dict, root: Path = collector.ROOT) -> list[str]:
         # Static resolver roots are redirected only for isolated synthetic schema fixtures.
         with patch("test_evidence.ROOT", root):
-            return collector.calibration_estimator_evidence_problems(cell, root)
+            return collector.measurement_estimator_evidence_problems(cell, root)
 
     @staticmethod
-    def scientific_owner(root: Path, *, ignored: bool = False, comment_only: bool = False) -> dict:
+    def verification_owner(root: Path, *, ignored: bool = False, comment_only: bool = False) -> dict:
         source = root / "crates/owner/src/lib.rs"
         proof = root / "crates/owner/tests/owner.rs"
         source.parent.mkdir(parents=True)
@@ -537,27 +537,27 @@ class SupportedCellSyncTest(unittest.TestCase):
         proof.write_text(
             "#[test]\n"
             + ("#[ignore]\n" if ignored else "")
-            + "fn scientific_owner_proof() { assert_eq!(1, 1); }",
+            + "fn verification_owner_proof() { assert_eq!(1, 1); }",
             encoding="utf-8",
             newline="\n",
         )
         return {
-            "estimator": "actual.scientific",
+            "estimator": "actual.verification",
             "source": "crates/owner/src/lib.rs",
             "source_symbol": "NativeOwner",
             "evidence_test": "crates/owner/tests/owner.rs",
-            "evidence_assertion": "scientific_owner_proof",
+            "evidence_assertion": "verification_owner_proof",
         }
 
-    def test_separate_scientific_owner_does_not_change_public_selectors(self) -> None:
+    def test_separate_verification_owner_does_not_change_public_selectors(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             cell = collector.tomllib.loads(self.source())["cell"][0]
             selectors = list(cell["estimators"])
-            cell["calibration_estimators"] = [self.scientific_owner(root)]
+            cell["measurement_estimators"] = [self.verification_owner(root)]
             self.assertEqual(self.scientific_owner_evidence_errors(cell, root), [])
             self.assertTrue(
-                collector.supported_record_matches(cell, self.record("actual.scientific"))
+                collector.supported_record_matches(cell, self.record("actual.verification"))
             )
             self.assertEqual(cell["estimators"], selectors)
             self.assertFalse(
@@ -569,7 +569,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             root = Path(directory)
             cell = {
                 "estimators": [],
-                "calibration_estimators": [self.scientific_owner(root, comment_only=True)],
+                "measurement_estimators": [self.verification_owner(root, comment_only=True)],
             }
             self.assertTrue(
                 any(
@@ -581,8 +581,8 @@ class SupportedCellSyncTest(unittest.TestCase):
     def test_scientific_owner_requires_nonignored_asserting_native_proof(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            entry = self.scientific_owner(root, ignored=True)
-            cell = {"estimators": [], "calibration_estimators": [entry]}
+            entry = self.verification_owner(root, ignored=True)
+            cell = {"estimators": [], "measurement_estimators": [entry]}
             self.assertTrue(
                 any(
                     "ignore" in error for error in self.scientific_owner_evidence_errors(cell, root)
@@ -590,32 +590,32 @@ class SupportedCellSyncTest(unittest.TestCase):
             )
             proof = root / entry["evidence_test"]
             proof.write_text(
-                "#[test] fn scientific_owner_proof() {}", encoding="utf-8", newline="\n"
+                "#[test] fn verification_owner_proof() {}", encoding="utf-8", newline="\n"
             )
             self.assertTrue(self.scientific_owner_evidence_errors(cell, root))
 
     def test_scientific_owner_malformed_or_duplicate_declarations_refuse(self) -> None:
-        for entries in ["actual.scientific", ["actual.scientific"], [{"estimator": "forged"}]]:
+        for entries in ["actual.verification", ["actual.verification"], [{"estimator": "forged"}]]:
             self.assertTrue(
                 self.scientific_owner_evidence_errors(
-                    {"estimators": [], "calibration_estimators": entries}
+                    {"estimators": [], "measurement_estimators": entries}
                 )
             )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            entry = self.scientific_owner(root)
+            entry = self.verification_owner(root)
             self.assertTrue(
                 any(
                     "duplicate" in error
                     for error in self.scientific_owner_evidence_errors(
-                        {"estimators": [], "calibration_estimators": [entry, entry]}, root
+                        {"estimators": [], "measurement_estimators": [entry, entry]}, root
                     )
                 )
             )
 
 
 def _point(k: int, observed: float, role: str, **extra) -> dict:
-    """One grid point's `calibration-record` payload, as the harness emits it."""
+    """One grid point's `measurement-record` payload, as the harness emits it."""
     payload = {
         "id": "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.t.v2_validation_none",
         "validation_schema": 2,
@@ -654,7 +654,7 @@ class FingerprintStampTest(unittest.TestCase):
 
             evidence_objects.write(collector.ROOT, {address: b"stored manifest"})
             claim_passes.write_index(collector.ROOT, lambda index: index.update({
-                pass_ref("calibration", "a"): address,
+                pass_ref("measurement", "a"): address,
             }))
             return address
 
@@ -665,12 +665,12 @@ class FingerprintStampTest(unittest.TestCase):
             patch("evidence_earning.publish_executed", side_effect=stage) as publish,
             patch("evidence_objects.write") as write,
             patch("claim_passes.write_index") as publish_index,
-            patch('calibration_runner.record_runs', return_value={"a": {"g.p0"}}),
+            patch('measurement_runner.record_runs', return_value={"a": {"g.p0"}}),
             patch.object(collector, "source_assays", return_value={}),
-            patch('calibration_runner.run_evidence', return_value=({"artifact": {}}, {"src": {(1, 1)}})) as runs,
-            patch.object(collector.calibration_status, "tree_fingerprinter"),
+            patch('measurement_runner.run_evidence', return_value=({"artifact": {}}, {"src": {(1, 1)}})) as runs,
+            patch.object(collector.measurement_status, "tree_fingerprinter"),
             patch.object(
-                collector.calibration_status,
+                collector.measurement_status,
                 "identity_fingerprints",
                 return_value={"a": "f" * 64, "b": None},
             ),
@@ -682,9 +682,9 @@ class FingerprintStampTest(unittest.TestCase):
         publish_index.assert_called_once()
         index = {}
         publish_index.call_args.args[1](index)
-        self.assertEqual(index, {pass_ref("calibration", "a"): address})
+        self.assertEqual(index, {pass_ref("measurement", "a"): address})
         self.assertEqual(records["a"]["fingerprint"], "f" * 64)
-        self.assertEqual(records['a']['dependency_manifest'], 'pass:calibration:a')
+        self.assertEqual(records['a']['dependency_manifest'], 'pass:measurement:a')
         self.assertNotIn("fingerprint", records["b"])
         # The record is bound to the binary and the regions of the runs that emitted it.
         self.assertEqual(runs.call_args.args[2], {"g.p0"})
@@ -740,14 +740,14 @@ class ConservativePointTest(unittest.TestCase):
     def test_registry_writes_the_fingerprint_after_the_measurement_commit(self):
         record = collector.merge_grid("gaussian", {k: self.point(k) for k in range(3)})
         record.update({key: "x" for key in collector.FIELDS if key not in record})
-        record.update(calibration_sha="1" * 40, fingerprint="2" * 64)
+        record.update(measurement_sha="1" * 40, fingerprint="2" * 64)
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "records.toml"
             collector.write_registry({"gaussian": record}, out)
             text = out.read_text(encoding="utf-8")
             parsed = collector.tomllib.loads(text)["record"][0]
             self.assertEqual(parsed["fingerprint"], "2" * 64)
-            self.assertLess(text.index("calibration_sha ="), text.index("fingerprint ="))
+            self.assertLess(text.index("measurement_sha ="), text.index("fingerprint ="))
             record.pop("fingerprint")
             collector.write_registry({"gaussian": record}, out)
             self.assertNotIn(
@@ -757,7 +757,7 @@ class ConservativePointTest(unittest.TestCase):
     def test_theorem_and_target_survive_registry_serialization(self):
         record = collector.merge_grid("gaussian", {k: self.point(k) for k in range(3)})
         record.update({key: "x" for key in collector.FIELDS if key not in record})
-        record.update(calibration_sha="1" * 40)
+        record.update(measurement_sha="1" * 40)
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "records.toml"
             collector.write_registry({"gaussian": record}, out)
@@ -813,8 +813,8 @@ class OneSidedRoleTest(unittest.TestCase):
         self.assertEqual((record["role"], record["replicates"]), ("exact_fixture", 1))
         self.assertNotIn("one_sided", record)
         self.assertEqual(record["probe"]["p1"], {"1": "ab" * 16})
-        record["calibration_sha"] = "a" * 40
-        problems = collector.calibration_status.record_shape_problems(
+        record["measurement_sha"] = "a" * 40
+        problems = collector.measurement_status.record_shape_problems(
             record, collector, Path("."), resolves=lambda *args: True,
         )
         self.assertFalse(any("missing" in problem or "probe must" in problem or "exact fixture" in problem for problem in problems))
@@ -823,7 +823,7 @@ class OneSidedRoleTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "exact fixture"):
             collector.merge_grid("rid", {1: grown}, fixed=True)
         record["probe"] = {"p1": {"10": "cd" * 16}}
-        self.assertTrue(any("one comparison" in problem for problem in collector.calibration_status.record_shape_problems(
+        self.assertTrue(any("one comparison" in problem for problem in collector.measurement_status.record_shape_problems(
             record, collector, Path("."), resolves=lambda *args: True,
         )))
 
@@ -874,7 +874,7 @@ class OneSidedRoleTest(unittest.TestCase):
             "rid", {k: _point(k, 0.99, "one_sided", one_sided=UPPER) for k in range(3)}
         )
         record.update({key: "x" for key in collector.FIELDS if key not in record})
-        record.update(calibration_sha="1" * 40)
+        record.update(measurement_sha="1" * 40)
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "records.toml"
             collector.write_registry({"rid": record}, out)
@@ -950,7 +950,7 @@ class ConfirmedPassingRangeTest(unittest.TestCase):
             )
             if confirmation:
                 payload["confirmation"] = True
-            return "calibration-record " + json.dumps(payload)
+            return "measurement-record " + json.dumps(payload)
 
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -976,7 +976,7 @@ class ConfirmedPassingRangeTest(unittest.TestCase):
 
         record = self.confirmed(self.boundary_record((0,)), (1, 2))
         record.update({key: "x" for key in collector.FIELDS if key not in record})
-        record.update(calibration_sha="1" * 40)
+        record.update(measurement_sha="1" * 40)
         with tempfile.TemporaryDirectory() as directory:
             out = Path(directory) / "records.toml"
             collector.write_registry({"rid": record}, out)
@@ -1069,7 +1069,7 @@ class ConfirmationMatchingTest(unittest.TestCase):
             )
             if confirmation:
                 payload["confirmation"] = True
-            return "calibration-record " + json.dumps(payload)
+            return "measurement-record " + json.dumps(payload)
 
         attested, other = "a" * 40, "b" * 40
         with tempfile.TemporaryDirectory() as directory:
@@ -1142,7 +1142,7 @@ class GateProtocolTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             log = Path(directory) / "one.log"
             log.write_text(
-                'calibration-decision-context {}\n'
+                'measurement-decision-context {}\n'
                 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out\n', encoding="utf-8"
             )
             decisions = {
@@ -1224,7 +1224,7 @@ class FamilyDecisionRecordTest(unittest.TestCase):
                    "bound_replicates": 1999}
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "run.p0.log"
-            path.write_text("calibration-record " + json.dumps(payload) + "\n", encoding="utf-8")
+            path.write_text("measurement-record " + json.dumps(payload) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "bound owner on every attempt"):
                 collector.record_lines([path])
 
@@ -1250,9 +1250,9 @@ class FamilyDecisionRecordTest(unittest.TestCase):
             bad_log = Path(directory) / "bad.log"
             good_log = Path(directory) / "good.log"
             bad_log.write_text("".join(
-                "calibration-record " + json.dumps(row) + "\n" for row in (sibling, owned)),
+                "measurement-record " + json.dumps(row) + "\n" for row in (sibling, owned)),
                 encoding="utf-8")
-            good_log.write_text("calibration-record " + json.dumps(good) + "\n", encoding="utf-8")
+            good_log.write_text("measurement-record " + json.dumps(good) + "\n", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "bound owner"):
                 collector.record_lines([bad_log, good_log])
             rejected: dict[str, dict] = {}
@@ -1273,8 +1273,8 @@ class FamilyDecisionRecordTest(unittest.TestCase):
         self.assertTrue(all(collector.grid_fields_valid(p, record) for p in record["grid"]))
 
     def test_auxiliary_counts_must_match_the_record_and_point(self):
-        measurement = 'calibration-record {"id":"wide","grid_point":1}'
-        supplement = 'calibration-design-counts {"id":"wide","grid_point":1,"counts":{"overlap_refusals":17}}'
+        measurement = 'measurement-record {"id":"wide","grid_point":1}'
+        supplement = 'measurement-design-counts {"id":"wide","grid_point":1,"counts":{"overlap_refusals":17}}'
         records = collector.study_record_lines(measurement + "\n" + supplement)
         self.assertEqual(records[0]["overlap_refusals"], 17)
         with self.assertRaisesRegex(ValueError, "no matching measurement"):

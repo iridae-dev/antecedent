@@ -5,15 +5,15 @@
 
 #![allow(clippy::float_cmp, reason = "bit-for-bit determinism assertions")]
 
-#[cfg(feature = "calibration-internal")]
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_adapter.rs"]
 mod counterfactual_transport_adapter;
 #[path = "../../antecedent-identify/tests/support/counterfactual_transport_cases.rs"]
 mod counterfactual_transport_cases;
 #[path = "../../antecedent-identify/tests/support/finite_scm_oracle.rs"]
 mod finite_scm_oracle;
+#[cfg(feature = "measurement-internal")]
+#[path = "../../antecedent/tests/common/measurement.rs"]
+mod measurement;
 
 use std::sync::Arc;
 
@@ -775,7 +775,7 @@ fn selection_obstruction_leaves_no_derivation_to_sample() {
     );
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[test]
 fn the_calibration_internal_interval_is_a_candidate_not_a_published_claim() {
     use antecedent_estimate::counterfactual_transport_sampled::sampled_transport_wald_interval_internal;

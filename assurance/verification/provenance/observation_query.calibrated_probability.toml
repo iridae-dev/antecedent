@@ -16,7 +16,7 @@ implementation_deviations = [
 ]
 upstream_implementations_observed = []
 test_sources = [
-  "crates/antecedent-estimate/tests/count_fitted_posterior_calibration.rs",
+  "crates/antecedent-estimate/tests/count_fitted_posterior_measurement.rs",
   "crates/antecedent/tests/count_fitted_observation_facade.rs",
   "crates/antecedent-contract/src/observation_query.rs",
   "crates/antecedent/tests/observation_query_facade.rs",

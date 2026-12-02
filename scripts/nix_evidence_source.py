@@ -82,7 +82,7 @@ def _safe_path(name: str) -> PurePosixPath:
 
 
 # Paths no target compiles (no include, build script or recipe reads them), left out of
-# the build source: the scientific evidence a run writes, and the earning scripts. A
+# the build source: the verification evidence a run writes, and the earning scripts. A
 # record commit or a script fix then leaves the next build's source, and its cached
 # derivation, unchanged. Tests that read these at run time read the checkout.
 RUN_OUTPUT_DIRS = ("assurance/evidence_objects/", "scripts/")

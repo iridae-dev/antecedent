@@ -23,6 +23,6 @@ upstream_implementations_observed = []
 
 test_sources = [
  "crates/antecedent-estimate/tests/dml_outcome_prior_reference.rs (the_aipw_point_is_the_hand_computed_doubly_robust_estimate_of_the_fold_map_fits, a_correct_propensity_keeps_the_estimate_consistent_under_a_badly_misspecified_prior, a_very_wide_prior_returns_the_unpenalized_cross_fitted_estimate, a_prior_that_does_not_map_onto_the_outcome_design_is_refused_with_the_next_attempt)",
- "crates/antecedent/tests/dml_outcome_prior_calibration.rs (the_scored_interval_is_ordered_and_centred_near_the_effect)",
+ "crates/antecedent/tests/dml_outcome_prior_measurement.rs (the_scored_interval_is_ordered_and_centred_near_the_effect)",
  "python/tests/test_dml_outcome_prior.py (test_a_named_prior_regularizes_the_aipw_estimator_outcome_nuisance)",
 ]

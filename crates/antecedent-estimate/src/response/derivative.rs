@@ -86,7 +86,7 @@ impl ContinuousResponseEstimator {
         // own sandwich. The conventional local-quadratic interval ignores the
         // O(h²·m''') smoothing bias of m̂' (and the O(h²·m'''') bias of m̂'')
         // and under-covers the true derivative at an MSE-sized bandwidth
-        // (tests/derivative_calibration.rs).
+        // (tests/derivative_measurement.rs).
         let (corrected, corrected_rows) =
             antecedent_stats::gaussian_local_quadratic_bias_corrected_influence(
                 &sample.treatments,

@@ -18,25 +18,25 @@
 use std::sync::Arc;
 
 use antecedent::analysis::z_transport_sensitivity_program::compile_z_transport_mechanism_sensitivity;
-#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
+#[cfg_attr(not(feature = "measurement-internal"), allow(unused_imports))]
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
     EvidenceRegime, ExecutionContext, InterventionAssignment, RegimeBinding, RegimeId, RegimeKind,
     SamplingDesign, TargetSampling, Value, VariableCoordinate, VariableDomain, VariableId,
 };
-#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
+#[cfg_attr(not(feature = "measurement-internal"), allow(unused_imports))]
 use antecedent_expr::{
     DiscreteAxis, ExactDiscreteLaw, ExactTransportData, InterventionAssignment as LawIntervention,
     LawTolerance,
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
-#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
+#[cfg_attr(not(feature = "measurement-internal"), allow(unused_imports))]
 use antecedent_identify::{
     BoundZTransportFunctional, CatalogTransportResult, ClassicalTransportQuery, SidLimits,
     ZTransportQuery, ZTransportResult, bind_z_transport_catalog, identify_catalog_transport,
     identify_z_transport,
 };
-#[cfg_attr(not(feature = "calibration-internal"), allow(unused_imports))]
+#[cfg_attr(not(feature = "measurement-internal"), allow(unused_imports))]
 use antecedent_validate::{
     FixedGraphMechanismSensitivitySpec, JointDeviationSpec, JointFactor, JointFactorBound,
     SourceOutcomeKernelRow, SourceParentLawRow, TargetParentLawRow,
@@ -212,19 +212,19 @@ fn the_compiled_one_factor_range_is_the_joint_route_with_only_the_kernel_factor(
     assert!((tipping - (0.45 - psi) / (1.0 - psi)).abs() < 1e-6, "{tipping}");
 }
 
-#[cfg(feature = "calibration-internal")]
-#[path = "common/calibration.rs"]
-mod calibration;
+#[cfg(feature = "measurement-internal")]
+#[path = "common/measurement.rs"]
+mod measurement;
 
 /// The fixed-graph contamination law from `sensitivity_tests.rs::fixture`, prepared through
 /// the public exact-transport stage whose `mechanism_sensitivity*` methods publish the units.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 struct FixedGraphInputs {
     plan: antecedent::PreparedStudy<antecedent::analysis::ExactPreparedState>,
     spec: FixedGraphMechanismSensitivitySpec,
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn fixed_graph_plan(dependent_parent: bool, threshold: f64) -> FixedGraphInputs {
     let v = VariableId::from_raw;
     let x = v(1);
@@ -401,7 +401,7 @@ fn fixed_graph_plan(dependent_parent: bool, threshold: f64) -> FixedGraphInputs 
     FixedGraphInputs { plan, spec }
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 struct AssumptionRow {
     label: &'static str,
     unit: &'static str,
@@ -414,7 +414,7 @@ struct AssumptionRow {
 }
 
 /// The compiled one-factor program, the published route of `sensitivity.joint_mechanism`.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn joint_mechanism_range() -> (f64, f64) {
     let compiled = compile_z_transport_mechanism_sensitivity(
         diagram(),
@@ -430,14 +430,14 @@ fn joint_mechanism_range() -> (f64, f64) {
     (compiled.response.minimum, compiled.response.maximum)
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn outcome_kernel_range() -> (f64, f64) {
     let inputs = fixed_graph_plan(false, 0.3);
     let range = inputs.plan.mechanism_sensitivity(&inputs.spec, &ctx()).unwrap().response;
     (range.minimum, range.maximum)
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn treatment_level_range() -> (f64, f64) {
     let inputs = fixed_graph_plan(false, 0.5);
     let range = inputs
@@ -448,7 +448,7 @@ fn treatment_level_range() -> (f64, f64) {
     (range.minimum, range.maximum)
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn root_mechanism_range() -> (f64, f64) {
     let inputs = fixed_graph_plan(false, 0.53);
     let range = inputs
@@ -458,7 +458,7 @@ fn root_mechanism_range() -> (f64, f64) {
     (range.minimum, range.maximum)
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn conditional_mechanism_range() -> (f64, f64) {
     let inputs = fixed_graph_plan(true, 0.27);
     let range = inputs
@@ -468,12 +468,12 @@ fn conditional_mechanism_range() -> (f64, f64) {
     (range.minimum, range.maximum)
 }
 
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 fn score_assumption_range(row: &AssumptionRow) {
-    use calibration::{CoverageSide, CoverageTally, RecordKey, map_replicates, n_sim};
+    use measurement::{CoverageSide, CoverageTally, RecordKey, map_replicates, n_sim};
     let mut tally = CoverageTally::for_record(
         RecordKey { test: "assumption_range_table", dgp: row.label, interval: "identified_set" },
-        calibration::REPORTED_LEVEL,
+        measurement::REPORTED_LEVEL,
     )
     .labelled(row.label);
     if let Some(product) = row.product {
@@ -489,7 +489,7 @@ fn score_assumption_range(row: &AssumptionRow) {
             "{label}: [{lower}, {upper}] vs {extrema:?}"
         );
         let (construction, scope) = (
-            calibration::Construction {
+            measurement::Construction {
                 query: "ClassicalTransport".to_owned(),
                 graph_class: "Admg".to_owned(),
                 structure: "fixed".to_owned(),
@@ -502,10 +502,10 @@ fn score_assumption_range(row: &AssumptionRow) {
                 posterior: String::new(),
                 functional: String::new(),
                 identification: "point".to_owned(),
-                reported_level: calibration::REPORTED_LEVEL,
+                reported_level: measurement::REPORTED_LEVEL,
                 unit: Some(format!("capability\t{}", row.unit)),
             },
-            calibration::ScopeFacts {
+            measurement::ScopeFacts {
                 row_count: 1,
                 replicates_ok: None,
                 posterior_draws: None,
@@ -518,13 +518,13 @@ fn score_assumption_range(row: &AssumptionRow) {
     tally.assert_one_sided(CoverageSide::Lower, "fixture baseline inside the published range");
 }
 
-#[cfg(feature = "calibration-internal")]
-#[doc = "antecedent-calibration-group 1966 grid"]
-#[doc = "antecedent-calibration-assay capability:sensitivity.joint_mechanism ~ cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism"]
-#[doc = "antecedent-calibration-assay capability:sensitivity.fixed_graph.outcome_kernel sensitivity.fixed_graph.outcome_kernel.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel"]
-#[doc = "antecedent-calibration-assay capability:sensitivity.fixed_graph.treatment_level_kernel sensitivity.fixed_graph.treatment_level_kernel.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel"]
-#[doc = "antecedent-calibration-assay capability:sensitivity.fixed_graph.root_mechanism sensitivity.fixed_graph.root_mechanism.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism"]
-#[doc = "antecedent-calibration-assay capability:sensitivity.fixed_graph.conditional_mechanism sensitivity.fixed_graph.conditional_mechanism.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.conditional_mechanism"]
+#[cfg(feature = "measurement-internal")]
+#[doc = "antecedent-measurement-group 1966 grid"]
+#[doc = "antecedent-measurement-assay capability:sensitivity.joint_mechanism ~ cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.joint_mechanism"]
+#[doc = "antecedent-measurement-assay capability:sensitivity.fixed_graph.outcome_kernel sensitivity.fixed_graph.outcome_kernel.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.outcome_kernel"]
+#[doc = "antecedent-measurement-assay capability:sensitivity.fixed_graph.treatment_level_kernel sensitivity.fixed_graph.treatment_level_kernel.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.treatment_level_kernel"]
+#[doc = "antecedent-measurement-assay capability:sensitivity.fixed_graph.root_mechanism sensitivity.fixed_graph.root_mechanism.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism"]
+#[doc = "antecedent-measurement-assay capability:sensitivity.fixed_graph.conditional_mechanism sensitivity.fixed_graph.conditional_mechanism.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.conditional_mechanism"]
 #[test]
 #[ignore = "coverage: measure with assurance/measurement.sh"]
 fn assumption_range_table() {

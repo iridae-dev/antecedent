@@ -17,7 +17,7 @@ implementation_deviations = [
   "Publishes the Student-t interval of one predictor's expected score (or expected difference) only for a held-out or unfitted predictor under a declared iid, serial or cluster dependence, and reports it with a calibration status that states whether a current attesting coverage record measured the construction (not measured when none did). An unscoped request refuses with quantity_semantics_mismatch.",
 ]
 upstream_implementations_observed = []
-test_sources = ["crates/antecedent-io/tests/predictive_assessment_artifact.rs", "crates/antecedent-validate/tests/predictive_assessment.rs", "crates/antecedent/tests/predictive_assessment_facade.rs", "crates/antecedent/tests/predictive_score_interval_facade.rs", "crates/antecedent/tests/predictive_score_interval_calibration.rs"]
+test_sources = ["crates/antecedent-io/tests/predictive_assessment_artifact.rs", "crates/antecedent-validate/tests/predictive_assessment.rs", "crates/antecedent/tests/predictive_assessment_facade.rs", "crates/antecedent/tests/predictive_score_interval_facade.rs", "crates/antecedent/tests/predictive_score_interval_measurement.rs"]
 
 [method_review]
 status = "reviewed_with_limits"

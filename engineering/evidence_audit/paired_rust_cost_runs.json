@@ -12,7 +12,7 @@
     "CARGO_PROFILE_TEST_OPT_LEVEL": "2",
     "CARGO_PROFILE_TEST_DEBUG": "line-tables-only",
     "CARGO_INCREMENTAL": "0",
-    "flags": "--workspace --features antecedent/calibration-internal,antecedent-identify/test-util,antecedent-io/calibration-internal,antecedent-validate/calibration-internal --locked --no-fail-fast",
+    "flags": "--workspace --features antecedent/measurement-internal,antecedent-identify/test-util,antecedent-io/measurement-internal,antecedent-validate/measurement-internal --locked --no-fail-fast",
     "cache": "cold: a fresh target directory per revision, removed afterwards",
     "order": "sequential, one run per revision"
   },
@@ -42,7 +42,7 @@
       "failed_tests": [
         "antecedent-design::artifact_compat_sequential_reliability_golden the_decision_reliability_golden_is_recomputed_and_gated",
         "antecedent-estimate::counterfactual_transport_sampled_replicate a_sparse_replicate_with_an_unseen_cell_refuses_rather_than_filling_zero",
-        "antecedent-estimate::recovery_whole_method_calibration recovery_bca_original_measurement_identity_receipt",
+        "antecedent-estimate::recovery_whole_method_measurement recovery_bca_original_measurement_identity_receipt",
         "antecedent-io-core coverage_records_data::tests::snapshot_record_count_and_id_round_trip",
         "antecedent::recalc_temporal temporal_history_closed_candidate_replays_whole_unit_identities_without_coverage_claim",
         "antecedent::sample_split_effect_facade a_source_that_states_another_format_or_roles_is_refused",

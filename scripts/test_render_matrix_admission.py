@@ -20,7 +20,7 @@ def _row(query: str) -> dict:
         "estimators": ["aipw"],
         "candidate": True,
         "status": "not_supported",
-        "missing_evidence": ["scientific check"],
+        "missing_evidence": ["verification check"],
     }
 
 
@@ -62,7 +62,7 @@ class MatrixAdmissionTests(unittest.TestCase):
         self.assertIn("MATRIX_ROWS[1]", release)
         self.assertIn("MATRIX_ROWS[0]", development)
         self.assertIn("MATRIX_ROWS[1]", development)
-        self.assertIn('admitted: false, development: true, missing: &["scientific check"]', text)
+        self.assertIn('admitted: false, development: true, missing: &["verification check"]', text)
         owed = _row("AverageEffect")
         owed["missing_evidence"] = []
         with self.assertRaisesRegex(ValueError, "lists no missing evidence"):

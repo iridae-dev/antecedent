@@ -110,12 +110,12 @@ _INTERNAL_STAGE_METHODS = (_INTERNAL_STAGE_METHOD, ("TemporalSessionHandle", "in
 
 def _validate_internal_family(present: set[str], stage_method: bool) -> bool:
     assert present in (set(), _INTERNAL_CANDIDATE_NAMES), (
-        "calibration-internal registration must be all-or-none; "
+        "measurement-internal registration must be all-or-none; "
         f"missing={sorted(_INTERNAL_CANDIDATE_NAMES - present)}"
     )
     assert stage_method == bool(present), (
         "ObservationRecoveryStage.sampled_candidate must be present exactly when "
-        "the complete calibration-internal candidate family is present"
+        "the complete measurement-internal candidate family is present"
     )
     return bool(present)
 

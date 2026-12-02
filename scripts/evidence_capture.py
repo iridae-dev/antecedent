@@ -1,5 +1,5 @@
-"""Running coverage-instrumented test binaries, shared by scientific assertions and
-calibration measurements.
+"""Running coverage-instrumented test binaries, shared by verification assertions and
+measurements.
 
 One run executes a Nix-built test binary with its own LLVM profile and returns its exit
 status, its output and the code regions it executed. Runs go through one process-wide

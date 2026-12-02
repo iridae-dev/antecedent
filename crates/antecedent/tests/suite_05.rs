@@ -32,5 +32,5 @@ mod observation_query_facade;
 mod pag_admg_numeric_pins;
 #[path = "pag_identified_envelope_numeric_pins.rs"]
 mod pag_identified_envelope_numeric_pins;
-#[path = "panel_did_interval_calibration.rs"]
-mod panel_did_interval_calibration;
+#[path = "panel_did_interval_measurement.rs"]
+mod panel_did_interval_measurement;

@@ -20,7 +20,8 @@ workspace = true
 [features]
 # Development build (never default): `not_supported` routes run and results list `would_refuse`.
 development = ["antecedent-core/development", "antecedent-kernels/development", "antecedent-stats/development", "antecedent-prob/development", "antecedent-learn-burn?/development"]
-calibration-internal = []
+measurement-internal = []
+calibration-internal = ["measurement-internal"]  # deprecated-name: former name of measurement-internal
 ml-gbdt = ["dep:forust-ml"]
 ml-forest = ["dep:smartcore"]
 ml-full = ["ml-gbdt", "ml-forest"]

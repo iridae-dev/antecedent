@@ -31,5 +31,5 @@ test_sources = [
   "crates/antecedent-estimate/tests/trial_bayesian_bootstrap_reference.rs",
   "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs",
   "crates/antecedent/src/analysis/trial_ipw_predictive_decision.rs",
-  "crates/antecedent/tests/trial_ipw_predictive_calibration.rs",
+  "crates/antecedent/tests/trial_ipw_predictive_measurement.rs",
 ]

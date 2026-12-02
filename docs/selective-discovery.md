@@ -298,7 +298,7 @@ is refused (`split_part_weight_invalid`).
   and the effective sample size of the rows used is reported beside the row count.
   `SplitAnalysisEffect::interval` is the Student interval at the effective sample size less
   the regression's coefficients, and it carries its whole-method calibration status; the
-  measuring harness is `crates/antecedent/tests/sample_split_weighted_effect_calibration.rs`
+  measuring harness is `crates/antecedent/tests/sample_split_weighted_effect_measurement.rs`
   (10 variables, 3,000 participants, weights of coefficient of variation 0.8).
 
 *What verification checks.* `SampleSplitReceipt::verify` re-derives the partition from the
@@ -331,7 +331,7 @@ and `measure` refuses with `not_supported`.
 
 The measured family, the gated test and the named boundaries (weak edges, a cancelling
 edge, a test that cannot see the confounder, and the reuse of the discovery rows) are in
-`crates/antecedent/tests/sample_split_effect_calibration.rs`. Each boundary is recorded
+`crates/antecedent/tests/sample_split_effect_measurement.rs`. Each boundary is recorded
 under its own key and supports nothing.
 
 ### Recovery as a measured table
@@ -398,7 +398,7 @@ a functional naming the variable count, the declared degree, the discovery alloc
 background knowledge and the topology, so no record is borrowed from the fully directed five-to-seven-variable construction
 or from another count. The measured grid is ten, fifteen and twenty variables at 1,000, 2,000
 and 4,000 participants (three quarters to discovery and one quarter to analysis), gated separately for each transformation and each
-topology, in `crates/antecedent/tests/sample_split_parent_set_effect_calibration.rs`.
+topology, in `crates/antecedent/tests/sample_split_parent_set_effect_measurement.rs`.
 
 Three quarters go to discovery because resolving the graph needs more information than the
 held-out coefficient fit. Sources use protocol version two and a `discovery_fraction_0_75`

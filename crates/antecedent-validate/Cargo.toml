@@ -22,9 +22,10 @@ workspace = true
 development = ["antecedent-core/development", "antecedent-data/development", "antecedent-estimate/development", "antecedent-expr/development", "antecedent-identify/development", "antecedent-learn/development", "antecedent-io-core/development", "antecedent-discovery/development", "antecedent-graph/development", "antecedent-prob/development", "antecedent-stats/development", "antecedent-kernels/development"]
 default = []
 # Exposes the closed joint-sensitivity endpoint bootstrap
-# (`joint_sensitivity_bootstrap_interval_internal`) to the calibration harness.
-# Pass `--features calibration-internal` to compile it. No released build carries it.
-calibration-internal = ["antecedent-estimate/calibration-internal"]
+# (`joint_sensitivity_bootstrap_interval_internal`) to the measurement harness.
+# Pass `--features measurement-internal` to compile it. No released build carries it.
+measurement-internal = ["antecedent-estimate/measurement-internal"]
+calibration-internal = ["measurement-internal"]  # deprecated-name: former name of measurement-internal
 
 [dependencies]
 antecedent-core = { workspace = true }

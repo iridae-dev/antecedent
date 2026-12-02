@@ -7,12 +7,12 @@
 `assurance/support/supported_routes.toml` assigns every supported cell to the route its execution ran:
 an identifier, an estimator and a lowering. Cells of one route run the same code, so each
 route gets its own tests in `crates/antecedent/tests/supported_compiler.rs`, and its own
-scientific rows in `assurance/verification/scientific_tests.toml`. A record then binds only the code its
+verification rows in `assurance/verification/verification_tests.toml`. A record then binds only the code its
 route's cells run, and a change to one route re-owes that route's tests alone.
 
 Both files hold the generated text between BEGIN/END marker lines; everything else is
 left as it is. After a rewrite, `python3 scripts/evidence_audit.py --write` regenerates the
-nextest default filter from the scientific rows.
+nextest default filter from the verification rows.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ROUTES = ROOT / "assurance/support/supported_routes.toml"
 TESTS = ROOT / "crates/antecedent/tests/supported_compiler.rs"
-SCIENTIFIC = ROOT / "assurance/verification/scientific_tests.toml"
+VERIFICATION = ROOT / "assurance/verification/verification_tests.toml"
 RUST_BEGIN = "// BEGIN generated route tests (scripts/generate_supported_route_tests.py)"
 RUST_END = "// END generated route tests"
 TOML_BEGIN = "# BEGIN generated route tests (scripts/generate_supported_route_tests.py)"
@@ -148,7 +148,7 @@ def main() -> int:
     stale = []
     for path, begin, end, block in (
         (TESTS, RUST_BEGIN, RUST_END, rust_block(rows)),
-        (SCIENTIFIC, TOML_BEGIN, TOML_END, toml_block(rows)),
+        (VERIFICATION, TOML_BEGIN, TOML_END, toml_block(rows)),
     ):
         text = path.read_text(encoding="utf-8")
         new = splice(text, begin, end, block, path)

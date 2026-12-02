@@ -84,7 +84,7 @@ class MethodAssertions(unittest.TestCase):
             row = {"id": "square", "registry": "assurance/verification/oracle_closure.toml",
                    "status": "closed",
                    "evidence_test": source, "evidence_assertion": "squared_two",
-                   "evidence_kind": "internal_known_truth", "roles": ["scientific"],
+                   "evidence_kind": "internal_known_truth", "roles": ["verification"],
                    "known_truth_reference": {
                        "kind": "closed_form", "source": source + "::squared_two",
                        "proposition": "Two squared equals four.", "tolerance": "exact",

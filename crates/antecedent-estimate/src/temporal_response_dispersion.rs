@@ -29,7 +29,7 @@ use crate::temporal_block::score_effective_rows;
 /// The number is `[response] rows` in `assurance/measurement/short_series_thresholds.toml`
 /// (`scripts/short_series_thresholds.py` writes the constant).
 ///
-/// Provenance: `crates/antecedent/tests/temporal_response_calibration.rs`
+/// Provenance: `crates/antecedent/tests/temporal_response_measurement.rs`
 /// (400 replicates, nominal 0.95), the rule of the scalar families: the smallest
 /// multiple of 5 at which every design covering below the gate band warns on most of
 /// its replicates. The shift response under an AR(1) φ = 0.9 treatment reads the

@@ -1101,7 +1101,7 @@ pub fn estimate_sampled_counterfactual_transport_contrast(
 
 /// A nominal normal interval around the plug-in estimate, for the calibration
 /// harness only.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[derive(Clone, Debug, PartialEq)]
 pub struct SampledTransportWaldInterval {
     /// Nominal two-sided level.
@@ -1118,14 +1118,14 @@ pub struct SampledTransportWaldInterval {
 
 /// Wald interval `estimate +/- z * se`, clamped to `[0, 1]`, so a harness can
 /// measure whole-method coverage of the delta standard error. Compiled only
-/// with the `calibration-internal` feature, which no released build carries;
+/// with the `measurement-internal` feature, which no released build carries;
 /// the public result never holds an interval.
 ///
 /// # Errors
 ///
 /// The stable reason the interval is withheld: no point or no standard error, a
 /// partially identified result, or a level outside `(0, 1)`.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[doc(hidden)]
 pub fn sampled_transport_wald_interval_internal(
     estimate: &SampledCounterfactualTransportEstimate,

@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
 # Measure statistical calibration on this machine, before upload.
 #
-# CI never measures: it runs `assurance/measurement/calibration_status.py --check`, which fails while
+# CI never measures: it runs `assurance/measurement/measurement_status.py --check`, which fails while
 # a coverage record, study, route, ledger entry or pass/fail gate owes evidence.
-# Calibration status never changes support. Calibration is measured here, from a clean
+# Calibration status never changes support. Measurement is measured here, from a clean
 # checkout of the commit being uploaded (`bash scripts/test.sh measurement` runs the owed part):
 #
-#   1. find the records that are not current (`assurance/measurement/calibration_status.py
-#      status`, through assurance/measurement/calibration_groups.py) and the gate groups that
-#      measure them. Try `python3 assurance/measurement/calibration_probe.py bounded` first: a
+#   1. find the records that are not current (`assurance/measurement/measurement_status.py
+#      status`, through assurance/measurement/measurement_groups.py) and the gate groups that
+#      measure them. Try `python3 assurance/measurement/measurement_probe.py bounded` first: a
 #      record whose stored replicate digests reproduce at HEAD becomes current;
 #   2. build those groups' test binaries in one Nix derivation and run them through
-#      the shared evidence runner (assurance/measurement/calibration_runner.py), in parallel,
+#      the shared evidence runner (assurance/measurement/measurement_runner.py), in parallel,
 #      one job per sample-size grid point of a record-emitting group, including
 #      the 2000-replicate recheck of each point; logs land in
-#      target/calibration-records/ (`<group>.p<k>.log`), where the collector
+#      target/measurement-records/ (`<group>.p<k>.log`), where the collector
 #      reads them;
 #   3. collect them with scripts/collect_coverage_records.py, which merges each
 #      record's grid points into its measured range and stamps it with the
@@ -24,7 +24,7 @@
 # Then commit the registry and the files the collector regenerates, and push.
 #
 #   bash assurance/measurement.sh                # only what is owed
-#   bash assurance/measurement.sh --owed         # exactly the list `calibration_status.py status --owed`
+#   bash assurance/measurement.sh --owed         # exactly the list `measurement_status.py status --owed`
 #                                                      # prints (coverage, route, ledger and pass/fail obligations),
 #                                                      # and no other group; --dry-run shows it
 #   bash assurance/measurement.sh --owed --only PATTERN
@@ -32,7 +32,7 @@
 #                                                      # or route contains PATTERN (or matches it as a glob)
 #   bash assurance/measurement.sh --all          # every Rust group (manual)
 #   bash assurance/measurement.sh --missing-only # only missing records/gate evidence; preserve prior evidence
-#   bash assurance/measurement.sh --missing-only --group 'weighted_interval_calibration:*'
+#   bash assurance/measurement.sh --missing-only --group 'weighted_interval_measurement:*'
 #   bash assurance/measurement.sh --jobs 6       # default: one job per core, one worker thread each
 #   bash assurance/measurement.sh --dry-run      # list the groups, rough duration
 #   bash assurance/measurement.sh --owed --only 'raw_native.*' # owed Rust product assays
@@ -109,7 +109,7 @@ while [[ $# -gt 0 ]]; do
     --jobs=*) JOBS="${1#--jobs=}" ;;
     --check)
       shift
-      exec python3 assurance/measurement/calibration_status.py --check "$@"
+      exec python3 assurance/measurement/measurement_status.py --check "$@"
       ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
@@ -134,7 +134,7 @@ if [[ -n "$ALL" ]]; then MODE+=(--all); fi
 if [[ "$OWED" == "1" ]]; then MODE+=(--owed); fi
 
 if [[ -z "$JOBS" ]]; then
-  # One job per core: assurance/measurement/calibration_groups.py gives each job
+  # One job per core: assurance/measurement/measurement_groups.py gives each job
   # floor(cores / jobs), at least one, simulation workers, so the
   # jobs share the machine instead of each taking all of it, and scheduling
   # the many heterogeneous groups one per core packs it best.
@@ -143,7 +143,7 @@ fi
 case "$JOBS" in ''|*[!0-9]*|0) echo "--jobs must be a positive integer, got '$JOBS'" >&2; exit 2 ;; esac
 
 # The record files are outputs of the lanes, not inputs to a measurement (the fingerprint drops
-# their derived fields), so a just-updated ledger does not make the tree dirty for calibration.
+# their derived fields), so a just-updated ledger does not make the tree dirty for measurement.
 record_outputs_excluded() {
   git status --porcelain --untracked-files=normal |
     grep -vE '^.. (assurance/verification/records\.toml|assurance/measurement/records\.toml|crates/antecedent-io-core/data/coverage_records\.json)$' || true
@@ -153,16 +153,16 @@ if [[ "$DRY_RUN" == "1" ]]; then
   if [[ -n "$DIRTY" ]]; then
     echo "note: the working tree is dirty; a real measurement will refuse to run until it is clean."
   fi
-  python3 assurance/measurement/calibration_groups.py plan ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} --jobs "$JOBS"
+  python3 assurance/measurement/measurement_groups.py plan ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} --jobs "$JOBS"
   exit 0
 fi
 
 if [[ "$PILOT" == "1" ]]; then
   if [[ -n "$DIRTY" ]]; then
-    echo "FAIL: commit the calibration implementation before timing its pilot." >&2
+    echo "FAIL: commit the measurement implementation before timing its pilot." >&2
     exit 1
   fi
-  python3 assurance/measurement/calibration_groups.py pilot ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} --jobs "$JOBS"
+  python3 assurance/measurement/measurement_groups.py pilot ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} --jobs "$JOBS"
   exit $?
 fi
 
@@ -186,7 +186,7 @@ except RuntimeError as exc:
     raise SystemExit(str(exc)) from exc
 PREFLIGHT
 HEAD_SHA="$(git rev-parse HEAD)"
-echo "== measuring calibration at ${HEAD_SHA} with ${JOBS} parallel job(s) =="
+echo "== measuring measurement at ${HEAD_SHA} with ${JOBS} parallel job(s) =="
 # The group driver validates the frozen family and selected allocation before
 # archiving logs, building or starting any measurement; it supplies the decision
 # context to each gate child rather than trusting an inherited caller value.
@@ -196,12 +196,12 @@ if [[ "$OWED" == 1 ]]; then
   # The runner appends a verdict only after the test, recheck and coverage capture finish.
   # Limit the harvest to this invocation, including after a partial run or prebuild failure.
   offset=0
-  if [[ -f target/calibration-timings.tsv ]]; then
-    offset="$(wc -c < target/calibration-timings.tsv)"
+  if [[ -f target/measurement-timings.tsv ]]; then
+    offset="$(wc -c < target/measurement-timings.tsv)"
   fi
   OWED_COLLECTION=(--owed-completions-from "$offset")
 fi
-python3 assurance/measurement/calibration_groups.py run ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} ${SCHEDULE[@]+"${SCHEDULE[@]}"} --jobs "$JOBS" || RUN_STATUS=$?
+python3 assurance/measurement/measurement_groups.py run ${MODE[@]+"${MODE[@]}"} ${FILTERS[@]+"${FILTERS[@]}"} ${ONLY[@]+"${ONLY[@]}"} ${REPLICATES[@]+"${REPLICATES[@]}"} ${SCHEDULE[@]+"${SCHEDULE[@]}"} --jobs "$JOBS" || RUN_STATUS=$?
 if [[ "$RUN_STATUS" != "0" && "$OWED" != 1 && "$MISSING_ONLY" != "1" && "$HAVE_FILTERS" == 0 ]]; then
   exit "$RUN_STATUS"
 fi
@@ -231,13 +231,13 @@ else
 fi
 
 if [[ "$RUN_STATUS" != "0" ]]; then
-  echo "FAIL: some calibration groups failed. Completed passing groups were collected;"
+  echo "FAIL: some measurement groups failed. Completed passing groups were collected;"
   echo "all earlier evidence and failed/incomplete group logs are preserved."
   exit "$RUN_STATUS"
 fi
 
 echo "== calibration status of the collected registry =="
-python3 assurance/measurement/calibration_status.py status
+python3 assurance/measurement/measurement_status.py status
 
 echo "measure_calibration: ok. Commit the updated registry and the files the collector"
 echo "regenerated (git status lists them), then push."

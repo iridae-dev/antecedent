@@ -27,6 +27,6 @@ upstream_implementations_observed = []
 
 test_sources = [
   "crates/antecedent/tests/compiled_twins_dose_feedback.rs (a noise-free cubic response, whose error the worst-case bound dominates term by term, inside every interval and the band; a noise-free quadratic contrast reproduced exactly with zero bias; the twin of the direct entry)",
-  "crates/antecedent/tests/dose_grid_statements_calibration.rs",
+  "crates/antecedent/tests/dose_grid_statements_measurement.rs",
   "crates/antecedent-estimate/tests/dose_grid_local_quadratic_reference.rs",
 ]

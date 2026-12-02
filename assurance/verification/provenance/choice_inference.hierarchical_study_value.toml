@@ -19,5 +19,5 @@ test_sources = [
   "crates/antecedent/tests/oracle_data/hierarchical_choice_evsi_reference.json",
   "crates/antecedent/tests/oracle_data/hierarchical_choice_evsi_three_reference.py",
   "crates/antecedent/tests/oracle_data/hierarchical_choice_evsi_three_reference.json",
-  "crates/antecedent/tests/choice_inference_calibration.rs (hierarchical_study_value_matches_importance_sampling)",
+  "crates/antecedent/tests/choice_inference_measurement.rs (hierarchical_study_value_matches_importance_sampling)",
 ]

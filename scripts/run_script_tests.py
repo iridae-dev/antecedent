@@ -9,7 +9,7 @@ first. Each module's output is buffered and printed when that module finishes;
 the receipt aggregates every worker's outcome in discovery order and has the
 same content as a serial run.
 
-No calibration or performance campaign is launched. Two native performance
+No measurement or performance campaign is launched. Two native performance
 receipt consumers remain explicitly pending unless their real probe is supplied.
 Every other skip, missing discovery or failed assertion fails this command.
 """
@@ -270,7 +270,7 @@ def main() -> int:
         "checkout_before": before,
         "checkout_after": after,
         "checkout_unchanged": before == after,
-        "calibration_measurements_run": False,
+        "measurement_measurements_run": False,
         "performance_acceptance_run": False,
     }
     args.report.parent.mkdir(parents=True, exist_ok=True)

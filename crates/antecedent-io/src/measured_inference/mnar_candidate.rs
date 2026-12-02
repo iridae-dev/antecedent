@@ -19,7 +19,7 @@ struct Reading {
     source: crate::mnar_candidate_source::ReconstructedMnarSource,
     point: f64,
     #[cfg_attr(
-        not(any(test, feature = "calibration-internal")),
+        not(any(test, feature = "measurement-internal")),
         allow(dead_code, reason = "used by the calibration harness")
     )]
     standard_error: f64,
@@ -165,7 +165,7 @@ pub fn measure_source(bytes: &[u8], ctx: &ExecutionContext) -> Result<MeasuredIn
 /// no authority and cannot be compiled into normal builds.
 /// # Errors
 /// Invalid source, cancellation, or resource refusal.
-#[cfg(feature = "calibration-internal")]
+#[cfg(feature = "measurement-internal")]
 #[doc(hidden)]
 pub fn calibration_candidate(
     bytes: &[u8],

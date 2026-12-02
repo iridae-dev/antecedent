@@ -29,5 +29,5 @@ upstream_implementations_observed = []
 test_sources = [
  "crates/antecedent-estimate/tests/graphless_local_polynomial_ratio_known_truth.rs (exact polynomial truth with planted jump and kink, and a minimal Gauss-Jordan WLS/HC0/delta-method reimplementation compared to the library)",
  "crates/antecedent/tests/local_polynomial_ratio_route.rs",
- "crates/antecedent-estimate/tests/local_polynomial_ratio_calibration.rs (repeated-sampling coverage: calibration evidence, not an independent check)",
+ "crates/antecedent-estimate/tests/local_polynomial_ratio_measurement.rs (repeated-sampling coverage: calibration evidence, not an independent check)",
 ]

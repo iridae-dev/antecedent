@@ -55,7 +55,7 @@ class RequireBoundTest(unittest.TestCase):
 macro_rules! outer { ($name:ident, $x:expr) => { inner!($name, $x); }; }
 macro_rules! inner { ($name:ident, $x:expr) => {
     #[test]
-    #[ignore = "calibration"]
+    #[ignore = "measurement"]
     fn $name() { assert!(run($x)); }
 }; }
 outer!(actual, 4);
@@ -207,7 +207,7 @@ class ClosureTest(unittest.TestCase):
         ignored = self.put(
             "crates/c/tests/i.rs",
             '#[test]\n#[ignore = "release scale"]\nfn big() {\n    assert!(true);\n}\n'
-            '#[test]\n#[ignore = "calibration"]\nfn design() {\n    run_design();\n}\n',
+            '#[test]\n#[ignore = "measurement"]\nfn design() {\n    run_design();\n}\n',
         )
         self.assertTrue(any("#[ignore]d" in p for p in self.problems(ignored, "big")))
         self.assertEqual(self.problems(ignored, "design", kind="replicated_interval"), [])

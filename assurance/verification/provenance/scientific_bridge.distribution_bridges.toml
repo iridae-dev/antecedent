@@ -23,7 +23,7 @@ test_sources = [
   "crates/antecedent-io-core/src/bridge_distribution_tests.rs",
   "crates/antecedent-io-core/src/bridge_image_tests.rs",
   "crates/antecedent-io-core/src/bridge_image_artifact.rs",
-  "crates/antecedent/tests/scientific_bridge_interval_calibration.rs",
+  "crates/antecedent/tests/scientific_bridge_interval_measurement.rs",
   "crates/antecedent-io-core/src/calibration/tests.rs (trial_bridge_receipts_require_exact_trial_counts_measurements_and_refits)",
   "python/tests/test_scientific_bridge_draws.py",
 ]
@@ -107,7 +107,7 @@ sha256 = "403fd7da7c564410dbc48fc79175cbf8ea1f6ead21f3b710108e0a09d1a698fa"
 
 [[method_review.artifacts]]
 role = "assertion"
-path = "crates/antecedent/tests/scientific_bridge_interval_calibration.rs"
+path = "crates/antecedent/tests/scientific_bridge_interval_measurement.rs"
 items = ["fn run", "fn score_trial_bootstrap", "fn shared_evidence_trial_bridge_percentile_interval_l95", "fn independent_studies_trial_bridge_percentile_interval_l95"]
 sha256 = "bde730e9df5f8ddcfe59772d1153807b0a5ed383907efe380f00c5d39dc10e17"
 

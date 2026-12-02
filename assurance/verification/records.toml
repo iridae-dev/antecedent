@@ -1,10 +1,10 @@
-# Recorded passes of the scientific assertions (see assurance/verification/scientific_records.py).
+# Recorded passes of the verification assertions (see assurance/verification/verification_records.py).
 #
-# One [[record]] per scientific assertion that passed, written by
-# `bash assurance/verification.sh run`, the one place scientific assertions
+# One [[record]] per verification assertion that passed, written by
+# `bash assurance/verification.sh run`, the one place verification assertions
 # run. A record is current while its pass matches; a flagged assertion is rerun or
 # justified in that same file, and a current one carries forward. A recorded pass is evidence for
-# support only. It is never a calibration measurement or a coverage claim.
+# support only. It is never a measurement or a coverage claim.
 #
 # test         exact selector: rust `crate::binary::module::name` (`lib` for the
 #              library target) or python node id relative to python/
@@ -14,9 +14,9 @@
 # dirty        whether the working tree differed from that commit
 # fingerprint  sha256 of the assertion's dependency closure when it passed (identity only)
 # recorded_at  UTC time of the pass
-# dependency_manifest  pass:scientific:<selector>, the standing pass file
+# dependency_manifest  pass:verification:<selector>, the standing pass file
 # output_digest  digest of the results the assertion's test was handed (facade tests only)
 # carry        how the pass was carried forward since it was earned, oldest first: kind
 #              output_equivalent (a rerun reproduced output_digest) or judgment
-#              (`scientific_records.py justify`), from_fingerprint, to_fingerprint,
+#              (`verification_records.py justify`), from_fingerprint, to_fingerprint,
 #              reason, author

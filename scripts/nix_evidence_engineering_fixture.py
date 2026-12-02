@@ -34,7 +34,7 @@ from nix_evidence_source import (
     verify_committed_snapshot,
 )
 from nix_manifest_binding import exercise_fixture
-from scientific_records import region_coverage
+from verification_records import region_coverage
 
 ROOT = Path(__file__).resolve().parent.parent
 CRATE = "nix_boundary_fixture"

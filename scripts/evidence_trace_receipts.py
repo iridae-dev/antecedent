@@ -24,7 +24,7 @@ class TraceInputs(ef.Fingerprinter):
     """Hash the bytes the trace build sees, including the embedded support decisions."""
 
     def __init__(self, root: Path, replacements: dict[Path, str] | None = None):
-        super().__init__(root, platform=False, scientific_build=True)
+        super().__init__(root, platform=False, verification_build=True)
         self.replacements = replacements or {}
         self.libraries: dict[str, str] = {}
         self.file_states: dict[Path, tuple | None] = {}

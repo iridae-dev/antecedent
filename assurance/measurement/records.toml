@@ -1,11 +1,11 @@
 # Coverage records bound onto executions at claim time.
 #
-# Every row is a `calibration-record` line emitted by a coverage test through
-# `CoverageTally::for_record` (crates/antecedent/tests/common/calibration.rs)
+# Every row is a `measurement-record` line emitted by a coverage test through
+# `CoverageTally::for_record` (crates/antecedent/tests/common/measurement.rs)
 # and collected by `scripts/collect_coverage_records.py`, which stamps the SHA
 # of the commit the logs were measured at. Do not edit rows by hand; re-run
-# the collector. `assurance/measurement/calibration_status.py --check` checks every row. The pass/fail
-# groups that emit no record are attested in assurance/measurement/calibration_gates.toml. Each
+# the collector. `assurance/measurement/measurement_status.py --check` checks every row. The pass/fail
+# groups that emit no record are attested in assurance/measurement/measurement_gates.toml. Each
 # row's `fingerprint` is the dependency fingerprint of its `test` target at
-# `calibration_sha` (scripts/evidence_fingerprint.py); assurance/measurement/calibration_status.py
+# `measurement_sha` (scripts/evidence_fingerprint.py); assurance/measurement/measurement_status.py
 # compares it with the tree. It is an annotation: no code change fails on it.

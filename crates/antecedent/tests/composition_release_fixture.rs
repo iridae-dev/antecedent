@@ -18,7 +18,7 @@
 //! Every stage stays point-only. No interval, posterior decision or ranking
 //! guarantee is produced here; each request for one is refused with
 //! `not_supported`. Nothing below reaches into an internal constructor,
-//! a test-only hook or a `calibration-internal` item.
+//! a test-only hook or a `measurement-internal` item.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

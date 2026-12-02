@@ -14,8 +14,8 @@
 # test names that must be defined in a story file or an already-cited record fixture and must appear
 # as passed in the story's run log; pytest runs with -rA so passes are listed by name). See STORY
 # RULES in scripts/decision_exit_report.py. The stories are run here from the registry and
-# decision_exit_report.py joins them. Calibration is printed afterwards as an annotation
-# (assurance/measurement/calibration_status.py intervals) and never changes the verdict.
+# decision_exit_report.py joins them. Measurement is printed afterwards as an annotation
+# (assurance/measurement/measurement_status.py intervals) and never changes the verdict.
 #
 # Status per story: PASS / FAIL / PENDING_IMPLEMENTATION (see scripts/decision_exit_report.py). Exit
 # status is nonzero on any FAIL; PENDING_IMPLEMENTATION exits 0 unless --require-implemented. The Python
@@ -83,5 +83,5 @@ python3 scripts/decision_exit_report.py --runs "$tmp/runs.tsv" \
 
 echo
 echo "== calibration annotation (informational) =="
-python3 assurance/measurement/calibration_status.py intervals || true
+python3 assurance/measurement/measurement_status.py intervals || true
 exit "$status"

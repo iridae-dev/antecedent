@@ -30,9 +30,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CAPABILITIES = "assurance/support/capability_records.toml"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 # Record attachments a claim row may still carry. They are excluded from the claim digest and
-# never read as calibration: a unit's records are the ones its execution links name.
+# never read as measurement: a unit's records are the ones its execution links name.
 ATTACHMENTS = frozenset({
-    "calibration",
+    "measurement",
     "measurement_suite",
     "historical_coverage_records",
     "coverage_records",

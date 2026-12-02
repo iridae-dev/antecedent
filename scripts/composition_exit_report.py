@@ -2,8 +2,8 @@
 """Composition exit: join the executed story results into one per-story table and a verdict.
 
 Inputs are the captured logs of the two story suites. This script decides nothing about the
-science, only whether every story passed. Calibration is an annotation shown beside the table by
-assurance/measurement/calibration_status.py and is never read here:
+science, only whether every story passed. Measurement is an annotation shown beside the table by
+assurance/measurement/measurement_status.py and is never read here:
 
     python3 scripts/composition_exit_report.py --rust rust.log --python py.log
     python3 scripts/composition_exit_report.py --self-test

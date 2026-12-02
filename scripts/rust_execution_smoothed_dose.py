@@ -62,7 +62,7 @@ _PUBLICATIONS = {
             (_SOURCE, "PreparedSmoothedDose", "estimate_interval",
              "fabfd0cd4d9fee541e880a6cacac2e6bc9f89a5f6d52b782cacf93499d24cb9a"),
             (_ESTIMATE, None, "smoothed_dose_interval_internal",
-             "cb49727cf496ad4664df2911496b7f536bb192e5f3e647e35ec4c50893d7bca8"),
+             "29a580a9cbdaf34ee1170bac180afa394099fee1ca6271e4ba6393a0dd35979e"),
             (_SOURCE, None, "smoothed_dose_interval_slot",
              "c286f0c48b129dc009066b875bcf7ddaa7a27281247133bcdc820b8f51534d72"),
         ),

@@ -1,4 +1,4 @@
-"""Package verification checks; no scientific or calibration work executes."""
+"""Package verification checks; no verification or measurement work executes."""
 import hashlib
 import io
 import json

@@ -2,7 +2,7 @@
 
 The fixture does not accept a project module or issue evidence. A passing
 result does not attest sandbox policy, external runtime identity, or the
-Python extension used by Antecedent's scientific workflow.
+Python extension used by Antecedent's verification workflow.
 """
 from __future__ import annotations
 

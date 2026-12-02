@@ -73,7 +73,7 @@ class Unit:
     kind: str  # matrix | graphless | capability
     ident: str
     problems: list[str] = field(default_factory=list)
-    # Ledger selectors of the cited scientific checks whose record is owed.
+    # Ledger selectors of the cited verification checks whose record is owed.
     owed: list[str] = field(default_factory=list)
     # Why no admitted compile recipe covers the unit. These are also problems, but they are
     # the only ones a development build reads: evidence never enters them.
@@ -92,7 +92,7 @@ class Unit:
 
     @property
     def owed_only(self) -> bool:
-        """Not supported for no reason other than owed scientific records."""
+        """Not supported for no reason other than owed verification records."""
         return bool(self.problems) and all(p.startswith(OWED_PREFIX) for p in self.problems)
 
 
@@ -104,11 +104,11 @@ OWED_PREFIX = "flagged: "
 
 
 class Ledger:
-    """Which cited scientific checks have a current passing record in the ledger.
+    """Which cited verification checks have a current passing record in the ledger.
 
-    Classification is `scientific_records.classify`: the fingerprint comes from
+    Classification is `verification_records.classify`: the fingerprint comes from
     `evidence_fingerprint`, the records from `assurance/verification/records.toml`. Nothing here
-    fingerprints or reads records itself. A cited check that is not a scientific row can
+    fingerprints or reads records itself. A cited check that is not a verification row can
     never be recorded, so it is owed."""
 
     def __init__(self) -> None:
@@ -117,10 +117,10 @@ class Ledger:
         self.current_selectors: set[str] = set()
 
     def _load(self) -> None:
-        import scientific_records
+        import verification_records
 
-        rows = scientific_records.all_scientific_rows(ROOT)
-        owed, current = scientific_records.classify(ROOT, rows)
+        rows = verification_records.all_verification_rows(ROOT)
+        owed, current = verification_records.classify(ROOT, rows)
         self.set_classification(owed, current)
 
     def set_classification(self, owed: list[dict], current: list[dict]) -> None:
@@ -155,16 +155,16 @@ class Ledger:
 _TEST_CACHE: dict[tuple[str, str, bool], list[str]] = {}
 
 
-def test_problems(path: str, name: str, *, scientific: bool = False) -> list[str]:
-    """Check the declaration under the ordinary or explicit scientific execution policy."""
-    key = (path, name, scientific)
+def test_problems(path: str, name: str, *, verification: bool = False) -> list[str]:
+    """Check the declaration under the ordinary or explicit verification execution policy."""
+    key = (path, name, verification)
     if key not in _TEST_CACHE:
         file = ROOT / path
         if not file.is_file():
             found = [f"{path}: missing"]
         elif path.endswith(".rs"):
             found = list(test_evidence.static_rust_test(
-                file, name, features=scientific, allow_ignored=scientific,
+                file, name, features=verification, allow_ignored=verification,
             ).problems)
         elif path.endswith(".py"):
             found = list(test_evidence.static_python_test(file, name))
@@ -177,13 +177,13 @@ def test_problems(path: str, name: str, *, scientific: bool = False) -> list[str
 _SIMULATIONS: set[tuple[str, str]] | None = None
 
 
-def calibration_simulations() -> set[tuple[str, str]]:
-    """Registered repeated-sampling calibration checks (engineering/test_registry.toml)."""
+def measurement_simulations() -> set[tuple[str, str]]:
+    """Registered repeated-sampling measurement checks (engineering/test_registry.toml)."""
     global _SIMULATIONS
     if _SIMULATIONS is None:
         _SIMULATIONS = {
             (r["evidence_test"], r["evidence_assertion"])
-            for r in test_evidence.registered_calibration_simulations()
+            for r in test_evidence.registered_measurement_simulations()
         }
     return _SIMULATIONS
 
@@ -350,16 +350,16 @@ def independent_fixture_citations(record: dict) -> list[dict]:
 
 
 def cited_checks(root: Path = ROOT) -> list[dict]:
-    """The verification checks named outside the scientific test registry: a raw native
+    """The verification checks named outside the verification test registry: a raw native
     product's independent check (`raw_products!`), a construction's exact check
     (`CONSTRUCTION_CHECKS`) and the truth and parity fixtures of the capability records of
-    lowered units that publish a measured product. Each must be a scientific row, or it could never earn its record. They are the
+    lowered units that publish a measured product. Each must be a verification row, or it could never earn its record. They are the
     inventory the verification lane earns; none attaches a pass to a unit, which only a test
-    returning or declaring the unit does. Calibration simulations are excluded."""
+    returning or declaring the unit does. Measurement simulations are excluded."""
     import derived_units
     import unit_index
 
-    simulations = calibration_simulations()
+    simulations = measurement_simulations()
     found: dict[tuple[str, str], dict] = {}
     lowered = set(derived_units.capabilities(root))
     for record in _repo.load_toml(root / RECORDS).get("record") or []:
@@ -425,8 +425,8 @@ def raw_native_claims(root: Path = ROOT) -> dict[tuple[str, str], dict]:
             "rust_variant": variant,
             "rust_operation": operation,
             **({"evidence_test": RAW_NATIVE_TESTS, "evidence_assertion": assertion}
-               if assertion else {"scientific_debt": RAW_NATIVE_CHECK_OWED}),
-            "calibration_reason": "no_interval_reported",
+               if assertion else {"verification_debt": RAW_NATIVE_CHECK_OWED}),
+            "measurement_reason": "no_interval_reported",
         }
         for variant, ident, operation, assertion in declared
     }
@@ -517,10 +517,10 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
             continue
         if ("capability", ident) in raw and ident not in {r["id"] for r in records}:
             unit = Unit(kind, ident)
-            if debt := row.get("scientific_debt"):
+            if debt := row.get("verification_debt"):
                 unit.problems.append(debt)
             else:
-                check = test_problems(row["evidence_test"], row["evidence_assertion"], scientific=True)
+                check = test_problems(row["evidence_test"], row["evidence_assertion"], verification=True)
                 if check:
                     unit.problems.append(f"no independent check: {check[0]}")
             capabilities.append(unit)
@@ -556,7 +556,7 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
             attesting_ids=[], candidates=unit_index.structural_states(result),
             ledger_current=ledger.current_selectors if ledger is not None else None,
         )
-        unit_index.scientific_support(result, unit_index.resolve(data))
+        unit_index.verification_support(result, unit_index.resolve(data))
     return result
 
 
@@ -633,7 +633,7 @@ def headline(summary: dict) -> str:
     if candidates:
         return headline
     return (
-        f"{headline} (scientific evidence owed only {summary.get('not_supported_owed', 0)}, "
+        f"{headline} (verification evidence owed only {summary.get('not_supported_owed', 0)}, "
         f"other {summary.get('not_supported_other', 0)})"
     )
 

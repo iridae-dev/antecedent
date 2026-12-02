@@ -23,7 +23,7 @@ upstream_implementations_observed = [
 
 test_sources = [
  "crates/antecedent-estimate/src/propensity/knn.rs (independent exhaustive-search oracle for the three-neighbour estimate, bias correction, caliper rule and donor-reuse standard error; one neighbour equals estimate.distance_matching bit for bit)",
- "crates/antecedent-estimate/tests/knn_matching_calibration.rs (knn_matching_interval_ci_coverage, a 95 percent coverage design at 10,000, 25,000 and 100,000 rows with eight covariates)", "crates/antecedent-estimate/tests/knn_distance_matching_reference.rs (exhaustive 60-digit M-nearest search for M of 2 to 5 with a caliper, duplicated tied rows, covariate units of 1e14 and a small table; effect, donor-reuse standard error and matched count for the ATT, ATC and ATE)",
+ "crates/antecedent-estimate/tests/knn_matching_measurement.rs (knn_matching_interval_ci_coverage, a 95 percent coverage design at 10,000, 25,000 and 100,000 rows with eight covariates)", "crates/antecedent-estimate/tests/knn_distance_matching_reference.rs (exhaustive 60-digit M-nearest search for M of 2 to 5 with a caliper, duplicated tied rows, covariate units of 1e14 and a small table; effect, donor-reuse standard error and matched count for the ATT, ATC and ATE)",
 ]
 
 [method_review]

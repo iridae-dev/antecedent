@@ -16,7 +16,7 @@ _VALUE = "ObservationalPolicyValue"
 _SCORE = (
     (_VALUE, "score", "42c474577b725be0162d25fff2550be4af31985baaaea971b3cfe06eac5f2a8a"),
     (_POLICY, "score_retained", "984d7ad96ca6754fda0c861852675ae6ad2bc909596c430ad5a67fbc66c0d542"),
-    ("PolicyReadout", "report_calibration", "92bbcf95c219c40563bc1006cbded7937e299696d31f24a7a835ef02b98c0e50"),
+    ("PolicyReadout", "report_calibration", "ea6caf4b2551d461480aeceb641136f6d3b9c75cdbf2c786a3f754b12eef3b69"),
     (None, "compile_observational_policy_as", "1ca115932a66cf564f5efb117fb4d22ea99278a47dd1c9b34e428365864e3af8"),
 )
 _LIVE = (

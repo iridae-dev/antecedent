@@ -52,8 +52,8 @@ mod randomized_design_boundaries;
 mod randomized_design_missing_policies;
 #[path = "randomized_effect_graphless_facade_truth.rs"]
 mod randomized_effect_graphless_facade_truth;
-#[path = "randomized_interval_calibration_engineering.rs"]
-mod randomized_interval_calibration_engineering;
+#[path = "randomized_interval_measurement_engineering.rs"]
+mod randomized_interval_measurement_engineering;
 #[path = "randomized_precision_intervals.rs"]
 mod randomized_precision_intervals;
 #[path = "randomized_quantile_artifact.rs"]
@@ -102,8 +102,8 @@ mod refusal_remedy;
 mod refute_second_click;
 #[path = "refute_validator_not_applicable.rs"]
 mod refute_validator_not_applicable;
-#[path = "refuter_error_rates_calibration_engineering.rs"]
-mod refuter_error_rates_calibration_engineering;
+#[path = "refuter_error_rates_measurement_engineering.rs"]
+mod refuter_error_rates_measurement_engineering;
 #[path = "release_not_supported.rs"]
 mod release_not_supported;
 #[path = "released_surface.rs"]

@@ -122,7 +122,7 @@ def docs(rows: list[dict]) -> str:
         "[the geometric matrix](support-matrix.md). A query is supported only when",
         "its exact family, design, method, inference claim, and observed",
         "support thresholds match a row; each row has a provenance record and an",
-        "executed independent scientific check, and an interval row also has an",
+        "executed independent verification check, and an interval row also has an",
         "independent check of that interval's construction. Any other combination",
         "is not supported: a release build refuses it with `not_supported`, and a",
         "development build runs it and reports `would_refuse`. Calibration status",

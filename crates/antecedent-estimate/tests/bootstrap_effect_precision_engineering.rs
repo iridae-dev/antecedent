@@ -2,10 +2,10 @@
 //! registered verification assertions and measurement tests of that surface.
 //!
 #![allow(clippy::cast_precision_loss, reason = "bounded simulation dimensions")]
-#[path = "../../antecedent/tests/common/calibration.rs"]
-mod calibration;
 #[path = "common/candidate_calibration.rs"]
 mod candidate;
+#[path = "../../antecedent/tests/common/measurement.rs"]
+mod measurement;
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::latent_class_effects::{
     LatentClassConfig, LatentClassData, fit_latent_class_effects,

@@ -165,7 +165,7 @@ keeping no table, and the DR-Learner and CausalForest tables.
 mode of the arm regressions against an independent 2 x 2 solve, the AIPW point and per-arm
 scores against a hand-computed doubly robust estimate from the published out-of-fold
 propensity, consistency under a badly misspecified prior with a correct propensity, a very wide
-prior against the unpenalized fit, and the refusals. `crates/antecedent/tests/dml_outcome_prior_calibration.rs`
+prior against the unpenalized fit, and the refusals. `crates/antecedent/tests/dml_outcome_prior_measurement.rs`
 measures the interval's coverage under a weak, an informative and a misspecified prior.
 `crates/antecedent/tests/dml_scores_retarget.rs`: retarget after estimate with the
 independent sums for points and the cross-plan covariance, the prepare-time table equal to

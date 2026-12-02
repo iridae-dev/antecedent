@@ -9,10 +9,10 @@
 //! Every failed fit fails. Reported SE² and independent empirical variance compared
 //! with known IF variance/n within15%; point bias<=5MCSE. No intervals are minted.
 #![allow(clippy::cast_precision_loss, reason = "bounded diagnostic dimensions")]
-#[path = "common/calibration.rs"]
-mod calibration;
 #[path = "../../antecedent-estimate/tests/common/candidate_calibration.rs"]
 mod candidate;
+#[path = "common/measurement.rs"]
+mod measurement;
 use antecedent::analysis::recalc_cell::{
     CellRequest, CellSession, CellSpec, ScoreQuantity, ScoreResumeRequest, ScoreResumeSession,
     execute_cell_with_receipt, execute_resumed_retarget,
@@ -229,9 +229,9 @@ fn fit_inner(n: usize, seed: u64, mode: u8) -> Result<Sample, FitFailure> {
     }
 }
 fn measure(test: &str, mode: u8) {
-    let n = calibration::grid_n(1000);
-    let seed = calibration::grid_seed(0xC2A1_0001);
-    let results: Vec<_> = (0..calibration::n_sim().max(2000))
+    let n = measurement::grid_n(1000);
+    let seed = measurement::grid_seed(0xC2A1_0001);
+    let results: Vec<_> = (0..measurement::n_sim().max(2000))
         .map(|i| fit(n, seed.wrapping_add(u64::from(i)), mode))
         .collect();
     let failures: Vec<_> = results.iter().filter_map(|result| result.as_ref().err()).collect();
@@ -262,17 +262,17 @@ fn measure(test: &str, mode: u8) {
     }
 }
 #[test]
-#[ignore = "calibration final only"]
+#[ignore = "measurement final only"]
 fn retained_dml_weighted_score_precision() {
     measure("retained_dml_weighted_score_precision", 0);
 }
 #[test]
-#[ignore = "calibration final only"]
+#[ignore = "measurement final only"]
 fn retained_dr_weighted_score_precision() {
     measure("retained_dr_weighted_score_precision", 1);
 }
 #[test]
-#[ignore = "calibration final only"]
+#[ignore = "measurement final only"]
 fn retained_cell_weighted_score_precision() {
     measure("retained_cell_weighted_score_precision", 2);
 }

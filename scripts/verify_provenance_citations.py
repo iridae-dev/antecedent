@@ -2,7 +2,7 @@
 """Resolve DOI titles through Crossref/DataCite; ordinary checks are offline.
 
 Bibliographic identity is distinct from checking the cited theorem/algorithm or
-its implementation. This tool never marks those scientific reviews complete.
+its implementation. This tool never marks those verification reviews complete.
 """
 
 from __future__ import annotations

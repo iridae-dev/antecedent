@@ -7,7 +7,7 @@ registries do not move. The layout follows from what each file holds:
 
 * A file holding an assurance test (a registered verification assertion or a
   measurement test the generated nextest default-filter excludes, or a test ignored as
-  calibration, verification or timing work) stays in the binary that compiles it now:
+  measurement, verification or timing work) stays in the binary that compiles it now:
   verification and measurement records pin its tests as `binary::module::name`. An
   assurance file no binary compiles yet becomes its own binary.
 * `suite_NN` binaries keep only the assurance files they already hold.
@@ -51,7 +51,7 @@ ENGINEERING_SUITES = {
     "antecedent-design": 2,
 }
 ENGINEERING_PREFIX = "suite_engineering_"
-ASSURANCE_IGNORE = {"calibration", "verification", "timing"}
+ASSURANCE_IGNORE = {"measurement", "verification", "timing"}
 REGISTRY = ROOT / "engineering" / "test_registry.toml"
 TEST_ATTR = re.compile(r"#\[\s*(?:tokio\s*::\s*)?test\s*(?:\(|\])")
 IGNORE_REASON = re.compile(r'#\[\s*ignore\s*=\s*"((?:[^"\\]|\\.)*)"\s*\]', re.S)
@@ -150,7 +150,7 @@ def is_test_segment(segment: str) -> bool:
 
 def holds_assurance(crate: Crate, path: Path, excluded: dict) -> bool:
     """True when the file holds a test the default-filter excludes in a binary compiling it
-    now, or a test ignored as calibration, verification or timing work."""
+    now, or a test ignored as measurement, verification or timing work."""
     from check_ignored_tests import rule_class
     from test_evidence import libtest_name, rust_items
 

@@ -39,7 +39,7 @@ class BuildOnlyTest(unittest.TestCase):
             (package / "Cargo.toml").write_text(
                 '[package]\nname = "toy"\nversion = "0.1.0"\n'
                 '[features]\na = []\nb = []\n'
-                '[package.metadata.scientific-test-features]\nsuite = ["b", "a"]\n', encoding="utf-8")
+                '[package.metadata.verification-test-features]\nsuite = ["b", "a"]\n', encoding="utf-8")
             self.assertEqual(build._target_features(root, "toy", "test", "suite"), ["a", "b"])
             with self.assertRaises(ValueError):
                 build._target_features(root, "../bad", "test", "suite")
@@ -163,7 +163,7 @@ class BuildOnlyTest(unittest.TestCase):
         self.assertEqual(sorted(result), [("a", "lib", ""), ("b", "test", "t")])
         self.assertEqual(result[("b", "test", "t")]["artifact"]["crate"], "b")
 
-    def test_a_scientific_subset_reuses_a_verified_nix_output(self):
+    def test_a_verification_subset_reuses_a_verified_nix_output(self):
         source = {"commit": "abc", "store_path": "/nix/store/source", "nar_hash": "nar"}
         artifact = {"source_nar_hash": "nar", "sandbox_verified": False}
         compiled = [*TOY, {"crate": "other", "kind": "lib", "name": "", "features": []}]

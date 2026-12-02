@@ -4,13 +4,13 @@
 //! `assurance/measurement.sh`.
 //!
 //! The band, the floor, the ceiling, the recheck rule and the normal quantile
-//! are the shared harness's (`crates/antecedent/tests/common/calibration.rs`),
+//! are the shared harness's (`crates/antecedent/tests/common/measurement.rs`),
 //! used here rather than restated: two-sided `0.95 ± 3·MCSE` with
 //! `MCSE = √(0.95·0.05/N)` — `[0.917, 0.983]` at `N = 400`, so both an
 //! under-covering interval and a conservative one fail; below
 //! `PRECISION_N_SIM` replicates a rate more than `RECHECK_SHORTFALL` from the
-//! level in either direction prints a `calibration-recheck` line and the gate
-//! re-runs the test at `ANTECEDENT_CALIBRATION_NSIM=RECHECK_N_SIM`; from
+//! level in either direction prints a `measurement-recheck` line and the gate
+//! re-runs the test at `ANTECEDENT_MEASUREMENT_NSIM=RECHECK_N_SIM`; from
 //! `PRECISION_N_SIM` replicates the rate must also lie in
 //! `[0.95 − 2·MCSE, 0.95 + 2·MCSE]` (about `[0.940, 0.960]` at 2000). There is
 //! no estimator-specific exemption and no halved replicate count to widen the
@@ -27,10 +27,10 @@
 //! **Coverage records.** Each gated test measures a construction the facade
 //! reports when a study selects that estimator configuration on a `Dag`
 //! (`crates/antecedent/tests/common/estimator_level.rs`, checked against the
-//! facade by `crates/antecedent/tests/calibration_binding.rs`). The gate runs
-//! through the shared harness (`crates/antecedent/tests/common/calibration.rs`,
+//! facade by `crates/antecedent/tests/measurement_binding.rs`). The gate runs
+//! through the shared harness (`crates/antecedent/tests/common/measurement.rs`,
 //! the one `CoverageTally::for_record` emission path), which prints the
-//! `calibration-record` line `scripts/collect_coverage_records.py` collects.
+//! `measurement-record` line `scripts/collect_coverage_records.py` collects.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -71,14 +71,14 @@ use crate::propensity::{
 use crate::rd::{RdWorkspace, SharpRegressionDiscontinuity};
 use crate::se::AnalyticSeKind;
 
-#[path = "../../antecedent/tests/common/calibration.rs"]
-pub(crate) mod calibration;
 #[path = "../../antecedent/tests/common/estimator_level.rs"]
 mod estimator_level;
+#[path = "../../antecedent/tests/common/measurement.rs"]
+pub(crate) mod measurement;
 #[path = "../../antecedent/tests/common/static_dgp.rs"]
 mod static_dgp;
 
-use calibration::{
+use measurement::{
     BASE_GRID_POINT, Construction, CoverageTally, RECHECK_N_SIM, REPORTED_LEVEL, RecordKey,
     SKIP_CAP_DEN, SKIP_CAP_NUM, ScopeFacts, Z95, coverage_band, coverage_mcse, grid_n, grid_point,
     grid_seed, map_replicates, n_sim, needs_recheck, passes_precision, precision_ceiling,
@@ -291,7 +291,7 @@ impl Tally {
 
     /// Print and gate nominal coverage: the two-sided band, plus the precision
     /// floor and ceiling from `PRECISION_N_SIM` replicates or a
-    /// `calibration-recheck` line below that count.
+    /// `measurement-recheck` line below that count.
     fn assert(&self, label: &str) {
         assert!(self.scored > 0, "{label}: no replicates scored");
         self.report(label);
@@ -330,10 +330,10 @@ impl Tally {
         } else if needs_recheck(self.scored, LEVEL, rate) {
             let side = if rate < LEVEL { "below" } else { "above" };
             eprintln!(
-                "calibration-recheck {label}: coverage={rate:.3} is more than \
+                "measurement-recheck {label}: coverage={rate:.3} is more than \
                  {:.2} {side} {LEVEL:.2} at {} replicates; re-run at \
-                 ANTECEDENT_CALIBRATION_NSIM={RECHECK_N_SIM}",
-                calibration::RECHECK_SHORTFALL,
+                 ANTECEDENT_MEASUREMENT_NSIM={RECHECK_N_SIM}",
+                measurement::RECHECK_SHORTFALL,
                 self.scored
             );
         }
@@ -414,7 +414,7 @@ fn confounded_scm(n: usize, seed: u64) -> (TabularData, IdentifiedEstimand) {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn linear_adjustment_analytic_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = LinearAdjustmentAte::default().with_bootstrap_replicates(0);
@@ -434,7 +434,7 @@ fn linear_adjustment_analytic_ci_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn linear_adjustment_hc1_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = LinearAdjustmentAte::default()
@@ -458,7 +458,7 @@ fn linear_adjustment_hc1_ci_coverage() {
 
 /// IPW bootstrap SE (refits the propensity on every resample).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn ipw_hajek_bootstrap_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = PropensityWeighting::new().with_bootstrap_replicates(BOOT_REPS);
@@ -489,7 +489,7 @@ fn ipw_hajek_bootstrap_ci_coverage() {
 
 /// Stacked logistic + weighted-mean sandwich SE (estimated propensity).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn ipw_hajek_analytic_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = PropensityWeighting::new().with_bootstrap_replicates(0);
@@ -535,7 +535,7 @@ fn propensity_ipw_conformance_scm(n: usize, rng: &mut CausalRng) -> TabularData 
 /// and `mc_sd` are the direct comparison, and the two-sided band fails a
 /// conservative SE as surely as an anti-conservative one.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn ipw_hajek_analytic_conformance_scm_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = PropensityWeighting::new().with_bootstrap_replicates(0);
@@ -568,7 +568,7 @@ fn ipw_hajek_analytic_conformance_scm_ci_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_analytic_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = AipwAte::new().with_bootstrap_replicates(0);
@@ -688,7 +688,7 @@ fn penalized_aipw_coverage(
 
 /// Ridge-logistic propensity, cross-fitted influence-function SE.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_ridge_influence_ci_coverage() {
     penalized_aipw_coverage(
         "aipw_ridge_influence_ci_coverage",
@@ -700,7 +700,7 @@ fn aipw_ridge_influence_ci_coverage() {
 
 /// Ridge-logistic propensity, refit bootstrap (penalty selection repeated per replicate).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_ridge_refit_bootstrap_ci_coverage() {
     penalized_aipw_coverage(
         "aipw_ridge_refit_bootstrap_ci_coverage",
@@ -712,7 +712,7 @@ fn aipw_ridge_refit_bootstrap_ci_coverage() {
 
 /// Lasso-logistic propensity, cross-fitted influence-function SE.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_lasso_influence_ci_coverage() {
     penalized_aipw_coverage(
         "aipw_lasso_influence_ci_coverage",
@@ -724,7 +724,7 @@ fn aipw_lasso_influence_ci_coverage() {
 
 /// Lasso-logistic propensity, refit bootstrap (penalty and support selection repeated).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_lasso_refit_bootstrap_ci_coverage() {
     penalized_aipw_coverage(
         "aipw_lasso_refit_bootstrap_ci_coverage",
@@ -822,7 +822,7 @@ fn aipw_residualized_tally(
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_att_hc1_ci_coverage() {
     aipw_residualized_coverage(
         "aipw_att_hc1_ci_coverage",
@@ -850,7 +850,7 @@ const AIPW_ATC_HC1_MEASURED: [f64; 3] = [0.9575, 0.939, 0.9575];
 /// execution of this construction reports the measured under-coverage instead
 /// of `calibrated`.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_atc_hc1_boundary_within_band() {
     aipw_residualized_tally(
         "aipw_atc_hc1_boundary_within_band",
@@ -865,7 +865,7 @@ fn aipw_atc_hc1_boundary_within_band() {
 
 /// ATE on the residualized branch (HC1 moves it off the cross-fitted score table).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_ate_hc1_ci_coverage() {
     aipw_residualized_coverage(
         "aipw_ate_hc1_ci_coverage",
@@ -879,7 +879,7 @@ fn aipw_ate_hc1_ci_coverage() {
 
 /// Clustered outcome shocks (60 clusters of 10): the cluster-robust IF SE.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn aipw_att_cluster_ci_coverage() {
     aipw_residualized_coverage(
         "aipw_att_cluster_ci_coverage",
@@ -892,7 +892,7 @@ fn aipw_att_cluster_ci_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn matching_homoskedastic_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
         .with_target_population(TargetPopulation::Treated);
@@ -1049,7 +1049,7 @@ fn wald_coverage_on(
         // fewer weak-instrument draws at the larger grid points by construction: the
         // invariant that this design actually exercises weak identification is a
         // property of the DGP at its base sample size, not of every grid point.
-        if grid_point() == BASE_GRID_POINT && !calibration::smoke() {
+        if grid_point() == BASE_GRID_POINT && !measurement::smoke() {
             assert!(
                 weak_share > min_weak_share,
                 "{label}: DGP must leave an F<10 share above {min_weak_share}, got {weak_share}"
@@ -1067,13 +1067,13 @@ fn wald_coverage_on(
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn wald_iv_analytic_ci_coverage() {
     wald_coverage("wald_iv_analytic_ci_coverage", "wald_iv", AnalyticSeKind::Homoskedastic, 5);
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn wald_iv_hc1_ci_coverage() {
     wald_coverage("wald_iv_hc1_ci_coverage", "wald_iv_hc1", AnalyticSeKind::Hc1, 15);
 }
@@ -1182,7 +1182,7 @@ fn two_sls_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn iv_2sls_analytic_ci_coverage() {
     two_sls_coverage(
         "iv_2sls_analytic_ci_coverage",
@@ -1194,7 +1194,7 @@ fn iv_2sls_analytic_ci_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn iv_2sls_hc1_heteroskedastic_ci_coverage() {
     two_sls_coverage(
         "iv_2sls_hc1_heteroskedastic_ci_coverage",
@@ -1255,7 +1255,7 @@ fn frontdoor_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn frontdoor_stacked_hc0_ci_coverage() {
     frontdoor_coverage(
         "frontdoor_stacked_hc0_ci_coverage",
@@ -1267,7 +1267,7 @@ fn frontdoor_stacked_hc0_ci_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn frontdoor_stacked_hc1_ci_coverage() {
     frontdoor_coverage(
         "frontdoor_stacked_hc1_ci_coverage",
@@ -1362,7 +1362,7 @@ fn frontdoor_functional_coverage(
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn frontdoor_functional_saturated_ci_coverage() {
     frontdoor_functional_coverage(
         "frontdoor_functional_saturated_ci_coverage",
@@ -1374,7 +1374,7 @@ fn frontdoor_functional_saturated_ci_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn frontdoor_functional_arm_linear_ci_coverage() {
     frontdoor_functional_coverage(
         "frontdoor_functional_arm_linear_ci_coverage",
@@ -1432,7 +1432,7 @@ fn rd_cutoff_query(cutoff: f64) -> AverageEffectQuery {
 /// Sharp-RD homoskedastic analytic SE (explicit opt-in) on a homoskedastic DGP
 /// (its stated assumption).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn rd_sharp_analytic_ci_coverage() {
     let query = rd_cutoff_query(0.0);
     let est = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0)
@@ -1488,7 +1488,7 @@ fn rd_curved_heterogeneous_scm(n: usize, seed: u64) -> (TabularData, IdentifiedE
 /// the construction key of `rd_sharp_hc1_heteroskedastic_ci_coverage`, so turning it into
 /// a record needs a rule for two records under one key.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn rd_sharp_hc1_curved_heterogeneous_probe() {
     const CUTOFF_EFFECT: f64 = 2.0;
     let query = rd_cutoff_query(0.0);
@@ -1515,7 +1515,7 @@ fn rd_sharp_hc1_curved_heterogeneous_probe() {
 /// Sharp-RD HC1 SE on a heteroskedastic DGP (gated). The homoskedastic SE on the
 /// same fits is recorded as an out-of-assumption probe (printed, not gated).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn rd_sharp_hc1_heteroskedastic_ci_coverage() {
     let query = rd_cutoff_query(0.0);
     let hc1 = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0)
@@ -1609,7 +1609,7 @@ fn score_learner_replicate(
 
 /// Cross-fitted DML (AIPW score) analytic SE on [`confounded_scm`].
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn dml_analytic_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = DmlAte::new();
@@ -1639,7 +1639,7 @@ fn dml_analytic_ci_coverage() {
 
 /// DR-Learner analytic SE (ATE from the DR score) on [`confounded_scm`].
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn dr_learner_analytic_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = DrLearner::new();
@@ -1672,7 +1672,7 @@ fn dr_learner_analytic_ci_coverage() {
 /// Tree count is capped at 40 so a future remesurement stays tractable; the
 /// SE comes from the same orthogonal AIPW score the facade publishes.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn causal_forest_analytic_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = CausalForest::new().with_n_trees(40);
@@ -1749,7 +1749,7 @@ fn heterogeneous_treated_confounder_mean() -> f64 {
 /// Weak-IV Anderson–Rubin coverage on [`static_dgp::weak_iv_data`] (first stage 0.15 against
 /// unit-variance noise, so Stock–Yogo `F` sits far below 10).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn wald_iv_weak_first_stage_adversarial_ci_coverage() {
     wald_coverage_on(
         "wald_iv_weak_first_stage_adversarial_ci_coverage",
@@ -1762,7 +1762,7 @@ fn wald_iv_weak_first_stage_adversarial_ci_coverage() {
 
 /// IPW analytic SE under [`static_dgp::weak_overlap_data`].
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn ipw_hajek_weak_overlap_adversarial_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = PropensityWeighting::new().with_bootstrap_replicates(0);
@@ -1795,7 +1795,7 @@ fn ipw_hajek_weak_overlap_adversarial_ci_coverage() {
 /// Sharp-RD HC1 under the curved, heterogeneous design [`rd_curved_heterogeneous_scm`]
 /// (cubic smoothing bias; scored against the cutoff effect).
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn rd_sharp_hc1_curved_adversarial_ci_coverage() {
     const CUTOFF_EFFECT: f64 = 2.0;
     let query = rd_cutoff_query(0.0);
@@ -1854,7 +1854,7 @@ fn matching_coverage_on(
 
 /// Matching (homoskedastic SE) under [`static_dgp::heteroskedastic_matching_data`].
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn matching_heteroskedastic_adversarial_ci_coverage() {
     matching_coverage_on(
         "matching_heteroskedastic_adversarial_ci_coverage",
@@ -1872,7 +1872,7 @@ fn matching_heteroskedastic_adversarial_ci_coverage() {
 /// target populations have three different truths and an SE that ignores effect
 /// heterogeneity is wrong for each in its own way.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn matching_heterogeneous_att_ci_coverage() {
     matching_coverage_on(
         "matching_heterogeneous_att_ci_coverage",
@@ -1887,7 +1887,7 @@ fn matching_heterogeneous_att_ci_coverage() {
 
 /// Untreated-population twin of [`matching_heterogeneous_att_ci_coverage`].
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn matching_heterogeneous_atc_ci_coverage() {
     matching_coverage_on(
         "matching_heterogeneous_atc_ci_coverage",
@@ -1902,7 +1902,7 @@ fn matching_heterogeneous_atc_ci_coverage() {
 
 /// All-observed twin of [`matching_heterogeneous_att_ci_coverage`].
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn matching_heterogeneous_ate_ci_coverage() {
     matching_coverage_on(
         "matching_heterogeneous_ate_ci_coverage",
@@ -1935,7 +1935,7 @@ fn frontdoor_curved_mediator_scm(n: usize, seed: u64) -> TabularData {
 /// it targets is not the `do(1)` versus `do(0)` contrast, so its interval is recorded as a
 /// boundary.
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn frontdoor_stacked_hc1_curved_mediator_ci_coverage() {
     const CURVED_TRUTH: f64 = 3.0;
     let query =
@@ -1987,7 +1987,7 @@ fn reported_level_below_precision_floor_fails() {
     }
     assert!((tally.rate() - 0.939).abs() < 1e-12);
     assert!(tally.rate() < floor);
-    assert!(calibration::gated(|| std::panic::catch_unwind(|| tally.assert())).is_err());
+    assert!(measurement::gated(|| std::panic::catch_unwind(|| tally.assert())).is_err());
 }
 
 /// A rate above the precision ceiling fails the pass predicate.
@@ -2009,7 +2009,7 @@ fn coverage_above_precision_ceiling_fails() {
     }
     assert!((tally.rate() - 0.961).abs() < 1e-12);
     assert!(tally.rate() > ceiling);
-    assert!(calibration::gated(|| std::panic::catch_unwind(|| tally.assert())).is_err());
+    assert!(measurement::gated(|| std::panic::catch_unwind(|| tally.assert())).is_err());
 }
 
 /// A skip leaves the coverage denominator and counts as a miss.

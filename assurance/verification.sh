@@ -3,4 +3,4 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-exec python3 assurance/verification/scientific_records.py "$@"
+exec python3 assurance/verification/verification_records.py "$@"

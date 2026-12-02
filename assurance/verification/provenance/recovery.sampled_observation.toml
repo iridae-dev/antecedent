@@ -30,7 +30,7 @@ upstream_implementations_observed = []
 test_sources = [
   "crates/antecedent-estimate/tests/recovery_sampled_observation_reference.rs (an exactly enumerated binary structural model: a 4096-row exact-count table recovers the exact backdoor effect and joint; for a 1500-row sampled table, 50-digit point and delete-one-row effects and the BCa bias correction, acceleration, adjusted tails and type-7 endpoints from the product's 2000 bootstrap effects)",
   "python/tests/test_transport_route_contracts.py",
-  "crates/antecedent-estimate/tests/recovery_whole_method_calibration.rs",
+  "crates/antecedent-estimate/tests/recovery_whole_method_measurement.rs",
   "docs/sampled-recovery-bca.md",
   # enumerated binary missingness SCM (confounder O, treatment X0, outcome X1, response indicators R0 and R1) in crates/antecedent-estimate/tests/recovery_sampled.rs with its hand-computed backdoor truth
   "crates/antecedent-estimate/tests/recovery_sampled.rs",

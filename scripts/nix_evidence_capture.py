@@ -1,6 +1,6 @@
 """Capture exact assertions from a verified Nix-built Rust target.
 
-The scientific runner owns authorization and publication. This module executes
+The verification runner owns authorization and publication. This module executes
 the selected test binaries and returns their coverage for the runner to verify.
 """
 from __future__ import annotations
@@ -32,19 +32,19 @@ from nix_evidence_source import (
 )
 
 
-SCIENTIFIC_TIMINGS = Path("target") / "scientific-timings.tsv"
+VERIFICATION_TIMINGS = Path("target") / "verification-timings.tsv"
 
 
 def _capture(root: Path, binary: str, info: dict, env: dict[str, str], run,
              tools: dict[str, str]) -> dict[str, set[int]] | None:
     import time
 
-    from scientific_records import capture_one
+    from verification_records import capture_one
     begin = time.monotonic()
     if run is subprocess.run:
         result = capture_one(root, binary, info, env, llvm_tools=tools)
         # Wall times order later runs longest first (`evidence_capture.longest_first`).
-        evidence_capture.record_duration(root / SCIENTIFIC_TIMINGS, info["selector"], time.monotonic() - begin)
+        evidence_capture.record_duration(root / VERIFICATION_TIMINGS, info["selector"], time.monotonic() - begin)
         return result
     return capture_one(root, binary, info, env, run, llvm_tools=tools)
 
@@ -90,7 +90,7 @@ def capture_built_target(root: Path, rows: list[dict], built: dict, run=subproce
     The caller is responsible for creating snapshots before execution and for
     validating the build's audited policy before publishing any records.
     """
-    from scientific_records import capture_one, exact_test_name, locate
+    from verification_records import capture_one, exact_test_name, locate
 
     if not rows:
         raise ValueError("at least one Rust assertion is required")
@@ -128,7 +128,7 @@ def capture_built_target(root: Path, rows: list[dict], built: dict, run=subproce
     try:
         # Rows are independent test processes, queued behind every earlier submission
         # (`evidence_capture`). The source and artifact are checked before and after.
-        from scientific_records import capture_one
+        from verification_records import capture_one
         local = run is not subprocess.run or not isinstance(capture_one, types.FunctionType)
         futures = [evidence_capture.submit(_capture, root, binary, info, env, run, tools, local=local)
                    for info in infos]

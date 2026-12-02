@@ -1044,7 +1044,7 @@ fn pulse_graph() -> antecedent_graph::TemporalDag {
 }
 
 // The shared calibration harness is compiled once per crate, in `calibration_coverage`.
-use crate::calibration_coverage::calibration;
+use crate::calibration_coverage::measurement as calibration;
 
 /// Equal-tailed posterior interval of the effect column at `level`, read at the
 /// rounded order-statistic index; `None` (a miss) with fewer than two finite draws.
@@ -1075,7 +1075,7 @@ fn coverage_gate(name: &'static str, level: f64) -> calibration::CoverageTally {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn bayesian_pulse_conjugate_nominal_90_coverage() {
     use crate::temporal_adjustment::TemporalLinearAdjustment;
     use antecedent_core::{TemporalEffectQuery, TemporalPolicy};
@@ -1137,7 +1137,7 @@ fn bayesian_pulse_conjugate_nominal_90_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn bayesian_sustained_single_step_conjugate_nominal_90_coverage() {
     use crate::temporal_adjustment::TemporalLinearAdjustment;
     use antecedent_core::{TemporalEffectQuery, TemporalPolicy};
@@ -1198,7 +1198,7 @@ fn bayesian_sustained_single_step_conjugate_nominal_90_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn bayesian_sustained_multi_step_conjugate_nominal_90_coverage() {
     use crate::temporal_sequential::estimate_sustained_window;
     use antecedent_core::{TemporalEffectQuery, TemporalPolicy};
@@ -1333,7 +1333,7 @@ fn unit_effect_lag1_panel(n_units: usize, t_len: usize, seed: u64) -> antecedent
 }
 
 #[test]
-#[ignore = "calibration: run via assurance/measurement.sh"]
+#[ignore = "measurement: run via assurance/measurement.sh"]
 fn bayesian_panel_hierarchical_nominal_90_coverage() {
     use crate::temporal_adjustment::TemporalLinearAdjustment;
     use antecedent_core::{TemporalEffectQuery, TemporalPolicy};
