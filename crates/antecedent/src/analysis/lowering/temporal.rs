@@ -1100,3 +1100,331 @@ fn outcome_units(study: &Study, outcome: VariableId) -> Result<QuantityUnits, Ca
     let units = schema_of(study).get(outcome)?.unit.as_deref().unwrap_or("unspecified");
     QuantityUnits::new(units).map_err(target_error)
 }
+
+// What each capability unit this family lowers states: its claim is composed from this
+// statement (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::support::units_generated::COUNTERFACTUAL_TEMPORAL_FIXED_POPULATION,
+    estimand: "Per-unit final-outcome counterfactual and its sample mean contrast for two named \
+        action histories.",
+    applies: "One fixed population and the same units in factual and counterfactual worlds; \
+        histories and observation times remain aligned.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "For a fixed, fully observed, Markovian two-slice DAG L0 -> A0 -> L1 -> A1 -> Y with \
+        additive-noise linear mechanisms V = intercept + sum_p coef_p * parent_p + U_V (supplied \
+        as a fitted mechanism identity), each unit's exogenous history (U_L0, U_L1, U_Y) is \
+        recovered exactly from its factual trajectory (abduction), both named action histories \
+        are replayed against that same history (action), and each world's final outcome is \
+        computed from it (prediction); abduction, action and prediction are one function. The \
+        estimand is the per-unit outcome under each history and the sample mean of their \
+        difference. Fresh noise per world would answer an interventional, not a counterfactual, \
+        question. The existing static edge-intervention proof does not identify a temporal or \
+        transported counterfactual. Departures from the frozen wording: the mechanism class is \
+        linear additive noise with closed-form abduction (the Gaussian family is never used \
+        numerically; an optional per-node noise halfwidth declares a bounded noise support so an \
+        out-of-support factual history is a refusing witness), not a finite SCM; the node set, \
+        horizon 2 and two worlds are fixed. Abduction-action-prediction follows the \
+        structural-counterfactual procedure of Pearl (2000, Causality, chapter 7); no new theorem \
+        is derived beyond its exact application to an invertible additive-noise model. Digests \
+        are non-cryptographic 128-bit FNV-1a fingerprints and the artifact spec_id is a blake3 \
+        hash; neither is a security seal, and a coherently resealed artifact replays unless the \
+        consumer retains an independent expected identity.",
+    reference: "prerequisite counterfactual.path_specific_edge",
+    guarantee: "shared_exogenous_history_counterfactual_linear_additive_noise_point_only",
+    graph_class: "Fully observed two-slice Markovian temporal DAG with one ordered action per \
+        slice and one final outcome; no latent confounding.",
+    question: "What would the same observed unit's final outcome have been under a different \
+        two-step action history?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::CROSS_WORLD_EXECUTION_TEMPORAL_SELECTIVE,
+    estimand: "Per-unit final outcomes under two named action histories and their mean contrast.",
+    applies: "One fixed population and snapshot; a changed snapshot, graph, fit or factual value \
+        is a different abduction.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "The fixed two-slice additive linear-Gaussian temporal theorem is unchanged; the \
+        staged executor runs the same arithmetic as separate abduction and replay stages, \
+        retaining each factual history's abduction under the digest of snapshot, graph, mechanism \
+        fit and factual histories. Results are bit-identical to the one-shot evaluator.",
+    reference: "assurance/verification/provenance/cross_world_execution.temporal_selective.toml",
+    guarantee: "shared_exogenous_history_counterfactual_linear_additive_noise_point_only_with_reuse",
+    graph_class: "Fully observed two-slice Markovian temporal DAG; no latent confounding.",
+    question: "Can the fixed-population temporal counterfactual reuse its abduction when only the \
+        named action histories change?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::CROSS_WORLD_EXECUTION_WHOLE_PATH_SPREAD,
+    estimand: "Whole-path spread of the checked finite-world result under declared unit sampling.",
+    applies: "The retained data and target coordinates specified by the checked request.",
+    states: "Current scientific evidence is owed for this exact Rust publisher.",
+    theorem: "Whole-path spread of the checked finite-world result under declared unit sampling.",
+    reference: "assurance/verification/provenance/cross_world_execution.whole_path_spread.toml",
+    guarantee: "cross_world_execution_whole_path_spread",
+    graph_class: "The checked Rust model, query or source declaration.",
+    question: "Whole-path spread of the checked finite-world result under declared unit sampling.",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::FORECAST_EVENT_COUNT_INTERVAL,
+    estimand: "Central 90% equal-tail predictive interval for one horizon count.",
+    applies: "A future segment of the complete observed point process.",
+    states: "The coverage experiment is registered and awaits independent measurement.",
+    theorem: "The counts whose tie-randomized rank among the recursive refit predictive paths \
+        falls in the central 5% to 95% band form the declared candidate interval, one seeded draw \
+        settling the boundary counts so that an exchangeable future count is covered with \
+        probability 0.90 rather than at least 0.90; coverage is established separately.",
+    reference: "assurance/verification/provenance/forecast.event_count_interval.toml",
+    guarantee: "smoothed_rank_count_predictive_measured_scope",
+    graph_class: "Fixed-decay linear Hawkes process.",
+    question: "What inclusive count interval has measured model-conditional predictive coverage \
+        for the declared scope?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::QUASI_SYNTHETIC_CONTROL,
+    estimand: "the average post-intervention treated-minus-synthetic outcome gap of the treated \
+        unit",
+    applies: "The treated unit over the observed post-intervention periods; the donors are the \
+        comparison pool.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "The donor weights minimize the pre-intervention squared gap over the simplex; the \
+        reported effect is the mean post-intervention gap between the treated unit and that \
+        weighted donor combination, and equals the treatment effect when the treated unit's \
+        untreated path is that convex combination of the donors (a declared premise). Under a \
+        declared uniform choice of the treated unit, the share of units whose statistic is at \
+        least the treated unit's is an exact sharp-null tail fraction. Not inherited: no interval \
+        and no standard error is published; the leave-one-donor-out placebo rank is descriptive, \
+        not a p-value.",
+    reference: "assurance/verification/provenance/quasi.synthetic_control.toml",
+    guarantee: "point_estimate_with_descriptive_placebo_rank_and_exact_randomization_tail_no_interval",
+    graph_class: "Not applicable: a graphless balanced unit-by-period panel with one treated unit.",
+    question: "What is the average post-intervention gap between one treated unit and the convex \
+        combination of donors that best tracks it before the intervention?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TEMPORAL_DEPENDENT_INTERVAL,
+    estimand: "Target mean outcome under one two-step intervention sequence, with a pointwise 95% \
+        sampling interval.",
+    applies: "Named source and target, two ordered action times and one final outcome; complete \
+        histories are grouped by repeated unit.",
+    states: "Original whole-method measurement5c76724f and immutable main e4 collection remain \
+        unchanged. Actual clean main13705704 representative replay is bit-identical under \
+        reviewed source equivalence; recovery uses one independently verified native \
+        scientific-identity projection. Current attestation and final normal public/source-bound \
+        consumer gates apply. Historical source candidate bytes remain not_measured; only named \
+        scalar endpoints are supported, not parameters/covariance/draws/diagnostics/simultaneous \
+        intervals or arbitrary generating models. Direct response95: marginalized initial \
+        state,sequence00,target law(.3,.7),complete16 binary histories/unit,n75..200,B500 \
+        studentized,min_units20,maxfailedfraction.05. Original-source checked TemporalSession \
+        n64..256,horizon2,exact10edges,no bidirected,selection0,lag[0,1,2,2,2],complete unique16 \
+        cells/unit; response00 studentized OR paired effect11-versus00 \
+        studentized/percentile/basic, each own95 record. Existing normal source proof/control \
+        metadata retained; failed response/direct percentile/basic implementations retired.",
+    theorem: "The two-step identified functional is inherited from its existing proof, not its \
+        point-only uncertainty. The implemented response interval is equal-tailed whole-unit \
+        bootstrap-t using exact balanced complete-history unit contributions and positive \
+        original/per-resample unit-mean standard errors through the closed \
+        BalancedTemporalEstimator adapter. Whole-unit fitting and resampling preserve dependence \
+        and original checked identification/factors; direct-panel and checked-source artifacts \
+        remain distinct. Failed response percentile/basic methods are retired and their exact \
+        measurements remain immutable archived evidence. Checked paired effects retain separately \
+        measured percentile, basic and studentized constructions. No finite-sample coverage \
+        theorem or arbitrary callback certificate is inherited. Exact normal scalar eligibility \
+        requires its original method basis and current attesting coverage record; current \
+        changed-surface attestation follows actual main-source bit-identical replay and \
+        independent normal producer/consumer acceptance.",
+    reference: "prerequisite transport.two_step_temporal",
+    guarantee: "original_native_method_replay_exact_scoped_measured_scalar_authorization",
+    graph_class: "The fixed two-slice selection ADMG and horizon-two query of the supported \
+        temporal transport cell; no longer sequence.",
+    question: "What sampling interval surrounds a target two-step sequence effect when \
+        observations share a repeated unit?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TEMPORAL_EFFECT_CONSTANCY,
+    estimand: "effect constancy across a declared time partition",
+    applies: "Population, regime, horizon, conditioning, coordinate support and source/target \
+        snapshot identities remain separately bound.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "Frozen acceptance boundary: Difference is 0 and Wald heterogeneity statistic is 0; \
+        a 1 versus 2 case has statistic 2 under the same variance. Changed estimand, incompatible \
+        partition or unknown cross-period covariance refuses the global test. This record alone \
+        grants no causal or interval support.",
+    reference: "prerequisite feature records distribution.aligned_joint_draws, \
+        distribution.meanings",
+    guarantee: "global_effect_heterogeneity_test_under_frozen_null_point_only_non_rejection_never_proves_constancy",
+    graph_class: "Only an independently identified fixed-graph or declared structural-scenario \
+        contract; this composition cell does not identify a graph.",
+    question: "Can effect constancy across a declared time partition be consumed under a checked \
+        semantic contract?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TEMPORAL_EFFECT_CONSTANCY_BAYESIAN,
+    estimand: "posterior mean of the constancy contrast",
+    applies: "Two periods estimating the same defined effect.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "Normal posterior mean of the constancy contrast, using the contrast variance the \
+        frequentist test already forms. A wide scale stays at the contrast. This is not a reuse \
+        of recalculation.bayesian. No interval.",
+    reference: "assurance/verification/provenance/temporal.effect_constancy.bayesian.toml",
+    guarantee: "constancy_contrast_posterior_mean_point_only",
+    graph_class: "The declared partition. This cell identifies no graph.",
+    question: "Can the posterior mean of an effect-constancy contrast be consumed as a point?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TEMPORAL_EFFECT_CONSTANCY_CONSUMERS,
+    estimand: "Diagnostic selected effect contrast, data-dependent prior-source preference, and \
+        per-partition affine point-policy ranking.",
+    applies: "Population, regime, horizon, conditioning, coordinate support and source/target \
+        snapshot identities remain separately bound.",
+    states: "Original source point_only/not_measured standing retained. Non-rejection is not \
+        proof of transportability, equality or pooling; data-dependent prior preference is not \
+        valid automatic transfer; policy agreement supplies no ranking confidence or \
+        generalization guarantee.",
+    theorem: "Original effect-constancy artifact consumption verifies complete retained evidence \
+        identity and recomputes its heterogeneity and covariance-aware multiplicity-adjusted \
+        contrasts. The transport consumer returns only an original selected oriented contrast in \
+        its original family, requiring separate transport identification. The prior consumer \
+        calls the original PriorCatalog compatibility filter and rank, scoring declared source \
+        partitions by negative absolute effect distance to a declared target partition; this is \
+        explicitly data-dependent advisory preference, never automatic pooling or posterior \
+        transfer. The policy consumer supplies each original fully supported partition effect to \
+        the original affine mean decision engine using an exact declared common scientific effect \
+        coordinate, then intersects all exactly tied admissible leaders. Empty intersection is \
+        retained and no optimality/generalization guarantee is issued. Original calibration, \
+        point status, evidence identity and caveats are preserved.",
+    reference: "assurance/verification/provenance/temporal.effect_constancy_consumers.toml; \
+        assurance/verification/conformance/population_time/effect_constancy_consumers/README.md",
+    guarantee: "original_constancy_evidence_real_downstream_advisory_consumers_no_inference_upgrade",
+    graph_class: "Only an independently identified fixed-graph or declared structural-scenario \
+        contract; this composition cell does not identify a graph.",
+    question: "Can independently verified original effect-constancy evidence feed real transport \
+        review, prior-source filtering/ranking and affine point-policy comparisons without \
+        changing its uncertainty standing?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TEMPORAL_NEW_PERIOD_REFRESH_BAYESIAN,
+    estimand: "posterior mean of the refreshed period response",
+    applies: "The replacement period's unit outcomes.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "Normal posterior mean of the refreshed period's outcomes, plug-in variance. A wide \
+        scale stays at the refreshed response 6. This is not a reuse of recalculation.bayesian. \
+        No interval.",
+    reference: "assurance/verification/provenance/temporal.new_period_refresh.bayesian.toml",
+    guarantee: "refreshed_period_posterior_mean_point_only",
+    graph_class: "The existing fixed two-slice graph when the window advances.",
+    question: "Can the posterior mean of a refreshed period response be consumed as a point?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TEMPORAL_UNCERTAIN_INITIAL_STATE,
+    estimand: "Target two-step intervention mean marginalized over the uncertain initial state.",
+    applies: "Target initial state precedes both actions and has its own snapshot; source and \
+        target initial-state laws cannot be interchanged.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "The existing sequence functional conditions on a specified initial-state law. This \
+        extension integrates over a supplied finite target initial-state distribution: sum over \
+        s0 of P_target(s0) times R(s0), where R(s0) = sum over l of P(l | s0, a1) E[y | s0, a1, \
+        l, a2] is the history-conditioned response read from the complete histories (exact finite \
+        sum, no new identification theorem). Plugging in a single initial state is a different \
+        estimand with its own result type and label (fixed_initial_state vs \
+        marginalized_initial_state); neither converts into the other. A source-labelled law or a \
+        point state refuses as target evidence. Departure from the frozen wording: the law is \
+        supplied with its own snapshot id and the histories supply R(s0) from the panel; the \
+        existing source/target regime catalog is not re-derived here. Artifact limit: the \
+        artifact re-evaluates both sums from the embedded law and a tally summary of the panel \
+        (counts and outcome sums per initial state and step-2 covariate cell), not from the full \
+        panel, so a coherently resealed forgery of summary, law and stored values replays; only \
+        the dependent-interval artifact embeds the full panel. Digests are non-cryptographic \
+        fingerprints.",
+    reference: "prerequisite transport.two_step_temporal",
+    guarantee: "point_marginalization_over_supplied_target_initial_state_law_exact_finite_sum",
+    graph_class: "The existing fixed two-slice selection ADMG, with one finite observed \
+        pre-action state.",
+    question: "How does uncertainty in the pre-action state change the two-step target response?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TEMPORAL_UNCERTAIN_INITIAL_STATE_BAYESIAN,
+    estimand: "posterior mean of the initial-state mixture",
+    applies: "A finite target initial-state law.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "Dirichlet posterior mean of the supplied target initial-state law, then the same \
+        finite sum the frequentist record evaluates. A tiny concentration stays at 0.421. This is \
+        not a reuse of recalculation.bayesian. No interval.",
+    reference: "assurance/verification/provenance/temporal.uncertain_initial_state.bayesian.toml",
+    guarantee: "initial_state_mixture_posterior_mean_point_only",
+    graph_class: "The existing fixed two-slice selection diagram.",
+    question: "Can the posterior mean of the uncertain initial-state mixture be consumed as a \
+        point?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TRANSPORT_DISCOVERED_TEMPORAL_ESTIMATE,
+    estimand: "Evaluate each windowed member of a checked temporal equivalence class and report \
+        an agreed mean or a structural range at the declared horizon. A returned block bootstrap \
+        interval is conditional on the discovered class.",
+    applies: "Population identities are those named in the retained Rust input.",
+    states: "Current scientific evidence is owed for this exact Rust publisher.",
+    theorem: "Evaluate each windowed member of a checked temporal equivalence class and report an \
+        agreed mean or a structural range at the declared horizon. A returned block bootstrap \
+        interval is conditional on the discovered class.",
+    reference: "assurance/verification/provenance/transport.discovered_temporal_estimate.toml",
+    guarantee: "transport_discovered_temporal_estimate",
+    graph_class: "Checked lagged DAG, temporal CPDAG or temporal PAG completion envelope with a \
+        declared window.",
+    question: "Evaluate each windowed member of a checked temporal equivalence class and report \
+        an agreed mean or a structural range at the declared horizon. A returned block bootstrap \
+        interval is conditional on the discovered class.",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TRANSPORT_TEMPORAL_PATH_CONTINUOUS,
+    estimand: "The target path mean contrast and its paired percentile bootstrap interval.",
+    applies: "The source and target populations given by the checked request.",
+    states: "Inference claim interval; nothing beyond the estimand and scope is claimed.",
+    theorem: "Fit the sequential chain on randomized source rows and refit both worlds on a \
+        common stratified resampling schedule.",
+    reference: "assurance/verification/provenance/transport.temporal_path_specific.toml",
+    guarantee: "compiler_bound_paired_target_contrast",
+    graph_class: "A sequential linear DAG with randomized source treatment and independent target \
+        baselines.",
+    question: "What is the paired continuous-chain contrast in the target population?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TRANSPORT_TEMPORAL_PATH_SAMPLED,
+    estimand: "The paired target outcome probability contrast and its Delta standard error.",
+    applies: "The source and target populations given by the checked request.",
+    states: "Inference claim point_only; nothing beyond the estimand and scope is claimed.",
+    theorem: "The count-table plug-in evaluates the two checked worlds and estimates their \
+        shared-data delta standard error.",
+    reference: "assurance/verification/provenance/transport.temporal_path_specific.toml",
+    guarantee: "compiler_bound_paired_target_contrast",
+    graph_class: "A time-ordered finite selection ADMG and declared sampled overlap rule.",
+    question: "What is the paired sampled contrast in the target population?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::TRANSPORT_TEMPORAL_PATH_SPECIFIC,
+    estimand: "The difference between the exact target outcome probabilities under the active and \
+        baseline edge interventions.",
+    applies: "The target population of the checked transport problem; exact laws supply each \
+        cited source regime.",
+    states: "Exact probability contrast on the supplied finite laws.",
+    theorem: "The unrolled graph is time-checked. Compare the two identified target worlds on the \
+        same exact supplied factors under the declared edge intervention and baseline.",
+    reference: "assurance/verification/provenance/transport.temporal_path_specific.toml",
+    guarantee: "exact_contrast_on_supplied_finite_laws_and_independent_replay",
+    graph_class: "Explicitly time-ordered finite selection ADMG.",
+    question: "On an explicitly time-ordered graph, what is the path-specific contrast of a \
+        treatment in the target population, transported from the source evidence?",
+}

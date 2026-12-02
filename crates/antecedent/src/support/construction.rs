@@ -437,3 +437,84 @@ impl Construction {
             && self.estimator().is_none_or(|required| estimator == Some(required))
     }
 }
+
+// What each construction states. A construction unit's claim is this statement with the
+// statements of the cell it runs on (ADR 0034).
+
+crate::support::statement! {
+    operation: Construction::WeightedOrDependentCellAipwInterval,
+    states: "The joint intervention response of the cell, estimated by the cross-fitted AIPW of \
+        cell.aipw under declared sampling weights or a declared cluster or serial dependence: the \
+        point is the weighted cross-fit AIPW and its interval rests on the sandwich variance that \
+        matches the declaration (weighted, cluster-robust or serial-dependence-robust). The \
+        weights and the dependence are declared by the caller, not estimated or tested.",
+}
+
+crate::support::statement! {
+    operation: Construction::MechanismRefitBootstrapInterval,
+    states: "The frequentist interval of a counterfactual, anomaly attribution or change \
+        attribution on a DAG: each replicate draws multinomial row counts from one seeded stream, \
+        refits every fitted mechanism under those frequency weights on the original table and \
+        recomputes the query, and the published interval is the estimate plus or minus the normal \
+        0.975 quantile times the standard deviation of the replicate values. The interval is \
+        conditional on the declared mechanism families; it does not resample the graph.",
+}
+
+crate::support::statement! {
+    operation: Construction::UntemperedWhiteInnovationPosterior,
+    states: "Under a declared white-innovation premise the Bayesian temporal effect or response \
+        on a fixed temporal DAG is read from the exact Normal-Inverse-Gamma posterior of the \
+        lag-window regression (isotropic coefficient prior scaled by the residual variance, \
+        weakly informative inverse-gamma variance prior), not tempered for serial dependence. The \
+        published summaries are Monte Carlo summaries of independent exact draws. The premise \
+        that the innovations are white is declared by the caller, not tested.",
+}
+
+crate::support::statement! {
+    operation: Construction::JointHorizonBlockWeightPosterior,
+    states: "A Bayesian temporal response that retains its joint horizons is read from \
+        block-weight draws instead of the per-horizon conjugate fits: each draw gives one Exp(1) \
+        weight to every block of consecutive series times, shared by every horizon, and refits \
+        each horizon by weighted least squares on those weights. The published draws are the \
+        refit surface with its deviation from the full-sample surface scaled by one dispersion \
+        factor per cell (fixed-b ratio times kernel-bias factor), constant across draws.",
+}
+
+crate::support::statement! {
+    operation: Construction::MultiEnvironmentTemporalEffect,
+    states: "A pulse or sustained effect on a fixed temporal DAG read from several environments' \
+        series: each environment keeps its own lag-aligned design and the effect is estimated on \
+        the pooled designs of every environment, so it is neither the first environment's effect \
+        nor dependent on the order the environments are given.",
+}
+
+crate::support::statement! {
+    operation: Construction::PanelTemporalEffectDag,
+    states: "A pulse or sustained effect on a fixed temporal DAG read from a panel of units: \
+        every unit's lag-aligned design is stacked and the effect is estimated on the stack with \
+        a standard error clustered on the unit. Validation re-runs the panel executor on a panel \
+        whose units each have their treatment block-shuffled (the placebo) and, under full, on a \
+        random 80% of whole units.",
+}
+
+crate::support::statement! {
+    operation: Construction::PanelTemporalEffectClass,
+    states: "A pulse or sustained effect on a fixed temporal CPDAG or PAG read from a panel of \
+        units: every completion of the class is answered on the stacked lag-aligned designs of \
+        the units and the completions are combined by their completion masses, which are \
+        enumeration weights, not posterior probabilities.",
+}
+
+crate::support::statement! {
+    operation: Construction::PanelTemporalResponseDag,
+    states: "A response curve or intervention response on a fixed temporal DAG read from a panel \
+        of units: the response is estimated on the stacked lag-aligned designs of the units.",
+}
+
+crate::support::statement! {
+    operation: Construction::PanelTemporalResponseClass,
+    states: "A response curve or intervention response on a fixed temporal CPDAG or PAG read from \
+        a panel of units: every completion is answered on the stacked lag-aligned designs of the \
+        units and the completions are combined by their completion masses, which are enumeration \
+        weights, not posterior probabilities.",
+}

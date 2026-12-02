@@ -324,3 +324,88 @@ pub(crate) fn lower(
     }
     .finish())
 }
+
+// What each capability unit this family lowers states: its claim is composed from this
+// statement (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::support::units_generated::DISCOVERY_POOLED_IMPUTATION_POSTERIOR,
+    estimand: "Run the declared graph posterior search separately on each completed table and \
+        form the equal-weight mixture over graph atoms, retaining the search and pooling \
+        provenance.",
+    applies: "Population identities are those named in the retained Rust input.",
+    states: "Current scientific evidence is owed for this exact Rust publisher.",
+    theorem: "Run the declared graph posterior search separately on each completed table and form \
+        the equal-weight mixture over graph atoms, retaining the search and pooling provenance.",
+    reference: "assurance/verification/provenance/discovery.pooled_imputation_posterior.toml",
+    guarantee: "discovery_pooled_imputation_posterior",
+    graph_class: "An exact, order-MCMC, structure-MCMC or CI-screened graph posterior search with \
+        a fixed variable order.",
+    question: "Run the declared graph posterior search separately on each completed table and \
+        form the equal-weight mixture over graph atoms, retaining the search and pooling \
+        provenance.",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::GRAPH_IMPUTATION_COMPILED_CANDIDATE,
+    estimand: "Model-conditional binary-treatment mean contrast; no identified population claim \
+        is issued.",
+    applies: "Rows from the declared source population, with missing-at-random chained-equation \
+        assumptions and declared variable domains.",
+    states: "The point is the model-conditional pooled posterior mean of the graph mixture and \
+        the interval is the nearest-rank 95% interval of the pooled posterior draws. The interval \
+        carries the calibration slot of its own construction and row count: calibrated exactly \
+        when a current attesting record measured this construction (coverage averaged over a \
+        declared Uniform(-1,1) direct-effect distribution, in randomized and confounded cells on \
+        three and four variables), otherwise annotated with the status that names why. It is \
+        neither pointwise nor uniform coverage, and a graph-imputation realization carries no \
+        decision.",
+    theorem: "The bounded candidate enumerates the predeclared direct-effect DAG support \
+        (treatment root, or treatment with parents) on two to four variables, combines Gaussian \
+        BIC scores with a uniform prior over that support, and mixes the retained per-graph \
+        conjugate effects within each completed table. These stages are model-conditional and do \
+        not assert one joint posterior or measured interval coverage.",
+    reference: "assurance/verification/provenance/graph_imputation.compiled_candidate.toml",
+    guarantee: "model_conditional_point_and_interval_reported_with_the_calibration_slot_of_the_construction_no_decision",
+    graph_class: "Only labeled two- to four-variable DAGs with a direct treatment-to-outcome \
+        edge, treatment either a root or allowed parents as declared; declared before scoring, \
+        with graph identity and proofs retained separately.",
+    question: "Can original incomplete observations be imputed, graph-scored and evaluated by \
+        retained native graph-specific operations with an independently replayed source identity?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::GRAPH_IMPUTATION_COMPILED_DECISION,
+    estimand: "posterior expected utility of each declared action over the model-conditional \
+        average treatment effect, the paired treatment-world outcome means or the predictive \
+        outcome of a target unit",
+    applies: "The source population of the rows, or the declared target population of an \
+        independent target frame whose selected covariates may differ from the source; the target \
+        frame, its bandwidths and the missing-at-random design are assumptions the data cannot \
+        test.",
+    states: "The result is a model-conditional ranking over posterior draws. A graph-imputation \
+        decision reports calibration as not_measured: no interval, coverage or decision \
+        reliability is claimed, and a bootstrap route's replicate draws describe source-only \
+        uncertainty under the declared resampling unit.",
+    theorem: "The decision stage is the expected-utility contract of the chain decision compiler \
+        applied to aligned draws of the graph-imputation mixture: the expected utility of an \
+        action is the sample mean of its declared utility over the draws, and the chosen action \
+        is the one with the largest mean. The draws are the producer's pooled posterior effect \
+        draws, or the control and active outcome-mean worlds of one shared coefficient draw, or \
+        Bernoulli-logit or Gaussian predictive outcomes of a target unit, each from the conjugate \
+        or Laplace child fit of every retained graph on every completed table. A transported \
+        route standardizes the child fit to a declared target frame (binary strata, a \
+        Gaussian-kernel density ratio calibrated to the frame's covariate means, or a \
+        missing-at-random complete-case design with inverse observation weights); a target \
+        resampling contributes one draw per replicate. For utilities linear in the quantity they \
+        read, the expected utility is the generating value of that quantity less the declared \
+        cost, which the known-truth fixtures check against a closed-form generating effect.",
+    reference: "assurance/verification/provenance/graph_imputation.compiled_decision.toml",
+    guarantee: "model_conditional_expected_utility_and_choice_reported_not_measured_no_interval",
+    graph_class: "The labeled two- to four-variable direct-effect DAG support of the \
+        graph-imputation composite, declared before scoring.",
+    question: "Given a graph-selection imputation of incomplete rows, which of a declared set of \
+        actions has the largest posterior expected utility when the utility reads the \
+        model-conditional effect, the paired treatment worlds or the predictive outcome worlds, \
+        at the source or transported to a declared target frame?",
+}

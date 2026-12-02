@@ -616,6 +616,21 @@ pub(super) fn target_error(error: ScientificTargetError) -> CausalError {
     CausalError::Compile { message: format!("scientific target: {error}") }
 }
 
+// What each capability unit this family lowers states: its claim is composed from this
+// statement (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::support::units_generated::RESPONSE_JOINT_LINEAR_WORLDS,
+    estimand: "Joint linear response of the compiled worlds with shared covariance.",
+    applies: "The retained data and target coordinates specified by the checked request.",
+    states: "Current scientific evidence is owed for this exact Rust publisher.",
+    theorem: "Joint linear response of the compiled worlds with shared covariance.",
+    reference: "assurance/verification/provenance/response.joint_linear_worlds.toml",
+    guarantee: "response_joint_linear_worlds",
+    graph_class: "The checked Rust model, query or source declaration.",
+    question: "Joint linear response of the compiled worlds with shared covariance.",
+}
+
 #[cfg(test)]
 #[path = "static_response_tests.rs"]
 mod tests;

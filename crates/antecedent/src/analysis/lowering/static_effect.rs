@@ -1027,6 +1027,112 @@ fn physical_operators(
     linear_gaussian_physical_operators(cx.plan, resample)
 }
 
+// What each capability unit this family lowers states: its claim is composed from this
+// statement (ADR 0034).
+
+crate::support::statement! {
+    operation: crate::support::units_generated::ESTIMATE_FINITE_DISCRETE_CONTRAST,
+    estimand: "Empirical plug-in and posterior contrast over the checked binary table and \
+        supplied joint draws.",
+    applies: "The retained data and target coordinates specified by the checked request.",
+    states: "Current scientific evidence is owed for this exact Rust publisher.",
+    theorem: "Empirical plug-in and posterior contrast over the checked binary table and supplied \
+        joint draws.",
+    reference: "assurance/verification/provenance/estimate.finite_discrete_contrast.toml",
+    guarantee: "estimate_finite_discrete_contrast",
+    graph_class: "The checked Rust model, query or source declaration.",
+    question: "Empirical plug-in and posterior contrast over the checked binary table and \
+        supplied joint draws.",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::ESTIMATE_PREFLIGHT_RANK_DROP,
+    estimand: "The estimator's average treatment effect on the reduced adjustment set, equal by \
+        the span argument to what the original set's projections define.",
+    applies: "All complete-case rows of the declared table; the estimator's own all-observed ATE.",
+    states: "Point only. The bootstrap is forced to zero and no standard error, interval, band or \
+        covariance is returned or requestable; no coverage record exists or was run. No \
+        calibration is claimed.",
+    theorem: "Derived in-repo (docs/guides/preflight-diagnostics.md; module docs of \
+        crates/antecedent/src/analysis/rank_drop_estimate.rs). A dropped column is an exact \
+        linear combination of the intercept and the retained columns on the complete-case rows, \
+        so [1 | Z_kept] and [1 | Z] have the same column space V. Ordinary least squares depends \
+        on the design only through V (fitted values are the projection of y onto V, and the \
+        coefficient on the treatment is the same linear functional of those fitted values), and \
+        an unpenalized logistic maximum likelihood depends on the design only through the set {X \
+        b} = V, so its fitted probabilities coincide as well. Penalized and separation-ridge fits \
+        are parametrization dependent: only the linear adjustment (exact) and the cross-fitted \
+        AIPW with its unpenalized logistic propensity (conditional on a non-separating, converged \
+        propensity fit on the reduced design) are supported, every other estimator is refused, \
+        and a fold-level separation that a ridge would regularize is not detected, so the AIPW \
+        invariance is stated as conditional. The original rank-deficient design cannot be fit, so \
+        no original-design estimate exists to compare with; the estimate is the one the original \
+        set's projections define.",
+    reference: "docs/guides/preflight-diagnostics.md",
+    guarantee: "span_preserving_point_only",
+    graph_class: "Declared binary-contrast adjustment design (one treatment, one outcome, a \
+        declared adjustment set); the route builds no graph of its own beyond a confounder star \
+        over the retained columns that only carries the set into the estimator, and makes no \
+        identification claim.",
+    question: "When a declared adjustment set contains an exact linear dependency, what does the \
+        configured estimator give on the set with the dependent columns removed, and what exactly \
+        was dropped?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::ESTIMATE_RESPONSE_GAM_DERIVATIVE,
+    estimand: "Average derivative of the mean outcome in the declared treatment directions, on \
+        the identity scale for the band.",
+    applies: "The finite rows are an iid draw; the derivative is averaged over the empirical \
+        covariate distribution.",
+    states: "The band is annotated with calibration status. This unit's own coverage assay is \
+        crates/antecedent/tests/estimate_capability_measurement.rs::gam_derivative_band_covers_the_additive_jacobian, \
+        which scores the band the Study route publishes with the additive-GAM estimator against \
+        the analytic Jacobian of a known additive surface; the frozen derivative_measurement \
+        frequentist Jacobian and directional tests measure the same band for the ResponseJacobian \
+        and DirectionalDerivative Dag matrix cells that run it. The annotation is not_measured \
+        until a current record exists. Calibration annotates and never withholds the band.",
+    theorem: "The outcome is fitted by an additive penalized cubic-spline model whose treatment \
+        smooths are unpenalized; each treatment smooth is differentiated exactly by the \
+        degree-drop formula and the plug-in derivative is the covariate average of the fitted \
+        derivative. The Frequentist pointwise band is the coefficient-sandwich normal band around \
+        the plug-in value on the identity scale. Smoothing bias and model misspecification are \
+        excluded.",
+    reference: "assurance/verification/provenance/estimate.response.gam_derivative.toml",
+    guarantee: "pointwise_coefficient_sandwich_band_of_the_additive_gam_plug_in_derivative",
+    graph_class: "A supplied or accepted Dag whose adjustment set is the declared adjusters; the \
+        multivariate treatment is continuous.",
+    question: "What is the Jacobian or directional derivative of a mean outcome with respect to \
+        continuous treatments, with a pointwise band?",
+}
+
+crate::support::statement! {
+    operation: crate::support::units_generated::ESTIMATE_TIER_DIAGNOSTICS,
+    estimand: "None new: a statement of which diagnostics the executed design carries.",
+    applies: "The executed result's own population: the all-observed (or declared) population of \
+        the tiered average-effect cell.",
+    states: "Point only. The point E-value is a sensitivity summary of the no-latent-path \
+        premise, not a test of it and not a tier-identification certificate. No E-value interval \
+        is reported: the converted effect-interval endpoint is an approximation whose own \
+        uncertainty is excluded, so the interval is a typed unavailable field on every result \
+        (diagnostic_not_available). No calibration is run.",
+    theorem: "No new identification or estimation theorem (docs/guides/tier-diagnostics.md). The \
+        diagnostics are read off the executed result: the CoDetermined tier-closure adjustment \
+        set and the estimator's own overlap report, the tier cell's point E-value RR + \
+        sqrt(RR(RR-1)) with RR = exp(0.91 |effect| / sd(Y)) (VanderWeele and Ding's \
+        approximation; paper-inherited, not read here), or the Unknown cell's two declared \
+        orientation scenarios. Nothing is refit and no graph is built: the tier background \
+        asserts no within-tier edge, so no DAG with an assumed within-tier edge is constructed. \
+        An E-value reported by the E-value refuter is the smaller of a point and a converted \
+        interval-limit value and is therefore not a point E-value.",
+    reference: "docs/guides/tier-diagnostics.md",
+    guarantee: "read_off_executed_result_point_only",
+    graph_class: "The tiered backgrounds the supported cells accept (CoDetermined closure and the \
+        Unknown two-scenario envelope); the cell adds no graph and no identification claim.",
+    question: "For an executed tiered average-effect result, which overlap and E-value \
+        diagnostics does its own design carry, and which are unavailable and why?",
+}
+
 #[cfg(test)]
 #[path = "static_effect_tests.rs"]
 mod tests;
