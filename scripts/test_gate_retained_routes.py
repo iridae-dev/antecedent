@@ -19,7 +19,6 @@ from gate_retained_routes import ANALYSIS, ROOT, SRC, retained_route_problems
 COPIED_FILES = (
     "assurance/support/supported_routes.toml",
     "contract/reason_codes.toml",
-    "assurance/support/estimator_route_residual.toml",
     "assurance/support/claims.toml",
     "assurance/support/generated/matrix_recipes.toml",
     "assurance/support/generated/graphless_units.toml",
@@ -122,24 +121,24 @@ CASES = {
         "    PreparedExecution::FreshRun(op)\n}\n",
     ),
     "estimator missing from the family table": lambda d: replace(
-        d, f"{SEALERS}/estimator.rs", "    EstimatorId::Dml,\n", ""
-    ),
-    "estimator a sealer serves added to the residual": lambda d: append(
         d,
-        "assurance/support/estimator_route_residual.toml",
-        '\n[[estimator]]\nid = "CausalImpactGone"\nreason = "x"\n',
+        f"{SEALERS}/estimator.rs",
+        "    FamilyEstimator {\n        id: EstimatorId::Dml,\n        served_for_other_shapes: false,\n",
+        "    FamilyEstimator {\n        id: EstimatorId::DmlGone,\n        served_for_other_shapes: false,\n",
     ),
-    "served estimator in the residual without the flag": lambda d: replace(
+    "estimator that is no id added to the family table": lambda d: replace(
         d,
-        "assurance/support/estimator_route_residual.toml",
-        'served_by_specialised_sealer_for_other_shapes = true\nreason = "the AIPW sealer',
-        'reason = "the AIPW sealer',
+        f"{SEALERS}/estimator.rs",
+        "const FAMILY_ESTIMATORS: &[FamilyEstimator] = &[\n",
+        "const FAMILY_ESTIMATORS: &[FamilyEstimator] = &[\n    FamilyEstimator {\n"
+        "        id: EstimatorId::CausalImpactGone,\n        served_for_other_shapes: false,\n"
+        '        reason: "x",\n    },\n',
     ),
-    "estimator served by nothing and not in the residual": lambda d: replace(
+    "served estimator in the family table without the flag": lambda d: replace(
         d,
-        "assurance/support/estimator_route_residual.toml",
-        '[[estimator]]\nid = "Dml"',
-        '[[estimator]]\nid = "DmlGone"',
+        f"{SEALERS}/estimator.rs",
+        "        id: EstimatorId::Aipw,\n        served_for_other_shapes: true,",
+        "        id: EstimatorId::Aipw,\n        served_for_other_shapes: false,",
     ),
     "estimator sealers not last": lambda d: replace(
         d,

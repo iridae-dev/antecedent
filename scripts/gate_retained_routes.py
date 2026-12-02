@@ -298,49 +298,34 @@ ESTIMATOR_FAMILY_CELLS = (
     (r"^TransportTrial", "TransportMixed"),
     (r"^Gcm", "GcmDag"),
 )
-ESTIMATOR_RESIDUAL = "assurance/support/estimator_route_residual.toml"
 
 
 def estimator_table_problems(root: Path, served: dict[str, set[str]]) -> list[str]:
-    """The family sealer's table is the committed residual; every other id has a specialised sealer."""
+    """The family sealer's table lists its residual; every other id has a specialised sealer."""
     ids_text = rust_mask(_read(root, ESTIMATOR_IDS) or "")
     start = ids_text.find("pub enum EstimatorId")
     block = ids_text[start : ids_text.find("\n}", start)] if start >= 0 else ""
     ids = set(re.findall(r"^    ([A-Z][A-Za-z0-9]*)\s*[,=({]", block, re.M))
     table_text = rust_mask(_read(root, ESTIMATOR_TABLE) or "")
-    start = table_text.find("FAMILY_ESTIMATORS: &[EstimatorId] = &[")
+    start = table_text.find("FAMILY_ESTIMATORS: &[FamilyEstimator] = &[")
     table = table_text[start : table_text.find("\n];", start)] if start >= 0 else ""
-    listed = set(re.findall(r"EstimatorId::([A-Z][A-Za-z0-9]*)", table))
-    residual_text = _read(root, ESTIMATOR_RESIDUAL)
-    if not ids or not listed or residual_text is None:
-        return [f"{ESTIMATOR_TABLE} or {ESTIMATOR_RESIDUAL}: not found; update the gate"]
-    rows = tomllib.loads(residual_text).get("estimator", [])
-    residual = {row["id"] for row in rows}
-    flagged = {
-        row["id"]
-        for row in rows
-        if row.get("served_by_specialised_sealer_for_other_shapes") is True
-    }
+    if not ids or not table:
+        return [f"{ESTIMATOR_TABLE}: estimator-family table not found; update the gate"]
+    rows = re.findall(
+        r"id:\s*EstimatorId::([A-Z][A-Za-z0-9]*),\s*served_for_other_shapes:\s*(true|false),",
+        table,
+    )
+    listed = {name for name, _ in rows}
+    residual = listed
+    flagged = {name for name, flag in rows if flag == "true"}
     problems = [
-        f"{ESTIMATOR_RESIDUAL}: {row['id']} needs a reason"
-        for row in rows
-        if not str(row.get("reason", "")).strip()
+        f"the estimator-family table lists {name} twice"
+        for name in sorted(listed)
+        if sum(1 for n, _ in rows if n == name) > 1
     ]
     problems.extend(
         f"the estimator-family table lists {n}, which is not an EstimatorId"
         for n in sorted(listed - ids)
-    )
-    problems.extend(
-        f"{ESTIMATOR_RESIDUAL} lists {n}, which is not an EstimatorId"
-        for n in sorted(residual - ids)
-    )
-    problems.extend(
-        f"the estimator-family table lists {n}, which {ESTIMATOR_RESIDUAL} does not"
-        for n in sorted(listed - residual)
-    )
-    problems.extend(
-        f"{ESTIMATOR_RESIDUAL} lists {n}, which the estimator-family table omits"
-        for n in sorted(residual - listed)
     )
     sealer_sources = "".join(
         rust_mask(path.read_text(encoding="utf-8"))
@@ -360,16 +345,16 @@ def estimator_table_problems(root: Path, served: dict[str, set[str]]) -> list[st
     for name in sorted(ids):
         if name in residual and serves(name) and name not in flagged:
             problems.append(
-                f"{ESTIMATOR_RESIDUAL} lists {name}, which a specialised sealer serves; flag it "
-                "served_by_specialised_sealer_for_other_shapes and state the shapes that fall here"
+                f"the estimator-family table lists {name}, which a specialised sealer serves; flag it "
+                "served_for_other_shapes and state the shapes that fall here"
             )
         if name in flagged and not serves(name):
             problems.append(
-                f"{ESTIMATOR_RESIDUAL} flags {name} as served by a specialised sealer, which names it nowhere"
+                f"the estimator-family table flags {name} as served by a specialised sealer, which names it nowhere"
             )
         if name not in residual and not serves(name):
             problems.append(
-                f"estimator {name} is served by no specialised sealer and is not in {ESTIMATOR_RESIDUAL}"
+                f"estimator {name} is served by no specialised sealer and is not in the estimator-family table"
             )
     return problems
 

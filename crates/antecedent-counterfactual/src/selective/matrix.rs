@@ -5,8 +5,8 @@
 //! executed here, keeps its own theorem-scoped route, or is not supported. A request
 //! outside every executed row is a **scientific** refusal that names the
 //! unmet dimension and the declaration that would open it; it is never a cache
-//! miss. The same rows are checked-in registry data in
-//! `assurance/support/cross_world_capability.toml`, and a test fails if the two differ.
+//! miss. The rows below are the single statement of
+//! the matrix; Python reads them through the native binding.
 //!
 //! The matrix does not decide whether draws may be paired: a row only records
 //! that a coupling is required. The pairing decision is the one joint-law rule
@@ -662,7 +662,7 @@ pub fn decide(request: &MatrixRequest) -> MatrixDecision {
             detail: antecedent_core::reason_details::cross_world_execution::CELL_NOT_IN_MATRIX,
             subject,
             remedy: "the quantity, model, conditioning, history and evidence source must match \
-an executed row of the capability matrix (assurance/support/cross_world_capability.toml)",
+an executed row of the capability matrix",
             missing: Vec::new(),
         });
     };

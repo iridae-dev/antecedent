@@ -14930,7 +14930,7 @@ inference_outputs = []
 id = "adaptive_inference.procedure_matrix"
 capability = "adaptive_inference.procedure_matrix"
 consumer_question = "For a given assignment policy, outcome structure, monitoring strategy and stopping rule, does the engine support inference, refuse it, or carry it forward with an owner?"
-theorem = "Registry decision, no estimator theorem. The matrix is a total function of the four axes and is enumerated in full (assurance/support/adaptive_procedures.toml); each cell is supported per inferential paradigm, incoherent, an unpaired of delivered components, or carried forward with an owner. A guarantee for two components never supports their pairing."
+theorem = "Registry decision, no estimator theorem. The matrix is a total function of the four axes and is enumerated in full (the adaptive procedure table); each cell is supported per inferential paradigm, incoherent, an unpaired of delivered components, or carried forward with an owner. A guarantee for two components never supports their pairing."
 reference = "assurance/verification/provenance/adaptive_inference.procedure_matrix.toml"
 guarantee = "semantic_contract_exact"
 graph_class = "Not applicable."
@@ -16327,7 +16327,7 @@ refusals = [
   { detail = "cross_world_execution.invalid_artifact", remedy = "Consume the exported artifact bytes." },
   { detail = "cross_world_execution.cancelled", remedy = "Retry without cancellation." },
   { detail = "cross_world_execution.mechanisms_not_declared", remedy = "Declare the mechanisms and the exogenous law." },
-  { detail = "cross_world_execution.cell_not_in_matrix", remedy = "Match an executed row of assurance/support/cross_world_capability.toml." },
+  { detail = "cross_world_execution.cell_not_in_matrix", remedy = "Match an executed row of the capability matrix." },
   { detail = "cross_world_execution.latent_confounding_not_identified", remedy = "Declare every mechanism and the finite law of every exogenous term, or use an identification route that accepts the latent structure." },
   { detail = "cross_world_execution.incompatible_history", remedy = "Declare the mechanisms for that history or supply their invariance across histories." },
   { detail = "cross_world_execution.evidence_outside_model_support", remedy = "Revise the mechanisms or the evidence." },

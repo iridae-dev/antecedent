@@ -76,8 +76,7 @@ not committed, and a failed call leaves retained abductions unchanged.
 
 ## Capability matrix
 
-The matrix is checked data (`assurance/support/cross_world_capability.toml`, compared with
-`antecedent_counterfactual::selective::matrix::ROWS` by a test). A request
+The matrix is the table `antecedent_counterfactual::selective::matrix::ROWS`. A request
 outside an executed row is a scientific refusal naming the unmet dimension and
 the declaration that would open it; it is not a cache miss. In Python,
 `cw.capability_matrix()` returns the rows and `cw.decide(...)` returns the row a
