@@ -171,7 +171,7 @@ class PublicationTest(unittest.TestCase):
     def test_the_bypass_audit_seed_holds_what_routes_publish(self):
         import gate_compiled_path
 
-        manifest = surfaces.load_toml(REPO_ROOT / surfaces.COMPILED_PATH)
+        manifest = load_toml(REPO_ROOT / surfaces.COMPILED_PATH)
         seed = gate_compiled_path.derived_result_seed(
             REPO_ROOT, manifest, gate_compiled_path.Snapshots(REPO_ROOT))
         self.assertTrue({"VectorTreatment", "StudyResult", "EffectEstimate"} <= seed)

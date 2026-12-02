@@ -16750,3 +16750,22 @@ units = [{ kind = "capability", id = "raw_native.randomized_survival_ipcw" }]
 estimand = "The value antecedent-stats::survival::randomized_survival_ipcw_summary::survival returns for the supplied rows."
 scope = "A raw native publication: the Python function randomized_survival_ipcw calls one Rust operation with no compiled route."
 limitations = "A point publication with no interval; the rows and design are taken as supplied, and no study premise is checked."
+
+[[claim]]
+units = [{ kind = "capability", id = "joint_law.ledger_overlap_and_row_pairing" }]
+estimand = "None: a dependence decision."
+scope = "Propagation inputs with evidence source ids and alignment identities, and an evidence ledger."
+limitations = "Inference claim none; nothing beyond the estimand and scope is claimed."
+theorem = "A propagation input declared independent is accepted only when the ledger establishes its evidence rows disjoint from the others' (shared rows: evidence_double_counted; undeclared: sampling_dependence_unknown). Rows of separate inputs are pairable only when their alignment identities are equal: the same joint alignment id pairs, different ids are alignment_mismatch and independent marginals are index_pairing_refused, so equal draw counts do not make rows pairable."
+reference = "assurance/verification/provenance/joint_law.composed_spread_and_exceedance.toml"
+guarantee = "independence_from_ledger_rows_and_row_pairing_from_real_alignment_identities_no_index_pairing"
+graph_class = "Not applicable."
+question = "Are two propagation inputs independent or pairable by row according to the ledger and their real alignment identities, rather than by strings or draw counts?"
+
+[[claim]]
+units = [{ kind = "capability", id = "cyclic.cyclic_family" }]
+estimand = "None: a joint law of several cyclic evidence reports under a declared dependence."
+scope = "Explicit native cyclic evidence objects composed only under an established draw pairing; source evidence, statistical fit and row-alignment identities stay separate."
+limitations = "Inference claim none; nothing beyond the estimand and scope is claimed. Shared evidence declared independent, an unknown or mismatched pairing, failed slots, incompatible quantity declarations and an uncertainty port without an outcome law are refused."
+graph_class = "Cyclic systems whose evidence reports were produced under their own certified solvability."
+question = "Can the evidence reports of several cyclic systems be composed into one joint law only when their draws are paired by an established alignment and their source evidence is not double counted?"

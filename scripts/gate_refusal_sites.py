@@ -85,6 +85,8 @@ NEVER_MACROS = {
     "option_env",
     "stringify",
     "cfg",
+    # Declares the unit a test ran: its second argument is a unit id, never a refusal detail.
+    "evidence_unit",
 }
 
 
