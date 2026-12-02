@@ -277,8 +277,7 @@ classified still valid, recompute or withdrawn by `transport_revalidation`
 Temporal transport of a policy value is delivered by
 `temporal_policy_transport`, not by the counterfactual route above. None of
 these outputs is a composition bundle node kind, so a bundle cannot carry them. General
-path-specific transport is not supported (see
-`assurance/support/capability_gaps.toml`).
+path-specific transport is not supported.
 
 ## Derived uncertainty, transported vertical and discovery routes
 
