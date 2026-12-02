@@ -486,6 +486,8 @@ mod temporal_admg_path;
 mod temporal_class_effect_core;
 mod temporal_class_mediation_posterior;
 mod temporal_class_point;
+#[cfg(feature = "fuzzing")]
+pub use temporal_class_point::fuzz_temporal_class_point;
 mod temporal_class_posterior;
 mod temporal_class_posterior_response;
 mod temporal_effect_core;

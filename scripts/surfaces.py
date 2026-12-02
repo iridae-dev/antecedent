@@ -13,9 +13,11 @@ A surface element is one way into a unit. Each is computed from code, never list
   compiled_path.toml); the units behind each are those of the route or capability unit the row
   names, read from the compiler's generated unit tables (assurance/support/generated/).
 * `format:<kind>`: an artifact format, by the manifest kind production code seals it under. The
-  units behind it are those of the entry points whose returned result type converts to or from
-  a type the format's module defines, through a production function signature or a `From`
-  implementation.
+  units behind it are those of the routes whose published result types it carries
+  (scripts/publications.py reads which route publishes which type from the
+  `publication.finish(..)` sites) and of the entry points whose returned result type it
+  carries. A format no route publishes into carries no unit's result; the generated listing
+  says so (`no_unit`) and names the files that read it.
 * `boundary:<module>`: an operation boundary an adversarial case probes: a production module a
   campaign mutation plants a defect in, or one whose items a case calls. Every unit is compiled
   by the facade crate, whose dependency closure holds every such module, so every unit is
@@ -23,9 +25,12 @@ A surface element is one way into a unit. Each is computed from code, never list
 
 The relation between surfaces and units is computed on every run and never stored in records.
 assurance/support/generated/surfaces.toml lists the surfaces with what they lower to and the
-fuzz targets, adversarial cases and mutations that reach them. Fuzz targets and adversarial
-cases are attached to a surface by the items their sources call; a mutation reaches the
-boundary of its file and every surface a case that must catch it reaches.
+fuzz targets, adversarial cases and mutations that reach them. A fuzz target or case is
+attached to every surface whose input path its source exercises: an entry point it calls or
+whose input type it builds or decodes, and a format or boundary whose module it calls or whose
+module a production file it enters calls (one hop). A Python entry point carries the evidence of
+the Rust entry its native binding forwards to. A mutation reaches the boundary of its file and
+every surface a case that must catch it reaches.
 
 Records (assurance/surfaces/records.toml) are kept per surface element and kind of evidence,
 never per unit. A record binds the code of its surface and of the units reachable through it
@@ -113,6 +118,8 @@ class Surface:
     cases: list[str] = field(default_factory=list)
     mutations: list[str] = field(default_factory=list)
     names: frozenset = frozenset()  # identifiers a fuzz target or case calls the surface by
+    reason: str = ""  # why no unit is reachable through it, when none is
+    inputs: frozenset = frozenset()  # types an entry point takes: its input path
 
     @property
     def in_closure(self) -> bool:
@@ -122,6 +129,7 @@ class Surface:
 # -- the compiler's unit tables ----------------------------------------------------------------
 
 
+@cache
 def route_units(root: Path) -> tuple[dict[str, set[tuple[str, str]]], set[str]]:
     """Route (PlanRoute name) -> the units it compiles, and the capability unit ids."""
     generated = root / GENERATED_DIR
@@ -297,18 +305,97 @@ def entries(root: Path) -> list[Surface]:
             ))
     merged: dict[str, Surface] = {}
     for surface in found + audited_entries(root, manifest, routes, capabilities):
+        surface.inputs = frozenset(entry_inputs(root, surface.id.removeprefix("entry:"), manifest))
         if surface.id in merged:
             # One path rowed twice (a specialization, or both tables) is one entry point.
             kept = merged[surface.id]
             kept.lowers_to = sorted(set(kept.lowers_to) | set(surface.lowers_to))
             kept.files = sorted(set(kept.files) | set(surface.files))
             kept.units = kept.units | surface.units
+            kept.inputs = kept.inputs | surface.inputs
         else:
             merged[surface.id] = surface
     return list(merged.values())
 
 
+@cache
+def _input_index(root: Path) -> tuple[dict, frozenset]:
+    """Rust function path -> the snapshot function, and the types no input path is made of."""
+    import gate_compiled_path
+    from publications import foundation_types
+
+    functions: dict[str, object] = {}
+    for fn in gate_compiled_path.Snapshots(root).fns:
+        for key in (fn.key, fn.audit_key, fn.registry_key):
+            functions.setdefault(key, fn)
+    # Identifiers, digests and kernels carry no input of their own; the data containers do. A
+    # name no production struct, enum or alias defines (a macro-made index) is not decoded.
+    defined = set().union(*source_index(root).defined.values())
+    return functions, (foundation_types(root) - gate_compiled_path.DATA_TYPES) | frozenset(
+        name for fn in functions.values() for name in _types(fn.params) if name not in defined)
+
+
+@cache
+def _python_natives(root: Path) -> dict[str, set[str]]:
+    """Python function key -> the Rust paths its native bindings reach."""
+    import gate_compiled_path
+
+    manifest = load_toml(root / COMPILED_PATH)
+    reach = gate_compiled_path.python_reach(root, manifest.get("row", []))
+    found: dict[str, set[str]] = {}
+    for function in gate_compiled_path.python_functions(root):
+        reached: set[str] = set()
+        for native in function.natives:
+            reached |= reach.get(native, set())
+        found[function.key] = reached
+    return found
+
+
+def entry_inputs(root: Path, path: str, manifest: dict, seen: frozenset = frozenset()) -> set[str]:
+    """The input path of an entry point: the types its parameters and receiver take, without the
+    execution context and the foundation identifiers. A Python entry point takes what the Rust
+    rows it forwards to take."""
+    import gate_compiled_path
+
+    functions, excluded = _input_index(root)
+    if path.startswith("python/"):
+        found: set[str] = set()
+        for name in _python_natives(root).get(path, set()):
+            if name not in seen:
+                found |= entry_inputs(root, name, manifest, seen | {path})
+        return found
+    fn = functions.get(path)
+    if fn is None or path in seen:
+        return set()
+    names = _types(fn.params) - {"ExecutionContext"}
+    if fn.owner and re.search(r"\bself\b", fn.params):
+        receiver = _types(re.sub(r"<.*$", "", fn.owner).rsplit("::", 1)[-1])
+        names |= receiver
+        # A receiver is made from its constructors' inputs, so those are on the input path too.
+        for made in receiver:
+            names |= _constructor_inputs(root).get(made, set()) - {made}
+    return {name for name in names if name not in excluded}
+
+
+@cache
+def _constructor_inputs(root: Path) -> dict[str, set[str]]:
+    """Type -> the types the public functions that return it take."""
+    functions, _ = _input_index(root)
+    made: dict[str, set[str]] = defaultdict(set)
+    for fn in set(functions.values()):
+        returned = _types(fn.ret)
+        if fn.owner and re.search(r"\bSelf\b", fn.ret):
+            returned |= _types(re.sub(r"<.*$", "", fn.owner).rsplit("::", 1)[-1])
+        taken = _types(fn.params) - {"ExecutionContext"}
+        if fn.owner and re.search(r"\bself\b", fn.params):
+            taken |= _types(re.sub(r"<.*$", "", fn.owner).rsplit("::", 1)[-1])
+        for name in returned:
+            made[name] |= taken
+    return made
+
+
 STUDY_RESULT = "StudyResult"
+STUDY = "study"
 _FAMILY_REFERENCE = re.compile(r"\b(?:PlanRoute|ProgramCell)::(\w+)")
 _UNIT_CONSTANT = re.compile(r"\bunits_generated::(\w+)")
 _UNIT_CONSTANT_DEF = re.compile(r"const (\w+): UnitId =\s*UnitId::new\(\"([^\"]+)\"\)")
@@ -394,44 +481,121 @@ def format_kinds(root: Path) -> dict[str, set[Path]]:
     return kinds
 
 
-def formats(root: Path, entry_surfaces: list[Surface]) -> list[Surface]:
-    import gate_compiled_path
+def study_units(root: Path) -> frozenset:
+    """Every unit the study compiler lowers: the matrix cells, their constructions and the
+    graphless rows."""
+    routes, _ = route_units(root)
+    return frozenset(unit for units in routes.values() for unit in units if unit[0] != "capability")
 
-    index = source_index(root)
+
+def _route_targets(root: Path, names: set[str]) -> set[tuple[str, str]]:
+    routes, capabilities = route_units(root)
+    units: set[tuple[str, str]] = set()
+    for name in names:
+        if name == STUDY:
+            units |= study_units(root)
+        units |= routes.get(name, set())
+        if name in capabilities:
+            units.add(("capability", name))
+    return units
+
+
+def formats(root: Path, entry_surfaces: list[Surface]) -> list[Surface]:
+    """Each manifest kind, with the routes that publish the result types it carries.
+
+    A route publishes a result through `publication.finish(..)` (scripts/publications.py). A
+    format carries a route's result when one of the route's publishing functions returns a type
+    the format's module defines or converts to or from (one hop), or when the publishing
+    function's file names something only the format's module defines: a type, a public
+    function, or the module path. An entry point of the compiled-path classification whose
+    returned type the format carries adds its units too: a kernel result a unit's owner row
+    returns is published by that unit even where no publication site names the format. A format
+    neither reaches carries no unit's result; the generated listing says so and which files
+    seal or read it."""
+    import gate_compiled_path
+    from publications import publishers
+
     snapshots = gate_compiled_path.Snapshots(root)
     functions = {}
     for fn in snapshots.fns:
         functions.setdefault(fn.key, fn)
+    # What an entry returns; an entry returning its own type (`Self`) also returns what that
+    # type's consumer methods read out of it (classified `consumer`: they read a result a unit
+    # sealed), so a format sealing the state such a method exports carries the entry's result.
+    consumers = {row["path"] for row in load_toml(root / COMPILED_PATH).get("row", [])
+                 if row.get("disposition") == "consumer"}
+    exposed: dict[str, set[str]] = defaultdict(set)
+    for fn in snapshots.fns:
+        if fn.owner and fn.key in consumers:
+            exposed[fn.owner] |= _types(fn.ret)
     returned: dict[str, set[str]] = {}
     for surface in entry_surfaces:
-        path = surface.id.removeprefix("entry:")
-        fn = functions.get(path)
-        if fn is not None:
-            returned[surface.id] = _types(fn.ret)
-    by_id = {surface.id: surface for surface in entry_surfaces}
+        fn = functions.get(surface.id.removeprefix("entry:"))
+        if fn is None:
+            continue
+        returned[surface.id] = _types(fn.ret)
+        if fn.owner and re.search(r"\bSelf\b", fn.ret):
+            returned[surface.id] |= exposed[fn.owner]
+    entry_units = {surface.id: surface.units for surface in entry_surfaces}
+
+    index = source_index(root)
+    definers: dict[str, int] = defaultdict(int)
+    for names in index.defined.values():
+        for name in names:
+            definers[name] += 1
+    by_file: dict[Path, list] = defaultdict(list)
+    for publisher in publishers(root):
+        by_file[publisher.path].append(publisher)
+    words = {path: set(_TYPE_WORD.findall(index.texts[path])) for path in by_file}
     found: list[Surface] = []
     for kind, paths in sorted(format_kinds(root).items()):
         defined: set[str] = set()
         names: set[str] = {kind}
+        modules: set[str] = set()
         for path in paths:
             defined |= index.defined[path]
             names |= distinctive(index, path)
-            names.add(module_of(root, path) + "::")
+            module = module_of(root, path) + "::"
+            names.add(module)
+            modules.add(module.split("::")[-2] + "::")
         carried = set(defined)
         for name in defined:
             carried |= index.conversions.get(name, set())
-
-        units: set[tuple[str, str]] = set()
-        through: list[str] = []
-        for entry_id, types in returned.items():
-            if types & carried:
-                units |= by_id[entry_id].units
-                through.append(entry_id)
+        own = {name for name in defined if definers[name] == 1 and not name.endswith("Error")}
+        functions = {name for name in names if not name.endswith("::") and name != kind}
+        routes: set[str] = set()
+        spelled = re.compile("|".join([rf"\b{re.escape(module)}" for module in sorted(modules)]
+                                      + [rf"\b{re.escape(name)}\b" for name in sorted(functions)]))
+        for path, publishing in by_file.items():
+            names_format = (path in paths or not own.isdisjoint(words[path])
+                            or spelled.search(index.texts[path]) is not None)
+            for publisher in publishing:
+                if names_format or publisher.types & carried:
+                    routes |= publisher.routes
+        units = set(_route_targets(root, routes))
+        through = {entry_id for entry_id, types in returned.items()
+                   if entry_units[entry_id] and not types.isdisjoint(carried)}
+        for reached in {entry_units[entry_id] for entry_id in through}:
+            units |= reached
+        routes |= through
+        reason = ""
+        if not units:
+            module_spelled = re.compile("|".join(rf"\b{re.escape(module)}" for module in sorted(modules)))
+            readers = sorted(
+                other.relative_to(root).as_posix() for other, text in index.texts.items()
+                if other not in paths and (not own.isdisjoint(_TYPE_WORD.findall(text))
+                                           or module_spelled.search(text)))
+            reason = ("no route's publishing function returns a type it carries and no publishing "
+                      "file or entry point names its types, functions or module: it carries no "
+                      "unit's result" + (f"; read by {', '.join(readers[:6])}"
+                                         + (f" and {len(readers) - 6} more" if len(readers) > 6 else "")
+                                         if readers else "; no other production file reads it"))
         crates = sorted({crate_of(root, path) for path in paths}) or ["antecedent-io-core"]
         found.append(Surface(
             id=f"format:{kind}", kind="format", crate=crates[0],
             files=sorted(path.relative_to(root).as_posix() for path in paths),
-            lowers_to=sorted(through), units=frozenset(units), names=frozenset(names),
+            lowers_to=sorted(routes), units=frozenset(units),
+            names=frozenset(names), reason=reason,
         ))
     return found
 
@@ -474,7 +638,27 @@ def case_text(root: Path, case: dict) -> str:
                 following = re.search(r"\n(?:def |class |@)", text[match.end():])
                 parts.append(text[match.start(): match.end() + (following.start() if following else len(text))])
         else:
-            parts.append(_body(text, case["test"], pattern))
+            parts.append(_rust_case_text(text, case["test"], pattern))
+    return "\n".join(parts)
+
+
+def _rust_case_text(text: str, test: str, pattern: str) -> str:
+    """A Rust test's body with the bodies of the functions and macros of its file it calls,
+    followed transitively: a helper that builds the inputs is part of the case."""
+    defined = set(re.findall(r"\bfn\s+(\w+)", text))
+    macros = set(re.findall(r"\bmacro_rules!\s*(\w+)", text))
+    seen = {test}
+    pending = [_body(text, test, pattern)]
+    parts = []
+    while pending:
+        body = pending.pop()
+        parts.append(body)
+        for name in set(re.findall(r"\b(\w+)\s*(?:::\s*<[^>]*>\s*)?\(", body)) & defined - seen:
+            seen.add(name)
+            pending.append(_body(text, name, pattern))
+        for name in set(re.findall(r"\b(\w+)!", body)) & macros - seen:
+            seen.add(name)
+            pending.append(_body(text, name, r"\bmacro_rules!\s*{name}\b"))
     return "\n".join(parts)
 
 
@@ -484,23 +668,38 @@ def _named(text: str, name: str) -> bool:
     return re.search(rf"\b{re.escape(name)}\b", text) is not None
 
 
+_PATTERNS: dict[tuple[str, frozenset], tuple[re.Pattern, ...]] = {}
+
+
+def _patterns(surface: Surface) -> tuple[re.Pattern, ...]:
+    """The patterns a source must match to call a surface: for an entry point every name (all
+    must match), for a format or boundary one alternation (any)."""
+    key = (surface.id, surface.names)
+    if key not in _PATTERNS:
+        if surface.kind == "entry":
+            _PATTERNS[key] = tuple(re.compile(rf"\b{re.escape(name)}\b") for name in sorted(surface.names))
+        else:
+            kind = surface.id.removeprefix("format:")
+            spelled = []
+            for name in sorted(surface.names):
+                if name.endswith("::"):
+                    spelled.append(rf"\b{re.escape(name)}")
+                elif surface.kind == "format" and name == kind:
+                    spelled.append(re.escape(f'"{name}"'))
+                else:
+                    spelled.append(rf"\b{re.escape(name)}\b")
+            _PATTERNS[key] = (re.compile("|".join(spelled)),) if spelled else ()
+    return _PATTERNS[key]
+
+
 def _calls(text: str, surface: Surface) -> bool:
     """Whether a fuzz target or case source calls the surface: an entry point by its function and
     its owner (or module) together, a format or boundary by its module path, a distinctive public
     function of its module, or (a format) its quoted manifest kind."""
+    patterns = _patterns(surface)
     if surface.kind == "entry":
-        return all(re.search(rf"\b{re.escape(name)}\b", text) for name in surface.names)
-    kind = surface.id.removeprefix("format:")
-    for name in surface.names:
-        if name.endswith("::"):
-            if re.search(rf"\b{re.escape(name)}", text):
-                return True
-        elif surface.kind == "format" and name == kind:
-            if f'"{name}"' in text:
-                return True
-        elif re.search(rf"\b{re.escape(name)}\b", text):
-            return True
-    return False
+        return bool(patterns) and all(pattern.search(text) for pattern in patterns)
+    return bool(patterns) and patterns[0].search(text) is not None
 
 
 def boundaries(root: Path, campaign: dict) -> list[Surface]:
@@ -532,20 +731,164 @@ def fuzz_targets(root: Path) -> dict[str, str]:
     return targets
 
 
+_CONSTRUCTS = re.compile(
+    r"\b([A-Z]\w*)\s*(?:::\s*[a-z_]\w*\s*[(<:]|::\s*[A-Z]\w*|\{)"
+    r"|\b(?:from|decode|deserialize)\w*\s*::\s*<\s*(?:[\w:]+::)?([A-Z]\w*)\s*>")
+_CALLED = re.compile(r"\b([a-z_]\w*)\s*(?:::\s*<[^>]*>\s*)?\(")
+
+
+def constructed(text: str) -> set[str]:
+    """Types a source builds or decodes: a constructor or method call `T::new(..)`, a variant
+    `T::Variant`, a literal `T { .. }`, or a decode `from_slice::<T>(..)`. A bare turbofish such
+    as `size_of::<T>()` builds nothing and does not count."""
+    return {a or b for a, b in _CONSTRUCTS.findall(text)}
+
+
+@cache
+def _definers(root: Path) -> tuple[dict[str, set[Path]], dict[str, set[Path]]]:
+    """Type -> the production files that define it; public function -> the one file defining it
+    (functions several files define name no file)."""
+    index = source_index(root)
+    types: dict[str, set[Path]] = defaultdict(set)
+    functions: dict[str, set[Path]] = defaultdict(set)
+    for path, names in index.defined.items():
+        for name in names:
+            types[name].add(path)
+    for path, names in index.functions.items():
+        for name in names:
+            if index.definers[name] == 1 and len(name) >= 10:
+                functions[name].add(path)
+    return types, functions
+
+
+def entered(root: Path, text: str) -> set[Path]:
+    """The production files a source enters: those defining a type it builds or a distinctive
+    public function it calls."""
+    types, functions = _definers(root)
+    files: set[Path] = set()
+    for name in constructed(text):
+        files |= types.get(name, set())
+    for name in set(_CALLED.findall(text)):
+        files |= functions.get(name, set())
+    return files
+
+
+_RELATIVE_PATH = re.compile(r"\b(crate|self|(?:super::)*super)::((?:\w+::)*\w+)")
+_CHILD_MODULE = re.compile(r"^\s*(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;", re.M)
+
+
+@cache
+def module_references(root: Path, path: Path) -> frozenset:
+    """The absolute module paths a production file refers to by a path relative to its crate or
+    itself: `crate::a::b`, `self::a`, `super::a` (each `super` one module up) and a child module
+    it declares (`mod a;`). `crate::analysis::x::lower(..)` in the facade names
+    `antecedent::analysis::x`, the module the absolute spelling names."""
+    text = source_index(root).texts[path]
+    module = module_of(root, path).split("::")
+    crate = module[0]
+    found = set()
+    for anchor, rest in _RELATIVE_PATH.findall(text):
+        if anchor == "crate":
+            base = [crate]
+        elif anchor == "self":
+            base = module
+        else:
+            ups = anchor.count("super")
+            if ups >= len(module):
+                continue
+            base = module[: len(module) - ups]
+        found.add("::".join([*base, *rest.split("::")]))
+    for child in _CHILD_MODULE.findall(text):
+        found.add("::".join([*module, child]))
+    return frozenset(found)
+
+
+def _file_names(root: Path, path: Path, surface: Surface) -> bool:
+    """Whether a production file calls a format or boundary (`_calls`), or refers to its module
+    by a path relative to its own crate or module."""
+    if _calls(source_index(root).texts[path], surface):
+        return True
+    modules = [name[:-2] for name in surface.names if name.endswith("::")]
+    return any(reference == module or reference.startswith(module + "::")
+               for reference in module_references(root, path) for module in modules)
+
+
+def exercises(root: Path, text: str, surface: Surface, files: set[Path], named: dict,
+              built: set[str] | None = None) -> bool:
+    """Whether a fuzz target or case source exercises a surface's input path.
+
+    An entry point: the source calls it (`_calls`), or builds or decodes one of the types it
+    takes (`Surface.inputs`). A format or boundary: the source calls it, or enters a production
+    file that is the surface's own or that calls it, by its absolute path or a path relative to
+    the file's crate or module (one hop: a public decoder or constructor the source calls runs
+    the private module behind it)."""
+    if _calls(text, surface):
+        return True
+    if surface.kind == "entry":
+        return not surface.inputs.isdisjoint(constructed(text) if built is None else built)
+    own = {root / rel for rel in surface.files}
+    if not own.isdisjoint(files):
+        return True
+    for path in files:
+        key = (path, surface.id)
+        if key not in named:
+            named[key] = _file_names(root, path, surface)
+        if named[key]:
+            return True
+    return False
+
+
+_RAW_PRODUCT = re.compile(r'"raw_native\.(\w+)",\s*"[\w-]+::((?:\w+::)*\w+)"')
+RAW_NATIVE_RS = Path("crates/antecedent/src/support/raw_native.rs")
+
+
+def _inherit_python_evidence(root: Path, surfaces: list[Surface], by_id: dict,
+                             case_surfaces: dict) -> None:
+    """A Python entry point's input path is the Rust entry its native binding forwards to, so it
+    carries that entry's fuzz targets and cases. A raw native product forwards to the kernel
+    function its `raw_products!` row names."""
+    table = root / RAW_NATIVE_RS
+    raw = dict(_RAW_PRODUCT.findall(table.read_text(encoding="utf-8"))) if table.is_file() else {}
+    rust = {surface.id.removeprefix("entry:"): surface for surface in surfaces
+            if surface.kind == "entry" and not surface.id.startswith("entry:python/")}
+    by_tail: dict[str, list[Surface]] = defaultdict(list)
+    for path, surface in rust.items():
+        by_tail["::".join(path.split("::")[-2:])].append(surface)
+    natives = _python_natives(root)
+    for surface in surfaces:
+        if not surface.id.startswith("entry:python/"):
+            continue
+        reached: list[Surface] = []
+        for path in natives.get(surface.id.removeprefix("entry:"), set()):
+            if path in rust:
+                reached.append(rust[path])
+            elif path.rsplit("::", 1)[-1] in raw and "raw_native" in path:
+                reached += by_tail.get("::".join(raw[path.rsplit("::", 1)[-1]].split("::")[-2:]), [])
+        for target in reached:
+            surface.fuzz = sorted(set(surface.fuzz) | set(target.fuzz))
+            surface.cases = sorted(set(surface.cases) | set(target.cases))
+            for case_id in target.cases:
+                case_surfaces[case_id].add(surface.id)
+
+
 def attach(root: Path, surfaces: list[Surface], campaign: dict) -> None:
-    """Attach fuzz targets, cases and mutations to the surfaces their sources call."""
+    """Attach fuzz targets, cases and mutations to the surfaces whose input path they exercise."""
     targets = fuzz_targets(root)
     cases = {case["id"]: case_text(root, case) for case in campaign.get("cases", [])}
     case_surfaces: dict[str, set[str]] = defaultdict(set)
+    files = {name: entered(root, text) for name, text in {**targets, **cases}.items() if text}
+    built = {name: constructed(text) for name, text in {**targets, **cases}.items() if text}
+    named: dict = {}
     for surface in surfaces:
         for target, text in targets.items():
-            if _calls(text, surface):
+            if exercises(root, text, surface, files[target], named, built[target]):
                 surface.fuzz.append(target)
         for case_id, text in cases.items():
-            if text and _calls(text, surface):
+            if text and exercises(root, text, surface, files[case_id], named, built[case_id]):
                 surface.cases.append(case_id)
                 case_surfaces[case_id].add(surface.id)
     by_id = {surface.id: surface for surface in surfaces}
+    _inherit_python_evidence(root, surfaces, by_id, case_surfaces)
     for mutation in campaign.get("mutations", []):
         reached = {f"boundary:{module_of(root, root / mutation['file'])}"}
         for case_id in mutation.get("caught_by", []):
@@ -610,6 +953,8 @@ def render_generated(surfaces: list[Surface]) -> str:
         if surface.lowers_to:
             out.append(f"lowers_to = {_toml_list(surface.lowers_to)}")
         out.append(f"units = {len(surface.units)}")
+        if surface.reason:
+            out.append(f"no_unit = {json.dumps(surface.reason)}")
         for name in ("fuzz", "cases", "mutations"):
             values = getattr(surface, name)
             if values:

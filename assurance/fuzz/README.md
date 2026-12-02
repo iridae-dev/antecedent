@@ -75,6 +75,28 @@ Artifact and declaration parsers:
 - `decision_json` — `contract_from_json` and `contract_from_json_refusal` (there is no
   `result_from_json`; results export JSON only). A stored identity is ignored.
 
+Grouped targets. Each runs one decoder, constructor or entry point per input, chosen by the
+first byte. `scripts/surfaces.py` credits a target to every surface whose input path it
+exercises: an artifact format or operation boundary whose module (or a file that calls it) the
+target enters, and an entry point that takes a type the target builds or decodes. Nothing lists
+which target covers what.
+
+- `formats_io`, `formats_io_core`, `formats_design`, `formats_facade` — the byte decoders of the
+  artifact formats in each crate (checked and unchecked, with a retained identity where one exists)
+- `table_ingest` — tabular, time-series, panel, multi-environment and network data from fuzzed
+  columns
+- `graph_inputs` — DAG, ADMG, temporal DAG and selection diagram construction from fuzzed edges
+- `study_inputs` — study build and prepare over a fuzzed table, graph and query
+- `estimator_inputs`, `decision_inputs`, `handle_inputs_a`, `handle_inputs_b`, `tail_inputs_a`,
+  `tail_inputs_b` — the requests, options and compiled handles the entry points take
+- `raw_numeric_entries` — entry points whose inputs are plain numbers, called directly
+- `entry_handles` — transport, bridge, typed-mechanism, excitation and batch entry points called on
+  inputs they build
+- `boundaries_kernel`, `boundaries_facade_a`, `boundaries_facade_b` — the public functions that run
+  each operation boundary the adversarial campaign plants defects in
+- `boundaries_compiled` — the compiled handles (intervals, scenarios, chain recovery, nested
+  Markov, preference learning, propagation chains) that run the remaining boundaries
+
 ## Corpus and scope
 
 Seed each target from a valid exported artifact of its kind (the golden fixtures

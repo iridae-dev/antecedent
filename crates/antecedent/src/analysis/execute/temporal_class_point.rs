@@ -1254,6 +1254,27 @@ fn load_class_posterior_cache(
     Ok((Arc::new(cache), false))
 }
 
+/// Classify `study`'s query as this module does and, for a query of the temporal class point
+/// family, run the study: its class point, cross-world probe and endpoints run in this module.
+/// A fuzz target reaches it through [`crate::analysis::fuzzing`]. Returns whether the query is
+/// of the family.
+///
+/// # Errors
+///
+/// The refusal of running `study`.
+#[cfg(feature = "fuzzing")]
+pub fn fuzz_temporal_class_point(
+    study: &crate::Study,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<bool, crate::error::CausalError> {
+    let family = temporal_class_point_family(&study.query);
+    let _ = cross_world_identification_probe(&study.query);
+    if family {
+        study.run(ctx)?;
+    }
+    Ok(family)
+}
+
 #[cfg(test)]
 mod posterior_mass_tests {
     use super::*;

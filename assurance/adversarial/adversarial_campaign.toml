@@ -1462,6 +1462,414 @@ test = "site_joint_panel_population_reference_released_digest_still_replays"
 
 # Deliberately introduced defects. Each must be caught by at least one named case.
 
+[[cases]]
+id = "surface.accepted_excitation_continuations_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_accepted_excitation_refuses_continuations_and_draws_outside_its_kernel"
+
+[[cases]]
+id = "surface.release_law_identity_follows_draw"
+kind = "changing"
+runner = "rust"
+test = "a_prepared_release_law_changes_identity_with_the_draw_and_keeps_it_when_repeated"
+
+[[cases]]
+id = "surface.excluded_shock_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_excluded_shock_refuses_what_is_not_a_lag_count_query"
+
+[[cases]]
+id = "surface.forecast_assessment_origins_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_forecast_assessment_refuses_unordered_origins_and_unreachable_targets"
+
+[[cases]]
+id = "surface.forecast_assessment_ignores_future"
+kind = "changing"
+runner = "rust"
+test = "a_forecast_assessment_ignores_events_after_each_cutoff"
+
+[[cases]]
+id = "surface.marked_challenge_scope_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_marked_challenge_reads_its_own_kernel_and_refuses_scopes_outside_its_domain"
+
+[[cases]]
+id = "surface.release_comparison_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_release_comparison_scores_only_ordered_releases_under_the_agreed_kernel"
+
+[[cases]]
+id = "surface.scenario_invariance_report_refused"
+kind = "invalid"
+runner = "rust"
+test = "scenario_invariance_refuses_a_report_that_does_not_describe_the_prepared_set"
+
+[[cases]]
+id = "surface.cross_world_seal_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_cross_world_request_is_sealed_only_under_coupled_worlds_and_a_held_declaration"
+
+[[cases]]
+id = "surface.general_temporal_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_general_temporal_request_refuses_what_its_evaluator_refuses"
+
+[[cases]]
+id = "surface.selective_temporal_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_selective_temporal_request_refuses_and_keeps_the_retained_state"
+
+[[cases]]
+id = "surface.nested_counterfactual_freeze_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_nested_counterfactual_refuses_freeze_sets_and_variables_outside_its_model"
+
+[[cases]]
+id = "surface.external_cyclic_request_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_external_cyclic_request_refuses_shapes_outside_its_limits_and_keeps_world_order"
+
+[[cases]]
+id = "surface.pag_identification_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_pag_identification_refuses_declarations_and_retains_a_stop_only_on_request"
+
+[[cases]]
+id = "surface.patient_surrogate_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_patient_surrogate_request_refuses_what_does_not_identify_the_principal_stratum"
+
+[[cases]]
+id = "surface.patient_surrogate_identity_follows_evidence"
+kind = "changing"
+runner = "rust"
+test = "a_patient_surrogate_result_changes_identity_with_the_evidence_it_was_computed_from"
+
+[[cases]]
+id = "surface.compiled_compact_refit_binds_identity_rows_learner"
+kind = "changing"
+runner = "rust"
+test = "a_compiled_compact_refit_binds_identity_rows_and_learner_and_stops_on_limits"
+
+[[cases]]
+id = "surface.bundled_compact_refit_needs_retained_identity"
+kind = "changing"
+runner = "rust"
+test = "a_bundled_compact_model_refit_needs_the_retained_bundle_identity_and_node"
+
+[[cases]]
+id = "surface.compiled_adaptive_interval_refuses_undeclared_look"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_adaptive_interval_refuses_an_undeclared_look_and_binds_its_prior"
+
+[[cases]]
+id = "surface.compiled_choice_interval_refuses_undeclared_look"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_choice_interval_refuses_an_undeclared_look_and_binds_its_request"
+
+[[cases]]
+id = "surface.compiled_count_fitted_interval_refuses_levels"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_count_fitted_interval_refuses_levels_outside_the_unit_interval"
+
+[[cases]]
+id = "surface.compiled_bias_aware_dose_grid_refuses_bounds"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_bias_aware_dose_grid_refuses_a_negative_bound_and_an_observational_design"
+
+[[cases]]
+id = "surface.compiled_discovered_transport_refuses_bound_and_target"
+kind = "invalid"
+runner = "rust"
+test = "a_compiled_discovered_transport_refuses_a_zero_bound_and_a_target_outside_the_structure"
+
+[[cases]]
+id = "surface.categorical_candidate_refuses_repeated_subjects"
+kind = "invalid"
+runner = "rust"
+test = "a_categorical_posterior_candidate_refuses_repeated_subjects_and_a_resealed_source"
+
+[[cases]]
+id = "surface.mnar_fixed_shift_refuses_bad_sources"
+kind = "invalid"
+runner = "rust"
+test = "a_prepared_mnar_fixed_shift_reports_the_reference_interval_and_refuses_bad_sources"
+
+[[cases]]
+id = "surface.pooled_interval_candidate_refuses_stale_results"
+kind = "changing"
+runner = "rust"
+test = "a_pooled_interval_candidate_refuses_unknown_and_withdrawn_results"
+
+[[cases]]
+id = "surface.compiled_split_effect_refuses_padded_sources"
+kind = "changing"
+runner = "rust"
+test = "a_compiled_split_effect_measures_its_source_and_refuses_padded_or_cut_sources"
+
+[[cases]]
+id = "surface.compiled_parent_set_effect_refuses_padded_sources"
+kind = "changing"
+runner = "rust"
+test = "a_compiled_parent_set_effect_measures_its_source_and_refuses_padded_or_cut_sources"
+
+[[cases]]
+id = "surface.measured_sampled_recovery_refuses_other_premises"
+kind = "changing"
+runner = "rust"
+test = "a_measured_sampled_recovery_refuses_other_premises_data_and_edited_bytes"
+
+[[cases]]
+id = "surface.temporal_interval_refuses_other_seal"
+kind = "changing"
+runner = "rust"
+test = "a_temporal_interval_artifact_measures_only_against_its_retained_seal"
+
+[[cases]]
+id = "surface.z_transport_independent_components_refused"
+kind = "invalid"
+runner = "rust"
+test = "z_transport_independent_components_refuse_what_is_not_disconnected"
+
+[[cases]]
+id = "surface.z_transport_factorized_components_refused"
+kind = "invalid"
+runner = "rust"
+test = "z_transport_factorized_components_refuse_what_does_not_factorize"
+
+[[cases]]
+id = "surface.z_transport_components_operand_order_free"
+kind = "preserving"
+runner = "rust"
+test = "z_transport_components_give_one_law_whichever_operand_is_first"
+
+[[cases]]
+id = "surface.transported_cohort_effect_refused"
+kind = "invalid"
+runner = "rust"
+test = "transported_cohort_effect_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.transported_cohort_effect_row_order_free"
+kind = "preserving"
+runner = "rust"
+test = "transported_cohort_effect_mean_is_the_same_for_any_row_and_feature_order"
+
+[[cases]]
+id = "surface.transported_policy_refused"
+kind = "invalid"
+runner = "rust"
+test = "transported_policy_evaluation_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.transported_policy_diagram_order_free"
+kind = "preserving"
+runner = "rust"
+test = "transported_policy_evaluation_is_the_same_for_any_diagram_order"
+
+[[cases]]
+id = "surface.temporal_policy_refused"
+kind = "invalid"
+runner = "rust"
+test = "temporal_policy_evaluation_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.adaptive_trial_transport_refused"
+kind = "invalid"
+runner = "rust"
+test = "adaptive_trial_transport_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.transported_path_specific_refused"
+kind = "invalid"
+runner = "rust"
+test = "transported_path_specific_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.transported_path_specific_support_order_free"
+kind = "preserving"
+runner = "rust"
+test = "transported_path_specific_contrast_is_the_same_for_any_support_order"
+
+[[cases]]
+id = "surface.linear_gaussian_transport_refused"
+kind = "invalid"
+runner = "rust"
+test = "linear_gaussian_transport_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.linear_gaussian_transport_identity_order_free"
+kind = "preserving"
+runner = "rust"
+test = "linear_gaussian_transport_identity_ignores_listing_order_and_tracks_numbers"
+
+[[cases]]
+id = "surface.typed_mechanism_fit_refused"
+kind = "invalid"
+runner = "rust"
+test = "typed_mechanism_fit_and_refit_refuse_malformed_specifications_and_data"
+
+[[cases]]
+id = "surface.typed_mechanism_transport_refused"
+kind = "invalid"
+runner = "rust"
+test = "typed_mechanism_transport_refuses_each_unmet_premise"
+
+[[cases]]
+id = "surface.typed_mechanism_transport_identity_order_free"
+kind = "preserving"
+runner = "rust"
+test = "typed_mechanism_transport_identity_ignores_listing_order_and_tracks_target_data"
+
+[[cases]]
+id = "surface.typed_transported_contrast_refused"
+kind = "invalid"
+runner = "rust"
+test = "typed_transported_contrast_refuses_what_it_documents"
+
+[[cases]]
+id = "surface.sampled_transport_artifact_counts_refused"
+kind = "invalid"
+runner = "rust"
+test = "sampled_counterfactual_transport_artifact_refuses_unusable_counts"
+
+[[cases]]
+id = "surface.sampled_transport_artifact_resealed_edit_refused"
+kind = "changing"
+runner = "rust"
+test = "sampled_counterfactual_transport_artifact_refuses_resealed_edits_and_stale_identity"
+
+[[cases]]
+id = "surface.pcmci_plus_frame_alpha"
+kind = "invalid"
+runner = "rust"
+test = "pcmci_plus_frame_run_refuses_alpha_outside_the_open_unit_interval"
+
+[[cases]]
+id = "surface.pcmci_plus_unknown_variable_short_series"
+kind = "invalid"
+runner = "rust"
+test = "pcmci_plus_run_refuses_unknown_variable_and_series_shorter_than_the_window"
+
+[[cases]]
+id = "surface.jpcmci_plus_run_inputs"
+kind = "invalid"
+runner = "rust"
+test = "jpcmci_plus_run_refuses_invalid_levels_variables_and_windows"
+
+[[cases]]
+id = "surface.facade_jpcmci_plus_discovery"
+kind = "invalid"
+runner = "rust"
+test = "facade_jpcmci_plus_discovery_refuses_invalid_alpha_and_empty_variables"
+
+[[cases]]
+id = "surface.environment_holdout_splits"
+kind = "invalid"
+runner = "rust"
+test = "environment_holdout_refuses_overlapping_empty_and_single_environment_splits"
+
+[[cases]]
+id = "surface.synthetic_null_configuration"
+kind = "invalid"
+runner = "rust"
+test = "synthetic_null_calibration_refuses_degenerate_configurations"
+
+[[cases]]
+id = "surface.published_stability_tabulation"
+kind = "invalid"
+runner = "rust"
+test = "published_stability_frequencies_refuse_degenerate_tabulations"
+
+[[cases]]
+id = "surface.decomposition_selection_alignment"
+kind = "invalid"
+runner = "rust"
+test = "decomposition_selection_refuses_misaligned_and_massless_laws"
+
+[[cases]]
+id = "surface.decomposition_selection_slot_order"
+kind = "preserving"
+runner = "rust"
+test = "decomposition_selection_totals_are_unchanged_by_slot_order"
+
+[[cases]]
+id = "surface.causal_forest_fit_inputs"
+kind = "invalid"
+runner = "rust"
+test = "causal_forest_fit_refuses_degenerate_settings_and_inputs"
+
+[[cases]]
+id = "surface.causal_forest_fit_factories_inputs"
+kind = "invalid"
+runner = "rust"
+test = "causal_forest_fit_with_factories_refuses_degenerate_settings_and_targets"
+
+[[cases]]
+id = "surface.causal_forest_score_table_inputs"
+kind = "invalid"
+runner = "rust"
+test = "causal_forest_score_table_refuses_other_targets_and_non_binary_treatment"
+
+[[cases]]
+id = "surface.noise_table_sample_inputs"
+kind = "invalid"
+runner = "rust"
+test = "noise_table_sample_refuses_zero_rows_invalid_overlays_and_unfitted_mechanisms"
+
+[[cases]]
+id = "surface.noise_table_sample_seed"
+kind = "preserving"
+runner = "rust"
+test = "noise_table_sample_reproduces_under_a_seed_and_ignores_the_overlay"
+
+[[cases]]
+id = "surface.discretized_from_spec_inputs"
+kind = "invalid"
+runner = "rust"
+test = "discretized_from_spec_refuses_cycles_nonpositive_scales_and_bad_plans"
+
+[[cases]]
+id = "surface.discretized_new_plan"
+kind = "invalid"
+runner = "rust"
+test = "discretized_new_refuses_plan_defects_on_a_compiled_composition"
+
+[[cases]]
+id = "surface.discretized_mean_contrast_inputs"
+kind = "invalid"
+runner = "rust"
+test = "discretized_mean_contrast_refuses_unknown_names_levels_and_nonfinite_weights"
+
+[[cases]]
+id = "surface.discretized_mean_contrast_equal_arms"
+kind = "preserving"
+runner = "rust"
+test = "discretized_mean_contrast_of_equal_arms_is_exactly_zero"
+
+[[cases]]
+id = "surface.msm_sensitivity_shape_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_marginal_sensitivity_artifact_is_read_only_in_its_own_shape"
+
 [[mutations]]
 id = "relay_accepts_any_change_from_a_positive_status"
 file = "crates/antecedent-contract/src/claim.rs"
@@ -2431,6 +2839,318 @@ kind = "changing"
 runner = "facade"
 test = "site_design_based_randomized_slot_names_its_covariates"
 
+[[cases]]
+id = "surface.graph_data_mismatch_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_graph_that_does_not_describe_the_data_is_refused_for_every_data_kind"
+
+[[cases]]
+id = "surface.missing_column_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_query_naming_a_missing_column_is_refused"
+
+[[cases]]
+id = "surface.empty_or_inconsistent_data_refused"
+kind = "invalid"
+runner = "rust"
+test = "empty_or_inconsistent_data_inputs_are_refused"
+
+[[cases]]
+id = "surface.refused_coordinate_not_run"
+kind = "invalid"
+runner = "rust"
+test = "a_refused_query_and_graph_class_pair_is_refused_not_run"
+
+[[cases]]
+id = "surface.overlap_thresholds_refused"
+kind = "invalid"
+runner = "rust"
+test = "overlap_thresholds_outside_the_open_interval_are_refused"
+
+[[cases]]
+id = "surface.refutation_target_refused_and_bound"
+kind = "invalid"
+runner = "rust"
+test = "a_refutation_target_is_refused_without_labelled_coordinates_and_binds_its_parts"
+
+[[cases]]
+id = "surface.posterior_request_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_posterior_request_with_an_invalid_scale_or_an_unconstructed_kind_is_refused"
+
+[[cases]]
+id = "surface.fit_options_refused"
+kind = "invalid"
+runner = "rust"
+test = "invalid_fit_options_are_refused_before_the_fit"
+
+[[cases]]
+id = "surface.decision_draws_identity"
+kind = "preserving"
+runner = "rust"
+test = "decision_draws_keep_identity_under_reordering_and_refuse_invalid_carriers"
+
+[[cases]]
+id = "surface.distribution_artifact_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_distribution_artifact_refuses_invalid_draws_and_separates_pairing_identities"
+
+[[cases]]
+id = "surface.external_prior_source_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_external_prior_source_refuses_invalid_weights_and_strengths"
+
+[[cases]]
+id = "surface.compiled_model_order"
+kind = "preserving"
+runner = "rust"
+test = "a_compiled_model_orders_nodes_after_their_parents"
+
+[[cases]]
+id = "surface.retained_identity_bound"
+kind = "changing"
+runner = "rust"
+test = "a_retained_identity_of_other_bytes_is_refused_and_the_matching_one_admitted"
+
+[[cases]]
+id = "surface.unreadable_and_kind_swapped_refused"
+kind = "invalid"
+runner = "rust"
+test = "unreadable_and_kind_swapped_bytes_are_refused_by_every_decoder"
+
+[[cases]]
+id = "surface.frozen_scores_stale_identity"
+kind = "changing"
+runner = "rust"
+test = "a_stale_expected_identity_is_refused_and_a_flipped_byte_never_admits_another_table"
+
+[[cases]]
+id = "surface.frozen_scores_identity_binds_values"
+kind = "changing"
+runner = "rust"
+test = "a_frozen_score_table_identity_binds_every_stored_value"
+
+[[cases]]
+id = "surface.frozen_scores_malformed_refused"
+kind = "invalid"
+runner = "rust"
+test = "malformed_frozen_score_tables_are_refused_at_seal"
+
+[[cases]]
+id = "surface.randomized_effect_rows_refused"
+kind = "invalid"
+runner = "rust"
+test = "randomized_effect_rows_that_cannot_be_analysed_are_refused"
+
+[[cases]]
+id = "surface.cluster_quantile_and_contrast_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "cluster_and_quantile_inputs_that_cannot_be_analysed_are_refused"
+
+[[cases]]
+id = "surface.panel_matched_and_pooled_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "panel_matched_set_and_pooled_inputs_that_cannot_be_analysed_are_refused"
+
+[[cases]]
+id = "surface.uplift_and_g_formula_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "uplift_bin_and_g_formula_inputs_that_cannot_be_analysed_are_refused"
+
+[[cases]]
+id = "surface.validate_fit_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "validate_fit_inputs_that_cannot_be_analysed_are_refused"
+
+[[cases]]
+id = "surface.proper_scores_follow_definitions"
+kind = "changing"
+runner = "rust"
+test = "proper_scores_follow_their_definitions"
+
+[[cases]]
+id = "surface.distribution_drift_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "distribution_drift_inputs_that_cannot_be_compared_are_refused"
+
+[[cases]]
+id = "surface.split_sources_refused_by_measure"
+kind = "invalid"
+runner = "rust"
+test = "split_sources_that_are_not_canonical_or_complete_are_refused_by_measure"
+
+[[cases]]
+id = "surface.measured_interval_sources_refused"
+kind = "invalid"
+runner = "rust"
+test = "measured_interval_sources_that_are_not_canonical_are_refused_by_measure"
+
+[[cases]]
+id = "surface.policy_designs_and_limits_refused"
+kind = "invalid"
+runner = "rust"
+test = "policy_designs_and_limits_refuse_what_they_declare_impossible"
+
+[[cases]]
+id = "surface.regime_histories_and_censoring_refused"
+kind = "invalid"
+runner = "rust"
+test = "regime_histories_and_censoring_grids_refuse_what_they_declare_impossible"
+
+[[cases]]
+id = "surface.network_data_refused_and_order_free"
+kind = "preserving"
+runner = "rust"
+test = "network_data_refuses_invalid_edges_and_ignores_their_listing_order"
+
+[[cases]]
+id = "surface.matched_set_scores_refused"
+kind = "invalid"
+runner = "rust"
+test = "matched_set_scores_refuse_invalid_sets_and_aligned_ranks_ignore_a_set_shift"
+
+[[cases]]
+id = "surface.msm_strata_refused_and_order_free"
+kind = "preserving"
+runner = "rust"
+test = "msm_strata_refuse_invalid_laws_and_ignore_the_order_a_law_lists_its_values_in"
+
+[[cases]]
+id = "surface.prior_hyperparameters_refused"
+kind = "invalid"
+runner = "rust"
+test = "prior_hyperparameters_and_kernel_names_are_refused_outside_their_domain"
+
+[[cases]]
+id = "surface.measurement_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "measurement_inputs_are_refused_when_shapes_or_rates_do_not_identify"
+
+[[cases]]
+id = "surface.exposure_measurement_identity_binds_values"
+kind = "changing"
+runner = "rust"
+test = "an_exposure_measurement_identity_binds_its_kind_and_every_recorded_value"
+
+[[cases]]
+id = "surface.descriptive_comparison_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_descriptive_comparison_refuses_other_codings_other_populations_and_undeclared_scales"
+
+[[cases]]
+id = "surface.transport_sensitivity_spec_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_transport_sensitivity_spec_is_refused_outside_its_stated_domain"
+
+[[cases]]
+id = "surface.mechanism_dependence_never_independence"
+kind = "invalid"
+runner = "rust"
+test = "an_undeclared_dependence_between_mechanisms_never_becomes_independence"
+
+[[cases]]
+id = "surface.propagation_request_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_propagation_request_is_refused_without_a_declared_dependence"
+
+[[cases]]
+id = "surface.mechanism_discrepancy_request_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_mechanism_discrepancy_request_refuses_undeclared_dependence_and_invalid_levels"
+
+[[cases]]
+id = "surface.binary_iv_law_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_binary_iv_law_refuses_cells_that_are_not_a_law_within_each_arm"
+
+[[cases]]
+id = "surface.temporal_graph_edges_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_temporal_graph_refuses_edges_that_run_from_the_future_or_close_a_cycle"
+
+[[cases]]
+id = "surface.dose_grid_request_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_dose_grid_request_is_refused_before_any_fit_and_its_wire_is_bounded"
+
+[[cases]]
+id = "surface.msm_weight_period_refused"
+kind = "invalid"
+runner = "rust"
+test = "msm_weight_periods_are_refused_before_any_weight_model_is_fit"
+
+[[cases]]
+id = "surface.propagation_chain_limits_bound"
+kind = "invalid"
+runner = "rust"
+test = "a_propagation_chain_record_above_the_consumer_bound_is_refused_before_it_is_read"
+
+[[cases]]
+id = "surface.wire_values_decode_to_themselves"
+kind = "changing"
+runner = "rust"
+test = "typed_wire_values_decode_to_themselves_and_refuse_foreign_bytes"
+
+[[cases]]
+id = "surface.schedule_declaration_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_schedule_decision_is_refused_without_its_declared_alternatives_and_support"
+
+[[cases]]
+id = "surface.admissible_contract_stale_or_edited_refused"
+kind = "changing"
+runner = "rust"
+test = "a_stale_or_edited_admissible_contract_is_refused_and_the_retained_one_admitted"
+
+[[cases]]
+id = "surface.structural_result_stale_or_edited_refused"
+kind = "changing"
+runner = "rust"
+test = "a_stale_or_edited_structural_result_is_refused_and_the_retained_one_admitted"
+
+[[cases]]
+id = "surface.robust_result_stale_or_edited_refused"
+kind = "changing"
+runner = "rust"
+test = "a_stale_or_edited_robust_result_is_refused_and_the_retained_one_admitted"
+
+[[cases]]
+id = "surface.causal_payload_header_or_kind_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_causal_payload_naming_variables_beyond_its_header_or_of_another_kind_is_refused"
+
+[[cases]]
+id = "surface.schedule_decision_stale_or_swapped_refused"
+kind = "changing"
+runner = "rust"
+test = "a_schedule_decision_over_other_evidence_or_program_is_refused_and_the_retained_one_admitted"
+
+[[cases]]
+id = "surface.schedule_evidence_role_or_kind_refused"
+kind = "invalid"
+runner = "rust"
+test = "schedule_evidence_under_another_role_or_kind_is_refused"
+
 [[mutations]]
 id = "decisions_robust_declaration_fields_swapped"
 file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
@@ -2916,3 +3636,1792 @@ file = "crates/antecedent-core/src/framing.rs"
 old = "    frame_word(sink, u64::from(present));"
 new = "    frame_word(sink, u64::from(!present));"
 caught_by = ["identity.translated_framing_proved"]
+
+[[mutations]]
+id = "surface_graph_node_count_unchecked"
+file = "crates/antecedent/src/analysis/builder.rs"
+old = 'if node_count != n_vars {'
+new = 'if false && node_count != n_vars {'
+caught_by = ["surface.graph_data_mismatch_refused"]
+
+[[mutations]]
+id = "surface_graph_bound_names_unchecked"
+file = "crates/antecedent/src/analysis/builder.rs"
+old = 'if bound_name.as_ref() != var.name.as_ref() {'
+new = 'if false && bound_name.as_ref() != var.name.as_ref() {'
+caught_by = ["surface.graph_data_mismatch_refused"]
+
+[[mutations]]
+id = "surface_missing_column_reads_first_column"
+file = "crates/antecedent-data/src/storage.rs"
+old = '.ok_or(DataError::UnknownVariable { id })'
+new = '.or_else(|| self.columns.first().map(OwnedColumn::as_view)).ok_or(DataError::UnknownVariable { id })'
+caught_by = ["surface.missing_column_refused"]
+
+[[mutations]]
+id = "surface_empty_column_set_unchecked"
+file = "crates/antecedent-data/src/dataset.rs"
+old = 'if collected.is_empty() {'
+new = 'if false && collected.is_empty() {'
+caught_by = ["surface.empty_or_inconsistent_data_refused"]
+
+[[mutations]]
+id = "surface_panel_repeated_unit_id_accepted"
+file = "crates/antecedent-data/src/panel.rs"
+old = 'if ids.windows(2).any(|pair| pair[0] == pair[1]) {'
+new = 'if false && ids.windows(2).any(|pair| pair[0] == pair[1]) {'
+caught_by = ["surface.empty_or_inconsistent_data_refused"]
+
+[[mutations]]
+id = "surface_panel_unit_schemas_unchecked"
+file = "crates/antecedent-data/src/panel.rs"
+old = 'if u.series.schema() != schema.as_ref() {'
+new = 'if false && u.series.schema() != schema.as_ref() {'
+caught_by = ["surface.empty_or_inconsistent_data_refused"]
+
+[[mutations]]
+id = "surface_not_applicable_cell_builds"
+file = "crates/antecedent/src/analysis/builder/finish.rs"
+old = 'Some(crate::support::refuse_if_not_applicable(cell)?)'
+new = 'Some(crate::support::classify(cell))'
+caught_by = ["surface.refused_coordinate_not_run"]
+
+[[mutations]]
+id = "surface_overlap_threshold_upper_bound_widened"
+file = "crates/antecedent-estimate/src/overlap.rs"
+old = '&& !(v.is_finite() && v > 0.0 && v < 0.5)'
+new = '&& !(v.is_finite() && v > 0.0 && v < 0.6)'
+caught_by = ["surface.overlap_thresholds_refused"]
+
+[[mutations]]
+id = "surface_refutation_target_ignores_source"
+file = "crates/antecedent-validate/src/target_native/mod.rs"
+old = '.texts(&labels).bytes(&source);'
+new = '.texts(&labels);'
+caught_by = ["surface.refutation_target_refused_and_bound"]
+
+[[mutations]]
+id = "surface_scalar_target_accepts_many_labels"
+file = "crates/antecedent-validate/src/target_native/mod.rs"
+old = 'if family == TargetFamily::ScalarAverageEffect && labels.len() != 1 {'
+new = 'if false && family == TargetFamily::ScalarAverageEffect && labels.len() != 1 {'
+caught_by = ["surface.refutation_target_refused_and_bound"]
+
+[[mutations]]
+id = "surface_refutation_target_empty_label_accepted"
+file = "crates/antecedent-validate/src/target_native/mod.rs"
+old = 'if labels.iter().any(|label| label.is_empty()) {'
+new = 'if false && labels.iter().any(|label| label.is_empty()) {'
+caught_by = ["surface.refutation_target_refused_and_bound"]
+
+[[mutations]]
+id = "surface_posterior_scale_zero_accepted"
+file = "crates/antecedent-estimate/src/posterior_mean.rs"
+old = 'PosteriorRequest::IndependentNormal { scale } if scale.is_finite() && scale > 0.0 => {'
+new = 'PosteriorRequest::IndependentNormal { scale } if scale.is_finite() => {'
+caught_by = ["surface.posterior_request_refused"]
+
+[[mutations]]
+id = "surface_fit_iteration_bound_unchecked"
+file = "crates/antecedent-estimate/src/nested_markov_binary.rs"
+old = 'if options.max_iterations == 0 || options.max_iterations > MAX_ITERATIONS_CAP {'
+new = 'if false {'
+caught_by = ["surface.fit_options_refused"]
+
+[[mutations]]
+id = "surface_fit_zero_tolerance_accepted"
+file = "crates/antecedent-estimate/src/nested_markov_binary.rs"
+old = 'if !options.tolerance.is_finite() || options.tolerance <= 0.0 {'
+new = 'if !options.tolerance.is_finite() || options.tolerance < 0.0 {'
+caught_by = ["surface.fit_options_refused"]
+
+[[mutations]]
+id = "surface_draws_digest_follows_listing_order"
+file = "crates/antecedent-design/src/decision_reliability/draws.rs"
+old = 'for &i in &self.canonical_order() {'
+new = 'for i in 0..self.candidates.len() {'
+caught_by = ["surface.decision_draws_identity"]
+
+[[mutations]]
+id = "surface_draws_non_finite_utility_accepted"
+file = "crates/antecedent-design/src/decision_reliability/draws.rs"
+old = 'if candidate.utilities.iter().any(|u| !u.is_finite()) {'
+new = 'if false && candidate.utilities.iter().any(|u| !u.is_finite()) {'
+caught_by = ["surface.decision_draws_identity"]
+
+[[mutations]]
+id = "surface_draws_repeated_candidate_id_accepted"
+file = "crates/antecedent-design/src/decision_reliability/draws.rs"
+old = 'if is_blank(&candidate.id) || !ids.insert(candidate.id.as_str()) {'
+new = 'if is_blank(&candidate.id) {'
+caught_by = ["surface.decision_draws_identity"]
+
+[[mutations]]
+id = "surface_pairing_identity_ignores_rng_stream"
+file = "crates/antecedent-io-core/src/distribution_artifact.rs"
+old = '&identity.rng_id,'
+new = '&identity.source_id,'
+caught_by = ["surface.distribution_artifact_refused"]
+
+[[mutations]]
+id = "surface_distribution_non_finite_draw_accepted"
+file = "crates/antecedent-io-core/src/distribution_artifact.rs"
+old = '|| draws.iter().any(|value| !value.is_finite())'
+new = '|| false'
+caught_by = ["surface.distribution_artifact_refused"]
+
+[[mutations]]
+id = "surface_external_prior_negative_ess_accepted"
+file = "crates/antecedent-prob/src/external_prior.rs"
+old = '&& (!ess.is_finite() || ess < 0.0)'
+new = '&& (!ess.is_finite() || ess < -1.0e300)'
+caught_by = ["surface.external_prior_source_refused"]
+
+[[mutations]]
+id = "surface_external_prior_alpha_range_unchecked"
+file = "crates/antecedent-prob/src/external_prior.rs"
+old = 'if !self.alpha.is_finite() || !(0.0..=1.0).contains(&self.alpha) {'
+new = 'if !self.alpha.is_finite() {'
+caught_by = ["surface.external_prior_source_refused"]
+
+[[mutations]]
+id = "surface_compiled_order_reversed"
+file = "crates/antecedent-model/src/compile.rs"
+old = 'let node_order = Arc::from(order);'
+new = 'let node_order = Arc::from(order.into_iter().rev().collect::<Vec<_>>());'
+caught_by = ["surface.compiled_model_order"]
+
+[[mutations]]
+id = "surface_retained_identity_compared_with_itself"
+file = "crates/antecedent-io-core/src/retained_artifact.rs"
+old = 'let expected = ExpectedIdentity::artifact(retained.digest);'
+new = 'let _retained = retained; let expected = ExpectedIdentity::artifact(presented);'
+caught_by = ["surface.retained_identity_bound"]
+
+[[mutations]]
+id = "surface_container_kind_unchecked"
+file = "crates/antecedent-io-core/src/artifact_codec.rs"
+old = 'let layout_ok = manifest.artifact_kind == ArtifactKind::Other(kind.into())'
+new = 'let layout_ok = manifest.artifact_kind == manifest.artifact_kind'
+caught_by = ["surface.unreadable_and_kind_swapped_refused"]
+
+[[mutations]]
+id = "surface_frozen_scores_retained_identity_unchecked"
+file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
+old = 'if expected_identity.is_some_and(|expected| expected != identity) {'
+new = 'if false && expected_identity.is_some_and(|expected| expected != identity) {'
+caught_by = ["surface.frozen_scores_stale_identity"]
+
+[[mutations]]
+id = "surface_frozen_scores_identity_omits_scores"
+file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
+old = 'f64_bytes(&t.scores),'
+new = 'f64_bytes(&[]),'
+caught_by = ["surface.frozen_scores_identity_binds_values"]
+
+[[mutations]]
+id = "surface_frozen_scores_identity_omits_row_ids"
+file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
+old = 'u64_bytes(&t.row_index),'
+new = 'u64_bytes(&[]),'
+caught_by = ["surface.frozen_scores_identity_binds_values"]
+
+[[mutations]]
+id = "surface_frozen_scores_row_ids_beyond_input_accepted"
+file = "crates/antecedent-io-core/src/frozen_scores_artifact.rs"
+old = 'if input_rows == 0 || last >= input_rows || n as u64 > input_rows {'
+new = 'if input_rows == 0 || n as u64 > input_rows {'
+caught_by = ["surface.frozen_scores_malformed_refused"]
+
+[[mutations]]
+id = "surface_ancova_arms_unchecked"
+file = "crates/antecedent-estimate/src/ancova.rs"
+old = 'if treated == 0 || control == 0 {'
+new = 'if false && (treated == 0 || control == 0) {'
+caught_by = ["surface.randomized_effect_rows_refused"]
+
+[[mutations]]
+id = "surface_ancova_alignment_unchecked"
+file = "crates/antecedent-estimate/src/ancova.rs"
+old = 'if n <= q || assignment.len() != n || k == 0 || covariates.iter().any(|x| x.len() != n) {'
+new = 'if false && (n <= q || assignment.len() != n || k == 0 || covariates.iter().any(|x| x.len() != n)) {'
+caught_by = ["surface.randomized_effect_rows_refused"]
+
+[[mutations]]
+id = "surface_factorial_probability_range_unchecked"
+file = "crates/antecedent-estimate/src/factorial_bernoulli.rs"
+old = 'if probability_a.iter().chain(probability_b).any(|p| !p.is_finite() || *p <= 0.0 || *p >= 1.0) {'
+new = 'if false && probability_a.iter().chain(probability_b).any(|p| !p.is_finite() || *p <= 0.0 || *p >= 1.0) {'
+caught_by = ["surface.randomized_effect_rows_refused"]
+
+[[mutations]]
+id = "surface_neyman_arm_size_unchecked"
+file = "crates/antecedent-estimate/src/randomized_neyman.rs"
+old = 'if treated.len() < 2 || control.len() < 2 {'
+new = 'if false && (treated.len() < 2 || control.len() < 2) {'
+caught_by = ["surface.randomized_effect_rows_refused"]
+
+[[mutations]]
+id = "surface_cuped_propensity_range_unchecked"
+file = "crates/antecedent-estimate/src/randomized_scores.rs"
+old = 'if !pi.is_finite() || pi <= 0.0 || pi >= 1.0 {'
+new = 'if false && (!pi.is_finite() || pi <= 0.0 || pi >= 1.0) {'
+caught_by = ["surface.randomized_effect_rows_refused"]
+
+[[mutations]]
+id = "surface_bernoulli_exact_row_bound_widened"
+file = "crates/antecedent-estimate/src/randomized_scores.rs"
+old = 'if n == 0 || n > 20 ||'
+new = 'if n == 0 || n > 20_000 ||'
+caught_by = ["surface.randomized_effect_rows_refused"]
+
+[[mutations]]
+id = "surface_switchback_single_arm_accepted"
+file = "crates/antecedent-estimate/src/switchback.rs"
+old = 'if sequences < 2 || arm_counts.contains(&0) {'
+new = 'if false && (sequences < 2 || arm_counts.contains(&0)) {'
+caught_by = ["surface.randomized_effect_rows_refused"]
+
+[[mutations]]
+id = "surface_cluster_totals_empty_cluster_accepted"
+file = "crates/antecedent-estimate/src/randomized_joint.rs"
+old = '|| cluster_sizes.contains(&0)'
+new = '|| (false && cluster_sizes.contains(&0))'
+caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
+
+[[mutations]]
+id = "surface_cluster_contrast_single_cluster_arm_accepted"
+file = "crates/antecedent-estimate/src/randomized_joint.rs"
+old = '|| treated_clusters < 2'
+new = '|| false && treated_clusters < 2'
+caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
+
+[[mutations]]
+id = "surface_quantile_arm_size_unchecked"
+file = "crates/antecedent-estimate/src/randomized_quantile.rs"
+old = 'if n_treated < MIN_RANDOMIZED_QUANTILE_ARM_ROWS || n_control < MIN_RANDOMIZED_QUANTILE_ARM_ROWS'
+new = 'if false && (n_treated < MIN_RANDOMIZED_QUANTILE_ARM_ROWS || n_control < MIN_RANDOMIZED_QUANTILE_ARM_ROWS)'
+caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
+
+[[mutations]]
+id = "surface_raw_contrast_coding_unchecked"
+file = "crates/antecedent-estimate/src/descriptive_comparison.rs"
+old = '} else if (t - 1.0).abs() <= CODE_TOLERANCE {'
+new = '} else if (t - 1.0).abs() <= CODE_TOLERANCE || true {'
+caught_by = ["surface.cluster_quantile_and_contrast_inputs_refused"]
+
+[[mutations]]
+id = "surface_group_time_controls_unchecked"
+file = "crates/antecedent-estimate/src/staggered_event_study.rs"
+old = 'return Err("group-time ATT requires never-treated controls (cohort 0)");'
+new = '{}'
+caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
+
+[[mutations]]
+id = "surface_group_time_period_range_unchecked"
+file = "crates/antecedent-estimate/src/staggered_event_study.rs"
+old = 'if periods[i] <= 0 || cohorts[i] < 0 {'
+new = 'if false && (periods[i] <= 0 || cohorts[i] < 0) {'
+caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
+
+[[mutations]]
+id = "surface_group_time_cohort_drift_accepted"
+file = "crates/antecedent-estimate/src/staggered_event_study.rs"
+old = 'if unit.0 != cohorts[i] {'
+new = 'if false && unit.0 != cohorts[i] {'
+caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
+
+[[mutations]]
+id = "surface_odds_ratio_lengths_unchecked"
+file = "crates/antecedent-estimate/src/matched_case_control.rs"
+old = 'if stratum.is_empty() || stratum.len() != case.len() || stratum.len() != exposed.len() {'
+new = 'if false && (stratum.is_empty() || stratum.len() != case.len() || stratum.len() != exposed.len()) {'
+caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
+
+[[mutations]]
+id = "surface_odds_ratio_concordant_sets_accepted"
+file = "crates/antecedent-estimate/src/matched_case_control.rs"
+old = 'if counts.informative == 0 {'
+new = 'if false && counts.informative == 0 {'
+caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
+
+[[mutations]]
+id = "surface_rubin_pool_variance_count_unchecked"
+file = "crates/antecedent-estimate/src/multiple_imputation/pool.rs"
+old = 'if variances.len() != m {'
+new = 'if false && variances.len() != m {'
+caught_by = ["surface.panel_matched_and_pooled_inputs_refused"]
+
+[[mutations]]
+id = "surface_uplift_bin_index_unchecked"
+file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
+old = 'if score_bin[i] >= bin_count {'
+new = 'if false && score_bin[i] >= bin_count {'
+caught_by = ["surface.uplift_and_g_formula_inputs_refused"]
+
+[[mutations]]
+id = "surface_uplift_propensity_range_unchecked"
+file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
+old = 'if !outcome[i].is_finite() || !pi.is_finite() || pi <= 0.0 || pi >= 1.0 {'
+new = 'if false && (!outcome[i].is_finite() || !pi.is_finite() || pi <= 0.0 || pi >= 1.0) {'
+caught_by = ["surface.uplift_and_g_formula_inputs_refused"]
+
+[[mutations]]
+id = "surface_g_formula_prediction_finiteness_unchecked"
+file = "crates/antecedent-stats/src/longitudinal_regime.rs"
+old = 'return Err("period outcome predictions must be finite");'
+new = '{}'
+caught_by = ["surface.uplift_and_g_formula_inputs_refused"]
+
+[[mutations]]
+id = "surface_ols_alignment_unchecked"
+file = "crates/antecedent-validate/src/omitted_variable_bias.rs"
+old = 'if treatment.len() != n || covariates.iter().any(|c| c.len() != n) {'
+new = 'if false && (treatment.len() != n || covariates.iter().any(|c| c.len() != n)) {'
+caught_by = ["surface.validate_fit_inputs_refused"]
+
+[[mutations]]
+id = "surface_mediation_alignment_unchecked"
+file = "crates/antecedent-validate/src/mediation_sensitivity.rs"
+old = 'if treatment.len() != n || mediator.len() != n || covariates.iter().any(|c| c.len() != n) {'
+new = 'if false && (treatment.len() != n || mediator.len() != n || covariates.iter().any(|c| c.len() != n)) {'
+caught_by = ["surface.validate_fit_inputs_refused"]
+
+[[mutations]]
+id = "surface_msm_negative_weights_accepted"
+file = "crates/antecedent-validate/src/component_sensitivity.rs"
+old = '|| weights.iter().any(|w| *w < 0.0)'
+new = '|| weights.iter().any(|w| *w < -1.0e300)'
+caught_by = ["surface.validate_fit_inputs_refused"]
+
+[[mutations]]
+id = "surface_benchmark_negative_partial_r2_accepted"
+file = "crates/antecedent-validate/src/omitted_variable_bias.rs"
+old = 'if !((0.0..1.0).contains(&r2dxj)'
+new = 'if false && !((0.0..1.0).contains(&r2dxj)'
+caught_by = ["surface.validate_fit_inputs_refused"]
+
+[[mutations]]
+id = "surface_benchmark_multiplier_sign_unchecked"
+file = "crates/antecedent-validate/src/omitted_variable_bias.rs"
+old = '&& kd > 0.0'
+new = '&& kd > -1.0e300'
+caught_by = ["surface.validate_fit_inputs_refused"]
+
+[[mutations]]
+id = "surface_local_linearity_slope_floor_unchecked"
+file = "crates/antecedent-validate/src/target_native/derivative.rs"
+old = 'if !(slope_floor.is_finite() && slope_floor > 0.0) {'
+new = 'if false && !(slope_floor.is_finite() && slope_floor > 0.0) {'
+caught_by = ["surface.validate_fit_inputs_refused"]
+
+[[mutations]]
+id = "surface_brier_target_flipped"
+file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
+old = 'let target = if outcome { 1.0 } else { 0.0 };'
+new = 'let target = if outcome { 0.0 } else { 1.0 };'
+caught_by = ["surface.proper_scores_follow_definitions"]
+
+[[mutations]]
+id = "surface_log_score_sign_flipped"
+file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
+old = 'sd.ln() - log_norm_pdf(z)'
+new = 'sd.ln() + log_norm_pdf(z)'
+caught_by = ["surface.proper_scores_follow_definitions"]
+
+[[mutations]]
+id = "surface_crps_constant_sign_flipped"
+file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
+old = '2.0 * norm_pdf(z) - INV_SQRT_PI)'
+new = '2.0 * norm_pdf(z) + INV_SQRT_PI)'
+caught_by = ["surface.proper_scores_follow_definitions"]
+
+[[mutations]]
+id = "surface_drift_empty_window_accepted"
+file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
+old = 'if reference.is_empty() || comparison.is_empty() {'
+new = 'if false && (reference.is_empty() || comparison.is_empty()) {'
+caught_by = ["surface.distribution_drift_inputs_refused"]
+
+[[mutations]]
+id = "surface_drift_pit_range_unchecked"
+file = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
+old = 'if reference.iter().chain(comparison).any(|u| !u.is_finite() || *u < 0.0 || *u > 1.0) {'
+new = 'if false && reference.iter().chain(comparison).any(|u| !u.is_finite() || *u < 0.0 || *u > 1.0) {'
+caught_by = ["surface.distribution_drift_inputs_refused"]
+
+[[mutations]]
+id = "surface_split_source_too_few_variables_accepted"
+file = "crates/antecedent-io/src/measured_inference.rs"
+old = 'if columns < 3 {'
+new = 'if false && columns < 3 {'
+caught_by = ["surface.split_sources_refused_by_measure"]
+
+[[mutations]]
+id = "surface_cbor_trailing_bytes_accepted"
+file = "crates/antecedent-io-core/src/convert.rs"
+old = 'if reader.is_empty() {'
+new = 'if true {'
+caught_by = ["surface.split_sources_refused_by_measure"]
+
+[[mutations]]
+id = "surface_cohort_source_version_unchecked"
+file = "crates/antecedent-io/src/measured_inference/cohort_interval.rs"
+old = 'if wire.version != 1 || crate::to_cbor(&wire)? != bytes {'
+new = 'if false && (wire.version != 1 || crate::to_cbor(&wire)? != bytes) {'
+caught_by = ["surface.measured_interval_sources_refused"]
+
+[[mutations]]
+id = "surface_count_fitted_canonical_form_unchecked"
+file = "crates/antecedent-io/src/measured_inference/count_fitted_interval.rs"
+old = 'if crate::to_cbor(&wire)? != bytes {'
+new = 'if false && crate::to_cbor(&wire)? != bytes {'
+caught_by = ["surface.measured_interval_sources_refused"]
+
+[[mutations]]
+id = "surface_adaptive_interval_refusal_unlabelled"
+file = "crates/antecedent-io/src/measured_inference/adaptive_interval.rs"
+old = 'message: format!("adaptive_inference.input_invalid: {error}"),'
+new = 'message: format!("adaptive_inference.unlabelled: {error}"),'
+caught_by = ["surface.measured_interval_sources_refused"]
+
+[[mutations]]
+id = "surface_choice_interval_refusal_unlabelled"
+file = "crates/antecedent-io/src/measured_inference/choice_interval.rs"
+old = 'message: format!("choice_inference.input_invalid: {error}"),'
+new = 'message: format!("choice_inference.unlabelled: {error}"),'
+caught_by = ["surface.measured_interval_sources_refused"]
+
+[[mutations]]
+id = "surface_policy_design_costs_unchecked"
+file = "crates/antecedent-estimate/src/policy_value.rs"
+old = '|| costs.iter().chain(reference_costs).any(|c| !c.is_finite() || *c < 0.0)'
+new = '|| false && costs.iter().chain(reference_costs).any(|c| !c.is_finite() || *c < 0.0)'
+caught_by = ["surface.policy_designs_and_limits_refused"]
+
+[[mutations]]
+id = "surface_binary_policy_capacity_unchecked"
+file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
+old = 'if capacity.is_some_and(|limit| policy_actions > limit) {'
+new = 'if false && capacity.is_some_and(|limit| policy_actions > limit) {'
+caught_by = ["surface.policy_designs_and_limits_refused"]
+
+[[mutations]]
+id = "surface_binary_reference_capacity_unchecked"
+file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
+old = 'if reference_capacity.is_some_and(|limit| reference_actions > limit) {'
+new = 'if false && reference_capacity.is_some_and(|limit| reference_actions > limit) {'
+caught_by = ["surface.policy_designs_and_limits_refused"]
+
+[[mutations]]
+id = "surface_multi_action_capacity_unchecked"
+file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
+old = 'if counts.iter().zip(limits).any(|(count, limit)| count > limit) {'
+new = 'if false && counts.iter().zip(limits).any(|(count, limit)| count > limit) {'
+caught_by = ["surface.policy_designs_and_limits_refused"]
+
+[[mutations]]
+id = "surface_multi_action_capacity_length_unchecked"
+file = "crates/antecedent-estimate/src/policy_value/ipw.rs"
+old = 'if capacity_rows.len() != action_count {'
+new = 'if false && capacity_rows.len() != action_count {'
+caught_by = ["surface.policy_designs_and_limits_refused"]
+
+[[mutations]]
+id = "surface_regime_history_departure_ignored"
+file = "crates/antecedent-stats/src/longitudinal_regime.rs"
+old = '''
+follows &= treatment[j] == actions[j];
+                if follows {'''
+new = '''
+follows &= true;
+                if follows {'''
+caught_by = ["surface.regime_histories_and_censoring_refused"]
+
+[[mutations]]
+id = "surface_survival_horizon_unchecked"
+file = "crates/antecedent-stats/src/survival.rs"
+old = '|| (times[m - 1] - tau).abs() > 1e-10'
+new = '|| (times[m - 1] - tau).abs() > 1e10'
+caught_by = ["surface.regime_histories_and_censoring_refused"]
+
+[[mutations]]
+id = "surface_survival_grid_start_unchecked"
+file = "crates/antecedent-stats/src/survival.rs"
+old = 'if times[0] != 0.0'
+new = 'if false && times[0] != 0.0'
+caught_by = ["surface.regime_histories_and_censoring_refused"]
+
+[[mutations]]
+id = "surface_network_self_edge_accepted"
+file = "crates/antecedent-data/src/network.rs"
+old = 'if from == to {'
+new = 'if false && from == to {'
+caught_by = ["surface.network_data_refused_and_order_free"]
+
+[[mutations]]
+id = "surface_network_weight_unchecked"
+file = "crates/antecedent-data/src/network.rs"
+old = 'if !edge.weight.is_finite() || edge.weight < 0.0 {'
+new = 'if false && (!edge.weight.is_finite() || edge.weight < 0.0) {'
+caught_by = ["surface.network_data_refused_and_order_free"]
+
+[[mutations]]
+id = "surface_network_duplicate_edge_accepted"
+file = "crates/antecedent-data/src/network.rs"
+old = 'if i > 0 && (sorted[i - 1].from, sorted[i - 1].to) == (edge.from, edge.to) {'
+new = 'if false && i > 0 && (sorted[i - 1].from, sorted[i - 1].to) == (edge.from, edge.to) {'
+caught_by = ["surface.network_data_refused_and_order_free"]
+
+[[mutations]]
+id = "surface_network_edges_left_unsorted"
+file = "crates/antecedent-data/src/network.rs"
+old = 'sorted.sort_by_key(|edge| (edge.from, edge.to));'
+new = 'let _unsorted = sorted.len();'
+caught_by = ["surface.network_data_refused_and_order_free"]
+
+[[mutations]]
+id = "surface_matched_set_treated_index_unchecked"
+file = "crates/antecedent-validate/src/rosenbaum.rs"
+old = '|| s.treated >= s.outcomes.len()'
+new = '|| false && s.treated >= s.outcomes.len()'
+caught_by = ["surface.matched_set_scores_refused"]
+
+[[mutations]]
+id = "surface_matched_set_constant_scores_accepted"
+file = "crates/antecedent-validate/src/rosenbaum.rs"
+old = 'if variance.is_nan() || variance <= 0.0 {'
+new = 'if false && (variance.is_nan() || variance <= 0.0) {'
+caught_by = ["surface.matched_set_scores_refused"]
+
+[[mutations]]
+id = "surface_msm_propensity_range_unchecked"
+file = "crates/antecedent-validate/src/msm_sensitivity.rs"
+old = 'if !e.is_finite() || e <= 0.0 || e >= 1.0 {'
+new = 'if false && (!e.is_finite() || e <= 0.0 || e >= 1.0) {'
+caught_by = ["surface.msm_strata_refused_and_order_free"]
+
+[[mutations]]
+id = "surface_msm_stratum_mass_unchecked"
+file = "crates/antecedent-validate/src/msm_sensitivity.rs"
+old = 'if !stratum.mass.is_finite() || stratum.mass <= 0.0 {'
+new = 'if false && (!stratum.mass.is_finite() || stratum.mass <= 0.0) {'
+caught_by = ["surface.msm_strata_refused_and_order_free"]
+
+[[mutations]]
+id = "surface_msm_outcome_probabilities_unchecked"
+file = "crates/antecedent-validate/src/msm_sensitivity.rs"
+old = '|| law.probabilities.iter().any(|p| !p.is_finite() || *p < 0.0)'
+new = '|| false && law.probabilities.iter().any(|p| !p.is_finite() || *p < 0.0)'
+caught_by = ["surface.msm_strata_refused_and_order_free"]
+
+[[mutations]]
+id = "surface_msm_atoms_left_unsorted"
+file = "crates/antecedent-validate/src/msm_sensitivity.rs"
+old = 'atoms.sort_by(|a, b| a.0.total_cmp(&b.0));'
+new = 'let _unsorted = atoms.len();'
+caught_by = ["surface.msm_strata_refused_and_order_free"]
+
+[[mutations]]
+id = "surface_beta_moment_mean_unchecked"
+file = "crates/antecedent-prob/src/conjugate_moment_match.rs"
+old = '''
+pub fn from_moments(mean: f64, variance: f64) -> Result<Self, ProbError> {
+        if !(mean.is_finite() && mean > 0.0 && mean < 1.0) {'''
+new = '''
+pub fn from_moments(mean: f64, variance: f64) -> Result<Self, ProbError> {
+        if false && !(mean.is_finite() && mean > 0.0 && mean < 1.0) {'''
+caught_by = ["surface.prior_hyperparameters_refused"]
+
+[[mutations]]
+id = "surface_beta_shapes_unchecked"
+file = "crates/antecedent-prob/src/conjugate_moment_match.rs"
+old = 'if !(self.alpha > 0.0 && self.alpha.is_finite() && self.beta > 0.0 && self.beta.is_finite())'
+new = 'if false && !(self.alpha > 0.0 && self.alpha.is_finite() && self.beta > 0.0 && self.beta.is_finite())'
+caught_by = ["surface.prior_hyperparameters_refused"]
+
+[[mutations]]
+id = "surface_kernel_family_unknown_name_admitted"
+file = "crates/antecedent-prob/src/transport_target.rs"
+old = '"tricube" => Ok(Self::Tricube),'
+new = '"tricube" | "boxcar" => Ok(Self::Tricube),'
+caught_by = ["surface.prior_hyperparameters_refused"]
+
+[[mutations]]
+id = "surface_detection_covariate_length_unchecked"
+file = "crates/antecedent-stats/src/measurement_error/detection.rs"
+old = 'if n == 0 || data.covariate.len() != n {'
+new = 'if n == 0 {'
+caught_by = ["surface.measurement_inputs_refused"]
+
+[[mutations]]
+id = "surface_detection_floor_unchecked"
+file = "crates/antecedent-stats/src/measurement_error/detection.rs"
+old = 'if !(floor.is_finite() && floor > 0.0 && floor < 1.0) {'
+new = 'if false && !(floor.is_finite() && floor > 0.0 && floor < 1.0) {'
+caught_by = ["surface.measurement_inputs_refused"]
+
+[[mutations]]
+id = "surface_exposure_stratum_total_unchecked"
+file = "crates/antecedent-stats/src/measurement_error/exposure.rs"
+old = 'if total == 0 || events > total {'
+new = 'if false && (total == 0 || events > total) {'
+caught_by = ["surface.measurement_inputs_refused"]
+
+[[mutations]]
+id = "surface_latent_class_starts_unchecked"
+file = "crates/antecedent-stats/src/measurement_error/latent_class.rs"
+old = 'if settings.starts == 0'
+new = 'if false && settings.starts == 0'
+caught_by = ["surface.measurement_inputs_refused"]
+
+[[mutations]]
+id = "surface_exposure_identity_omits_recorded"
+file = "crates/antecedent-estimate/src/measurement/measured_exposure.rs"
+old = '("recorded", flags(recorded).as_slice()),'
+new = '("recorded", flags(&[]).as_slice()),'
+caught_by = ["surface.exposure_measurement_identity_binds_values"]
+
+[[mutations]]
+id = "surface_exposure_identity_omits_probability"
+file = "crates/antecedent-estimate/src/measurement/measured_exposure.rs"
+old = 'digest(&[("kind", kind.as_slice()), ("probability", probability.as_slice())])'
+new = 'digest(&[("kind", kind.as_slice()), ("probability", &probability[..0])])'
+caught_by = ["surface.exposure_measurement_identity_binds_values"]
+
+[[mutations]]
+id = "surface_descriptive_population_unchecked"
+file = "crates/antecedent-estimate/src/descriptive_comparison.rs"
+old = 'if !adjusted.all_observed_population {'
+new = 'if false && !adjusted.all_observed_population {'
+caught_by = ["surface.descriptive_comparison_refused"]
+
+[[mutations]]
+id = "surface_descriptive_scale_unchecked"
+file = "crates/antecedent-estimate/src/descriptive_comparison.rs"
+old = 'if adjusted.scale != ReportingScale::MeanDifference'
+new = 'if false && adjusted.scale != ReportingScale::MeanDifference'
+caught_by = ["surface.descriptive_comparison_refused"]
+
+[[mutations]]
+id = "surface_reporting_scale_unknown_name_admitted"
+file = "crates/antecedent-estimate/src/descriptive_comparison.rs"
+old = '.find(|scale| scale.name() == name)'
+new = '.find(|scale| scale.name() == name || name == "odds")'
+caught_by = ["surface.descriptive_comparison_refused"]
+
+[[mutations]]
+id = "surface_transport_sensitivity_same_population_admitted"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+old = 'if spec.source_population == spec.target_population {'
+new = 'if false && spec.source_population == spec.target_population {'
+caught_by = ["surface.transport_sensitivity_spec_refused"]
+
+[[mutations]]
+id = "surface_transport_sensitivity_quantity_population_unchecked"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+old = 'if spec.quantity.population_id != spec.target_population {'
+new = 'if false && spec.quantity.population_id != spec.target_population {'
+caught_by = ["surface.transport_sensitivity_spec_refused"]
+
+[[mutations]]
+id = "surface_transport_sensitivity_grid_floor_unchecked"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+old = 'if spec.grid_points < 2 || spec.grid_points > MAX_SENSITIVITY_GRID_POINTS {'
+new = 'if spec.grid_points > MAX_SENSITIVITY_GRID_POINTS {'
+caught_by = ["surface.transport_sensitivity_spec_refused"]
+
+[[mutations]]
+id = "surface_transport_sensitivity_point_unchecked"
+file = "crates/antecedent-design/src/transport_sensitivity.rs"
+old = 'if !spec.point_value.is_finite() {'
+new = 'if false && !spec.point_value.is_finite() {'
+caught_by = ["surface.transport_sensitivity_spec_refused"]
+
+[[mutations]]
+id = "surface_unknown_mechanism_dependence_declared_closed_route_open"
+file = "crates/antecedent-contract/src/mechanism_composition.rs"
+old = 'if self.mechanisms.len() <= 1 {'
+new = 'if true {'
+caught_by = ["surface.mechanism_dependence_never_independence"]
+
+[[mutations]]
+id = "surface_mechanism_independence_justification_unchecked"
+file = "crates/antecedent-contract/src/mechanism_composition.rs"
+old = 'if blank(justification) {'
+new = 'if false && blank(justification) {'
+caught_by = ["surface.mechanism_dependence_never_independence"]
+
+[[mutations]]
+id = "surface_propagation_alignment_mismatch_admitted"
+file = "crates/antecedent-contract/src/joint_law_rule.rs"
+old = 'Some(first) if first == alignment_id => {}'
+new = 'Some(_) => {}'
+caught_by = ["surface.propagation_request_refused"]
+
+[[mutations]]
+id = "surface_propagation_duplicate_input_admitted"
+file = "crates/antecedent-contract/src/joint_law_rule.rs"
+old = 'if !seen.insert(input.id.as_str()) {'
+new = 'if false && !seen.insert(input.id.as_str()) {'
+caught_by = ["surface.propagation_request_refused"]
+
+[[mutations]]
+id = "surface_discrepancy_unknown_dependence_spelling_admitted"
+file = "crates/antecedent-io/src/mechanism_discrepancy_artifact.rs"
+old = '_ => Err(invalid_request("unknown dependence kind")),'
+new = '_ => Ok(SampleDependence::Independent),'
+caught_by = ["surface.mechanism_discrepancy_request_refused"]
+
+[[mutations]]
+id = "surface_binary_iv_arm_sum_unchecked"
+file = "crates/antecedent-identify/src/bounds.rs"
+old = '|| (arm.iter().sum::<f64>() - 1.0).abs() > TOL'
+new = '|| (arm.iter().sum::<f64>() - 1.0).abs() > 1e3'
+caught_by = ["surface.binary_iv_law_refused"]
+
+[[mutations]]
+id = "surface_temporal_self_edge_admitted"
+file = "crates/antecedent-graph/src/temporal.rs"
+old = '''
+if v1 == v2 && l1 == l2 && l1.is_contemporaneous() {
+                return Err(GraphError::ContemporaneousSelfEdge { variable: v1 });'''
+new = '''
+if false && v1 == v2 && l1 == l2 && l1.is_contemporaneous() {
+                return Err(GraphError::ContemporaneousSelfEdge { variable: v1 });'''
+caught_by = ["surface.temporal_graph_edges_refused"]
+
+[[mutations]]
+id = "surface_temporal_future_to_past_admitted"
+file = "crates/antecedent-graph/src/temporal.rs"
+old = 'crate::types::reject_future_to_past(self.nodes(), from, to)?;'
+new = 'let _ = crate::types::reject_future_to_past(self.nodes(), from, to);'
+caught_by = ["surface.temporal_graph_edges_refused"]
+
+[[mutations]]
+id = "surface_dose_grid_observational_design_admitted"
+file = "crates/antecedent-estimate/src/dose_grid_functional.rs"
+old = 'if request.design == DoseDesign::Observational {'
+new = 'if false && request.design == DoseDesign::Observational {'
+caught_by = ["surface.dose_grid_request_refused"]
+
+[[mutations]]
+id = "surface_dose_grid_band_claim_admitted"
+file = "crates/antecedent-estimate/src/dose_grid_functional.rs"
+old = 'if request.claims.simultaneous_band {'
+new = 'if false && request.claims.simultaneous_band {'
+caught_by = ["surface.dose_grid_request_refused"]
+
+[[mutations]]
+id = "surface_dose_grid_bandwidth_floor_unchecked"
+file = "crates/antecedent-estimate/src/dose_grid_functional.rs"
+old = 'if !request.bandwidth.is_finite() || request.bandwidth < low || request.bandwidth > high {'
+new = 'if !request.bandwidth.is_finite() || request.bandwidth > high {'
+caught_by = ["surface.dose_grid_request_refused"]
+
+[[mutations]]
+id = "surface_dose_grid_wire_design_spelling_admitted"
+file = "crates/antecedent-io/src/dose_grid_functional_artifact.rs"
+old = '_ => Err(DoseGridArtifactError::UnsupportedSemantics("design spelling")),'
+new = '_ => Ok(DoseDesign::RandomizedDose),'
+caught_by = ["surface.dose_grid_request_refused"]
+
+[[mutations]]
+id = "surface_dose_grid_wire_row_bound_unchecked"
+file = "crates/antecedent-io/src/dose_grid_functional_artifact.rs"
+old = 'if self.dose.len() > limits.max_rows || self.outcome.len() > limits.max_rows {'
+new = 'if false && (self.dose.len() > limits.max_rows || self.outcome.len() > limits.max_rows) {'
+caught_by = ["surface.dose_grid_request_refused"]
+
+[[mutations]]
+id = "surface_msm_replicate_floor_unchecked"
+file = "crates/antecedent-validate/src/component_sensitivity.rs"
+old = 'if replicates < MIN_MSM_REPLICATES {'
+new = 'if false && replicates < MIN_MSM_REPLICATES {'
+caught_by = ["surface.msm_weight_period_refused"]
+
+[[mutations]]
+id = "surface_msm_treatment_coding_unchecked"
+file = "crates/antecedent-validate/src/component_sensitivity.rs"
+old = '|| period.treatment.iter().any(|a| *a != 0.0 && *a != 1.0)'
+new = '|| false'
+caught_by = ["surface.msm_weight_period_refused"]
+
+[[mutations]]
+id = "surface_chain_record_byte_bound_unchecked"
+file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
+old = 'if bytes.len() > limits.max_bytes {'
+new = 'if false && bytes.len() > limits.max_bytes {'
+caught_by = ["surface.propagation_chain_limits_bound"]
+
+[[mutations]]
+id = "surface_mc_estimate_draws_not_serialized"
+file = "crates/antecedent-design/src/decision_reliability/mc_error.rs"
+old = 'pub n_draws: u64,'
+new = '''
+#[serde(skip)]
+    pub n_draws: u64,'''
+caught_by = ["surface.wire_values_decode_to_themselves"]
+
+[[mutations]]
+id = "surface_panel_response_means_not_serialized"
+file = "crates/antecedent-estimate/src/joint_panel.rs"
+old = 'pub means: Vec<f64>,'
+new = '''
+#[serde(skip)]
+    pub means: Vec<f64>,'''
+caught_by = ["surface.wire_values_decode_to_themselves"]
+
+[[mutations]]
+id = "surface_hawkes_branching_not_serialized"
+file = "crates/antecedent/src/analysis/events/hawkes.rs"
+old = 'pub branching: Vec<f64>,'
+new = '''
+#[serde(skip)]
+    pub branching: Vec<f64>,'''
+caught_by = ["surface.wire_values_decode_to_themselves"]
+
+[[mutations]]
+id = "surface_score_kind_names_collide"
+file = "crates/antecedent-validate/src/predictive_assessment/score.rs"
+old = 'Self::Brier => "brier",'
+new = 'Self::Brier => "crps",'
+caught_by = ["surface.wire_values_decode_to_themselves"]
+
+[[mutations]]
+id = "surface_schedule_second_structure_unchecked"
+file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
+old = '|| !self.structures.contains(&ScheduleStructure::FirstActionOnly)'
+new = '|| false'
+caught_by = ["surface.schedule_declaration_refused"]
+
+[[mutations]]
+id = "surface_schedule_order_unchecked"
+file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
+old = '|| self.schedules.windows(2).any(|w| w[0] >= w[1])'
+new = '|| false'
+caught_by = ["surface.schedule_declaration_refused"]
+
+[[mutations]]
+id = "surface_schedule_target_floor_unchecked"
+file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
+old = 'if self.subjects < 20 {'
+new = 'if false && self.subjects < 20 {'
+caught_by = ["surface.schedule_declaration_refused"]
+
+[[mutations]]
+id = "surface_schedule_source_cell_floor_unchecked"
+file = "crates/antecedent-design/src/intervention_schedule_decision.rs"
+old = 'if self.cells.iter().flatten().any(|cell| cell.observed < 10) {'
+new = 'if false && self.cells.iter().flatten().any(|cell| cell.observed < 10) {'
+caught_by = ["surface.schedule_declaration_refused"]
+
+[[mutations]]
+id = "surface_admissible_contract_expected_identity_unchecked"
+file = "crates/antecedent-design/src/decision_robust_artifact.rs"
+old = 'if identity != stored || identity != expected_identity {'
+new = 'if identity != stored {'
+caught_by = ["surface.admissible_contract_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_structural_result_expected_contract_unchecked"
+file = "crates/antecedent-design/src/decision_structural_artifact.rs"
+old = 'if body.contract_identity != expected_contract_identity {'
+new = 'if false && body.contract_identity != expected_contract_identity {'
+caught_by = ["surface.structural_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_structural_result_expected_atoms_unchecked"
+file = "crates/antecedent-design/src/decision_structural_artifact.rs"
+old = 'if atom_digests.as_slice() != expected_atom_digests {'
+new = 'if false && atom_digests.as_slice() != expected_atom_digests {'
+caught_by = ["surface.structural_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_structural_replay_atoms_unchecked"
+file = "crates/antecedent-design/src/decision_structural_artifact.rs"
+old = 'if digests != self.atom_digests {'
+new = 'if false && digests != self.atom_digests {'
+caught_by = ["surface.structural_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_robust_result_expected_contract_unchecked"
+file = "crates/antecedent-design/src/decision_robust_artifact.rs"
+old = 'if body.result.contract_identity != expected_contract_identity {'
+new = 'if false && body.result.contract_identity != expected_contract_identity {'
+caught_by = ["surface.robust_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_robust_result_expected_atoms_unchecked"
+file = "crates/antecedent-design/src/decision_robust_artifact.rs"
+old = 'if digests.as_slice() != expected_atom_digests {'
+new = 'if false && digests.as_slice() != expected_atom_digests {'
+caught_by = ["surface.robust_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_robust_result_sealed_under_other_contract"
+file = "crates/antecedent-design/src/decision_robust_artifact.rs"
+old = 'if identity != result.contract_identity {'
+new = 'if false && identity != result.contract_identity {'
+caught_by = ["surface.robust_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_robust_replay_atoms_unchecked"
+file = "crates/antecedent-design/src/decision_robust_artifact.rs"
+old = 'if atom_wires(atoms) != self.atoms {'
+new = 'if false && atom_wires(atoms) != self.atoms {'
+caught_by = ["surface.robust_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_causal_payload_variable_bound_unchecked"
+file = "crates/antecedent-io-core/src/causal_artifact/query_validation.rs"
+old = 'if usize::try_from(raw).map_or(true, |id| id >= variable_count) {'
+new = 'if usize::try_from(raw).map_or(true, |_id| false) {'
+caught_by = ["surface.causal_payload_header_or_kind_refused"]
+
+[[mutations]]
+id = "surface_causal_payload_duplicate_name_admitted"
+file = "crates/antecedent-io-core/src/causal_artifact.rs"
+old = 'if !names.insert(name.as_str()) {'
+new = 'if false && !names.insert(name.as_str()) {'
+caught_by = ["surface.causal_payload_header_or_kind_refused"]
+
+[[mutations]]
+id = "surface_causal_payload_blank_name_admitted"
+file = "crates/antecedent-io-core/src/causal_artifact.rs"
+old = 'if name.trim().is_empty() {'
+new = 'if false && name.trim().is_empty() {'
+caught_by = ["surface.causal_payload_header_or_kind_refused"]
+
+[[mutations]]
+id = "surface_causal_payload_kind_unchecked"
+file = "crates/antecedent-io-core/src/causal_artifact.rs"
+old = 'if artifact.manifest.artifact_kind != ArtifactKind::Other(ARTIFACT_KIND.into()) {'
+new = 'if false && artifact.manifest.artifact_kind != ArtifactKind::Other(ARTIFACT_KIND.into()) {'
+caught_by = ["surface.causal_payload_header_or_kind_refused"]
+
+[[mutations]]
+id = "surface_schedule_terminal_program_unchecked"
+file = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
+old = 'if terminal.program_identity != program_identity {'
+new = 'if false && terminal.program_identity != program_identity {'
+caught_by = ["surface.schedule_decision_stale_or_swapped_refused"]
+
+[[mutations]]
+id = "surface_schedule_terminal_parent_unchecked"
+file = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
+old = '|| terminal.parents[role] != identity'
+new = '|| false && terminal.parents[role] != identity'
+caught_by = ["surface.schedule_decision_stale_or_swapped_refused"]
+
+[[mutations]]
+id = "surface_schedule_evidence_kind_unchecked"
+file = "crates/antecedent-design/src/intervention_schedule_decision/artifact.rs"
+old = '.find(|node| node.id == id && node.kind == kind)'
+new = '.find(|node| node.id == id)'
+caught_by = ["surface.schedule_evidence_role_or_kind_refused"]
+
+[[cases]]
+id = "surface.transport_estimate_needs_certified_identification"
+kind = "invalid"
+runner = "rust"
+test = "a_transported_estimate_is_refused_without_a_certified_identification"
+
+[[cases]]
+id = "surface.producer_carrier_joint_law_standing"
+kind = "invalid"
+runner = "rust"
+test = "a_producer_carrier_ranks_only_what_its_joint_law_supports"
+
+[[cases]]
+id = "surface.study_ranking_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_study_ranking_refuses_values_and_candidates_outside_their_domain"
+
+[[cases]]
+id = "surface.z_transport_plan_budget_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_z_transport_plan_refuses_a_zero_evaluation_budget"
+
+[[cases]]
+id = "surface.transport_range_route_coordinate_source_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_transport_range_needs_a_named_route_a_coordinate_and_a_distinct_source"
+
+[[cases]]
+id = "surface.predictive_assessment_refusals_and_order"
+kind = "invalid"
+runner = "rust"
+test = "a_predictive_assessment_refuses_what_it_documents_and_ignores_case_order"
+
+[[cases]]
+id = "surface.prior_sensitivity_refused_and_compared"
+kind = "invalid"
+runner = "rust"
+test = "prior_sensitivity_refuses_missing_alternatives_and_compares_the_shift_with_the_tolerance"
+
+[[cases]]
+id = "surface.posterior_predictive_check_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_posterior_predictive_check_refuses_inputs_outside_its_stated_domain"
+
+[[cases]]
+id = "surface.compact_refit_identity_rows_learner"
+kind = "changing"
+runner = "rust"
+test = "a_compact_model_refits_only_from_its_retained_identity_rows_and_learner"
+
+[[cases]]
+id = "surface.pooled_differential_request_refused"
+kind = "invalid"
+runner = "rust"
+test = "pooled_differential_transport_refuses_requests_outside_its_stated_domain"
+
+[[cases]]
+id = "surface.soft_exposure_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_soft_exposure_effect_refuses_shapes_and_probabilities_outside_their_domain"
+
+[[cases]]
+id = "surface.marked_event_queries_refused"
+kind = "invalid"
+runner = "rust"
+test = "marked_event_processes_refuse_queries_and_scopes_outside_their_domain"
+
+[[cases]]
+id = "surface.excitation_challenge_types_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_excitation_challenge_refuses_types_outside_its_catalog"
+
+[[mutations]]
+id = "surface_transport_grid_uncertified_admitted"
+file = "crates/antecedent-estimate/src/transport.rs"
+old = 'Err(EstimationError::not_certified(stage, &certificate.reason, &certificate.message))'
+new = 'Ok(())'
+caught_by = ["surface.transport_estimate_needs_certified_identification"]
+
+[[mutations]]
+id = "surface_transport_grid_non_finite_level_admitted"
+file = "crates/antecedent-estimate/src/transport.rs"
+old = 'if grid.iter().any(|value| !value.is_finite()) {'
+new = 'if false && grid.iter().any(|value| !value.is_finite()) {'
+caught_by = ["surface.transport_estimate_needs_certified_identification"]
+
+[[mutations]]
+id = "surface_transport_grid_selection_probability_unchecked"
+file = "crates/antecedent-estimate/src/transport.rs"
+old = 'if !probability.is_finite() || probability <= 0.0 || probability >= 1.0 {'
+new = 'if false {'
+caught_by = ["surface.transport_estimate_needs_certified_identification"]
+
+[[mutations]]
+id = "surface_producer_cohort_known_law_admitted"
+file = "crates/antecedent-design/src/decision_reliability/producer.rs"
+old = 'if input.source == SourceParadigm::KnownLaw {'
+new = 'if false && input.source == SourceParadigm::KnownLaw {'
+caught_by = ["surface.producer_carrier_joint_law_standing"]
+
+[[mutations]]
+id = "surface_producer_marginal_carrier_ranked"
+file = "crates/antecedent-design/src/decision_reliability/producer.rs"
+old = 'self.check_ranking(true)?;'
+new = 'let _ = self.check_ranking(true);'
+caught_by = ["surface.producer_carrier_joint_law_standing"]
+
+[[mutations]]
+id = "surface_producer_reported_mean_unchecked"
+file = "crates/antecedent-design/src/decision_reliability/producer.rs"
+old = 'if !value.is_finite() || (mean.value - value).abs() > tolerance {'
+new = 'if false {'
+caught_by = ["surface.producer_carrier_joint_law_standing"]
+
+[[mutations]]
+id = "surface_producer_keyed_noise_claims_shared_law"
+file = "crates/antecedent-design/src/decision_reliability/producer.rs"
+old = 'RolloutNoise::StructuralExogenous => JointLawStanding::OneSharedLaw,'
+new = 'RolloutNoise::StructuralExogenous | RolloutNoise::ImplementationKeyed => JointLawStanding::OneSharedLaw,'
+caught_by = ["surface.producer_carrier_joint_law_standing"]
+
+[[mutations]]
+id = "surface_study_ranking_single_option_admitted"
+file = "crates/antecedent-design/src/choice_evsi.rs"
+old = 'if alpha.len() < 2'
+new = 'if false && alpha.len() < 2'
+caught_by = ["surface.study_ranking_inputs_refused"]
+
+[[mutations]]
+id = "surface_study_ranking_value_count_unchecked"
+file = "crates/antecedent-design/src/choice_evsi.rs"
+old = 'if values.len() != alpha.len() || values.iter().any(|v| !v.is_finite()) {'
+new = 'if false {'
+caught_by = ["surface.study_ranking_inputs_refused"]
+
+[[mutations]]
+id = "surface_z_transport_plan_zero_budget_admitted"
+file = "crates/antecedent-design/src/z_transport_planner.rs"
+old = 'if spec.max_evaluated == 0 {'
+new = 'if false && spec.max_evaluated == 0 {'
+caught_by = ["surface.z_transport_plan_budget_refused"]
+
+[[mutations]]
+id = "surface_transport_range_route_defaulted"
+file = "crates/antecedent/src/analysis/transport_sensitivity.rs"
+old = '.ok_or(TransportSensitivityEntryRefusal::RouteUndeclared)?;'
+new = '.unwrap_or(TransportRoute::StatisticalTransport);'
+caught_by = ["surface.transport_range_route_coordinate_source_refused"]
+
+[[mutations]]
+id = "surface_transported_response_source_equal_target_admitted"
+file = "crates/antecedent-design/src/decision_transported_source.rs"
+old = '|| self.source_populations.contains(&self.target_population)'
+new = '|| false && self.source_populations.contains(&self.target_population)'
+caught_by = ["surface.transport_range_route_coordinate_source_refused"]
+
+[[mutations]]
+id = "surface_predictive_assessment_score_interval_admitted"
+file = "crates/antecedent-validate/src/predictive_assessment/assess.rs"
+old = 'if spec.score_interval.is_some() {'
+new = 'if false && spec.score_interval.is_some() {'
+caught_by = ["surface.predictive_assessment_refusals_and_order"]
+
+[[mutations]]
+id = "surface_predictive_assessment_repeated_predictor_admitted"
+file = "crates/antecedent-validate/src/predictive_assessment/assess.rs"
+old = 'if names.windows(2).any(|pair| pair[0] == pair[1]) {'
+new = 'if false && names.windows(2).any(|pair| pair[0] == pair[1]) {'
+caught_by = ["surface.predictive_assessment_refusals_and_order"]
+
+[[mutations]]
+id = "surface_prior_sensitivity_inputs_unchecked"
+file = "crates/antecedent-validate/src/target_native/bayesian.rs"
+old = 'if input.alternatives.is_empty() || !(input.tolerance.is_finite() && input.tolerance > 0.0) {'
+new = 'if false {'
+caught_by = ["surface.prior_sensitivity_refused_and_compared"]
+
+[[mutations]]
+id = "surface_posterior_predictive_alpha_unchecked"
+file = "crates/antecedent-validate/src/target_native/bayesian.rs"
+old = '|| !(input.alpha > 0.0 && input.alpha < 1.0)'
+new = '|| false'
+caught_by = ["surface.posterior_predictive_check_refused"]
+
+[[mutations]]
+id = "surface_compact_refit_learner_unchecked"
+file = "crates/antecedent/src/analysis/composition_compact_refit.rs"
+old = 'if learner != FIT_PROCEDURE_ID {'
+new = 'if false && learner != FIT_PROCEDURE_ID {'
+caught_by = ["surface.compact_refit_identity_rows_learner"]
+
+[[mutations]]
+id = "surface_compact_refit_training_rows_unchecked"
+file = "crates/antecedent/src/analysis/composition_compact_refit.rs"
+old = 'if binding(FIT_TRAINING_VARIABLE) != Some(training_identity.as_str()) {'
+new = 'if false && binding(FIT_TRAINING_VARIABLE) != Some(training_identity.as_str()) {'
+caught_by = ["surface.compact_refit_identity_rows_learner"]
+
+[[mutations]]
+id = "surface_compact_refit_bundle_node_unchecked"
+file = "crates/antecedent/src/analysis/composition_compact_refit.rs"
+old = '.find(|node| node.id == model_node)'
+new = '.find(|node| node.id == model_node || true)'
+caught_by = ["surface.compact_refit_identity_rows_learner"]
+
+[[mutations]]
+id = "surface_pooled_differential_draw_floor_unchecked"
+file = "crates/antecedent-estimate/src/measurement_transport_pooled.rs"
+old = 'if request.draws < 1000 {'
+new = 'if false && request.draws < 1000 {'
+caught_by = ["surface.pooled_differential_request_refused"]
+
+[[mutations]]
+id = "surface_pooled_differential_target_labelled_source_admitted"
+file = "crates/antecedent-estimate/src/measurement_transport_pooled.rs"
+old = 'if source.population == request.target_population || !labels.insert(&source.population) {'
+new = 'if false && source.population == request.target_population || !labels.insert(&source.population) {'
+caught_by = ["surface.pooled_differential_request_refused"]
+
+[[mutations]]
+id = "surface_soft_exposure_probability_range_unchecked"
+file = "crates/antecedent-stats/src/measurement_error/soft_exposure.rs"
+old = 'if data.probability.iter().any(|q| !(0.0..=1.0).contains(q)) {'
+new = 'if false && data.probability.iter().any(|q| !(0.0..=1.0).contains(q)) {'
+caught_by = ["surface.soft_exposure_inputs_refused"]
+
+[[mutations]]
+id = "surface_event_offspring_query_unchecked"
+file = "crates/antecedent/src/analysis/events/offspring.rs"
+old = 'if index >= count || !horizon.is_finite() || horizon <= 0.0 {'
+new = 'if false {'
+caught_by = ["surface.marked_event_queries_refused"]
+
+[[mutations]]
+id = "surface_marked_fit_zero_cap_admitted"
+file = "crates/antecedent/src/analysis/events/marked.rs"
+old = '|| self.reproduction_cap == 0.0'
+new = '|| false'
+caught_by = ["surface.marked_event_queries_refused"]
+
+[[mutations]]
+id = "surface_marked_fit_iteration_bound_unchecked"
+file = "crates/antecedent/src/analysis/events/marked.rs"
+old = '|| !(1..=2000).contains(&self.iterations)'
+new = '|| false'
+caught_by = ["surface.marked_event_queries_refused"]
+
+[[mutations]]
+id = "surface_excitation_challenge_type_unchecked"
+file = "crates/antecedent/src/analysis/events/challenge.rs"
+old = 'if self.source >= self.history.catalog.len() || self.target >= self.history.catalog.len() {'
+new = 'if false {'
+caught_by = ["surface.excitation_challenge_types_refused"]
+
+[[cases]]
+id = "surface.power_prior_selection_options_and_sources"
+kind = "invalid"
+runner = "rust"
+test = "power_prior_selection_refuses_invalid_options_and_sources_and_returns_its_stated_prior"
+
+[[cases]]
+id = "surface.derivative_check_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "a_derivative_check_flags_a_wrong_derivative_and_refuses_unusable_inputs"
+
+[[cases]]
+id = "surface.score_difference_dependence"
+kind = "preserving"
+runner = "rust"
+test = "a_score_difference_variance_follows_the_declared_dependence_and_refuses_what_it_cannot_support"
+
+[[cases]]
+id = "surface.measurement_transport_premises"
+kind = "invalid"
+runner = "rust"
+test = "a_measurement_model_is_carried_only_under_a_premise_that_names_what_the_correction_uses"
+
+[[cases]]
+id = "surface.propagation_chain_seal_changes"
+kind = "changing"
+runner = "rust"
+test = "sealing_a_propagation_record_applies_its_changes_and_binds_them_in_its_identity"
+
+[[cases]]
+id = "surface.bridge_image_replay_and_stored_digests"
+kind = "invalid"
+runner = "rust"
+test = "a_bridge_image_replays_to_its_identity_and_opens_only_under_its_stored_digests"
+
+[[cases]]
+id = "surface.batch_retarget_family_declaration"
+kind = "invalid"
+runner = "rust"
+test = "a_batch_retarget_family_is_refused_when_its_declaration_does_not_describe_the_batch"
+
+[[cases]]
+id = "surface.simultaneous_band_level_and_draws"
+kind = "invalid"
+runner = "rust"
+test = "a_simultaneous_band_refuses_an_invalid_level_or_too_few_draws"
+
+[[cases]]
+id = "surface.cohort_source_matches_its_model"
+kind = "invalid"
+runner = "rust"
+test = "a_cohort_source_is_refused_when_it_does_not_match_its_model"
+
+[[cases]]
+id = "surface.partial_correlation_single_test"
+kind = "invalid"
+runner = "rust"
+test = "a_single_partial_correlation_test_refuses_what_leaves_the_statistic_undefined"
+
+[[cases]]
+id = "surface.cross_fit_aipw_inputs_refused"
+kind = "invalid"
+runner = "rust"
+test = "cross_fitted_aipw_nuisances_refuse_misaligned_or_unsupported_inputs"
+
+[[cases]]
+id = "surface.predictive_check_family_and_seed"
+kind = "changing"
+runner = "rust"
+test = "predictive_checks_take_their_family_and_seed_from_the_estimator_and_context"
+
+[[mutations]]
+id = "surface_power_prior_grid_start_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = 'if self.grid[0].abs() > 0.0 {'
+new = 'if false && self.grid[0].abs() > 0.0 {'
+caught_by = ["surface.power_prior_selection_options_and_sources"]
+
+[[mutations]]
+id = "surface_power_prior_grid_order_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = '|| a <= previous {'
+new = '|| false {'
+caught_by = ["surface.power_prior_selection_options_and_sources"]
+
+[[mutations]]
+id = "surface_power_prior_level_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = 'if !(self.level.is_finite() && self.level > 0.0 && self.level < 1.0) {'
+new = 'if false && !(self.level.is_finite() && self.level > 0.0 && self.level < 1.0) {'
+caught_by = ["surface.power_prior_selection_options_and_sources"]
+
+[[mutations]]
+id = "surface_power_prior_folds_floor_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = '(folds < 2 || folds > n_rows)'
+new = '(folds > n_rows)'
+caught_by = ["surface.power_prior_selection_options_and_sources"]
+
+[[mutations]]
+id = "surface_power_prior_discrepancy_bound_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = '&& !(tau.is_finite() && tau >= 0.0)'
+new = '&& (false && !(tau.is_finite() && tau >= 0.0))'
+caught_by = ["surface.power_prior_selection_options_and_sources"]
+
+[[mutations]]
+id = "surface_power_prior_beta_trials_floor_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = 'if outcomes.len() < 2 {'
+new = 'if false && outcomes.len() < 2 {'
+caught_by = ["surface.power_prior_selection_options_and_sources"]
+
+[[mutations]]
+id = "surface_power_prior_gamma_counts_floor_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = 'if counts.len() < 2 {'
+new = 'if false && counts.len() < 2 {'
+caught_by = ["surface.power_prior_selection_options_and_sources"]
+
+[[mutations]]
+id = "surface_power_prior_source_successes_unchecked"
+file = "crates/antecedent-prob/src/power_prior_alpha.rs"
+old = 'if self.successes > self.trials {'
+new = 'if false && self.successes > self.trials {'
+caught_by = ["surface.power_prior_selection_options_and_sources"]
+
+[[mutations]]
+id = "surface_derivative_no_points_admitted"
+file = "crates/antecedent-validate/src/target_native/derivative.rs"
+old = 'if points == 0 {'
+new = 'if false && points == 0 {'
+caught_by = ["surface.derivative_check_inputs_refused"]
+
+[[mutations]]
+id = "surface_derivative_step_unchecked"
+file = "crates/antecedent-validate/src/target_native/derivative.rs"
+old = 'if !(step.is_finite() && step > 0.0 && tolerance.is_finite() && tolerance > 0.0) {'
+new = 'if false && !(step.is_finite() && step > 0.0 && tolerance.is_finite() && tolerance > 0.0) {'
+caught_by = ["surface.derivative_check_inputs_refused"]
+
+[[mutations]]
+id = "surface_derivative_nonfinite_response_admitted"
+file = "crates/antecedent-validate/src/target_native/derivative.rs"
+old = 'if value.is_finite() {'
+new = 'if true || value.is_finite() {'
+caught_by = ["surface.derivative_check_inputs_refused"]
+
+[[mutations]]
+id = "surface_derivative_discrepancy_never_flagged"
+file = "crates/antecedent-validate/src/target_native/derivative.rs"
+old = 'out.standardized.push((point.reported - richardson).abs() / scale);'
+new = 'out.standardized.push(0.0);'
+caught_by = ["surface.derivative_check_inputs_refused"]
+
+[[mutations]]
+id = "surface_score_variance_single_case_admitted"
+file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
+old = 'if n < 2 {'
+new = 'if false && n < 2 {'
+caught_by = ["surface.score_difference_dependence"]
+
+[[mutations]]
+id = "surface_score_variance_lag_unchecked"
+file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
+old = 'if lag >= n {'
+new = 'if false && lag >= n {'
+caught_by = ["surface.score_difference_dependence"]
+
+[[mutations]]
+id = "surface_score_variance_single_cluster_admitted"
+file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
+old = 'if groups < 2 {'
+new = 'if false && groups < 2 {'
+caught_by = ["surface.score_difference_dependence"]
+
+[[mutations]]
+id = "surface_score_variance_cluster_correction_dropped"
+file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
+old = 'Ok(g / (g - 1.0) * sum_squares / (nf * nf))'
+new = 'Ok(sum_squares / (nf * nf))'
+caught_by = ["surface.score_difference_dependence"]
+
+[[mutations]]
+id = "surface_score_variance_iid_not_divided"
+file = "crates/antecedent-validate/src/predictive_assessment/compare.rs"
+old = 'Ok(s2 / nf)'
+new = 'Ok(s2)'
+caught_by = ["surface.score_difference_dependence"]
+
+[[mutations]]
+id = "surface_measurement_transport_no_model_admitted"
+file = "crates/antecedent-estimate/src/measurement_transport.rs"
+old = 'if models.is_empty() {'
+new = 'if false && models.is_empty() {'
+caught_by = ["surface.measurement_transport_premises"]
+
+[[mutations]]
+id = "surface_measurement_transport_target_unchecked"
+file = "crates/antecedent-estimate/src/measurement_transport.rs"
+old = 'if declaration.target_population != data.population_id {'
+new = 'if false && declaration.target_population != data.population_id {'
+caught_by = ["surface.measurement_transport_premises"]
+
+[[mutations]]
+id = "surface_measurement_transport_regime_unchecked"
+file = "crates/antecedent-estimate/src/measurement_transport.rs"
+old = 'if source.binding.regime_id != data.regime_id {'
+new = 'if false && source.binding.regime_id != data.regime_id {'
+caught_by = ["surface.measurement_transport_premises"]
+
+[[mutations]]
+id = "surface_measurement_transport_undeclared_parameter_admitted"
+file = "crates/antecedent-estimate/src/measurement_transport.rs"
+old = 'if !missing.is_empty() {'
+new = 'if false && !missing.is_empty() {'
+caught_by = ["surface.measurement_transport_premises"]
+
+[[mutations]]
+id = "surface_chain_seal_double_withdrawal_admitted"
+file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
+old = 'if !state.withdrawn.insert(source.clone()) {'
+new = 'if false && !state.withdrawn.insert(source.clone()) {'
+caught_by = ["surface.propagation_chain_seal_changes"]
+
+[[mutations]]
+id = "surface_chain_seal_reweight_length_unchecked"
+file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
+old = 'if Some(log.len()) != rows || log.iter().any(|v| !v.is_finite()) {'
+new = 'if false {'
+caught_by = ["surface.propagation_chain_seal_changes"]
+
+[[mutations]]
+id = "surface_chain_seal_identity_constant"
+file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
+old = 'draft.identity = propagation_chain_identity(&draft)?;'
+new = 'draft.identity = String::from("sealed");'
+caught_by = ["surface.propagation_chain_seal_changes"]
+
+[[mutations]]
+id = "surface_chain_seal_withdrawal_not_invalidating"
+file = "crates/antecedent-io-core/src/propagation_chain_record.rs"
+old = 'if !hit.is_empty() {'
+new = 'if false && !hit.is_empty() {'
+caught_by = ["surface.propagation_chain_seal_changes"]
+
+[[mutations]]
+id = "surface_bridge_image_stored_digests_unchecked"
+file = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
+old = 'if expected.is_some_and(|expected| expected != (program, result)) {'
+new = 'if false && expected.is_some_and(|expected| expected != (program, result)) {'
+caught_by = ["surface.bridge_image_replay_and_stored_digests"]
+
+[[mutations]]
+id = "surface_bridge_image_verify_program_unchecked"
+file = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
+old = 'if self.program != program'
+new = 'if false && self.program != program'
+caught_by = ["surface.bridge_image_replay_and_stored_digests"]
+
+[[mutations]]
+id = "surface_bridge_image_threshold_reads_any_image"
+file = "crates/antecedent-io-core/src/bridge_image_artifact.rs"
+old = 'if matches!(self, Self::TrialConfidence(_) | Self::JointPosterior { .. }) {'
+new = 'if true || matches!(self, Self::TrialConfidence(_) | Self::JointPosterior { .. }) {'
+caught_by = ["surface.bridge_image_replay_and_stored_digests"]
+
+[[mutations]]
+id = "surface_bridge_trial_level_unchecked"
+file = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
+old = '|| !(0. < self.level && self.level < 1.)'
+new = '|| false'
+caught_by = ["surface.bridge_image_replay_and_stored_digests"]
+
+[[mutations]]
+id = "surface_bridge_trial_replicates_unchecked"
+file = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
+old = '|| self.replicates < 2'
+new = '|| false'
+caught_by = ["surface.bridge_image_replay_and_stored_digests"]
+
+[[mutations]]
+id = "surface_batch_retarget_empty_family_admitted"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = 'if request.claims.is_empty() {'
+new = 'if false && request.claims.is_empty() {'
+caught_by = ["surface.batch_retarget_family_declaration"]
+
+[[mutations]]
+id = "surface_batch_retarget_duplicate_name_admitted"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = 'if name.is_empty() || !names.insert(name.as_str()) {'
+new = 'if false && (name.is_empty() || !names.insert(name.as_str())) {'
+caught_by = ["surface.batch_retarget_family_declaration"]
+
+[[mutations]]
+id = "surface_batch_retarget_snapshot_unchecked"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = '&& snapshot.as_deref() != Some(expected)'
+new = '&& false && snapshot.as_deref() != Some(expected)'
+caught_by = ["surface.batch_retarget_family_declaration"]
+
+[[mutations]]
+id = "surface_batch_retarget_weight_alignment_unchecked"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = 'claim.weights.len() != n ||'
+new = 'claim.weights.len() != n && false ||'
+caught_by = ["surface.batch_retarget_family_declaration"]
+
+[[mutations]]
+id = "surface_batch_retarget_query_index_unchecked"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = '.find(|c| c.query_index >= plans) {'
+new = '.find(|c| c.query_index >= plans + 1) {'
+caught_by = ["surface.batch_retarget_family_declaration"]
+
+[[mutations]]
+id = "surface_batch_retarget_contrast_repeat_admitted"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = 'contrast.coefficients.iter().any(|(n, _)| !seen.insert(n.as_str()))'
+new = 'contrast.coefficients.iter().any(|(n, _)| false && !seen.insert(n.as_str()))'
+caught_by = ["surface.batch_retarget_family_declaration"]
+
+[[mutations]]
+id = "surface_batch_retarget_partial_family_offered"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = 'if !failed.is_empty() {'
+new = 'if false && !failed.is_empty() {'
+caught_by = ["surface.batch_retarget_family_declaration"]
+
+[[mutations]]
+id = "surface_batch_band_level_unchecked"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = 'if !(level.is_finite() && level > 0.0 && level < 1.0) {'
+new = 'if false && !(level.is_finite() && level > 0.0 && level < 1.0) {'
+caught_by = ["surface.simultaneous_band_level_and_draws"]
+
+[[mutations]]
+id = "surface_batch_band_draws_unchecked"
+file = "crates/antecedent/src/analysis/batch_retarget.rs"
+old = 'if u64::from(draws) < min_draws {'
+new = 'if false && u64::from(draws) < min_draws {'
+caught_by = ["surface.simultaneous_band_level_and_draws"]
+
+[[mutations]]
+id = "surface_cohort_blank_units_admitted"
+file = "crates/antecedent-io-core/src/cohort_decision.rs"
+old = 'if outcome_units.trim().is_empty() {'
+new = 'if false && outcome_units.trim().is_empty() {'
+caught_by = ["surface.cohort_source_matches_its_model"]
+
+[[mutations]]
+id = "surface_cohort_contrast_regime_unchecked"
+file = "crates/antecedent-io-core/src/cohort_decision.rs"
+old = '&& *expected != model.contrast.regime_id'
+new = '&& (false && *expected != model.contrast.regime_id)'
+caught_by = ["surface.cohort_source_matches_its_model"]
+
+[[mutations]]
+id = "surface_cohort_units_unchecked"
+file = "crates/antecedent-io-core/src/cohort_decision.rs"
+old = '&& export.body().response.units != outcome_units'
+new = '&& (false && export.body().response.units != outcome_units)'
+caught_by = ["surface.cohort_source_matches_its_model"]
+
+[[mutations]]
+id = "surface_cohort_mean_ignores_weights"
+file = "crates/antecedent-io-core/src/cohort_decision.rs"
+old = '.map(|(v, w)| v * w),'
+new = '.map(|(v, _w)| v / 3.0),'
+caught_by = ["surface.cohort_source_matches_its_model"]
+
+[[mutations]]
+id = "surface_cohort_intake_rows_unchecked"
+file = "crates/antecedent-io-core/src/cohort_decision/cohort_binding.rs"
+old = 'if rows > limits.max_rows {'
+new = 'if false && rows > limits.max_rows {'
+caught_by = ["surface.cohort_source_matches_its_model"]
+
+[[mutations]]
+id = "surface_cohort_population_shift_unchecked"
+file = "crates/antecedent-io-core/src/cohort_decision/prediction.rs"
+old = 'let same = cohort.population_id == model.population_id;'
+new = 'let same = true;'
+caught_by = ["surface.cohort_source_matches_its_model"]
+
+[[mutations]]
+id = "surface_cohort_feature_schema_unchecked"
+file = "crates/antecedent-io-core/src/cohort_decision/prediction.rs"
+old = 'if expected != supplied {'
+new = 'if false && expected != supplied {'
+caught_by = ["surface.cohort_source_matches_its_model"]
+
+[[mutations]]
+id = "surface_parcorr_single_column_admitted"
+file = "crates/antecedent-stats/src/ci/parcorr.rs"
+old = 'if columns.len() < 2 {'
+new = 'if false && columns.len() < 2 {'
+caught_by = ["surface.partial_correlation_single_test"]
+
+[[mutations]]
+id = "surface_parcorr_ragged_columns_admitted"
+file = "crates/antecedent-stats/src/ci/parcorr.rs"
+old = 'if col.len() != n {'
+new = 'if false && col.len() != n {'
+caught_by = ["surface.partial_correlation_single_test"]
+
+[[mutations]]
+id = "surface_parcorr_residual_df_unchecked"
+file = "crates/antecedent-stats/src/ci/parcorr.rs"
+old = 'if df <= 0.0 {'
+new = 'if false && df <= 0.0 {'
+caught_by = ["surface.partial_correlation_single_test"]
+
+[[mutations]]
+id = "surface_parcorr_block_shuffle_bounds_unchecked"
+file = "crates/antecedent-stats/src/ci/parcorr.rs"
+old = 'if block_size == 0 || replicates == 0 {'
+new = 'if false && (block_size == 0 || replicates == 0) {'
+caught_by = ["surface.partial_correlation_single_test"]
+
+[[mutations]]
+id = "surface_parcorr_undefined_read_as_zero"
+file = "crates/antecedent-stats/src/ci/parcorr.rs"
+old = 'let Some(r) = workspace.stats[0] else {'
+new = 'let Some(r) = workspace.stats[0].or(Some(0.0)) else {'
+caught_by = ["surface.partial_correlation_single_test"]
+
+[[mutations]]
+id = "surface_crossfit_one_fold_admitted"
+file = "crates/antecedent-learn/src/aipw_crossfit.rs"
+old = '|| folds < 2'
+new = '|| false'
+caught_by = ["surface.cross_fit_aipw_inputs_refused"]
+
+[[mutations]]
+id = "surface_crossfit_fold_range_unchecked"
+file = "crates/antecedent-learn/src/aipw_crossfit.rs"
+old = '|| fold_ids.iter().any(|&fold| usize::from(fold) >= folds)'
+new = '|| false'
+caught_by = ["surface.cross_fit_aipw_inputs_refused"]
+
+[[mutations]]
+id = "surface_crossfit_treatment_length_unchecked"
+file = "crates/antecedent-learn/src/aipw_crossfit.rs"
+old = '|| t.len() != nrows'
+new = '|| false'
+caught_by = ["surface.cross_fit_aipw_inputs_refused"]
+
+[[mutations]]
+id = "surface_crossfit_nonbinary_treatment_admitted"
+file = "crates/antecedent-learn/src/aipw_crossfit.rs"
+old = 'if t.iter().any(|&v| v.abs() > 1e-12 && (v - 1.0).abs() > 1e-12) {'
+new = 'if false && t.iter().any(|&v| v.abs() > 1e-12 && (v - 1.0).abs() > 1e-12) {'
+caught_by = ["surface.cross_fit_aipw_inputs_refused"]
+
+[[mutations]]
+id = "surface_crossfit_nonfinite_target_admitted"
+file = "crates/antecedent-learn/src/aipw_crossfit.rs"
+old = 'if y.iter().chain(t).any(|v| !v.is_finite()) {'
+new = 'if false && y.iter().chain(t).any(|v| !v.is_finite()) {'
+caught_by = ["surface.cross_fit_aipw_inputs_refused"]
+
+[[mutations]]
+id = "surface_crossfit_task_mismatch_admitted"
+file = "crates/antecedent-learn/src/aipw_crossfit.rs"
+old = 'if factory.task() != task {'
+new = 'if false && factory.task() != task {'
+caught_by = ["surface.cross_fit_aipw_inputs_refused"]
+
+[[mutations]]
+id = "surface_crossfit_unsupported_weights_admitted"
+file = "crates/antecedent-learn/src/aipw_crossfit.rs"
+old = 'if weights.is_some() && !caps.sample_weights {'
+new = 'if false && weights.is_some() && !caps.sample_weights {'
+caught_by = ["surface.cross_fit_aipw_inputs_refused"]
+
+[[mutations]]
+id = "surface_prior_predictive_seed_not_from_context"
+file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
+old = 'Self { n_sims: 200, seed: ctx.rng.master_seed(), family: estimator.glm_family() }'
+new = 'Self { n_sims: 200, seed: 0, family: estimator.glm_family() }'
+caught_by = ["surface.predictive_check_family_and_seed"]
+
+[[mutations]]
+id = "surface_prior_predictive_family_not_from_estimator"
+file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
+old = 'Self { n_sims: 200, seed: ctx.rng.master_seed(), family: estimator.glm_family() }'
+new = 'Self { n_sims: 200, seed: ctx.rng.master_seed(), family: GlmFamily::GaussianIdentity }'
+caught_by = ["surface.predictive_check_family_and_seed"]
+
+[[mutations]]
+id = "surface_posterior_predictive_seed_not_from_context"
+file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
+old = 'Self { n_sims: 200, family: estimator.glm_family(), seed: ctx.rng.master_seed() }'
+new = 'Self { n_sims: 200, family: estimator.glm_family(), seed: 0 }'
+caught_by = ["surface.predictive_check_family_and_seed"]
+
+[[mutations]]
+id = "surface_posterior_predictive_family_not_from_estimator"
+file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
+old = 'Self { n_sims: 200, family: estimator.glm_family(), seed: ctx.rng.master_seed() }'
+new = 'Self { n_sims: 200, family: GlmFamily::GaussianIdentity, seed: ctx.rng.master_seed() }'
+caught_by = ["surface.predictive_check_family_and_seed"]
+
+[[mutations]]
+id = "surface_posterior_predictive_zero_draws_admitted"
+file = "crates/antecedent-validate/src/bayesian_checks/predictive.rs"
+old = '''if n_draws == 0 {
+            return Err(ValidationError::estimation_msg("no posterior draws for PPC"));
+        }
+        let _admitted = crate::common::admit_cells(ctx, n_draws, 2)?;'''
+new = '''let n_draws = n_draws.max(1);
+        let _admitted = crate::common::admit_cells(ctx, n_draws, 2)?;'''
+caught_by = ["surface.predictive_check_family_and_seed"]
+
+[[mutations]]
+id = "surface_structural_result_identity_binding_unchecked"
+file = "crates/antecedent-design/src/decision_structural_artifact.rs"
+old = 'if stored_binding != identity_binding(&result) {'
+new = 'if false && stored_binding != identity_binding(&result) {'
+caught_by = ["surface.structural_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_robust_result_base_identity_unbound"
+file = "crates/antecedent-design/src/decision_robust_artifact.rs"
+old = 'let base = format!("base_contract:{base_contract_identity}");'
+new = 'let base = format!("base_contract:{}", base_contract_identity.len());'
+caught_by = ["surface.robust_result_stale_or_edited_refused"]
+
+[[mutations]]
+id = "surface_msm_source_kind_unchecked"
+file = "crates/antecedent-io/src/msm_sensitivity_adapter.rs"
+old = 'if parts.provenance.source_kind != MSM_SOURCE_KIND {'
+new = 'if parts.provenance.source_kind.is_empty() {'
+caught_by = ["surface.msm_sensitivity_shape_refused"]
+
+[[mutations]]
+id = "surface_brier_probability_clamped"
+file = "crates/antecedent/src/analysis/predictive_assessment.rs"
+old = '&ForecastLaw::Bernoulli { probability },'
+new = '&ForecastLaw::Bernoulli { probability: probability.clamp(0.0, 1.0) },'
+caught_by = ["surface.proper_scores_follow_definitions"]

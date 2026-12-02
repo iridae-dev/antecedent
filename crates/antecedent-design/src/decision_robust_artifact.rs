@@ -11,8 +11,10 @@
 //! admissible contract identity, to the digest of every structure's draws and to
 //! the claim profile (uncertainty kind and per-structure support) it was assessed
 //! under. It loads only under identities the consumer retained independently of
-//! the bytes, refuses a resealed edit (the stored lineage and every number are
-//! re-derived or recomputed), and replays by recomputation.
+//! the bytes. A resealed edit of the identities it names (the admissible contract and
+//! the base contract under it), of a structure or of a receipt is refused on load:
+//! the stored lineage binds them and is re-derived. An edited number or verdict is
+//! refused by replay, which recomputes the assessment.
 //!
 //! A decision whose source value came from an external callback retains an
 //! [`ExternalCallbackReceipt`]: the attested value, the exact request fingerprint
@@ -915,6 +917,7 @@ struct RobustBody {
 
 fn lineage_links(
     contract_identity: &str,
+    base_contract_identity: &str,
     atoms: &[AtomWire],
     receipts: &[ExternalCallbackReceipt],
 ) -> Vec<CompositionLink> {
@@ -924,8 +927,14 @@ fn lineage_links(
         parents: parents.iter().map(|p| (*p).to_owned()).collect(),
         declared_parent_digests: None,
     };
+    // The admissible contract is the base contract with its rules: the base identity is its
+    // parent, so the lineage binds both identities the result names.
+    let base = format!("base_contract:{base_contract_identity}");
     let decision = format!("decision:{contract_identity}");
-    let mut links = vec![link(&decision, CompositionStage::DecisionContract, &[])];
+    let mut links = vec![
+        link(&base, CompositionStage::DecisionContract, &[]),
+        link(&decision, CompositionStage::DecisionContract, &[base.as_str()]),
+    ];
     let mut claim_parents = vec![decision];
     for atom in atoms {
         let Some(digest) = &atom.source_digest else {
@@ -964,17 +973,22 @@ fn lineage_links(
 }
 
 fn lineage_wire(
-    contract_identity: &str,
+    result: &RobustDecisionResult,
     atoms: &[AtomWire],
     receipts: &[ExternalCallbackReceipt],
 ) -> Result<Vec<LineageLinkWire>, IoError> {
-    let chain = ProvenanceChain::new(lineage_links(contract_identity, atoms, receipts))
-        .map_err(|e| chain_error(&e))?;
+    let chain = ProvenanceChain::new(lineage_links(
+        &result.contract_identity,
+        &result.base_contract_identity,
+        atoms,
+        receipts,
+    ))
+    .map_err(|e| chain_error(&e))?;
     wire_from_chain(&chain)
 }
 
 /// A stored lineage must hold under recomputation of its own digests and equal
-/// the lineage re-derived from the contract identity, structures and receipts.
+/// the lineage re-derived from the contract identities, structures and receipts.
 fn verify_lineage(stored: &[LineageLinkWire], derived: &[LineageLinkWire]) -> Result<(), IoError> {
     if stored.is_empty() {
         return Err(refused("lineage_missing", "a robust result stores its derivation"));
@@ -998,7 +1012,7 @@ fn verify_lineage(stored: &[LineageLinkWire], derived: &[LineageLinkWire]) -> Re
     if stored != derived {
         return Err(refused(
             "lineage_expected",
-            "stored lineage differs from the contract, structures and receipts it claims",
+            "stored lineage differs from the contracts, structures and receipts it claims",
         ));
     }
     Ok(())
@@ -1117,7 +1131,7 @@ impl RobustResultArtifact {
         self.receipts.is_empty()
     }
 
-    /// Derivation chain: the decision contract, each structure's draws (behind
+    /// Derivation chain: the decision contract (under its base contract), each structure's draws (behind
     /// its external provider and receipt when external), and the reported
     /// decision derived from all of them.
     ///
@@ -1126,6 +1140,7 @@ impl RobustResultArtifact {
     pub fn provenance_chain(&self) -> Result<ProvenanceChain, ProvenanceChainError> {
         ProvenanceChain::new(lineage_links(
             &self.result.contract_identity,
+            &self.result.base_contract_identity,
             &self.atoms,
             &self.receipts,
         ))
@@ -1139,7 +1154,7 @@ impl RobustResultArtifact {
             atoms: self.atoms.clone(),
             external_receipts: self.receipts.iter().map(receipt_to_wire).collect(),
             native_verified: self.native_verified(),
-            lineage: lineage_wire(&self.result.contract_identity, &self.atoms, &self.receipts)?,
+            lineage: lineage_wire(&self.result, &self.atoms, &self.receipts)?,
         })
     }
 
@@ -1226,8 +1241,7 @@ impl RobustResultArtifact {
             atoms: body.atoms,
             receipts,
         };
-        let derived =
-            lineage_wire(&artifact.result.contract_identity, &artifact.atoms, &artifact.receipts)?;
+        let derived = lineage_wire(&artifact.result, &artifact.atoms, &artifact.receipts)?;
         verify_lineage(&stored_lineage, &derived)?;
         Ok(artifact)
     }

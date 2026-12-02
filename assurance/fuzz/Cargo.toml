@@ -21,6 +21,14 @@ antecedent-io-core = { path = "../../crates/antecedent-io-core" }
 antecedent-design = { path = "../../crates/antecedent-design" }
 antecedent-expr = { path = "../../crates/antecedent-expr" }
 antecedent-data = { path = "../../crates/antecedent-data", features = ["arrow"] }
+antecedent = { path = "../../crates/antecedent", features = ["development", "fuzzing"] }
+antecedent-contract = { path = "../../crates/antecedent-contract" }
+antecedent-discovery = { path = "../../crates/antecedent-discovery" }
+antecedent-estimate = { path = "../../crates/antecedent-estimate" }
+antecedent-identify = { path = "../../crates/antecedent-identify" }
+antecedent-prob = { path = "../../crates/antecedent-prob" }
+antecedent-validate = { path = "../../crates/antecedent-validate" }
+serde_json = "1"
 arrow-array = { version = "60", default-features = false }
 arrow-buffer = { version = "60", default-features = false }
 arrow-schema = { version = "60", default-features = false }
@@ -287,6 +295,146 @@ bench = false
 [[bin]]
 name = "cyclic_admissibility"
 path = "fuzz_targets/cyclic_admissibility.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formats_io"
+path = "fuzz_targets/formats_io.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formats_io_core"
+path = "fuzz_targets/formats_io_core.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formats_design"
+path = "fuzz_targets/formats_design.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "formats_facade"
+path = "fuzz_targets/formats_facade.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "table_ingest"
+path = "fuzz_targets/table_ingest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "graph_inputs"
+path = "fuzz_targets/graph_inputs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "study_inputs"
+path = "fuzz_targets/study_inputs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "estimator_inputs"
+path = "fuzz_targets/estimator_inputs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "decision_inputs"
+path = "fuzz_targets/decision_inputs.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "raw_numeric_entries"
+path = "fuzz_targets/raw_numeric_entries.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "handle_inputs_a"
+path = "fuzz_targets/handle_inputs_a.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "handle_inputs_b"
+path = "fuzz_targets/handle_inputs_b.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tail_inputs_a"
+path = "fuzz_targets/tail_inputs_a.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "tail_inputs_b"
+path = "fuzz_targets/tail_inputs_b.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "boundaries_kernel"
+path = "fuzz_targets/boundaries_kernel.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "boundaries_facade_a"
+path = "fuzz_targets/boundaries_facade_a.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "boundaries_facade_b"
+path = "fuzz_targets/boundaries_facade_b.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "entry_handles"
+path = "fuzz_targets/entry_handles.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "boundaries_compiled"
+path = "fuzz_targets/boundaries_compiled.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "boundaries_modules"
+path = "fuzz_targets/boundaries_modules.rs"
 test = false
 doc = false
 bench = false

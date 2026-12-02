@@ -444,7 +444,8 @@ pub struct DistributionDrift {
 /// and it carries no significance level.
 ///
 /// # Errors
-/// An empty window, a value outside `[0, 1]`, or a bin count outside `2..=1000`.
+/// An empty window, a value outside `[0, 1]`, or a bin count outside `2..=MAX_BINS`
+/// ([`MAX_BINS`]).
 pub fn distribution_drift(
     reference: &[f64],
     comparison: &[f64],

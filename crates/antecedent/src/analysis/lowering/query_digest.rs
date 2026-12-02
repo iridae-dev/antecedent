@@ -15,6 +15,16 @@ use antecedent_data::TableView;
 
 use crate::Study;
 use crate::analysis::builder::DataInput;
+
+/// The identities this module derives from `study`: the retention key, the query digest and
+/// whether the query names a runtime callback. A fuzz target reaches them through
+/// [`crate::analysis::fuzzing`]; they run on every compile.
+#[cfg(feature = "fuzzing")]
+#[must_use]
+pub fn fuzz_query_digest_identities(study: &Study) -> (Option<[u8; 32]>, [u8; 32], bool) {
+    (retention_key(study), query_digest(&study.query), has_runtime_callback(&study.query))
+}
+
 #[cfg(test)]
 use crate::analysis::execute::{StudyDeclarations, StudyInference};
 

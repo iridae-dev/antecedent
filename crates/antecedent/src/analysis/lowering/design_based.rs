@@ -22,6 +22,21 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+/// Compile `study`: a study whose route cell is design-based is lowered by [`lower`]. A fuzz
+/// target reaches this lowering through [`crate::analysis::fuzzing`] with studies built from
+/// its bytes.
+///
+/// # Errors
+///
+/// The compile refusal of `study`.
+#[cfg(feature = "fuzzing")]
+pub fn fuzz_design_based_lowering(
+    study: &crate::Study,
+    ctx: &antecedent_core::ExecutionContext,
+) -> Result<(), CausalError> {
+    study.compile(ctx).map(|_| ())
+}
+
 #[cfg(test)]
 #[path = "design_based_tests.rs"]
 mod tests;

@@ -1027,6 +1027,38 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
     return found, problems
 
 
+def derived_result_seed(root: Path, manifest: dict, snapshots: Snapshots) -> set[str]:
+    """The result types the census starts from, derived and never listed.
+
+    A result type is one a publishing API hands out: what a public function that publishes a
+    route's result returns (`publications.publication_types`, read from the
+    `publication.finish(..)` sites), and what the classified publishing functions return (the
+    owner and forwarder rows, and the computed, forwarded and consumer `[[rust_result]]` rows).
+    Types the foundation crates define (identifiers, digests, data containers, graphs) are what
+    results are made of and what units read, never a result. A new estimator that publishes a
+    new type through a route makes that type a result here, so every public function returning
+    it owes a classification."""
+    from publications import foundation_types, publication_types, result_words
+
+    known = {}
+    for fn in snapshots.fns:
+        for key in (fn.key, fn.audit_key, fn.registry_key):
+            known.setdefault(key, fn)
+    publishing = [row for row in manifest.get("row", [])
+                  if row.get("disposition") in ("owner", "forwarder")]
+    publishing += [row for row in manifest.get("rust_result", [])
+                   if row.get("disposition") in ("computed", "forwarded", "consumer")]
+    seed = set(publication_types(root, public_only=True))
+    for row in publishing:
+        fn = known.get(row.get("path", ""))
+        if fn is None:
+            continue
+        seed |= result_words(fn.ret)
+        if fn.owner and re.search(r"\bSelf\b", fn.ret):
+            seed |= result_words(_owner_path(fn.owner).rsplit("::", 1)[-1])
+    return seed - foundation_types(root)
+
+
 def rust_publication_audit(root: Path = ROOT) -> dict:
     """An exhaustive signature census; unknowns are review debt, never waivers."""
     from gate_support import raw_native_publication_problems
@@ -1040,15 +1072,8 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
     problems.extend(raw_native_publication_problems(root))
     classified.update(reviewed)
     classified.update(raw_native_owners(root))
-    seeds = set(manifest.get("result_types", {}).get("seed", []))
-    # These known output envelopes fall outside the legacy compiler-path seed.
     # An accessor returning an envelope still needs an explicit disposition.
-    seeds.update((
-        "StudyResult", "Identification", "IdentificationResult", "PlannedExperiment",
-        "PublishedCountInterval", "CountCoverageCandidate", "ForecastAssessment",
-        "BatchRetargetReport", "SimultaneousBand", "HorizonCompositionInterval",
-    ))
-    result_envelopes = result_types(list(seeds), snapshots)
+    result_envelopes = result_types(sorted(derived_result_seed(root, manifest, snapshots)), snapshots)
     exposed = rust_candidates(snapshots, result_envelopes)
     execution_leads = [
         fn for fn in snapshots.fns

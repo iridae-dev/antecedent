@@ -552,10 +552,13 @@ fn publish_predictive<T>(
     publication.finish(value)
 }
 
-/// CRPS of a Gaussian law, published as `predictive_assessment.proper_scores`.
+/// CRPS of the Gaussian law `N(mean, sd^2)` at the realized `y`, published as
+/// `predictive_assessment.proper_scores`.
 ///
 /// # Errors
-/// [`PredictiveAssessmentError`] when the release build refuses the unit or the inputs are invalid.
+/// [`PredictiveAssessmentError`] when the release build refuses the unit, the law is not a law
+/// (a non-finite mean or an sd that is not finite and positive: `invalid_law`) or `y` is not
+/// finite (`invalid_observations`).
 pub fn proper_score_crps_gaussian(
     mean: f64,
     sd: f64,
@@ -567,14 +570,22 @@ pub fn proper_score_crps_gaussian(
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_crps_gaussian",
         &[&mean, &sd, &y],
-        Ok(antecedent_validate::predictive_assessment::crps_gaussian(mean, sd, y)),
+        antecedent_validate::predictive_assessment::score_case(
+            ScoreKind::Crps,
+            EnsembleCrpsForm::default(),
+            &ForecastLaw::Gaussian { mean, sd },
+            &Outcome::Real(y),
+        ),
     )
 }
 
-/// Log score of a Gaussian law, published as `predictive_assessment.proper_scores`.
+/// Log score of the Gaussian law `N(mean, sd^2)` at the realized `y`, published as
+/// `predictive_assessment.proper_scores`.
 ///
 /// # Errors
-/// [`PredictiveAssessmentError`] when the release build refuses the unit or the inputs are invalid.
+/// [`PredictiveAssessmentError`] when the release build refuses the unit, the law is not a law
+/// (a non-finite mean or an sd that is not finite and positive: `invalid_law`) or `y` is not
+/// finite (`invalid_observations`).
 pub fn proper_score_log_gaussian(
     mean: f64,
     sd: f64,
@@ -586,14 +597,21 @@ pub fn proper_score_log_gaussian(
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_log_gaussian",
         &[&mean, &sd, &y],
-        Ok(antecedent_validate::predictive_assessment::log_score_gaussian(mean, sd, y)),
+        antecedent_validate::predictive_assessment::score_case(
+            ScoreKind::Log,
+            EnsembleCrpsForm::default(),
+            &ForecastLaw::Gaussian { mean, sd },
+            &Outcome::Real(y),
+        ),
     )
 }
 
-/// Brier score of a binary probability, published as `predictive_assessment.proper_scores`.
+/// Brier score of the Bernoulli law `P(Y = 1) = probability` at the realized outcome, published
+/// as `predictive_assessment.proper_scores`.
 ///
 /// # Errors
-/// [`PredictiveAssessmentError`] when the release build refuses the unit or the inputs are invalid.
+/// [`PredictiveAssessmentError`] when the release build refuses the unit or `probability` is
+/// not a probability (outside `[0, 1]` or not finite: `invalid_law`).
 pub fn proper_score_brier(
     probability: f64,
     outcome: bool,
@@ -604,7 +622,12 @@ pub fn proper_score_brier(
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_brier",
         &[&probability, &outcome],
-        Ok(antecedent_validate::predictive_assessment::brier_binary(probability, outcome)),
+        antecedent_validate::predictive_assessment::score_case(
+            ScoreKind::Brier,
+            EnsembleCrpsForm::default(),
+            &ForecastLaw::Bernoulli { probability },
+            &Outcome::Category(u32::from(outcome)),
+        ),
     )
 }
 
@@ -628,10 +651,15 @@ pub fn proper_score_case(
     )
 }
 
-/// Energy score of a weighted ensemble, published as `predictive_assessment.proper_scores`.
+/// Energy score of the finite joint law with `dimension`-vector atoms (row-major `atoms`) and
+/// probabilities `weights` at the realized vector `y`, published as
+/// `predictive_assessment.proper_scores`.
 ///
 /// # Errors
-/// [`PredictiveAssessmentError`] when the release build refuses the unit or the inputs are invalid.
+/// [`PredictiveAssessmentError`] when the release build refuses the unit, the law is not a law
+/// (a zero dimension, `atoms` not `weights.len() * dimension` finite reals, or `weights` not
+/// non-negative and summing to one: `invalid_law`), or `y` is empty, not finite
+/// (`invalid_observations`) or of another dimension.
 pub fn proper_score_energy(
     atoms: &[f64],
     weights: &[f64],
@@ -644,9 +672,16 @@ pub fn proper_score_energy(
         crate::planner::lowered::ProgramCell::PredictiveProperScores,
         "proper_score_energy",
         &[&atoms, &weights, &dimension, &y],
-        Ok(antecedent_validate::predictive_assessment::energy_score_weighted(
-            atoms, weights, dimension, y,
-        )),
+        antecedent_validate::predictive_assessment::score_case(
+            ScoreKind::Energy,
+            EnsembleCrpsForm::default(),
+            &ForecastLaw::JointFinite {
+                dimension,
+                atoms: atoms.to_vec(),
+                probabilities: weights.to_vec(),
+            },
+            &Outcome::Vector(y.to_vec()),
+        ),
     )
 }
 
