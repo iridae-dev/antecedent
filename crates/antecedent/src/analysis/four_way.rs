@@ -685,6 +685,8 @@ mod tests {
 
     #[test]
     fn static_and_horizon_one_functionals_match_the_analytic_truth() {
+        crate::evidence_unit!("matrix", "AverageEffect/Dag/explicit/Frequentist/none");
+        crate::evidence_unit!("matrix", "PulseEffect/TemporalDag/explicit/Frequentist/none");
         let ctx = ExecutionContext::for_tests(1);
         let slice = same_target_slice(&ctx).unwrap();
         let matched = slice.functional_match();

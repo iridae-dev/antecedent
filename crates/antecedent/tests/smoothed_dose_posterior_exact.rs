@@ -13,7 +13,7 @@ mod dgp;
 
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::SmoothedDoseOptions;
-use antecedent_estimate::posterior_mean::{PosteriorRequest, smoothed_dose_score_posterior};
+use antecedent_estimate::posterior_mean::PosteriorRequest;
 use antecedent_identify::TransportIdentifier;
 use dgp::{Design, Scenario, diagram, draw, query};
 
@@ -22,6 +22,7 @@ const H: f64 = 0.5;
 
 #[test]
 fn smoothed_dose_posterior_means_equal_the_hand_update_of_the_route_scores() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.bayesian");
     let options = SmoothedDoseOptions { folds: 3, ..SmoothedDoseOptions::default() };
     let q = query(&GRID, H);
     let (diagram, _) = diagram();
@@ -38,7 +39,11 @@ fn smoothed_dose_posterior_means_equal_the_hand_update_of_the_route_scores() {
     let grids: Vec<Vec<f64>> = estimate.grid.iter().map(|point| point.row_scores.clone()).collect();
     for scale in [0.05, 0.5] {
         let got =
-            smoothed_dose_score_posterior(&grids, PosteriorRequest::IndependentNormal { scale })
+            antecedent::analysis::posterior_point::smoothed_dose(
+                &grids,
+                PosteriorRequest::IndependentNormal { scale },
+                &ExecutionContext::for_tests(11),
+            )
                 .unwrap();
         assert_eq!(got.len(), estimate.grid.len());
         for ((point, posterior), scores) in estimate.grid.iter().zip(&got).zip(&grids) {

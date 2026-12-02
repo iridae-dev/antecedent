@@ -793,6 +793,7 @@ _TOLERANCE = re.compile(r"\.abs\(\)\s*<=?|\b(?:close|assert_close|assert_near|ne
 # A test states it checks a known truth: by its name, its file or its doc comment.
 _TRUTH_WORDS = re.compile(r"known_truth|known truth|truth|reference|oracle|hand|exact|closed.form|unbiased|textbook", re.I)
 _KERNEL_CALL = re.compile(r"\bantecedent_(?!core\b|data\b|graph\b)\w+::(?:\w+::)*[a-z_]\w*\s*\(")
+_REFERENCE_CALL = re.compile(r"::\w*(?:_ppf|_cdf|_pdf|_quantile|_sf)\s*\($")
 _FACADE_RUN = re.compile(r"\.(?:run|estimate|execute|analyze|run_retained)\s*\(|\bStudy::|\bcompile_\w+\s*\(")
 _CALIBRATION_IGNORE = re.compile(r'#\[\s*ignore\s*=\s*"(?:calibration|coverage:|measurement|performance:|probe:|diagnostic:|writes |timing)')
 
@@ -837,8 +838,12 @@ def unhoused_known_truth(root: Path, producers: dict[tuple[str, str], list[Produ
             joined = "\n".join(reached)
             if not _TOLERANCE.search(joined) or "evidence_unit!" in joined:
                 continue
-            # The truth is computed by a kernel the test calls directly, not by a facade route.
-            if not _KERNEL_CALL.search(joined) or _FACADE_RUN.search(joined):
+            # The checked value is computed by a kernel the test calls directly, not by a facade
+            # route. A reference distribution (a quantile, cdf or density) states the truth side of
+            # an assertion; a test whose only kernel calls are those checks test-support code.
+            computed = [m.group(0) for m in _KERNEL_CALL.finditer(joined)
+                        if not _REFERENCE_CALL.search(m.group(0))]
+            if not computed or _FACADE_RUN.search(joined):
                 continue
             out.append({"test": key, "crate": rel.split("/")[1]})
     return out

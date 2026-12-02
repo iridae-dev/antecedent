@@ -52,6 +52,8 @@ fn conditional_survival_without_censoring_weights(rows: &[[f64; 6]], delayed: bo
 
 #[test]
 fn fitted_conditional_survival_identifies_the_pre_entry_population() {
+    const CONDITIONAL_BAND: &str = "survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band";
+    antecedent::evidence_unit!("graphless", CONDITIONAL_BAND);
     use conditional_survival_fixture as fixture;
     const REPEATS: u32 = 32;
     const ARM_SIZE: usize = 2_048;
@@ -77,6 +79,28 @@ fn fitted_conditional_survival_identifies_the_pre_entry_population() {
             for (position, &time) in curve.times.iter().enumerate() {
                 assert!((curve.control[position] - fixture::truth(0, time)).abs() < 1e-12);
                 assert!((curve.treated[position] - fixture::truth(1, time)).abs() < 1e-12);
+            }
+            if delayed && censor {
+                // With the band the row requires, the same exact fit runs under its unit.
+                let data = fixture::table(&rows);
+                let banded = Study::tabular(data.clone())
+                    .query(CausalQuery::Survival(fixture::query(true)))
+                    .bootstrap_replicates(fixture::DRAWS)
+                    .build()
+                    .unwrap()
+                    .prepare(&ctx)
+                    .unwrap()
+                    .estimate(&data, &ctx)
+                    .unwrap();
+                assert_eq!(
+                    banded.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
+                    Some(CONDITIONAL_BAND)
+                );
+                let curve = banded.survival().unwrap();
+                for (position, &time) in curve.times.iter().enumerate() {
+                    assert!((curve.control[position] - fixture::truth(0, time)).abs() < 1e-12);
+                    assert!((curve.treated[position] - fixture::truth(1, time)).abs() < 1e-12);
+                }
             }
             let entry_omission = contrast_at(&estimate(&rows, false), 1.0) - early_truth;
             let censoring_omission =

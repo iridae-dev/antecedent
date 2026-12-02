@@ -1329,6 +1329,7 @@ mod tests {
 
     #[test]
     fn exact_common_lifecycle_atomic_refresh_and_independent_consume() {
+        crate::evidence_unit!("capability", "transport.exact_law");
         let ctx = ExecutionContext::for_tests(0);
         let mut prepared = prepared();
         let before = prepared.inspect();

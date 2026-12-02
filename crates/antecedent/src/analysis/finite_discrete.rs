@@ -1422,7 +1422,17 @@ mod tests {
 
     #[test]
     fn loaded_law_keeps_every_cell_and_the_hand_expectation() {
+        crate::evidence_unit!("capability", "estimate.finite_discrete_contrast");
         let ctx = ExecutionContext::for_tests(1);
+        // The published contrast of the reference table is the hand adjustment contrast.
+        let published = super::finite_discrete_contrast(
+            super::FREQUENCY_COUNTS,
+            [(super::DRAW_LOW, super::DRAW_WEIGHTS[0]), (super::DRAW_HIGH, super::DRAW_WEIGHTS[1])],
+            &ctx,
+        )
+        .unwrap();
+        assert!((published.plug_in_effect - hand_frequency_contrast().2).abs() < 1e-12);
+        assert_eq!(published.sample_size, 64);
         let slice = finite_discrete_slice(&ctx).unwrap();
         let bytes = slice.export_static_frequentist().unwrap();
         let loaded = load_exported(&bytes).unwrap();

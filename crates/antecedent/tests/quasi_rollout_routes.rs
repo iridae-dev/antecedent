@@ -153,6 +153,10 @@ fn reference_fuzzy_rd(
 
 #[test]
 fn fuzzy_rd_with_a_selected_bandwidth_and_diagnostics_recovers_the_effect() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval"
+    );
     let mut rng = Rng(11);
     let (mut running, mut treatment, mut outcome, mut covariate) =
         (Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -222,6 +226,10 @@ fn fuzzy_rd_with_a_selected_bandwidth_and_diagnostics_recovers_the_effect() {
     reason = "the bounded reference fixture preserves its exact calculations and local structure"
 )]
 fn a_discontinuity_in_time_uses_a_block_bootstrap_and_respects_the_sampling_design() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval"
+    );
     let mut rng = Rng(12);
     let (mut time, mut treated, mut y) = (Vec::new(), Vec::new(), Vec::new());
     let mut error = 0.0;
