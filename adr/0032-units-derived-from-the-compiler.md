@@ -3,6 +3,7 @@
 - Status: Accepted
 - Date: 2026-12-01
 - Amends: [0020](0020-support-matrix-and-prepared-workflow.md), [0028](0028-one-compiled-path.md), [0031](0031-unified-evidence-records.md)
+- Amended by: [0034](0034-claims-composed-from-operation-statements.md) (claims are composed from operation statements; `claims.toml` is deleted)
 
 ## Context
 
@@ -71,6 +72,9 @@ from what the compiler actually lowers.
   the capability `status` verdict, are removed.
 
 ### One hand-authored file of claims
+
+Superseded by ADR 0034: each operation states what it computes beside its code, and a
+unit's claim is composed from the statements of the operations it runs.
 
 - `assurance/support/claims.toml` holds `[[claim]]` entries: unit selectors, estimand,
   scope, limitations, an optional theorem, reference or guarantee, and the units it
