@@ -92,12 +92,6 @@ _STR_CONST = re.compile(r'\b(?:const|static)\s+([A-Z_][A-Z0-9_]*)\s*:\s*&(?:\'st
 _FEATURES_ARG = re.compile(r"--features(?:[ =]+)[\"']?([A-Za-z0-9_\-/,]+)")
 _REFUSAL_ASSERT = re.compile(r"\.unwrap_err\(\)|\.expect_err\(|\.is_err\(\)|\bErr\s*\(")
 _SUCCESS = re.compile(r"\.unwrap(?:_or(?:_else|_default)?)?\s*\(|\.expect\(|\?\s*[;.)]|\bOk\s*\(|\.is_ok\(\)")
-# A boundary refuses when its own production code constructs an error or a refusal.
-_REFUSES = re.compile(
-    r"\bErr\s*\(|\.ok_or(?:_else)?\s*\(|\b(?:bail|ensure|reason_code|support_reason|refuse)\w*!"
-    r"|\breason_details::|\bRefus\w*::|\bNotSupported\b|\b\w*Error::\w+\s*[({]|\.map_err\s*\(|\bRefused\b"
-)
-
 
 # -- findings ------------------------------------------------------------------------------------
 
@@ -147,6 +141,7 @@ class Facts:
     cases: dict[str, bool] = field(default_factory=dict)  # case id -> its test exists
     boundary_refuses: dict[str, bool] = field(default_factory=dict)
     operations: dict[str, dict] = field(default_factory=dict)
+    unhoused_known_truth: list[dict] = field(default_factory=list)
 
 
 # -- source helpers ------------------------------------------------------------------------------
@@ -793,6 +788,62 @@ def construction_check_producers(root: Path, units: set[tuple[str, str]]) -> dic
     return dict(out)
 
 
+# A known-truth assertion: a numeric comparison within a stated tolerance, or a helper named for one.
+_TOLERANCE = re.compile(r"\.abs\(\)\s*<=?|\b(?:close|assert_close|assert_near|near|approx_eq|assert_relative_eq|assert_abs_diff_eq)!?\s*\(")
+# A test states it checks a known truth: by its name, its file or its doc comment.
+_TRUTH_WORDS = re.compile(r"known_truth|known truth|truth|reference|oracle|hand|exact|closed.form|unbiased|textbook", re.I)
+_KERNEL_CALL = re.compile(r"\bantecedent_(?!core\b|data\b|graph\b)\w+::(?:\w+::)*[a-z_]\w*\s*\(")
+_FACADE_RUN = re.compile(r"\.(?:run|estimate|execute|analyze|run_retained)\s*\(|\bStudy::|\bcompile_\w+\s*\(")
+_CALIBRATION_IGNORE = re.compile(r'#\[\s*ignore\s*=\s*"(?:calibration|coverage:|measurement|performance:|probe:|diagnostic:|writes |timing)')
+
+
+def unhoused_known_truth(root: Path, producers: dict[tuple[str, str], list[Producer]]) -> list[dict]:
+    """Facade tests that assert a kernel's numeric result against a stated known truth and back no
+    unit: the test (or a same-file function it reaches) compares within a tolerance, its name,
+    file or doc comment says what truth it checks, it computes the checked value by calling a
+    kernel crate directly and runs no facade route, and it neither declares a unit nor is
+    credited one by the trace. Such a check is scientific evidence that reaches no compiled family: either the
+    code it checks publishes without being lowered, or it belongs to engineering and should say
+    so by not claiming a truth."""
+    from test_evidence import rust_items
+
+    credited = {p.test for ps in producers.values() for p in ps}
+    out = []
+    for path in rust_sources(root):
+        rel = _rel(root, path)
+        if not rel.startswith(f"crates/{FACADE}/"):
+            continue  # units are published by the facade; kernel tests check kernels
+        text = path.read_text(encoding="utf-8", errors="ignore")
+        if "#[test]" not in text:
+            continue
+        masked, items = rust_items(path)
+        code = masked.code
+        fns = [it for it in items if it.kind == "fn"]
+        for test in (it for it in fns if _is_test(it)):
+            key = f"{rel}::{test.name}"
+            if key in credited or any(_CALIBRATION_IGNORE.match(re.sub(r"\s+", " ", a)) for a in test.attrs):
+                continue
+            doc = " ".join(a for a in test.attrs if a.lstrip().startswith("#[doc"))
+            start = text.rfind("\n\n", 0, test.start)
+            comments = " ".join(line.strip() for line in text[max(start, 0):test.start].splitlines()
+                                if line.strip().startswith("///"))
+            if not _TRUTH_WORDS.search(" ".join((test.name, path.stem, doc, comments))):
+                continue
+            body = code[test.body[0]:test.body[1]]
+            reached = [body]
+            for helper in fns:
+                if helper is not test and re.search(rf"(?<!\w){re.escape(helper.name)}\s*\(", body):
+                    reached.append(code[helper.body[0]:helper.body[1]])
+            joined = "\n".join(reached)
+            if not _TOLERANCE.search(joined) or "evidence_unit!" in joined:
+                continue
+            # The truth is computed by a kernel the test calls directly, not by a facade route.
+            if not _KERNEL_CALL.search(joined) or _FACADE_RUN.search(joined):
+                continue
+            out.append({"test": key, "crate": rel.split("/")[1]})
+    return out
+
+
 # -- gather ----------------------------------------------------------------------------------------
 
 
@@ -927,6 +978,7 @@ def gather(root: Path = ROOT) -> Facts:
         for key, producers in source.items():
             facts.verification.setdefault(key, []).extend(producers)
     facts.unresolved_declarations = unresolved
+    facts.unhoused_known_truth = unhoused_known_truth(root, facts.verification)
     facts.stale_trace_producers = stale
 
     for group in _source_groups(root).values():
@@ -947,7 +999,7 @@ def gather(root: Path = ROOT) -> Facts:
     for surface in facts.surfaces:
         if surface["kind"] == "boundary":
             text = "\n".join(sf.production_text(root / f) for f in surface.get("files", []) if (root / f).is_file())
-            facts.boundary_refuses[surface["id"]] = bool(_REFUSES.search(text))
+            facts.boundary_refuses[surface["id"]] = sf.refuses(text)
     facts.operations = _operations(root)
     return facts
 
@@ -998,6 +1050,9 @@ def closure(facts: Facts) -> tuple[list[Gap], dict]:
                 continue  # already reported as the unit's own gap
             gaps.append(Gap("verification", kind, ident, "trace_test_missing",
                             f"{row['selector']} no longer names a test in source"))
+    for row in facts.unhoused_known_truth:
+        gaps.append(Gap("verification", "test", row["test"], "known_truth_reaches_no_unit",
+                        "asserts a stated known truth within a tolerance and backs no unit"))
     for row in facts.orphan_assays:
         kind = row["owner"].partition(":")[0]
         gaps.append(Gap("measurement", kind, row["owner"].partition(":")[2], "assay_owner_not_a_unit",

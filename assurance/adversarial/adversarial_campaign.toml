@@ -5425,3 +5425,75 @@ file = "crates/antecedent/src/analysis/predictive_assessment.rs"
 old = '&ForecastLaw::Bernoulli { probability },'
 new = '&ForecastLaw::Bernoulli { probability: probability.clamp(0.0, 1.0) },'
 caught_by = ["surface.proper_scores_follow_definitions"]
+
+[[cases]]
+id = "surface.sampling_weights_retained_refuses_misaligned_and_non_positive_rows"
+kind = "invalid"
+runner = "rust"
+test = "sampling_weights_retained_refuses_misaligned_and_non_positive_rows"
+
+[[cases]]
+id = "surface.weighted_target_check_overlap_refuses_thin_support"
+kind = "invalid"
+runner = "rust"
+test = "weighted_target_check_overlap_refuses_thin_support_and_mismatched_rows"
+
+[[cases]]
+id = "surface.weighted_target_overlap_reports_weight_support"
+kind = "invalid"
+runner = "rust"
+test = "weighted_target_overlap_reports_the_support_of_the_weights_not_the_effects"
+
+[[mutations]]
+id = "surface_sampling_weights_retained_mask_length_unchecked"
+file = "crates/antecedent-estimate/src/sampling_weights.rs"
+old = 'if self.source.len() != source_rows {'
+new = 'if self.source.len() < source_rows {'
+caught_by = ["surface.sampling_weights_retained_refuses_misaligned_and_non_positive_rows"]
+
+[[mutations]]
+id = "surface_sampling_weights_retained_zero_weight_row_admitted"
+file = "crates/antecedent-estimate/src/sampling_weights.rs"
+old = 'if kept.is_empty() || kept.iter().any(|w| *w <= 0.0) {'
+new = 'if kept.is_empty() {'
+caught_by = ["surface.sampling_weights_retained_refuses_misaligned_and_non_positive_rows"]
+
+[[mutations]]
+id = "surface_weighted_target_overlap_check_disabled"
+file = "crates/antecedent-prob/src/transport_target.rs"
+old = 'overlap.failure(self.min_ess_fraction)'
+new = 'overlap.failure(self.min_ess_fraction).filter(|_| false)'
+caught_by = ["surface.weighted_target_check_overlap_refuses_thin_support"]
+
+[[mutations]]
+id = "surface_weighted_target_overlap_reads_effects"
+file = "crates/antecedent-prob/src/transport_target.rs"
+old = 'TargetOverlap::from_weights(&self.adjustment.target_weights)'
+new = 'TargetOverlap::from_weights(&self.adjustment.unit_effects)'
+caught_by = ["surface.weighted_target_overlap_reports_weight_support"]
+
+[[cases]]
+id = "surface.temporal_class_identification_refuses_what_it_cannot_identify"
+kind = "invalid"
+runner = "rust"
+test = "temporal_class_identification_refuses_what_it_cannot_identify"
+
+[[cases]]
+id = "surface.impossible_plan_and_non_denoting_coordinate_refused"
+kind = "invalid"
+runner = "rust"
+test = "an_impossible_plan_and_a_coordinate_that_does_not_denote_are_refused"
+
+[[mutations]]
+id = "surface_planning_cluster_icc_unchecked"
+file = "crates/antecedent-design/src/planning/request.rs"
+old = '                    && (0.0..1.0).contains(icc)'
+new = '                    && icc.is_finite()'
+caught_by = ["surface.impossible_plan_and_non_denoting_coordinate_refused"]
+
+[[mutations]]
+id = "surface_temporal_path_specific_unidentified_candidate_unnamed"
+file = "crates/antecedent-identify/src/temporal_pag_path_specific.rs"
+old = '                    "identify.path_specific_pag.unidentified_candidate",'
+new = '                    "identify.path_specific_pag.candidate",'
+caught_by = ["surface.temporal_class_identification_refuses_what_it_cannot_identify"]

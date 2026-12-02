@@ -73,7 +73,11 @@ use antecedent_io_core::distribution_artifact::{
 };
 use antecedent_io_core::quantity_wire::DistributionMeaningWire;
 use antecedent_model::compose::{Domain, TabularRow};
-use antecedent_prob::{BetaHyperparameters, compose_beta_power_priors};
+use antecedent_estimate::SamplingWeights;
+use antecedent_prob::{
+    BetaHyperparameters, BetaSource, GammaHyperparameters, GammaSource, WeightedTarget,
+    compose_beta_power_priors,
+};
 use antecedent_validate::{MsmWeightPeriod, msm_parameter_fit_refitting_weights};
 use libfuzzer_sys::fuzz_target;
 
@@ -93,6 +97,24 @@ impl<'a> Reader<'a> {
 
     fn unit(&mut self) -> f64 {
         f64::from(self.byte()) / 255.0
+    }
+
+    /// A value in a modest range with frequent non-finite, zero and negative values.
+    fn wild(&mut self) -> f64 {
+        match self.byte() % 12 {
+            0 => f64::NAN,
+            1 => f64::INFINITY,
+            2 => f64::NEG_INFINITY,
+            3 => 0.0,
+            4 => -1.0,
+            5 => 1e300,
+            6 => f64::MIN_POSITIVE,
+            _ => f64::from(self.byte()) / 16.0 - 2.0,
+        }
+    }
+
+    fn wilds(&mut self, n: usize) -> Vec<f64> {
+        (0..n).map(|_| self.wild()).collect()
     }
 
     fn count(&mut self, max: usize) -> usize {
@@ -581,6 +603,46 @@ fn beta_hyperparameters(r: &mut Reader) {
     let _ = compose_beta_power_priors(base, &[(successes, trials, r.unit())]);
 }
 
+fn power_prior_sources(r: &mut Reader) {
+    let alpha = r.wild();
+    let beta = BetaSource {
+        base: BetaHyperparameters { alpha: r.wild(), beta: r.wild() },
+        successes: u64::from(r.byte()) * u64::from(r.flag()) * 1_000_000_007,
+        trials: u64::from(r.byte()) * 1_000_000_007,
+    };
+    let _ = beta.power_prior(alpha);
+    let _ = beta.power_prior(r.unit());
+    let gamma = GammaSource {
+        base: GammaHyperparameters { shape: r.wild(), rate: r.wild() },
+        total_count: u64::from(r.byte()) * 1_000_000_007,
+        exposure: r.wild(),
+    };
+    let _ = gamma.power_prior(alpha);
+    let _ = gamma.power_prior(r.unit());
+}
+
+fn weighted_target_and_sampling_weights(r: &mut Reader) {
+    let n_effects = r.count(64);
+    let n_weights = if r.flag() { n_effects } else { r.count(64) };
+    let effects = r.wilds(n_effects);
+    let weights = r.wilds(n_weights);
+    if let Ok(target) = WeightedTarget::from_row_weights(effects, weights.clone()) {
+        let _ = target.overlap();
+        let _ = target.check_overlap();
+        if let Ok(strict) = target.with_min_ess_fraction(r.wild()) {
+            let _ = strict.overlap();
+            let _ = strict.check_overlap();
+        }
+    }
+    if let Ok(declared) = SamplingWeights::new(weights) {
+        let rows = if r.flag() { declared.source().len() } else { r.count(64) };
+        let mut mask = r.flags(rows);
+        let zero_weight_rows = u64::from(r.byte());
+        let _ = declared.retained(&mask, zero_weight_rows);
+        let _ = declared.restrict(&mut mask);
+    }
+}
+
 fn adjusted_estimate(r: &mut Reader) {
     let scale = match r.byte() % 4 {
         0 => ReportingScale::MeanDifference,
@@ -801,6 +863,8 @@ fuzz_target!(|data: &[u8]| {
         27 => latent_class_settings(&mut r),
         28 => tradeoff_law_decisions(&mut r),
         29 => tradeoff_structural_decision(&mut r),
+        30 => power_prior_sources(&mut r),
+        31 => weighted_target_and_sampling_weights(&mut r),
         _ => {}
     }
 });
