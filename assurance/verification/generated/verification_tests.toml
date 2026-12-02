@@ -769,6 +769,13 @@ fixtures = []
 why = "facade test runs the unit through Study on its kernel-check fixture and asserts the published values against exact enumeration, closed form, hand computation or a frozen reference (`table_row_bootstrap_spread_equals_the_hand_bootstrap_t_on_the_library_stream`)"
 
 [[test]]
+evidence_test = "crates/antecedent/tests/attribute_mechanism_posterior.rs"
+evidence_assertion = "a_small_change_attribution_posterior_is_referred_to_its_student_t_reference"
+basis = ["declares"]
+fixtures = []
+why = "The published posterior of a change attribution on eight rows per population is referred to its finite-sample Student-t reference. With Dirichlet row weights the total change is the difference of the two weighted means of `y`, whose refit variance is `S / (K (K + 1))` per population (`S` the sum of squared deviations, `K` rows); the reference multiplies every draw's deviation by `sqrt((K + 1) / (K - 1)) * sqrt(nu / chi2_nu)` with `nu = 2 (K - 1)`, so the published variance of the total is `(S_b + S_c) / (K (K - 1)) * nu / (nu - 2)`: 1.5 times the unreferred refit variance at `K = 8`. Each draw's components still sum to its total."
+
+[[test]]
 evidence_test = "crates/antecedent/tests/attribution_facade_truth.rs"
 evidence_assertion = "mechanism_change_detection_statistics_and_family_correction_match_the_reference"
 basis = ["declares"]
@@ -805,6 +812,13 @@ evidence_test = "crates/antecedent/tests/batch_analyze_many.rs"
 evidence_assertion = "batch_joint_publication_matches_covariance_gaussian_band_and_adjustment_references"
 basis = ["declares"]
 fixtures = []
+
+[[test]]
+evidence_test = "crates/antecedent/tests/batch_retarget_known_truth.rs"
+evidence_assertion = "the_family_covariance_is_the_gram_of_the_weighted_influence_of_the_published_scores"
+basis = ["declares"]
+fixtures = []
+why = "The family covariance the retarget publishes is the Gram matrix of the weighted influence values of the plan's own published scores: with `phi_r` the treated minus control score of row `r` and a claim's weights `w`, the claim's value is `theta = sum w phi / sum w` and its influence `xi_r = sqrt(n / (n - 1)) (w_r / sum w) (phi_r - theta)`, so entry `(k, l)` is `sum_r xi_kr xi_lr`. Three tilted claims and one that drops a third of the rows are checked entry by entry, and the uniform claim's variance equals the library's plug-in variance of the same scores."
 
 [[test]]
 evidence_test = "crates/antecedent/tests/bayesian.rs"

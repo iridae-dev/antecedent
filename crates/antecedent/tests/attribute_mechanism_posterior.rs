@@ -833,3 +833,79 @@ fn an_attribute_mechanism_change_has_a_block_null_for_every_statistic_and_a_decl
         );
     });
 }
+
+/// The published posterior of a change attribution on eight rows per population is referred to
+/// its finite-sample Student-t reference. With Dirichlet row weights the total change is the
+/// difference of the two weighted means of `y`, whose refit variance is `S / (K (K + 1))` per
+/// population (`S` the sum of squared deviations, `K` rows); the reference multiplies every
+/// draw's deviation by `sqrt((K + 1) / (K - 1)) * sqrt(nu / chi2_nu)` with `nu = 2 (K - 1)`, so
+/// the published variance of the total is `(S_b + S_c) / (K (K - 1)) * nu / (nu - 2)`: 1.5 times
+/// the unreferred refit variance at `K = 8`. Each draw's components still sum to its total.
+#[test]
+fn a_small_change_attribution_posterior_is_referred_to_its_student_t_reference() {
+    const UNIT: &str = "gcm.attribute.mechanism_refit";
+    const K: usize = 8;
+    const DRAWS: usize = 3_000;
+    antecedent::evidence_unit!("capability", UNIT);
+    on_large_stack(|| {
+        let mut stream = Stream(0x5A11_7EF5);
+        let x: Vec<f64> = (0..2 * K).map(|_| stream.normal()).collect();
+        let y: Vec<f64> = x
+            .iter()
+            .enumerate()
+            .map(|(i, x)| if i < K { 1.0 } else { 3.0 } + 2.0 * x + 0.5 * stream.normal())
+            .collect();
+        let data =
+            TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())]).unwrap();
+        let change = ChangeAttributionQuery::new(
+            VariableId::from_raw(1),
+            PopulationSelector::TimeRange { start: 0, end: K },
+            PopulationSelector::TimeRange { start: K, end: 2 * K },
+        );
+        let estimator = ChangeEstimator::Sampled {
+            measure: ChangeMeasure::MeanDifference,
+            n_samples: 4_000,
+            seed: 3,
+        };
+        let query = CausalQuery::Attribute(AttributeQuery::new(AttributeTarget::DistributionChange {
+            change,
+            estimator,
+        }));
+        let study = Study::tabular(data)
+            .graph(two_node_dag())
+            .query(query)
+            .inference(bayesian(DRAWS))
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap();
+        let execution = CompiledExecution::run(&study, &ctx()).unwrap();
+        let result = execution.result();
+        assert_eq!(
+            result.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
+            Some(UNIT)
+        );
+        let posterior = result.posterior.as_ref().expect("a posterior over the mechanisms");
+        let squares = |rows: &[f64]| {
+            let mean = rows.iter().sum::<f64>() / rows.len() as f64;
+            rows.iter().map(|v| (v - mean).powi(2)).sum::<f64>()
+        };
+        let k = K as f64;
+        let nu = 2.0 * (k - 1.0);
+        let truth = (squares(&y[..K]) + squares(&y[K..])) / (k * (k - 1.0)) * nu / (nu - 2.0);
+        let published = posterior.summaries.sd[0].powi(2);
+        assert!(
+            (published / truth - 1.0).abs() < 0.15,
+            "published variance {published} vs Student-t reference {truth}"
+        );
+        // Without the reference the variance would be 1.5 times smaller.
+        assert!(published > 1.3 * truth / 1.5, "{published} is the unreferred refit variance");
+        let n = posterior.draws.n_draws;
+        let columns = posterior.draws.schema.n_quantities();
+        let values = &posterior.draws.values;
+        for draw in 0..n {
+            let components: f64 = (1..columns).map(|j| values[j * n + draw]).sum();
+            assert!((components - values[draw]).abs() < 1e-8, "draw {draw} keeps its sum");
+        }
+    });
+}

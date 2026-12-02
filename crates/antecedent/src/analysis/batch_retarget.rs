@@ -1427,46 +1427,6 @@ mod tests {
         assert_ne!(profile, altered.output_profile(None));
     }
 
-    /// Hand calculation. Unweighted, n = 4: φ1 = (1, 2, 3, 6) has θ1 = 3 and deviations
-    /// (−2, −1, 0, 3); φ2 = (0, 2, 2, 0) has θ2 = 1 and deviations (−1, 1, 1, −1). With
-    /// ξ = sqrt(4/3) · (1/4) · d the covariance is Σ d d' / (n (n − 1)):
-    /// Σ11 = 14/12, Σ22 = 4/12, Σ12 = (2 − 1 + 0 − 3)/12 = −2/12.
-    #[test]
-    fn the_covariance_of_two_claims_matches_a_hand_calculation() {
-        let (p1, p2) = ([1.0, 2.0, 3.0, 6.0], [0.0, 2.0, 2.0, 0.0]);
-        let ones = [1.0; 4];
-        let x1 = weighted_influence(&p1, &ones, 3.0);
-        let x2 = weighted_influence(&p2, &ones, 1.0);
-        let cov = gram(&[&x1[..], &x2[..]]).unwrap();
-        near(cov.get(0, 0), 14.0 / 12.0);
-        near(cov.get(1, 1), 4.0 / 12.0);
-        near(cov.get(0, 1), -2.0 / 12.0);
-        assert_eq!(cov.get(0, 1).to_bits(), cov.get(1, 0).to_bits());
-        // The diagonal is the single-claim plug-in variance of the library's joint IF.
-        let library =
-            antecedent_estimate::joint_influence_covariance(&[&p1[..], &p2[..]], None).unwrap();
-        for i in 0..2 {
-            for j in 0..2 {
-                near(cov.get(i, j), library.get(i, j));
-            }
-        }
-    }
-
-    /// Weighted, n = 4, w = (1, 1, 2, 0): W = 4, θ = (1 + 2 + 6 + 0)/4 = 9/4, deviations
-    /// (−5/4, −1/4, 3/4, 15/4), a = w/W = (1/4, 1/4, 1/2, 0), so
-    /// Σ = (4/3) · (25/256 + 1/256 + 36/256 + 0) = (4/3) · (31/128) = 31/96.
-    #[test]
-    fn a_weighted_variance_matches_a_hand_calculation_and_the_library() {
-        let phi = [1.0, 2.0, 3.0, 6.0];
-        let w = [1.0, 1.0, 2.0, 0.0];
-        let xi = weighted_influence(&phi, &w, 2.25);
-        let cov = gram(&[&xi[..]]).unwrap();
-        near(cov.get(0, 0), 31.0 / 96.0);
-        let library =
-            antecedent_estimate::joint_influence_covariance(&[&phi[..]], Some(&w[..])).unwrap();
-        near(cov.get(0, 0), library.get(0, 0));
-    }
-
     #[test]
     fn cluster_influence_is_invariant_to_large_finite_weight_scale() {
         let scores = [1.0, 2.0, 4.0, 5.0];
