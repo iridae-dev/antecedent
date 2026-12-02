@@ -75,6 +75,9 @@ fn smoothed_truth(a: f64, target_mean: f64) -> f64 {
     a * a + H * H / 5.0 + target_mean * (1.0 + a / 2.0)
 }
 
+/// The Rust outcome-posterior publication recovers each independently integrated quadratic truth
+/// under both designs. The joint draws preserve the exact conjugate moments and their pointwise
+/// intervals agree with Gaussian quantiles.
 #[test]
 fn posterior_covers_the_closed_form_smoothed_target_under_both_designs() {
     antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.outcome_posterior");

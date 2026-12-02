@@ -49,6 +49,14 @@ fn query(sustained: bool) -> TemporalEffectQuery {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalConditionalPulse/TemporalDag/accepted/Bayesian/none`, matrix
+/// `TemporalConditionalPulse/TemporalDag/accepted/Frequentist/none`, matrix
+/// `TemporalConditionalPulse/TemporalDag/explicit/Bayesian/none`, matrix
+/// `TemporalConditionalPulse/TemporalDag/explicit/Frequentist/none`, matrix
+/// `TemporalConditionalSustained/TemporalDag/accepted/Bayesian/none`, matrix
+/// `TemporalConditionalSustained/TemporalDag/accepted/Frequentist/none` and 2 more; kept a
+/// scientific row after the per-unit citation fields were removed.
 #[test]
 fn temporal_dag_conditional_pulse_and_sustained_publish_the_marginal_point() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(

@@ -93,6 +93,14 @@ fn functionals() -> Vec<(&'static str, ResponseFunctional)> {
     ]
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/TemporalDag/accepted/Bayesian/none`, matrix
+/// `AverageDerivative/TemporalDag/accepted/Frequentist/none`, matrix
+/// `AverageDerivative/TemporalDag/explicit/Bayesian/none`, matrix
+/// `AverageDerivative/TemporalDag/explicit/Frequentist/none`, matrix
+/// `DirectionalDerivative/TemporalDag/accepted/Bayesian/none`, matrix
+/// `DirectionalDerivative/TemporalDag/accepted/Frequentist/none` and 18 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,

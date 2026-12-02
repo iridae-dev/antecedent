@@ -123,6 +123,10 @@ fn assert_surface(
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/TemporalDag/accepted/Frequentist/none`, matrix
+/// `ResponseCurve/TemporalDag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn temporal_dose_horizon_surface_matches_fixture_and_prepared_path() {
     let fixture = fixture();
@@ -229,6 +233,10 @@ fn temporal_dose_horizon_surface_matches_fixture_and_prepared_path() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/TemporalDag/accepted/Frequentist/none`, matrix
+/// `InterventionResponse/TemporalDag/explicit/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn temporal_intervention_path_matches_fixture() {
     let fixture = fixture();
@@ -296,6 +304,12 @@ fn sequence_steps(variable: VariableId, values: &[f64]) -> Intervention {
     ))
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/TemporalDag/accepted/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalDag/explicit/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalDag/accepted/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalDag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,

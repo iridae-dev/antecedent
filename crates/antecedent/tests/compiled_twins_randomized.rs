@@ -74,6 +74,10 @@ const ESTIMATED_CUPED: RandomizedAdjustment =
 /// graphless coordinate the support row's coverage is recorded under.
 #[test]
 fn estimated_slope_cuped_matches_the_direct_kernel() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "randomized_effect:bernoulli:estimated_cuped_ht_score:pointwise_95_normal_interval"
+    );
     let n = 400;
     let x = (0..n).map(|i| (0.17 * i as f64).sin() + 0.01 * i as f64).collect::<Vec<_>>();
     let assigned = (0..n).map(|i| (i * 7 + i / 5) % 2 == 0).collect::<Vec<_>>();

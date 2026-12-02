@@ -293,6 +293,14 @@ fn cases(pin: &Value, at: f64) -> Vec<(&'static str, F, Vec<f64>, bool)> {
     ]
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageDerivative/Admg/graph_posterior/Bayesian/cheap`, matrix
+/// `AverageDerivative/Admg/graph_posterior/Bayesian/full`, matrix
+/// `AverageDerivative/Admg/graph_posterior/Bayesian/none`, matrix
+/// `AverageDerivative/Admg/graph_posterior/Frequentist/cheap`, matrix
+/// `AverageDerivative/Admg/graph_posterior/Frequentist/full`, matrix
+/// `AverageDerivative/Admg/graph_posterior/Frequentist/none` and 138 more; kept a scientific row
+/// after the per-unit citation fields were removed.
 #[test]
 fn class_graph_posterior_derivative_routes_and_refuter_states_known_truth() {
     let pin = fixture();
@@ -396,6 +404,8 @@ fn class_graph_posterior_derivative_routes_and_refuter_states_known_truth() {
     }
 }
 
+/// Class graph-posterior derivative: clean fixture passes and a planted off-support point is
+/// detected.
 #[test]
 fn class_graph_posterior_derivative_planted_off_support_point_is_detected() {
     let pin = fixture();

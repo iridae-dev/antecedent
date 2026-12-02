@@ -222,6 +222,14 @@ fn build_conditional(
     builder.query(query).inference(inference).refute(suite).bootstrap_replicates(0).build().unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ConditionalEffect/Cpdag/accepted/Frequentist/cheap`, matrix
+/// `ConditionalEffect/Cpdag/accepted/Frequentist/full`, matrix
+/// `ConditionalEffect/Cpdag/accepted/Frequentist/none`, matrix
+/// `ConditionalEffect/Cpdag/explicit/Frequentist/cheap`, matrix
+/// `ConditionalEffect/Cpdag/explicit/Frequentist/full`, matrix
+/// `ConditionalEffect/Cpdag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn class_aware_conditional_pins_z_conditional_effect() {
     let pin = ate_pin();

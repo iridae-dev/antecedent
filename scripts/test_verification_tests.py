@@ -1,0 +1,79 @@
+"""Tests of the verification-test derivation (scripts/verification_tests.py)."""
+
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import verification_tests as vt  # noqa: E402
+
+SOURCE = '''
+/// Helper that declares the unit.
+fn declare() {
+    antecedent::evidence_unit!("capability", "some.unit");
+}
+
+fn reads() -> &'static str {
+    include_str!("../../../assurance/verification/conformance/estimate/x/expected.json")
+}
+
+/// The route recovers the planted effect.
+#[test]
+#[allow(
+    clippy::too_many_lines,
+    reason = "a [bracketed] reason"
+)]
+fn through_a_helper() {
+    declare();
+    let _ = reads();
+}
+
+#[test]
+fn on_large_stack() {
+    run(declare);
+}
+
+#[test]
+#[ignore = "calibration"]
+fn calibration_declares() {
+    declare();
+}
+
+#[test]
+fn declares_nothing() {
+    // evidence_unit!("capability", "in.a.comment")
+    let _ = "evidence_unit!";
+}
+'''
+
+
+class DerivationTest(unittest.TestCase):
+    def test_declaring_tests_their_statement_and_fixtures_come_from_the_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            tests = root / "crates/p/tests"
+            tests.mkdir(parents=True)
+            (tests / "t.rs").write_text(SOURCE, encoding="utf-8")
+            fixture = root / "assurance/verification/conformance/estimate/x"
+            fixture.mkdir(parents=True)
+            (fixture / "expected.json").write_text("{}", encoding="utf-8")
+            vt.crate_functions.cache_clear()
+            found = vt.declared_tests(root)
+            vt.crate_functions.cache_clear()
+        self.assertEqual(sorted(name for _, name in found), ["on_large_stack", "through_a_helper"])
+        row = found[("crates/p/tests/t.rs", "through_a_helper")]
+        self.assertEqual(row["why"], "The route recovers the planted effect.")
+        self.assertEqual(row["fixtures"], ["assurance/verification/conformance/estimate/x"])
+
+    def test_the_generated_file_is_current(self):
+        rows, unresolved = vt.derive(vt.ROOT)
+        self.assertEqual(unresolved, [])
+        self.assertEqual((vt.ROOT / vt.OUT).read_text(encoding="utf-8"), vt.render(rows))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -262,10 +262,12 @@ def plan(crate: Crate, excluded: dict, named: set[str]) -> Layout:
         elif holds_assurance(crate, path, excluded):
             if own is not None:
                 standalone.append(own)
-            elif suites:
+            elif suites and not suites[0][0].startswith(ENGINEERING_PREFIX):
                 assurance.setdefault(suites[0][0], []).append(stem)
                 attrs[stem] = suites[0][1]
             else:
+                # No binary compiles it as assurance yet (an engineering suite never holds an
+                # assurance test): it becomes its own binary.
                 rel = f"tests/{path.name}"
                 standalone.append(Target(stem, rel, {"name": stem, "path": rel}))
         else:

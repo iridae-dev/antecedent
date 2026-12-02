@@ -284,6 +284,11 @@ fn inverse_probability(covariates: &[u32]) -> Option<antecedent_data::MissingDec
     )
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `randomized_effect:bernoulli:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles`,
+/// graphless
+/// `randomized_effect:complete:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles`;
+/// kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn supported_ipow_posterior_recovers_the_causal_target_and_declared_prior_update() {
     // In each arm, half the units have baseline z=0 and half z=1, with

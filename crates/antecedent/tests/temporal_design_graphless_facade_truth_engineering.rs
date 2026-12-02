@@ -300,6 +300,8 @@ fn assert_two_arm_names(fit: &TemporalDesignEstimate) {
     assert_eq!(names, ["excursion_effect", "treated_mean", "control_mean"]);
 }
 
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
 #[test]
 fn two_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     antecedent::evidence_unit!(
@@ -317,6 +319,8 @@ fn two_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     assert_normal_section(fit, &ratio_normal(&sums, &counts));
 }
 
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
 #[test]
 fn two_arm_posterior_follows_the_exact_two_type_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -430,6 +434,8 @@ fn check_multi_arm(categorical: bool, posterior: bool) {
     }
 }
 
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
 #[test]
 fn multi_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     antecedent::evidence_unit!(
@@ -439,6 +445,8 @@ fn multi_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     check_multi_arm(false, false);
 }
 
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
 #[test]
 fn multi_arm_posterior_follows_the_exact_two_type_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -448,6 +456,8 @@ fn multi_arm_posterior_follows_the_exact_two_type_dirichlet_law() {
     check_multi_arm(false, true);
 }
 
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
 #[test]
 fn categorical_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     antecedent::evidence_unit!(
@@ -457,6 +467,8 @@ fn categorical_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     check_multi_arm(true, false);
 }
 
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
 #[test]
 fn categorical_posterior_follows_the_exact_two_type_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -556,6 +568,8 @@ fn check_factorial(posterior: bool) {
     }
 }
 
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
 #[test]
 fn factorial_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     antecedent::evidence_unit!(
@@ -565,6 +579,8 @@ fn factorial_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     check_factorial(false);
 }
 
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
 #[test]
 fn factorial_posterior_follows_the_exact_two_type_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -666,6 +682,8 @@ fn check_interference(posterior: bool) {
     }
 }
 
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
 #[test]
 fn interference_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     antecedent::evidence_unit!(
@@ -675,6 +693,8 @@ fn interference_interval_equals_the_hand_cluster_ratio_and_sandwich() {
     check_interference(false);
 }
 
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
 #[test]
 fn interference_posterior_follows_the_exact_two_type_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -795,6 +815,8 @@ fn check_smoothed(curve: bool, posterior: bool) {
     }
 }
 
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
 #[test]
 fn continuous_dose_interval_equals_the_hand_kernel_ratio_and_sandwich() {
     antecedent::evidence_unit!(
@@ -804,6 +826,8 @@ fn continuous_dose_interval_equals_the_hand_kernel_ratio_and_sandwich() {
     check_smoothed(false, false);
 }
 
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
 #[test]
 fn continuous_dose_posterior_follows_the_exact_two_type_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -813,6 +837,8 @@ fn continuous_dose_posterior_follows_the_exact_two_type_dirichlet_law() {
     check_smoothed(false, true);
 }
 
+/// Panel run through Study `TemporalDesign`; published estimates, standard errors and normal
+/// interval against the hand ratio and linearised cluster sandwich.
 #[test]
 fn smoothed_dose_interval_equals_the_hand_kernel_ratio_and_sandwich() {
     antecedent::evidence_unit!(
@@ -822,6 +848,8 @@ fn smoothed_dose_interval_equals_the_hand_kernel_ratio_and_sandwich() {
     check_smoothed(true, false);
 }
 
+/// Two-unit-type panel; published posterior mean, spread and 2.5/97.5 endpoints against the exact
+/// Beta(n1,n2) mixture law.
 #[test]
 fn smoothed_dose_posterior_follows_the_exact_two_type_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -897,6 +925,7 @@ fn local_quadratic() -> TemporalDoseTarget {
     }
 }
 
+/// Independent weighted least squares with Cramer solve; estimate, SE and interval equal.
 #[test]
 fn dose_grid_level_interval_equals_an_independent_weighted_least_squares() {
     antecedent::evidence_unit!(
@@ -925,6 +954,7 @@ fn dose_grid_level_interval_equals_an_independent_weighted_least_squares() {
     }
 }
 
+/// Two-curve panel; posterior against the exact W q1+(1-W) q2 Beta law.
 #[test]
 fn dose_grid_level_posterior_follows_the_exact_two_curve_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -996,6 +1026,8 @@ fn exactly(actual: f64, expected: f64) -> bool {
     (actual - expected).abs() < 1e-9
 }
 
+/// Two-type weighted median; bootstrap interval ends and spread against the exact binomial
+/// resampling law.
 #[test]
 fn quantile_effect_bootstrap_interval_matches_the_exact_two_type_resampling_law() {
     antecedent::evidence_unit!(
@@ -1036,6 +1068,7 @@ fn quantile_effect_bootstrap_interval_matches_the_exact_two_type_resampling_law(
     }
 }
 
+/// Weighted-median posterior against the exact Beta(51,50) switching law.
 #[test]
 fn quantile_effect_posterior_matches_the_exact_dirichlet_law() {
     antecedent::evidence_unit!(
@@ -1140,6 +1173,8 @@ fn replicated_survival_reference(copies: usize) -> (TabularData, TemporalDesignQ
     (data, query, expected)
 }
 
+/// Replicated multiprecision g-formula reference design; published values held to the frozen
+/// reference within its MC tolerance.
 #[test]
 fn regime_survival_bootstrap_interval_matches_the_multiprecision_g_formula_on_replicated_subjects()
 {
@@ -1598,6 +1633,8 @@ fn check_holm(which: Statements) {
     }
 }
 
+/// Noisy panel; published Holm-adjusted p-values against Holm step-down over the hand normal
+/// p-values.
 #[test]
 fn multi_arm_holm_p_values_equal_the_hand_step_down() {
     antecedent::evidence_unit!(
@@ -1607,6 +1644,8 @@ fn multi_arm_holm_p_values_equal_the_hand_step_down() {
     check_holm(Statements::MultiArm);
 }
 
+/// Noisy panel; published Holm-adjusted p-values against Holm step-down over the hand normal
+/// p-values.
 #[test]
 fn categorical_holm_p_values_equal_the_hand_step_down() {
     antecedent::evidence_unit!(
@@ -1616,6 +1655,8 @@ fn categorical_holm_p_values_equal_the_hand_step_down() {
     check_holm(Statements::Categorical);
 }
 
+/// Noisy panel; published Holm-adjusted p-values against Holm step-down over the hand normal
+/// p-values.
 #[test]
 fn factorial_holm_p_values_equal_the_hand_step_down() {
     antecedent::evidence_unit!(
@@ -1625,6 +1666,8 @@ fn factorial_holm_p_values_equal_the_hand_step_down() {
     check_holm(Statements::Factorial);
 }
 
+/// Noisy panel; published Holm-adjusted p-values against Holm step-down over the hand normal
+/// p-values.
 #[test]
 fn interference_holm_p_values_equal_the_hand_step_down() {
     antecedent::evidence_unit!(

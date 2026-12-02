@@ -206,6 +206,8 @@ fn study_with_draws(
         .unwrap()
 }
 
+/// Lag-distinct DBN atoms keep their distinct effects: unadjusted mean 3.0 and adjusted mean 2.0
+/// within 0.03.
 #[test]
 fn lag_distinct_dbn_atoms_with_the_same_contemporaneous_key_keep_distinct_effects() {
     // Lag mask packing is from * n_vars + to for max_lag=1.
@@ -263,6 +265,8 @@ fn lag_distinct_dbn_atoms_with_the_same_contemporaneous_key_keep_distinct_effect
     }
 }
 
+/// Repeated DBN atoms equal the coalesced reference fit (estimate and bootstrap SE within 1e-10)
+/// and the mixture mean.
 #[test]
 fn repeated_dbn_atoms_contribute_their_combined_mass_once() {
     let treatment_to_outcome = 1_u64 << 1;

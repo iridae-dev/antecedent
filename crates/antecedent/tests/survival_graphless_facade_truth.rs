@@ -352,12 +352,18 @@ fn two_arm_scalar(weighted: bool, n: [usize; 2], events: [usize; 2], seed: u64, 
     assert!(at_tau[0] < s1 - s0 && s1 - s0 < at_tau[1]);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_two_arm_scalar_intervals_are_the_exact_bootstrap_quantiles`)
 #[test]
 fn facade_two_arm_scalar_intervals_are_the_exact_bootstrap_quantiles() {
     antecedent::evidence_unit!("graphless", SCALAR);
     two_arm_scalar(false, [120, 120], [36, 24], 20_261_103, SCALAR);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_fixed_known_censoring_scalar_intervals_are_the_exact_weighted_bootstrap_quantiles`)
 #[test]
 fn facade_fixed_known_censoring_scalar_intervals_are_the_exact_weighted_bootstrap_quantiles() {
     antecedent::evidence_unit!("graphless", SCALAR_IPCW);
@@ -429,6 +435,9 @@ fn late_entry(weighted: bool, composition: [[usize; 3]; 2], seed: u64, unit: &st
     rmst_law.assert_quantile(rmst[1], 0.975, DRAWS, "RMST upper");
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_delayed_entry_scalar_intervals_are_the_exact_bootstrap_quantiles`)
 #[test]
 fn facade_delayed_entry_scalar_intervals_are_the_exact_bootstrap_quantiles() {
     antecedent::evidence_unit!("graphless", DELAYED_SCALAR);
@@ -436,6 +445,9 @@ fn facade_delayed_entry_scalar_intervals_are_the_exact_bootstrap_quantiles() {
     late_entry(false, [[48, 64, 48], [32, 80, 48]], 20_261_105, DELAYED_SCALAR);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_delayed_entry_fixed_known_scalar_intervals_are_the_exact_weighted_bootstrap_quantiles`)
 #[test]
 fn facade_delayed_entry_fixed_known_scalar_intervals_are_the_exact_weighted_bootstrap_quantiles() {
     antecedent::evidence_unit!("graphless", DELAYED_SCALAR_IPCW);
@@ -533,6 +545,9 @@ fn delayed_incidence(weighted: bool, observed: [[usize; 4]; 2], seed: u64, unit:
     law.assert_quantile(interval[1], 0.975, INCIDENCE_DRAWS, "delayed incidence upper");
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_delayed_entry_incidence_interval_is_the_exact_bootstrap_quantile`)
 #[test]
 fn facade_delayed_entry_incidence_interval_is_the_exact_bootstrap_quantile() {
     antecedent::evidence_unit!("graphless", DELAYED_INCIDENCE);
@@ -540,6 +555,9 @@ fn facade_delayed_entry_incidence_interval_is_the_exact_bootstrap_quantile() {
     delayed_incidence(false, [[48, 36, 60, 24], [24, 48, 60, 36]], 20_261_126, DELAYED_INCIDENCE);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_delayed_entry_fixed_known_incidence_interval_is_the_exact_bootstrap_quantile`)
 #[test]
 fn facade_delayed_entry_fixed_known_incidence_interval_is_the_exact_bootstrap_quantile() {
     antecedent::evidence_unit!("graphless", DELAYED_INCIDENCE_IPCW);
@@ -647,24 +665,36 @@ fn delayed_entry_band(fixed_known: bool, incidence: bool, unit: &str, decides_re
     }
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_delayed_entry_survival_band_matches_the_hand_resampled_reference`)
 #[test]
 fn facade_delayed_entry_survival_band_matches_the_hand_resampled_reference() {
     antecedent::evidence_unit!("graphless", DELAYED_SURVIVAL_BAND);
     delayed_entry_band(false, false, DELAYED_SURVIVAL_BAND, false);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_delayed_entry_incidence_band_matches_the_hand_resampled_reference`)
 #[test]
 fn facade_delayed_entry_incidence_band_matches_the_hand_resampled_reference() {
     antecedent::evidence_unit!("graphless", DELAYED_INCIDENCE_BAND);
     delayed_entry_band(false, true, DELAYED_INCIDENCE_BAND, true);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_delayed_entry_fixed_known_survival_band_matches_the_hand_resampled_reference`)
 #[test]
 fn facade_delayed_entry_fixed_known_survival_band_matches_the_hand_resampled_reference() {
     antecedent::evidence_unit!("graphless", DELAYED_SURVIVAL_BAND_IPCW);
     delayed_entry_band(true, false, DELAYED_SURVIVAL_BAND_IPCW, false);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_delayed_entry_fixed_known_incidence_band_matches_the_hand_resampled_reference`)
 #[test]
 fn facade_delayed_entry_fixed_known_incidence_band_matches_the_hand_resampled_reference() {
     antecedent::evidence_unit!("graphless", DELAYED_INCIDENCE_BAND_IPCW);
@@ -720,6 +750,9 @@ fn band_radius(incidence: bool, event: &[i64], seed: u64, sign: f64, point: f64,
     assert!(radius >= lo - 1e-9 && radius <= hi + 1e-9, "radius {radius} outside [{lo}, {hi}]");
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_survival_difference_band_radius_is_the_exact_supremum_quantile`)
 #[test]
 fn facade_survival_difference_band_radius_is_the_exact_supremum_quantile() {
     antecedent::evidence_unit!("graphless", SURVIVAL_BAND);
@@ -730,6 +763,9 @@ fn facade_survival_difference_band_radius_is_the_exact_supremum_quantile() {
     band_radius(false, &event, 20_261_104, -1.0, 0.1, SURVIVAL_BAND);
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_competing_incidence_band_radius_is_the_exact_supremum_quantile`)
 #[test]
 fn facade_competing_incidence_band_radius_is_the_exact_supremum_quantile() {
     antecedent::evidence_unit!("graphless", INCIDENCE_BAND);
@@ -820,6 +856,9 @@ fn close(got: f64, want: f64, rel: f64, what: &str) {
     assert!((got - want).abs() <= rel * want.abs().max(1e-12), "{what}: {got} vs {want}");
 }
 
+/// facade test runs the unit through Study on its kernel-check fixture and asserts the published
+/// values against exact enumeration, closed form, hand computation or a frozen reference
+/// (`facade_piecewise_survival_posterior_matches_the_exact_gamma_mixture_moments`)
 #[test]
 fn facade_piecewise_survival_posterior_matches_the_exact_gamma_mixture_moments() {
     antecedent::evidence_unit!("graphless", POSTERIOR);

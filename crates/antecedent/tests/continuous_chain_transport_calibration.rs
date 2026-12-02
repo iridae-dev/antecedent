@@ -102,6 +102,7 @@ fn continuous_chain_transport_l95() {
     tally.assert();
 }
 
+/// linear sequential DAG: structural contrast 2, asserted within 0.3 (about 6 se) on a fixed seed
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_continuous_chain_contrast_is_the_structural_edge_effect() {

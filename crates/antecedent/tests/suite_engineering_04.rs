@@ -4,6 +4,10 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "compiled_twins_gcm_model_operations.rs"]
+mod compiled_twins_gcm_model_operations;
+#[path = "compiled_twins_graph_falsification.rs"]
+mod compiled_twins_graph_falsification;
 #[path = "compiled_twins_interference.rs"]
 mod compiled_twins_interference;
 #[path = "compiled_twins_interference_designs.rs"]
@@ -20,8 +24,6 @@ mod compiled_twins_learner_factories;
 mod compiled_twins_local_cyclic;
 #[path = "compiled_twins_longitudinal_regime.rs"]
 mod compiled_twins_longitudinal_regime;
-#[path = "compiled_twins_lowered_publishers.rs"]
-mod compiled_twins_lowered_publishers;
 #[path = "compiled_twins_measurement_recovery.rs"]
 mod compiled_twins_measurement_recovery;
 #[path = "compiled_twins_mediation_summary.rs"]
@@ -66,6 +68,8 @@ mod compiled_twins_temporal_prediction;
 mod compiled_twins_tradeoff_decisions;
 #[path = "compiled_twins_transport_assumption_range.rs"]
 mod compiled_twins_transport_assumption_range;
+#[path = "compiled_twins_transport_families.rs"]
+mod compiled_twins_transport_families;
 #[path = "compiled_twins_transport_families_engineering.rs"]
 mod compiled_twins_transport_families_engineering;
 #[path = "compiled_twins_transport_supplied_engineering.rs"]
@@ -84,8 +88,6 @@ mod compiled_twins_z_transport;
 mod compiled_units;
 #[path = "compiler_consistency.rs"]
 mod compiler_consistency;
-#[path = "complier_effect_graphless_facade_truth.rs"]
-mod complier_effect_graphless_facade_truth;
 #[path = "complier_effect_route.rs"]
 mod complier_effect_route;
 #[path = "composed_spread_consumers_facade.rs"]
@@ -110,11 +112,3 @@ mod composition_verification_facade_engineering;
 mod conditional_effect_admg_validation_truth_engineering;
 #[path = "conditional_ipcw.rs"]
 mod conditional_ipcw;
-#[path = "context_effects.rs"]
-mod context_effects;
-#[path = "continuous_dose_policy_graphless_facade_truth.rs"]
-mod continuous_dose_policy_graphless_facade_truth;
-#[path = "continuous_dose_policy_route.rs"]
-mod continuous_dose_policy_route;
-#[path = "continuous_dose_route.rs"]
-mod continuous_dose_route;

@@ -140,6 +140,8 @@ fn study(
         .unwrap()
 }
 
+/// Block Bayesian bootstrap recovers the structural direct effect within 0.01 and brackets the
+/// identified-set bounds.
 #[test]
 fn the_bayesian_bootstrap_shares_one_weight_per_block_into_an_identified_set_interval() {
     let ctx = ExecutionContext::for_tests(74);

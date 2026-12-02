@@ -104,6 +104,9 @@ fn dag(edges: &[(usize, usize)]) -> Dag {
 
 // ---- pooled provenance --------------------------------------------------------------------
 
+/// A structure posterior pooled over completed tables is the engine's equal-weight mixture atom for
+/// atom and is accepted with the search, its declared structure prior, the pooling rule, the
+/// imputation count and what produced the tables, whose digest changes with each.
 #[test]
 fn the_pooled_accepted_posterior_is_the_engine_mixture_with_its_provenance() {
     antecedent::evidence_unit!("capability", "discovery.pooled_imputation_posterior");
@@ -241,6 +244,8 @@ fn concordant() -> ExternalPriorSource {
     source("concordant", [0.5, 0.75], [0.01, 0.01])
 }
 
+/// The power-prior discount a study selects on its own table equals the selection run by hand on
+/// the same design, with the same composed prior and selection identity.
 #[test]
 fn the_study_selection_equals_the_selection_run_by_hand_on_the_same_design() {
     antecedent::evidence_unit!("capability", "prior.outcome_alpha_selection");
@@ -479,6 +484,9 @@ fn effect(study: &Study) -> (f64, Vec<String>) {
     (effect.ate, ids)
 }
 
+/// A prior-regularized cross-fitted AIPW estimate for a kernel-weighted target equals the
+/// unregularized one when the sources are diffuse, and the selected discount is recorded in the
+/// assumptions of the result.
 #[test]
 fn the_selection_is_recorded_and_a_diffuse_prior_leaves_the_weighted_estimate_unchanged() {
     let data = table(79);

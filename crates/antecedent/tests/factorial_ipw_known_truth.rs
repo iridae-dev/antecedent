@@ -212,8 +212,16 @@ fn binary_net_value_route_is_unbiased_over_every_bernoulli_assignment() {
     close(incremental_mean, truth_policy - truth_reference, "incremental value");
 }
 
+/// Three units, three actions with known probabilities (1/2, 1/4, 1/4) and per-action costs: over
+/// all 27 assignments, weighted by their probabilities, the compiled `PolicyValue` route under
+/// `randomized.multi_action_ipw_policy_net` averages to the true net policy, reference and
+/// incremental values (1e-12).
 #[test]
 fn multi_action_net_value_route_is_unbiased_over_every_assignment() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals"
+    );
     // Three units, three actions with known probabilities (1/2, 1/4, 1/4), per-action costs.
     let potential = [[1.0, 2.0, 3.0], [2.5, 1.5, 4.0], [0.5, 3.5, 2.0]];
     let probabilities = [0.5, 0.25, 0.25];

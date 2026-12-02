@@ -54,6 +54,9 @@ fn cr1_se(scores: &[f64]) -> f64 {
     (g / (g - 1.0) * scores.iter().map(|s| s * s).sum::<f64>()).sqrt()
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `difference_in_differences:panel_2x2:cluster_change_scores_cr1:pointwise_95_normal_interval`;
+/// kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn panel_2x2_matches_the_analytic_effect_cluster_sandwich_and_interval() {
     let per_arm = 30_usize;
@@ -107,6 +110,9 @@ fn panel_2x2_matches_the_analytic_effect_cluster_sandwich_and_interval() {
     assert_eq!((fit.treated_subjects, fit.comparison_subjects, fit.clusters), (60, 60, 60));
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `difference_in_differences:repeated_cross_section_2x2:four_cell_cluster_scores_cr1:pointwise_95_normal_interval`;
+/// kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn repeated_cross_section_matches_the_analytic_effect_cluster_sandwich_and_interval() {
     let rows = 30_usize; // rows (one cluster each) per group-by-period cell
@@ -162,6 +168,9 @@ fn repeated_cross_section_matches_the_analytic_effect_cluster_sandwich_and_inter
     close(interval[1], TRUTH + Z975 * se, "repeated cross-section interval upper");
 }
 
+/// Independent check previously cited by the claim of graphless
+/// `difference_in_differences:staggered_event_study:never_treated_event_study_cluster_cr1:post_adoption_event_time_pointwise_95_normal_intervals`;
+/// kept a scientific row after the per-unit citation fields were removed.
 #[test]
 fn staggered_event_study_matches_the_analytic_event_time_effects_and_intervals() {
     let per_group = 24_usize;

@@ -253,6 +253,9 @@ fn verify_coordinate(
     assert_eq!(consumed.body.estimate, Some(refreshed.effect()), "{coordinate} artifact scalar");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_explicit_frequentist_none() {
     verify_coordinate(
@@ -264,6 +267,9 @@ fn path_specific_admg_explicit_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_explicit_bayesian_none() {
     verify_coordinate(
@@ -275,6 +281,9 @@ fn path_specific_admg_explicit_bayesian_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/accepted/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_accepted_frequentist_none() {
     verify_coordinate(
@@ -286,11 +295,17 @@ fn path_specific_admg_accepted_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/accepted/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_accepted_bayesian_none() {
     verify_coordinate("PathSpecificEffect:Admg:accepted:Bayesian:none", "Admg", true, true, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/explicit/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_explicit_frequentist_none() {
     verify_coordinate(
@@ -302,6 +317,9 @@ fn path_specific_temporal_admg_explicit_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/explicit/Bayesian/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_explicit_bayesian_none() {
     verify_coordinate(
@@ -313,6 +331,9 @@ fn path_specific_temporal_admg_explicit_bayesian_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/accepted/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_accepted_frequentist_none() {
     verify_coordinate(
@@ -324,6 +345,9 @@ fn path_specific_temporal_admg_accepted_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/accepted/Bayesian/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_accepted_bayesian_none() {
     verify_coordinate(
@@ -335,6 +359,9 @@ fn path_specific_temporal_admg_accepted_bayesian_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_explicit_frequentist_none() {
     verify_coordinate(
@@ -346,6 +373,9 @@ fn path_specific_cpdag_explicit_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_explicit_bayesian_none() {
     verify_coordinate(
@@ -357,6 +387,9 @@ fn path_specific_cpdag_explicit_bayesian_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/accepted/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_accepted_frequentist_none() {
     verify_coordinate(
@@ -368,6 +401,9 @@ fn path_specific_cpdag_accepted_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/accepted/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_accepted_bayesian_none() {
     verify_coordinate(
@@ -379,6 +415,9 @@ fn path_specific_cpdag_accepted_bayesian_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_explicit_frequentist_none() {
     verify_coordinate(
@@ -390,11 +429,17 @@ fn path_specific_pag_explicit_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_explicit_bayesian_none() {
     verify_coordinate("PathSpecificEffect:Pag:explicit:Bayesian:none", "Pag", false, true, "none");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/accepted/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_accepted_frequentist_none() {
     verify_coordinate(
@@ -406,6 +451,9 @@ fn path_specific_pag_accepted_frequentist_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/accepted/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_accepted_bayesian_none() {
     verify_coordinate("PathSpecificEffect:Pag:accepted:Bayesian:none", "Pag", true, true, "none");
@@ -458,6 +506,9 @@ fn assert_validation_states(
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/explicit/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_explicit_frequentist_cheap() {
     verify_coordinate(
@@ -469,6 +520,9 @@ fn path_specific_admg_explicit_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/explicit/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_explicit_frequentist_full() {
     verify_coordinate(
@@ -480,6 +534,9 @@ fn path_specific_admg_explicit_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/explicit/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_explicit_bayesian_cheap() {
     verify_coordinate(
@@ -491,6 +548,9 @@ fn path_specific_admg_explicit_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/explicit/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_explicit_bayesian_full() {
     verify_coordinate(
@@ -502,6 +562,9 @@ fn path_specific_admg_explicit_bayesian_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/accepted/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_accepted_frequentist_cheap() {
     verify_coordinate(
@@ -513,6 +576,9 @@ fn path_specific_admg_accepted_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/accepted/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_accepted_frequentist_full() {
     verify_coordinate(
@@ -524,6 +590,9 @@ fn path_specific_admg_accepted_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/accepted/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_accepted_bayesian_cheap() {
     verify_coordinate(
@@ -535,11 +604,17 @@ fn path_specific_admg_accepted_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Admg/accepted/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_admg_accepted_bayesian_full() {
     verify_coordinate("PathSpecificEffect:Admg:accepted:Bayesian:full", "Admg", true, true, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/explicit/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_explicit_frequentist_cheap() {
     verify_coordinate(
@@ -551,6 +626,9 @@ fn path_specific_temporal_admg_explicit_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/explicit/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_explicit_frequentist_full() {
     verify_coordinate(
@@ -562,6 +640,9 @@ fn path_specific_temporal_admg_explicit_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/explicit/Bayesian/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_explicit_bayesian_cheap() {
     verify_coordinate(
@@ -573,6 +654,9 @@ fn path_specific_temporal_admg_explicit_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/explicit/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_explicit_bayesian_full() {
     verify_coordinate(
@@ -584,6 +668,9 @@ fn path_specific_temporal_admg_explicit_bayesian_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/accepted/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_accepted_frequentist_cheap() {
     verify_coordinate(
@@ -595,6 +682,9 @@ fn path_specific_temporal_admg_accepted_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/accepted/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_accepted_frequentist_full() {
     verify_coordinate(
@@ -606,6 +696,9 @@ fn path_specific_temporal_admg_accepted_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/accepted/Bayesian/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_accepted_bayesian_cheap() {
     verify_coordinate(
@@ -617,6 +710,9 @@ fn path_specific_temporal_admg_accepted_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/TemporalAdmg/accepted/Bayesian/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn path_specific_temporal_admg_accepted_bayesian_full() {
     verify_coordinate(
@@ -628,6 +724,9 @@ fn path_specific_temporal_admg_accepted_bayesian_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/explicit/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_explicit_frequentist_cheap() {
     verify_coordinate(
@@ -639,6 +738,9 @@ fn path_specific_cpdag_explicit_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/explicit/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_explicit_frequentist_full() {
     verify_coordinate(
@@ -650,6 +752,9 @@ fn path_specific_cpdag_explicit_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/explicit/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_explicit_bayesian_cheap() {
     verify_coordinate(
@@ -661,6 +766,9 @@ fn path_specific_cpdag_explicit_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/explicit/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_explicit_bayesian_full() {
     verify_coordinate(
@@ -672,6 +780,9 @@ fn path_specific_cpdag_explicit_bayesian_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/accepted/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_accepted_frequentist_cheap() {
     verify_coordinate(
@@ -683,6 +794,9 @@ fn path_specific_cpdag_accepted_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/accepted/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_accepted_frequentist_full() {
     verify_coordinate(
@@ -694,6 +808,9 @@ fn path_specific_cpdag_accepted_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/accepted/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_accepted_bayesian_cheap() {
     verify_coordinate(
@@ -705,6 +822,9 @@ fn path_specific_cpdag_accepted_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Cpdag/accepted/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_cpdag_accepted_bayesian_full() {
     verify_coordinate(
@@ -716,6 +836,9 @@ fn path_specific_cpdag_accepted_bayesian_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/explicit/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_explicit_frequentist_cheap() {
     verify_coordinate(
@@ -727,6 +850,9 @@ fn path_specific_pag_explicit_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/explicit/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_explicit_frequentist_full() {
     verify_coordinate(
@@ -738,6 +864,9 @@ fn path_specific_pag_explicit_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/explicit/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_explicit_bayesian_cheap() {
     verify_coordinate(
@@ -749,11 +878,17 @@ fn path_specific_pag_explicit_bayesian_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/explicit/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_explicit_bayesian_full() {
     verify_coordinate("PathSpecificEffect:Pag:explicit:Bayesian:full", "Pag", false, true, "full");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/accepted/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_accepted_frequentist_cheap() {
     verify_coordinate(
@@ -765,6 +900,9 @@ fn path_specific_pag_accepted_frequentist_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/accepted/Frequentist/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_accepted_frequentist_full() {
     verify_coordinate(
@@ -776,11 +914,17 @@ fn path_specific_pag_accepted_frequentist_full() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/accepted/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_accepted_bayesian_cheap() {
     verify_coordinate("PathSpecificEffect:Pag:accepted:Bayesian:cheap", "Pag", true, true, "cheap");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PathSpecificEffect/Pag/accepted/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn path_specific_pag_accepted_bayesian_full() {
     verify_coordinate("PathSpecificEffect:Pag:accepted:Bayesian:full", "Pag", true, true, "full");

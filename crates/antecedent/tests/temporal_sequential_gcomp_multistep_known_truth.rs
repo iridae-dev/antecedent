@@ -216,6 +216,8 @@ fn run_case(case: &Case, ctx: &ExecutionContext) -> Option<String> {
     }
 }
 
+/// Multi-step sequential g-computation recovers the known effect for plain and conditional
+/// contrasts across graph classes and suites.
 #[test]
 fn sequential_gcomp_recovers_the_multi_step_effect_for_bayesian_plain_and_conditional_contrasts() {
     let ctx = ExecutionContext::for_tests(31);

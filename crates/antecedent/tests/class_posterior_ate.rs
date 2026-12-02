@@ -133,6 +133,9 @@ fn has_policy(result: &antecedent::StudyResult, policy: StructuralAggregationPol
     })
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageEffect/Cpdag/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn class_posterior_frequentist_numeric_pins() {
     // Supported evidence entry covering both the disagreeing-estimand fixture

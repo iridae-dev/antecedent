@@ -1648,6 +1648,7 @@ fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
 // Score posteriors
 // ---------------------------------------------------------------------------
 
+/// scores 1,3 give posterior mean 1 by hand shrinkage
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_score_posterior_means_are_the_hand_shrinkage_of_two_scores() {

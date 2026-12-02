@@ -178,9 +178,14 @@ fn run_on_large_stack(run: impl FnOnce() + Send + 'static) {
         .expect("twin body panicked");
 }
 
+/// Trial rows z ~ N(0, 1), target rows z ~ N(1, 1), randomized treatment, planted effect 1 + z and
+/// the true regressions z and 1 + 2z: the compiled study's augmented contrast on the supplied
+/// regressions recovers the transported effect 2, and toward a Gaussian kernel target the closed
+/// form 1 + (1 + c / h^2) / (1 + 1 / h^2).
 #[test]
 fn the_compiled_augmented_contrast_recovers_the_planted_transported_effect() {
     run_on_large_stack(|| {
+        antecedent::evidence_unit!("matrix", "TransportQuery/Dag/explicit/Frequentist/none");
         let fx = fixture(20_000, 31);
         let ctx = ExecutionContext::for_tests(31);
         let result = builder(&fx)

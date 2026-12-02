@@ -742,6 +742,8 @@ fn prepared_search() -> PreparedAdaptivePolicySearch {
     .unwrap()
 }
 
+/// quadratic response -(u-0.3)^2 on [0,1]: compiled search lands on u=0.3 (within 0.05) with
+/// in-sample value near 0, by hand
 #[test]
 fn compiled_adaptive_policy_search_equals_the_prepared_search() {
     antecedent::evidence_unit!("capability", "design.adaptive_policy_search");

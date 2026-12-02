@@ -360,6 +360,9 @@ fn assert_sustained_mean(result: &antecedent::StudyResult) {
     assert_eq!(result.support_status().unwrap().as_str(), "supported");
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `SustainedEffect/TemporalDag/explicit/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn temporal_sustained_explicit_none() {
     let result = run_staged_sustained(false, RefuteSuite::None).expect("staged estimate_series");
@@ -376,6 +379,9 @@ fn temporal_sustained_explicit_none() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `SustainedEffect/TemporalDag/accepted/Bayesian/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn temporal_sustained_accepted_none() {
     let result = run_staged_sustained(true, RefuteSuite::None).expect("staged estimate_series");
@@ -424,6 +430,9 @@ fn temporal_sustained_explicit_cheap() {
     );
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `SustainedEffect/TemporalDag/accepted/Bayesian/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn temporal_sustained_accepted_cheap() {
     let result = run_staged_sustained(true, RefuteSuite::Cheap).expect("staged estimate_series");
@@ -477,6 +486,9 @@ fn temporal_sustained_explicit_full_completes_with_data_subset_refuter() {
     assert_full_suite_data_subset_refuter_ran(&result);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `SustainedEffect/TemporalDag/accepted/Bayesian/full`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn temporal_sustained_accepted_full_completes_with_data_subset_refuter() {
     let result = run_staged_sustained(true, RefuteSuite::Full)

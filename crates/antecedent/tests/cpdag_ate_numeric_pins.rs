@@ -232,6 +232,14 @@ fn run_prepared(
     (fresh, click, refreshed)
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageEffect/Cpdag/accepted/Frequentist/cheap`, matrix
+/// `AverageEffect/Cpdag/accepted/Frequentist/full`, matrix
+/// `AverageEffect/Cpdag/accepted/Frequentist/none`, matrix
+/// `AverageEffect/Cpdag/explicit/Frequentist/cheap`, matrix
+/// `AverageEffect/Cpdag/explicit/Frequentist/full`, matrix
+/// `AverageEffect/Cpdag/explicit/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn cpdag_ate_envelope_numeric_pin() {
     let pin = cpdag_pin();

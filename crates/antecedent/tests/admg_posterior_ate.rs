@@ -136,6 +136,10 @@ fn run(
         .unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `AverageEffect/Admg/graph_posterior/Bayesian/none`, matrix
+/// `AverageEffect/Admg/graph_posterior/Frequentist/none`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn admg_posterior_average_effect_none_runs() {
     let pin = pin();

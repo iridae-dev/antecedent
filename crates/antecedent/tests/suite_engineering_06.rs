@@ -4,22 +4,18 @@
 #![allow(clippy::all, reason = "each included file carries its own lint scope")]
 // consolidated-suite
 
+#[path = "distribution_route_evidence.rs"]
+mod distribution_route_evidence;
 #[path = "distribution_validation_route_evidence_engineering.rs"]
 mod distribution_validation_route_evidence_engineering;
 #[path = "dml_outcome_prior_calibration_engineering.rs"]
 mod dml_outcome_prior_calibration_engineering;
-#[path = "dml_scores_retarget.rs"]
-mod dml_scores_retarget;
 #[path = "effect_constancy_consumers_engineering.rs"]
 mod effect_constancy_consumers_engineering;
 #[path = "envelope_prior_anchor.rs"]
 mod envelope_prior_anchor;
 #[path = "envelope_refuter_targets.rs"]
 mod envelope_refuter_targets;
-#[path = "estimate_conformance.rs"]
-mod estimate_conformance;
-#[path = "estimate_linear_gaussian_ate.rs"]
-mod estimate_linear_gaussian_ate;
 #[path = "estimate_noisy_estimators.rs"]
 mod estimate_noisy_estimators;
 #[path = "estimate_response_kennedy_dr_declarations.rs"]
@@ -106,8 +102,6 @@ mod graphless_route_selection_engineering;
 #[cfg(feature = "development")]
 #[path = "hawkes_marks_engineering.rs"]
 mod hawkes_marks_engineering;
-#[path = "history_match_graphless_facade_truth.rs"]
-mod history_match_graphless_facade_truth;
 #[path = "horizon_composition_engineering.rs"]
 mod horizon_composition_engineering;
 #[path = "horizon_one_equivalence.rs"]

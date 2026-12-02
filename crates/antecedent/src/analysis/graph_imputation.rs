@@ -1247,6 +1247,9 @@ mod compiled_tests {
         assert_eq!(slot.reason.as_deref(), Some("estimator_grid_not_measured"));
     }
 
+    /// The whole graph-selection imputation schedule on rows with a planted treatment effect of 0.5
+    /// yields a posterior mean effect above the decision's 0.1 cost; the producer receipt and
+    /// decision replay independently. This source assertion is unearned.
     #[test]
     fn graph_imputation_effect_decision_replays_known_positive_effect() {
         use super::super::graph_imputation_effect_decision::{

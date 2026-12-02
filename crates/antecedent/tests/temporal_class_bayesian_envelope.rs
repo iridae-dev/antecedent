@@ -288,6 +288,14 @@ fn horizon_one_truth(kind: &str, adjustment: &[(usize, i32)]) -> (Vec<f64>, f64)
     (values, truth["tolerance"][key].as_f64().unwrap())
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/TemporalCpdag/accepted/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalCpdag/explicit/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalPag/accepted/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalPag/explicit/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalCpdag/accepted/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalCpdag/explicit/Bayesian/none` and 2 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 #[allow(
     clippy::too_many_lines,

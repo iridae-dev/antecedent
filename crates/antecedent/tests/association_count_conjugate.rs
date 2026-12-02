@@ -270,6 +270,8 @@ fn the_compiled_beta_power_prior_selection_follows_the_hand_marginal_likelihood(
     }
 }
 
+/// hand-written beta-binomial/gamma-poisson log marginal likelihood over the alpha grid: selected
+/// index, estimate and score differences
 #[test]
 fn the_compiled_gamma_power_prior_selection_follows_the_hand_marginal_likelihood() {
     antecedent::evidence_unit!("capability", "association.conjugate_count_posterior");

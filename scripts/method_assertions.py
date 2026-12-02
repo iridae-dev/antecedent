@@ -238,9 +238,8 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
     # belongs to the clause rather than the capability's public result.
     registered = {
         (row["evidence_test"], row["evidence_assertion"]): row["why"]
-        for row in load_if_present(root / "assurance/verification/scientific_tests.toml").get("test", [])
+        for row in load_if_present(root / "assurance/verification/generated/verification_tests.toml").get("test", [])
         if row.get("evidence_assertion") in selected_names and row.get("why")
-        and row.get("kind") in ("known_truth", "reference", "posterior", "simulation")
     }
     capabilities = "assurance/support/capability_records.toml"
     import derived_units

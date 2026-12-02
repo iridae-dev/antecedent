@@ -810,6 +810,7 @@ fn discovered_trial_confidence_set_exact_branch_accuracy() {
     tally.assert_performance("exact_identified_percentiles_or_logical_support_difference");
 }
 
+/// two-arm trial with 15/80 events per 100: arm means and contrast are the counts, no interval
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn a_trial_refined_class_publishes_the_exact_arm_means_and_contrast() {
@@ -854,6 +855,7 @@ fn a_trial_refined_class_publishes_the_exact_arm_means_and_contrast() {
     }
 }
 
+/// deterministic arms give effect +-1; rejected class gives the declared-support difference
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn a_trial_confidence_set_is_the_exact_effect_or_the_declared_support_difference() {

@@ -10,6 +10,14 @@ use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
 use std::sync::Arc;
 
+/// Independent check previously cited by the claim of matrix
+/// Counterfactual/Dag/explicit/Frequentist/none, matrix
+/// `MediationEffect/Dag/accepted/Frequentist/cheap`, matrix
+/// `MediationEffect/Dag/accepted/Frequentist/full`, matrix
+/// `MediationEffect/Dag/accepted/Frequentist/none`, matrix
+/// `MediationEffect/Dag/explicit/Frequentist/cheap`, matrix
+/// `MediationEffect/Dag/explicit/Frequentist/full` and 1 more; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn static_kinds_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -111,6 +119,9 @@ fn static_kinds_known_truth() {
     assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.identify.cached"));
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `NestedCounterfactualEffect/Dag/explicit/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn fixed_dag_nested_natural_direct_effect_executes_and_refuses_other_graphs() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(

@@ -332,6 +332,11 @@ fn assert_manufacturing_dbn_known_truth_mixture(policy: TemporalPolicy, suite: R
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalDag/graph_posterior/Bayesian/cheap`, matrix
+/// `PulseEffect/TemporalDag/graph_posterior/Bayesian/full`, matrix
+/// `PulseEffect/TemporalDag/graph_posterior/Bayesian/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn manufacturing_dbn_posterior_bayesian_envelope() {
     for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
@@ -339,6 +344,10 @@ fn manufacturing_dbn_posterior_bayesian_envelope() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalDag/graph_posterior/Frequentist/none`, matrix
+/// `SustainedEffect/TemporalDag/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn manufacturing_dbn_posterior_frequentist_shared_block_bootstrap() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
@@ -423,6 +432,12 @@ fn manufacturing_dbn_posterior_frequentist_shared_block_bootstrap() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalDag/graph_posterior/Frequentist/cheap`, matrix
+/// `PulseEffect/TemporalDag/graph_posterior/Frequentist/full`, matrix
+/// `SustainedEffect/TemporalDag/graph_posterior/Frequentist/cheap`, matrix
+/// `SustainedEffect/TemporalDag/graph_posterior/Frequentist/full`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn manufacturing_dbn_posterior_frequentist_cheap_and_full_mix_atom_refuters() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
@@ -471,6 +486,11 @@ fn manufacturing_dbn_posterior_frequentist_cheap_and_full_mix_atom_refuters() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `SustainedEffect/TemporalDag/graph_posterior/Bayesian/cheap`, matrix
+/// `SustainedEffect/TemporalDag/graph_posterior/Bayesian/full`, matrix
+/// `SustainedEffect/TemporalDag/graph_posterior/Bayesian/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn manufacturing_dbn_posterior_bayesian_sustained_envelope() {
     for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
@@ -663,6 +683,11 @@ fn assert_dbn_mediation_known_truth_mixture(suite: RefuteSuite) {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `TemporalMediationEffect/TemporalDag/graph_posterior/Bayesian/cheap`, matrix
+/// `TemporalMediationEffect/TemporalDag/graph_posterior/Bayesian/full`, matrix
+/// `TemporalMediationEffect/TemporalDag/graph_posterior/Bayesian/none`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn manufacturing_dbn_posterior_bayesian_mediation_envelope() {
     for suite in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
@@ -946,6 +971,10 @@ fn run_explicit_temporal_response(
         .unwrap()
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `ResponseCurve/TemporalDag/graph_posterior/Bayesian/none`, matrix
+/// `ResponseCurve/TemporalDag/graph_posterior/Frequentist/none`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn dbn_posterior_response_curve_matches_identified_atom() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -1035,6 +1064,10 @@ fn dbn_posterior_response_curve_matches_identified_atom() {
     assert_close("bayes curve at 1", bayes_curve[1], 0.9, 1e-3);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `InterventionResponse/TemporalDag/graph_posterior/Bayesian/none`, matrix
+/// `InterventionResponse/TemporalDag/graph_posterior/Frequentist/none`; kept a scientific row after
+/// the per-unit citation fields were removed.
 #[test]
 fn dbn_posterior_intervention_response_matches_identified_atom() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
@@ -1439,6 +1472,9 @@ fn dose_horizon_pulse_and_sustained_none_all_structures() {
     }
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalDag/explicit/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn dose_horizon_pulse_explicit_cheap_runs_evalue_only() {
     let result =
@@ -1459,6 +1495,9 @@ fn dose_horizon_pulse_explicit_full_completes_with_data_subset_refuter() {
     assert_full_suite_data_subset_refuter_ran(&result);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `PulseEffect/TemporalDag/accepted/Frequentist/cheap`; kept a scientific row after the per-unit
+/// citation fields were removed.
 #[test]
 fn dose_horizon_pulse_accepted_cheap_runs_evalue_only() {
     let result =
@@ -1477,6 +1516,9 @@ fn dose_horizon_pulse_accepted_full_completes_with_data_subset_refuter() {
     assert_full_suite_data_subset_refuter_ran(&result);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `SustainedEffect/TemporalDag/explicit/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn dose_horizon_sustained_explicit_cheap_runs_evalue_only() {
     let result =
@@ -1496,6 +1538,9 @@ fn dose_horizon_sustained_explicit_full_completes_with_data_subset_refuter() {
     assert_full_suite_data_subset_refuter_ran(&result);
 }
 
+/// Independent check previously cited by the claim of matrix
+/// `SustainedEffect/TemporalDag/accepted/Frequentist/cheap`; kept a scientific row after the
+/// per-unit citation fields were removed.
 #[test]
 fn dose_horizon_sustained_accepted_cheap_runs_evalue_only() {
     let result =

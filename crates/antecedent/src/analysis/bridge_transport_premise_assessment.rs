@@ -729,6 +729,10 @@ pub(crate) fn recompile_bridge_transport_premise_assessment(
 mod tests {
     use super::*;
 
+    /// Twenty source and twenty target validation trials share the surrogate-to-endpoint line 0.3 +
+    /// 2x up to a planted target shift of 0.05; the compiled premise assessment passes its 0.2
+    /// equivalence screen on the prespecified surrogate grid, reports `not_measured` and is
+    /// independently replayed. This source assertion is unearned.
     #[test]
     fn independent_target_trials_replay_the_bridge_discrepancy() {
         let trials = |target: bool| TrialLevelValidation {

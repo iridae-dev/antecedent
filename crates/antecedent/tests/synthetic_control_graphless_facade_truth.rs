@@ -100,6 +100,7 @@ fn assert_set_ends(interval: Option<[f64; 2]>, p_at: impl Fn(f64) -> f64, what: 
     assert!(p_at(lower - step) <= 0.05 && p_at(upper + step) <= 0.05, "{what}: outside the set");
 }
 
+/// Two-donor closed-form p-values; set ends sit where p crosses 5%.
 #[test]
 fn conformal_sets_match_the_two_donor_closed_form_through_the_facade() {
     antecedent::evidence_unit!(
@@ -299,6 +300,7 @@ fn bayes(draws: usize) -> InferenceMode {
     InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(draws))
 }
 
+/// Identical-pre-period pool; posterior against the exact Beta(5,5) law.
 #[test]
 fn donor_weight_posterior_follows_the_exact_dirichlet_law_of_an_identical_pre_period_pool() {
     antecedent::evidence_unit!(
@@ -337,6 +339,7 @@ fn donor_weight_posterior_follows_the_exact_dirichlet_law_of_an_identical_pre_pe
     );
 }
 
+/// Per-period and average predictive columns against the exact Beta(5,5) law.
 #[test]
 fn predictive_path_follows_the_exact_dirichlet_law_of_an_identical_pre_period_pool() {
     antecedent::evidence_unit!(

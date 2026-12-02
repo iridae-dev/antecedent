@@ -61,8 +61,12 @@ fn run_survival(
     )
 }
 
+/// The exact public observational-survival facade is scored against independently integrated
+/// exponential-hazard survival and restricted-mean contrasts, and the returned evidence reports the
+/// declared horizon, censoring assumption and population.
 #[test]
 fn survival_report_states_its_estimands_assumptions_and_standing() {
+    antecedent::evidence_unit!("capability", "estimate.observational_survival_effect");
     let request = survival_request(1500, survival_spec());
     let report = run_survival(&request).unwrap();
     assert!((report.horizon - 2.0).abs() < f64::EPSILON);
@@ -137,6 +141,9 @@ fn policy_spec(evaluation: &str) -> ObservationalPolicySpecWire {
     }
 }
 
+/// The graph-checked learner uses only its available policy columns while propensity and outcome
+/// nuisance models retain the full adjustment set, and a version-three artifact independently
+/// replays the result. This source assertion is unearned.
 #[test]
 fn graph_policy_can_learn_on_less_information_than_nuisance_adjustment() {
     let mut request = policy_request(policy_spec("held_out"));
@@ -210,6 +217,10 @@ fn graph_checked_policy_for_subsampling() -> ObservationalPolicyRequest {
     request
 }
 
+/// A graph-checked cross-fitted policy whose information set is narrower than its nuisance
+/// adjustment compiles a 150-of-300-row, one-hundred-replicate full-refit subsampling schedule; the
+/// basic candidate replays independently, is bound to its split seed and schedule identity, and
+/// invalid subsample sizes and replicate counts are refused. This source assertion is unearned.
 #[test]
 fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_replays() {
     let request = graph_checked_policy_for_subsampling();
