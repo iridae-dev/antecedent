@@ -226,10 +226,7 @@ def build() -> dict:
     cache = json.loads(CITATIONS.read_text(encoding="utf-8")) if CITATIONS.is_file() else {}
 
     rows = strategy_rows()
-    import check_claims
-
-    claims = check_claims.capability_claims(ROOT)
-    references = {r["id"]: str(r.get("reference") or claims.get(r["id"], {}).get("reference", ""))
+    references = {r["id"]: str(r.get("reference") or "")
                   for r in load(CAPABILITIES).get("record") or []}
     table: dict[str, dict[str, list[str]]] = {"identifier": {}, "estimator": {}, "capability": {}}
     for capability in sorted(references):

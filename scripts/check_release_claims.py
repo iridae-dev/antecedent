@@ -192,20 +192,20 @@ def snapshot_ids(root: Path, skip: str | None = None) -> set[str]:
 
 
 def capability_claims(root: Path) -> dict[str, dict]:
-    """Capability unit id -> the question, graph class and guarantee its statements give
-    (`support::statement!`, ADR 0034)."""
+    """Capability unit id -> the question, scope and guarantee of its claim composed from the
+    statements of the operations it runs (`scripts/check_claims.py`, ADR 0034): the question
+    is the claim's opening sentence, the scope the routes that lower the unit, and the
+    guarantee the unit id."""
     import operation_statements
 
     out = {}
-    for (kind, ident), found in operation_statements.by_operation(root).items():
-        if kind != "capability":
-            continue
-        text = {name: " ".join(s.text[name] for s in found if s.text.get(name))
-                for name in ("question", "graph_class", "guarantee")}
+    for ident in operation_statements.stated_capabilities(root):
+        claim, _ = operation_statements.capability_claim(ident, root)
+        opening = operation_statements.sentences(claim["limitations"])
         out[ident] = {
-            "consumer_question": text["question"],
-            "graph_class": text["graph_class"],
-            "guarantee": text["guarantee"],
+            "consumer_question": opening[0] if opening else "",
+            "graph_class": claim["scope"],
+            "guarantee": claim["guarantee"],
         }
     return out
 
