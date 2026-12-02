@@ -28633,6 +28633,13 @@ path = "scripts/test_surfaces.py"
 gates = ["inventory"]
 
 [[test]]
+id = "scripts-test-producer-closure"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_producer_closure.py"
+gates = ["inventory"]
+
+[[test]]
 id = "scripts-test-check-retained-artifact-loaders"
 crate = "scripts"
 cargo_target = "script"

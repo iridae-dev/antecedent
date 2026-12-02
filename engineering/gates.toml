@@ -87,6 +87,11 @@ section = "static"
 command = ["python3", "scripts/gate_refusal_sites.py"]
 
 [[check]]
+id = "producer-closure"
+section = "static"
+command = ["python3", "scripts/producer_closure.py", "check"]
+
+[[check]]
 id = "generated-files"
 section = "static"
 command = ["python3", "scripts/check_generated.py"]
