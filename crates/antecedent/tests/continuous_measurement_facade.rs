@@ -146,6 +146,7 @@ fn simex() -> CorrectionMethod {
 
 #[test]
 fn logistic_calibration_and_linear_simex_recover_the_slope() {
+    antecedent::evidence_unit!("capability", "measurement.continuous_simex");
     let (y, w) = simulate(4000, 41, true);
     let prepared = prepare(&classical(0.25), &y, &w);
     let logistic = prepared
@@ -182,6 +183,7 @@ fn logistic_calibration_and_linear_simex_recover_the_slope() {
 #[test]
 #[ignore = "scientific assertion"]
 fn identity_link_outcome_error_returns_the_hand_calculated_slope() {
+    antecedent::evidence_unit!("capability", "measurement.continuous_outcome_error");
     let outcome = [0.0, 2.0, 5.0, 5.0];
     let treatment = [0.0, 1.0, 2.0, 3.0];
     let study = prepare(&classical(0.25), &outcome, &treatment);
@@ -191,4 +193,21 @@ fn identity_link_outcome_error_returns_the_hand_calculated_slope() {
     let estimate = study.estimate_continuous(request, &ctx()).unwrap();
     // Centered cross-products are 9.0 and the treatment sum of squares is 5.0.
     assert!((estimate.point() - 1.8).abs() < 1e-12);
+}
+
+#[test]
+#[ignore = "scientific assertion"]
+fn linear_regression_calibration_returns_the_hand_corrected_slope() {
+    antecedent::evidence_unit!("capability", "measurement.continuous_regression_calibration");
+    let outcome = [0.0, 2.0, 5.0, 5.0];
+    let treatment = [0.0, 1.0, 2.0, 3.0];
+    let study = prepare(&classical(0.25), &outcome, &treatment);
+    let request =
+        input(&outcome, &treatment, OutcomeLink::Identity, CorrectionMethod::RegressionCalibration);
+    let estimate = study.estimate_continuous(request, &ctx()).unwrap();
+    // With moments divided by n = 4: the regressor variance is 5 / 4, the covariance with the
+    // outcome 9 / 4, so the naive slope is 9 / 5 and the corrected one removes the error
+    // variance 1 / 4 from the denominator: (9 / 4) / (5 / 4 - 1 / 4).
+    assert!((estimate.naive_point().unwrap() - 1.8).abs() < 1e-12);
+    assert!((estimate.point() - 2.25).abs() < 1e-12, "point {}", estimate.point());
 }

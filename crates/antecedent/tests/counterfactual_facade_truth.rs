@@ -225,6 +225,7 @@ fn point(estimate: &SampledCounterfactualTransportEstimate) -> f64 {
 
 #[test]
 fn compiled_sampled_transport_pools_an_unread_coordinate_to_the_hand_computed_plug_in() {
+    antecedent::evidence_unit!("capability", "counterfactual.transport_sampled");
     let case = chain_case();
     let data = laws_of(&case);
     let derivation = derive(&case);
@@ -420,6 +421,7 @@ fn transported(plus: &[&str], minus: &[&str]) -> TransportedCounterfactualReques
 
 #[test]
 fn compiled_transported_contrasts_equal_the_noise_space_enumeration_of_the_target_model() {
+    antecedent::evidence_unit!("capability", "counterfactual.transported_additive");
     // An enumeration over the target covariate law and a two-point noise law per mechanism of
     // the structural model itself, with its own nested counterfactuals.
     let m_fn = |z: f64, a: f64, u: f64| 0.5 * z + (2.0 - 0.5 * z) * a + u;
@@ -456,4 +458,84 @@ fn compiled_transported_contrasts_equal_the_noise_space_enumeration_of_the_targe
         indirect.target_contrast()
     );
     assert_eq!(direct.counterfactual().result().derivation.claim, "point_only");
+}
+
+// ---------------------------------------------------------------------------
+// Cross-world edge contrast on a fixed Markovian DAG
+// ---------------------------------------------------------------------------
+
+/// `M = 0.8 X + U_M`, `Y = 1.7 X + 4 M` with `U_M` orthogonal to the constant and `X`, so every
+/// structural coefficient is recovered exactly by least squares and the edge-set effects are
+/// exact.
+fn linear_mediation_table(n: usize) -> antecedent_data::TabularData {
+    let x: Vec<f64> = (0..n).map(|i| (i as f64 * 0.37).sin()).collect();
+    let raw: Vec<f64> = (0..n).map(|i| (i as f64 * 0.91).cos()).collect();
+    let count = n as f64;
+    let (mean_raw, mean_x) = (raw.iter().sum::<f64>() / count, x.iter().sum::<f64>() / count);
+    let sxx: f64 = x.iter().map(|a| (a - mean_x).powi(2)).sum();
+    let sxr: f64 = x.iter().zip(&raw).map(|(a, b)| (a - mean_x) * (b - mean_raw)).sum();
+    let slope = sxr / sxx;
+    let u: Vec<f64> =
+        x.iter().zip(&raw).map(|(a, b)| (b - mean_raw) - slope * (a - mean_x)).collect();
+    let m: Vec<f64> = x.iter().zip(&u).map(|(x, u)| 0.8 * x + u).collect();
+    let y: Vec<f64> = x.iter().zip(&m).map(|(x, m)| 1.7 * x + 4.0 * m).collect();
+    antecedent_data::TabularData::from_f64_columns([
+        ("x", x.as_slice()),
+        ("m", m.as_slice()),
+        ("y", y.as_slice()),
+    ])
+    .unwrap()
+}
+
+#[test]
+fn compiled_cross_world_edge_contrast_equals_the_exact_linear_truth_for_every_edge_set() {
+    use antecedent_core::{CrossWorldQuery, VariableId};
+    use antecedent_graph::{Dag, DenseNodeId};
+    antecedent::evidence_unit!("capability", "counterfactual.dag_edge_effect");
+    let edges: [(u32, u32); 3] = [(0, 1), (0, 2), (1, 2)];
+    let (control, active) = (-1.0, 2.0);
+    let delta = active - control;
+    let ctx = ExecutionContext::for_tests(11);
+    let data = linear_mediation_table(400);
+    for mask in 0_u32..8 {
+        let mut graph = Dag::with_variables(3);
+        for (a, b) in edges {
+            graph.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
+        }
+        let all = edges.map(|(a, b)| (VariableId::from_raw(a), VariableId::from_raw(b)));
+        let chosen: Vec<_> = edges
+            .iter()
+            .enumerate()
+            .filter(|(i, _)| (mask >> i) & 1 == 1)
+            .map(|(_, &(a, b))| (VariableId::from_raw(a), VariableId::from_raw(b)))
+            .collect();
+        let has = |edge: (u32, u32)| {
+            chosen.contains(&(VariableId::from_raw(edge.0), VariableId::from_raw(edge.1)))
+        };
+        // The direct edge contributes 1.7 delta; the mediator path 0.8 * 4 delta only when the
+        // treatment reaches the mediator and the mediator reaches the outcome through edges that
+        // both see the intervened world.
+        let truth = 1.7 * delta * f64::from(u8::from(has((0, 2))))
+            + 4.0 * 0.8 * delta * f64::from(u8::from(has((0, 1)) && has((1, 2))));
+        let query = CrossWorldQuery::path_specific(
+            VariableId::from_raw(0),
+            VariableId::from_raw(2),
+            control,
+            active,
+            &all,
+            &chosen,
+        )
+        .unwrap();
+        let compiled = antecedent::cross_world::compile_cross_world_effect(
+            graph,
+            data.clone(),
+            query,
+            antecedent::cross_world::CrossWorldOptions::default(),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(compiled.plan_view().route().as_str(), "CrossWorldEdgeContrast");
+        let got = compiled.execute(&ctx).unwrap().point;
+        assert!((got - truth).abs() < 1e-9, "edge set {chosen:?}: {got} vs exact {truth}");
+    }
 }

@@ -49,6 +49,7 @@ fn close(actual: f64, expected: f64, tol: f64, what: &str) {
 
 #[test]
 fn cross_fitted_smoothed_score_matches_the_multiprecision_reference() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response");
     let reference: Value =
         serde_json::from_str(include_str!("oracle_data/smoothed_dose_reference.json")).unwrap();
     let mut graph = Admg::with_variables(3);
@@ -277,6 +278,7 @@ fn assert_declared_dose(case_name: &str, unit: &str, weighted: bool) {
 
 #[test]
 fn weighted_dose_publication_matches_the_independent_reference() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.weighted");
     assert_declared_dose(
         "weights_only_extreme_weight",
         "transport.smoothed_dose_response.weighted",
@@ -286,6 +288,7 @@ fn weighted_dose_publication_matches_the_independent_reference() {
 
 #[test]
 fn clustered_dose_publication_matches_the_independent_reference() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.clustered");
     assert_declared_dose(
         "clusters_unweighted",
         "transport.smoothed_dose_response.clustered",
@@ -295,6 +298,7 @@ fn clustered_dose_publication_matches_the_independent_reference() {
 
 #[test]
 fn clustered_weighted_dose_publication_matches_the_independent_reference() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.clustered_weighted");
     assert_declared_dose(
         "clusters_weighted",
         "transport.smoothed_dose_response.clustered_weighted",
@@ -304,11 +308,13 @@ fn clustered_weighted_dose_publication_matches_the_independent_reference() {
 
 #[test]
 fn serial_dose_publication_matches_the_independent_reference() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.serial");
     assert_declared_dose("serial_lag_5_blocks", "transport.smoothed_dose_response.serial", false);
 }
 
 #[test]
 fn serial_weighted_dose_publication_matches_the_independent_reference() {
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.serial_weighted");
     assert_declared_dose(
         "serial_lag_2_blocks",
         "transport.smoothed_dose_response.serial_weighted",

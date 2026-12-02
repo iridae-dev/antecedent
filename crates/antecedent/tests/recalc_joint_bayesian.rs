@@ -85,6 +85,7 @@ fn request() -> JointBayesianRequest {
 }
 #[test]
 fn actual_checked_joint_posterior_retention_and_independent_replay() {
+    antecedent::evidence_unit!("capability", "recalculation.joint_bayesian_candidate");
     let ctx = ExecutionContext::for_tests(19);
     let mut request = request();
     let mut session = JointBayesianSession::new();

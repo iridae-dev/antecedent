@@ -266,6 +266,7 @@ fn close(actual: f64, expected: f64, tolerance: f64) {
 
 #[test]
 fn matched_bridge_decision_preserves_the_known_source_mapping() {
+    antecedent::evidence_unit!("capability", "transport.bridge_decision.assessed");
     let ctx = ExecutionContext::for_tests(570);
     let plan = assessed(fixed_target(), 7182, DecisionCriterion::PosteriorExpectedUtility);
     let result = plan.execute(&ctx).unwrap();
@@ -299,6 +300,7 @@ fn matched_bridge_decision_preserves_the_known_source_mapping() {
 
 #[test]
 fn posterior_predictive_bridge_chooses_the_independent_known_optimum() {
+    antecedent::evidence_unit!("capability", "transport.bridge_decision.posterior");
     let ctx = ExecutionContext::for_tests(570);
     let plan = posterior(fixed_target(), 7182, &ctx);
     let result = plan.execute(&ctx).unwrap();

@@ -34,17 +34,19 @@
 
 use std::sync::Arc;
 
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
+use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    CausalQuery, CausalResponse, ContinuousDomain, ExecutionContext, GridSpec, Lag,
-    ResponseFunctional, ResponseQuery, StreamDomain, TemporalPolicy, TemporalResponseSpec,
+    CausalQuery, CausalResponse, ContinuousDomain, ExecutionContext, GridSpec, Intervention, Lag,
+    ResponseFunctional, ResponseQuery, StreamDomain, TemporalPolicy, TemporalResponseSpec, Value,
     VariableId, derive_stream,
 };
 use antecedent_data::{TableView, TimeSeriesData};
+use antecedent_discovery::{GraphPosterior, LagMask, SamplingSummary, set_edge};
 use antecedent_estimate::{
     JOINT_HORIZON_LAYOUT, JOINT_HORIZON_REPLICATES, TEMPORAL_RESPONSE_BLOCK_LENGTH,
 };
 use antecedent_graph::{TemporalDag, ensure_lagged};
+use antecedent_prob::InferenceDiagnostics;
 
 const N: usize = 300;
 const DRAWS: usize = 150;
@@ -81,6 +83,46 @@ fn lag_one_graph() -> TemporalDag {
     graph
 }
 
+/// One atom carrying the contemporaneous edge `x -> y` and no lagged edge: the posterior whose
+/// whole mass is the structure of `lag_one_graph`.
+fn single_atom_posterior() -> GraphPosterior {
+    GraphPosterior::from_atoms(
+        2,
+        vec![1.0],
+        vec![set_edge(0_u64, 2, 0, 1, true)],
+        vec![0.0; 4],
+        vec![0.0; 4],
+        SamplingSummary {
+            ess: 1.0,
+            diagnostics: InferenceDiagnostics::analytic("joint_horizon_single_atom"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_lagged_marginals(1, vec![0.0; 4])
+    .unwrap()
+    .with_lag_masks(vec![LagMask::EMPTY])
+    .unwrap()
+}
+
+/// How a cell is given its structure.
+#[derive(Clone, Copy)]
+enum Via {
+    Explicit,
+    Accepted,
+    Posterior,
+}
+
+impl Via {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Explicit => "explicit",
+            Self::Accepted => "accepted",
+            Self::Posterior => "graph_posterior",
+        }
+    }
+}
+
 fn diagnostic(response: &CausalResponse, id: &str) -> Vec<f64> {
     response
         .support
@@ -106,97 +148,143 @@ fn weighted_line(x: &[f64], y: &[f64], w: &[f64]) -> (f64, f64) {
     ((swxx * swy - swx * swxy) / det, (sw * swxy - swx * swy) / det)
 }
 
+/// The queried treatment levels and the response functional over them. A curve reads its grid; an
+/// intervention response reads the one level it sets.
+fn response_query(kind: &str, doses: &[f64]) -> ResponseQuery {
+    let functional = if kind == "ResponseCurve" {
+        ResponseFunctional::MeanCurve {
+            outcome: VariableId::from_raw(1),
+            treatment: ContinuousDomain::new(
+                VariableId::from_raw(0),
+                GridSpec::Values(Arc::from(doses.to_vec())),
+            ),
+        }
+    } else {
+        ResponseFunctional::InterventionResponse {
+            outcome: VariableId::from_raw(1),
+            interventions: Arc::from([Intervention::set(
+                VariableId::from_raw(0),
+                Value::f64(doses[0]),
+            )]),
+        }
+    };
+    ResponseQuery::new(functional)
+        .with_temporal(TemporalResponseSpec::new(vec![1], TemporalPolicy::pulse(0), None).unwrap())
+}
+
+/// Run the cell `kind/TemporalDag/<via>/Bayesian/<validation>` with its joint horizons retained and
+/// check every retained draw against the hand-drawn Exp(1) block-weighted refits.
+fn check_cell(kind: &str, via: Via, suite: RefuteSuite, validation: &str, doses: &[f64]) {
+    let ctx = ExecutionContext::for_tests(8);
+    let data = series();
+    let id = format!(
+        "{kind}/TemporalDag/{}/Bayesian/{validation}#joint_horizon_block_weight_posterior",
+        via.name()
+    );
+    let builder = Study::series(data.clone());
+    let builder = match via {
+        Via::Explicit => builder.graph(lag_one_graph()),
+        Via::Accepted => builder.graph(AcceptedGraph::temporal_dag(lag_one_graph())),
+        Via::Posterior => builder.graph_posterior(single_atom_posterior()),
+    };
+    let result = builder
+        .query(CausalQuery::Response(response_query(kind, doses)))
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(DRAWS)))
+        .refute(suite)
+        .bootstrap_replicates(0)
+        .retain_joint_horizons(true)
+        .build()
+        .unwrap_or_else(|e| panic!("{id}: build: {e}"))
+        .run(&ctx)
+        .unwrap_or_else(|e| panic!("{id}: run: {e}"));
+    assert_eq!(
+        result.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
+        Some(id.as_str())
+    );
+    antecedent::evidence_unit!("construction", &id);
+    let response = result.response().expect("a response");
+
+    // The published layout: DRAWS replicate-major rows of the dose cells.
+    let layout = diagnostic(response, JOINT_HORIZON_LAYOUT);
+    let (replicates, cells) = (layout[0] as usize, layout[1] as usize);
+    assert_eq!((replicates, cells), (DRAWS, doses.len()), "{id}: no draw may be dropped");
+    let values = diagnostic(response, JOINT_HORIZON_REPLICATES);
+    assert_eq!(values.len(), replicates * cells);
+
+    // The block partition the route disclosed: block length and the rows it covers.
+    let block_info = diagnostic(response, TEMPORAL_RESPONSE_BLOCK_LENGTH);
+    let (block, rows) = (block_info[0] as usize, block_info[3] as usize);
+    assert!(block >= 1 && rows > 2 * block && rows <= N);
+
+    // Horizon 1 of a pulse(0) policy reads the treatment at the outcome's own step (the treatment
+    // lag is horizon - 1), so there is no lost leading row: row i is series time N - rows + i for
+    // both columns.
+    let column = |id: u32| data.float64_slice(VariableId::from_raw(id)).unwrap().to_vec();
+    let (x_all, y_all) = (column(0), column(1));
+    let first = N - rows;
+    let x: Vec<f64> = (0..rows).map(|i| x_all[first + i]).collect();
+    let y: Vec<f64> = (0..rows).map(|i| y_all[first + i]).collect();
+
+    // Full-sample surface: the centre the draws' deviations are taken from. Dose `d` reads `b0 + b1 d`.
+    let (a0, a1) = weighted_line(&x, &y, &vec![1.0; rows]);
+    let point: Vec<f64> = doses.iter().map(|d| a0 + a1 * d).collect();
+
+    // Reference deviations: independently drawn Exp(1) block weights, hand refit.
+    let mut reference = vec![vec![0.0_f64; cells]; replicates];
+    for (replicate, out) in reference.iter_mut().enumerate() {
+        let mut rng = ctx.rng.stream_for(
+            StreamDomain::TemporalBlock,
+            derive_stream(WEIGHT_STREAM, replicate as u64),
+        );
+        let mut weights = Vec::with_capacity(rows);
+        while weights.len() < rows {
+            let weight = -rng.next_f64().max(f64::MIN_POSITIVE).ln();
+            let take = block.min(rows - weights.len());
+            weights.extend(std::iter::repeat_n(weight, take));
+        }
+        let (b0, b1) = weighted_line(&x, &y, &weights);
+        for (cell, dose) in doses.iter().enumerate() {
+            out[cell] = b0 + b1 * dose - point[cell];
+        }
+    }
+
+    for cell in 0..cells {
+        let published: Vec<f64> =
+            (0..replicates).map(|r| values[r * cells + cell] - point[cell]).collect();
+        let expected: Vec<f64> = reference.iter().map(|d| d[cell]).collect();
+        let spread = expected.iter().map(|e| e * e).sum::<f64>();
+        assert!(
+            (spread / replicates as f64).sqrt() > 1e-3,
+            "{id} cell {cell}: reference must vary"
+        );
+        // One positive dispersion factor per cell, shared by all draws.
+        let factor = published.iter().zip(&expected).map(|(d, e)| d * e).sum::<f64>() / spread;
+        assert!(factor.is_finite() && factor > 0.0, "{id} cell {cell}: factor {factor}");
+        for (r, (d, e)) in published.iter().zip(&expected).enumerate() {
+            assert!(
+                (d - factor * e).abs() < 1e-9,
+                "{id} cell {cell} draw {r}: published deviation {d} vs {factor} x {e}"
+            );
+        }
+    }
+}
+
 #[test]
 fn the_block_weight_draws_are_the_exp1_block_weighted_refits_up_to_one_dispersion_factor_per_cell()
 {
     antecedent::support::caller_thread()
         .stack_size(32 * 1024 * 1024)
         .spawn(|| {
-            let ctx = ExecutionContext::for_tests(8);
-            let data = series();
-            let query = ResponseQuery::new(ResponseFunctional::MeanCurve {
-                outcome: VariableId::from_raw(1),
-                treatment: ContinuousDomain::new(
-                    VariableId::from_raw(0),
-                    GridSpec::Values(Arc::from([0.0, 1.0])),
-                ),
-            })
-            .with_temporal(
-                TemporalResponseSpec::new(vec![1], TemporalPolicy::pulse(0), None).unwrap(),
-            );
-            let result = Study::series(data.clone())
-                .graph(lag_one_graph())
-                .query(CausalQuery::Response(query))
-                .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(DRAWS)))
-                .refute(RefuteSuite::None)
-                .bootstrap_replicates(0)
-                .retain_joint_horizons(true)
-                .build()
-                .unwrap()
-                .run(&ctx)
-                .unwrap();
-            let response = result.response().expect("a response");
-
-            // The published layout: DRAWS replicate-major rows of the two dose cells.
-            let layout = diagnostic(response, JOINT_HORIZON_LAYOUT);
-            let (replicates, cells) = (layout[0] as usize, layout[1] as usize);
-            assert_eq!((replicates, cells), (DRAWS, 2), "no draw may be dropped or reordered");
-            let values = diagnostic(response, JOINT_HORIZON_REPLICATES);
-            assert_eq!(values.len(), replicates * cells);
-
-            // The block partition the route disclosed: block length and the rows it covers.
-            let block_info = diagnostic(response, TEMPORAL_RESPONSE_BLOCK_LENGTH);
-            let (block, rows) = (block_info[0] as usize, block_info[3] as usize);
-            assert!(block >= 1 && rows > 2 * block && rows <= N);
-
-            // Horizon 1 of a pulse(0) policy reads the treatment at the outcome's own step
-            // (the treatment lag is horizon - 1), so there is no lost leading row: row i is series
-            // time N - rows + i for both columns.
-            let column = |id: u32| data.float64_slice(VariableId::from_raw(id)).unwrap().to_vec();
-            let (x_all, y_all) = (column(0), column(1));
-            let first = N - rows;
-            let x: Vec<f64> = (0..rows).map(|i| x_all[first + i]).collect();
-            let y: Vec<f64> = (0..rows).map(|i| y_all[first + i]).collect();
-
-            // Full-sample surface: the centre the draws' deviations are taken from.
-            let (a0, a1) = weighted_line(&x, &y, &vec![1.0; rows]);
-            let point = [a0, a0 + a1];
-
-            // Reference deviations: independently drawn Exp(1) block weights, hand refit.
-            let mut reference = vec![[0.0_f64; 2]; replicates];
-            for (replicate, out) in reference.iter_mut().enumerate() {
-                let mut rng = ctx.rng.stream_for(
-                    StreamDomain::TemporalBlock,
-                    derive_stream(WEIGHT_STREAM, replicate as u64),
-                );
-                let mut weights = Vec::with_capacity(rows);
-                while weights.len() < rows {
-                    let weight = -rng.next_f64().max(f64::MIN_POSITIVE).ln();
-                    let take = block.min(rows - weights.len());
-                    weights.extend(std::iter::repeat_n(weight, take));
-                }
-                let (b0, b1) = weighted_line(&x, &y, &weights);
-                *out = [b0 - point[0], b0 + b1 - point[1]];
-            }
-
-            for cell in 0..cells {
-                let published: Vec<f64> =
-                    (0..replicates).map(|r| values[r * cells + cell] - point[cell]).collect();
-                let expected: Vec<f64> = reference.iter().map(|d| d[cell]).collect();
-                let spread = expected.iter().map(|e| e * e).sum::<f64>();
-                assert!(
-                    (spread / replicates as f64).sqrt() > 1e-3,
-                    "cell {cell}: the reference draws must vary"
-                );
-                // One positive dispersion factor per cell, shared by all draws.
-                let factor =
-                    published.iter().zip(&expected).map(|(d, e)| d * e).sum::<f64>() / spread;
-                assert!(factor.is_finite() && factor > 0.0, "cell {cell}: factor {factor}");
-                for (r, (d, e)) in published.iter().zip(&expected).enumerate() {
-                    assert!(
-                        (d - factor * e).abs() < 1e-9,
-                        "cell {cell} draw {r}: published deviation {d} vs {factor} x {e}"
-                    );
+            for kind in ["ResponseCurve", "InterventionResponse"] {
+                let doses: &[f64] = if kind == "ResponseCurve" { &[0.0, 1.0] } else { &[1.0] };
+                for via in [Via::Explicit, Via::Accepted, Via::Posterior] {
+                    for (suite, validation) in [
+                        (RefuteSuite::None, "none"),
+                        (RefuteSuite::Cheap, "cheap"),
+                        (RefuteSuite::Full, "full"),
+                    ] {
+                        check_cell(kind, via, suite, validation, doses);
+                    }
                 }
             }
         })

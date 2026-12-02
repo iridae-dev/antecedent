@@ -1158,3 +1158,34 @@ fn proposal_receipts_rank_sufficiency_before_net_value_and_reidentify_on_arrival
             .unwrap();
     assert!(matches!(verdict, receipts::ArrivalVerdict::StillInsufficient { .. }), "{verdict:?}");
 }
+
+/// Textbook planning truths through the compiled planning route: Cohen (1988), two-sided 0.05
+/// and power 0.80, needs 64 units per group for `d = 0.5` and 26 for `d = 0.8` (exact
+/// noncentral t); two proportions 0.5 against 0.6 need `(z_{0.975} + z_{0.8})^2
+/// (0.5 * 0.5 + 0.6 * 0.4) / 0.1^2 = 384.6`, so 385 per group by the unpooled Wald formula.
+#[test]
+fn compiled_planning_reproduces_the_textbook_two_sample_sizes() {
+    use antecedent::analysis::planning::compile_planning;
+    use antecedent::design::{
+        PlannedDesign, PlanningAssumptions, PlanningCriterion, PlanningGoal, PlanningRequest,
+    };
+    antecedent::evidence_unit!("capability", "design.experiment_planning");
+    let ctx = ctx();
+    let plan = |assumptions: PlanningAssumptions| {
+        let request = PlanningRequest::new(
+            PlannedDesign::Complete,
+            assumptions,
+            PlanningCriterion::Power { target: 0.8 },
+            PlanningGoal::SampleSize { max_units: 100_000 },
+        );
+        compile_planning(&request, &ctx).unwrap().execute(&ctx).unwrap().result
+    };
+    for (effect, per_group) in [(0.5, 64_i64), (0.8, 26)] {
+        let result = plan(PlanningAssumptions::continuous(1.0).with_effect(effect));
+        let total = i64::try_from(result.units).unwrap();
+        assert!((total - 2 * per_group).abs() <= 1, "d = {effect}: {:?}", result.arm_units);
+        assert!(result.analytic.value >= 0.8, "{}", result.analytic.value);
+    }
+    let binary = plan(PlanningAssumptions::binary(0.5).with_effect(0.1));
+    assert!((384..=386).contains(&binary.arm_units[0]), "{:?}", binary.arm_units);
+}

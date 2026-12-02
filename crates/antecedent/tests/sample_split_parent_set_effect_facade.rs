@@ -161,6 +161,7 @@ fn simulated_truth(scm: &Scm, log: bool, shift: f64) -> f64 {
 
 #[test]
 fn the_mean_ratio_is_the_exponential_of_the_log_scale_coefficient_and_its_interval() {
+    antecedent::evidence_unit!("capability", "discovery.sample_split_parent_set_effect");
     let study = study(Topology::HubConfoundedMultiPath, 15, true, ROWS);
     let scm = &study.scm;
     let shift = 0.5;

@@ -210,3 +210,47 @@ fn pcmci_checks_match_their_direct_validators() {
         assert_eq!(format!("{twin:?}"), format!("{direct:?}"));
     });
 }
+
+/// Known truth: the lag-one link `x(t-1) -> y(t)` (coefficient 0.8, noise 0.2, 400 rows) is
+/// selected by PCMCI on every block resample and at every level of the grid, and no other link
+/// is selected at every level; the synthetic-null check runs at the study's own level.
+#[test]
+fn the_checks_find_the_known_lag_one_link() {
+    antecedent::evidence_unit!("capability", "validate.discovery_stability");
+    on_large_stack(|| {
+        let series = lag1_series(400, 59);
+        let study = series_study(
+            &series,
+            DiscoverySpec::pcmci(params(1, 0.01, false, "parcorr"), "parcorr"),
+        );
+        let is_true_link = |link: &antecedent::discovery::LaggedLink| {
+            link.source == v(0) && link.target == v(1) && link.source_lag.raw() == 1
+        };
+
+        let boot = stability(compiled(
+            &study,
+            DiscoveryCheck::BlockBootstrap { replicates: 20, block_size: 40 },
+        ));
+        let found = boot.frequencies.iter().find(|l| is_true_link(&l.link)).expect("the link");
+        assert_eq!(found.frequency, 1.0, "the true link is selected on every resample");
+
+        let grid = stability(compiled(
+            &study,
+            DiscoveryCheck::Alpha { alphas: Arc::from([0.001, 0.01, 0.05]) },
+        ));
+        let found = grid.frequencies.iter().find(|l| is_true_link(&l.link)).expect("the link");
+        assert_eq!(found.frequency, 1.0, "the true link is selected at every level");
+        assert!(
+            grid.frequencies.iter().filter(|l| l.frequency == 1.0).all(|l| is_true_link(&l.link)),
+            "only the true link is selected at every level: {grid:?}"
+        );
+
+        let DiscoveryCheckReport::NullCalibration(null) =
+            compiled(&study, DiscoveryCheck::SyntheticNull { n_sim: 10, n_obs: 150, n_vars: 3 })
+        else {
+            panic!("the synthetic-null check reports a rate");
+        };
+        assert_eq!(null.alpha, 0.01, "the null runs at the study's level");
+        assert_eq!(null.n_sim, 10);
+    });
+}

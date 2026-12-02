@@ -138,6 +138,7 @@ fn policy(order: ColumnPriority) -> RankDropPolicy {
 /// the estimate on a hand-built reduced design and the normal-equations OLS oracle.
 #[test]
 fn reduced_estimate_equals_the_hand_built_reduced_design() {
+    antecedent::evidence_unit!("capability", "estimate.preflight_rank_drop");
     let f = fixture(1);
     let data = named(&[("t", &f.t), ("y", &f.y), ("a", &f.a), ("b", &f.b), ("c", &f.c)]);
     let (ia, ib, ic) = (id(&data, "a"), id(&data, "b"), id(&data, "c"));

@@ -1933,6 +1933,109 @@ fn grid_empirical_points_match_the_sample_means() {
     );
 }
 
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn the_empirical_grid_publishes_the_hand_sample_means_per_world() {
+    antecedent::evidence_unit!("capability", "transport.grid_empirical");
+    // `x -> y` with `x <-> y` and no selection: the target answer is the source experiment.
+    // Each intervention world supplies its own rows, so `E[y | do(x)]` is that world's sample
+    // mean of `y`: 3/8 under `do(x = 0)` and 7/10 under `do(x = 1)`.
+    let mut graph = Admg::with_variables(2);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    graph.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    let diagram = SelectionDiagram::try_new(graph, []).unwrap();
+    let query = ClassicalTransportQuery {
+        outcomes: Arc::from([v(1)]),
+        treatments: Arc::from([v(0)]),
+        source: Arc::from("source"),
+        target: Arc::from("target"),
+    };
+    let ctx = ctx();
+    let ClassicalTransportResult::Identified(proof) =
+        identify_classical_transport(&diagram, &query, SidLimits::default(), &ctx).unwrap()
+    else {
+        panic!("the direct transport question is identified");
+    };
+    let environment = |name| {
+        Environment::try_new(
+            name,
+            [0, 1].map(|n| VariableCoordinate {
+                variable: v(n),
+                domain: VariableDomain::Binary,
+                unit: None,
+            }),
+            [],
+        )
+        .unwrap()
+    };
+    let regime = EvidenceRegime::try_new(
+        RegimeId::from_raw(0),
+        RegimeKind::Experimental,
+        EvidenceKind::Available,
+        [v(0)],
+        [],
+        [v(1)],
+        "source",
+        DistributionAvailability::Joint,
+    )
+    .unwrap();
+    let catalog = EvidenceCatalog::try_new(
+        [environment("source"), environment("target")],
+        [regime],
+        [],
+        None,
+    )
+    .unwrap();
+    let worlds: [(i64, &[f64]); 2] = [
+        (0, &[0.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0, 0.0]),
+        (1, &[0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]),
+    ];
+    let samples = worlds
+        .iter()
+        .map(|(value, outcomes)| RegimeSample {
+            population: Arc::from("source"),
+            regime: RegimeId::from_raw(0),
+            snapshot_identity: Arc::from("snapshot"),
+            interventions: Arc::from([InterventionAssignment {
+                variable: v(0),
+                value: Value::Int64(*value),
+            }]),
+            columns: BTreeMap::from([(v(1), outcomes.iter().map(|y| Some(*y)).collect())]),
+        })
+        .collect();
+    let input = StatisticalTransportInput { supplied: vec![], samples };
+    let options =
+        EmpiricalTableOptions { bootstrap_replicates: 0, ..EmpiricalTableOptions::default() };
+    let result = StudyBuilder::transport_grid(
+        TransportGridQuery {
+            diagram,
+            functional: proof.bind_catalog(&catalog).unwrap(),
+            at: vec![
+                Assignment::from_pairs([(v(0), Value::Int64(0))]),
+                Assignment::from_pairs([(v(0), Value::Int64(1))]),
+            ],
+            limits: ExactEvaluationLimits::default(),
+        },
+        TransportGridData::Statistical(input, options),
+        &ctx,
+    )
+    .and_then(|prepared| prepared.estimate(&ctx))
+    .unwrap_or_else(|err| panic!("empirical grid refused: {err:?}"));
+    let got: Vec<f64> = result
+        .points()
+        .iter()
+        .map(|point| point.distribution().and_then(|law| law.mean(v(1)).ok()).unwrap_or(f64::NAN))
+        .collect();
+    let want: Vec<(f64, f64)> = worlds
+        .iter()
+        .map(|(_, outcomes)| (outcomes.iter().sum::<f64>() / outcomes.len() as f64, 1e-12))
+        .collect();
+    assert_eq!(got.len(), want.len());
+    for (value, (truth, tolerance)) in got.iter().zip(&want) {
+        assert!((value - truth).abs() <= *tolerance, "{got:?} vs {want:?}");
+    }
+}
+
 // -- typed mechanism composition ------------------------------------------------------------------
 
 fn typed_normal(rng: &mut CausalRng) -> f64 {

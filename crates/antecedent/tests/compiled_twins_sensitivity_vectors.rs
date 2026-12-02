@@ -462,6 +462,11 @@ fn compiled_vector_mediation_ranges_equal_the_direct_component_ranges() {
 
 #[test]
 fn compiled_posterior_evalue_and_ovb_read_the_studys_own_draws() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_evalue_posterior");
+    antecedent::evidence_unit!(
+        "capability",
+        "sensitivity.retained_omitted_variable_bias_posterior"
+    );
     on_large_stack(|| {
         let fixture = TwoOutcomes::new(400, 43);
         let inference = InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400));
@@ -538,6 +543,18 @@ fn compiled_posterior_evalue_and_ovb_read_the_studys_own_draws() {
 
 #[test]
 fn compiled_mediation_posteriors_equal_the_direct_ranges_on_the_reference_draws() {
+    antecedent::evidence_unit!(
+        "capability",
+        "sensitivity.retained_mediation_correlation_posterior"
+    );
+    antecedent::evidence_unit!(
+        "capability",
+        "sensitivity.retained_mediation_component_evalue_posterior"
+    );
+    antecedent::evidence_unit!(
+        "capability",
+        "sensitivity.retained_mediation_component_ovb_posterior"
+    );
     on_large_stack(|| {
         let fixture = TwoMediatedOutcomes::new(500, 44);
         let (study, result) = fixture.study(2);
@@ -748,6 +765,9 @@ impl Regime {
 
 #[test]
 fn compiled_msm_parameters_equal_the_direct_fit_on_the_routes_own_weights() {
+    antecedent::evidence_unit!("capability", "sensitivity.retained_msm_parameters_ovb");
+    antecedent::evidence_unit!("capability", "sensitivity.retained_msm_parameters_evalue");
+    antecedent::evidence_unit!("capability", "sensitivity.retained_msm_parameters_refit_ovb");
     on_large_stack(|| {
         let fixture = Regime::new(600, 45);
         let (study, result) = fixture.study();

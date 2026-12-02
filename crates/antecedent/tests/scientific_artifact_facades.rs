@@ -54,6 +54,7 @@ mod vector {
     #[test]
     #[ignore = "scientific assertion"]
     fn joint_vector_matches_hand_solved_ols() {
+        antecedent::evidence_unit!("capability", "estimate.vector_treatment");
         let report = VectorTreatment::evaluate_with(&request(), &ExecutionContext::for_tests(0))
             .unwrap()
             .report();
@@ -136,6 +137,7 @@ mod latent {
     #[test]
     #[ignore = "scientific assertion"]
     fn latent_effects_match_the_separated_two_class_truth() {
+        antecedent::evidence_unit!("capability", "estimate.latent_class_effects");
         let fit =
             LatentClassEffects::fit_with(&request(11, 0), &ExecutionContext::for_tests(0)).unwrap();
         let report = fit.report().meta;
@@ -248,6 +250,7 @@ mod mediation {
     #[test]
     #[ignore = "scientific assertion"]
     fn natural_effects_match_the_polynomial_structural_equations() {
+        antecedent::evidence_unit!("capability", "estimate.nonlinear_mediation");
         let output =
             NonlinearMediation::estimate_with(&request(0), &ExecutionContext::for_tests(0))
                 .unwrap();
@@ -401,6 +404,7 @@ mod dose {
     #[test]
     #[ignore = "scientific assertion"]
     fn plain_local_quadratic_reproduces_its_known_level() {
+        antecedent::evidence_unit!("capability", "estimate.dose_grid_functional");
         let dose: Vec<f64> = (0..201).map(|i| f64::from(i) / 50.0).collect();
         let outcome: Vec<f64> = dose.iter().map(|d| 1.0 + 0.5 * d + 0.25 * d * d).collect();
         let grid = vec![0.5, 1.0, 2.0, 3.5];

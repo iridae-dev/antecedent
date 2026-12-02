@@ -175,6 +175,7 @@ fn the_nested_fisher_covariance_is_the_stratified_oracle_at_the_actual_sample_si
 /// structural model's interventional truth, and the observational conditional is not that truth.
 #[test]
 fn the_compiled_mixed_source_search_corrects_the_confounded_observational_conditional() {
+    antecedent::evidence_unit!("capability", "transport.mixed_source_point");
     let ctx = ExecutionContext::for_tests(3);
     let scm = frontdoor_scm();
     let front_door = || graph(3, &[(0, 1), (1, 2)], &[(0, 2)]);

@@ -263,3 +263,55 @@ fn factorized_components_match_the_product() {
         &got,
     );
 }
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn independent_components_publish_the_product_of_their_laws() {
+    antecedent::evidence_unit!("capability", "transport.z_transport.independent_components");
+    let ctx = ExecutionContext::for_tests(0);
+    let mut graph = Admg::with_variables(4);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    graph.insert_directed(DenseNodeId::from_raw(2), DenseNodeId::from_raw(3)).unwrap();
+    let diagram = SelectionDiagram::try_new(graph, Arc::<[VariableId]>::from([])).unwrap();
+    let (w, z, x, y) = (
+        VariableId::from_raw(0),
+        VariableId::from_raw(1),
+        VariableId::from_raw(2),
+        VariableId::from_raw(3),
+    );
+    let left = compile(component(&diagram, "alpha", w, z, 0.25), &ctx);
+    let right = compile(component(&diagram, "beta", x, y, 0.60), &ctx);
+    let result = antecedent::analysis::kernel_programs::z_transport::CompiledZTransport::estimate_independent_components(
+        &left, &right, 4, &ctx,
+    )
+    .expect("combination");
+    // Disconnected components: the joint is the product 0.25 x 0.60 of the hand marginals.
+    let got = returned_joint(&result);
+    let want = product(0.25, 0.60);
+    assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?} vs {want:?}");
+}
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn factorized_components_publish_the_product_of_their_laws() {
+    antecedent::evidence_unit!(
+        "capability",
+        "transport.z_transport.intervention_factorized_components"
+    );
+    let ctx = ExecutionContext::for_tests(0);
+    let mut graph = Admg::with_variables(3);
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
+    let diagram = SelectionDiagram::try_new(graph, Arc::<[VariableId]>::from([])).unwrap();
+    let (x, z, y) = (VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2));
+    let left = compile(component(&diagram, "alpha", x, z, 0.3), &ctx);
+    let right = compile(component(&diagram, "beta", x, y, 0.6), &ctx);
+    let result = antecedent::analysis::kernel_programs::z_transport::CompiledZTransport::estimate_intervention_factorized_components(
+        &left, &right, 4, &ctx,
+    )
+    .expect("combination");
+    // Given do(X = 0) the outcomes are independent: the joint is 0.3 x 0.6 by hand.
+    let got = returned_joint(&result);
+    let want = product(0.3, 0.6);
+    assert!(got.iter().zip(want).all(|(a, b)| (a - b).abs() < 1e-12), "{got:?} vs {want:?}");
+}

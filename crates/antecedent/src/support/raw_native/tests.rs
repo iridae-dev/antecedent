@@ -22,6 +22,7 @@ fn publication(evidence: RawNativeEvidence, expected_id: &str) {
 
 #[test]
 fn difference_in_differences_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.difference_in_differences");
     let (point, evidence) = difference_in_differences(
         [2., 6., 5., 7., 11., 10., 17., 19.].into_iter(),
         &[false, false, false, false, true, true, true, true],
@@ -35,6 +36,7 @@ fn difference_in_differences_matches_the_independent_reference() {
 
 #[test]
 fn group_time_att_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.group_time_att");
     let subjects =
         ["a", "a", "a", "b", "b", "b", "c", "c", "c", "d", "d", "d", "e", "e", "e", "f", "f", "f"];
     let (points, evidence) = group_time_att(
@@ -65,6 +67,7 @@ fn paired_network() -> NetworkData {
 
 #[test]
 fn estimate_network_interference_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.estimate_network_interference");
     let query = InterferenceQuery::new(
         AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) },
         ExposureMapping::NeighborCount,
@@ -93,6 +96,7 @@ fn estimate_network_interference_matches_the_independent_reference() {
 
 #[test]
 fn estimate_observational_network_exposure_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.estimate_observational_network_exposure");
     let (result, evidence) = estimate_observational_network_exposure(
         &paired_network(),
         VariableId::from_raw(0),
@@ -120,6 +124,7 @@ fn estimate_observational_network_exposure_matches_the_independent_reference() {
 
 #[test]
 fn estimate_saturation_interference_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.estimate_saturation_interference");
     let assignment = [false, false, false, true, false, false, true, true, false, true, true, true];
     let outcomes = [1., 1., 1., 3., 2.5, 2.5, 6.5, 6.5, 4., 10., 10., 10.];
     let data = TabularData::from_f64_columns([("y", outcomes.as_slice())]).unwrap();
@@ -185,6 +190,7 @@ fn survival_rows(event_code: &[i64]) -> SurvivalRows<'_> {
 
 #[test]
 fn randomized_survival_ipcw_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.randomized_survival_ipcw");
     let ((result, min_g), evidence) =
         randomized_survival_ipcw(&survival_rows(&[1, 0, 0, 0, 1, 0]), &known_censoring(), 2.)
             .unwrap();
@@ -200,6 +206,7 @@ fn randomized_survival_ipcw_matches_the_independent_reference() {
 
 #[test]
 fn randomized_cumulative_incidence_ipcw_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.randomized_cumulative_incidence_ipcw");
     let ((result, min_g), evidence) = randomized_cumulative_incidence_ipcw(
         &survival_rows(&[1, 2, 0, 2, 1, 0]),
         &known_censoring(),
@@ -219,6 +226,7 @@ fn randomized_cumulative_incidence_ipcw_matches_the_independent_reference() {
 
 #[test]
 fn evaluate_binary_policy_doubly_robust_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.evaluate_binary_policy_doubly_robust");
     let (result, evidence) = evaluate_binary_policy_doubly_robust(
         &[7., 2.],
         &BinaryPolicyDesign {
@@ -244,6 +252,7 @@ fn evaluate_binary_policy_doubly_robust_matches_the_independent_reference() {
 
 #[test]
 fn evaluate_longitudinal_regime_value_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.evaluate_longitudinal_regime_value");
     let (result, evidence) = evaluate_longitudinal_regime_value(
         &[4., 100., 100., 6.],
         &SubjectHistories {
@@ -267,6 +276,7 @@ fn evaluate_longitudinal_regime_value_matches_the_independent_reference() {
 
 #[test]
 fn evaluate_sequential_gformula_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.evaluate_sequential_gformula");
     let (result, evidence) = evaluate_sequential_gformula(
         &[2., 4., 1., 9.],
         &[true, false, false, true],
@@ -285,6 +295,7 @@ fn evaluate_sequential_gformula_matches_the_independent_reference() {
 
 #[test]
 fn evaluate_sequential_doubly_robust_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.evaluate_sequential_doubly_robust");
     let (result, evidence) = evaluate_sequential_doubly_robust(
         &[10., 20.],
         &SubjectHistories {
@@ -312,6 +323,7 @@ fn evaluate_sequential_doubly_robust_matches_the_independent_reference() {
 
 #[test]
 fn estimate_switchback_effect_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.estimate_switchback_effect");
     let (result, evidence) = estimate_switchback_effect(
         &[3., 1., 5., 1.],
         &[true, false, true, false],
@@ -329,6 +341,7 @@ fn estimate_switchback_effect_matches_the_independent_reference() {
 
 #[test]
 fn estimate_cuped_effect_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.estimate_cuped_effect");
     let (result, evidence) = estimate_cuped_effect(
         &[1., 3., 5., 7.],
         &[0., 1., 0., 1.],
@@ -346,6 +359,7 @@ fn estimate_cuped_effect_matches_the_independent_reference() {
 
 #[test]
 fn estimate_ancova_effect_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.estimate_ancova_effect");
     let (result, evidence) = estimate_ancova_effect(
         &[2., -1., 6., 4., 9., 8., 6., 11.],
         &[false, false, false, false, true, true, true, true],
@@ -371,6 +385,7 @@ fn estimate_ancova_effect_matches_the_independent_reference() {
 
 #[test]
 fn exact_randomization_test_matches_the_independent_reference() {
+    crate::evidence_unit!("capability", "raw_native.exact_randomization_test");
     let (result, evidence) =
         exact_randomization_test(&[2., 3.], &[true, false], &[0.25, 0.5]).unwrap();
     // Allocation (T,C) gives 1. The other statistics are -13/3, 5/3, and 7,

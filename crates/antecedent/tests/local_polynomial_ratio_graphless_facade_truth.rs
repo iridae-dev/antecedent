@@ -180,7 +180,17 @@ fn grid() -> Vec<f64> {
 
 /// The kernel check's fuzzy-jump fixture: `(running, treatment, outcome)`.
 fn fuzzy_fixture() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    let x = grid();
+    fuzzy_fixture_on(grid())
+}
+
+/// An even grid of `2 * half` rows on (-1, 1), the cutoff between two rows: the coverage
+/// harness's design, whose windows hold hundreds of rows on each side.
+fn even_grid(half: i64) -> Vec<f64> {
+    (-half..half).map(|k| (k as f64 + 0.5) / half as f64).collect()
+}
+
+/// The fuzzy-jump fixture on the running values `x`.
+fn fuzzy_fixture_on(x: Vec<f64>) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let t: Vec<f64> = x
         .iter()
         .enumerate()
@@ -201,7 +211,11 @@ fn fuzzy_fixture() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
 
 /// The kernel check's regression-kink fixture: `(running, treatment, outcome)`.
 fn kink_fixture() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
-    let x = grid();
+    kink_fixture_on(grid())
+}
+
+/// The regression-kink fixture on the running values `x`.
+fn kink_fixture_on(x: Vec<f64>) -> (Vec<f64>, Vec<f64>, Vec<f64>) {
     let t: Vec<f64> = x
         .iter()
         .enumerate()
@@ -301,11 +315,8 @@ fn assert_design_route(
     let [lower, upper] = overall.interval.unwrap();
     rel_close(lower, want.estimate - Z975 * want.se, spread_tolerance, "interval lower");
     rel_close(upper, want.estimate + Z975 * want.se, spread_tolerance, "interval upper");
-    // The kernel fixture's 127 rows are below these rows' window counts: the section names
-    // its unit only where a row admits it, and then names exactly this one.
-    if let Some(unit) = unit_of(&result) {
-        assert_eq!(unit, key);
-    }
+    // The fixture is the coverage harness's size, so the section names this row's unit.
+    assert_eq!(unit_of(&result).as_deref(), Some(key));
 }
 
 const FUZZY: &str = "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta:pointwise_95_normal_interval";
@@ -314,6 +325,10 @@ const KINK: &str = "local_polynomial_ratio:regression_kink:local_quartic_slope_r
 
 #[test]
 fn the_fixed_bandwidth_fuzzy_jump_publishes_the_independent_delta_method_fit() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta:pointwise_95_normal_interval"
+    );
     let fixture = fuzzy_fixture();
     for h in [1.0, 0.8] {
         assert_fixed_route(&fixture, h, false, (1e-8, 1e-7), FUZZY);
@@ -322,6 +337,10 @@ fn the_fixed_bandwidth_fuzzy_jump_publishes_the_independent_delta_method_fit() {
 
 #[test]
 fn the_fixed_bandwidth_regression_kink_publishes_the_independent_delta_method_fit() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta:pointwise_95_normal_interval"
+    );
     let fixture = kink_fixture();
     for h in [1.0, 0.75] {
         assert_fixed_route(&fixture, h, true, (1e-7, 1e-6), KINK);
@@ -330,8 +349,13 @@ fn the_fixed_bandwidth_regression_kink_publishes_the_independent_delta_method_fi
 
 #[test]
 fn the_declared_bandwidth_design_layer_fuzzy_jump_publishes_the_independent_fit() {
-    let fixture = fuzzy_fixture();
-    for h in [1.0, 0.8] {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta_declared_bandwidth_with_diagnostics:pointwise_95_normal_interval"
+    );
+    // 1,200 rows: each window holds at least 240 rows on each side.
+    let fixture = fuzzy_fixture_on(even_grid(600));
+    for h in [0.5, 0.4] {
         assert_design_route(
             &fixture,
             query(0.0, h, false, Some(LocalRatioOptions::default())),
@@ -345,16 +369,39 @@ fn the_declared_bandwidth_design_layer_fuzzy_jump_publishes_the_independent_fit(
 
 #[test]
 fn the_selected_bandwidth_regression_kink_publishes_the_independent_fit_at_that_bandwidth() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval"
+    );
     let selected = LocalRatioOptions {
         bandwidth_rule: LocalBandwidthRule::MseOptimal,
         ..LocalRatioOptions::default()
     };
     assert_design_route(
-        &kink_fixture(),
+        &kink_fixture_on(even_grid(600)),
         query(0.0, 1.0, true, Some(selected)),
         (1e-7, 1e-6),
         "local_polynomial_ratio:regression_kink:\
          local_quartic_slope_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval",
+    );
+}
+
+#[test]
+fn the_selected_bandwidth_fuzzy_jump_publishes_the_independent_fit_at_that_bandwidth() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval"
+    );
+    let selected = LocalRatioOptions {
+        bandwidth_rule: LocalBandwidthRule::MseOptimal,
+        ..LocalRatioOptions::default()
+    };
+    assert_design_route(
+        &fuzzy_fixture_on(even_grid(600)),
+        query(0.0, 0.5, false, Some(selected)),
+        (1e-8, 1e-7),
+        "local_polynomial_ratio:fuzzy_jump:\
+         local_quadratic_cubic_rbc_hc0_delta_mse_optimal_bandwidth:pointwise_95_normal_interval",
     );
 }
 
@@ -452,6 +499,14 @@ impl PairLaw {
 /// check's Monte Carlo tolerances. Each result names its row.
 #[test]
 fn the_local_ratio_posterior_draws_follow_the_exact_pair_and_ratio_laws() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:fuzzy_jump:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles"
+    );
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:regression_kink:joint_local_linear_gaussian_posterior_prior_scale_100:pointwise_95_posterior_quantiles"
+    );
     const DRAWS: usize = 200_000;
     let cases: Vec<Value> = serde_json::from_str(include_str!(
         "../../antecedent-estimate/tests/oracle_data/bayesian_local_ratio_reference.json"
@@ -526,4 +581,193 @@ fn the_local_ratio_posterior_draws_follow_the_exact_pair_and_ratio_laws() {
             "{name}"
         );
     }
+}
+
+// ------------------------------------------------------------------ discontinuity in time
+
+struct Rng(u64);
+
+impl Rng {
+    fn uniform(&mut self) -> f64 {
+        (antecedent_core::splitmix64(&mut self.0) >> 11) as f64 / (1_u64 << 53) as f64
+    }
+
+    fn normal(&mut self) -> f64 {
+        let u = self.uniform().max(1e-300);
+        let v = self.uniform();
+        (-2.0 * u.ln()).sqrt() * (std::f64::consts::TAU * v).cos()
+    }
+}
+
+const TIME_CUTOFF: f64 = 1000.0;
+const TIME_BANDWIDTH: f64 = 300.0;
+
+/// A calendar series of 2,000 periods whose treatment steps exactly at the cutoff (a sharp
+/// design in time) and whose outcome is `0.001 t + D + e` with stationary AR(1) errors of
+/// coefficient 0.7 and innovation sd 0.5, one recursion running through the cutoff: the
+/// coverage harness's design (series of 2,000 periods, bandwidth 0.15 of the series).
+fn time_series() -> (Vec<f64>, Vec<f64>, Vec<f64>) {
+    let mut rng = Rng(12);
+    let (mut time, mut treated, mut outcome) = (Vec::new(), Vec::new(), Vec::new());
+    let mut error = 0.0;
+    for period in 1..=2000_u32 {
+        error = 0.7 * error + 0.5 * rng.normal();
+        let t = f64::from(period);
+        let d = if t >= TIME_CUTOFF { 1.0 } else { 0.0 };
+        time.push(t);
+        treated.push(d);
+        outcome.push(0.001 * t + d + error);
+    }
+    (time, treated, outcome)
+}
+
+/// Signed row weights of the cubic jump on the window rows, the left side then the right side
+/// in running order: the jump of a column is its weighted sum. A side's weight on a row is the
+/// intercept loading `w (G^-1 b)_0` of the triangular-kernel weighted cubic fit, negative left
+/// of the cutoff.
+fn jump_weights(running: &[f64]) -> Vec<f64> {
+    let basis = |d: f64| [1.0, d, d * d, d * d * d];
+    let mut weights = Vec::new();
+    for right in [false, true] {
+        let distances: Vec<f64> = running
+            .iter()
+            .map(|r| (r - TIME_CUTOFF) / TIME_BANDWIDTH)
+            .filter(|d| d.abs() < 1.0 && if right { *d >= 0.0 } else { *d < 0.0 })
+            .collect();
+        let mut gram = vec![vec![0.0; 4]; 4];
+        for &d in &distances {
+            let (b, w) = (basis(d), 1.0 - d.abs());
+            for r in 0..4 {
+                for c in 0..4 {
+                    gram[r][c] += w * b[r] * b[c];
+                }
+            }
+        }
+        let intercept_row = invert(&gram)[0].clone();
+        let sign = if right { 1.0 } else { -1.0 };
+        weights.extend(distances.iter().map(|&d| {
+            let b = basis(d);
+            sign * (1.0 - d.abs()) * (0..4).map(|a| intercept_row[a] * b[a]).sum::<f64>()
+        }));
+    }
+    weights
+}
+
+/// The sampling standard deviation of the jump under the generated errors. Time is a fixed
+/// design and the first stage is exactly one, so the jump is the weighted sum of the outcome
+/// with the weights above, and its standard deviation is `sqrt(a' G a)` with
+/// `G[i][j] = 0.25 / (1 - 0.49) 0.7^|i - j|`.
+fn analytic_jump_sd(running: &[f64]) -> f64 {
+    let weights = jump_weights(running);
+    let marginal = 0.25 / (1.0 - 0.49);
+    let mut variance = 0.0;
+    for (i, a) in weights.iter().enumerate() {
+        for (j, b) in weights.iter().enumerate() {
+            variance += a * b * marginal * 0.7_f64.powf(i.abs_diff(j) as f64);
+        }
+    }
+    variance.sqrt()
+}
+
+fn time_query() -> LocalPolynomialRatioQuery {
+    query(
+        TIME_CUTOFF,
+        TIME_BANDWIDTH,
+        false,
+        Some(LocalRatioOptions { temporal_replicates: Some(199), ..LocalRatioOptions::default() }),
+    )
+}
+
+/// The point estimate against the independent cubic fit and the jump weights' weighted sum.
+fn assert_time_point(estimate: f64, (time, treated, outcome): &(Vec<f64>, Vec<f64>, Vec<f64>)) {
+    let want = reference(time, outcome, treated, TIME_CUTOFF, TIME_BANDWIDTH, false);
+    assert!((want.first - 1.0).abs() < 1e-10, "{}", want.first);
+    assert!((estimate - want.estimate).abs() < 1e-8, "{estimate} vs {}", want.estimate);
+    let weights = jump_weights(time);
+    let window: Vec<usize> =
+        (0..time.len()).filter(|&i| (time[i] - TIME_CUTOFF).abs() < TIME_BANDWIDTH).collect();
+    assert_eq!(window.len(), weights.len());
+    let weighted: f64 = window.iter().zip(&weights).map(|(&row, a)| a * outcome[row]).sum();
+    assert!((weighted - want.estimate).abs() < 1e-8, "{weighted} vs {}", want.estimate);
+}
+
+/// The prewhitened moving-block bootstrap of the time design: the published jump against the
+/// independent cubic fit and its weighted-sum form, the HC0 standard error against the
+/// independent sandwich, and the block-bootstrap standard error against the analytic AR(1)
+/// standard deviation of the jump, within the sampling error of the route's own estimate of
+/// that deviation (the autoregressive coefficient's sampling sd moves the long-run sd by 13%,
+/// the innovation variance by 3% and the interquartile range of 199 replicates by 8%: 16%
+/// together, so a factor of 1.6 is three standard deviations).
+#[test]
+fn the_time_discontinuity_block_bootstrap_matches_the_analytic_ar1_jump_sd() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval"
+    );
+    let series = time_series();
+    let (time, treated, outcome) = &series;
+    let result = run(&data(time, treated, outcome), time_query(), None);
+    assert_eq!(
+        unit_of(&result).as_deref(),
+        Some(
+            "local_polynomial_ratio:temporal_fuzzy_jump:\
+             local_quadratic_cubic_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval"
+        )
+    );
+    let rollout = result.quasi_rollout().expect("a rollout payload");
+    let overall = rollout.overall().unwrap();
+    assert_time_point(overall.estimate, &series);
+    let want = reference(time, outcome, treated, TIME_CUTOFF, TIME_BANDWIDTH, false);
+    let hc0 = rollout.diagnostic("hc0_ratio_standard_error").unwrap();
+    assert!((hc0 - want.se).abs() < 1e-8 * (1.0 + hc0), "{hc0} vs {}", want.se);
+    let serial_sd = analytic_jump_sd(time);
+    let block_se = overall.standard_error.unwrap();
+    assert!(
+        (block_se / serial_sd).ln().abs() < 1.6_f64.ln(),
+        "block bootstrap SE {block_se} vs the analytic AR(1) standard deviation {serial_sd}"
+    );
+    // The serial dependence is what the independent-error sandwich misses.
+    assert!(block_se > 1.3 * hc0);
+    assert!((overall.estimate - 1.0).abs() < 4.0 * serial_sd);
+    let [lower, upper] = overall.interval.expect("the row's interval is published");
+    assert!(lower < overall.estimate && overall.estimate < upper);
+}
+
+/// The posterior of the same design at the row's 500 draws: its spread against the analytic
+/// AR(1) standard deviation of the jump. The posterior redraws the error model the bootstrap
+/// fits, so against the analytic deviation it carries that model's estimation error (16%) and
+/// the spread of its own draws (7%), 17% together: a factor of 1.8 is three standard
+/// deviations.
+#[test]
+fn the_time_discontinuity_block_posterior_matches_the_analytic_ar1_jump_sd() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles"
+    );
+    let series = time_series();
+    let (time, treated, outcome) = &series;
+    let config = BayesianConfig::conjugate().n_draws(600);
+    let result =
+        run(&data(time, treated, outcome), time_query(), Some(InferenceMode::Bayesian(config)));
+    assert_eq!(
+        unit_of(&result).as_deref(),
+        Some(
+            "local_polynomial_ratio:temporal_fuzzy_jump:\
+             local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:\
+             pointwise_95_posterior_quantiles"
+        )
+    );
+    let rollout = result.quasi_rollout().expect("a rollout payload");
+    assert_eq!(rollout.design.as_ref(), "temporal_fuzzy_rd");
+    assert!(rollout.uncertainty.starts_with("bayesian_"));
+    let serial_sd = analytic_jump_sd(time);
+    let posterior_sd = rollout.diagnostic("posterior_sd").unwrap();
+    assert!(
+        (posterior_sd / serial_sd).ln().abs() < 1.8_f64.ln(),
+        "posterior sd {posterior_sd} vs the analytic AR(1) standard deviation {serial_sd}"
+    );
+    let overall = rollout.overall().unwrap();
+    assert!((overall.estimate - 1.0).abs() < 4.0 * serial_sd);
+    let [lower, upper] = overall.interval.expect("the row's interval is published");
+    assert!(lower < overall.estimate && overall.estimate < upper);
 }

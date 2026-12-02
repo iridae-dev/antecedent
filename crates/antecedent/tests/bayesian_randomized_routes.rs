@@ -169,6 +169,7 @@ mod dose_grid_route {
 
     #[test]
     fn the_bayesian_dose_grid_route_replays_to_the_conjugate_reference_through_a_fresh_consumer() {
+        antecedent::evidence_unit!("capability", "estimate.dose_grid_posterior");
         assert_eq!(ROUTE, DOSE_GRID_POSTERIOR_ESTIMATOR);
         let references: [(&str, &[&str], &[f64], &[f64]); 3] = [
             (

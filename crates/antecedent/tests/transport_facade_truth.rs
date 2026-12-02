@@ -350,6 +350,7 @@ fn target_value_by_hand(p_faulty: f64) -> f64 {
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn a_target_native_utility_is_published_at_its_hand_dynamic_programming_value() {
+    antecedent::evidence_unit!("capability", "transport.policy_evaluation");
     const UNIT: &str = "transport.policy_evaluation";
     let source = inspection_model();
     let policy = inspection_policy();
@@ -396,6 +397,7 @@ fn a_target_native_utility_is_published_at_its_hand_dynamic_programming_value() 
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn a_period_shift_is_published_at_the_hand_value_of_the_target_period() {
+    antecedent::evidence_unit!("capability", "transport.period_shift_policy");
     const UNIT: &str = "transport.period_shift_policy";
     let source = inspection_model();
     let policy = inspection_policy();
@@ -483,6 +485,7 @@ fn adaptive_declaration() -> AdaptiveDesignDeclaration {
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_published_adaptive_arm_means_weight_by_the_recorded_probabilities() {
+    antecedent::evidence_unit!("capability", "transport.adaptive_trial_source");
     const UNIT: &str = "transport.adaptive_trial_source";
     let mut flat = adaptive_declaration();
     flat.assignment_probabilities = Some(vec![vec![0.5, 0.5]; 8]);
@@ -614,6 +617,7 @@ fn synthesize(
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn two_distinct_transports_pool_with_independent_transport_errors() {
+    antecedent::evidence_unit!("capability", "transport.synthesis_pooling");
     let mut ledger = EvidenceLedger::new();
     let cohort = native_source(&mut ledger);
     let first = carried_source(&mut ledger, "claim one", SourceKind::ExternalClaim, 1_000, 1);
@@ -638,6 +642,7 @@ fn two_distinct_transports_pool_with_independent_transport_errors() {
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn borrowing_with_a_point_mass_tau_publishes_inverse_variance_on_inflated_variances() {
+    antecedent::evidence_unit!("capability", "transport.synthesis_borrowing");
     let mut ledger = EvidenceLedger::new();
     let cohort = native_source(&mut ledger);
     let first = carried_source(&mut ledger, "claim one", SourceKind::ExternalClaim, 1_000, 1);
@@ -665,6 +670,7 @@ fn borrowing_with_a_point_mass_tau_publishes_inverse_variance_on_inflated_varian
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn a_transported_prior_carries_its_extra_variance_once() {
+    antecedent::evidence_unit!("capability", "transport.synthesis_transported_prior");
     let mut ledger = EvidenceLedger::new();
     let cohort = native_source(&mut ledger);
     let prior = carried_source(&mut ledger, "transported prior", SourceKind::Prior, 3_000, 3);
@@ -758,6 +764,7 @@ fn surrogate_bridge(
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_published_bridge_value_is_the_hand_trial_level_line() {
+    antecedent::evidence_unit!("capability", "transport.surrogate_bridge_premise");
     const UNIT: &str = "transport.surrogate_bridge_premise";
     // Sxx = 1.25, Sxy = 1.15: slope 0.92, intercept 0.06.
     for (surrogate, terminal) in [(0.8, 0.06 + 0.92 * 0.8), (1.5, 0.06 + 0.92 * 1.5)] {
@@ -795,6 +802,7 @@ fn the_published_bridge_value_is_the_hand_trial_level_line() {
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn a_proportional_range_scales_with_the_magnitude_of_a_negative_point() {
+    antecedent::evidence_unit!("capability", "transport.assumption_range");
     const UNIT: &str = "transport.assumption_range";
     let spec = TransportSensitivitySpec {
         route: TransportRoute::MeasurementTransport,
@@ -1119,6 +1127,7 @@ fn multi_source_risks(data: ExactTransportData) -> Option<[f64; 2]> {
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_identified_multi_source_formula_is_published_at_the_target_interventional_truth() {
+    antecedent::evidence_unit!("capability", "transport.mz_exact_point");
     use transport_fixture::mz_fixture::{X, Y, evidence, source_b_scm, target_scm};
     antecedent::evidence_unit!("capability", "transport.multi_source_limited_experiment");
     let (_, data) = evidence();
@@ -1561,6 +1570,7 @@ fn invariance_scenario(name: &str, selections: &[u32]) -> TransportScenario {
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
+    antecedent::evidence_unit!("capability", "transport.finite_scenario_envelope");
     const UNIT: &str = "transport.scenario_invariance";
     antecedent::evidence_unit!("capability", UNIT);
     let catalog = EvidenceCatalog::try_new(
@@ -1635,6 +1645,34 @@ fn the_published_invariance_factors_rebuild_the_target_interventional_truth() {
 }
 
 // ---------------------------------------------------------------------------
+// Score posteriors
+// ---------------------------------------------------------------------------
+
+#[test]
+#[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
+fn the_score_posterior_means_are_the_hand_shrinkage_of_two_scores() {
+    const LEARNED: &str = "transport.learned_continuous_trial.bayesian";
+    const DOSE: &str = "transport.smoothed_dose_response.bayesian";
+    antecedent::evidence_unit!("capability", "transport.learned_continuous_trial.bayesian");
+    antecedent::evidence_unit!("capability", "transport.smoothed_dose_response.bayesian");
+    // Scores 1 and 3: n = 2, mean 2, unbiased variance 2, so the standard-normal prior shrinks
+    // the mean by (n / v) / (n / v + 1) = 1 / 2 to exactly 1.
+    let hand = 1.0;
+    let request = PosteriorRequest::IndependentNormal { scale: 1.0 };
+    if let Some(mean) =
+        published(LEARNED, posterior_point::learned_continuous(&[1.0, 3.0], request, &ctx()))
+    {
+        near(mean, hand, 1e-12);
+    }
+    if let Some(means) =
+        published(DOSE, posterior_point::smoothed_dose(&[vec![1.0, 3.0]], request, &ctx()))
+    {
+        assert_eq!(means.len(), 1);
+        near(means[0], hand, 1e-12);
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Shared-scenario covariance
 // ---------------------------------------------------------------------------
 
@@ -1691,6 +1729,7 @@ fn linear_scenario(id: &str, snapshot: &str, terms: Vec<ScoreTermWire>) -> Covar
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_published_shared_row_covariance_is_the_closed_form() {
+    antecedent::evidence_unit!("capability", "transport.shared_scenario_covariance");
     const UNIT: &str = "transport.shared_scenario_covariance";
     let spec = CovarianceSpec {
         table: RowTableWire {
@@ -2067,6 +2106,7 @@ fn assert_moments(fit: &Moments<'_>, o: &Oracle, degree: usize, raws: &[&Raw], t
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_joint_posterior_moves_toward_a_tighter_prior_by_the_analytic_amount() {
+    antecedent::evidence_unit!("capability", "transport.joint_bayesian");
     const UNIT: &str = "transport.joint_bayesian";
     let r1 = linear_raw(30, 0, 1.0, 2.0, 1.5, 0.25);
     let sources = vec![to_source("s1", &r1)];
@@ -2144,6 +2184,7 @@ fn the_joint_posterior_moves_toward_a_tighter_prior_by_the_analytic_amount() {
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_learned_linear_basis_publishes_the_closed_form_joint_moments() {
+    antecedent::evidence_unit!("capability", "transport.learned_joint");
     const UNIT: &str = "transport.learned_joint";
     let r1 = wiggly_raw(50, 0, 1.0, 0.09);
     let r2 = wiggly_raw(45, 200, -0.5, 0.16);
@@ -2259,6 +2300,7 @@ fn standardizing_diagram(
 #[test]
 #[ignore = "scientific: earn through assurance/verification/scientific_records.py"]
 fn the_published_point_scores_and_nuisances_match_the_recorded_reference() {
+    antecedent::evidence_unit!("capability", "transport.learned_continuous_trial");
     const UNIT: &str = "transport.learned_continuous_trial";
     let reference: serde_json::Value = serde_json::from_str(include_str!(
         "../../antecedent-estimate/tests/oracle_data/learned_trial_reference.json"

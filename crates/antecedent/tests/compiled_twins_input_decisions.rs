@@ -744,6 +744,7 @@ fn prepared_search() -> PreparedAdaptivePolicySearch {
 
 #[test]
 fn compiled_adaptive_policy_search_equals_the_prepared_search() {
+    antecedent::evidence_unit!("capability", "design.adaptive_policy_search");
     let ctx = ExecutionContext::for_tests(5);
     let direct = prepared_search().execute(&Quadratic, &ctx).unwrap();
     let program = compile_adaptive_policy_search(prepared_search(), &ctx).unwrap();

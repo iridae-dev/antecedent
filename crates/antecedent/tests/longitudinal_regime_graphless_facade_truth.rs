@@ -155,6 +155,10 @@ fn orthogonal_two_period_ols(y: &[f64], t1: &[f64], t2: &[f64]) -> ([f64; 3], [f
 
 #[test]
 fn additive_msm_facade_coefficients_errors_and_intervals_match_least_squares() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "longitudinal_regime:known_sequential_randomized_additive_msm:stabilized_ipw_cr1_scores:intercept_and_period_effects_pointwise_95_normal_intervals"
+    );
     let n = 300;
     let treatment = (0..n)
         .flat_map(|i| match i % 4 {
@@ -211,6 +215,10 @@ fn additive_msm_facade_coefficients_errors_and_intervals_match_least_squares() {
 
 #[test]
 fn two_period_sequential_dr_facade_value_and_interval_match_the_telescoped_scores() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval"
+    );
     let n = 500;
     let treatment = (0..n).flat_map(|i| [i % 5 < 2, (i / 5) % 5 < 2]).collect::<Vec<_>>();
     let outcomes = (0..n)
@@ -243,6 +251,10 @@ fn two_period_sequential_dr_facade_value_and_interval_match_the_telescoped_score
 
 #[test]
 fn three_period_sequential_dr_facade_value_and_interval_match_the_telescoped_scores() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "longitudinal_regime:known_sequential_randomized_three_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval"
+    );
     let n = 800;
     let treatment = (0..n).flat_map(|i| [i & 1 != 0, i & 2 != 0, i & 4 != 0]).collect::<Vec<_>>();
     let outcomes = (0..n)
@@ -416,6 +428,10 @@ fn sequential_regime_bayesian_bootstrap_facade_interval_is_the_exact_central_int
 
 #[test]
 fn sequential_regime_bayesian_bootstrap_facade_row_unit_and_posterior_follow_the_hand_scores() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_bayesian_bootstrap:conditional_q_pointwise_95_posterior_quantiles"
+    );
     let n = 400;
     let treatment = (0..n).flat_map(|i| [i % 2 == 0, (i / 2) % 2 == 0]).collect::<Vec<_>>();
     let outcomes = (0..n)

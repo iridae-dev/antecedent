@@ -213,6 +213,7 @@ fn close(got: f64, want: f64, what: &str) {
 
 #[test]
 fn the_study_row_bootstrap_interval_is_the_imbens_manski_construction_of_its_replicates() {
+    antecedent::evidence_unit!("graphless", ROW_BOOTSTRAP);
     let rows = rows_of(&MIXTURE);
     let n = rows.len();
     let replicates = 399_u32;
@@ -268,6 +269,7 @@ fn the_study_row_bootstrap_interval_is_the_imbens_manski_construction_of_its_rep
 
 #[test]
 fn the_study_endpoint_posterior_interval_is_the_tail_quantile_of_its_draws() {
+    antecedent::evidence_unit!("graphless", POSTERIOR_QUANTILES);
     let rows = rows_of(&MIXTURE);
     let n = rows.len();
     let draws = 400_usize;

@@ -115,6 +115,8 @@ fn close(a: f64, b: f64, what: &str) {
 /// with its `t_{G-1}` reference; uniform weights return the fit's own standard error.
 #[test]
 fn a_single_retarget_reports_the_cluster_summed_se_with_its_reference() {
+    antecedent::evidence_unit!("capability", "estimate.clustered_dml_aipw");
+    antecedent::evidence_unit!("capability", "recalculation.prepared_score_retarget");
     let fx = fixture(6);
     let ctx = ExecutionContext::for_tests(6);
     let prepared = study(&fx).prepare(&ctx).unwrap();

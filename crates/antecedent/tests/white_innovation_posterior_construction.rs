@@ -29,16 +29,22 @@
     reason = "integration test builds deterministic fixtures from small counts"
 )]
 
+use std::sync::Arc;
+
 use antecedent::estimate::InnovationWhitenessGate;
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study};
+use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
-    Assumption, CausalQuery, ExecutionContext, Lag, TemporalEffectQuery, TemporalPolicy, VariableId,
+    Assumption, CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Lag, ResponseFunctional,
+    ResponseIdentification, ResponseQuery, ResponseValue, TemporalEffectQuery, TemporalPolicy,
+    TemporalResponseSpec, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_graph::{TemporalDag, ensure_lagged};
 
 const N: usize = 400;
 const DRAWS: usize = 200_000;
+/// Draws of the cells that also run a validation suite, which re-runs the whole executor.
+const MATRIX_DRAWS: usize = 20_000;
 /// Isotropic coefficient prior scale: `V0 = PRIOR_SCALE^2 I`.
 const PRIOR_SCALE: f64 = 0.1;
 /// Inverse-Gamma shape and scale of the weakly informative residual-variance prior.
@@ -83,9 +89,27 @@ fn lag_one_graph() -> TemporalDag {
     graph
 }
 
-/// Exact Normal-Inverse-Gamma posterior of the slope on `x_{t-1}` for rows `t = 1..N`, with the
-/// least-squares slope of the same rows: `(mean, sd, least_squares)`.
-fn exact_slope_posterior(x: &[f64], y: &[f64]) -> (f64, f64, f64) {
+/// The exact Normal-Inverse-Gamma posterior of the slope on `x_{t-1}` and of the line `b0 + b1 d`
+/// at `dose`, for rows `t = 1..N`: `(mean, sd)` of each, and the least-squares slope.
+struct Exact {
+    slope: (f64, f64),
+    least_squares: f64,
+    /// `(m0, m1)` and `Vn`, `bn / (an - 1)` for lines at other doses.
+    location: (f64, f64),
+    covariance: (f64, f64, f64),
+    scale: f64,
+}
+
+impl Exact {
+    fn line(&self, dose: f64) -> (f64, f64) {
+        let (v00, v01, v11) = self.covariance;
+        let mean = self.location.0 + self.location.1 * dose;
+        let variance = self.scale * (v00 + 2.0 * dose * v01 + dose * dose * v11);
+        (mean, variance.sqrt())
+    }
+}
+
+fn exact_posterior(x: &[f64], y: &[f64]) -> Exact {
     let n = (N - 1) as f64;
     let (xs, ys) = (&x[..N - 1], &y[1..]);
     let sx: f64 = xs.iter().sum();
@@ -102,52 +126,143 @@ fn exact_slope_posterior(x: &[f64], y: &[f64]) -> (f64, f64, f64) {
     let m1 = v01 * sy + v11 * sxy;
     let a_n = A0 + n / 2.0;
     let b_n = B0 + (syy - (m0 * sy + m1 * sxy)) / 2.0;
-    let variance = b_n / (a_n - 1.0) * v11;
+    let scale = b_n / (a_n - 1.0);
     // Unpenalised slope from X'X b = X'y.
     let det_ols = n * sxx - sx * sx;
-    let ols = (n * sxy - sx * sy) / det_ols;
-    (m1, variance.sqrt(), ols)
+    Exact {
+        slope: (m1, (scale * v11).sqrt()),
+        least_squares: (n * sxy - sx * sy) / det_ols,
+        location: (m0, m1),
+        covariance: (v00, v01, v11),
+        scale,
+    }
+}
+
+fn has_white_innovation_assumption(posterior: &antecedent::CausalPosterior) -> bool {
+    posterior.assumptions.entries.iter().any(|record| {
+        matches!(
+            &record.assumption,
+            Assumption::ParametricRestriction(p) if p.id.as_ref() == ASSUMPTION
+        )
+    })
+}
+
+/// Run the cell `<kind>/TemporalDag/<structure>/Bayesian/<validation>` of the white-innovation
+/// posterior and compare what it publishes with the exact posterior. A pulse and a one-step
+/// sustained effect read the slope; a response curve reads the line `b0 + b1 x` on its grid.
+fn check_cell(kind: &str, accepted: bool, suite: RefuteSuite, validation: &str, draws: usize) {
+    let (x, y) = series();
+    let exact = exact_posterior(&x, &y);
+    let structure = if accepted { "accepted" } else { "explicit" };
+    let id = format!(
+        "{kind}/TemporalDag/{structure}/Bayesian/{validation}#untempered_white_innovation_posterior"
+    );
+    let data =
+        TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1).unwrap();
+    let grid = [0.0_f64, 1.0];
+    let query = match kind {
+        "PulseEffect" => CausalQuery::TemporalEffect(
+            TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+                .with_policy(TemporalPolicy::pulse(-1))
+                .with_horizon_steps(1),
+        ),
+        "SustainedEffect" => CausalQuery::TemporalEffect(
+            TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+                .with_policy(TemporalPolicy::sustained(-1, -1))
+                .with_horizon_steps(1),
+        ),
+        _ => CausalQuery::Response(
+            ResponseQuery::new(ResponseFunctional::MeanCurve {
+                outcome: VariableId::from_raw(1),
+                treatment: ContinuousDomain::new(
+                    VariableId::from_raw(0),
+                    GridSpec::Values(Arc::from(grid.to_vec())),
+                ),
+            })
+            .with_temporal(
+                TemporalResponseSpec::new(vec![1], TemporalPolicy::pulse(-1), None).unwrap(),
+            ),
+        ),
+    };
+    let config = BayesianConfig::conjugate()
+        .n_draws(draws)
+        .prior_scale(PRIOR_SCALE)
+        .white_innovation(InnovationWhitenessGate { max_lag: 6, level: 0.01 });
+    let builder = Study::series(data);
+    let builder = if accepted {
+        builder.graph(AcceptedGraph::temporal_dag(lag_one_graph()))
+    } else {
+        builder.graph(lag_one_graph())
+    };
+    let result = builder
+        .query(query)
+        .inference(InferenceMode::Bayesian(config))
+        .refute(suite)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap_or_else(|e| panic!("{id}: build: {e}"))
+        .run(&ExecutionContext::for_tests(11))
+        .unwrap_or_else(|e| panic!("{id}: run: {e}"));
+    assert_eq!(
+        result.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
+        Some(id.as_str())
+    );
+    antecedent::evidence_unit!("construction", &id);
+    let root = (draws as f64).sqrt();
+
+    if kind == "ResponseCurve" {
+        let values = match &result.response().expect("a response").estimate {
+            ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) => {
+                mean.to_vec()
+            }
+            other => panic!("{id}: expected a published surface, got {other:?}"),
+        };
+        assert_eq!(values.len(), grid.len(), "{id}");
+        for (value, dose) in values.iter().zip(grid) {
+            let (ref_mean, ref_sd) = exact.line(dose);
+            assert!(
+                (value - ref_mean).abs() < 5.0 * ref_sd / root,
+                "{id}: curve at {dose}: {value} vs exact {ref_mean}"
+            );
+        }
+        return;
+    }
+    let posterior = result.posterior.as_ref().expect("a Bayesian study retains its posterior");
+    assert!(has_white_innovation_assumption(posterior), "{id}");
+    assert_eq!(posterior.draws.n_draws, draws, "{id}");
+    let column = posterior.effect_column().expect("effect column");
+    let (mean, sd) = (posterior.summaries.mean[column], posterior.summaries.sd[column]);
+    let (ref_mean, ref_sd) = exact.slope;
+    if validation == "none" && !accepted {
+        // The prior is informative enough that the exact posterior is far from least squares in
+        // Monte Carlo units, so neither a flat-prior nor a tempered fit can match the reference.
+        assert!(
+            (ref_mean - exact.least_squares).abs() > 20.0 * ref_sd / root,
+            "{id}: shrinkage {ref_mean} vs {}",
+            exact.least_squares
+        );
+    }
+    assert!((mean - ref_mean).abs() < 5.0 * ref_sd / root, "{id}: mean {mean} vs exact {ref_mean}");
+    assert!((sd / ref_sd - 1.0).abs() < 4.0 / root, "{id}: sd {sd} vs exact {ref_sd}");
 }
 
 #[test]
 fn the_untempered_posterior_is_the_exact_normal_inverse_gamma_posterior_of_the_lag_window() {
-    let (x, y) = series();
-    let (ref_mean, ref_sd, ols) = exact_slope_posterior(&x, &y);
-
-    let data =
-        TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1).unwrap();
-    let query = CausalQuery::TemporalEffect(
-        TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
-            .with_policy(TemporalPolicy::pulse(-1))
-            .with_horizon_steps(1),
-    );
-    let config = BayesianConfig::conjugate()
-        .n_draws(DRAWS)
-        .prior_scale(PRIOR_SCALE)
-        .white_innovation(InnovationWhitenessGate { max_lag: 6, level: 0.01 });
-    let result = Study::series(data)
-        .graph(lag_one_graph())
-        .query(query)
-        .inference(InferenceMode::Bayesian(config))
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap()
-        .run(&ExecutionContext::for_tests(11))
-        .unwrap();
-    let posterior = result.posterior.as_ref().expect("a Bayesian study retains its posterior");
-    assert!(posterior.assumptions.entries.iter().any(|record| matches!(
-        &record.assumption,
-        Assumption::ParametricRestriction(p) if p.id.as_ref() == ASSUMPTION
-    )));
-    let column = posterior.effect_column().expect("effect column");
-    let (mean, sd) = (posterior.summaries.mean[column], posterior.summaries.sd[column]);
-    let root = (posterior.draws.n_draws as f64).sqrt();
-    assert_eq!(posterior.draws.n_draws, DRAWS);
-
-    // The prior is informative enough that the exact posterior is far from least squares in
-    // Monte Carlo units, so neither a flat-prior nor a tempered fit can match the reference.
-    assert!((ref_mean - ols).abs() > 20.0 * ref_sd / root, "shrinkage {ref_mean} vs {ols}");
-    assert!((mean - ref_mean).abs() < 5.0 * ref_sd / root, "mean {mean} vs exact {ref_mean}");
-    assert!((sd / ref_sd - 1.0).abs() < 4.0 / root, "sd {sd} vs exact {ref_sd}");
+    // The cell the check was written for, at its full draw count and its shrinkage guard.
+    check_cell("PulseEffect", false, RefuteSuite::None, "none", DRAWS);
+    // Every other cell of the construction's scope at a draw count that keeps validation cheap.
+    for kind in ["PulseEffect", "SustainedEffect", "ResponseCurve"] {
+        for accepted in [false, true] {
+            for (suite, validation) in [
+                (RefuteSuite::None, "none"),
+                (RefuteSuite::Cheap, "cheap"),
+                (RefuteSuite::Full, "full"),
+            ] {
+                if kind == "PulseEffect" && !accepted && validation == "none" {
+                    continue;
+                }
+                check_cell(kind, accepted, suite, validation, MATRIX_DRAWS);
+            }
+        }
+    }
 }

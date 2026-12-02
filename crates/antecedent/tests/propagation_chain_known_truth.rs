@@ -65,6 +65,7 @@ fn chain_publications() -> Option<usize> {
 
 #[test]
 fn affine_stages_and_aligned_differences_match_the_normal_moments() {
+    antecedent::evidence_unit!("capability", "composition.propagation_chain");
     // x ~ N(0.5, 0.36); y = 2x + 1 is the same draw row by row.
     let x = grid(0.5, 0.6);
     let y: Vec<f64> = x.iter().map(|value| 2.0 * value + 1.0).collect();
@@ -113,6 +114,7 @@ fn affine_stages_and_aligned_differences_match_the_normal_moments() {
 
 #[test]
 fn a_nonlinear_utility_is_the_normal_moment_generating_function_not_the_utility_of_the_mean() {
+    antecedent::evidence_unit!("capability", "composition.propagation_chain");
     let x = grid(0.5, 0.6);
     let chain = PropagationChain::seal(
         PropagationChain::draft(
@@ -140,6 +142,7 @@ fn a_nonlinear_utility_is_the_normal_moment_generating_function_not_the_utility_
 
 #[test]
 fn independent_sources_join_by_product_and_expectations_multiply() {
+    antecedent::evidence_unit!("capability", "composition.propagation_chain");
     // X, Y independent two-point laws on {0, 2}: E[XY] = 1; pairing by index gives 2.
     let table = independent_product_table(&[vec![0.0, 2.0], vec![0.0, 2.0]], 16).expect("table");
     let chain = PropagationChain::seal(

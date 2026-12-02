@@ -195,6 +195,7 @@ fn inspect_twice() -> ContingentPolicy {
 
 #[test]
 fn compiled_policy_evaluation_publishes_the_hand_derived_inspection_tree_value() {
+    antecedent::evidence_unit!("capability", "sequential_evaluation.policy_evaluation");
     let ctx = ctx();
     let compiled =
         Study::compile_evaluate_policy(model(), inspect_twice(), EvaluationLimits::default(), &ctx)

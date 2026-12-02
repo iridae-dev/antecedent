@@ -133,6 +133,7 @@ fn assert_student_interval(lower: f64, upper: f64, point: f64, se: f64, df: f64)
 
 #[test]
 fn cluster_total_facade_welch_interval_matches_the_hand_computed_construction() {
+    antecedent::evidence_unit!("graphless", CLUSTER_TOTAL);
     let k = 20_usize;
     let sizes: Vec<usize> = (0..k).map(|c| 3 + c % 2).collect();
     let n: usize = sizes.iter().sum();
@@ -198,6 +199,7 @@ fn cluster_total_facade_welch_interval_matches_the_hand_computed_construction() 
 
 #[test]
 fn observational_known_exposure_facade_cluster_t_interval_matches_the_hand_computation() {
+    antecedent::evidence_unit!("graphless", OBSERVATIONAL_KNOWN);
     let clusters_n = 40_usize;
     let n = 2 * clusters_n;
     let mut edges = Vec::new();
@@ -272,6 +274,7 @@ fn observational_known_exposure_facade_cluster_t_interval_matches_the_hand_compu
 
 #[test]
 fn saturation_facade_pointwise_interval_matches_the_cluster_neyman_welch_construction() {
+    antecedent::evidence_unit!("graphless", SATURATION);
     const CLUSTERS: usize = 48;
     const SIZE: usize = 3;
     const EXPOSURE_PROBABILITY: f64 = 0.26;

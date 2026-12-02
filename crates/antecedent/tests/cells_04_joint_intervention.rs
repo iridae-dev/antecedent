@@ -28,13 +28,13 @@
 
 use std::sync::Arc;
 
-use antecedent::{CausalError, EstimatorId, RefuteSuite, Study, StudyResult};
+use antecedent::{AcceptedGraph, CausalError, EstimatorId, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, DeclaredSamplingDesign, ExecutionContext, Intervention, ResponseFunctional,
     ResponseIdentification, ResponseQuery, ResponseValue, Value, VariableId,
 };
-use antecedent_data::TabularData;
-use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId};
+use antecedent_data::{TableView, TabularData};
+use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, TieredBackground, WithinTier};
 
 fn on_large_stack(body: fn()) {
     antecedent::support::caller_thread()
@@ -159,16 +159,56 @@ fn reference_table(reference: &serde_json::Value, weighted: bool) -> TabularData
     }
 }
 
-fn dependent_study(
+/// How a cell is given its structure: a DAG given explicitly or accepted, or the tier closure of
+/// a within-tier co-determined background.
+#[derive(Clone, Copy)]
+enum Structure {
+    Explicit,
+    Accepted,
+    CoDetermined,
+}
+
+impl Structure {
+    const fn name(self) -> &'static str {
+        match self {
+            Self::Explicit => "explicit",
+            Self::Accepted => "accepted",
+            Self::CoDetermined => "explicit",
+        }
+    }
+
+    const fn graph_class(self) -> &'static str {
+        match self {
+            Self::Explicit | Self::Accepted => "Dag",
+            Self::CoDetermined => "CoDetermined",
+        }
+    }
+}
+
+fn cell_study(
     data: TabularData,
+    structure: Structure,
+    suite: RefuteSuite,
     design: Option<DeclaredSamplingDesign>,
     dependence: Option<ScoreDependence>,
 ) -> Result<StudyResult, CausalError> {
-    let mut builder = Study::tabular(data)
-        .graph(dag())
+    let builder = match structure {
+        Structure::Explicit => Study::tabular(data).graph(dag()),
+        Structure::Accepted => Study::tabular(data).graph(AcceptedGraph::from(dag())),
+        Structure::CoDetermined => {
+            let background = TieredBackground::from_named(
+                data.schema(),
+                &[vec!["t1", "t2"], vec!["y"]],
+                WithinTier::CoDetermined,
+            )
+            .unwrap();
+            Study::tabular(data).tiered_background(background).unwrap()
+        }
+    };
+    let mut builder = builder
         .query(CausalQuery::Response(level_query(1.0, 1.0)))
         .estimator(EstimatorId::CellAipw)
-        .refute(RefuteSuite::None)
+        .refute(suite)
         .bootstrap_replicates(0);
     if let Some(design) = design {
         builder = builder.sampling_design(design);
@@ -179,6 +219,30 @@ fn dependent_study(
     builder.build().and_then(|built| built.run(&ctx()))
 }
 
+fn dependent_study(
+    data: TabularData,
+    design: Option<DeclaredSamplingDesign>,
+    dependence: Option<ScoreDependence>,
+) -> Result<StudyResult, CausalError> {
+    cell_study(data, Structure::Explicit, RefuteSuite::None, design, dependence)
+}
+
+/// The construction unit of `InterventionResponse/<class>/<structure>/Frequentist/<validation>`
+/// the result must carry, declared as the evidence of the assertions that follow.
+fn declare_construction(result: &StudyResult, structure: Structure, validation: &str) {
+    let id = format!(
+        "InterventionResponse/{}/{}/Frequentist/{validation}#weighted_or_dependent_cell_aipw_interval",
+        structure.graph_class(),
+        structure.name()
+    );
+    assert_eq!(
+        result.unit().map(antecedent::support::UnitRef::record_id).as_deref(),
+        Some(id.as_str()),
+        "the result carries the construction"
+    );
+    antecedent::evidence_unit!("construction", &id);
+}
+
 fn fraction(pair: &serde_json::Value) -> f64 {
     // The exact rational is reduced to the nearest f64 only here, at the comparison.
     let parts = pair.as_array().unwrap();
@@ -186,7 +250,12 @@ fn fraction(pair: &serde_json::Value) -> f64 {
     num.parse::<f64>().unwrap() / den.parse::<f64>().unwrap()
 }
 
-fn assert_matches_reference(result: &StudyResult, expected: &serde_json::Value, what: &str) {
+fn assert_matches_reference(
+    result: &StudyResult,
+    expected: &serde_json::Value,
+    what: &str,
+    check_folds: bool,
+) {
     let effect = result.estimate().as_effect().expect("an effect estimate");
     let table = effect.scores.table.as_ref().expect("the cell score table");
     // The one fixed input of the reference is the product's seeded, cell-stratified fold plan.
@@ -196,11 +265,13 @@ fn assert_matches_reference(result: &StudyResult, expected: &serde_json::Value, 
         .iter()
         .map(|f| u32::try_from(f.as_u64().unwrap()).unwrap())
         .collect();
-    assert_eq!(
-        table.fold_ids.as_ref(),
-        frozen.as_slice(),
-        "{what}: the fold plan moved; regenerate the reference with these folds"
-    );
+    if check_folds {
+        assert_eq!(
+            table.fold_ids.as_ref(),
+            frozen.as_slice(),
+            "{what}: the fold plan moved; regenerate the reference with these folds"
+        );
+    }
     let mean = fraction(&expected["mean"]);
     let variance = fraction(&expected["variance"]);
     let got = value(result);
@@ -261,12 +332,18 @@ fn weighted_reference_body() {
             ),
         ];
         for (dependence, design, declared) in runs {
+            // Only a weighted table or a declared dependence is the construction; the unweighted
+            // independent run is the matrix cell itself.
+            let carries = weighted || declared.is_some();
             let result =
                 dependent_study(reference_table(&reference, weighted), design, declared).unwrap();
+            if carries {
+                declare_construction(&result, Structure::Explicit, "none");
+            }
             let what = format!("{key}/{dependence}");
             let mut expected = reference[key][dependence].clone();
             expected["__folds"] = serde_json::json!(folds);
-            assert_matches_reference(&result, &expected, &what);
+            assert_matches_reference(&result, &expected, &what, true);
             let record = result.estimate().as_effect().unwrap().diagnostics.sampling_weights;
             if weighted {
                 let record = record.expect("a weighted study reports its weight record");
@@ -278,4 +355,48 @@ fn weighted_reference_body() {
             }
         }
     }
+}
+
+/// The construction on every other cell of its scope: the weighted table, read by the cell AIPW of
+/// an explicit or an accepted DAG with no validation, and by the tier closure of a
+/// co-determined background (whose fold plan is its own). Each is the same exact weighted cross-fit
+/// AIPW mean, sandwich variance and Wald interval of the frozen exact-rational reference.
+#[test]
+fn the_weighted_joint_cell_holds_in_every_structure_and_validation_of_its_scope() {
+    on_large_stack(scope_body);
+}
+
+fn scope_body() {
+    let reference = reference();
+    let expected = |dependence: &str, folds: &serde_json::Value| {
+        let mut expected = reference["weighted"][dependence].clone();
+        expected["__folds"] = folds.clone();
+        expected
+    };
+    let folds = reference["folds"]["weighted"].clone();
+    for structure in [Structure::Explicit, Structure::Accepted] {
+        let what = format!("{}/none", structure.name());
+        let result =
+            cell_study(reference_table(&reference, true), structure, RefuteSuite::None, None, None)
+                .unwrap_or_else(|e| panic!("{what}: {e}"));
+        declare_construction(&result, structure, "none");
+        assert_matches_reference(&result, &expected("independent", &folds), &what, true);
+        // The joint cell's refutation suite reads unweighted independent rows, so a weighted
+        // table under cheap or full validation is refused rather than silently unweighted.
+        for suite in [RefuteSuite::Cheap, RefuteSuite::Full] {
+            let error = cell_study(reference_table(&reference, true), structure, suite, None, None)
+                .expect_err("a weighted joint cell refuses a refutation suite");
+            assert!(error.to_string().contains("option_not_applicable"), "{what}: {error}");
+        }
+    }
+    let result = cell_study(
+        reference_table(&reference, true),
+        Structure::CoDetermined,
+        RefuteSuite::None,
+        None,
+        None,
+    )
+    .unwrap();
+    declare_construction(&result, Structure::CoDetermined, "none");
+    assert_matches_reference(&result, &expected("independent", &folds), "codetermined", false);
 }

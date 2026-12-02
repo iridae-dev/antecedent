@@ -107,6 +107,7 @@ fn diagnostics<'a>(
 /// one contrast per outcome in the query's order, recovering the known effects.
 #[test]
 fn two_outcomes_under_two_interventions_recover_the_known_effects() {
+    antecedent::evidence_unit!("capability", "counterfactual.gcm_contrast_set");
     let (data, graph) = scm();
     let result = estimate(&data, &graph, joint_query(), InferenceMode::Frequentist, 0);
     assert!(result.counterfactual().is_none(), "a contrast set is not the single form");
@@ -139,6 +140,25 @@ fn two_outcomes_under_two_interventions_recover_the_known_effects() {
     let engine = diagnostics(&result, "gcm.counterfactual").next().unwrap();
     assert!(engine.message.contains("control=[x1=0,x2=0]"), "{}", engine.message);
     assert!(engine.message.contains("active=[x1=1,x2=1]"), "{}", engine.message);
+    // The same contrast set through the compiled contrast-set route: one abduction, both outcomes
+    // read from the same two worlds, recovering the same known effects.
+    let ctx = ExecutionContext::for_tests(31);
+    let active =
+        [Intervention::set(v(0), Value::f64(1.0)), Intervention::set(v(1), Value::f64(1.0))];
+    let control =
+        [Intervention::set(v(0), Value::f64(0.0)), Intervention::set(v(1), Value::f64(0.0))];
+    let fitted = antecedent::gcm::fit_gcm(graph.clone(), &data).unwrap();
+    let routed = antecedent::gcm::counterfactual_contrasts(
+        fitted.model,
+        &data,
+        &[v(2), v(3)],
+        (&active, &control),
+        &ctx,
+    )
+    .unwrap();
+    assert_eq!(routed.contrasts.iter().map(|c| c.outcome).collect::<Vec<_>>(), [v(2), v(3)]);
+    assert!((routed.contrasts[0].mean_ite - 5.0).abs() < 0.25, "{}", routed.contrasts[0].mean_ite);
+    assert!((routed.contrasts[1].mean_ite + 1.0).abs() < 0.02, "{}", routed.contrasts[1].mean_ite);
 }
 
 /// The Bayesian cell resamples the mechanisms once per draw and contrasts every outcome from that

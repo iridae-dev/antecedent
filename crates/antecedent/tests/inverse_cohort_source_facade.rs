@@ -16,13 +16,15 @@ use antecedent::analysis::cohort_decision::{
     CohortBinding, CohortColumn, CohortDecisionSource, CohortOptions, CovariateShiftDeclaration,
     FittedEffectModel,
 };
+use antecedent::analysis::input_decision_programs::TerminalError;
+use antecedent::analysis::input_decision_programs::compile_inverse_on_source;
 use antecedent::analysis::inverse_query;
 use antecedent::analysis::inverse_query::{
     Comparison, GridScope, InverseConstraint, InverseQuery, SelectionRule,
 };
 use antecedent::analysis::inverse_sources::{
     ForwardSourceKind, ForwardSourceRefusal, InverseDemand, TransportedInputPolicy,
-    TransportedRoute, cohort_source, evaluate, seal,
+    TransportedRoute, cohort_source,
 };
 use antecedent::{RefuteSuite, Study};
 use antecedent_core::{AverageEffectQuery, ExecutionContext, VariableId};
@@ -36,6 +38,38 @@ use antecedent_learn::{LearnerSpec, LinearSpec};
 
 fn ctx() -> ExecutionContext {
     ExecutionContext::for_tests(97)
+}
+
+/// Answer through the compiled inverse route of the source's kind, the unit these tests assert
+/// about, rather than the kernel below it; the kernel's own refusal is returned as it is.
+fn evaluate(
+    query: &InverseQuery,
+    source: &antecedent::analysis::inverse_sources::SupportedForwardSource,
+    demand: InverseDemand,
+) -> Result<antecedent::analysis::inverse_sources::SourcedInverseResult, ForwardSourceRefusal> {
+    compile_inverse_on_source(query.clone(), source.clone(), demand, &ctx())
+        .expect("the compiler lowers the sourced inverse route")
+        .execute(&ctx())
+        .map_err(kernel_refusal)
+}
+
+/// Answer and seal through the compiled inverse route of the source's kind.
+fn seal(
+    query: InverseQuery,
+    source: &antecedent::analysis::inverse_sources::SupportedForwardSource,
+    demand: InverseDemand,
+) -> Result<antecedent::analysis::inverse_query::InverseQueryArtifact, ForwardSourceRefusal> {
+    compile_inverse_on_source(query, source.clone(), demand, &ctx())
+        .expect("the compiler lowers the sourced inverse route")
+        .seal(&ctx())
+        .map_err(kernel_refusal)
+}
+
+fn kernel_refusal(error: TerminalError<ForwardSourceRefusal>) -> ForwardSourceRefusal {
+    match error {
+        TerminalError::Kernel(refusal) => refusal,
+        TerminalError::Refused(error) => panic!("the compiler refused the route: {error}"),
+    }
 }
 
 fn close(actual: f64, expected: f64, tolerance: f64, what: &str) {
@@ -154,6 +188,7 @@ fn mean_at_least(target: f64) -> Vec<InverseConstraint> {
 
 #[test]
 fn a_native_cohort_contrast_is_a_point_source_matching_the_hand_calculation() {
+    antecedent::evidence_unit!("capability", "inverse.cohort_forward_source");
     let source = source_of(2.0, "target", None);
     close(source.mean_contrast(), 2.225, 1e-7, "cohort mean contrast");
 

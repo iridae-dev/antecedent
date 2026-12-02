@@ -141,6 +141,7 @@ fn column(table: &TabularData, index: u32) -> Vec<f64> {
 
 #[test]
 fn the_effect_is_the_adjusted_least_squares_coefficient_on_the_analysis_rows() {
+    antecedent::evidence_unit!("capability", "discovery.sample_split_effect");
     let data = collider_table(1);
     let estimate = estimate_effect_on_split(&data, v(2), v(3), SPLIT_SEED, &ctx()).unwrap();
     // The graph is fully oriented, so the treatment's parents are z1 and w.

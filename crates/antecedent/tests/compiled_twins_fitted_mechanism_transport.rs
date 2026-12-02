@@ -177,6 +177,7 @@ fn linear(variable: &str, intercept: f64, sigma: f64, parents: &[(&str, f64)]) -
 
 #[test]
 fn the_compiled_transport_matches_transport_linear_gaussian() {
+    antecedent::evidence_unit!("capability", "transport.fitted_linear_gaussian_mechanism");
     let request = carried_request();
     let direct = transport_linear_gaussian(&request).unwrap();
     let compiled = Study::compile_fitted_mechanism_transport(&request, &ctx()).unwrap();

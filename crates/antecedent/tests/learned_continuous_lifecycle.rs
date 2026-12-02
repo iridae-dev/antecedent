@@ -44,6 +44,10 @@ fn prepare(
 
 #[test]
 fn live_learned_continuous_analytic_matches_hand_design_variance() {
+    antecedent::evidence_unit!(
+        "capability",
+        "transport.learned_continuous_trial.analytic_interval"
+    );
     let ctx = ExecutionContext::for_tests(2);
     for design in DESIGNS {
         let prepared = prepare(design, Scenario::Good, (400, 300), options(), 2).unwrap();
@@ -108,6 +112,10 @@ fn hand_percentiles(replicates: &[(u32, f64)]) -> (f64, f64) {
 
 #[test]
 fn live_learned_continuous_bootstrap_matches_hand_percentiles() {
+    antecedent::evidence_unit!(
+        "capability",
+        "transport.learned_continuous_trial.bootstrap_interval"
+    );
     const REPLICATES: u32 = 19;
     let ctx = ExecutionContext::for_tests(2);
     let prepared = prepare(
@@ -128,6 +136,7 @@ fn live_learned_continuous_bootstrap_matches_hand_percentiles() {
 
 #[test]
 fn live_learned_trial_bootstrap_matches_hand_percentiles() {
+    antecedent::evidence_unit!("capability", "transport.learned_trial_aipw.bootstrap");
     const REPLICATES: u32 = 19;
     let ctx = ExecutionContext::for_tests(2);
     let (diagram, query, _) = graph();
@@ -154,4 +163,30 @@ fn live_learned_trial_bootstrap_matches_hand_percentiles() {
     let reported = fit.interval.unwrap();
     assert!((reported.0 - expected.0).abs() < 1e-12);
     assert!((reported.1 - expected.1).abs() < 1e-12);
+}
+
+#[test]
+fn live_learned_trial_point_recovers_the_planted_contrast() {
+    antecedent::evidence_unit!("capability", "transport.learned_trial_aipw.point");
+    let ctx = ExecutionContext::for_tests(2);
+    let (diagram, query, _) = graph();
+    let mut input = draw(Design::IndependentSamples, Scenario::Good, 400, 300, 2);
+    // Every trial outcome is exactly 0.5 + 2 t, so the contrast is 2 by hand at every row.
+    for (i, is_trial) in input.source.iter().copied().enumerate() {
+        if is_trial {
+            input.outcome[i] = 0.5 + 2.0 * f64::from(input.treatment[i]);
+        }
+    }
+    let prepared = StudyBuilder::learned_trial_transport(
+        diagram,
+        query,
+        input,
+        options().trial_options(0),
+        &ctx,
+    )
+    .unwrap();
+    let result = prepared.estimate(&ctx).unwrap();
+    let fit = result.estimate();
+    assert!((fit.estimate - 2.0).abs() < 1e-10, "{}", fit.estimate);
+    assert!(fit.interval.is_none(), "a point request attaches no interval");
 }

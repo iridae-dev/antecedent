@@ -102,6 +102,10 @@ fn assert_set_ends(interval: Option<[f64; 2]>, p_at: impl Fn(f64) -> f64, what: 
 
 #[test]
 fn conformal_sets_match_the_two_donor_closed_form_through_the_facade() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets"
+    );
     let (pre, post) = (39_usize, 2_usize);
     let mut rng = Rng(41);
     let first: Vec<f64> = (0..pre + post).map(|_| 1.0 + rng.normal()).collect();
@@ -297,6 +301,10 @@ fn bayes(draws: usize) -> InferenceMode {
 
 #[test]
 fn donor_weight_posterior_follows_the_exact_dirichlet_law_of_an_identical_pre_period_pool() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "synthetic_control:single_treated_unit:simplex_dirichlet_donor_weight_posterior:average_effect_pointwise_95_posterior_quantiles"
+    );
     let (data, query) = identical_pre_panel();
     let result = run(&data, query, Some(bayes(POSTERIOR_DRAWS)));
     assert_unit(
@@ -331,6 +339,10 @@ fn donor_weight_posterior_follows_the_exact_dirichlet_law_of_an_identical_pre_pe
 
 #[test]
 fn predictive_path_follows_the_exact_dirichlet_law_of_an_identical_pre_period_pool() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals"
+    );
     let (data, query) = identical_pre_panel();
     let result = run(&data, query.with_conformal_intervals(), Some(bayes(POSTERIOR_DRAWS)));
     assert_unit(
@@ -434,6 +446,10 @@ fn post_weighted_average(units: &[(f64, i64)], pool: &[usize]) -> f64 {
 /// the enumerated kurtosis), and the interval to the normal interval of the published error.
 #[test]
 fn placebo_interval_matches_the_enumerated_placebo_law_of_orthogonal_donors() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "synthetic_control:staggered_multi_unit:simplex_donor_weights_placebo_variance:post_weighted_average_pointwise_95_normal_interval"
+    );
     let (mut y, mut units, mut periods) = (Vec::new(), Vec::new(), Vec::new());
     for t in 1..=PERIODS {
         for k in 0..DONORS {

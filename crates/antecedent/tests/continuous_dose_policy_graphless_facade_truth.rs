@@ -89,6 +89,7 @@ fn reference_rule(v: &Value) -> Vec<(String, f64)> {
 
 #[test]
 fn published_fixed_dose_policy_matches_the_exact_rational_reference() {
+    antecedent::evidence_unit!("graphless", KERNEL_ROW);
     let reference: Value = serde_json::from_str(include_str!(
         "../../antecedent-estimate/tests/oracle_data/estimate_policy_continuous_dose_reference.json"
     ))
@@ -277,6 +278,7 @@ fn normal(rng: &mut CausalRng) -> f64 {
 
 #[test]
 fn published_dose_policy_posterior_has_the_student_t_moments_of_the_conjugate_model() {
+    antecedent::evidence_unit!("graphless", POSTERIOR_ROW);
     // Two groups of 200 with exactly quadratic curves, doses uniform on [0, 4], unit noise.
     let mut rng = CausalRng::from_seed(29);
     let (mut dose, mut outcome, mut group_of) = (Vec::new(), Vec::new(), Vec::new());

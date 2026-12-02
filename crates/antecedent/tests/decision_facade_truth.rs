@@ -152,6 +152,7 @@ fn contract_of(
 
 #[test]
 fn compiled_contract_on_joint_rows_chooses_b_with_the_hand_utilities_regrets_and_evpi() {
+    antecedent::evidence_unit!("capability", "decision.contract");
     let columns = [
         quantity("x", "do(a=A)", "outcome"),
         quantity("y", "do(a=A)", "outcome"),
@@ -209,6 +210,7 @@ fn compiled_contract_on_joint_rows_chooses_b_with_the_hand_utilities_regrets_and
 
 #[test]
 fn compiled_functionals_reach_the_finite_law_expectation_and_variance_identity() {
+    antecedent::evidence_unit!("capability", "decision.functionals");
     let columns = [quantity("y", "do(a=A)", "outcome"), quantity("k", "do(a=B)", "outcome")];
     // P(Y = 0) = 1/4 and P(Y = 2) = 3/4, as raw weights 1 and 3.
     let source = || law(&columns, Some(vec![1.0, 3.0]), &[&[0.0, 1.0], &[2.0, 1.0]]);
@@ -258,6 +260,7 @@ fn compiled_functionals_reach_the_finite_law_expectation_and_variance_identity()
 
 #[test]
 fn compiled_inverse_query_selects_the_least_action_reaching_the_target_mean() {
+    antecedent::evidence_unit!("capability", "decision.functional_inverse");
     const REGIMES: [&str; 3] = ["do(a=0)", "do(a=1)", "do(a=2)"];
     const IDS: [&str; 3] = ["a0", "a1", "a2"];
     let columns: Vec<ScientificQuantity> =
@@ -386,6 +389,7 @@ fn tipping_artifact() -> SensitivityArtifact {
 
 #[test]
 fn compiled_sensitivity_decision_tips_at_the_closed_form_crossing() {
+    antecedent::evidence_unit!("capability", "decision.sensitivity_composition");
     let ctx = ctx();
     let artifact = tipping_artifact();
     let contract =
@@ -441,6 +445,7 @@ fn interval(id: &str, lower: f64, upper: f64) -> IdentifiedUtility {
 
 #[test]
 fn compiled_identified_sets_give_conflicting_leaders_and_the_hand_regrets() {
+    antecedent::evidence_unit!("capability", "decision.structural_robustness");
     let ctx = ctx();
     let decide = |criterion, policy, sets: Vec<IdentifiedUtility>| {
         let program = compile_identified_set_decision(

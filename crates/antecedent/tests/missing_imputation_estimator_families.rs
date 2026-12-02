@@ -130,6 +130,7 @@ fn selection_study(table: &TabularData, posterior: GraphPosterior) -> antecedent
 
 #[test]
 fn graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stacked() {
+    antecedent::evidence_unit!("capability", "estimate.graph_selection_per_imputation");
     // `[t, y, z]` only: three variables are enumerated exactly.
     let values: Vec<Vec<f64>> = raw_columns(700, 59).into_iter().take(3).collect();
     let names = ["t", "y", "z"];

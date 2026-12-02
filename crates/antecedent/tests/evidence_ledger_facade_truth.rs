@@ -297,3 +297,64 @@ fn dependence_range_publishes_the_extremes_of_a_brute_force_correlation_grid() {
         close(v, envelope.variance_max, 1e-10, "variance at its argmax");
     }
 }
+
+/// The published pooled interval of two studies y = (1, 3), v = (1, 4): the inverse-variance
+/// mean 7/5 with variance 4/5 and the Wald z interval `7/5 -+ 1.959964 sqrt(4/5)`; and of three
+/// studies y = (0, 2, 6), v = (1, 2, 4) under DerSimonian-Laird the Hartung-Knapp t interval
+/// built here from the definition: the random-effects mean, the Hartung-Knapp variance floored at
+/// the model variance, and the Student t quantile 4.302652729911 at k - 1 = 2 degrees of freedom.
+#[test]
+fn pooled_interval_publishes_the_wald_z_and_hartung_knapp_t_closed_forms() {
+    antecedent::evidence_unit!("capability", "evidence_ledger.pooled_interval");
+    let (mut session, sources) = session_with_studies(2);
+    let fixed = session
+        .pool_summaries(
+            PoolingRequest {
+                label: "two_studies".to_owned(),
+                summaries: summaries(&sources, &[1.0, 3.0], &[1.0, 4.0]),
+                replaces: None,
+            },
+            PoolingDeclaration::Independent,
+            &ctx(),
+        )
+        .expect("independent disjoint studies pool");
+    let interval = session.pooled_interval(fixed.result).expect("the interval is reported");
+    assert_eq!(interval.method, "wald_z");
+    close(interval.level, 0.95, 1e-12, "level");
+    close(interval.estimate, 1.4, 1e-12, "fixed estimate");
+    let half = 1.959_963_984_540_054 * 0.8_f64.sqrt();
+    close(interval.lower, 1.4 - half, 1e-9, "fixed lower");
+    close(interval.upper, 1.4 + half, 1e-9, "fixed upper");
+
+    let (y, v) = ([0.0, 2.0, 6.0], [1.0, 2.0, 4.0]);
+    let k = 3.0_f64;
+    let w: Vec<f64> = v.iter().map(|x| 1.0 / x).collect();
+    let sw: f64 = w.iter().sum();
+    let mu_w = w.iter().zip(&y).map(|(a, b)| a * b).sum::<f64>() / sw;
+    let q: f64 = w.iter().zip(&y).map(|(a, b)| a * (b - mu_w) * (b - mu_w)).sum();
+    let sw2: f64 = w.iter().map(|a| a * a).sum();
+    let tau2 = ((q - (k - 1.0)) / (sw - sw2 / sw)).max(0.0);
+    let ws: Vec<f64> = v.iter().map(|x| 1.0 / (x + tau2)).collect();
+    let sws: f64 = ws.iter().sum();
+    let mu = ws.iter().zip(&y).map(|(a, b)| a * b).sum::<f64>() / sws;
+    let spread: f64 = ws.iter().zip(&y).map(|(a, b)| a * (b - mu) * (b - mu)).sum();
+    let hk_variance = (spread / (k - 1.0)).max(1.0) / sws;
+    let (mut session, sources) = session_with_studies(3);
+    let random = session
+        .random_effects(
+            PoolingRequest {
+                label: "three_studies".to_owned(),
+                summaries: summaries(&sources, &y, &v),
+                replaces: None,
+            },
+            BetweenStudy::DerSimonianLaird,
+            &ctx(),
+        )
+        .expect("independent disjoint studies pool");
+    let interval = session.pooled_interval(random.result).expect("the interval is reported");
+    assert_eq!(interval.method, "hksj_t");
+    close(interval.estimate, mu, 1e-9, "random-effects estimate");
+    let half = 4.302_652_729_911_275 * hk_variance.sqrt();
+    close(interval.lower, mu - half, 1e-8, "random-effects lower");
+    close(interval.upper, mu + half, 1e-8, "random-effects upper");
+}

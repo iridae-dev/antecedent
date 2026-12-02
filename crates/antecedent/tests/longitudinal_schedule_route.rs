@@ -81,6 +81,10 @@ fn compiled(
 
 #[test]
 fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contrast_family() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "longitudinal_regime:fixed_h2_four_schedules_vs_never_treat_gaussian_v1:paired_schedule_score_max_t:simultaneous_95_fixed_schedule_contrasts"
+    );
     let target = LongitudinalScheduleTarget::Contrasts { reference: 0, contrasts: 0b1110 };
     let (table, mut q, outcomes) = fixture([1.0, 2.0, 3.0, 10.0], target);
     q.calibration_design = Some(LongitudinalCalibrationDesign::FixedScheduleFamily);
@@ -152,6 +156,14 @@ fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contr
 
 #[test]
 fn learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "longitudinal_regime:learned_h2_four_schedules_unique_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set"
+    );
+    antecedent::evidence_unit!(
+        "graphless",
+        "longitudinal_regime:learned_h2_four_schedules_tied_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set"
+    );
     let target = LongitudinalScheduleTarget::Learn { training_fold: 0 };
     let ctx = ExecutionContext::for_tests(409);
     for (means, want, set) in

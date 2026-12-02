@@ -91,6 +91,7 @@ fn run(session: &mut TemporalSession, request: &TemporalRequest) -> TemporalOutc
 
 #[test]
 fn temporal_history_response_and_effect_match_enumerated_longitudinal_truth() {
+    antecedent::evidence_unit!("capability", "recalculation.temporal");
     for sequence in [[0, 0], [0, 1], [1, 0], [1, 1]] {
         let r = request(TemporalFunctional::Response { sequence: sequence.to_vec() });
         let result = run(&mut TemporalSession::new(), &r);

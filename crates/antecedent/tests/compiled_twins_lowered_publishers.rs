@@ -153,6 +153,7 @@ fn accepting() -> SupportPolicy {
 
 #[test]
 fn compiled_transported_decision_equals_the_direct_kernel_call() {
+    antecedent::evidence_unit!("capability", "decision.transported_source");
     let response = transported_point(2.0);
     let direct = evaluate_transported_decision(
         &transported_contract(),
@@ -262,6 +263,7 @@ fn compiled_inverse_outcome_equals_the_direct_classification() {
         ActionSpec, ForwardEvaluation, InverseQuery as OutcomeQuery, SupportBasis, TargetDirection,
         classify_inverse_outcome,
     };
+    antecedent::evidence_unit!("capability", "decision.finite_action_inverse");
     let forward = ForwardEvaluation {
         outcome: "y".into(),
         population: "target".into(),

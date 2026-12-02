@@ -302,6 +302,10 @@ fn assert_two_arm_names(fit: &TemporalDesignEstimate) {
 
 #[test]
 fn two_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
     let (panel, assignment, probability) = two_arm_panel();
     let query = two_arm_query(&panel, &assignment, &probability);
     let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
@@ -315,6 +319,10 @@ fn two_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
 
 #[test]
 fn two_arm_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
     let (panel, assignment, probability) = two_arm_panel();
     let query = two_arm_query(&panel, &assignment, &probability);
     let result = run(&panel.data(), query, bayesian(DRAWS), 0);
@@ -424,21 +432,37 @@ fn check_multi_arm(categorical: bool, posterior: bool) {
 
 #[test]
 fn multi_arm_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
     check_multi_arm(false, false);
 }
 
 #[test]
 fn multi_arm_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:multi_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
     check_multi_arm(false, true);
 }
 
 #[test]
 fn categorical_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
     check_multi_arm(true, false);
 }
 
 #[test]
 fn categorical_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:categorical:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
     check_multi_arm(true, true);
 }
 
@@ -534,11 +558,19 @@ fn check_factorial(posterior: bool) {
 
 #[test]
 fn factorial_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
     check_factorial(false);
 }
 
 #[test]
 fn factorial_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:factorial:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
     check_factorial(true);
 }
 
@@ -636,11 +668,19 @@ fn check_interference(posterior: bool) {
 
 #[test]
 fn interference_interval_equals_the_hand_cluster_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
     check_interference(false);
 }
 
 #[test]
 fn interference_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
     check_interference(true);
 }
 
@@ -757,21 +797,37 @@ fn check_smoothed(curve: bool, posterior: bool) {
 
 #[test]
 fn continuous_dose_interval_equals_the_hand_kernel_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
     check_smoothed(false, false);
 }
 
 #[test]
 fn continuous_dose_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:continuous_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
     check_smoothed(false, true);
 }
 
 #[test]
 fn smoothed_dose_interval_equals_the_hand_kernel_ratio_and_sandwich() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval"
+    );
     check_smoothed(true, false);
 }
 
 #[test]
 fn smoothed_dose_posterior_follows_the_exact_two_type_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:smoothed_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles"
+    );
     check_smoothed(true, true);
 }
 
@@ -843,6 +899,10 @@ fn local_quadratic() -> TemporalDoseTarget {
 
 #[test]
 fn dose_grid_level_interval_equals_an_independent_weighted_least_squares() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval"
+    );
     let (panel, dose) = dose_panel();
     let query = dose_query(&panel, &dose, local_quadratic());
     let result = run(&panel.data(), query, InferenceMode::Frequentist, 0);
@@ -867,6 +927,10 @@ fn dose_grid_level_interval_equals_an_independent_weighted_least_squares() {
 
 #[test]
 fn dose_grid_level_posterior_follows_the_exact_two_curve_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:dose_grid:bayesian_bootstrap_local_quadratic_projection:pointwise_95_posterior_quantiles"
+    );
     // Each unit's outcomes lie on its type's quadratic at shared doses, so a Dirichlet-weighted
     // local quadratic returns `W q_1 + (1 - W) q_2` at every grid dose.
     let (panel, dose) = dose_panel();
@@ -934,6 +998,10 @@ fn exactly(actual: f64, expected: f64) -> bool {
 
 #[test]
 fn quantile_effect_bootstrap_interval_matches_the_exact_two_type_resampling_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval"
+    );
     let (data, query) = quantile_panel();
     let result = run(&data, query, InferenceMode::Frequentist, 99);
     assert_unit(
@@ -970,6 +1038,10 @@ fn quantile_effect_bootstrap_interval_matches_the_exact_two_type_resampling_law(
 
 #[test]
 fn quantile_effect_posterior_matches_the_exact_dirichlet_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:quantile:bayesian_bootstrap_over_units_weighted_quantile:pointwise_95_posterior_quantiles"
+    );
     let (data, query) = quantile_panel();
     let result = run(&data, query, bayesian(DRAWS), 0);
     assert_unit(
@@ -1071,6 +1143,10 @@ fn replicated_survival_reference(copies: usize) -> (TabularData, TemporalDesignQ
 #[test]
 fn regime_survival_bootstrap_interval_matches_the_multiprecision_g_formula_on_replicated_subjects()
 {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:regime_survival:whole_procedure_subject_bootstrap_refitting_hazard_and_confounder_transition_models:pointwise_95_percentile_interval"
+    );
     let (data, query, expected) = replicated_survival_reference(10);
     let result = run(&data, query, InferenceMode::Frequentist, 99);
     assert_unit(
@@ -1132,6 +1208,10 @@ fn reference_cdf(levels: &[f64], grid: &[f64], x: f64) -> f64 {
 /// all within five standard errors of the iid sampling of both sides.
 #[test]
 fn regime_survival_posterior_matches_the_exact_g_formula_on_six_hundred_subjects() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:regime_survival:joint_likelihood_parametric_g_formula_posterior:pointwise_95_posterior_quantiles"
+    );
     let case: serde_json::Value = serde_json::from_str(include_str!(
         "oracle_data/bayesian_regime_survival_six_hundred_subjects_reference.json"
     ))
@@ -1520,20 +1600,36 @@ fn check_holm(which: Statements) {
 
 #[test]
 fn multi_arm_holm_p_values_equal_the_hand_step_down() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:multi_arm:cluster_robust_ratio_normal:holm_family_wise_error_control"
+    );
     check_holm(Statements::MultiArm);
 }
 
 #[test]
 fn categorical_holm_p_values_equal_the_hand_step_down() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:categorical:cluster_robust_ratio_normal:holm_family_wise_error_control"
+    );
     check_holm(Statements::Categorical);
 }
 
 #[test]
 fn factorial_holm_p_values_equal_the_hand_step_down() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:factorial:cluster_robust_ratio_normal:holm_family_wise_error_control"
+    );
     check_holm(Statements::Factorial);
 }
 
 #[test]
 fn interference_holm_p_values_equal_the_hand_step_down() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "temporal_design:interference:cluster_robust_ratio_normal:holm_family_wise_error_control"
+    );
     check_holm(Statements::Interference);
 }

@@ -865,3 +865,56 @@ fn each_family_lowers_to_its_own_route() {
     assert_eq!(z.lowered().route(), "ZTransportIdentification");
     assert_ne!(classical.lowered().identity(), catalog_program.lowered().identity());
 }
+
+/// The frozen causaleffect 1.3.15 transport-subset reference: every case it lists is
+/// transportable by a direct or a standardization formula.
+#[test]
+fn the_compiled_classical_identification_agrees_with_the_frozen_causaleffect_subset() {
+    antecedent::evidence_unit!("capability", "transport.classical_identification");
+    let fixture: serde_json::Value = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/response/causaleffect_transport_subset/expected.json"
+    ))
+    .unwrap();
+    let cases = fixture["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 2);
+    let mut expressions = Vec::new();
+    for case in cases {
+        let id = case["id"].as_str().unwrap();
+        let ante = &case["antecedent"];
+        let nodes = ante["nodes"].as_array().unwrap();
+        let index = |name: &serde_json::Value| {
+            u32::try_from(nodes.iter().position(|n| n == name).unwrap()).unwrap()
+        };
+        let mut graph = Admg::with_variables(u32::try_from(nodes.len()).unwrap());
+        for edge in ante["directed"].as_array().unwrap() {
+            graph
+                .insert_directed(
+                    DenseNodeId::from_raw(index(&edge[0])),
+                    DenseNodeId::from_raw(index(&edge[1])),
+                )
+                .unwrap();
+        }
+        let selection: Vec<VariableId> = ante["selection_targets"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|name| v(index(name)))
+            .collect();
+        let diagram = SelectionDiagram::try_new(graph, selection).unwrap();
+        let query = ClassicalTransportQuery {
+            outcomes: Arc::from([v(index(&ante["outcome"]))]),
+            treatments: Arc::from([v(index(&ante["treatment"]))]),
+            source: Arc::from("source"),
+            target: Arc::from("target"),
+        };
+        let Outcome::Classical(ClassicalTransportResult::Identified(derivation)) =
+            compiled(Request::Classical { diagram, query, limits: SidLimits::default() })
+        else {
+            panic!("{id}: the frozen reference marks the case transportable");
+        };
+        assert!(case["expected"]["transportable"].as_bool().unwrap(), "{id}");
+        expressions.push(derivation.arena().pretty(derivation.root()));
+    }
+    // The direct formula and the standardization over Z are different expressions.
+    assert_ne!(expressions[0], expressions[1]);
+}

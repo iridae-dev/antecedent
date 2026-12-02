@@ -109,6 +109,7 @@ fn experiment(label: &str, population: &str, level: bool, joint: bool) -> Durabl
 
 #[test]
 fn public_obligations_drive_z_transport_repair_and_preserve_proof_leaves() {
+    antecedent::evidence_unit!("capability", "design.caller_repair_ranking");
     let family = ZTransportRepairFamily::try_new(snapshot(), SidLimits::default()).unwrap();
     let obligations = unresolved_obligations(&family);
     assert!(!obligations.is_empty());

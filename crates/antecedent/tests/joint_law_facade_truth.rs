@@ -149,6 +149,7 @@ fn composed_exceedance_facade_reports_the_monte_carlo_band_and_verdicts() {
 
 #[test]
 fn composed_interval_facade_normal_bounds_follow_the_closed_form_contrast_variance() {
+    antecedent::evidence_unit!("capability", "joint_law.composed_interval_check");
     let inputs = [
         MomentInput {
             id: "effect_a".into(),

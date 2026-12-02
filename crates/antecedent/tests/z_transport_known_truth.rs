@@ -115,8 +115,8 @@ fn diagram() -> SelectionDiagram {
     SelectionDiagram::try_new(graph, Arc::<[VariableId]>::from([])).unwrap()
 }
 
-fn functional() -> BoundZTransportFunctional {
-    let query = ZTransportQuery {
+fn z_query() -> ZTransportQuery {
+    ZTransportQuery {
         outcomes: Arc::from([Y]),
         treatments: Arc::from([X]),
         controllable: Arc::from([Z]),
@@ -126,16 +126,10 @@ fn functional() -> BoundZTransportFunctional {
         }]),
         source: Arc::from("source"),
         target: Arc::from("target"),
-    };
-    let Identified::Identified(proof) = identify_z_transport(
-        &diagram(),
-        &query,
-        SidLimits::default(),
-        &ExecutionContext::for_tests(0),
-    )
-    .unwrap() else {
-        panic!("the surrogate graph identifies P*(Y | do(X)) from the do(Z) experiment");
-    };
+    }
+}
+
+fn z_catalog() -> EvidenceCatalog {
     let regime = EvidenceRegime::try_new(
         RegimeId::from_raw(0),
         RegimeKind::Experimental,
@@ -152,7 +146,7 @@ fn functional() -> BoundZTransportFunctional {
         domain: VariableDomain::Binary,
         unit: None,
     });
-    let catalog = EvidenceCatalog::try_new(
+    EvidenceCatalog::try_new(
         [Environment::try_new("source", coordinates, Arc::<[VariableId]>::from([])).unwrap()],
         [regime],
         [RegimeBinding {
@@ -166,8 +160,21 @@ fn functional() -> BoundZTransportFunctional {
         }],
         None,
     )
-    .unwrap();
-    bind_z_transport_catalog(&diagram(), &query, &proof, &catalog).unwrap()
+    .unwrap()
+}
+
+fn functional() -> BoundZTransportFunctional {
+    let query = z_query();
+    let Identified::Identified(proof) = identify_z_transport(
+        &diagram(),
+        &query,
+        SidLimits::default(),
+        &ExecutionContext::for_tests(0),
+    )
+    .unwrap() else {
+        panic!("the surrogate graph identifies P*(Y | do(X)) from the do(Z) experiment");
+    };
+    bind_z_transport_catalog(&diagram(), &query, &proof, &z_catalog()).unwrap()
 }
 
 fn law(probabilities: Vec<f64>, counts: Option<Vec<u64>>) -> ExactTransportData {
@@ -281,4 +288,70 @@ fn an_empirical_table_at_the_law_returns_the_enumerated_point_with_a_nominal_int
         assert!(lower <= risk && risk <= upper, "[{lower}, {upper}] around {risk}");
         assert!(upper - lower < 0.1, "10 000 units give a narrow interval");
     }
+}
+
+#[test]
+fn the_compiled_route_publishes_the_enumerated_target_law_from_the_source_experiment() {
+    antecedent::evidence_unit!("capability", "transport.single_source_z_transport");
+    let ctx = ExecutionContext::for_tests(3);
+    for x in [false, true] {
+        let compiled = antecedent::Study::compile_z_transport(
+            diagram(),
+            functional(),
+            law(source_joint(), None),
+            Assignment::from_pairs([(X, Value::Bool(x))]),
+            ExactEvaluationLimits::default(),
+            &ctx,
+        )
+        .unwrap();
+        let result = compiled.estimate(&ctx).unwrap();
+        // The hand value: Y = U2 (0.4) under do(X = 1) and Y = U1 (0.3) under do(X = 0).
+        let hand = if x { P_U2 } else { P_U1 };
+        let risk = y_risk(&result);
+        assert!((risk - hand).abs() < 1e-12, "P*(Y=1 | do(X={x})) = {risk}, hand {hand}");
+        assert!((risk - truth(x)).abs() < 1e-12);
+    }
+}
+
+#[test]
+fn the_compiled_identification_binds_a_formula_that_evaluates_to_the_enumerated_truth() {
+    use antecedent::analysis::transport_identification::{
+        TransportIdentificationOutcome as Outcome, TransportIdentificationRequest as Request,
+        compile_transport_identification,
+    };
+    antecedent::evidence_unit!("capability", "transport.z_identification");
+    let ctx = ExecutionContext::for_tests(3);
+    let identify =
+        |request| compile_transport_identification(request, &ctx).unwrap().identify(&ctx);
+    let Outcome::ZTransport(Identified::Identified(derivation)) = identify(Request::ZTransport {
+        diagram: diagram(),
+        query: z_query(),
+        limits: SidLimits::default(),
+    })
+    .unwrap() else {
+        panic!("the surrogate graph identifies P*(Y | do(X)) from the do(Z) experiment");
+    };
+    let Outcome::ZTransportBinding(bound) = identify(Request::ZTransportBinding {
+        diagram: diagram(),
+        query: z_query(),
+        derivation,
+        catalog: z_catalog(),
+    })
+    .unwrap() else {
+        panic!("a bound z-transport functional");
+    };
+    // The bound formula, evaluated on the enumerated source experiment, is the target truth
+    // read off the structural equations: Y = U2 under do(X = 1), Y = U1 under do(X = 0).
+    let prepared = StudyBuilder::z_transport(
+        diagram(),
+        *bound,
+        law(source_joint(), None),
+        Assignment::from_pairs([(X, Value::Bool(true))]),
+        ExactEvaluationLimits::default(),
+        &ctx,
+    )
+    .unwrap();
+    let risk = y_risk(&prepared.estimate(&ctx).unwrap());
+    assert!((risk - P_U2).abs() < 1e-12, "{risk}");
+    assert!((risk - truth(true)).abs() < 1e-12);
 }

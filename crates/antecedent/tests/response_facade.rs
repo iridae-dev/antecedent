@@ -452,3 +452,109 @@ fn graph_posterior_response_known_truth_conditional_on_identified() {
         );
     }
 }
+
+/// `y = 3 + 2a - 1.5b + 0.5z + 0.1 cos(0.31 i)` with `a`, `b` balanced on `{-1, 0, 1}`.
+fn joint_additive_rows() -> TabularData {
+    let mut columns = [vec![], vec![], vec![], vec![]];
+    for index in 0_u32..360 {
+        let a = f64::from(index % 3) - 1.0;
+        let b = f64::from((index / 3) % 3) - 1.0;
+        let z = (f64::from(index) * 0.23).sin();
+        let y = 3.0 + 2.0 * a - 1.5 * b + 0.5 * z + 0.1 * (f64::from(index) * 0.31).cos();
+        for (column, value) in columns.iter_mut().zip([a, b, y, z]) {
+            column.push(value);
+        }
+    }
+    TabularData::from_f64_columns(
+        ["a", "b", "y", "z"].into_iter().zip(columns.iter().map(Vec::as_slice)),
+    )
+    .expect("table")
+}
+
+fn joint_two_world_target() -> antecedent_core::ScientificTarget {
+    use antecedent_core::{
+        AssumptionSet, Conditioning, GraphFamily, InferenceSelection, InterventionContrast,
+        InterventionWorld, ModelAssumptions, ObservationUnit, OutcomeQuantity, QuantityUnits,
+        ScientificTarget, ScientificWorldId, TargetForm, TargetPopulation, TimeFrame, WorldAction,
+        WorldBinding, WorldCollection,
+    };
+    let v = VariableId::from_raw;
+    let binding = WorldBinding::new(
+        TargetPopulation::AllObserved,
+        ObservationUnit::new("row").expect("unit"),
+        OutcomeQuantity::mean(v(2), QuantityUnits::new("unspecified").expect("units"))
+            .expect("quantity"),
+        Conditioning::unconditional(),
+    )
+    .expect("binding");
+    let worlds = WorldCollection::new([(0.0, 0.0), (1.0, 1.0)].into_iter().enumerate().map(
+        |(index, (a, b))| {
+            InterventionWorld::new(
+                ScientificWorldId::from_raw(u32::try_from(index).expect("world")),
+                WorldAction::at_decision([
+                    Intervention::set(v(0), Value::f64(a)),
+                    Intervention::set(v(1), Value::f64(b)),
+                ])
+                .expect("action"),
+                index == 0,
+                binding.clone(),
+                TimeFrame::static_decision(),
+            )
+            .expect("world")
+        },
+    ))
+    .expect("worlds");
+    let id = ScientificWorldId::from_raw;
+    ScientificTarget::new(
+        TargetForm::Contrast(
+            InterventionContrast::difference(worlds, id(1), id(0), id(0)).expect("contrast"),
+        ),
+        ModelAssumptions::new(GraphFamily::Dag, AssumptionSet::new()),
+        InferenceSelection::Unspecified,
+    )
+}
+
+/// The fitted mean is additive, so the contrast of (a, b) = (1, 1) against (0, 0) is
+/// 2 - 1.5 = 0.5 whatever covariates it conditions on; the bounded cosine term leaves the
+/// least-squares slopes within 0.03 of the generating ones. The contrast's variance is the
+/// difference of the two world means under their shared covariance.
+#[test]
+fn joint_world_contrast_of_an_additive_law_is_the_planted_slope_difference() {
+    antecedent::evidence_unit!("capability", "response.joint_linear_worlds");
+    let ctx = ExecutionContext::for_tests(19);
+    let data = joint_additive_rows();
+    let graph = Dag::from_named_edges(
+        antecedent_data::TableView::schema(&data),
+        &[("a", "y"), ("b", "y"), ("z", "y")],
+    )
+    .expect("graph");
+    let query = ResponseQuery::new(ResponseFunctional::InterventionResponse {
+        outcome: VariableId::from_raw(2),
+        interventions: Arc::from([
+            Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
+            Intervention::set(VariableId::from_raw(1), Value::f64(1.0)),
+        ]),
+    });
+    let prepared = Study::tabular(data)
+        .graph(graph)
+        .query(query)
+        .inference(InferenceMode::Frequentist)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap()
+        .prepare(&ctx)
+        .unwrap();
+    let result = prepared
+        .compile_joint_response(&joint_two_world_target(), &ctx)
+        .unwrap()
+        .execute(&ctx)
+        .unwrap();
+    let evaluation = result.evaluation();
+    let contrast = evaluation.contrast.expect("a contrast");
+    let covariance = &evaluation.covariance;
+    let shared = covariance.get(0, 0) + covariance.get(1, 1) - 2.0 * covariance.get(0, 1);
+    assert!((contrast.value - 0.5).abs() < 0.03, "{}", contrast.value);
+    assert!(contrast.se > 0.0);
+    assert!((contrast.se.powi(2) - shared).abs() < 1e-12, "{} vs {shared}", contrast.se);
+}

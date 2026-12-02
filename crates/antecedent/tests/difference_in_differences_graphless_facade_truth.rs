@@ -150,6 +150,10 @@ fn the_published_augmented_effect_and_comparison_size_match_the_exact_reference(
 /// result names the augmented-panel row.
 #[test]
 fn the_augmented_row_publishes_the_normalised_odds_weighted_closed_form() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:augmented_panel:whole_cluster_bootstrap_supplied_nuisance_held_fixed:pointwise_95_normal_interval"
+    );
     let n = 260;
     let mut state = 41_u64;
     let mut uniform =
@@ -240,6 +244,90 @@ fn the_two_period_posterior_matches_the_exact_student_reference() {
     }
 }
 
+/// The same posterior at the row's size: sixty subjects, thirty per group, whose change scores
+/// are `0.5 + 2 [treated] + noise` with a deterministic noise on a pre-period level of its own.
+/// The exact Normal-Inverse-Gamma posterior of the group coefficient of the change score on
+/// `(1, treated)` is worked out here by the reference's formulas (`L = X'X + I / c^2`,
+/// `m = L^-1 X'd`, shape `a0 + n / 2`, scale `b0 + (|d - X m|^2 + |m|^2 / c^2) / 2`, a Student
+/// law of `2 a` degrees of freedom with location `m_1` and squared scale `b / a (L^-1)_{11}`),
+/// at the reference's variance prior and prior scale 100; the facade's mean, spread and
+/// equal-tailed 95% endpoints are held to it at the reference's Monte Carlo tolerances, and the
+/// result names the row's unit.
+#[test]
+fn the_two_period_posterior_at_the_rows_size_matches_the_exact_student_law() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:panel_2x2:normal_inverse_gamma_change_score_posterior_prior_scale_100:pointwise_95_posterior_quantiles"
+    );
+    const DRAWS: usize = 300_000;
+    const PER_ARM: usize = 30;
+    let cases: Value = serde_json::from_str(include_str!(
+        "../../antecedent-estimate/tests/oracle_data/bayesian_panel_did_reference.json"
+    ))
+    .unwrap();
+    let case = cases.as_array().unwrap().iter().find(|c| c["name"] == "panel_diffuse").unwrap();
+    let (c, a0, b0) = (
+        case["coefficient_scale"].as_f64().unwrap(),
+        case["variance_shape"].as_f64().unwrap(),
+        case["variance_scale"].as_f64().unwrap(),
+    );
+    assert_eq!(c, 100.0);
+    let n = 2 * PER_ARM;
+    let treated: Vec<bool> = (0..n).map(|i| i >= PER_ARM).collect();
+    let pre: Vec<f64> = (0..n).map(|i| ((i * 5 + 3) % 13) as f64 / 6.0).collect();
+    let change: Vec<f64> = (0..n)
+        .map(|i| 0.5 + if treated[i] { 2.0 } else { 0.0 } + ((i * 7) % 11) as f64 / 10.0 - 0.5)
+        .collect();
+    let (mut outcome, mut groups, mut periods, mut subjects) = (vec![], vec![], vec![], vec![]);
+    for (i, label) in labels(n).into_iter().enumerate() {
+        for (after, value) in [(false, pre[i]), (true, pre[i] + change[i])] {
+            outcome.push(value);
+            groups.push(treated[i]);
+            periods.push(after);
+            subjects.push(Arc::clone(&label));
+        }
+    }
+    let data = TabularData::from_f64_columns([("y", outcome.as_slice())]).unwrap();
+    let query = PanelDidQuery::new(OUTCOME, groups, periods, subjects.clone(), subjects);
+    let config = BayesianConfig::conjugate().n_draws(DRAWS).prior_scale(100.0);
+    let result = fit(&data, query, Some(InferenceMode::Bayesian(config)), 17);
+    assert_eq!(unit_of(&result).as_deref(), Some(TWO_PERIOD_POSTERIOR));
+
+    // The exact posterior of the group coefficient on the design (1, treated).
+    let (nf, n1) = (n as f64, PER_ARM as f64);
+    let precision = [[nf + 1.0 / (c * c), n1], [n1, n1 + 1.0 / (c * c)]];
+    let determinant = precision[0][0] * precision[1][1] - precision[0][1] * precision[1][0];
+    let inverse = [
+        [precision[1][1] / determinant, -precision[0][1] / determinant],
+        [-precision[1][0] / determinant, precision[0][0] / determinant],
+    ];
+    let moments = [
+        change.iter().sum::<f64>(),
+        change.iter().zip(&treated).filter(|(_, t)| **t).map(|(d, _)| d).sum::<f64>(),
+    ];
+    let m = [
+        inverse[0][0] * moments[0] + inverse[0][1] * moments[1],
+        inverse[1][0] * moments[0] + inverse[1][1] * moments[1],
+    ];
+    let residual: f64 =
+        (0..n).map(|i| (change[i] - m[0] - if treated[i] { m[1] } else { 0.0 }).powi(2)).sum();
+    let shape = a0 + nf / 2.0;
+    let rate = b0 + (residual + (m[0] * m[0] + m[1] * m[1]) / (c * c)) / 2.0;
+    let scale = (rate / shape * inverse[1][1]).sqrt();
+    let nu = 2.0 * shape;
+    let sd = scale * (nu / (nu - 2.0)).sqrt();
+    let q = antecedent_stats::power::student_t_upper_quantile(0.025, Some(nu));
+    let (lower, upper) = (m[1] - scale * q, m[1] + scale * q);
+
+    let posterior = result.posterior.as_ref().expect("a posterior");
+    let column = posterior.effect_column().unwrap();
+    let summaries = &posterior.summaries;
+    assert!((summaries.mean[column] - m[1]).abs() < 5.0 * sd / (DRAWS as f64).sqrt(), "mean");
+    assert!((summaries.sd[column] / sd - 1.0).abs() < 0.02, "sd {}", summaries.sd[column]);
+    assert!((summaries.q025[column] - lower).abs() < 0.03 * sd, "lower");
+    assert!((summaries.q975[column] - upper).abs() < 0.03 * sd, "upper");
+}
+
 // ------------------------------------------------------------------ covariate adjusted
 
 /// One binary covariate: covariate 0 holds three treated and four comparison units, covariate
@@ -292,6 +380,18 @@ fn adjusted_panel(copies: usize) -> (TabularData, Vec<bool>, Vec<bool>, Vec<Arc<
 /// (3/5), and the result names that method's row.
 #[test]
 fn every_covariate_adjusted_method_publishes_the_standardised_closed_form() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:covariate_adjusted_two_period:outcome_regression_cluster_multiplier_refit:pointwise_95_student_interval"
+    );
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:covariate_adjusted_two_period:inverse_probability_weighting_cluster_multiplier_refit:pointwise_95_student_interval"
+    );
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:covariate_adjusted_two_period:doubly_robust_cluster_multiplier_refit:pointwise_95_student_interval"
+    );
     let (data, treated, post, units, want) = adjusted_panel(17);
     for (nuisance, method) in [
         (DidNuisanceMethod::OutcomeRegression, "outcome_regression"),
@@ -394,6 +494,22 @@ fn cell(result: &StudyResult, group: i64, period: i64) -> f64 {
 /// outcome, which returns the planted effects 1, 2 and 1. Each result names its row.
 #[test]
 fn every_rollout_estimator_publishes_the_hand_computed_contrasts() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_never_treated_cluster_bootstrap_refit:simple_aggregate_pointwise_95_student_interval"
+    );
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval"
+    );
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval"
+    );
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:staggered_heterogeneity_robust:imputation_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval"
+    );
     let y = |unit: usize, period: i64| -> f64 {
         let cohort = HAND_COHORTS[unit];
         let wobble = ((7 * unit as i64 + 3 * period) % 5) as f64 * 0.1;
@@ -484,6 +600,10 @@ fn every_rollout_estimator_publishes_the_hand_computed_contrasts() {
 /// comparison is the never-treated one, which is the row's.
 #[test]
 fn the_rollout_bayesian_bootstrap_matches_the_dirichlet_moments_of_a_two_by_two() {
+    antecedent::evidence_unit!(
+        "graphless",
+        "difference_in_differences:staggered_heterogeneity_robust:bayesian_bootstrap_callaway_santanna_not_yet_treated:simple_aggregate_pointwise_95_posterior_quantiles"
+    );
     const DRAWS: usize = 4_000;
     let change = |unit: usize| -> f64 {
         ((13 * unit + 5) % 17) as f64 * 0.25 + if unit < 30 { 2.0 } else { 0.0 }

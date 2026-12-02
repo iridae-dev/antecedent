@@ -127,6 +127,7 @@ fn compiled_derivation_with_many_candidates_publishes_the_marginal_bonferroni_se
 
 #[test]
 fn compiled_derivation_publishes_the_wilson_ranking_interval_at_the_effective_sample_size() {
+    antecedent::evidence_unit!("capability", "decision_reliability.derived_numerical_interval");
     antecedent::evidence_unit!("capability", "decision_reliability.ranking_probability_interval");
     // A beats B in exactly 50 of 100 draws with no ties: every probability is 1/2 and the
     // iid series has effective sample size 100.

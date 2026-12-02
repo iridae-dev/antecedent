@@ -164,6 +164,7 @@ fn facade_support_policy_decides_which_hand_utilities_are_compared() {
 
 #[test]
 fn facade_actions_answered_by_different_grids_compare_by_their_hand_values() {
+    antecedent::evidence_unit!("capability", "composition.multi_source");
     antecedent::evidence_unit!("capability", "composition.boundary");
     let first = mean_input(
         "first",

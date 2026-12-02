@@ -379,3 +379,81 @@ fn kernel_bandwidth_sensitivity_rows_equal_hand_computed_kernel_weights() {
     .unwrap();
     close(moments(&moved[0].prior).0[0], rows[2].weighted_mean.unwrap(), "kernel target mean");
 }
+
+/// The same closed forms through the compiled programs (`Study::compile_external_prior_composition`
+/// and `Study::compile_prior_tag_transport`): the one-source composition `N(0, 4) * N(2, 1)^(1/2)`
+/// has precision 3/4, mean 4/3 and effective sample size 20; the two-source composition of the
+/// direct test has means `11/7, -2/7` and variances `8/7, 4/7`; a tag transport of 25 unit
+/// effects `0..24` moves the last coefficient's mean to 12 and widens its variance by 2.08, and
+/// composes with the baseline to the tempered-product closed form.
+#[test]
+fn the_compiled_composition_and_transport_publish_the_precision_weighted_closed_forms() {
+    antecedent::evidence_unit!("capability", "prior.external_composition");
+    let ctx = antecedent_core::ExecutionContext::for_tests(23);
+    let compose = |sources: Vec<ExternalPriorSource>, baseline: PriorSet| {
+        antecedent::Study::compile_external_prior_composition(sources, baseline, &ctx)
+            .unwrap()
+            .compose(&ctx)
+            .unwrap()
+    };
+    let one = compose(
+        vec![source("a", &[2.0], &[1.0], power(0.5), Some(40.0))],
+        gaussian(&[0.0], &[4.0]),
+    );
+    let (mean, variance) = moments(&one.prior);
+    close(mean[0], 4.0 / 3.0, "one-source mean");
+    close(variance[0], 4.0 / 3.0, "one-source variance");
+    close(one.effective_ess[0].unwrap(), 20.0, "one-source effective ess");
+
+    let two = compose(
+        vec![
+            source("a", &[2.0, -1.0], &[1.0, 0.5], power(0.5), Some(40.0)),
+            source("b", &[3.0, 0.0], &[2.0, 1.0], power(0.25), Some(80.0)),
+        ],
+        gaussian(&[0.0, 1.0], &[4.0, 2.0]),
+    );
+    let (mean, variance) = moments(&two.prior);
+    close(mean[0], 11.0 / 7.0, "two-source mean 0");
+    close(variance[0], 8.0 / 7.0, "two-source variance 0");
+    close(mean[1], -2.0 / 7.0, "two-source mean 1");
+    close(variance[1], 4.0 / 7.0, "two-source variance 1");
+    close(two.composed_ess.unwrap(), 40.0, "composed ess");
+    close(two.kish_ess.unwrap(), 9.0 / 5.0, "kish ess");
+
+    // Tag transport: 25 unit effects 0..24 with equal weights, weighted mean 12 and sampling
+    // variance of that mean 2.08; the Kish ESS 25 is above the floor of 20.
+    let adjustment =
+        TransportAdjustment::new((0..25).map(f64::from).collect::<Vec<_>>(), vec![1.0; 25])
+            .unwrap();
+    let sources = vec![source("s", &[0.3, 1.0], &[0.7, 0.4], power(0.5), None)];
+    let context = TransportContext {
+        source_populations: &[Some("source")],
+        target_population: Some("target"),
+        policy: Some(TransportPolicy::InvariantConditionalOutcome),
+        adjustment: Some(&adjustment),
+        coef_index: None,
+    };
+    let baseline = gaussian(&[0.0, 0.0], &[100.0, 100.0]);
+    let program = antecedent::Study::compile_prior_tag_transport(
+        sources.clone(),
+        baseline.clone(),
+        &context,
+        &ctx,
+    )
+    .unwrap();
+    let (moved, outcomes) = program.apply_transport(&ctx).unwrap();
+    let (mean, variance) = moments(&moved[0].prior);
+    close(mean[1], 12.0, "transported mean");
+    close(variance[1], 0.4 + 2.08, "transported variance");
+    close(mean[0], 0.3, "untouched mean");
+    close(variance[0], 0.7, "untouched variance");
+    assert!(outcomes[0].required);
+    let (composed, _) = program.compose_with_transport(&ctx).unwrap();
+    let (mean, variance) = moments(&composed.prior);
+    let (m1, v1) = tempered_product(0.0, 100.0, &[(12.0, 2.48, 0.5)]);
+    let (m0, v0) = tempered_product(0.0, 100.0, &[(0.3, 0.7, 0.5)]);
+    close(mean[1], m1, "composed transported mean");
+    close(variance[1], v1, "composed transported variance");
+    close(mean[0], m0, "composed untouched mean");
+    close(variance[0], v0, "composed untouched variance");
+}

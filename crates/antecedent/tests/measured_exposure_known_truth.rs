@@ -103,6 +103,7 @@ fn recovers(scenario: Scenario, n: usize, seed: u64, naive_gap: Option<f64>) {
 
 #[test]
 fn shared_misclassification_recovers_the_planted_effect() {
+    antecedent::evidence_unit!("capability", "measurement.measured_exposure_effect");
     on_large_stack(|| recovers(Scenario::Shared, 3000, 11, Some(0.3)));
 }
 

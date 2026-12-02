@@ -96,6 +96,7 @@ fn sets() -> Vec<MatchedSet> {
 
 #[test]
 fn the_gamma_one_bound_is_the_exact_signed_rank_permutation_p_value() {
+    antecedent::evidence_unit!("capability", "sensitivity.matched_hidden_bias");
     let gammas = vec![1.0, 1.5, 2.0, 3.0];
     let program = compile_matched_design_sensitivity(
         MatchedDesign::Pairs {
@@ -206,6 +207,7 @@ fn evalue_of(rr: f64) -> f64 {
 
 #[test]
 fn ratio_evalues_are_the_closed_form_of_vanderweele_and_ding() {
+    antecedent::evidence_unit!("capability", "sensitivity.supplied_estimate_evalue");
     let run = |interval: EffectInterval, scale: EffectScale| {
         let program = compile_supplied_estimate_evalue(
             SuppliedEstimate::Scalar { target: scalar_target(), interval, scale },
