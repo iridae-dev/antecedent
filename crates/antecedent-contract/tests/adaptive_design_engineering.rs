@@ -268,6 +268,49 @@ fn exactly_the_delivered_cells_are_supported_with_their_own_paradigms() {
 }
 
 #[test]
+fn every_cell_is_classified_from_the_analyzer_declarations_with_registered_text() {
+    use antecedent_contract::adaptive_design::{
+        ADAPTIVE_ANALYZERS, ProcedureComponent, ProcedureRefusal, procedure_refusal,
+    };
+    for cell in procedure_cells() {
+        let handling: Vec<_> = ADAPTIVE_ANALYZERS.iter().filter(|a| a.handles(&cell)).collect();
+        match procedure_refusal(&cell) {
+            None => {
+                assert!(!handling.is_empty(), "{}", cell.identifier());
+                let CellStatus::Supported { paradigms } = procedure_status(&cell) else {
+                    panic!("{} is handled but not supported", cell.identifier());
+                };
+                for paradigm in paradigms {
+                    assert!(
+                        handling.iter().any(|a| a.serves(&cell, *paradigm)),
+                        "{} {}",
+                        cell.identifier(),
+                        paradigm.as_str()
+                    );
+                }
+            }
+            Some(refusal) => {
+                assert_ne!(
+                    refusal.text(),
+                    refusal.detail(),
+                    "{} has registered text",
+                    refusal.detail()
+                );
+                assert!(antecedent_core::reason_details::codes_of(refusal.detail()).is_some());
+                if let ProcedureRefusal::NotDelivered(component) = refusal {
+                    assert!(!component.is_delivered());
+                    assert!(refusal.owner().is_some_and(|o| o.starts_with("adaptive_inference/")));
+                }
+                if refusal == ProcedureRefusal::PairingNotSupported {
+                    assert!(ProcedureComponent::of(&cell).iter().all(|c| c.is_delivered()));
+                    assert!(handling.is_empty());
+                }
+            }
+        }
+    }
+}
+
+#[test]
 fn a_choice_outcome_has_no_assignment_among_arms() {
     for assignment in
         AssignmentFamily::ALL.iter().copied().filter(|a| *a != AssignmentFamily::FixedRandomization)

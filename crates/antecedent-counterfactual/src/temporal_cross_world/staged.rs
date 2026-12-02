@@ -23,6 +23,10 @@ use super::{
     digest_draw, digest_factual, digest_fit, digest_graph, digest_history, poll, replay,
     validate_graph,
 };
+use crate::selective::matrix::{
+    CapabilityStatus, ConditioningKind, CouplingKind, EvidenceKind, HistoryKind, MatrixRow,
+    ModelClass, PopulationKind, QuantityClass, executor_route,
+};
 use crate::selective::stages::{ExecutionStage, StageReceipt, StageStatus, WorkCounters};
 use crate::temporal_cross_world::FactualUnitHistory;
 
@@ -54,6 +58,31 @@ pub struct TemporalExecutor {
     retained: BTreeMap<String, Arc<RetainedHistories>>,
     counters: WorkCounters,
     max_retained: usize,
+}
+
+impl TemporalExecutor {
+    /// The query this executor serves: the fixed-population temporal counterfactual over two
+    /// named action histories of the two-slice additive linear-Gaussian SCM, with factual evidence
+    /// and a supplied fitted identity. The capability matrix
+    /// ([`crate::selective::matrix::rows`]) is derived from this declaration.
+    pub(crate) const SERVES: [MatrixRow; 1] = [MatrixRow {
+        id: "temporal.fixed_population_two_slice",
+        quantity: QuantityClass::Temporal,
+        model: ModelClass::AdditiveLinearTwoSlice,
+        conditioning: &[ConditioningKind::FactualEvidence],
+        history: &[HistoryKind::FixedPopulationTwoSlice],
+        evidence: &[EvidenceKind::SuppliedFittedIdentity],
+        population: PopulationKind::Single,
+        coupling: CouplingKind::SharedAbducedExogenous,
+        status: CapabilityStatus::Executed,
+        route: executor_route!(type TemporalExecutor),
+        theorem: "Fixed, fully observed, Markovian two-slice linear-Gaussian additive-noise SCM: \
+each unit's exogenous history is recovered exactly from its factual trajectory and both named \
+action histories are replayed against it (temporal_cross_world theorem).",
+        refusal_code: None,
+        refusal_detail: None,
+        remedy: "",
+    }];
 }
 
 impl Default for TemporalExecutor {

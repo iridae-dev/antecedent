@@ -22,14 +22,14 @@ test_sources = [
 status = "justified_non_algorithm"
 kind = "contract"
 rationale = "The matrix of assignment policy, outcome structure, monitoring strategy and stopping rule, with the status the engine gives each cell (supported, incoherent, pairing not supported or not delivered)."
-no_independent_algorithm = "A status table over enumerated combinations; no numerical procedure."
+no_independent_algorithm = "A classification of enumerated combinations derived from the cells each analyzer declares it handles; no numerical procedure."
 covered_by = ["adaptive_inference.analysis_contract"]
 record_sha256 = "e366f260908492d8420d59dfe0e7a16aed4048824fdda68ba54ca456d67f7a8e"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-contract/src/adaptive_design/matrix.rs"
-items = ["const ALL", "const BAYES_AND_DECISION", "const BAYES_AND_SEQUENCE", "const BAYES_DECISION_AND_SEQUENCE", "const BAYES_ONLY", "const FIXED_SAMPLE_ONLY", "const GROUP_SEQUENTIAL_ONLY", "const WEIGHTING_AND_SEQUENCE", "const WEIGHTING_ONLY", "enum CellStatus", "fn as_str", "fn identifier", "fn is_adaptive", "fn procedure_cells", "fn procedure_status", "fn supported_routes", "struct ProcedureCell"]
+items = ["const ALL", "enum CellStatus", "enum ProcedureComponent", "enum ProcedureRefusal", "fn as_str", "fn identifier", "fn is_adaptive", "fn paradigms_of", "fn procedure_cells", "fn procedure_refusal", "fn procedure_status", "fn supported_routes", "struct ProcedureCell"]
 sha256 = "396d871710cabbdc22561796c847faba674d391e8a4d7b42ec6e7ddfe7e2701d"
 
 [[non_algorithm_review.artifacts]]

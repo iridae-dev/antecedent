@@ -27,7 +27,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::adaptive_design::{
-    AdaptiveDesignContract, BoundarySidedness, InferenceParadigm, OutcomeStructure, SpendingKind,
+    AdaptiveAnalyzer, AdaptiveDesignContract, BETA_BERNOULLI_POSTERIOR, BoundarySidedness,
+    InferenceParadigm, POSTERIOR_EXPECTED_LOSS_STOPPING, REPEATED_MEASURES_WEIGHTING, SpendingKind,
     StoppingSpec,
 };
 use antecedent_core::{CanonicalWriter, ExecutionContext};
@@ -256,14 +257,15 @@ fn request_invalid(message: &str) -> AdaptiveResultError {
     }
 }
 
-/// The posterior routes count one Bernoulli outcome per unit. A unit with
-/// several measurements is a different likelihood (the participant-level
-/// procedure's), so a posterior over it is refused rather than computed from
-/// the unit's mean.
-fn require_single_outcome(contract: &AdaptiveDesignContract) -> Result<(), AdaptiveResultError> {
-    if contract.cell().outcome
-        == antecedent_contract::adaptive_design::OutcomeStructure::SingleOutcome
-    {
+/// The posterior routes count one Bernoulli outcome per unit, as their declarations
+/// ([`BETA_BERNOULLI_POSTERIOR`], [`POSTERIOR_EXPECTED_LOSS_STOPPING`]) state. A unit with
+/// several measurements is a different likelihood (the participant-level procedure's), so a
+/// posterior over it is refused rather than computed from the unit's mean.
+fn require_handled(
+    analyzer: &AdaptiveAnalyzer,
+    contract: &AdaptiveDesignContract,
+) -> Result<(), AdaptiveResultError> {
+    if analyzer.handles(&contract.cell()) {
         Ok(())
     } else {
         Err(AdaptiveResultError {
@@ -446,7 +448,7 @@ fn live_result_unit(contract: &AdaptiveDesignContract, spec: &AdaptiveResultSpec
             "adaptive_inference.decision_theoretic_stopping"
         }
         AdaptiveResultSpec::AdaptiveWeighting { .. }
-            if contract.cell().outcome == OutcomeStructure::RepeatedMeasures =>
+            if REPEATED_MEASURES_WEIGHTING.handles(&contract.cell()) =>
         {
             "adaptive_inference.repeated_measures_weighting"
         }
@@ -474,7 +476,7 @@ fn replay_adaptive_result(
     let declaration = contract.declaration();
     match spec {
         AdaptiveResultSpec::BayesianPosterior { prior_alpha, prior_beta, .. } => {
-            require_single_outcome(contract)?;
+            require_handled(&BETA_BERNOULLI_POSTERIOR, contract)?;
             let counts = arm_counts(contract, &data);
             let posterior = bayesian_posterior(*prior_alpha, *prior_beta, &counts, ctx)?;
             let values = posterior
@@ -492,7 +494,7 @@ fn replay_adaptive_result(
             })
         }
         AdaptiveResultSpec::PosteriorStopping { prior_alpha, prior_beta, .. } => {
-            require_single_outcome(contract)?;
+            require_handled(&POSTERIOR_EXPECTED_LOSS_STOPPING, contract)?;
             let rule = match declaration.stopping_rule.map(|r| r.spec) {
                 Some(StoppingSpec::PosteriorProbabilityBest { threshold }) => {
                     PosteriorRule::ProbabilityBest { threshold }

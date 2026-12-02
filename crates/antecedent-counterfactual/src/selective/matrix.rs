@@ -5,8 +5,10 @@
 //! executed here, keeps its own theorem-scoped route, or is not supported. A request
 //! outside every executed row is a **scientific** refusal that names the
 //! unmet dimension and the declaration that would open it; it is never a cache
-//! miss. The rows below are the single statement of
-//! the matrix; Python reads them through the native binding.
+//! miss. No row is listed here: each executor declares the queries it serves
+//! (`FiniteScmExecutor::SERVES`, `TemporalExecutor::SERVES` and the transported
+//! path-specific route's `SERVES`), and each unsupported row is an
+//! [`UnsupportedRow`]. Python reads them through the native binding.
 //!
 //! The matrix does not decide whether draws may be paired: a row only records
 //! that a coupling is required. The pairing decision is the one joint-law rule
@@ -265,288 +267,289 @@ impl MatrixRow {
     }
 }
 
-const FINITE_THEOREM: &str = "Markovian SCM over finite variables with independent finite \
-exogenous terms and declared mechanisms: the unit-level counterfactual joint law over worlds is \
-the push-forward of the exogenous posterior given the factual evidence (abduction-action-\
-prediction; Pearl 2009 ch. 7, Balke and Pearl 1994), enumerated exactly. Model adequacy is a \
-premise, not a check.";
+/// The route of a cross-world executor: the path of the type or function that executes its rows.
+///
+/// The item is named, not spelled: an executor renamed or moved without its declaration fails to
+/// compile.
+macro_rules! executor_route {
+    (type $item:ident) => {{
+        const _: ::core::marker::PhantomData<$item> = ::core::marker::PhantomData;
+        concat!(module_path!(), "::", stringify!($item))
+    }};
+    (fn $item:ident) => {{
+        const _: () = {
+            let _ = $item;
+        };
+        concat!(module_path!(), "::", stringify!($item))
+    }};
+}
+pub(crate) use executor_route;
 
-const SHARED_THEOREM: &str = "Fully declared SCM over finite variables in which an exogenous \
-term may feed several mechanisms, with every mechanism and every finite exogenous law declared: \
-the unit-level counterfactual joint law over worlds is the push-forward of the joint exogenous \
-posterior given the factual evidence (abduction-action-prediction; Pearl 2009 ch. 7, Balke and \
-Pearl 1994), enumerated exactly over the joint exogenous states. A shared term takes one value \
-that every mechanism reading it sees in every world, so latent confounding raises no \
-identification question when the model is declared. Model adequacy is a premise, not a check.";
+/// A cross-world request no executor serves, refused with its own reason.
+///
+/// Each refusal is a scientific statement (the theorem that is missing and what would supply it),
+/// with its detail registered in `contract/reason_details.toml`.
+#[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
+#[non_exhaustive]
+pub enum UnsupportedRow {
+    /// Cross-world execution in a target population other than the declared one.
+    TransportedCrossWorld,
+    /// Latent confounding whose mechanisms and exogenous law are not declared.
+    SemiMarkovian,
+    /// A nonparametric ADMG with no declared mechanisms.
+    NonparametricAdmg,
+    /// Factual evidence from a history other than the declared one.
+    IncompatibleHistory,
+    /// A stochastic, soft or policy intervention.
+    SoftIntervention,
+    /// Mechanisms to be fitted from data.
+    FitFromData,
+}
 
-/// Every row, in a fixed order.
-static ALL_ROWS: [MatrixRow; 14] = [
-    MatrixRow {
-        id: "counterfactual.finite_markovian_scm.marginal",
-        quantity: QuantityClass::CounterfactualMarginal,
-        model: ModelClass::FiniteMarkovianScm,
-        conditioning: &[ConditioningKind::NoEvidence, ConditioningKind::FactualEvidence],
-        history: &[HistoryKind::NoHistory],
-        evidence: &[EvidenceKind::DeclaredMechanisms],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::NotRequired,
-        status: CapabilityStatus::Executed,
-        route: "antecedent_counterfactual::selective::FiniteScmExecutor",
-        theorem: FINITE_THEOREM,
-        refusal_code: None,
-        refusal_detail: None,
-        remedy: "",
-    },
-    MatrixRow {
-        id: "counterfactual.finite_markovian_scm.joint",
-        quantity: QuantityClass::CounterfactualJoint,
-        model: ModelClass::FiniteMarkovianScm,
-        conditioning: &[ConditioningKind::NoEvidence, ConditioningKind::FactualEvidence],
-        history: &[HistoryKind::NoHistory],
-        evidence: &[EvidenceKind::DeclaredMechanisms],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::Executed,
-        route: "antecedent_counterfactual::selective::FiniteScmExecutor",
-        theorem: FINITE_THEOREM,
-        refusal_code: None,
-        refusal_detail: None,
-        remedy: "",
-    },
-    MatrixRow {
-        id: "natural_path_specific.finite_markovian_scm",
-        quantity: QuantityClass::NaturalPathSpecific,
-        model: ModelClass::FiniteMarkovianScm,
-        conditioning: &[ConditioningKind::NoEvidence, ConditioningKind::FactualEvidence],
-        history: &[HistoryKind::NoHistory],
-        evidence: &[EvidenceKind::DeclaredMechanisms],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::Executed,
-        route: "antecedent_counterfactual::selective::FiniteScmExecutor",
-        theorem: "As the finite Markovian row; a world reads a parent from another world \
-(nested counterfactual, Pearl 2001 natural effects) and every world reads one exogenous \
-posterior state, so the contrast is computed from coupled worlds only.",
-        refusal_code: None,
-        refusal_detail: None,
-        remedy: "",
-    },
-    MatrixRow {
-        id: "temporal.fixed_population_two_slice",
-        quantity: QuantityClass::Temporal,
-        model: ModelClass::AdditiveLinearTwoSlice,
-        conditioning: &[ConditioningKind::FactualEvidence],
-        history: &[HistoryKind::FixedPopulationTwoSlice],
-        evidence: &[EvidenceKind::SuppliedFittedIdentity],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::Executed,
-        route: "antecedent_counterfactual::temporal_cross_world::staged::TemporalExecutor",
-        theorem: "Fixed, fully observed, Markovian two-slice linear-Gaussian additive-noise SCM: \
-each unit's exogenous history is recovered exactly from its factual trajectory and both named \
-action histories are replayed against it (temporal_cross_world theorem).",
-        refusal_code: None,
-        refusal_detail: None,
-        remedy: "",
-    },
-    MatrixRow {
-        id: "transported.path_specific_static_additive_linear",
-        quantity: QuantityClass::TransportedCrossWorld,
-        model: ModelClass::AdditiveLinearStaticTransported,
-        conditioning: &[ConditioningKind::NoEvidence],
-        history: &[HistoryKind::NoHistory],
-        evidence: &[EvidenceKind::SuppliedFittedIdentity],
-        population: PopulationKind::Transported,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::ExistingTheoremRoute,
-        route: "antecedent_counterfactual::transported_path_specific::\
-evaluate_transported_path_specific",
-        theorem: "Selection nodes only into covariates or the treatment, additive noise, \
-invariant noise law, support inclusion (transported_path_specific theorem). It keeps its own \
-boundary and does not abduce a target-population factual unit.",
-        refusal_code: None,
-        refusal_detail: None,
-        remedy: "",
-    },
-    MatrixRow {
-        id: "transported.cross_world_execution",
-        quantity: QuantityClass::TransportedCrossWorld,
-        model: ModelClass::FiniteMarkovianScm,
-        conditioning: &[],
-        history: &[],
-        evidence: &[],
-        population: PopulationKind::Transported,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::NotSupported,
-        route: "none",
-        theorem: "No joint theorem composes a transport support with factual abduction in a \
+impl UnsupportedRow {
+    /// Every unsupported row, in the order [`decide`] checks them.
+    pub const ALL: [Self; 6] = [
+        Self::TransportedCrossWorld,
+        Self::SemiMarkovian,
+        Self::NonparametricAdmg,
+        Self::IncompatibleHistory,
+        Self::SoftIntervention,
+        Self::FitFromData,
+    ];
+
+    /// Whether `request` falls in this row.
+    #[must_use]
+    pub fn refuses(self, request: &MatrixRequest) -> bool {
+        match self {
+            Self::TransportedCrossWorld => request.population == PopulationKind::Transported,
+            Self::SemiMarkovian => request.model == ModelClass::SemiMarkovian,
+            Self::NonparametricAdmg => request.model == ModelClass::NonparametricAdmg,
+            Self::IncompatibleHistory => request.history == HistoryKind::Incompatible,
+            Self::SoftIntervention => request.interventions == InterventionKind::Soft,
+            Self::FitFromData => request.evidence == EvidenceKind::DataToFit,
+        }
+    }
+
+    /// The row of the matrix this refusal states.
+    #[must_use]
+    pub const fn row(self) -> MatrixRow {
+        use antecedent_core::reason_details::cross_world_execution as detail;
+        let (id, quantity, model, population, coupling) = match self {
+            Self::TransportedCrossWorld => (
+                "transported.cross_world_execution",
+                QuantityClass::TransportedCrossWorld,
+                ModelClass::FiniteMarkovianScm,
+                PopulationKind::Transported,
+                CouplingKind::SharedAbducedExogenous,
+            ),
+            Self::SemiMarkovian => (
+                "model.semi_markovian",
+                QuantityClass::CounterfactualJoint,
+                ModelClass::SemiMarkovian,
+                PopulationKind::Single,
+                CouplingKind::SharedAbducedExogenous,
+            ),
+            Self::NonparametricAdmg => (
+                "model.nonparametric_admg",
+                QuantityClass::CounterfactualJoint,
+                ModelClass::NonparametricAdmg,
+                PopulationKind::Single,
+                CouplingKind::SharedAbducedExogenous,
+            ),
+            Self::IncompatibleHistory => (
+                "history.incompatible",
+                QuantityClass::Temporal,
+                ModelClass::AdditiveLinearTwoSlice,
+                PopulationKind::Single,
+                CouplingKind::SharedAbducedExogenous,
+            ),
+            Self::SoftIntervention => (
+                "intervention.soft",
+                QuantityClass::CounterfactualMarginal,
+                ModelClass::FiniteMarkovianScm,
+                PopulationKind::Single,
+                CouplingKind::NotRequired,
+            ),
+            Self::FitFromData => (
+                "evidence.fit_from_data",
+                QuantityClass::CounterfactualMarginal,
+                ModelClass::FiniteMarkovianScm,
+                PopulationKind::Single,
+                CouplingKind::NotRequired,
+            ),
+        };
+        let (theorem, code, refusal, remedy) = match self {
+            Self::TransportedCrossWorld => (
+                "No joint theorem composes a transport support with factual abduction in a \
 target population: a transport identification supplies no abduction, shared-noise or per-world \
 receipts, and abduction in the source population is not abduction of a target unit.",
-        refusal_code: Some("route_not_supported"),
-        refusal_detail: Some(antecedent_core::reason_details::cross_world_execution::NO_TRANSPORTED_ROW_DERIVATION),
-        remedy: "supply a transport support for the quantity, a fixed-population cross-world \
+                antecedent_core::reason_code!("route_not_supported"),
+                detail::NO_TRANSPORTED_ROW_DERIVATION,
+                "supply a transport support for the quantity, a fixed-population cross-world \
 support, and the cross-population invariance of the exogenous law with target-population \
 factual evidence; the static additive linear case has its own theorem-scoped route",
-    },
-    MatrixRow {
-        id: "model.semi_markovian",
-        quantity: QuantityClass::CounterfactualJoint,
-        model: ModelClass::SemiMarkovian,
-        conditioning: &[],
-        history: &[],
-        evidence: &[],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::NotSupported,
-        route: "none",
-        theorem: "Latent confounding whose mechanisms and exogenous law are not declared, or are \
+            ),
+            Self::SemiMarkovian => (
+                "Latent confounding whose mechanisms and exogenous law are not declared, or are \
 to be fitted from observational data, does not identify a cross-world joint law; the same \
 shared exogenous term is executed when every mechanism and law is declared.",
-        refusal_code: Some("cross_world_not_identified"),
-        refusal_detail: Some(antecedent_core::reason_details::cross_world_execution::LATENT_CONFOUNDING_NOT_IDENTIFIED),
-        remedy: "declare every mechanism and the finite law of every exogenous term (a fully \
+                antecedent_core::reason_code!("cross_world_not_identified"),
+                detail::LATENT_CONFOUNDING_NOT_IDENTIFIED,
+                "declare every mechanism and the finite law of every exogenous term (a fully \
 declared finite SCM may share an exogenous term between mechanisms), or use an identification \
 route that accepts the latent structure",
-    },
-    MatrixRow {
-        id: "model.nonparametric_admg",
-        quantity: QuantityClass::CounterfactualJoint,
-        model: ModelClass::NonparametricAdmg,
-        conditioning: &[],
-        history: &[],
-        evidence: &[],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::NotSupported,
-        route: "none",
-        theorem: "A cross-world joint law is not identified by a graph alone; mechanisms and \
+            ),
+            Self::NonparametricAdmg => (
+                "A cross-world joint law is not identified by a graph alone; mechanisms and \
 a noise law must be declared.",
-        refusal_code: Some("cross_world_not_identified"),
-        refusal_detail: Some(antecedent_core::reason_details::cross_world_execution::MECHANISMS_NOT_DECLARED),
-        remedy: "declare the mechanisms and the exogenous law (a fully declared finite SCM or the \
+                antecedent_core::reason_code!("cross_world_not_identified"),
+                detail::MECHANISMS_NOT_DECLARED,
+                "declare the mechanisms and the exogenous law (a fully declared finite SCM or the \
 two-slice additive linear model), or ask an interventional rather than a cross-world question",
-    },
-    MatrixRow {
-        id: "history.incompatible",
-        quantity: QuantityClass::Temporal,
-        model: ModelClass::AdditiveLinearTwoSlice,
-        conditioning: &[],
-        history: &[],
-        evidence: &[],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::NotSupported,
-        route: "none",
-        theorem: "Mechanisms hold for the history or regime they were declared under; factual \
+            ),
+            Self::IncompatibleHistory => (
+                "Mechanisms hold for the history or regime they were declared under; factual \
 evidence from another history needs a new compatibility and identification check.",
-        refusal_code: Some("route_not_supported"),
-        refusal_detail: Some(antecedent_core::reason_details::cross_world_execution::INCOMPATIBLE_HISTORY),
-        remedy: "declare the mechanisms for the history the evidence was gathered under, or \
+                antecedent_core::reason_code!("route_not_supported"),
+                detail::INCOMPATIBLE_HISTORY,
+                "declare the mechanisms for the history the evidence was gathered under, or \
 establish and supply the invariance of the mechanisms across the two histories",
-    },
-    MatrixRow {
-        id: "intervention.soft",
-        quantity: QuantityClass::CounterfactualMarginal,
-        model: ModelClass::FiniteMarkovianScm,
-        conditioning: &[],
-        history: &[],
-        evidence: &[],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::NotRequired,
-        status: CapabilityStatus::NotSupported,
-        route: "none",
-        theorem: "Worlds are defined by hard interventions; a stochastic or policy intervention \
+            ),
+            Self::SoftIntervention => (
+                "Worlds are defined by hard interventions; a stochastic or policy intervention \
 adds a randomization law whose coupling across worlds is not declared.",
-        refusal_code: Some("route_not_supported"),
-        refusal_detail: Some(antecedent_core::reason_details::cross_world_execution::SOFT_INTERVENTION),
-        remedy: "express each world as hard interventions, or declare the intervention's own \
+                antecedent_core::reason_code!("route_not_supported"),
+                detail::SOFT_INTERVENTION,
+                "express each world as hard interventions, or declare the intervention's own \
 exogenous term as part of the SCM",
-    },
-    MatrixRow {
-        id: "evidence.fit_from_data",
-        quantity: QuantityClass::CounterfactualMarginal,
-        model: ModelClass::FiniteMarkovianScm,
-        conditioning: &[],
-        history: &[],
-        evidence: &[],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::NotRequired,
-        status: CapabilityStatus::NotSupported,
-        route: "none",
-        theorem: "A finite SCM's exogenous law is not identified from observational data alone \
+            ),
+            Self::FitFromData => (
+                "A finite SCM's exogenous law is not identified from observational data alone \
 (response-type mass is partially identified); fitting it needs declared constraints.",
-        refusal_code: Some("route_not_supported"),
-        refusal_detail: Some(antecedent_core::reason_details::cross_world_execution::FINITE_FITTING_NOT_EXECUTED),
-        remedy: "declare the mechanisms and the exogenous law, or use the partial-identification \
+                antecedent_core::reason_code!("route_not_supported"),
+                detail::FINITE_FITTING_NOT_EXECUTED,
+                "declare the mechanisms and the exogenous law, or use the partial-identification \
 route that returns bounds on the counterfactual",
-    },
-    MatrixRow {
-        id: "counterfactual.finite_shared_exogenous_scm.marginal",
-        quantity: QuantityClass::CounterfactualMarginal,
-        model: ModelClass::FiniteSharedExogenousScm,
-        conditioning: &[ConditioningKind::NoEvidence, ConditioningKind::FactualEvidence],
-        history: &[HistoryKind::NoHistory],
-        evidence: &[EvidenceKind::DeclaredMechanisms],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::NotRequired,
-        status: CapabilityStatus::Executed,
-        route: "antecedent_counterfactual::selective::FiniteScmExecutor",
-        theorem: SHARED_THEOREM,
-        refusal_code: None,
-        refusal_detail: None,
-        remedy: "",
-    },
-    MatrixRow {
-        id: "counterfactual.finite_shared_exogenous_scm.joint",
-        quantity: QuantityClass::CounterfactualJoint,
-        model: ModelClass::FiniteSharedExogenousScm,
-        conditioning: &[ConditioningKind::NoEvidence, ConditioningKind::FactualEvidence],
-        history: &[HistoryKind::NoHistory],
-        evidence: &[EvidenceKind::DeclaredMechanisms],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::Executed,
-        route: "antecedent_counterfactual::selective::FiniteScmExecutor",
-        theorem: SHARED_THEOREM,
-        refusal_code: None,
-        refusal_detail: None,
-        remedy: "",
-    },
-    MatrixRow {
-        id: "natural_path_specific.finite_shared_exogenous_scm",
-        quantity: QuantityClass::NaturalPathSpecific,
-        model: ModelClass::FiniteSharedExogenousScm,
-        conditioning: &[ConditioningKind::NoEvidence, ConditioningKind::FactualEvidence],
-        history: &[HistoryKind::NoHistory],
-        evidence: &[EvidenceKind::DeclaredMechanisms],
-        population: PopulationKind::Single,
-        coupling: CouplingKind::SharedAbducedExogenous,
-        status: CapabilityStatus::Executed,
-        route: "antecedent_counterfactual::selective::FiniteScmExecutor",
-        theorem: "As the shared-exogenous finite row; a world reads a parent from another \
-world (nested counterfactual, Pearl 2001 natural effects) and every world reads one joint \
-exogenous posterior state, so the contrast is computed from coupled worlds only.",
-        refusal_code: None,
-        refusal_detail: None,
-        remedy: "",
-    },
+            ),
+        };
+        MatrixRow {
+            id,
+            quantity,
+            model,
+            conditioning: &[],
+            history: &[],
+            evidence: &[],
+            population,
+            coupling,
+            status: CapabilityStatus::NotSupported,
+            route: "none",
+            theorem,
+            refusal_code: Some(code),
+            refusal_detail: Some(refusal),
+            remedy,
+        }
+    }
+
+    /// The refusal of a request in this row.
+    #[must_use]
+    pub fn refusal(self) -> MatrixRefusal {
+        let row = self.row();
+        MatrixRefusal {
+            code: row.refusal_code.unwrap_or(antecedent_core::reason_code!("route_not_supported")),
+            detail: row.refusal_detail.unwrap_or(
+                antecedent_core::reason_details::cross_world_execution::CELL_NOT_IN_MATRIX,
+            ),
+            subject: row.id,
+            remedy: row.remedy,
+            missing: Vec::new(),
+        }
+    }
+}
+
+/// The rows each executor declares it serves, then the unsupported rows.
+const DECLARED: [&[MatrixRow]; 4] = [
+    &super::FiniteScmExecutor::SERVES,
+    &crate::temporal_cross_world::staged::TemporalExecutor::SERVES,
+    &crate::transported_path_specific::SERVES,
+    &UNSUPPORTED_ROWS,
 ];
+
+const UNSUPPORTED_ROWS: [MatrixRow; 6] = {
+    let mut out = [UnsupportedRow::ALL[0].row(); 6];
+    let mut i = 1;
+    while i < out.len() {
+        out[i] = UnsupportedRow::ALL[i].row();
+        i += 1;
+    }
+    out
+};
+
+const ROW_COUNT: usize = {
+    let mut count = 0;
+    let mut i = 0;
+    while i < DECLARED.len() {
+        count += DECLARED[i].len();
+        i += 1;
+    }
+    count
+};
+
+/// Whether a row predates the shared-exogenous-term model class (it is in [`ROWS`]).
+const fn is_released(row: &MatrixRow) -> bool {
+    !matches!(row.model, ModelClass::FiniteSharedExogenousScm)
+}
+
+/// Every declared row: the released rows first, then the rest, each in declaration order, so
+/// [`ROWS`] is a prefix of [`rows`].
+static ALL_ROWS: [MatrixRow; ROW_COUNT] = {
+    let mut out = [UNSUPPORTED_ROWS[0]; ROW_COUNT];
+    let mut next = 0;
+    let mut pass = 0;
+    while pass < 2 {
+        let mut group = 0;
+        while group < DECLARED.len() {
+            let mut i = 0;
+            while i < DECLARED[group].len() {
+                let row = DECLARED[group][i];
+                if is_released(&row) == (pass == 0) {
+                    out[next] = row;
+                    next += 1;
+                }
+                i += 1;
+            }
+            group += 1;
+        }
+        pass += 1;
+    }
+    out
+};
+
+const RELEASED_COUNT: usize = {
+    let mut count = 0;
+    let mut i = 0;
+    while i < ROW_COUNT {
+        if is_released(&ALL_ROWS[i]) {
+            count += 1;
+        }
+        i += 1;
+    }
+    count
+};
 
 /// The rows that predate the shared-exogenous-term model class, in their fixed order.
 ///
 /// New rows are appended to the full matrix ([`rows`]); this array keeps its released length
 /// so existing code that names it keeps compiling.
-pub static ROWS: [MatrixRow; 11] = leading_rows(&ALL_ROWS);
-
-const fn leading_rows(all: &[MatrixRow; 14]) -> [MatrixRow; 11] {
-    let mut out = [all[0]; 11];
+pub static ROWS: [MatrixRow; 11] = {
+    assert!(RELEASED_COUNT == 11, "the released rows keep their length");
+    let mut out = [ALL_ROWS[0]; 11];
     let mut i = 1;
     while i < 11 {
-        out[i] = all[i];
+        out[i] = ALL_ROWS[i];
         i += 1;
     }
     out
-}
+};
 
 /// Every row of the matrix.
 #[must_use]
@@ -591,19 +594,6 @@ pub struct MatrixRefusal {
 /// A supported row or a typed refusal.
 pub type MatrixDecision = Result<&'static MatrixRow, MatrixRefusal>;
 
-fn closed(id: &'static str) -> MatrixRefusal {
-    let row = ALL_ROWS.iter().find(|r| r.id == id).unwrap_or(&ALL_ROWS[5]);
-    MatrixRefusal {
-        code: row.refusal_code.unwrap_or(antecedent_core::reason_code!("route_not_supported")),
-        detail: row
-            .refusal_detail
-            .unwrap_or(antecedent_core::reason_details::cross_world_execution::CELL_NOT_IN_MATRIX),
-        subject: row.id,
-        remedy: row.remedy,
-        missing: Vec::new(),
-    }
-}
-
 fn transported_refusal() -> MatrixRefusal {
     let prerequisites = TransportedCounterfactualPrerequisites {
         fixed_population_support: true,
@@ -613,7 +603,7 @@ fn transported_refusal() -> MatrixRefusal {
         prerequisites.missing_gates().iter().map(|g| g.name().to_owned()).collect();
     missing.push("target_population_abduction_receipt".to_owned());
     missing.push("shared_exogenous_invariance_across_populations".to_owned());
-    MatrixRefusal { missing, ..closed("transported.cross_world_execution") }
+    MatrixRefusal { missing, ..UnsupportedRow::TransportedCrossWorld.refusal() }
 }
 
 /// Decide a request against the matrix.
@@ -630,19 +620,10 @@ pub fn decide(request: &MatrixRequest) -> MatrixDecision {
         });
         return own.ok_or_else(transported_refusal);
     }
-    match request.model {
-        ModelClass::SemiMarkovian => return Err(closed("model.semi_markovian")),
-        ModelClass::NonparametricAdmg => return Err(closed("model.nonparametric_admg")),
-        _ => {}
-    }
-    if request.history == HistoryKind::Incompatible {
-        return Err(closed("history.incompatible"));
-    }
-    if request.interventions == InterventionKind::Soft {
-        return Err(closed("intervention.soft"));
-    }
-    if request.evidence == EvidenceKind::DataToFit {
-        return Err(closed("evidence.fit_from_data"));
+    if let Some(unsupported) =
+        UnsupportedRow::ALL.into_iter().find(|unsupported| unsupported.refuses(request))
+    {
+        return Err(unsupported.refusal());
     }
     let candidates = || {
         ALL_ROWS.iter().filter(|r| {
@@ -696,6 +677,30 @@ mod tests {
             assert_eq!(row.refusal_code.is_some(), closed, "{}", row.id);
             assert_eq!(row.refusal_detail.is_some(), closed, "{}", row.id);
             assert_eq!(!row.remedy.is_empty(), closed, "{}", row.id);
+        }
+    }
+
+    #[test]
+    fn executed_rows_are_the_executor_declarations_and_refusals_are_typed() {
+        let declared: Vec<&str> =
+            DECLARED.iter().flat_map(|rows| rows.iter().map(|r| r.id)).collect();
+        let listed: Vec<&str> = ALL_ROWS.iter().map(|r| r.id).collect();
+        assert_eq!(declared.len(), listed.len());
+        for id in &declared {
+            assert!(listed.contains(id), "{id}");
+        }
+        assert_eq!(
+            &ALL_ROWS[..ROWS.len()].iter().map(|r| r.id).collect::<Vec<_>>(),
+            &ROWS.iter().map(|r| r.id).collect::<Vec<_>>()
+        );
+        for row in &ALL_ROWS {
+            let executed = row.status != CapabilityStatus::NotSupported;
+            assert_eq!(row.route != "none", executed, "{}", row.id);
+        }
+        for unsupported in UnsupportedRow::ALL {
+            let refusal = unsupported.refusal();
+            assert_eq!(refusal.subject, unsupported.row().id);
+            assert_eq!(Some(refusal.detail), unsupported.row().refusal_detail);
         }
     }
 
