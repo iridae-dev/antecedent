@@ -6,22 +6,12 @@ use std::sync::OnceLock;
 
 use serde::Deserialize;
 
-use super::{NaRule, SupportedCell};
+use super::SupportedCell;
 
 // Private smoke builds only. The trace runner binds these exact bytes into its receipt.
 #[cfg(antecedent_trace_attribution)]
 const SNAPSHOT: &str =
     include_str!(concat!(env!("ANTECEDENT_ATTRIBUTION_SNAPSHOT_ROOT"), "/support_matrix.json"));
-
-#[cfg(antecedent_trace_attribution)]
-pub(in crate::support) fn na_rules() -> &'static [NaRule] {
-    matrix().na_rules
-}
-
-#[cfg(antecedent_trace_attribution)]
-pub(in crate::support) fn closed_rules() -> &'static [NaRule] {
-    matrix().closed_rules
-}
 
 #[cfg(antecedent_trace_attribution)]
 pub(in crate::support) fn supported() -> &'static [SupportedCell] {
@@ -30,8 +20,6 @@ pub(in crate::support) fn supported() -> &'static [SupportedCell] {
 
 #[derive(Default)]
 struct Matrix {
-    na_rules: &'static [NaRule],
-    closed_rules: &'static [NaRule],
     supported: &'static [SupportedCell],
     /// Supported rows by full five-axis coordinate (coordinate order), so a
     /// lookup is one hash instead of a scan of every row.
@@ -116,32 +104,13 @@ fn build(snapshot: &str) -> Matrix {
                 ([row.query, row.graph_class, row.structure, row.inference, row.validation], row)
             })
             .collect();
-        Matrix {
-            na_rules: leak_slice(raw.na_rules.into_iter().map(NaRule::from_raw).collect()),
-            closed_rules: leak_slice(raw.closed_rules.into_iter().map(NaRule::from_raw).collect()),
-            supported,
-            by_coordinate,
-            candidates,
-            refused,
-        }
+        Matrix { supported, by_coordinate, candidates, refused }
     }
 }
 
 #[derive(Deserialize)]
 struct RawMatrix {
-    na_rules: Vec<RawRule>,
-    closed_rules: Vec<RawRule>,
     supported: Vec<RawSupported>,
-}
-
-#[derive(Deserialize)]
-struct RawRule {
-    queries: Option<Vec<String>>,
-    graph_classes: Option<Vec<String>>,
-    structures: Option<Vec<String>>,
-    inferences: Option<Vec<String>>,
-    validations: Option<Vec<String>>,
-    reason: String,
 }
 
 #[derive(Deserialize)]
@@ -160,19 +129,6 @@ struct RawSupported {
     /// Why a `not_supported` row was refused. Empty when the snapshot does not say.
     #[serde(default)]
     missing_evidence: Vec<String>,
-}
-
-impl NaRule {
-    fn from_raw(raw: RawRule) -> Self {
-        Self {
-            queries: opt_strs(raw.queries),
-            graph_classes: opt_strs(raw.graph_classes),
-            structures: opt_strs(raw.structures),
-            inferences: opt_strs(raw.inferences),
-            validations: opt_strs(raw.validations),
-            reason: leak_str(raw.reason),
-        }
-    }
 }
 
 impl RawSupported {
@@ -222,10 +178,6 @@ fn leak_strs(items: Vec<String>) -> &'static [&'static str] {
     leak_slice(items.into_iter().map(leak_str).collect())
 }
 
-fn opt_strs(items: Option<Vec<String>>) -> Option<&'static [&'static str]> {
-    items.map(leak_strs)
-}
-
 #[cfg(test)]
 mod tests {
     use super::build;
@@ -243,7 +195,7 @@ mod tests {
     #[test]
     fn a_not_supported_unit_in_the_snapshot_is_not_admitted() {
         let snapshot = format!(
-            r#"{{"na_rules":[],"closed_rules":[],"supported":[{},{},{}]}}"#,
+            r#"{{"supported":[{},{},{}]}}"#,
             cell("A", Some("not_supported")),
             cell("B", Some("supported"))
                 .replace(r#""status":"supported""#, r#""status":"supported","candidate":true"#),
@@ -263,8 +215,7 @@ mod tests {
         let row = cell("A", Some("supported"))
             .replace(r#""status":"supported""#, r#""status":"supported","candidate":true"#);
         let conflicting = row.replace(r#""status":"supported""#, r#""status":"not_supported""#);
-        let duplicate =
-            format!(r#"{{"na_rules":[],"closed_rules":[],"supported":[{row},{conflicting}]}}"#);
+        let duplicate = format!(r#"{{"supported":[{row},{conflicting}]}}"#);
         for snapshot in [duplicate.as_str(), "{"] {
             let matrix = build(snapshot);
             assert!(matrix.by_coordinate.is_empty());
@@ -278,9 +229,7 @@ mod tests {
     fn an_owed_recipe_is_supported_only_in_a_development_build() {
         let row = cell("A", Some("not_supported"));
         let row = row.trim_end_matches('}');
-        let snapshot = format!(
-            r#"{{"na_rules":[],"closed_rules":[],"supported":[{row},"candidate":true}}]}}"#,
-        );
+        let snapshot = format!(r#"{{"supported":[{row},"candidate":true}}]}}"#,);
         let matrix = build(&snapshot);
         let key = ["A", "Dag", "explicit", "Frequentist", "none"];
         assert!(matrix.candidates.contains(&key));
@@ -296,16 +245,6 @@ mod tests {
         let snapshot = include_str!("../../../data/support_matrix.json");
         let raw = serde_json::from_str::<super::RawMatrix>(snapshot).expect("valid matrix JSON");
         let parsed = build(snapshot);
-        let rule = |rule: &super::NaRule| {
-            (
-                rule.queries,
-                rule.graph_classes,
-                rule.structures,
-                rule.inferences,
-                rule.validations,
-                rule.reason,
-            )
-        };
         let cell = |cell: &super::SupportedCell| {
             (
                 [cell.query, cell.graph_class, cell.structure, cell.inference, cell.validation],
@@ -313,8 +252,6 @@ mod tests {
                 cell.estimators,
             )
         };
-        assert!(compiled::na_rules().iter().map(rule).eq(parsed.na_rules.iter().map(rule)));
-        assert!(compiled::closed_rules().iter().map(rule).eq(parsed.closed_rules.iter().map(rule)));
         assert!(compiled::supported().iter().map(cell).eq(parsed.supported.iter().map(cell)));
         for row in raw.supported {
             let key = [

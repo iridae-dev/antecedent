@@ -6,6 +6,7 @@ from pathlib import Path
 import route_behaviour as rb
 from capability_source import Lit
 
+LOWERED = {"r.one"}
 DETAILS = {"ns.a": ["invalid_argument"], "ns.b": ["transport_not_certified", "invalid_argument"]}
 
 
@@ -19,7 +20,6 @@ def emitted(*details, code=None):
 def record(**extra):
     return {
         "id": "r.one",
-        "status": "supported",
         "inference_claim": "point_only",
         "refusals": [{"detail": "ns.a"}, {"detail": "ns.b", "when": "only here"}],
         "routes": [
@@ -33,7 +33,7 @@ def record(**extra):
 
 class Derive(unittest.TestCase):
     def test_pairs_come_from_the_registry_and_routes_from_the_record(self):
-        data, problems = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"))
+        data, problems = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"), LOWERED)
         self.assertEqual(problems, [])
         self.assertEqual(
             data["r.one"]["refusals"],
@@ -45,22 +45,22 @@ class Derive(unittest.TestCase):
 
     def test_an_unregistered_detail_and_an_unlisted_proven_code_are_problems(self):
         rec = record(refusals=[{"detail": "ns.zzz"}, {"detail": "ns.a"}])
-        _, problems = rb.derive([rec], DETAILS, emitted("ns.a", code="not_supported"))
+        _, problems = rb.derive([rec], DETAILS, emitted("ns.a", code="not_supported"), LOWERED)
         self.assertTrue(any("ns.zzz is not in" in p for p in problems))
         self.assertTrue(any("not_supported" in p and "does not list" in p for p in problems))
 
-    def test_a_not_supported_record_has_no_derived_refusals(self):
-        data, _ = rb.derive([record(status="not_supported")], DETAILS, {})
+    def test_a_record_no_route_runs_under_has_no_derived_refusals(self):
+        data, _ = rb.derive([record()], DETAILS, {}, set())
         self.assertNotIn("refusals", data["r.one"])
 
 
 class RenderAndMerge(unittest.TestCase):
     def test_render_parse_round_trip(self):
-        data, _ = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"))
+        data, _ = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"), LOWERED)
         self.assertEqual(rb.parse(rb.render(data)), data)
 
     def test_materialise_gives_rows_their_codes_and_rejects_restated_ones(self):
-        data, _ = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"))
+        data, _ = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"), LOWERED)
         rec = record()
         self.assertEqual(rb.materialise_refusals([rec], data), [])
         self.assertEqual([(r["code"], r["detail"]) for r in rec["refusals"]][:2],
@@ -70,7 +70,7 @@ class RenderAndMerge(unittest.TestCase):
         self.assertTrue(rb.materialise_refusals([rec], data))
 
     def test_stage_rows_merge_and_may_not_restate(self):
-        data, _ = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"))
+        data, _ = rb.derive([record()], DETAILS, emitted("ns.a", "ns.b"), LOWERED)
         stages = {"routes": [{"route": "p.run", "notes": "n"}, {"route": "other", "stage": "identify", "status": "supported"}]}
         rows, problems = rb.stage_routes(Path("."), stages, data)
         self.assertEqual(problems, [])
@@ -94,7 +94,7 @@ class Committed(unittest.TestCase):
         self.assertEqual(set(generated), {r["id"] for r in records})
         for r in records:
             self.assertEqual([x["route"] for x in generated[r["id"]]["routes"]], [x["name"] for x in rb.owned_routes(r)])
-            self.assertTrue(all("code" not in row for row in r.get("refusals") or []) or r["status"] != "supported")
+            self.assertTrue(all("code" not in row for row in r.get("refusals") or []) or not generated[r["id"]]["lowered"])
 
     def test_load_stage_routes_reads_generated_status(self):
         from _repo import REPO_ROOT, load_toml

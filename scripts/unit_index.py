@@ -1,29 +1,26 @@
 #!/usr/bin/env python3
-"""One evidence record per executable unit (ADR 0031): `assurance/unit_index.json`.
+"""One evidence record per executable unit (ADR 0031, 0032): `assurance/unit_index.json`.
 
     python3 scripts/unit_index.py            # write assurance/unit_index.json
 
 `scripts/gate_evidence_closure.py` fails when the committed index differs from a rebuild.
 
-A unit is a support-matrix cell, a construction on a cell (`<cell>#<key>`, from
-`CONSTRUCTION_CHECKS` in crates/antecedent/src/analysis/builder/finish.rs), a graphless
-row or a capability record that is not an alias of cells or rows. Its record is a straight
-join, computed and never edited:
+A unit is what the compiler lowers (`derived_units`, the generated unit files): a matrix
+coordinate with a compile recipe, a construction on it (`<cell>#<key>`), a graphless route or a
+capability route's unit. A record no compiled route runs under is not a unit; its checks are
+operation assurance. A unit's record is a straight join, computed and never edited:
 
-  claim        digest of the unit's claim-source row
-  scientific   the recorded passes of the checks its claim source cites, and the passes
-               whose test executed the unit (assurance/evidence_links.json)
+  claim        digest of the unit's claim source: its derived row and the text of its claim
+  scientific   the recorded passes whose test returned the unit or declared it
+               (assurance/evidence_links.json), and a construction's exact check
   calibration  the coverage records whose test executed the unit
   calibration_reason
                why the unit states no calibration, derived for cells and constructions:
-               `no_interval_reported` when the cell declares `interval = ["none"]`,
+               `no_interval_reported` when every traced run of the cell reported no interval,
                `estimator_grid_not_measured` when it publishes an interval and no record
-               measures it. Graphless rows and capability records still declare theirs.
+               measures it; the same for a graphless route. Capability records still declare
+               theirs.
   state        derived support status (embedded snapshot) and calibration state
-
-Lower-layer method propositions own their exact independent assertion passes in
-their reviewed source scope. These rows carry scientific currency without crediting
-a facade publication or adding a product-performance claim.
 
 Support reads only `scientific`; `calibration` annotates. A coverage record whose test ran
 under trace but reached no supported unit is `unadmitted`, with the units its test refused:
@@ -211,29 +208,15 @@ def selector(test: str, name: str) -> str | None:
 
 @cache
 def cited_passes() -> dict[tuple[str, str], set[str]]:
-    """Unit -> the selectors of the checks its claim source cites."""
+    """Unit -> the selectors of the checks named beside its declaration in Rust: a raw native
+    product's independent check. No claim cites a check (ADR 0032)."""
     import gate_support as gs
 
     out: dict[tuple[str, str], set[str]] = {}
-
-    def cite(key: tuple[str, str], test: object, name: object) -> None:
-        found = selector(str(test), str(name)) if test and name else None
-        out.setdefault(key, set())
-        if found:
-            out[key].add(found)
-
-    for cell in read("assurance/support/support_cells.toml").get("cell", []):
-        cite(("matrix", gs.cell_ident(cell)), cell.get("evidence_test"), cell.get("evidence_assertion"))
-    for row in read("assurance/support/support_graphless.toml").get("support", []):
-        citation = gs.graphless_citation(row)
-        if citation:
-            cite(("graphless", gs.graphless_ident(row)), citation[1], citation[2])
-    for record in read("assurance/support/capability_records.toml").get("record", []):
-        for fixture in gs.capability_citations(record)[0]:
-            cite(("capability", record["id"]), fixture["evidence_test"], fixture["evidence_assertion"])
     for key, claim in gs.raw_native_claims().items():
         if assertion := claim.get("evidence_assertion"):
-            cite(key, claim["evidence_test"], assertion)
+            found = selector(claim["evidence_test"], assertion)
+            out[key] = {found} if found else set()
     return out
 
 
@@ -383,23 +366,28 @@ def earned_calibration_links(records: dict[str, dict], definitions: dict[str, di
 
 def refused_interval_units(links: dict, units: dict) -> dict[tuple[str, str], str]:
     """Development can publish a diagnostic outside the admitted matrix."""
-    from generate_support_matrix_docs import matches
+    import derived_units as du
 
-    rules = read("assurance/support/support_refusal_reasons.toml").get("closed", [])
+    details = recipe_refusal_text()
+    refusals = {**du.not_applicable(), **du.refused()}
     refused = {}
     for label, methods in links.get("intervals", {}).items():
         kind, _, ident = label.partition("\t")
         if kind != "matrix" or (kind, ident) in units or not set(methods) - {"none"}:
             continue
-        axes = ident.split("/")
-        if len(axes) != len(CELL_AXES):
+        if len(ident.split("/")) != len(CELL_AXES):
             continue
-        cell = dict(zip(CELL_AXES, axes, strict=True))
-        refused[(kind, ident)] = next(
-            (rule["reason"] for rule in rules if matches(rule, cell)),
-            "The compiled coordinate has no admitted support-matrix claim.",
-        )
+        detail = refusals.get(ident)
+        refused[(kind, ident)] = details.get(detail, "The compiled coordinate has no admitted support-matrix claim.")
     return refused
+
+
+@cache
+def recipe_refusal_text() -> dict[str, str]:
+    """`support_recipe` detail id -> its text (`contract/reason_details.toml`)."""
+    details = tomllib.loads((ROOT / "contract/reason_details.toml").read_text(encoding="utf-8"))
+    return {row["id"]: row["meaning"] for row in details.get("detail", [])
+            if row.get("family") == "support_recipe"}
 
 
 def not_a_measured_claim(row: dict | None) -> bool:
@@ -411,15 +399,17 @@ def not_a_measured_claim(row: dict | None) -> bool:
     return bool(row) and row.get("measured_claim") is False
 
 
-def calibration_reason(kind: str, row: dict | None, calibration: list[str]) -> str | None:
+def calibration_reason(kind: str, row: dict | None, calibration: list[str],
+                       intervals: list[str] | None = None) -> str | None:
     """Why a unit states no calibration.
 
-    A cell that declares `interval = ["none"]` reports no interval. A cell or construction
-    that publishes an interval and that no coverage record measures states that its estimator
-    grid is not measured. A graphless row or capability record states its own reason."""
-    if kind == "matrix" and row is not None and row.get("interval") == ["none"]:
+    A cell or graphless route whose every traced run reported no interval
+    (`intervals == ["none"]`, from the evidence links) reports no interval. A cell, construction
+    or graphless route that publishes an interval and that no coverage record measures states that
+    its estimator grid is not measured. A capability record states its own reason."""
+    if kind in ("matrix", "graphless") and intervals == ["none"]:
         return NO_INTERVAL
-    if kind in ("matrix", "construction"):
+    if kind in ("matrix", "construction", "graphless"):
         return None if calibration else UNMEASURED
     return row.get("calibration_reason") if row else None
 
@@ -436,26 +426,19 @@ def publishes_product(kind: str, row: dict | None) -> bool:
         return False
     if not_a_measured_claim(row):
         return False
-    from gate_support import capability_product, compiled_capability_publishers
+    from gate_support import compiled_capability_publishers
 
-    publishers = compiled_capability_publishers()
-    # Compiler ownership and an explicit Rust publication still owe a check.
+    # Compiler ownership and an explicit Rust publication owe a check.
     # `measured_claim = false` is the exception, and it is written on the record.
-    if row.get("rust_publication") or row.get("id") in publishers:
-        return True
-    # A supported contract with no inference output publishes no estimand.
-    if row.get("inference_claim") == "none" and not row.get("inference_outputs"):
-        return False
-    return capability_product(row, publishers)
+    return bool(row.get("rust_publication")) or row.get("id") in compiled_capability_publishers()
 
 
 def has_scientific_claim(row: dict | None, *, publishes: bool,
                          required: set[str]) -> bool:
-    """A unit owes verification when it publishes a result or a test declares it (ADR 0032).
-
-    A record that publishes no result, a typed refusal and a presentation-only operation
-    inventory owe none: their checks are engineering tests or operation assurance."""
-    return bool(publishes or required or not row)
+    """Every unit owes verification: a unit is what the compiler lowers (ADR 0032). A record
+    that publishes no result and that the compiler does not lower is not a unit, and its checks
+    are operation assurance."""
+    return True
 
 
 def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> list[str]:
@@ -535,7 +518,7 @@ def performance_states(
 def build(support: bool = True, attesting_ids: list[str] | None = None,
           candidates: dict[tuple[str, str], str] | None = None, *,
           links: dict | None = None, verified_links: dict | None = None,
-          ledger_current: set[str] | None = None, include_method_scopes: bool = True) -> dict:
+          ledger_current: set[str] | None = None) -> dict:
     import calibration_status as cs
     from calibration_source_groups import source_groups
     from collect_coverage_records import active_measurements, source_assays
@@ -632,15 +615,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     measurement_claims = read("assurance/measurement/calibration_obligations.toml").get("claims", {})
 
     held_passes = {selector for unit in units.values() for selector in unit["scientific"]}
-    unowned_lower = {selector for selector in recorded_passes - held_passes
-                     if selector.startswith("antecedent-") and selector.count("::") >= 2}
-    method_scopes = {}
-    if unowned_lower and include_method_scopes:
-        from method_assertions import owners
-
-        method_scopes = owners(ROOT, unowned_lower)
-    method_passes = {selector for scope in method_scopes.values() for selector in scope["assertions"]}
-    possible_science = current_pass_links | method_passes
+    possible_science = current_pass_links
     current_passes = set()
     if support:
         current_passes = (current_scientific_passes(possible_science) if ledger_current is None
@@ -650,7 +625,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         attesting_ids = cs.current_ids(ROOT, records=to_check) if to_check else []
     attesting = set(attesting_ids)
     states = (candidate_states() if candidates is None else candidates) if support else {}
-    passes = sorted(held_passes | method_passes)
+    passes = sorted(held_passes)
     records = sorted({r for u in units.values() for r in u["calibration"]})
     pass_at = {p: i for i, p in enumerate(passes)}
     record_at = {r: i for i, r in enumerate(records)}
@@ -660,7 +635,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         unit = units[key]
         row = sources.get(key) if kind != "construction" else None
         calibration = sorted(r for r in unit["calibration"] if r in coverage)
-        reason = calibration_reason(kind, row, calibration)
+        reason = calibration_reason(kind, row, calibration,
+                                    sorted(links.get("intervals", {}).get(f"{kind}\t{ident}", ())) or None)
         eligible = measurements_for_unit(calibration, assay_owners, key)
         valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes
@@ -726,28 +702,6 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             "calibration_reason": "support_not_admitted",
             "support_reason": detail,
             "state": {"support": "not_supported", "scientific": "owed",
-                      "calibration": NOT_MEASURED, "calibration_evidence": "not_applicable"},
-        })
-    for ident, scope in method_scopes.items():
-        required_science = set(scope["assertions"])
-        earned = required_science & current_passes
-        evidence, owed = scientific_state(required_science, required_science, earned, earned)
-        current_positions = [pass_at[selector] for selector in sorted(earned)]
-        out.append({
-            "kind": "method",
-            "id": ident,
-            "claim": us.digest(scope),
-            "method_source": scope["source"],
-            "publishes_product": False,
-            "measurement_groups": [],
-            "scientific": [pass_at[selector] for selector in sorted(required_science)],
-            "scientific_current": current_positions,
-            "scientific_executed": current_positions,
-            "scientific_owed": sorted(owed),
-            "calibration": [],
-            "calibration_current": [],
-            "calibration_reason": None,
-            "state": {"support": "not_supported", "scientific": evidence,
                       "calibration": NOT_MEASURED, "calibration_evidence": "not_applicable"},
         })
     out.sort(key=lambda row: (row["kind"], row["id"]))

@@ -467,7 +467,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             path.write_text(source, encoding="utf-8")
             record = {**self.record("functional.effect"), "id": "cov.test.v2_validation_cheap", "validation": "cheap"}
             coordinate = ("AverageEffect", "Admg", "explicit", "Bayesian", "none")
-            with patch.object(collector, "SUPPORTED", path), self.assertRaises(SystemExit):
+            with patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]), self.assertRaises(SystemExit):
                 collector.sync_supported_cells({"candidate": record}, only_cells={coordinate: {"candidate"}})
             self.assertEqual(path.read_text(encoding="utf-8"), source)
 
@@ -477,7 +477,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             source = self.source(bound=False)
             path.write_text(source, encoding="utf-8", newline="\n")
             coordinate = ("AverageEffect", "Admg", "explicit", "Bayesian", "none")
-            with patch.object(collector, "SUPPORTED", path):
+            with patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]):
                 self.assertEqual(collector.sync_supported_cells({"new": self.record("nested_markov_bayesian")}), 0)
                 self.assertEqual(
                     collector.sync_supported_cells(
@@ -492,7 +492,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             path = Path(directory) / "supported.toml"
             path.write_text(self.source(), encoding="utf-8", newline="\n")
             with (
-                patch.object(collector, "SUPPORTED", path),
+                patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]),
                 self.assertRaisesRegex(SystemExit, "binds a calibration list"),
             ):
                 collector.sync_supported_cells({"frontdoor": self.record("functional.effect")})
@@ -503,7 +503,7 @@ class SupportedCellSyncTest(unittest.TestCase):
             path = Path(directory) / "supported.toml"
             path.write_text(source, encoding="utf-8", newline="\n")
             with (
-                patch.object(collector, "SUPPORTED", path),
+                patch.object(collector, "supported_cells", lambda: collector.tomllib.loads(path.read_text(encoding="utf-8"))["cell"]),
                 self.assertRaisesRegex(SystemExit, "not owned by the cell"),
             ):
                 collector.sync_supported_cells(

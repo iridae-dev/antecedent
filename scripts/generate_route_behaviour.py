@@ -29,11 +29,14 @@ SOURCE_GLOBS = ("crates/*/src/**/*.rs", "python/src/**/*.rs", "python/antecedent
 
 
 def build(records: list[dict]) -> tuple[str, list[str]]:
+    import derived_units
+
+    lowered = derived_units.lowered()
     files = [(p, True) for pattern in SOURCE_GLOBS for p in sorted(root.glob(pattern))]
     namespaces = {
         row.get("detail", "").split(".")[0]
         for rec in records
-        if rec.get("status") == "supported"
+        if rec.get("id") in lowered
         for row in rec.get("refusals") or []
         if "." in row.get("detail", "")
     }
@@ -45,9 +48,9 @@ def build(records: list[dict]) -> tuple[str, list[str]]:
         return texts[path]
 
     emitted, _ = scan_refusal_details(namespaces, files, read, lambda p: str(p.relative_to(root)))
-    data, problems = derive(records, load_details(root / REASON_DETAILS), emitted)
+    data, problems = derive(records, load_details(root / REASON_DETAILS), emitted, lowered)
     for rec in records:
-        if rec.get("status") != "supported":
+        if rec.get("id") not in lowered:
             continue
         for row in rec.get("refusals") or []:
             detail = row.get("detail", "")

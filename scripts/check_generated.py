@@ -45,7 +45,7 @@ GENERATED: dict[str, Check] = {
     "conformance-references": ["scripts/check_conformance_references.py"],
     "host-schema": ["scripts/generate_host_schema.py", "--check"],
     "reason-details": ["scripts/generate_reason_details.py", "--check"],
-    "support-cell-blocks": ["scripts/generate_support_cell_blocks.py", "--check"],
+    "claims": ["scripts/check_claims.py"],
     "dictionary-tables": dictionary_tables,
     "method-provenance": ["scripts/generate_method_provenance.py", "--check"],
     "provenance-citations": ["scripts/verify_provenance_citations.py", "--check"],

@@ -1,11 +1,11 @@
 # Public support-matrix axes. The gate diffs these against the live surface.
-# Cartesian product minus support_n_a.toml is refused unless listed in
-# support_cells.toml. See adr/0020-support-matrix-and-prepared-workflow.md.
+# A coordinate of their product is n/a, refused or runs according to its compile recipe
+# (support::recipe; assurance/support/generated/matrix_recipes.toml). See
+# adr/0032-units-derived-from-the-compiler.md.
 #
-# Estimators are not a SupportCell cartesian axis. Each supported geometric cell
-# names the estimator wire-ids whose evidence ran for that cell (`estimators`
-# on the row in support_cells.toml, joined from supported_routes.toml).
-# Runtime support for a concrete estimator is `classify_estimator(cell, id)`.
+# Estimators are not a SupportCell cartesian axis. A coordinate's recipe admits the estimators
+# whose declared target covers it; runtime support for a concrete estimator is
+# `classify_estimator(cell, id)`.
 
 # Query kinds intentionally off these axes (`MechanismChange`, `UnitChange`) are the closed
 # allow-list `support::is_declared_off_axis`; any other kind without a name here is refused at

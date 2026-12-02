@@ -7,7 +7,6 @@ from pathlib import Path
 from unittest.mock import patch
 
 import method_assertions as methods
-import unit_index
 from provenance_links import method_review_digest
 from review_items import items_digest
 
@@ -92,32 +91,13 @@ class MethodAssertions(unittest.TestCase):
                        "limitations": "One integer input.",
                    }}
             with patch("test_evidence.ROOT", root), patch.object(methods, "claim_rows", return_value=[
-                row, {**row, "registry": "assurance/support/support_cells.toml"},
+                row, {**row, "registry": "assurance/support/claims.toml"},
                 {**row, "registry": "assurance/verification/records.toml", "known_truth_reference": {
                     **row["known_truth_reference"], "source": source + "::another_test",
                 }},
             ]):
                 self.assertEqual(methods.by_selector(methods.owners(root, {selector})),
                                  {selector: ["assurance/verification/oracle_closure.toml::square"]})
-
-    def test_current_method_evidence_does_not_publish_support(self):
-        selector = "antecedent-kernel::lib::squared_two"
-        scope = {"id": "square", "source": "assurance/verification/provenance/square.toml",
-                 "claim": "Exact integer square.", "assertions": {selector: {}}}
-        links = {"passes": {}, "records": {}, "unadmitted_records": []}
-        with (
-            patch("unit_sources.claim_sources", return_value={}),
-            patch.object(unit_index, "read", return_value={}),
-            patch.object(unit_index, "cited_passes", return_value={}),
-            patch.object(unit_index, "recorded_scientific_passes", return_value={selector}),
-            patch.object(methods, "owners", return_value={"square": scope}),
-        ):
-            data = unit_index.build(attesting_ids=[], candidates={}, links=links,
-                                    verified_links=links, ledger_current={selector})
-        method, = unit_index.resolve(data).values()
-        self.assertEqual(method["state"]["scientific"], "current")
-        self.assertEqual(method["state"]["support"], "not_supported")
-        self.assertFalse(method["publishes_product"])
 
     def test_sibling_assertion_cannot_supply_the_fixture_load(self):
         with tempfile.TemporaryDirectory() as directory:

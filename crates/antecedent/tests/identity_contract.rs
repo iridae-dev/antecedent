@@ -5749,20 +5749,6 @@ fn lag1_panel() -> (antecedent_data::PanelData, TemporalDag) {
 }
 
 #[test]
-fn no_supported_cell_binds_a_calibration_list() {
-    // A cell's coverage records are the ones whose test executed it (assurance/unit_index.json);
-    // scripts/gate_unit_claims.py requires records or a reason of every publisher.
-    let supported = include_str!("../../../assurance/support/support_cells.toml");
-    let bound: Vec<String> = supported
-        .split("[[cell]]")
-        .skip(1)
-        .filter(|block| block.lines().any(|line| line.trim_start().starts_with("calibration =")))
-        .map(|block| block.lines().take(6).collect::<Vec<_>>().join(" "))
-        .collect();
-    assert!(bound.is_empty(), "cells binding a calibration list: {bound:?}");
-}
-
-#[test]
 fn every_calibration_reason_code_is_in_the_vocabulary() {
     // `RECORD_NOT_ATTESTING` is runtime-only (see `antecedent_io::calibration`'s
     // module doc): it is deliberately absent from `contract/reason_codes.toml`,

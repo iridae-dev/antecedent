@@ -1,4 +1,4 @@
-"""A unit is supported only while every scientific check it cites has a current passing record."""
+"""A unit is supported only with a recipe, provenance and a current verification pass credited to it."""
 
 import sys as _assurance_sys
 from pathlib import Path as _assurance_path
@@ -188,7 +188,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
         key = ("capability", "raw_native.rust_point")
         self.assertEqual(set(raw), {key})
         self.assertTrue(unit_index.publishes_product(key[0], raw[key]))
-        self.assertEqual(raw[key]["status"], "not_supported")
+        self.assertNotIn("status", raw[key])
         self.assertEqual(raw[key]["rust_operation"], "example::point")
         self.assertIn("independent Rust check", raw[key]["scientific_debt"])
 
@@ -225,6 +225,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
             with (patch.object(gate_evidence_closure, "load_toml", return_value={}),
+                  patch("unit_sources.claim_sources", return_value={}),
                   patch.object(gate_support, "parse_estimators", return_value={}),
                   patch.object(unit_index, "temporal_modality_checks", return_value={}),
                   patch.object(unit_index, "construction_units", return_value={})):
@@ -232,7 +233,7 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                     "standalone capability interval.product: claim is owed",
                 ])
         self.assertEqual(publishers, {"interval.product"})
-        metadata = {"status": "not_supported", "support_unit": False}
+        metadata = {"support_unit": False}
         self.assertTrue(gate_support.capability_product(
             {**metadata, "id": "interval.product"}, publishers,
         ))
@@ -243,7 +244,6 @@ class CompilerOwnedCapabilities(unittest.TestCase):
     def test_measured_claim_false_owes_no_product_even_when_compiled(self):
         declared = {
             "id": "interval.product",
-            "status": "supported",
             "inference_claim": "none",
             "inference_outputs": [],
             "rust_publication": "crates/example.rs",
@@ -268,16 +268,16 @@ class CompilerOwnedCapabilities(unittest.TestCase):
         self.assertEqual(declared_states, ({}, {}, "not_applicable"))
         self.assertEqual(owed_states[2], "owed")
 
-    def test_count_candidate_remains_product_despite_legacy_status(self):
+    def test_a_lowered_capability_is_a_product_and_its_truth_fixtures_are_verification(self):
         import unit_sources
 
         row = unit_sources.claim_sources()["capability", "forecast.event_count_interval"]
-        self.assertEqual(row["status"], "not_supported")
+        self.assertNotIn("status", row)
         self.assertTrue(unit_index.publishes_product("capability", row))
         self.assertIn(
             ("crates/antecedent/tests/events.rs", "recursive_count_candidate_matches_forecast_rank_slots"),
             {(ref["evidence_test"], ref["evidence_assertion"])
-             for ref in gate_support.capability_citations(row)[0]},
+             for ref in gate_support.independent_fixture_citations(row)},
         )
 
     def test_ambiguous_unit_constant_is_explicit(self):
@@ -303,44 +303,52 @@ class CompilerOwnedCapabilities(unittest.TestCase):
 
 
 class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
-    def test_an_owed_record_makes_the_cell_not_supported_with_its_selector(self):
-        unit = gate_support.check_cell(self.cell, self.prov, FakeLedger())
+    """A unit is a candidate on its recipe and provenance; its support needs the unit index to
+    credit it a current pass from a test that returned or declared it. No claim cites a check."""
+
+    def owe(self, unit, selector="fake::tests/truth.py::cell_truth"):
+        unit_index.require_scientific(unit, {"state": {"support": "not_supported"},
+                                             "scientific_owed": [selector]})
+        return unit
+
+    def test_a_cell_is_a_candidate_on_its_recipe_and_provenance(self):
+        unit = gate_support.check_cell(self.cell, self.prov)
+        self.assertTrue(unit.supported, unit.problems)
+
+    def test_an_owed_pass_makes_the_cell_not_supported_with_its_selector(self):
+        unit = self.owe(gate_support.check_cell(self.cell, self.prov))
         self.assertFalse(unit.supported)
         self.assertTrue(unit.owed_only)
-        self.assertEqual(unit.problems, [f"flagged: fake::{self.cited[0]}::{self.cited[1]}"])
+        self.assertEqual(unit.problems, [
+            "flagged: fake::tests/truth.py::cell_truth: current scientific execution link owed"])
         self.assertEqual(gate_support.cause(unit.problems[0]), gate_support.OWED)
 
-    def test_a_current_record_keeps_the_cell_supported(self):
-        unit = gate_support.check_cell(self.cell, self.prov, FakeLedger([self.cited]))
+    def test_a_current_pass_keeps_the_cell_supported(self):
+        unit = gate_support.check_cell(self.cell, self.prov)
+        unit_index.require_scientific(unit, {"state": {"support": "supported"}, "scientific_owed": []})
         self.assertTrue(unit.supported, unit.problems)
         self.assertEqual(unit.owed, [])
 
-    def test_an_owed_record_does_not_hide_another_missing_check(self):
-        broken = {**self.cell, "evidence_assertion": "no_such_test_exists"}
-        unit = gate_support.check_cell(broken, self.prov, FakeLedger())
+    def test_an_owed_pass_does_not_hide_missing_provenance(self):
+        broken = {**self.cell, "estimators": ["no.such.estimator"]}
+        unit = self.owe(gate_support.check_cell(broken, self.prov))
         self.assertFalse(unit.supported)
         self.assertFalse(unit.owed_only)
 
-    def test_a_graphless_row_follows_its_record(self):
-        owed = gate_support.check_graphless(self.row, self.prov, FakeLedger())
-        current = gate_support.check_graphless(
-            self.row, self.prov, FakeLedger([("tests/truth.py", "row_truth")]),
-        )
-        self.assertTrue(owed.owed_only, owed.problems)
-        self.assertTrue(current.supported, current.problems)
+    def test_a_graphless_row_needs_only_its_method_provenance(self):
+        unit = gate_support.check_graphless(self.row, self.prov)
+        self.assertTrue(unit.supported, unit.problems)
+        self.assertTrue(self.owe(unit).owed_only)
 
-    def test_a_capability_needs_every_independent_fixture_current(self):
-        good = gate_support.independent_fixtures(self.record)[0]
-        pairs = [(f["evidence_test"], f["evidence_assertion"]) for f in good]
-        self.assertEqual(len(set(pairs)), 2)
-        self.assertTrue(gate_support.check_capability(self.record, self.prov, FakeLedger(pairs)).supported)
-        partial = gate_support.check_capability(self.record, self.prov, FakeLedger(pairs[:1]))
-        self.assertTrue(partial.owed_only)
+    def test_a_capability_needs_a_provenance_record(self):
+        self.assertTrue(gate_support.check_capability(self.record, self.prov).supported)
+        missing = gate_support.check_capability({**self.record, "id": "cap.none"}, FakeProvenance(()))
+        self.assertFalse(missing.supported)
 
     def test_summary_splits_owed_from_other_reasons(self):
-        owed = gate_support.check_cell(self.cell, self.prov, FakeLedger())
-        broken = gate_support.check_cell({**self.cell, "evidence_assertion": "nope"}, self.prov, FakeLedger())
-        ok = gate_support.check_cell(self.cell, self.prov, FakeLedger([self.cited]))
+        owed = self.owe(gate_support.check_cell(self.cell, self.prov))
+        broken = gate_support.check_cell({**self.cell, "estimators": ["nope"]}, self.prov)
+        ok = gate_support.check_cell(self.cell, self.prov)
         summary = gate_support.summarize(
             {"matrix": [owed, broken, ok], "graphless": [], "capabilities": []}
         )
@@ -348,10 +356,8 @@ class OwedRecordsMakeUnitsNotSupported(SyntheticEvidence):
         self.assertEqual((summary["not_supported_owed"], summary["not_supported_other"]), (1, 1))
 
     def test_derived_status_is_pure_function_of_the_unit(self):
-        owed = gate_support.derived_status(gate_support.check_cell(self.cell, self.prov, FakeLedger()))
-        current = gate_support.derived_status(
-            gate_support.check_cell(self.cell, self.prov, FakeLedger([self.cited])),
-        )
+        owed = gate_support.derived_status(self.owe(gate_support.check_cell(self.cell, self.prov)))
+        current = gate_support.derived_status(gate_support.check_cell(self.cell, self.prov))
         self.assertEqual(owed["status"], "not_supported")
         self.assertTrue(owed["missing_evidence"][0].startswith("flagged: "))
         self.assertEqual(current, {"status": "supported", "missing_evidence": []})
@@ -503,8 +509,8 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
             patch.object(generator, "load", return_value={"record": []}),
             patch.object(generator.external_evidence, "routes", return_value={}),
         ):
-            with_status = generator.support_snapshot([], [], [cell], {ident: owed})["supported"][0]
-            no_ledger = generator.support_snapshot([], [], [cell])["supported"][0]
+            with_status = generator.support_snapshot([cell], {ident: owed})["supported"][0]
+            no_ledger = generator.support_snapshot([cell])["supported"][0]
         self.assertEqual(with_status["status"], "not_supported")
         self.assertEqual(with_status["missing_evidence"], ["flagged: x::y"])
         self.assertEqual(no_ledger["status"], "not_supported")
@@ -809,26 +815,3 @@ class CitationsResolveToTheirDefiningFile(unittest.TestCase):
             self.assertEqual(test_evidence.rust_defining_file(parent, "own"), parent)
             self.assertIsNone(test_evidence.rust_defining_file(parent, "twice"), "ambiguous child")
             self.assertIsNone(test_evidence.rust_defining_file(parent, "absent"))
-
-    def test_the_generator_refuses_a_simulation_cited_by_its_module_file(self):
-        import generate_graphless_support as graphless
-        import test_evidence
-
-        simulation = next(
-            r for r in test_evidence.registered_calibration_simulations()
-            if r["evidence_test"] == "crates/antecedent-estimate/src/policy_value/tests.rs"
-        )
-        citation = f"crates/antecedent-estimate/src/policy_value.rs::{simulation['evidence_assertion']}"
-        source = graphless.citation_source(citation)
-        self.assertEqual(source, (simulation["evidence_test"], simulation["evidence_assertion"]))
-        self.assertIn(source, graphless.calibration_simulations())
-        row = next(r for r in graphless.load_rows() if r["family"] == "policy_value")
-        with (
-            patch.object(graphless, "load_toml", return_value={"support": [{**row, "known_truth_test": citation}]}),
-            self.assertRaisesRegex(ValueError, "is a calibration simulation"),
-        ):
-            graphless.load_rows()
-
-
-if __name__ == "__main__":
-    unittest.main()

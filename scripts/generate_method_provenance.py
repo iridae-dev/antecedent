@@ -45,7 +45,6 @@ IDS = ROOT / "crates/antecedent/src/strategy_table/ids.rs"
 CAPABILITIES = ROOT / "assurance/support/capability_records.toml"
 CITATIONS = ROOT / "assurance/verification/provenance/citation_metadata.json"
 COMPILED_UNITS = ROOT / "assurance/support/compiled_units.toml"
-GRAPHLESS = ROOT / "assurance/support/support_graphless.toml"
 
 ROW = re.compile(r"\b(IdentifierData|EstimatorData)\s*\{(?P<body>[^{}]*)\}", re.S)
 NAME = re.compile(r'\bname:\s*"([^"]+)"')
@@ -165,10 +164,9 @@ def declared_links(
 
     units = load(COMPILED_UNITS)
     compiled = set(capability_routes(ROOT).values())
-    graphless = {
-        f"{r['family']}:{r['design']}:{r['method']}:{r['inference_claim']}"
-        for r in load(GRAPHLESS).get("support") or []
-    }
+    import derived_units
+
+    graphless = set(derived_units.graphless())
     known_units = compiled | references.keys() | graphless
     gaps: set[str] = set()
     declared: set[str] = set()
@@ -220,7 +218,11 @@ def build() -> dict:
     cache = json.loads(CITATIONS.read_text(encoding="utf-8")) if CITATIONS.is_file() else {}
 
     rows = strategy_rows()
-    references = {r["id"]: str(r.get("reference", "")) for r in load(CAPABILITIES).get("record") or []}
+    import check_claims
+
+    claims = check_claims.capability_claims(ROOT)
+    references = {r["id"]: str(r.get("reference") or claims.get(r["id"], {}).get("reference", ""))
+                  for r in load(CAPABILITIES).get("record") or []}
     table: dict[str, dict[str, list[str]]] = {"identifier": {}, "estimator": {}, "capability": {}}
     for capability in sorted(references):
         own = ALIAS.get(capability, capability)

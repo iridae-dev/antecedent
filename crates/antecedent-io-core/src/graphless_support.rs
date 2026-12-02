@@ -4,9 +4,10 @@
 //! (`crates/antecedent/src/analysis/lowering/graphless_routes.rs`) name each route's key and
 //! its run-time thresholds. The route table here (`data/graphless_routes.rs`) is generated
 //! from those routes, so artifact verification reads the thresholds the compiler admitted
-//! under, not a hand list. The claim text beside each route (its limitations and the tests
-//! its claim cites) is generated from `assurance/support/support_graphless.toml` by
-//! `scripts/generate_graphless_support.py`. The facade's checked execution and artifact
+//! under, not a hand list. The claim text beside each route (its limitations and the two
+//! tests [`GraphlessSupportStatus::Supported`] names) is generated from the graphless claims of
+//! `assurance/support/claims.toml` by `scripts/generate_graphless_support.py`; it never decides
+//! support. The facade's checked execution and artifact
 //! verification both decide through [`GraphlessThresholds::admits`], so the two cannot drift
 //! apart.
 //!

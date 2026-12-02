@@ -39,6 +39,7 @@ from _repo import REPO_ROOT as REPO
 
 ROOT = Path(os.environ.get("RELEASE_CLAIMS_ROOT", REPO))
 RECORDS = "assurance/support/capability_records.toml"
+CLAIMS = "assurance/support/claims.toml"
 COVERAGE = "assurance/measurement/records.toml"
 SNAPSHOT_DIR = "release/release_snapshots"
 CELLS_BEGIN = "<!-- generated:release-claims:cells:begin -->"
@@ -190,8 +191,44 @@ def snapshot_ids(root: Path, skip: str | None = None) -> set[str]:
     return ids
 
 
+def capability_claims(root: Path) -> dict[str, dict]:
+    """Capability unit id -> the text of its claim (`assurance/support/claims.toml`)."""
+    path = root / CLAIMS
+    if not path.is_file():
+        return {}
+    out = {}
+    for claim in _repo.load_toml(path).get("claim", []):
+        for selector in claim.get("units") or []:
+            if selector.get("kind") == "capability":
+                out[selector["id"]] = {
+                    "consumer_question": claim.get("question", ""),
+                    "graph_class": claim.get("graph_class", ""),
+                    "guarantee": claim.get("guarantee", ""),
+                }
+    return out
+
+
+def unit_standing(root: Path) -> dict[str, str]:
+    """Capability unit id -> its derived support state in the unit index."""
+    path = root / "assurance/unit_index.json"
+    if not path.is_file():
+        return {}
+    import json
+
+    return {unit["id"]: unit["state"]["support"]
+            for unit in json.loads(path.read_text(encoding="utf-8"))["units"]
+            if unit["kind"] == "capability"}
+
+
 def live_projection(root: Path) -> tuple[list[dict], set[str]]:
-    records = [project_record(rec) for rec in load_required(root, RECORDS).get("record", [])]
+    # A capability is a unit only when a compiled route runs under it; its claim text is the
+    # claim's and its status is its derived standing. Records no route runs under keep theirs.
+    claims, standing = capability_claims(root), unit_standing(root)
+    records = [
+        project_record({**rec, **claims.get(str(rec.get("id")), {}),
+                        "status": rec.get("status") or standing.get(str(rec.get("id")), "not_supported")})
+        for rec in load_required(root, RECORDS).get("record", [])
+    ]
     # A coverage record in the registry is current at release: the calibration status check
     # fails any owed record first. Whether one request falls inside a record's construction,
     # scope and boundary is decided per request by the native matcher, so a calibrated cell's
@@ -207,9 +244,8 @@ def live_projection(root: Path) -> tuple[list[dict], set[str]]:
 
 def zero_cell_queries(root: Path) -> list[str]:
     axes = load_required(root, "assurance/support/support_axes.toml").get("queries") or []
-    supported = {
-        cell.get("query") for cell in load_required(root, "assurance/support/support_cells.toml").get("cell", [])
-    }
+    recipes = load_required(root, "assurance/support/generated/matrix_recipes.toml").get("recipes", {})
+    supported = {coordinate.split("/", 1)[0] for coordinate in recipes}
     return [query for query in axes if query not in supported]
 
 
@@ -730,7 +766,8 @@ def self_test() -> int:
         (root / RECORDS).write_text(_toml(recs), encoding="utf-8", newline="\n")
         (root / COVERAGE).write_text("", encoding="utf-8", newline="\n")
         (root / "assurance/support/support_axes.toml").write_text('queries = []\n', encoding="utf-8")
-        (root / "assurance/support/support_cells.toml").write_text('', encoding="utf-8")
+        (root / "assurance/support/generated").mkdir(parents=True)
+        (root / "assurance/support/generated/matrix_recipes.toml").write_text('[recipes]\n', encoding="utf-8")
         (root / "Cargo.toml").write_text(
             '[workspace.package]\nversion = "9.9.9"\n', encoding="utf-8", newline="\n"
         )

@@ -336,39 +336,35 @@ def indexed_calibration(root: Path) -> dict[tuple[str, str], tuple[int, str | No
 
 def declares_calibration(row: dict, measured: bool = False, reason: str | None = None) -> bool:
     """A coverage record measures the unit, it states a reason, or it publishes no interval."""
-    if measured or reason in REASONS or row.get("interval") == ["none"]:
+    if measured or reason in REASONS:
         return True
     return not publishes_interval(row)
 
 
 def has_check(row: dict) -> bool:
-    if row.get("evidence_test") and row.get("evidence_assertion"):
-        return True
-    if row.get("fixtures"):
-        return True
-    return bool(row.get("known_truth_test") or row.get("independent_check"))
+    """The unit states a claim (`assurance/support/claims.toml`). A unit owes verification
+    because the compiler lowers it; its claim says what the verification checks."""
+    return bool(row.get("estimand") and row.get("limitations"))
 
 
 def unit_claim_problems(root: Path = ROOT) -> list[str]:
-    """Every publisher the compiler can reach owes a verification check and a calibration
+    """Every publisher the compiler can reach is a unit with a claim and a calibration
     declaration. A name with neither is a missing publisher. A flagged pass is a different
     failure and is not decided here."""
     import gate_support
     import unit_index
+    import unit_sources
     from calibration_source_groups import source_groups
 
     problems = gate_support.raw_native_publication_problems(root)
-    cells = load_toml(root / "assurance/support/support_cells.toml").get("cell", [])
-    graphless = load_toml(root / "assurance/support/support_graphless.toml").get("support", [])
-    # The route cell of each graphless claim is the compiler's: the generated graphless units.
+    sources = unit_sources.claim_sources()
+    cells = [row for (kind, _), row in sources.items() if kind == "matrix"]
+    graphless = [row for (kind, _), row in sources.items() if kind == "graphless"]
+    # The route cell of each graphless unit is the compiler's: the generated graphless units.
     graphless_cells = {
-        gate_support.graphless_ident(unit): unit["route"]
-        for unit in load_toml(root / "assurance/support/generated/graphless_units.toml").get("unit", [])
+        gate_support.graphless_ident(row): row["route"] for row in graphless
     }
-    records = {
-        record["id"]: record
-        for record in load_toml(root / "assurance/support/capability_records.toml").get("record", [])
-    }
+    records = {ident: row for (kind, ident), row in sources.items() if kind == "capability"}
     source_declared = {
         owner
         for group in source_groups(root).values()
@@ -474,14 +470,19 @@ def open_items(
     gate_items: list[tuple[str, str, str]] | None = None,
 ) -> list[tuple[str, str, str]]:
     """Every open item as (kind, id, what is missing)."""
+    import derived_units
+
     records = load_toml(root / "assurance/support/capability_records.toml").get("record", [])
+    lowered = set(derived_units.capabilities())
     items: list[tuple[str, str, str]] = []
     for row in load_toml(root / "assurance/measurement/pending_measurement.toml").get("pending", []):
         items.append(("measurement", row["row"], f"{row['owed']} ({row['facet']})"))
     declared: set[str] = set()
     for record in records:
-        if record.get("status") != "supported" and not record.get("closed_question"):
-            items.append(("capability", record["id"], str(record.get("guarantee", ""))))
+        # A record that states a closed question and that no compiled route runs under is a
+        # capability not built yet.
+        if record.get("closed_question") and str(record["id"]) not in lowered:
+            items.append(("capability", record["id"], str(record.get("closed_question", ""))))
             declared.add(str(record["id"]))
     if gate_items is None:
         gate_items = gate_unsupported_capabilities()

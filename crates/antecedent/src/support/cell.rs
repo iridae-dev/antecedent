@@ -13,7 +13,7 @@ use crate::accepted::AcceptedGraph;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 #[non_exhaustive]
 pub enum SupportRefusal {
-    /// Cell is typed-impossible (`assurance/support/support_n_a.toml`).
+    /// Cell is typed-impossible: its recipe refusal is a typed impossibility.
     NotApplicable,
     /// Cell is in the cartesian product and is not supported (default).
     NotSupported,
@@ -537,9 +537,9 @@ impl SupportCell {
 /// Classification of a [`SupportCell`].
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum CellStatus {
-    /// Listed in `support_cells.toml`.
+    /// The cell has a compile recipe and this build admits its evidence standing.
     Supported,
-    /// Matches an n/a predicate. `reason` is the rule text.
+    /// The cell's recipe refusal is a typed impossibility. `reason` is the refusal's text.
     NotApplicable {
         /// Why the cell is typed-impossible.
         reason: &'static str,

@@ -8,7 +8,7 @@ from antecedent import artifacts
 from _repo_text import REPO_ROOT, load_toml
 
 _ROOT = REPO_ROOT
-_SUPPORTED = load_toml(_ROOT / "assurance" / "support" / "support_cells.toml")
+_RECIPES = load_toml(_ROOT / "assurance" / "support" / "generated" / "matrix_recipes.toml")
 
 _QUERY_PAYLOADS: dict[str, tuple[dict[str, object], list[str]]] = {
     "NestedCounterfactualEffect": (
@@ -238,7 +238,7 @@ _TEMPORAL_RESPONSE_PAYLOADS: dict[str, dict[str, object]] = {
 
 
 def _supported_queries() -> list[str]:
-    return sorted({row["query"] for row in _SUPPORTED.get("cell") or []})
+    return sorted({coordinate.split("/", 1)[0] for coordinate in _RECIPES.get("recipes") or {}})
 
 
 # Existing query wire shapes for supported derivative / functional cells.

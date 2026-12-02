@@ -481,9 +481,12 @@ RUST_ONLY_TEMPORAL_KINDS = frozenset(
 
 
 def test_every_supported_combination_has_a_route_row():
-    supported = tomllib.loads(read_text(ROOT / "assurance" / "support" / "support_cells.toml"))
+    recipes = tomllib.loads(
+        read_text(ROOT / "assurance" / "support" / "generated" / "matrix_recipes.toml")
+    )["recipes"]
     expected: set[tuple[str, str, str]] = set()
-    for cell in supported.get("cell", []):
+    for coordinate in recipes:
+        cell = dict(zip(("query", "graph_class", "structure", "inference", "validation"), coordinate.split("/"), strict=True))
         kind = QUERY_KIND.get(cell["query"])
         if kind is None:
             continue

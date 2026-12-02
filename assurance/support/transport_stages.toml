@@ -56,7 +56,7 @@ route = "transport.general_uncertainty"
 stage = "uncertainty"
 status = "closed"
 reason_code = "transport_unsupported_evaluator"
-notes = "Unbounded multi-regime uncertainty is not supported. Supported cells are the empirical-table plug-in and its IID outer bootstrap only. Trial-IPW remains separately supported in support_cells.toml."
+notes = "Unbounded multi-regime uncertainty is not supported. Supported cells are the empirical-table plug-in and its IID outer bootstrap only. Trial-IPW is a separate matrix unit.toml."
 
 [[routes]]
 route = "antecedent.transport.prepare_statistical"

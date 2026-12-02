@@ -109,10 +109,8 @@ pub(super) fn matrix_applicability(
     match status {
         Some(CellStatus::Supported) => (SemanticApplicability::Supported, Vec::new()),
         Some(CellStatus::NotSupported) => {
-            let reason = cell.map_or(
-                "cell is not supported (assurance/support/support_cells.toml) and is not n/a; it is refused.",
-                crate::support::refused_message,
-            );
+            let reason =
+                cell.map_or(crate::support::UNSUPPORTED_CELL, crate::support::refused_message);
             (
                 SemanticApplicability::Unsupported,
                 vec![antecedent_contract::BlockedOperation::refused(reason)],

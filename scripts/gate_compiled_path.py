@@ -1146,7 +1146,7 @@ def rust_audit_failed(audit: dict) -> bool:
 
 # -- Lowering, builder re-entry and raw entries ---------------------------------------------
 
-SUPPORT_CELLS = "assurance/support/support_cells.toml"
+MATRIX_RECIPES = "assurance/support/generated/matrix_recipes.toml"
 SUPPORTED_ROUTES = "assurance/support/supported_routes.toml"
 FACADE_SRC = "crates/antecedent/src"
 LOWERING_REGISTRY = f"{FACADE_SRC}/analysis/lowering/registry.rs"
@@ -1202,10 +1202,11 @@ def _coordinate(row: dict) -> str:
 
 
 def lowering_record_problems(root: Path = ROOT) -> list[str]:
-    """Every supported cell has one route, and each route names the registered cell it lowers to.
+    """Every coordinate with a compile recipe has one route, and each route names the registered
+    cell it lowers to.
 
-    The route record is derived from the support cells: it must hold exactly one route per
-    supported cell coordinate, so the expected count is the cell count, not a constant.
+    The route record holds exactly one route per coordinate the recipes admit, so the expected
+    count is the recipe count, not a constant.
     """
     if not (root / LOWERING_REGISTRY).is_file():
         return [f"{LOWERING_REGISTRY}: missing"]
@@ -1213,16 +1214,16 @@ def lowering_record_problems(root: Path = ROOT) -> list[str]:
     if not names:
         return [f"{LOWERING_REGISTRY}: no route cells found"]
     routes = load_toml(root / SUPPORTED_ROUTES).get("route", [])
-    cells = load_toml(root / SUPPORT_CELLS).get("cell", [])
+    recipes = load_toml(root / MATRIX_RECIPES).get("recipes", {})
     problems = []
-    cell_coordinates = {_coordinate(cell) for cell in cells}
+    cell_coordinates = {coordinate.replace("/", ":") for coordinate in recipes}
     route_coordinates = [route.get("coordinate", "<no coordinate>") for route in routes]
     if len(route_coordinates) != len(set(route_coordinates)):
         problems.append(f"{SUPPORTED_ROUTES}: a supported cell holds more than one route")
     for coordinate in sorted(cell_coordinates - set(route_coordinates)):
         problems.append(f"{coordinate}: supported cell has no route in {SUPPORTED_ROUTES}")
     for coordinate in sorted(set(route_coordinates) - cell_coordinates):
-        problems.append(f"{coordinate}: route has no supported cell in {SUPPORT_CELLS}")
+        problems.append(f"{coordinate}: route has no supported cell in {MATRIX_RECIPES}")
     for route in routes:
         coordinate = route.get("coordinate", "<no coordinate>")
         lowering = route.get("lowering")

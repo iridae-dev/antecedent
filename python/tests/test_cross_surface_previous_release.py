@@ -179,19 +179,26 @@ def route_inference(text: str) -> str:
 
 
 def manifest_methods() -> list[rm.CurrentMethod]:
-    """The current methods, read from the support model.
+    """The current methods, read from the units the compiler lowers.
 
     A support-matrix cell is carried by `supported.<query>.<graph class>`, one method per
-    estimator and inference. Every other route of the predecessor's frozen inventory is an entry
-    point of one support unit: a supported estimator, a graphless support row or a supported
-    capability record.
+    estimator its recipe admits and inference. Every other route of the predecessor's frozen
+    inventory is an entry point of one unit: an admitted estimator, a graphless route or a
+    lowered capability.
     """
     manifest = load_toml(ROUTE_INVENTORY)
-    cells = load_toml(REPO_ROOT / "assurance" / "support" / "support_cells.toml")["cell"]
-    rows = load_toml(REPO_ROOT / "assurance" / "support" / "support_graphless.toml")["support"]
-    records = load_toml(REPO_ROOT / "assurance" / "support" / "capability_records.toml")["record"]
-    supported_records = {r["id"] for r in records if r["status"] == "supported"}
-    graphless_tests = {r["retained_route_test"] for r in rows if "retained_route_test" in r}
+    generated = REPO_ROOT / "assurance" / "support" / "generated"
+    recipes = load_toml(generated / "matrix_recipes.toml")["recipes"]
+    cells = [
+        {**dict(zip(("query", "graph_class", "structure", "inference", "validation"), coordinate.split("/"), strict=True)), "estimators": recipe["estimators"]}
+        for coordinate, recipe in recipes.items()
+    ]
+    rows = load_toml(generated / "graphless_units.toml")["unit"]
+    supported_records = set(load_toml(generated / "capability_units.toml")["units"])
+    claims = load_toml(REPO_ROOT / "assurance" / "support" / "claims.toml")["claim"]
+    graphless_tests = {
+        claim["retained_route_test"] for claim in claims if "retained_route_test" in claim
+    }
     graphless_ids = [f"graphless.{r['family']}.{r['design']}.{r['method']}" for r in rows]
     estimators = {e for c in cells for e in c["estimators"]}
 

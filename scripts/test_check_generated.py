@@ -78,7 +78,7 @@ class RepositoryTable(unittest.TestCase):
         self.assertEqual(len(commands), len(set(commands)))
         for expected in (
             "generate_claim_inventory.py",
-            "generate_support_cell_blocks.py",
+            "check_claims.py",
             "generate_reason_details.py",
             "generate_host_schema.py",
             "generate_method_provenance.py",

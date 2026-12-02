@@ -138,7 +138,11 @@ class Sources:
             route: {"unit": unit, "unit_kind": "capability"}
             for route, unit in capability_routes(root).items()
         }
-        self.capabilities = {r["id"]: r for r in load_toml(root / CAPABILITIES).get("record", [])}
+        import check_claims
+
+        claims = check_claims.capability_claims(root)
+        self.capabilities = {r["id"]: {**r, **claims.get(r["id"], {})}
+                             for r in load_toml(root / CAPABILITIES).get("record", [])}
         registry = "\n".join((root / rel).read_text(encoding="utf-8") for rel in REGISTRY_FILES)
         import gate_compiled_path
 

@@ -324,12 +324,15 @@ def evaluate(
                 )
             )
             continue
-        # Every record of the story must be supported for a PASS: a story whose
-        # record (or sibling record) is not_supported is not finished.
-        unsupported = [r for r in recs if r.get("status") != "supported"]
+        # Every record of the story must be a lowered unit for a PASS: a story whose record (or
+        # sibling record) no compiled route runs under is not finished.
+        import derived_units
+
+        lowered = derived_units.lowered(root)
+        unsupported = [r for r in recs if r["id"] not in lowered]
         if unsupported:
             ids = ", ".join(r["id"] for r in unsupported)
-            rows.append((label, "PENDING_IMPLEMENTATION", f"record not_supported ({ids})"))
+            rows.append((label, "PENDING_IMPLEMENTATION", f"record not lowered ({ids})"))
             continue
         state, detail = story_state(pkg, entry, runs, recs, root)
         if state == "FAIL":

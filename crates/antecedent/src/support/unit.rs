@@ -30,7 +30,7 @@ use super::{
 };
 use antecedent_io_core::unit_support::capability_status;
 
-/// The id of a capability unit (`assurance/support/capability_records.toml`).
+/// The id of a capability unit: the unit a compiled route's lowering-registry row names.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct UnitId(&'static str);
 

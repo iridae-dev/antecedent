@@ -195,9 +195,11 @@ def source_replay_problems(root, route, body):
     record_id, producer = contract
     records = load_toml(root / "assurance/support/capability_records.toml")["record"]
     record = next((r for r in records if r["id"] == record_id), {})
+    import derived_units
+
     if (
         route.get("capability_record") != record_id
-        or record.get("status") != "supported"
+        or record_id not in derived_units.lowered(root)
         or not record.get("coverage_records")
     ):
         return [

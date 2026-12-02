@@ -505,7 +505,7 @@ const fn declared(id: EstimatorId) -> EstimatorTarget {
         // Temporal effects (`temporal_effect_procedure`, `temporal_response_for`,
         // `temporal_mediation_for`). The linear temporal adjustment also executes the
         // counterfactual, distribution, nested and path-specific readings on a temporal graph
-        // (`assurance/support/support_cells.toml` evidence lists) and, under either inference mode, the
+        // (their compile recipes) and, under either inference mode, the
         // placeholder the builder binds for a temporal effect.
         EstimatorId::TemporalLinearAdjustment => both(
             TEMPORAL_FAMILY,

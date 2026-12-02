@@ -12461,10 +12461,10 @@ path = "python/tests/test_typed_temporal_graph_posterior.py"
 gates = ["inventory"]
 
 [[test]]
-id = "audit-scripts-test-recipe-equivalence-py"
+id = "audit-scripts-test-check-claims-py"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_recipe_equivalence.py"
+path = "scripts/test_check_claims.py"
 gates = ["inventory"]
 
 [[test]]

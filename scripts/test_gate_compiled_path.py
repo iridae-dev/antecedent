@@ -935,7 +935,7 @@ class LoweringRecord(unittest.TestCase):
     def layout(self, root: Path, routes: str, cells: str) -> None:
         write(root, "crates/antecedent/src/analysis/lowering/registry.rs", self.REGISTRY)
         write(root, "assurance/support/supported_routes.toml", routes)
-        write(root, "assurance/support/support_cells.toml", cells)
+        write(root, "assurance/support/generated/matrix_recipes.toml", "[recipes]\n" + cells)
 
     @staticmethod
     def route(coordinate: str, lowering: str = "StaticOne") -> str:
@@ -943,10 +943,7 @@ class LoweringRecord(unittest.TestCase):
 
     @staticmethod
     def cell(query: str) -> str:
-        return (
-            f'[[cell]]\nquery = "{query}"\ngraph_class = "g"\nstructure = "s"\n'
-            'inference = "i"\nvalidation = "v"\n'
-        )
+        return f'"{query}/g/s/i/v" = {{ route = "StaticOne", estimators = ["e"] }}\n'
 
     def problems(self, routes: str, cells: str) -> list[str]:
         with tempfile.TemporaryDirectory() as scratch:

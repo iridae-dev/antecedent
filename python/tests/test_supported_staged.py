@@ -469,7 +469,7 @@ def test_supported_cell_prepare_matches_analyze(data, graph, query, refute, infe
                 )
 
 
-# `assurance/support/support_cells.toml` supports `PulseEffect`/`SustainedEffect` ×
+# the compile recipes admit `PulseEffect`/`SustainedEffect` ×
 # `TemporalDag` × `Frequentist` × `full` (explicit and accepted), and
 # `RefuteSuite::Full` now actually completes at this coordinate through both the
 # one-shot `analyze()` path and `antecedent.estimate`.

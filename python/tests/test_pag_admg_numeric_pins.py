@@ -2,7 +2,7 @@
 
 The earlier fixtures certified generalized-adjustment/general-ID identification.
 These tests consume frozen empirical laws and also pin the effect number returned by
-every explicit/accepted and validation variant supported in ``support_cells.toml``.
+every explicit/accepted and validation variant with a compile recipe (``assurance/support/generated/matrix_recipes.toml``).
 """
 
 from __future__ import annotations

@@ -174,21 +174,24 @@ else:
 
 ensure_scripts_on_path()
 
-# --- supported cells: a derived calibration reason stays within its code's query scope ---
+# --- matrix units: a derived calibration reason stays within its code's query scope ---
+import derived_units  # noqa: E402
 import unit_index  # noqa: E402
 
-lic = load_toml(root / "assurance/support/support_cells.toml").get(
-    "cell", []
-)
-for cell in lic:
+_links = root / "assurance/evidence_links.json"
+_intervals = (json.loads(_links.read_text(encoding="utf-8")).get("intervals", {})
+              if _links.is_file() else {})
+for ident, cell in derived_units.matrix(root).items():
     label = f"{cell.get('query')}/{cell.get('graph_class')}/{cell.get('inference')}"
-    # Only the no-interval reason is query-scoped, and it follows from the interval
-    # declaration alone, so the cell's coverage records do not matter here.
-    cited = unit_index.calibration_reason("matrix", cell, ["any"])
+    # Only the no-interval reason is query-scoped, and it follows from the traced intervals
+    # alone, so the cell's coverage records do not matter here.
+    cited = unit_index.calibration_reason(
+        "matrix", cell, ["any"], sorted(_intervals.get(f"matrix\t{ident}", ())) or None,
+    )
     scope = codes.get(cited, {}).get("queries") if isinstance(cited, str) else None
     if scope is not None and cell.get("query") not in scope:
         problems.append(
-            f"support_cells.toml {label}: {cited} on a {cell.get('query')} cell; "
+            f"matrix unit {label}: {cited} on a {cell.get('query')} cell; "
             f"reason_codes.toml limits it to {scope}"
         )
 

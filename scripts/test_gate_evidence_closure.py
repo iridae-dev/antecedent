@@ -54,11 +54,14 @@ class Calibration(unittest.TestCase):
         self.assertEqual(closure.interval_problems({CELL: "support_not_admitted"}, published, set()), [])
 
     def test_reasons_are_derived_for_cells_and_contradictions_fail(self):
-        self.assertEqual(ui.calibration_reason("matrix", {"interval": ["none"]}, []), "no_interval_reported")
+        self.assertEqual(ui.calibration_reason("matrix", {}, [], ["none"]), "no_interval_reported")
+        self.assertEqual(ui.calibration_reason("graphless", {}, [], ["none"]), "no_interval_reported")
         self.assertEqual(ui.calibration_reason("matrix", {}, []), "estimator_grid_not_measured")
         self.assertIsNone(ui.calibration_reason("matrix", {"interval": ["analytic"]}, ["r"]))
         self.assertEqual(ui.calibration_reason("construction", None, []), "estimator_grid_not_measured")
-        self.assertEqual(ui.calibration_reason("graphless", {"calibration_reason": "x"}, []), "x")
+        self.assertEqual(ui.calibration_reason("graphless", {"calibration_reason": "x"}, []),
+                         "estimator_grid_not_measured")
+        self.assertEqual(ui.calibration_reason("capability", {"calibration_reason": "x"}, []), "x")
         index = {
             CELL: {"calibration": [], "calibration_reason": "estimator_grid_not_measured"},
             ("graphless", "g"): {"calibration": ["r1"], "calibration_reason": "estimator_grid_not_measured"},
@@ -92,10 +95,10 @@ class Calibration(unittest.TestCase):
     def test_a_point_publisher_owes_performance_evidence(self):
         point = ("capability", "point_fixture")
         self.assertTrue(ui.publishes_product("capability", {
-            "status": "supported", "inference_claim": "point_only",
-            "calibration_reason": "no_interval_reported",
+            "id": "point_fixture", "rust_publication": "crates/antecedent/src/support/raw_native.rs",
+            "inference_claim": "point_only", "calibration_reason": "no_interval_reported",
         }))
-        self.assertFalse(ui.publishes_product("capability", {"status": "closed"}))
+        self.assertFalse(ui.publishes_product("capability", {"id": "not.lowered"}))
         self.assertFalse(ui.publishes_product("matrix", None))
         point_unit = {"publishes_product": True, "state": {"calibration_evidence": "owed"}}
         refusal_unit = {"publishes_product": False, "state": {"calibration_evidence": "not_applicable"}}
@@ -160,7 +163,6 @@ class PublisherClaims(unittest.TestCase):
         self.assertTrue(closure.declares_calibration(interval, reason="no_interval_reported"))
         # A record list on a row is not a declaration: the unit index links records.
         self.assertFalse(closure.declares_calibration({**interval, "coverage_records": ["cov.x"]}))
-        self.assertTrue(closure.declares_calibration({"interval": ["none"], "inference_claim": "interval"}))
         self.assertTrue(closure.declares_calibration({"inference_claim": "point estimate"}))
         self.assertTrue(closure.declares_calibration({"inference_claim": "identified set of offsets on the dataset"}))
         self.assertFalse(closure.declares_calibration({"inference_claim": "a credible set"}))
@@ -199,7 +201,7 @@ class OpenCapabilities(unittest.TestCase):
         ])
 
     def test_a_declared_open_record_is_not_listed_twice(self):
-        declared = {"id": "x.declared", "status": "draft", "guarantee": "g"}
+        declared = {"id": "x.declared", "closed_question": "q", "guarantee": "g"}
         real = closure.load_toml
 
         def fake(path):
