@@ -20,13 +20,13 @@ Of those cells, **1314** are typed impossibilities and
 
 ## Supported units
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3567 (scientific evidence owed only 3563, other 4).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3567 (verification evidence owed only 3563, other 4).**
 
 A unit is what the compiler lowers: a coordinate with a compile recipe, a graphless route,
-a capability route or a construction. A supported unit has scientific provenance and a current
+a capability route or a construction. A supported unit has verification provenance and a current
 verification pass from a test that returned its result or declared it, credited to that unit
 by a current executable evidence link. A verification check compares with known truth, an
-analytic or enumerated value, or an external reference implementation. The scientific ledger (`assurance/verification/records.toml`) records pass
+analytic or enumerated value, or an external reference implementation. The verification ledger (`assurance/verification/records.toml`) records pass
 currency. Executable evidence links (`assurance/evidence_links.json`) record attribution.
 The gate names missing or flagged evidence and the embedded support data marks the unit
 `not_supported`. The count covers these unit kinds.
@@ -45,7 +45,7 @@ never the support count. `scripts/gate_support.py` prints this headline and list
 every unit that violates the rule.
 
 Every cell is in exactly **one of three states**: **supported** (a route with
-current credited scientific evidence, which runs), **n/a** (the
+current credited verification evidence, which runs), **n/a** (the
 coordinate does not denote — a typed impossibility), or **not supported**
 (`SupportRefusal::NotSupported`; the route refuses in release builds, and a
 development build runs it and reports `would_refuse`). A coordinate's
@@ -64,10 +64,10 @@ whether it runs.
 | Not supported — recipe without a current pass | 2776 | Missing provenance, current passing record, or executable attribution. `assurance/unit_index.json` names the evidence each cell owes |
 | Not supported — no honest recipe | 230 | The coordinate denotes but the compiler has no recipe for it; each refusal's reason is listed below |
 
-The headline counts matrix cells with current credited scientific evidence. The Cartesian
+The headline counts matrix cells with current credited verification evidence. The Cartesian
 product describes the dimensions of the matrix.
 
-Interval calibration of the 0 matrix cells: 0 have coverage records; 0 across 0 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 0 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.calibration`).
+Interval calibration of the 0 matrix cells: 0 have coverage records; 0 across 0 distinct coordinates have no coverage measurement for their estimator (`not_measured`); 0 report no interval (`no_interval_reported`). A supported unit therefore does not imply that its interval coverage was measured, and cited records do not by themselves make a result `calibrated` (see `result.measurement`).
 
 3548 declared product units need current performance measurements on synthetic
 truth, including point estimates, decisions and applicable interval publishers.

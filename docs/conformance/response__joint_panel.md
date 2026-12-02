@@ -68,7 +68,7 @@ references. The public retained workflow in
 aligned uncertainty slots, design refusal, reuse and independent artifact
 consumption. `assurance/verification/fixtures/joint_panel_procedures.toml` states, per procedure, whether an
 interval is published and where its coverage is measured
-(`crates/antecedent/tests/joint_response_measurement.rs`); the fitted panel publishes no
+(`crates/antecedent/tests/joint_response_calibration.rs`); the fitted panel publishes no
 supported interval. The additive and interaction references isolate the declared mechanism
 features; neither reference grants a calibration claim.
 
