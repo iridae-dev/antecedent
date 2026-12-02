@@ -54,12 +54,12 @@ class Classification(unittest.TestCase):
     def test_reason_namespaces_keep_prose_and_device_fallbacks_out_of_scientific_codes(self):
         from parity_rows import reason_obligation, runtime_code_literals
 
-        for name in ("support_graphless.toml", "slow_correctness_tests.toml"):
+        for name in ("python_facade_surface.toml", "slow_correctness_tests.toml"):
             self.assertIsNone(reason_obligation(Path(name), "reason"))
             self.assertEqual(reason_obligation(Path(name), "calibration_reason"), "calibration")
             self.assertEqual(reason_obligation(Path(name), "reason_code"), "runtime_refusal")
         self.assertEqual(reason_obligation(Path("python_products.toml"), "reason"), "python_product")
-        self.assertEqual(reason_obligation(Path("support_cells.toml"), "calibration_reason"), "calibration")
+        self.assertEqual(reason_obligation(Path("unit_claims.toml"), "calibration_reason"), "calibration")
         body = "pub const fn code(&self) -> &'static str {\n        match self { Self::Missing => \"no_device\" }\n    }"
         fallback = "impl FallbackReason {\n    " + body + "\n}"
         path = Path("crates/antecedent-learn-burn/src/policy.rs")
