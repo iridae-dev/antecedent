@@ -2371,8 +2371,349 @@ pub fn validate_path_specific_pair(
     Ok(())
 }
 
-// What an estimator states wherever a recipe admits it; an estimator without a statement states
-// its variant doc (ADR 0034).
+// What each identification step states wherever a recipe runs it; a step without a statement
+// states its variant doc (ADR 0034).
+
+crate::support::statement! {
+    operation: IdentifierId::BackdoorAdjustment,
+    states: "Back-door adjustment on a fixed DAG with every variable observed: the effect is the \
+        adjustment formula over a set that blocks every back-door path from the treatment to the \
+        outcome and holds no descendant of the treatment. A conditional effect augments the set \
+        with the declared pre-treatment effect modifiers and averages over their observed \
+        distribution. An estimator that declares a front-door, instrumental-variable or sharp \
+        regression-discontinuity design identifies the effect by that design instead.",
+}
+
+crate::support::statement! {
+    operation: IdentifierId::GeneralizedAdjustment,
+    states: "Generalized (PAG-safe) adjustment on a graph class. A CPDAG is read as its Markov \
+        equivalence class and a PAG as its maximal-ancestral-graph completions, each read as its \
+        most-confounded ADMG and admitted only when its treatment edges are visible; every \
+        completion is identified on its own by an adjustment set valid for the query (augmented \
+        with the effect modifiers, which must be pre-treatment in every contributing completion, \
+        for a conditional effect; valid for the derivative for a response functional), and where \
+        adjustment fails on a PAG completion the Shpitser-Pearl ID algorithm runs on it with \
+        every invisible directed edge (Zhang 2008) also read as latent-confounded. Completions \
+        are envelope atoms with frozen enumeration weights, not posterior probabilities, and the \
+        runtime class stays the supplied class: completions that identify the same estimand are \
+        combined as the frozen-weight mixture, whose frequentist standard error is the joint \
+        influence-function standard error on the shared rows (not the spread of the \
+        completion-specific effects; estimate.envelope.se_omits_between_atom_variance only when \
+        it is non-finite) and whose Bayesian draws are the posterior of the mixture functional \
+        with completions rank-coupled by their influence-function correlation on the shared rows \
+        (estimate.envelope.bayesian_mixture_functional), not a distribution over completion \
+        effects; completions that disagree publish the completion identified set (pointwise \
+        minimum and maximum for a surface) with GraphDependent status; completions that do not \
+        identify are retained as unidentified mass. Refuters run on each identified completion \
+        against its own estimate and their reports mix by completion weight. A PAG whose \
+        treatment edges are invisible in every completion, a circle-free graph that is not a \
+        maximal ancestral graph, tail-tail selection edges, and a capped completion search asked \
+        to confer class-wide identification are refused. Temporal classes are read the same way \
+        over their stationary temporal DAG or MAG completions (circle marks refined to directed \
+        or bidirected members after a visibility check; finite-window equivalence is audited and \
+        a capped audit cannot confer class-wide identification); a fully oriented supplied class \
+        stays its class. On a TemporalAdmg a response functional reads the template's unrolled \
+        window and adjusts on its proper back-door graph, so a latent common cause stays in the \
+        graph. On a CoDetermined tier background the certified set is the O(p) closure of the \
+        background's own ADMG, not a search over a supplied ADMG, and a caller graph set \
+        alongside tiered_background is a conflict. On an Unknown tier background the effect is \
+        read under the two declared orientation scenarios (the treatment before every same-tier \
+        peer: the pretreatment set; after every peer: the tier closure) and never collapsed: the \
+        headline effect is NaN, the status GraphDependent and scenario_effects and \
+        scenario_intervals hold the pair, which are neither exhaustive completions nor bounds; \
+        the frequentist scenario intervals form a 95% simultaneous max-t band from the joint \
+        influence-function covariance, and each Bayesian scenario posterior is marginal, with no \
+        cross-scenario posterior or mixture.",
+}
+
+crate::support::statement! {
+    operation: IdentifierId::GeneralId,
+    states: "The complete Shpitser-Pearl ID algorithm on a semi-Markovian graph over \
+        finite-discrete variables (IDC for a contrast conditional on pre-treatment modifiers; ID* \
+        from the observational joint for a population-level cross-world mean E[Y_x | X = x'] - \
+        E[Y | X = x'], which under latent confounding is not a per-unit counterfactual). \
+        Bidirected edges are never dropped to coerce a DAG; an unidentified query is refused with \
+        the typed witness (a hedge, a bow arc), which is not a proof of non-identifiability; a \
+        prior does not identify an unidentified contrast; a modifier a treated period can reach, \
+        a modifier that descends from the treatment and a repeated modifier are refused. A CPDAG \
+        or PAG is read through every completion and every ADMG each stands for: the answer is \
+        published when the candidates agree; a distribution whose completions disagree publishes, \
+        atom by atom, the lowest and highest probability over the identified completions with the \
+        enumeration-weighted mean beside them (estimate.distribution.class_envelope); a candidate \
+        the algorithm refuses is unidentified mass on a CPDAG and refuses the query on a PAG, \
+        since no functional is then correct for every model the PAG represents. On a TemporalAdmg \
+        the rows of a static query carry no time index, so the functional is that of the \
+        contemporaneous projection of the template (each variable once, at lag 0, with its \
+        directed and bidirected edges; the DAG route for a latent-free projection) and the rows \
+        are read as the consecutive times of one series; a variable at more than one lag is \
+        refused rather than retargeted onto a different estimand. A temporal effect is identified \
+        on a three-period window of the unrolled template (the history, the treated period and \
+        the outcome period), unconditional on any variable but the modifier; a window that holds \
+        a hedge is refused with the next attempts, and contemporaneous atoms and multiple outcome \
+        horizons are refused.",
+}
+
+crate::support::statement! {
+    operation: IdentifierId::TemporalBackdoorUnfolded,
+    states: "Back-door adjustment on the window graph a TemporalDag unfolds to: the adjustment \
+        set I(h) of each horizon is certified on the unfolded DAG and its premises enter the \
+        identification record. An AverageEffect on one series denotes the lag-0 contrast E[Y_t | \
+        do(X_t = active)] - E[Y_t | do(X_t = control)]; effect modifiers, a non-mean functional \
+        and a population other than AllObserved are refused for it (next attempt: \
+        TemporalConditionalPulse or a temporal ResponseCurve). When unfolding cannot certify a \
+        single-step pulse because an ancestor of the treatment lies on a lagged cycle (for \
+        example an autoregressive treatment edge t[t-1] -> t[t], as PCMCI commonly discovers), \
+        the pulse is identified by parent adjustment on Z = pa(T[t]), its lagged and \
+        contemporaneous parents (derivation rule temporal.parent_adjustment), whose premises are \
+        recorded as identification assumptions: causal sufficiency (no latent or bidirected \
+        structure) and every parent an oriented edge observed at its lag; a parent beyond \
+        max_history_lag refuses, and multi-step windows, class completions and graph-posterior \
+        atoms are identified by unfolding alone. A conditional temporal effect has one modifier, \
+        contemporaneous with the outcome, and a single step. The cross-world readings on one lag \
+        (the nested direct effect, the path-specific effect through one mediator, a unit \
+        counterfactual and the interventional mean) are identified only with an empty back-door \
+        set; a nonempty back-door set is refused.",
+}
+
+crate::support::statement! {
+    operation: IdentifierId::ResponseBackdoor,
+    states: "Pairwise back-door identification of a response functional: one adjustment set valid \
+        for the intervention level, the curve or the derivative of each treatment-outcome pair. A \
+        coordinate with no directed path from the treatment to the outcome is the exact \
+        structural zero, with a degenerate band and the typed note response.dag.no_directed_path. \
+        On an ADMG the adjustment criterion runs on the proper back-door graph, so a latent \
+        common cause stays in the graph.",
+}
+
+crate::support::statement! {
+    operation: IdentifierId::PathSpecificNatural,
+    states: "Natural path-specific identification (Avin, Shpitser & Pearl 2005; Shpitser 2013): \
+        each P(v | pa(v)) over the outcome's ancestors takes the treatment at the active level on \
+        edges that start a selected path and at the control level elsewhere, minus the \
+        all-control g-formula (the edge g-formula); with latent confounding on the outcome's \
+        ancestors it is Shpitser's district formula with the recanting-district criterion. When \
+        every path is selected the effect is the total effect and general ID runs on the surgical \
+        graph. A recanting witness (a treatment child that starts both a selected and an \
+        unselected directed path), a latent common cause of the selected and the complementary \
+        child, a mediator-outcome confounder the graph states, a treatment-induced intermediate \
+        covariate not listed as a mediator, and empty or truncated path sets are refused as not \
+        identified. A mediation decomposition identifies the total, natural direct and pure \
+        natural indirect effect E[Y(a0, M(a1))] - E[Y(a0)], each on its own and the indirect \
+        effect never as total minus direct; the natural direct effect is the path-specific effect \
+        along the edges that avoid the mediator. A CPDAG is identified in every DAG completion; a \
+        PAG is read through the ADMGs that share the m-separation model of each MAG completion \
+        and reported only when every candidate identifies it, as a point when the candidates \
+        yield one functional and as the identified set otherwise (an invisible edge that leaves a \
+        candidate unidentified, or a treatment with only invisible edges, refuses). On a temporal \
+        ADMG or PAG the window is the unrolled template (a PAG's stationary MAG completions \
+        unfolded one template lag further back and marginalized onto the window by the \
+        inducing-path rule): the treatment is the pulse period's coordinate, the outcome the \
+        horizon period's and the mediators the declared variable at every period between them, \
+        one outcome horizon per study, and a latent common cause of the mediator and the outcome \
+        in the same period is refused; a static query on a TemporalAdmg reads its contemporaneous \
+        projection. The selected-path and cross-world assumptions are not tested.",
+}
+
+crate::support::statement! {
+    operation: IdentifierId::GcmParametric,
+    states: "Structural-mechanism identification: the query is answered by a fitted graphical \
+        causal model, one mechanism per node, under the graph (abduction, action and prediction \
+        for a counterfactual; Shapley allocation for an attribution), so the identification is \
+        parametric in the selected mechanism families and the graph is not tested. A CPDAG is \
+        read member by member over its DAG completions (it assumes causal sufficiency, so a \
+        per-unit counterfactual runs on every completion), a PAG member by member over its MAG \
+        completions, each read as its most-confounded mixed graph, and an ADMG attributes to the \
+        noise blocks of its ancestral sub-graph; members that disagree publish none. A temporal \
+        graph is unrolled over the window its longest lag spans to a lag-aligned static SCM: the \
+        first rows repeat the first period and a contemporaneous edge of a template repeats in \
+        every period.",
+}
+
+crate::support::statement! {
+    operation: IdentifierId::TransportSid,
+    states: "Single-source selection-diagram identification by the implemented sID subset: \
+        Direct, or an S-admissible standardization, with the declared selection targets. A DAG is \
+        read as the selection diagram of a model with no latent confounding (its ADMG embedding, \
+        every edge directed). A CPDAG or PAG stands for several diagrams that can disagree on the \
+        transport formula, so sID decides every member on its own selection diagram (each DAG \
+        completion of a CPDAG, every ADMG sharing the m-separation model of a MAG completion of a \
+        PAG): members that certify the same formula identify the transported quantity by it, \
+        members that certify different formulas leave it partially identified, one case per \
+        distinct formula, a member sID does not certify is unidentified mass, and the uncertified \
+        members are disclosed; completion weights are enumeration weights, not posterior \
+        probabilities. A certified recursive factorization (RecursiveFactorization) and \
+        NotCertified are refused. A TemporalAdmg reads its contemporaneous projection (a variable \
+        at more than one lag refused), its rows the consecutive times of one series.",
+}
+
+crate::support::statement! {
+    operation: IdentifierId::InterferenceDesign,
+    states: "Design-based identification of an exposure contrast: the known assignment mechanism \
+        and the exposure mapping on the fixed network identify it (the assignment is independent \
+        of the potential outcomes by design), so no edge of the structure enters the \
+        identification: a latent confounder or an unresolved orientation cannot move it, and the \
+        structure, of any class (a TemporalAdmg read as its contemporaneous projection), binds \
+        only the unit schema, whose width must equal the unit table's.",
+}
+
+// What each estimator states wherever a recipe admits it, and under one inference where `when`
+// names it; an estimator without a statement states its variant doc (ADR 0034).
+
+crate::support::statement! {
+    operation: EstimatorId::LinearAdjustmentAte,
+    states: "OLS g-computation: the treatment coefficient of a linear outcome regression on the \
+        treatment and the adjustment set. Its analytic standard error is HC1 or the declared \
+        se_kind (Python estimator_config={'se_kind': ...}), or a row bootstrap when replicates \
+        are requested.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::GlmAdjustment,
+    states: "GLM (logit) adjustment: the average inverse-link contrast of a logistic outcome \
+        regression on the treatment and the adjustment set. Its analytic standard error is HC1 or \
+        the declared se_kind (Python estimator_config={'se_kind': ...}), or a row bootstrap when \
+        replicates are requested.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::PropensityWeighting,
+    states: "Inverse-probability weighting. Propensities are clipped into [0.01, 0.99] and \
+        nothing is trimmed by default; a configured overlap clip or trim changes the inference \
+        binding. It does not refit the linear back-door path, so its full suite reduces to \
+        overlap and the overlap rule, the E-value, nonparametric sensitivity and Riesz \
+        sensitivity (binary treatment only); placebo, dummy outcome, random and unobserved common \
+        cause, bootstrap coverage, data subset, drop-covariate graph and linear or partial-linear \
+        sensitivity are not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::PropensityMatching,
+    states: "Propensity-score matching. Propensities are clipped into [0.01, 0.99] and nothing is \
+        trimmed by default; a configured overlap clip or trim changes the inference binding. It \
+        does not refit the linear back-door path, so its full suite reduces to overlap and the \
+        overlap rule, the E-value, nonparametric sensitivity and Riesz sensitivity (binary \
+        treatment only); placebo, dummy outcome, random and unobserved common cause, bootstrap \
+        coverage, data subset, drop-covariate graph and linear or partial-linear sensitivity are \
+        not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::PropensityStratification,
+    states: "Propensity stratification. Propensities are clipped into [0.01, 0.99] and nothing is \
+        trimmed by default; a configured overlap clip or trim changes the inference binding. It \
+        does not refit the linear back-door path, so its full suite reduces to overlap and the \
+        overlap rule, the E-value, nonparametric sensitivity and Riesz sensitivity (binary \
+        treatment only); placebo, dummy outcome, random and unobserved common cause, bootstrap \
+        coverage, data subset, drop-covariate graph and linear or partial-linear sensitivity are \
+        not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::DistanceMatching,
+    states: "Covariate distance matching. It does not refit the linear back-door path, so its \
+        full suite reduces to overlap and the overlap rule, the E-value, nonparametric \
+        sensitivity and Riesz sensitivity (binary treatment only); placebo, dummy outcome, random \
+        and unobserved common cause, bootstrap coverage, data subset, drop-covariate graph and \
+        linear or partial-linear sensitivity are not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::Aipw,
+    states: "Augmented inverse-probability weighting. Propensities are clipped into [0.01, 0.99] \
+        and nothing is trimmed by default; a configured overlap clip or trim changes the \
+        inference binding. It does not refit the linear back-door path, so its full suite reduces \
+        to overlap and the overlap rule, the E-value, nonparametric sensitivity and Riesz \
+        sensitivity (binary treatment only); placebo, dummy outcome, random and unobserved common \
+        cause, bootstrap coverage, data subset, drop-covariate graph and linear or partial-linear \
+        sensitivity are not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::FrontDoorTwoStage,
+    states: "Linear front-door two-stage estimate (the product of coefficients) under the \
+        front-door design. It does not refit the linear back-door path, so its full suite reduces \
+        to overlap and the overlap rule, the E-value, nonparametric sensitivity and Riesz \
+        sensitivity (binary treatment only); placebo, dummy outcome, random and unobserved common \
+        cause, bootstrap coverage, data subset, drop-covariate graph and linear or partial-linear \
+        sensitivity are not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::FrontDoorFunctional,
+    states: "Plug-in of the nonparametric front-door functional under the front-door design. It \
+        does not refit the linear back-door path, so its full suite reduces to overlap and the \
+        overlap rule, the E-value, nonparametric sensitivity and Riesz sensitivity (binary \
+        treatment only); placebo, dummy outcome, random and unobserved common cause, bootstrap \
+        coverage, data subset, drop-covariate graph and linear or partial-linear sensitivity are \
+        not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::IvWald,
+    states: "Wald instrumental-variable ratio under the declared instrument. It does not refit \
+        the linear back-door path, so its full suite reduces to overlap and the overlap rule, the \
+        E-value, nonparametric sensitivity and Riesz sensitivity (binary treatment only); \
+        placebo, dummy outcome, random and unobserved common cause, bootstrap coverage, data \
+        subset, drop-covariate graph and linear or partial-linear sensitivity are not applicable \
+        to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::Iv2Sls,
+    states: "Two-stage least squares under the declared instrument. It does not refit the linear \
+        back-door path, so its full suite reduces to overlap and the overlap rule, the E-value, \
+        nonparametric sensitivity and Riesz sensitivity (binary treatment only); placebo, dummy \
+        outcome, random and unobserved common cause, bootstrap coverage, data subset, \
+        drop-covariate graph and linear or partial-linear sensitivity are not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::RdSharp,
+    states: "Sharp local-linear regression discontinuity; it requires an rd_config, and its \
+        standard error kind is selected through quasi.SharpRegressionDiscontinuity(..., se=...). \
+        It does not refit the linear back-door path, so its full suite reduces to overlap and the \
+        overlap rule, the E-value, nonparametric sensitivity and Riesz sensitivity (binary \
+        treatment only); placebo, dummy outcome, random and unobserved common cause, bootstrap \
+        coverage, data subset, drop-covariate graph and linear or partial-linear sensitivity are \
+        not applicable to it.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::RandomizedQuantile,
+    states: "Frequentist empirical-distribution-function quantiles of a randomized trial's \
+        potential outcomes and their difference, with the delta-method influence interval.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianRandomizedQuantile,
+    states: "Dirichlet-multinomial grid-distribution posterior of a randomized trial's \
+        potential-outcome quantiles and their difference.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianGcomp,
+    states: "Bayesian g-computation with a Gaussian identity-link outcome regression linear in \
+        the treatment and each adjustment column with no treatment × covariate interaction \
+        (assumption bayesian.gcomp.linear_gaussian_outcome); its credible interval is for that \
+        model's treatment contrast, and the hmc backend floors under-specified draw counts to \
+        clear the MCMC publication gate. Bayesian(likelihood=logit|probit|poisson) fits a \
+        Bernoulli or Poisson GLM instead and averages the inverse-link contrast over the rows; \
+        the conjugate backend and a transferred prior refuse a non-Gaussian likelihood \
+        (likelihood_not_supported), and a Gaussian fit to a 0/1 or count outcome reports \
+        estimate.bayesian.gaussian_likelihood_discrete_outcome. On a CoDetermined closure it is \
+        one posterior of the closure functional on the certified adjustment columns; the prior \
+        supplies no identification. On a graph class each completion keeps its own conjugate \
+        posterior.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianBasisGcomp,
+    states: "Bayesian g-computation with Gaussian quadratic covariate terms and \
+        treatment-by-covariate interactions under an isotropic shrinkage prior, for AllObserved \
+        only. Its conditional effect conditions on the complete adjustment set, so declared \
+        effect modifiers must equal that set; other modifier projections are refused. It refuses \
+        other populations, nonbinary treatment, and transferred priors.",
+}
 
 crate::support::statement! {
     operation: EstimatorId::BayesianRobustAte,
@@ -2401,21 +2742,661 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
-    operation: EstimatorId::BayesianGcomp,
-    states: "Bayesian g-computation with a Gaussian identity-link outcome regression linear in \
-        the treatment and each adjustment column with no treatment × covariate interaction \
-        (assumption bayesian.gcomp.linear_gaussian_outcome); its credible interval is for that \
-        model's treatment contrast. The hmc backend floors under-specified draw counts to clear \
-        the MCMC publication gate.",
+    operation: EstimatorId::ConditionalLinearAdjustment,
+    states: "Conditional linear adjustment: a linear treatment-by-modifier interaction regression \
+        reporting b_t + b_tx * mean(modifier), the effect averaged over the modifier's \
+        distribution, whose influence function and standard error include the sampling variance \
+        of the modifier mean. Exceedance and quantile outcome functionals on binary 0/1 arms are \
+        computed from cross-fitted AIPW scores with the modifier added to the adjustment set \
+        (estimate.conditional.crossfit_aipw_scores), not from the interaction model. Its cheap \
+        suite is overlap and the E-value on the conditional effect; its full suite refits the \
+        interaction model under the effect refuters.",
 }
 
 crate::support::statement! {
-    operation: EstimatorId::BayesianBasisGcomp,
-    states: "Bayesian g-computation with Gaussian quadratic covariate terms and \
-        treatment-by-covariate interactions under an isotropic shrinkage prior, for AllObserved \
-        only. Its conditional effect conditions on the complete adjustment set, so declared \
-        effect modifiers must equal that set; other modifier projections are refused. It refuses \
-        other populations, nonbinary treatment, and transferred priors.",
+    operation: EstimatorId::BayesianConditional,
+    states: "Gaussian, Bernoulli logit or probit, or Poisson log-link interaction regression with \
+        a centred treatment-by-modifier interaction, averaged over the declared modifiers on the \
+        outcome scale; each posterior draw adds Bayesian-bootstrap uncertainty in the modifier \
+        mean, and on a graph class each completion keeps its own conjugate posterior. Its cheap \
+        suite is binary propensity overlap or the continuous conditional residual-support \
+        assessment, the E-value and the predictive checks; its full suite adds prior sensitivity.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::FunctionalEffect,
+    states: "Discrete plug-in evaluation of the identified functional over finite-discrete \
+        variables on the empirical cell table (an average effect such as the front-door formula, \
+        a conditional contrast averaged over the observed law of the modifiers, a natural or \
+        path-specific effect, a mediation component, a cross-world mean, or an intervention level \
+        or curve as the identified P(Y | do(X = x)) at each level); bidirected edges stay \
+        bidirected, so it is neither g-computation on a coerced DAG nor transport. On a series it \
+        is evaluated on the lag-aligned window table. Its refuter state refits the whole compiled \
+        program on perturbed copies of the table: a placebo treatment (the permuted treatment \
+        removes the effect the functional reads; exact null 0), subset stability and, under full, \
+        the placebo outcome and bootstrap stability of the whole procedure, each a joint \
+        statistic over the refitted value, with the sensitivity grid for a path-specific effect \
+        and, on a supplied or accepted ADMG, the cross-world sensitivity range, which passes the \
+        front-door table and flags a planted weak effect as sign-fragile (on other classes it is \
+        reported as a refuter that did not run, with the reason); on a series it refits a random \
+        contiguous stretch of 80% of the windows and windows whose treatment columns are rotated \
+        together by whole windows, and full adds a 50% stretch and a split-half stationarity \
+        test. A resample that empties a cell the functional reads has that refuter refused with \
+        its reason, and the random common cause is not applicable because the plug-in has no \
+        adjustment set.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::FunctionalEffect,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Frequentist uncertainty is a bootstrap of the rows when replicates are requested: \
+        circular blocks of consecutive rows on a projected TemporalAdmg (block length the \
+        structural rule for a lag span of one; IntervalMethod CircularBlockSe, dependence \
+        circular_block:row_block) and circular blocks of consecutive windows, never shorter than \
+        the window, on a temporal window table; a declared independent-subject or clustered-panel \
+        design refuses a series draw with a typed reason naming the next attempt, and without \
+        replicates the point stands. A natural direct effect or a cross-world counterfactual is \
+        point only, except a cross-world mean on a supplied ADMG or TemporalAdmg without \
+        validation, which reports a normal interval from the bootstrap SE when replicates are \
+        requested. A mediation's components are resampled separately and no joint is disclosed, \
+        except on an ADMG, where one replicate evaluates the three components and \
+        estimate.mediation.joint discloses the paired draws.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::FunctionalEffect,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "The Bayesian evaluator draws one shared Rubin Bayesian-bootstrap Dirichlet(1,...,1) \
+        row law (one weight per block of consecutive rows on a series) for all identified \
+        conditional probability factors and evaluates the functional on each draw (procedure \
+        functional.dirichlet); it is not bayesian.gcomp, conditional.bayesian or HMC, and takes \
+        no transferred prior. Its refuter state runs the placebo treatment and prior sensitivity \
+        in place of the stability refuters (under full, also the placebo outcome). A mediation's \
+        draws are paired and estimate.mediation.joint discloses them, except on a PAG, where the \
+        components' posterior means are published without draws.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::FunctionalDistribution,
+    states: "Interventional distribution of a finite-discrete outcome by the finite-discrete CPT \
+        plug-in of the identified functional, honouring analysis masks; no scalar-mean surrogate \
+        or continuous density is claimed. Its refuter state refits the compiled program on \
+        perturbed copies of the table, each a joint statistic over the vector of atom \
+        probabilities: the distribution placebo, per-stratum normalization and full-table \
+        total-variation stability over twenty 80-percent subsets, and under full twenty \
+        50-percent subsets and bootstrap stability. The atoms are levels of a law, so the \
+        treatment-keyed null refuters do not apply, and a resample that empties a cell the \
+        functional reads has that refuter refused with its reason.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::FunctionalDistribution,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Every atom probability publishes a 95% logit-scale delta-method interval from its \
+        own bootstrap SE, expit(logit p̂ ± z·se/(p̂(1 − p̂))), which lies inside [0, 1]; a binary \
+        {0, 1} outcome's interventional mean uses the Y = 1 atom's interval. On a series the \
+        bootstrap refits on circular blocks of consecutive rows.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::FunctionalDistribution,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "One shared Rubin Bayesian-bootstrap Dirichlet(1,...,1)/Exp(1) row law for all \
+        identified CPT factors (one weight per block of consecutive rows on a series): published \
+        atoms are posterior mean probabilities with joint atom draws, joint outcomes and \
+        conditional tables keep their probability uncertainty, a scalar mean posterior is \
+        included only when defined, and no transferred prior is taken. Prior sensitivity replaces \
+        the stability refuters.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::GcmFit,
+    states: "Fitted additive graphical-causal-model mechanisms, one per node, selected per node \
+        by mean held-out predictive log-likelihood on one shared seeded 5-fold partition \
+        (stratified on the outcome for categorical families) less a BIC-scaled parameter-count \
+        penalty (k ln n / 2n per row), so a richer family wins only by predicting rows it did not \
+        fit: linear-Gaussian, linear_interactions (every cross-parent product) and linear_spline \
+        (additive cubic regression spline, three fixed quantile knots per parent with at least \
+        five distinct values, plus cross-parent products of every smooth column) for continuous \
+        nodes, discrete, discrete_interactions and discrete_spline for categorical nodes, and \
+        constant only for a degenerate column. Selection is invariant to the units of the outcome \
+        and of every parent (parents are standardized inside basis and categorical fits and \
+        back-transformed); basis families are refused for a node with fewer than two parents or \
+        fewer than 10 rows per expanded column (recorded in failed_families), and a categorical \
+        fit that does not converge is refused with mechanism_fit_not_converged. Mechanisms refit \
+        on each data click. A counterfactual is the one-treatment, one-outcome two-world ITE Y(a) \
+        - Y(a0) by abduction, action and prediction (the control on the query, by default a hard \
+        set to 0), not a factual-versus-counterfactual residual; unit-level ITEs are exact only \
+        for invertible additive-noise mechanisms (linear-Gaussian, linear_interactions, \
+        linear_spline, hierarchical linear, BVAR, state-space residual path, constant, GP \
+        predictive mean, dynamic), whose disturbances are recovered by exact inversion \
+        (diagnostic gcm.counterfactual, noise_inference=Invertible). Diagnostic \
+        gcm.counterfactual.support reports the pooled treatment range and flags a unit whose \
+        covariate cell or abducted disturbance lies outside the range observed in the arm it is \
+        predicted into (counterfactual.unit_extrapolative); it is still predicted by \
+        extrapolation. Per-unit effects are disclosed as equal by construction \
+        (estimate.unit_effects_homogeneous) only when every path mechanism is additively \
+        separable and no heterogeneity-capable family was fit on those paths; otherwise \
+        gcm.counterfactual.heterogeneity_rejected names the rejected families and scores. Anomaly \
+        attribution publishes the anomaly scores and Shapley noise contributions; change \
+        attribution publishes the mechanism-swap Shapley contributions to the change of the mean \
+        between two time-range populations; neither is an average treatment effect. A temporal \
+        series is windowed circularly (every period equally often) and block-resampled as \
+        gathered series. Its attribution refuters refit the whole vector of mean scores and \
+        contributions on random row subsets (the held-out-population check of the fitted \
+        mechanisms) and, under full, on bootstrap resamples, each reporting one joint chi-square \
+        statistic; ATE-shaped contrast refuters do not apply. A counterfactual runs the \
+        functional refuter state: the placebo treatment (the permuted treatment removes the \
+        mechanism the abducted noise is pushed through), the cross-world sensitivity range, \
+        subset stability and, under full, the placebo outcome and the bootstrap stability of the \
+        whole procedure; subset stability of a homogeneous linear effect has a constant target \
+        and is reported as a refuter that did not run.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::GcmFit,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "A counterfactual's sampling uncertainty is unavailable: neither mean_ite nor \
+        unit_effects carries an interval (counterfactual.unit_effect_intervals is None; \
+        diagnostic gcm.counterfactual.uncertainty_unavailable), because a unit's ITE is computed \
+        under the fitted SCM, depends jointly on every path mechanism's parameters and on \
+        disturbances abducted with them, and each family is selected on the same data, so a \
+        delta-method interval conditional on the selected family would ignore selection. An \
+        attribution with no replicate count publishes the point alone; with bootstrap replicates \
+        on a series its interval is a whole-procedure circular-block multinomial bootstrap of the \
+        lag-aligned times (blocks of at least the lag span plus one rows, each drawn at a uniform \
+        start and wrapping) that refits every mechanism under the replicate's frequency weights, \
+        with the replicate SD as SE (IntervalMethod CircularBlockSe); a declared \
+        independent-subject or clustered design refuses the block resample.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::GcmFit,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "A Bayesian bootstrap over the fitted mechanisms, then abduction, action and \
+        prediction on the original units for every draw. Discrete mechanisms are many-to-one: \
+        their disturbance is drawn uniformly within the observed category's CDF bin once per draw \
+        and replayed under both interventions (noise_inference=PosteriorNoise), so unit effects \
+        downstream of them rest on a rank-preserving coupling recorded in the result's notes and \
+        are not a point-identified unit ITE. unit_effects are the posterior mean of the per-draw \
+        unit ITEs; the draws, standard error and credible interval describe mean_ite over the \
+        observed units and carry mechanism-refit uncertainty only, so they are not an interval \
+        for a population beyond the observed units (diagnostic gcm.counterfactual.bayesian).",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::GcmFitBayesian,
+    states: "Bayesian-bootstrap posterior of the target mean anomaly scores under the fitted GCM, \
+        conditional on mechanism-family selection from unweighted observed data: each draw refits \
+        every mechanism under shared Dirichlet row weights (on a series, one Exp(1) weight per \
+        contiguous block of at least the lag span plus one lag-aligned times) while holding \
+        observed marginal reference statistics fixed, and the posterior is held to its \
+        closed-form Dirichlet moments; members or atoms that disagree keep their posteriors and \
+        publish none. It does not address model misspecification or identification uncertainty, \
+        and runs the data refuters of gcm.fit with no prior-sensitivity state.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::GcmAttributionBayesian,
+    states: "Bayesian-bootstrap posterior of the mechanism-change Shapley contributions between \
+        two time-range populations under the fitted GCM, conditional on mechanism-family \
+        selection from the unweighted populations: one Dirichlet row-weight vector per population \
+        (blocks of lag-aligned times on a series) is shared across its mechanism factors, and the \
+        posterior is held to its closed-form Dirichlet moments; members or atoms that disagree \
+        publish none. It does not address model misspecification or identification uncertainty.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::StaticMediationLinear,
+    states: "Static linear structural mediation on a complete-data DAG: additive linear parent \
+        regressions with independent disturbances and no treatment-mediator interaction, whose \
+        Direct and Mediated aliases denote the natural direct and indirect effects. The indirect \
+        contrast reports total − direct (the total natural indirect effect) while identification \
+        certifies the pure natural indirect effect; they coincide under the no-interaction \
+        restriction (assumption mediation.no_interaction), so the identification claim is \
+        downgraded to IdentifiedUnderParametricRestrictions with mediation.linear_no_interaction \
+        whenever it runs. The natural direct effect Y(active, M(control)) - Y(control, \
+        M(control)) for the treatment -> mediator, treatment -> outcome, mediator -> outcome DAG \
+        under the compatible linear-Gaussian SCM replays the mediator's control-world value and \
+        both outcome worlds from one abduced exogenous table and is point only. Validation runs \
+        the static mediation-native suite (a placebo mediator targets the indirect effect; the \
+        random common cause and subset target the requested contrast) and, for the natural direct \
+        effect, the functional refuter state with a placebo treatment that removes the paths the \
+        cross-world functional reads, a mediator placebo that returns the total effect and the \
+        cross-world sensitivity range.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::StaticMediationLinear,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "The decomposition's interval is the pairs-bootstrap SD (se_bootstrap; se_analytic is \
+        NaN); the natural direct effect publishes no sampling interval or repeated-sampling \
+        coverage.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::StaticMediationLinear,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Bayesian linear natural effects: the mechanism posteriors under the isotropic \
+        conjugate Gaussian prior (the Study Bayesian conjugate configuration, including its prior \
+        scale), then the natural-effect product; the natural direct effect published is the \
+        posterior mean. A shared coefficient prior assigned to both mechanisms, an unmapped prior \
+        artifact and an external power prior are refused by the mediation prior contract.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::CellAipw,
+    states: "Cell-saturated AIPW of the scalar cell mean for discrete joint Set interventions; on \
+        the CoDetermined closure the same-tier joint do(t1, t2) is identified by joint adjustment \
+        on the known closure ADMG, not by a supplied ADMG plug-in. Its cheap suite runs overlap \
+        and the E-value on the requested-cell minus control-cell (arm 0) contrast, not the \
+        intervention level; its full suite runs the effect refuters on that contrast.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseInterventionGcomp,
+    states: "Additive-GAM g-computation of one intervention coordinate for Set, Shift, Bernoulli, \
+        Gaussian and Categorical interventions; Soft and Sequence interventions require a \
+        structural or temporal model and are refused. On a graph class completions that agree \
+        publish the joint influence-function band on shared rows, and completions that disagree \
+        publish the completion identified set. Its refuter state is plugin-level: cheap runs \
+        overlap on the level (an E-value is not defined for a level), full adds the overlap rule \
+        and the sampling stability of the level (bootstrap, data subset, graph); contrast-shaped \
+        refuters (placebo, dummy outcome, random and unobserved common cause, E-value, \
+        sensitivity, Riesz) are not supported for a level, and on a class the reports are mixed \
+        only when every completion answers the same level, with how far the completions disagree \
+        reported.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseBayesian,
+    states: "Bayesian additive outcome regression for an intervention level or a response curve: \
+        Gaussian, Bernoulli logit or probit, or Poisson log-link, with non-Gaussian draws \
+        evaluated on the outcome scale; one treatment, complete observations, AllObserved. On the \
+        CoDetermined closure the regression on the treatments and the closure's adjustment set is \
+        additive in the treatments, so the published level is that model's joint level, not the \
+        saturated cell mean, and a law with a treatment interaction is answered by the additive \
+        model. On a graph class per-completion posteriors are not mixed \
+        (estimate.envelope.response_posterior_not_mixed): completions that return the same \
+        response publish that one posterior, disagreeing ones the completion identified set, and \
+        no simultaneous band or multi-atom posterior mixture is published. On a level its refuter \
+        state runs plugin-level overlap on the posterior-mean level and the prior and posterior \
+        predictive checks of the outcome regression, and full adds the overlap rule and \
+        level-native prior sensitivity (the response refitted at each prior-grid point and its \
+        posterior-mean level read back, not a dose coefficient); a curve is refit as the \
+        posterior mean curve under the same posterior path, prior and draws configuration.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseKennedyDr,
+    states: "Kennedy-style doubly robust response: a pseudo-outcome from cross-fitted \
+        additive-GAM outcome and homoskedastic Gaussian treatment-density nuisances, smoothed by \
+        a Gaussian local quadratic at an explicit caller bandwidth (Silverman's rule is refused). \
+        The derivative estimand is the true slope m'(a), not a bandwidth-smoothed surrogate; an \
+        elasticity is a*m'(a)/mu(a) at a positive treatment point and positive fitted response, \
+        log_scale=treatment requires a positive evaluation point and log_scale=outcome a positive \
+        fitted response. A response curve is evaluated pointwise (on a graph class per \
+        completion), with only selected AIPW (OutcomeIndependentGiven(Z)), marginal right or left \
+        Kaplan-Meier (IndependentGiven([])) and conditional right or left Cox IPCW \
+        (IndependentGiven(Z)) observation pairs (docs/observation-contract.md), and no \
+        conditional delayed entry, interval or truncation MLE, or joint observation and curve \
+        bands.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseKennedyDr,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "The point value is the local-quadratic slope; identity-scale intervals are robust \
+        bias-corrected (Calonico-Cattaneo-Titiunik, pilot bandwidth = caller bandwidth: \
+        numerically the local-cubic slope for order 1 and the local-quartic curvature for order \
+        2, each with its own Eicker-White SE), centred at the bias-corrected slope with that SE \
+        as standard_error (diagnostic response.derivative_interval_bias_corrected). The \
+        elasticity point is the local-quadratic ratio and its interval the bounded Fieller set \
+        from the joint normal test for the bias-corrected local level and slope with their \
+        heteroskedasticity-robust covariance, unbounded when the level is not separated from zero \
+        (response.derivative_interval_unbounded; the point remains), with a local delta-method \
+        standard_error; transformed intervals make no coverage claim. A curve's simultaneous \
+        critical value is floored at the pointwise z. Intervals treat the cross-fitted \
+        pseudo-outcome as data and condition on the fitted nuisances and the caller bandwidth.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseKennedyDr,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Rubin Dirichlet(1,...,1)/Exp(1) row-weight posterior: every draw refits the \
+        cross-fitted additive-GAM outcome and Gaussian treatment nuisances on its weighted \
+        training folds and rebuilds the pseudo-outcome (not a frozen reweight), holding only the \
+        caller bandwidth, fold assignment, spline knots and penalty fixed (assumption \
+        bayesian.derivative.estimator_bootstrap). The value is the posterior mean of the weighted \
+        local-quadratic coordinate; the credible interval and standard_error come from the \
+        per-draw robust bias-corrected coordinate at the same bandwidth, scale transforms are \
+        applied per draw, and an elasticity publishes this draw-based interval because the \
+        per-draw transform carries the joint level and slope uncertainty. Coefficient priors and \
+        transfer fail closed.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseRieszAde,
+    states: "Observed-law Gaussian-score Riesz average derivative with a cross-fitted \
+        additive-GAM outcome derivative: the representer assumes the treatment is homoskedastic \
+        Gaussian given the adjustment set with an additive mean (assumption \
+        response.riesz_ade.gaussian_score); custom and uniform weighting are refused.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseRieszAde,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "The interval is the influence-function interval and conditions on the fitted \
+        nuisances.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseRieszAde,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Rubin Dirichlet(1,...,1)/Exp(1) row-weight posterior in which every draw cross-fits: \
+        each fold refits the additive-GAM outcome and the Gaussian treatment law on its weighted \
+        training rows and scores its held-out rows with the Riesz ADE, and the draw is the \
+        weighted mean of the held-out scores (not a frozen-score reweight and not an in-sample \
+        plug-in); quantile credible interval. Coefficient priors and transfer fail closed.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseGamDerivative,
+    states: "Additive-GAM plug-in gradient with at most two treatments, a common adjustment set \
+        and a shared complete-case row set; not doubly robust. Treatment smooths are unpenalized \
+        cubic regression splines on the nuisance basis (a roughness penalty would shrink the \
+        gradient at first order) and adjustment smooths keep nuisance_lambda; differential \
+        missingness across outcomes is refused. A Jacobian is published row-major, outcomes by \
+        treatments, and a directional derivative is the unnormalized inner product of the \
+        gradient with the supplied direction. Support at the evaluation point is a declared \
+        diagnostic: the nearest-row joint criterion (response.joint_nearest_row_distance, \
+        criterion nearest_row_leave_one_out_p95) reports the distance and its threshold.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseGamDerivative,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "The frequentist plug-in publishes a pointwise coefficient-sandwich band around the \
+        gradient.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::ResponseGamDerivative,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Rubin Dirichlet(1,...,1)/Exp(1) row-weight posterior: each draw refits the additive \
+        regression spline under the draw's weights with fixed knots and penalty; the pointwise \
+        quantile bands cover the derivative when the additive components lie in, or are well \
+        approximated by, the cubic-spline space, and sieve approximation bias is not inside them. \
+        Coefficient priors and transfer fail closed.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::InterferenceHtHajek,
+    states: "Design-based Horvitz-Thompson / Hájek exposure contrast under the known assignment \
+        design; the variance is the conservative Young bound, not Aronow-Samii. A custom exposure \
+        mapping, and a cluster assignment with a mapping other than NeighborFraction, refuse with \
+        construction_not_supported. The network and the realized assignment freeze at prepare and \
+        the unit table is the data, so a refresh executes on new outcomes under the frozen design.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::InterferenceBayesianGaussian,
+    states: "Finite-network Gaussian potential-outcome posterior for the supplied units and fixed \
+        graph under Y_i(z,g) = alpha + beta*z + gamma*g + epsilon_i, the same unit disturbance \
+        shared across exposure-specific potential outcomes: an analytic conjugate Gaussian \
+        backend, variance fixed to one, and an independent Normal(0, prior_sd²) coefficient \
+        prior. The estimand is the finite-network average to-minus-from contrast; inference \
+        conditions on the realized assignment and is model based, with no superpopulation or \
+        design-based randomization guarantee, and there is no re-randomization test. Only \
+        Bernoulli assignment with NeighborCount exposure is admitted, with a full-rank observed \
+        intercept, own-treatment and neighbor-count design and both queried exposure levels in \
+        the realized assignment. Refresh refits outcomes under the frozen network and assignment.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TransportTrialIpw,
+    states: "Binary trial-to-target ATE by Dahabreh IPW from caller-supplied trial membership and \
+        known selection and treatment probabilities, with the delta-method SE of that ratio of \
+        means over iid rows (on a series the Newey-West long-run variance of its per-row \
+        influence at the block length); the inner ResponseCurve names the treatment and outcome \
+        only and is not a dose-response estimate. It reads a formula only through its \
+        certificate, so every certified case of a class is estimated by this one weighting. A \
+        derivative or non-mean inner response, an embedded population, an observation mechanism \
+        or a temporal attachment refuse with construction_not_supported. The selection diagram \
+        and trial column bindings freeze at prepare, and each execution reads the trial columns \
+        from its own data.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TransportTrialBayesianBootstrap,
+    states: "Dirichlet(1,...,1) posterior over the observed trial rows of the same \
+        trial-to-target IPW contrast (on a series trial rows share their block's weight), \
+        conditional on the supplied selection and treatment probabilities, the selected trial \
+        sample size and the target sample size; it carries no uncertainty from fitted probability \
+        models or target sampling, the backend and coefficient-prior settings do not define it, \
+        and supplied coefficient and transferred priors refuse.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalLinearAdjustment,
+    states: "Temporal linear adjustment: least-squares slope fits of the outcome on the \
+        lag-aligned unfolded back-door design (each design row keeps its lag window from the \
+        original series, and the sampling weights of a resampled series are read by the fits); a \
+        pulse runs it directly rather than slicing a ResponseCurve surface. A one-modifier \
+        conditional effect is (beta_T + beta_TxW * mean(W)) * (active - control); more than one \
+        modifier and a multi-step window are refused. The cross-world readings with one lag are \
+        linear points: the nested direct effect is the direct slope times the treatment contrast, \
+        the path-specific effect the one-mediator edge product, a counterfactual the total slope \
+        times the contrast, and the interventional distribution the linear interventional mean, \
+        not a discrete atom table. On a graph class it runs on every identified completion and \
+        publishes the completion-weighted mean (enumeration is not a posterior probability). A \
+        mapped coefficient prior is refused. Its cheap suite runs the E-value (overlap is not \
+        applicable on a temporal-unfolded design, surfaced as a refute.validator.not_applicable \
+        diagnostic); a conditional effect runs the functional refuter state instead: the \
+        circular-shift placebo treatment, contiguous-window subset stability and, under full, the \
+        placebo outcome and the negative-control outcome, pre-trend and anticipation checks, the \
+        placebo and control checks at the exact null 0 and the stability checks at the original \
+        value (a planted effect of the treatment of the pulse period is detected by the pre-trend \
+        check); its circular-block bootstrap stability is refused, not run, because the \
+        interaction design reads no sampling weights.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalLinearAdjustment,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Uncertainty, when replicates are requested, is one shared circular-block bootstrap \
+        of the lag-aligned series times that refits every regression the point reads (nuisance \
+        and adjustment coefficients and any modifier mean included) on every identified \
+        completion or atom with the frozen weights reapplied; the block length is max(span, \
+        ⌈m^{1/3}⌉) over the m shared times, lengthened to ⌈b_PW·m^{1/6}⌉ (the Politis-White \
+        length at the fixed-b rate) when an influence, the mixture score or a normal-equation \
+        score is persistently dependent, and the replicate SD carries the circular fixed-b and \
+        Bartlett kernel-bias factors (CircularBlockSe); \
+        estimate.temporal.circular_block_se.short_series warns when the score effective rows fall \
+        below 155 (docs/short-series-thresholds.md). With several completions an Imbens-Manski \
+        interval for the identified set is read off the same replicates (identified_set_interval: \
+        it covers a retained completion's effect with asymptotic probability at least 90%, and is \
+        flagged truncated when the completion enumeration or its audit is capped). No interval is \
+        published when no replicates are requested, the bootstrap is cancelled, or too few \
+        replicates survive.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalLinearAdjustment,
+    when: [crate::support::SupportInference::Bayesian],
+    states: "Each regression has a tempered Gaussian-likelihood posterior under the isotropic \
+        slope prior (residual variance plugged in; covariance widened by the aligned rows over \
+        the effective rows of the slope scores); draw d of every regression enters draw d of the \
+        functional, the published point is the functional at the posterior-mean coefficients and \
+        the interval is equal-tailed. One completion publishes that posterior; several publish \
+        the completion-weighted mean of the posterior means and an interval for the identified \
+        set over the completion posteriors, which are not mixed. The functional refuter state \
+        runs the placebo treatment, prior sensitivity and, under full, the placebo outcome, the \
+        posterior predictive check of a lag-aware reference model and the control checks.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianTemporalGcomp,
+    states: "Bayesian g-computation on the lag-aligned temporal adjustment design: conjugate or \
+        Laplace fits of each stationary Gaussian mechanism once on its complete observed rows, \
+        reusing its coefficient draws across time copies; a unit counterfactual is the posterior \
+        of the total slope times the treatment contrast with an equal-tailed credible interval \
+        and its draws. Transfer binds lag-aware coefficient names (coef_<var>@lag<k>): transfer \
+        across a different lag, window or covariate layout, or from an artifact without lag-aware \
+        names, fails closed unless an explicit NamedParameters mapping is declared; multi-step \
+        windows refuse transfer and keep isotropic per-mechanism priors, and HMC composition is \
+        refused. On a graph class every identified completion is fitted and, with a ClassPrior, \
+        aggregate_effect_envelope mixes the draws and retains unidentified mass (the blended mean \
+        is identified-mass-only under default EnvelopeOptions); a capped completion search cannot \
+        confer class-wide identification (full_mass_scope, truncated_atoms) or publish a \
+        full-class mixture. Its cheap suite runs the E-value and the predictive checks (overlap \
+        is not applicable on a temporal-unfolded design); the posterior predictive check checks \
+        each stationary mechanism and adds a lag-1 residual-autocorrelation discrepancy, the \
+        prior predictive check simulates from the prior in force, and full prior sensitivity \
+        refits the composed effect. Over a class graph posterior an average effect mixes the \
+        frequentist-style suite (no predictive checks, no prior sensitivity).",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalSequentialGcomp,
+    states: "Sequential g-computation of a sustained treatment window: every treatment offset is \
+        intervened on, on an identified unfolded linear-additive DAG, AllObserved complete rows, \
+        no split, with no last-step collapse; on a graph class it runs on the directed \
+        completions and bidirected MAG completions are unevaluable, their mass retained. Cheap \
+        and full refit the actual sequential model with the intervention window preserved; \
+        single-regression sensitivity formulas are not applicable, and sequential \
+        unobserved-confounder perturbations are available. Frequentist uncertainty resamples \
+        circular blocks of consecutive lag-aligned rows shared across mechanisms (at least \
+        max(max lag + 1, ⌈n^{1/3}⌉) rows, lengthened to ⌈b_PW·n^{1/6}⌉, at most n/3, when the \
+        contrast influence or a normal-equation score is persistently dependent), with the \
+        replicate SD scaled by the circular-Bartlett fixed-b factor.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalLaggedInstrument,
+    states: "Wald contrast of a lagged instrument on the unfolded window graph: the effect of the \
+        treatment under the declared exclusion and exogeneity of the lag.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianTemporalLaggedInstrument,
+    states: "Reduced-form ratio posterior of the same lagged-instrument effect, under the \
+        declared exclusion and exogeneity of the lag.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalMediation,
+    states: "Temporal linear mediation (path product): one mediator, lag-one treatment, linear \
+        additive mechanisms without treatment-mediator interaction; the mediator (M ~ T + S), \
+        outcome (Y ~ T + M + S) and reduced-form (Y ~ T + S) regressions and the refuters share \
+        one adjustment set per horizon, S(h) = I(h) (the T→Y back-door set) plus every parent of \
+        M and Y that is not a treatment or mediator descendant, certified on the unfolded DAG as \
+        a T→M, joint (T, M)→Y and T→Y back-door set and recorded in the \
+        temporal_mediation.adjustment_sets assumption and the mediation_grid slice adjustment. A \
+        horizon whose mediator-outcome confounding only a treatment descendant would block is \
+        refused (NotCertified); treatment-induced intermediate covariates require a larger path \
+        model; natural effects use the explicit no-interaction alias. With zero replicates no SE \
+        is published. On a TemporalCpdag it runs independently on every valid TemporalDag \
+        completion and horizon, each adjusting its own S(h), and returns the completion \
+        identified set, never an enumeration-weighted mean: completions that fit different \
+        designs, an unidentified or capped completion and several horizons keep an unbanded \
+        identified set (per-completion iid analytic SEs are NaN); latent-confounded natural \
+        mediation on a TemporalPag is not claimed. Its cheap suite runs placebo-mediator and \
+        random-common-cause contrast refits plus empirical binary mediator-range overlap when \
+        applicable, per completion and horizon against its own effect; full adds \
+        contiguous-window stability.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::BayesianTemporalMediation,
+    states: "Bayesian temporal mediation: independent Gaussian mechanism posteriors composed per \
+        draw, retaining the per-draw decomposition, with the per-horizon adjustment set S(h) of \
+        temporal.mediation. On a TemporalCpdag it runs per completion and horizon, with \
+        per-horizon identified sets and a primary scalar that is non-authoritative without a \
+        ClassPrior; mapped mechanism-prior transfer binds per completion and cannot upgrade \
+        identification or invent class probabilities. Its cheap suite adds mechanism predictive \
+        checks to the mediation refuters; full adds contiguous-window stability and contrast \
+        prior sensitivity.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalResponseGcomp,
+    states: "Temporal dose-over-horizon and policy-path g-computation (ADR 0021; \
+        TemporalResponseSpec required): the outcome at each horizon regressed on the lag-aligned \
+        treatment and that horizon's certified adjustment and evaluated at the intervention \
+        (curves, Set, Shift and Soft), or unfolded sequential g-computation for multi-step and \
+        joint Sequence, Soft multiplicative and truncated_shift interventions. Soft \
+        multiplicative scales the structural assignment; truncated_shift defines the \
+        population-mean-targeting shift f_policy = f + clip(mu + delta, l, u) - mu with mu = E[f] \
+        under the preceding interventions, preserving parent effects and innovations, and \
+        outcomes are not clipped. Joint single-time Sequence is supported when every coordinate \
+        is identified; nested Sequence is refused. A derivative is the local linear slope at one \
+        horizon rescaled at the requested point (identity, log, elasticity, observed-weight \
+        average, Jacobian, directional); order other than one, uniform or custom weighting, more \
+        than one horizon and a mapped coefficient prior are refused. Completions and horizons are \
+        not mixed: a graph class publishes the completion identified set (pointwise minimum and \
+        maximum over completion surfaces, no weighted mean and no class-level band) with a \
+        disagreement diagnostic, and a derivative the completion-weighted mean slope. The \
+        selected-AIPW outcome nuisance conditions on the declared observation set and on every \
+        downstream design column, so the pseudo-outcome regression is orthogonal to the estimated \
+        selection probability; IndependentGiven(Z) lag-aligns Z at the policy treatment offset; \
+        unsupported non-Complete observation pairs refuse at compile. A declared feedback \
+        mechanism publishes the finite-horizon rollout of the declared dynamics \
+        (model.delayed_feedback.finite_horizon), which are declared, not fitted, and carry no \
+        band. Its refuters run the TemporalDag Pulse-native suite on each requested horizon's own \
+        Pulse witness (overlap, the placebo and sensitivity checks and, under full, the subset \
+        and circular-block checks); a curve re-runs the whole temporal executor on perturbed \
+        series (the treatment series with time-ordered blocks of about n^(1/3) steps shuffled, \
+        under full a circular 80% window), and the random common cause is not applicable because \
+        each horizon's adjustment is a certified set of lagged nodes of the supplied graph.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalResponseGcomp,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "With bootstrap replicates (Study default 199) pointwise SEs come from a joint \
+        circular-block bootstrap of lag-aligned rows (block max(max(unfolded span, \
+        ceil(sqrt(n))), min(ceil(b_PW·n^(1/6)), n/3)), recorded as \
+        response.temporal.block_length), every horizon refit on the same resampled times with \
+        covariate averages recomputed, deviations scaled by the circular-Bartlett fixed-b \
+        critical-value ratio, the HC1 factor and each cell's kernel-bias factor \
+        (response.temporal.kernel_bias_factor; response.temporal.effective_rows, and \
+        response.temporal.block.short_series below 15). The pointwise band is mean ± 1.96 SE for \
+        the population level E[Y_h | do(A)], and a simultaneous band over the dose × horizon grid \
+        (max-studentized deviation, at least 40 replicates) is published beside it \
+        (response.simultaneous_band.*); a derivative publishes a scalar interval or a pointwise \
+        band with a sup-t simultaneous band from the same replicates, and on a graph class the \
+        shared replicates reapply the frozen completion weights. With zero replicates no band is \
+        published (estimate.temporal_response.no_band_method): the analytic homoskedastic band \
+        would treat lag-aligned rows as independent. Observation-adjusted curves and single Set \
+        or Shift responses resample lag-aligned outcome-time tuples and refit the observation \
+        nuisance and every horizon.",
+}
+
+crate::support::statement! {
+    operation: EstimatorId::TemporalResponseBayesian,
+    states: "Bayesian temporal response with per-horizon identified designs: a Gaussian additive \
+        outcome regression, one treatment, AllObserved, complete observations. Each horizon's \
+        likelihood is tempered by 1/kappa_h (a generalized power posterior; kappa_h is the \
+        largest autoregressive-prewhitened Newey-West long-run-variance ratio of that horizon's \
+        grid-cell level scores, floored at 1; diagnostic response.temporal_bayesian.tempering), \
+        because lag-aligned h-step residuals are MA(h-1) when the outcome or treatment is \
+        persistent; heteroskedasticity and mean misspecification are not corrected. Pointwise \
+        credible intervals and a simultaneous credible band over the grid (max-studentized \
+        deviation of the draws; across horizons a product of independent per-horizon posteriors, \
+        not a joint horizon posterior) condition on the observed covariate and treatment average; \
+        a derivative publishes an equal-tailed interval, or a pointwise band with a sup-t \
+        simultaneous band, from joint draws. Multi-step and joint Sequence overlays use \
+        sequential mechanism posteriors. The five supported non-Complete observation pairs use \
+        estimate.temporal_observed_bayes: Gaussian SEM latent-trajectory Gibbs under declared \
+        ignorable joint-trajectory CAR and distinct priors, with pointwise and joint-draw \
+        simultaneous bands. On a graph class the completion posteriors are not mixed: one \
+        completion publishes its band, several the union of their credible intervals as an \
+        envelope band for the identified set, and a ClassPrior publishes \
+        conditional_on_identified only when every identified atom is aligned and unidentified \
+        mass is zero. Its refuters add the prior and posterior predictive checks of the witness \
+        regression and, under full, prior sensitivity. No nonlinear or stochastic-policy response \
+        claim.",
 }
 
 #[cfg(test)]

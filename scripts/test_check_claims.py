@@ -64,6 +64,11 @@ pub enum EstimatorId {
     TemporalLinearAdjustment,
 }
 
+pub enum IdentifierId {
+    /// Back-door adjustment.
+    Backdoor,
+}
+
 const fn identifier_data(id: IdentifierId) -> IdentifierData {
     match id {
         IdentifierId::Backdoor => IdentifierData {
@@ -88,6 +93,20 @@ const fn estimator_data(id: EstimatorId) -> EstimatorData {
 }
 """
 
+SUPPORTED_ROUTES = """
+[[route]]
+coordinate = "AverageEffect:Dag:explicit:Frequentist:none"
+identifier = "backdoor"
+
+[[route]]
+coordinate = "AverageEffect:Dag:explicit:Frequentist:cheap"
+identifier = "backdoor"
+
+[[route]]
+coordinate = "PulseEffect:TemporalDag:explicit:Frequentist:none"
+identifier = "backdoor"
+"""
+
 CONSTRUCTION = """
 impl Construction {
     pub const fn key(self) -> &'static str {
@@ -106,10 +125,6 @@ graphless_routes! {
 }
 """
 
-UNIT_CONSTS = """
-pub(crate) const TRANSPORT_BRIDGE: UnitId = UnitId::new("transport.bridge");
-"""
-
 THRESHOLDS = """
 pub struct GraphlessThresholds {
     /// Rows the design needs at least.
@@ -119,19 +134,19 @@ pub struct GraphlessThresholds {
 
 STATEMENTS = """
 crate::support::statement! {
-    operation: super::RouteCell::StaticAteDag,
-    states: "Average effect on a DAG.",
+    operation: crate::EstimatorId::Aipw,
+    states: "Augmented IPW on the adjustment set.",
 }
 
 crate::support::statement! {
-    operation: super::RouteCell::StaticAteDag,
-    when: [crate::support::SupportValidation::Cheap],
+    operation: crate::EstimatorId::Aipw,
+    when: [crate::support::SupportInference::Frequentist],
+    states: "Cross-fitted influence-function interval.",
+}
+
+crate::support::statement! {
+    operation: crate::RefuteSuite::Cheap,
     states: "The cheap suite is overlap.",
-}
-
-crate::support::statement! {
-    operation: super::RouteCell::TemporalEffectDag,
-    states: "Pulse effect on a temporal DAG.",
 }
 
 crate::support::statement! {
@@ -145,11 +160,8 @@ crate::support::statement! {
 }
 
 crate::support::statement! {
-    operation: crate::support::units_generated::TRANSPORT_BRIDGE,
-    estimand: "bridge",
-    applies: "two populations",
-    states: "Bridges the trial to the target.",
-    question: "Does the effect transport?",
+    operation: crate::planner::PlanRoute::Bridge,
+    states: "Does the effect transport? Bridges the trial to the target.",
 }
 """
 
@@ -172,7 +184,8 @@ class ComposedClaims(unittest.TestCase):
             src / "strategy_table/ids.rs": IDS,
             src / "support/construction.rs": CONSTRUCTION,
             src / "analysis/lowering/graphless_routes.rs": GRAPHLESS_ROUTES,
-            src / "support/units_generated.rs": UNIT_CONSTS,
+            Path("assurance/support/supported_routes.toml"): SUPPORTED_ROUTES,
+            src / "analysis/lowering/registry.rs": "",
             src / "support/raw_native.rs": "",
         }
         for rel, text in files.items():
@@ -195,50 +208,77 @@ class ComposedClaims(unittest.TestCase):
         claims = check_claims.claim_of(self.root)
         none, cheap = claims[MATRIX_NONE], claims[MATRIX_CHEAP]
         self.assertEqual(none["estimand"], "AverageEffect")
-        self.assertIn("Average effect on a DAG.", none["limitations"])
-        self.assertIn("Estimator aipw: Augmented IPW.", none["limitations"])
+        self.assertIn("Identification backdoor: Back-door adjustment.", none["limitations"])
+        self.assertIn("Estimator aipw: Augmented IPW on the adjustment set.", none["limitations"])
+        self.assertIn("Estimator aipw: Cross-fitted influence-function interval.",
+                      none["limitations"])
         self.assertNotIn("The cheap suite is overlap.", none["limitations"])
-        self.assertIn("The cheap suite is overlap.", cheap["limitations"])
-        self.assertIn("route StaticAteDag; estimators aipw", none["scope"])
+        self.assertIn("Refuters cheap: The cheap suite is overlap.", cheap["limitations"])
+        self.assertIn("route StaticAteDag; identifier backdoor; estimators aipw", none["scope"])
         self.assertIn("Refused for validation full (support_recipe.validation_not_run)",
                       none["limitations"])
+        pulse = claims[("matrix", "PulseEffect/TemporalDag/explicit/Frequentist/none")]
+        # An estimator without a statement states its variant doc.
+        self.assertIn("Estimator temporal.linear.adjustment: Temporal linear adjustment.",
+                      pulse["limitations"])
         construction = claims[("construction", MATRIX_NONE[1] + "#k")]
         self.assertTrue(construction["limitations"].startswith("The k construction."))
         graphless = claims[("graphless", "randomized_effect:complete:neyman:ci95")]
         self.assertIn("rows the design needs at least: 20", graphless["limitations"])
         capability = check_claims.capability_claims(self.root)["transport.bridge"]
-        self.assertEqual(capability["question"], "Does the effect transport?")
-        self.assertIn("Lowered by Bridge.", capability["scope"])
+        self.assertTrue(capability["limitations"].startswith("Does the effect transport?"))
+        self.assertEqual(capability["scope"], "Lowered by Bridge.")
 
     def test_an_operation_a_unit_runs_that_states_nothing_fails(self) -> None:
-        text = STATEMENTS.replace("super::RouteCell::TemporalEffectDag", "super::RouteCell::StaticAteDag")
+        text = STATEMENTS.replace("crate::RefuteSuite::Cheap", "crate::RefuteSuite::Full")
         found = self.check(text)
-        self.assertIn("route TemporalEffectDag: states nothing, and 1 unit(s) run it", found)
-        unit = ("matrix", "PulseEffect/TemporalDag/explicit/Frequentist/none")
-        self.assertEqual(check_claims.unstated(self.root)[unit], ("route TemporalEffectDag",))
+        self.assertIn("refuter cheap: states nothing, and 1 unit(s) run it", found)
+        self.assertEqual(check_claims.unstated(self.root)[MATRIX_CHEAP], ("refuter cheap",))
 
     def test_a_statement_no_unit_runs_fails(self) -> None:
-        extra = STATEMENTS.split("\n\n")[0].replace("StaticAteDag", "StaticAtePag")
+        extra = STATEMENTS.split("\n\n")[2].replace("RefuteSuite::Cheap", "RefuteSuite::Full")
         found = self.check(STATEMENTS + "\n" + extra + "\n")
-        self.assertTrue(any("route StaticAtePag is run by no unit" in p for p in found), found)
+        self.assertTrue(any("refuter full is run by no unit" in p for p in found), found)
 
     def test_an_operation_that_names_nothing_fails(self) -> None:
         found = self.check(STATEMENTS.replace("Construction::K", "Construction::Gone"))
         self.assertTrue(any("'Construction::Gone' names no operation" in p for p in found), found)
 
-    def test_one_operation_stated_twice_on_the_same_coordinates_fails(self) -> None:
+    def test_a_route_cell_states_nothing(self) -> None:
+        cell = "crate::support::statement! {\n    operation: super::RouteCell::StaticAteDag,\n" \
+               "    states: \"Average effect on a DAG.\",\n}\n"
+        found = self.check(STATEMENTS + "\n" + cell)
+        self.assertTrue(any("'super::RouteCell::StaticAteDag' names no operation" in p
+                            for p in found), found)
+
+    def test_only_an_estimator_is_qualified(self) -> None:
+        text = STATEMENTS.replace(
+            "    operation: Construction::K,\n",
+            "    operation: Construction::K,\n"
+            "    when: [crate::support::SupportInference::Bayesian],\n")
+        found = self.check(text)
+        self.assertTrue(any("only an estimator statement is qualified by when" in p
+                            for p in found), found)
+
+    def test_evidence_and_derived_fields_are_not_authored(self) -> None:
+        text = STATEMENTS.replace(
+            '    states: "Difference in means.",\n',
+            '    estimand: "ate",\n    states: "Difference in means.",\n')
+        found = self.check(text)
+        self.assertTrue(any("unknown field 'estimand'" in p for p in found), found)
+
+    def test_one_operation_stated_twice_under_one_qualifier_fails(self) -> None:
         found = self.check(STATEMENTS + "\n" + STATEMENTS.split("\n\n")[0] + "\n")
-        self.assertTrue(any("is stated twice for the same coordinates" in p for p in found), found)
+        self.assertTrue(any("is stated twice under the same qualifier" in p for p in found), found)
 
     def test_a_refusal_detail_must_be_registered(self) -> None:
         text = STATEMENTS.replace(
-            '    states: "Pulse effect on a temporal DAG.",\n',
-            '    states: "Pulse effect on a temporal DAG.",\n'
+            '    states: "Difference in means.",\n',
+            '    states: "Difference in means.",\n'
             '    refuses: [reason_details::support_recipe::NOT_REGISTERED],\n')
         found = self.check(text)
         self.assertTrue(any("refuses support_recipe.not_registered, which is not registered" in p
                             for p in found), found)
-
 
 if __name__ == "__main__":
     unittest.main()

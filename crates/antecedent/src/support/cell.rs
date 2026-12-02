@@ -397,6 +397,52 @@ impl SupportStructure {
     }
 }
 
+// What each structure-source step states wherever a recipe runs it (ADR 0034).
+
+crate::support::statement! {
+    operation: SupportStructure::Accepted,
+    states: "An accepted structure executes exactly as the supplied one: the acceptance record \
+        (graph source, schema binding and review, kept on the AcceptedGraph) is the structure's \
+        provenance, not a different graph, and acceptance establishes no identification, \
+        cross-world or mechanism assumption.",
+}
+
+crate::support::statement! {
+    operation: SupportStructure::GraphPosterior,
+    states: "A graph posterior is answered atom by atom, without rediscovering graphs: every atom \
+        (a sampled graph, a stationary template rebuilt from its adjacency, lag masks and mark \
+        masks, or a class graph read through its class envelope, whose completion enumeration is \
+        not posterior probability) is identified and estimated by the executor the query has on a \
+        supplied structure of the atom's kind, and the atoms mix by their frozen posterior \
+        probabilities under StructuralAggregationPolicy \
+        (estimate.graph_posterior.structural_aggregation): SameEstimandWeightedMean publishes E[τ \
+        | identified] (structural_response.conditional_on_identified, assumption \
+        envelope.conditional_on_identification), and atoms that disagree on estimand identity \
+        publish the identified set under IdentifiedSetEnvelope or GraphDependentAtoms rather than \
+        a scalar mixture; the components of a mediation are mixed one by one. An atom the \
+        identifier refuses is unidentified mass and an atom whose estimator fails is unevaluable \
+        mass; neither is redistributed, either resolves the status to GraphDependent, and priors \
+        do not upgrade unidentified atoms. An atom with a bow (a directed and a bidirected edge \
+        on one pair) is refused when the posterior is built, and the posterior's variables must \
+        equal the data's. Under the interactive latency tier at most 16 identified atoms, the \
+        highest-weight ones, are fitted and the rest is reported as subsampled-out mass \
+        (estimate.envelope.interactive_subsample), not as unidentified mass. With several \
+        contributing atoms the frequentist uncertainty is the joint influence-function covariance \
+        of the atoms on the shared rows (estimate.graph_posterior.joint_if_se) or one \
+        whole-procedure resample shared by every atom (circular blocks over the series times \
+        every atom can evaluate) with the frozen weights reapplied inside each replicate, so it \
+        includes between-atom covariance and is not a sum of atom variances; a multi-atom \
+        aggregate band or credible interval is withheld with the stated reason \
+        (estimate.response.graph_posterior.uncertainty_withheld) where the atoms share no \
+        influences or posterior. Cheap and full validation run each atom's own refuter state \
+        against that atom's own estimate and mix each refuter's report by posterior weight: a \
+        mixed verdict passes only if every contributing atom passes, a refuter that ran on part \
+        of the mass says so (refute.envelope.partial_coverage), permutation placebos are compared \
+        for presence only, and the outer mix is skipped under GraphDependentAtoms \
+        (refute.envelope.graph_dependent_atoms). Staged prepared and fresh results are equal; \
+        prepared execution reuses the cached per-atom identification.",
+}
+
 impl From<StructureSource> for SupportStructure {
     fn from(source: StructureSource) -> Self {
         match source {

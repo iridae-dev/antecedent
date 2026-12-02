@@ -478,157 +478,144 @@ fn release_requires_earned_raw_support_before_evaluating_inputs() {
     }
 }
 
-// What each raw native product states: the claim of its capability unit (ADR 0034).
+// What each raw native product states; its capability unit's claim is composed from it (ADR 0034).
 
 crate::support::statement! {
     operation: RawNativeProduct::DifferenceInDifferences,
-    estimand: "The value antecedent-estimate::four_cell_did::FourCellDid::finish returns for the \
-        supplied rows.",
-    applies: "A raw native publication: the Python function difference_in_differences calls one \
-        Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value antecedent-estimate::four_cell_did::FourCellDid::finish returns \
+        for the supplied rows. Scope: A raw native publication: the Python function \
+        difference_in_differences calls one Rust operation with no compiled route. A point \
+        publication with no interval; the rows and design are taken as supplied, and no study \
+        premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::Ancova,
-    estimand: "The value antecedent-estimate::ancova::fit_ancova returns for the supplied rows.",
-    applies: "A raw native publication: the Python function estimate_ancova_effect calls one Rust \
-        operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value antecedent-estimate::ancova::fit_ancova returns for the supplied \
+        rows. Scope: A raw native publication: the Python function estimate_ancova_effect calls \
+        one Rust operation with no compiled route. A point publication with no interval; the rows \
+        and design are taken as supplied, and no study premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::Cuped,
-    estimand: "The value antecedent-estimate::randomized_scores::cuped_ht_effect returns for the \
-        supplied rows.",
-    applies: "A raw native publication: the Python function estimate_cuped_effect calls one Rust \
-        operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value antecedent-estimate::randomized_scores::cuped_ht_effect returns \
+        for the supplied rows. Scope: A raw native publication: the Python function \
+        estimate_cuped_effect calls one Rust operation with no compiled route. A point \
+        publication with no interval; the rows and design are taken as supplied, and no study \
+        premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::NetworkInterference,
-    estimand: "The value antecedent-estimate::interference::estimate_interference_with_context \
-        returns for the supplied rows.",
-    applies: "A raw native publication: the Python function estimate_network_interference calls \
-        one Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value \
+        antecedent-estimate::interference::estimate_interference_with_context returns for the \
+        supplied rows. Scope: A raw native publication: the Python function \
+        estimate_network_interference calls one Rust operation with no compiled route. A point \
+        publication with no interval; the rows and design are taken as supplied, and no study \
+        premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::ObservationalExposure,
-    estimand: "The value \
+    states: "Estimand: The value \
         antecedent-estimate::interference_observational::estimate_observational_exposure returns \
-        for the supplied rows.",
-    applies: "A raw native publication: the Python function \
-        estimate_observational_network_exposure calls one Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+        for the supplied rows. Scope: A raw native publication: the Python function \
+        estimate_observational_network_exposure calls one Rust operation with no compiled route. \
+        A point publication with no interval; the rows and design are taken as supplied, and no \
+        study premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::SaturationInterference,
-    estimand: "The value \
+    states: "Estimand: The value \
         antecedent-estimate::interference_saturation::estimate_saturation_interference returns \
-        for the supplied rows.",
-    applies: "A raw native publication: the Python function estimate_saturation_interference \
-        calls one Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+        for the supplied rows. Scope: A raw native publication: the Python function \
+        estimate_saturation_interference calls one Rust operation with no compiled route. A point \
+        publication with no interval; the rows and design are taken as supplied, and no study \
+        premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::Switchback,
-    estimand: "The value antecedent-estimate::switchback::switchback_itt returns for the supplied \
-        rows.",
-    applies: "A raw native publication: the Python function estimate_switchback_effect calls one \
-        Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value antecedent-estimate::switchback::switchback_itt returns for the \
+        supplied rows. Scope: A raw native publication: the Python function \
+        estimate_switchback_effect calls one Rust operation with no compiled route. A point \
+        publication with no interval; the rows and design are taken as supplied, and no study \
+        premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::BinaryPolicyDr,
-    estimand: "The value antecedent-estimate::policy_value::evaluate_policy_value_scores returns \
-        for the supplied rows.",
-    applies: "A raw native publication: the Python function evaluate_binary_policy_doubly_robust \
-        calls one Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value antecedent-estimate::policy_value::evaluate_policy_value_scores \
+        returns for the supplied rows. Scope: A raw native publication: the Python function \
+        evaluate_binary_policy_doubly_robust calls one Rust operation with no compiled route. A \
+        point publication with no interval; the rows and design are taken as supplied, and no \
+        study premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::RegimeValue,
-    estimand: "The value antecedent-stats::longitudinal_regime::evaluate_regime_value returns for \
-        the supplied rows.",
-    applies: "A raw native publication: the Python function evaluate_longitudinal_regime_value \
-        calls one Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value antecedent-stats::longitudinal_regime::evaluate_regime_value \
+        returns for the supplied rows. Scope: A raw native publication: the Python function \
+        evaluate_longitudinal_regime_value calls one Rust operation with no compiled route. A \
+        point publication with no interval; the rows and design are taken as supplied, and no \
+        study premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::SequentialDr,
-    estimand: "The value antecedent-stats::longitudinal_regime::evaluate_sequential_dr_value \
-        returns for the supplied rows.",
-    applies: "A raw native publication: the Python function evaluate_sequential_doubly_robust \
-        calls one Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value \
+        antecedent-stats::longitudinal_regime::evaluate_sequential_dr_value returns for the \
+        supplied rows. Scope: A raw native publication: the Python function \
+        evaluate_sequential_doubly_robust calls one Rust operation with no compiled route. A \
+        point publication with no interval; the rows and design are taken as supplied, and no \
+        study premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::SequentialGFormula,
-    estimand: "The value antecedent-stats::longitudinal_regime::evaluate_g_formula_value returns \
-        for the supplied rows.",
-    applies: "A raw native publication: the Python function evaluate_sequential_gformula calls \
-        one Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value antecedent-stats::longitudinal_regime::evaluate_g_formula_value \
+        returns for the supplied rows. Scope: A raw native publication: the Python function \
+        evaluate_sequential_gformula calls one Rust operation with no compiled route. A point \
+        publication with no interval; the rows and design are taken as supplied, and no study \
+        premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::ExactBernoulliTest,
-    estimand: "The value \
+    states: "Estimand: The value \
         antecedent-estimate::randomized_scores::bernoulli_exact_randomization_test returns for \
-        the supplied rows.",
-    applies: "A raw native publication: the Python function exact_randomization_test calls one \
-        Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+        the supplied rows. Scope: A raw native publication: the Python function \
+        exact_randomization_test calls one Rust operation with no compiled route. A point \
+        publication with no interval; the rows and design are taken as supplied, and no study \
+        premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::GroupTimeAtt,
-    estimand: "The value antecedent-estimate::staggered_event_study::group_time_att returns for \
-        the supplied rows.",
-    applies: "A raw native publication: the Python function group_time_att calls one Rust \
-        operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value antecedent-estimate::staggered_event_study::group_time_att \
+        returns for the supplied rows. Scope: A raw native publication: the Python function \
+        group_time_att calls one Rust operation with no compiled route. A point publication with \
+        no interval; the rows and design are taken as supplied, and no study premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::CumulativeIncidenceIpcw,
-    estimand: "The value \
+    states: "Estimand: The value \
         antecedent-stats::survival::randomized_survival_ipcw_summary::cumulative_incidence \
-        returns for the supplied rows.",
-    applies: "A raw native publication: the Python function randomized_cumulative_incidence_ipcw \
-        calls one Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+        returns for the supplied rows. Scope: A raw native publication: the Python function \
+        randomized_cumulative_incidence_ipcw calls one Rust operation with no compiled route. A \
+        point publication with no interval; the rows and design are taken as supplied, and no \
+        study premise is checked.",
 }
 
 crate::support::statement! {
     operation: RawNativeProduct::SurvivalIpcw,
-    estimand: "The value antecedent-stats::survival::randomized_survival_ipcw_summary::survival \
-        returns for the supplied rows.",
-    applies: "A raw native publication: the Python function randomized_survival_ipcw calls one \
-        Rust operation with no compiled route.",
-    states: "A point publication with no interval; the rows and design are taken as supplied, and \
-        no study premise is checked.",
+    states: "Estimand: The value \
+        antecedent-stats::survival::randomized_survival_ipcw_summary::survival returns for the \
+        supplied rows. Scope: A raw native publication: the Python function \
+        randomized_survival_ipcw calls one Rust operation with no compiled route. A point \
+        publication with no interval; the rows and design are taken as supplied, and no study \
+        premise is checked.",
 }

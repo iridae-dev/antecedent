@@ -2,25 +2,32 @@
 """Operation statements and the claims composed from them (ADR 0032, 0034).
 
 A statement is written beside the code of the operation it is about, with the
-`support::statement!` macro (`crates/antecedent/src/support/statements.rs`). The operations
-that state something:
+`support::statement!` macro (`crates/antecedent/src/support/statements.rs`). Only operations
+state something:
 
-  RouteCell::X                  a route cell of `route_lowerings!`
-  EstimatorId::X                an estimator a recipe admits (its variant doc comment states
-                                it when no statement names it)
-  Construction::X               a construction the builder attaches to a coordinate
-  GraphlessRoute::X             a graphless route
-  units_generated::X            the capability unit a lowering row names
-  RawNativeProduct::X           a raw native product
+  EstimatorId::X           an estimator (its variant doc comment states it when no statement
+                           names it); only an estimator statement may carry `when`, and only
+                           inference values: what the estimator states under that inference
+  IdentifierId::X          an identification step (its variant doc comment is the fallback)
+  SupportStructure::X      a structure-source step: an accepted review or a graph posterior
+  RefuteSuite::X           a refuter suite (cheap, full)
+  Construction::X          a construction the builder attaches to a coordinate
+  GraphlessRoute::X        a graphless procedure
+  PlanRoute::X             the operation of a compiled capability route
+  RawNativeProduct::X      a raw native product
 
 A unit's claim is composed from the statements of the operations its recipe runs (the
-generated unit files, `derived_units`): a matrix unit from its route cell and the estimators
-its recipe admits, a construction unit from its construction and the cell it runs on, a
-graphless unit from its route, a capability unit from its own statement. The scope is
-generated from the recipe; the refusal prose from the typed refusals: the recipe refusals of
-the coordinates next to a matrix unit and the details a statement names under `refuses`, with
-the text of `contract/reason_details.toml`; a graphless unit's thresholds from its route.
-Nothing here decides support.
+generated unit files, `derived_units`, and the identifier each matrix cell's execution recorded,
+`assurance/support/supported_routes.toml`): a matrix unit from its identification step, its
+structure step, the estimators its recipe admits (with the statements that hold under its
+inference) and its refuter suite; a construction unit from its construction and the cell it runs
+on; a graphless unit from its procedure; a capability unit from the statements of the routes that
+run under it. Every other field is derived: the estimand from the query, the inference claim or
+the unit id; the scope from the recipe; the refusal prose from the typed refusals (the recipe
+refusals of the coordinates next to a matrix unit and the details a statement names under
+`refuses`, with the text of `contract/reason_details.toml`) and a graphless unit's thresholds from
+its route; the reference from the provenance records; the guarantee from the unit id. Nothing
+here decides support.
 """
 
 from __future__ import annotations
@@ -48,23 +55,21 @@ SOURCE = Path("crates/antecedent/src")
 IDS = SOURCE / "strategy_table/ids.rs"
 CONSTRUCTION = SOURCE / "support/construction.rs"
 GRAPHLESS_ROUTES = SOURCE / "analysis/lowering/graphless_routes.rs"
-UNIT_CONSTS = SOURCE / "support/units_generated.rs"
+REGISTRY = SOURCE / "analysis/lowering/registry.rs"
 RAW_NATIVE = SOURCE / "support/raw_native.rs"
 THRESHOLDS = Path("crates/antecedent-io-core/src/graphless_support.rs")
 REASON_DETAILS = Path("contract/reason_details.toml")
+SUPPORTED_ROUTES = Path("assurance/support/supported_routes.toml")
+PROVENANCE = Path("assurance/verification/provenance")
+COMPILED_UNITS = Path("assurance/support/compiled_units.toml")
 
-TEXT_FIELDS = ("estimand", "applies", "states", "theorem", "reference", "guarantee",
-               "graph_class", "question", "closed_question")
+TEXT_FIELDS = ("states", "closed_question")
 FIELDS = ("operation", "when", *TEXT_FIELDS, "refuses")
 REQUIRED = ("operation", "states")
-AXIS_TYPES = {
-    "SupportQuery": "query",
-    "SupportGraphClass": "graph_class",
-    "SupportStructure": "structure",
-    "SupportInference": "inference",
-    "SupportValidation": "validation",
-}
-SNAKE_AXES = {"structure", "validation"}
+# The only qualifier: an estimator's statement under one inference.
+WHEN_AXES = {"SupportInference": "inference"}
+STRUCTURE_STEPS = ("accepted", "graph_posterior")
+REFUTER_SUITES = ("cheap", "full")
 INVOCATION = re.compile(r"(?:[A-Za-z_][A-Za-z0-9_]*::)*statement!\s*\{")
 
 
@@ -234,11 +239,16 @@ def _estimator_variants(root: Path) -> dict[str, str]:
 
 
 @cache
-def estimator_docs(root: Path = ROOT) -> dict[str, str]:
-    """Wire name -> the doc comment of its `EstimatorId` variant, which states the estimator
-    when no `statement!` names it."""
+def _identifier_variants(root: Path) -> dict[str, str]:
+    """IdentifierId variant -> its wire name (`identifier_data`)."""
     text = (root / IDS).read_text(encoding="utf-8")
-    body = text[text.index("pub enum EstimatorId {"):]
+    body = text[text.index("const fn identifier_data"):]
+    return dict(re.findall(r'IdentifierId::(\w+) => \{?\s*IdentifierData \{\s*name: "([^"]+)"', body))
+
+
+def _variant_docs(root: Path, enum: str) -> dict[str, str]:
+    text = (root / IDS).read_text(encoding="utf-8")
+    body = text[text.index(f"pub enum {enum} {{"):]
     body = body[:body.index("\n}")]
     docs: dict[str, str] = {}
     pending: list[str] = []
@@ -251,8 +261,25 @@ def estimator_docs(root: Path = ROOT) -> dict[str, str]:
             pending = []
         elif stripped:
             pending = []
+    return docs
+
+
+@cache
+def estimator_docs(root: Path = ROOT) -> dict[str, str]:
+    """Wire name -> the doc comment of its `EstimatorId` variant, which states the estimator
+    when no `statement!` names it."""
     wire = _estimator_variants(root)
-    return {wire[variant]: doc for variant, doc in docs.items() if variant in wire and doc}
+    return {wire[v]: doc for v, doc in _variant_docs(root, "EstimatorId").items()
+            if v in wire and doc}
+
+
+@cache
+def identifier_docs(root: Path = ROOT) -> dict[str, str]:
+    """Wire name -> the doc comment of its `IdentifierId` variant, which states the
+    identification step when no `statement!` names it."""
+    wire = _identifier_variants(root)
+    return {wire[v]: doc for v, doc in _variant_docs(root, "IdentifierId").items()
+            if v in wire and doc}
 
 
 @cache
@@ -273,9 +300,13 @@ def _graphless_routes(root: Path) -> dict[str, str]:
 
 
 @cache
-def _unit_consts(root: Path) -> dict[str, str]:
-    text = (root / UNIT_CONSTS).read_text(encoding="utf-8")
-    return dict(re.findall(r'const (\w+): UnitId =\s*UnitId::new\("([^"]+)"\)', text))
+def _plan_routes(root: Path) -> dict[str, str]:
+    """PlanRoute variant -> the capability unit its route runs under. A variant is named as
+    `PlanRoute::as_str` names it, except a string-carrying route whose name differs."""
+    text = (root / REGISTRY).read_text(encoding="utf-8")
+    renamed = {name: variant for variant, name in
+               re.findall(r'Self::(\w+)\(_\) => "(\w+)",', text)}
+    return {renamed.get(name, name): unit for name, unit in du.capability_routes(root).items()}
 
 
 @cache
@@ -284,34 +315,40 @@ def _raw_products(root: Path) -> dict[str, str]:
     return dict(re.findall(r'^\s+(\w+) => "(raw_native\.[^"]+)",', text, re.M))
 
 
+def _snake_variant(variants: tuple[str, ...]):
+    def lookup(root: Path) -> dict[str, str]:
+        return {"".join(part.title() for part in v.split("_")): v for v in variants}
+    return lookup
+
+
 def resolve(path: str, root: Path = ROOT) -> tuple[str, str] | None:
     """The unit-side key of a statement's operation: (kind, id)."""
     kind, variant = _tail(path)
-    if kind == "RouteCell":
-        inner = re.fullmatch(r"GraphPosterior\((?:\w+::)*GraphPosteriorCell::(\w+)\)", variant)
-        if inner:
-            return ("route", "GraphPosterior" + inner.group(1))
-        return ("route", variant) if re.fullmatch(r"\w+", variant) else None
     table = {
         "EstimatorId": ("estimator", _estimator_variants),
+        "IdentifierId": ("identifier", _identifier_variants),
+        "SupportStructure": ("structure", _snake_variant(STRUCTURE_STEPS)),
+        "RefuteSuite": ("refuter", _snake_variant(REFUTER_SUITES)),
         "Construction": ("construction", _construction_keys),
         "GraphlessRoute": ("graphless", _graphless_routes),
-        "units_generated": ("capability", _unit_consts),
+        "PlanRoute": ("route", _plan_routes),
         "RawNativeProduct": ("capability", _raw_products),
     }.get(kind)
     if table is None:
         return None
     name, lookup = table
     ident = lookup(root).get(variant)
-    return (name, ident) if ident else None
+    if ident is None:
+        return None
+    return (name, variant) if name == "route" else (name, ident)
 
 
 def _axis_value(path: str) -> tuple[str, str] | None:
     kind, variant = _tail(path)
-    axis = AXIS_TYPES.get(kind)
+    axis = WHEN_AXES.get(kind)
     if axis is None or not re.fullmatch(r"\w+", variant):
         return None
-    return axis, _snake(variant) if axis in SNAKE_AXES else variant
+    return axis, variant
 
 
 def _detail(path: str) -> str | None:
@@ -346,9 +383,11 @@ def statements(root: Path = ROOT) -> tuple[Statement, ...]:
             for item in fields.get("when", []) or []:
                 value = _axis_value(str(item))
                 if value is None:
-                    problems.append(f"when {item!r} is not a support axis value")
+                    problems.append(f"when {item!r} is not an inference value")
                 else:
                     when.setdefault(value[0], set()).add(value[1])
+            if when and operation is not None and operation[0] != "estimator":
+                problems.append("only an estimator statement is qualified by when")
             refuses = []
             for item in fields.get("refuses", []) or []:
                 detail = _detail(str(item))
@@ -448,42 +487,96 @@ def neighbour_refusals(cell: dict[str, str], root: Path = ROOT) -> list[tuple[st
     return list(grouped.items())
 
 
+# ---------------------------------------------------------------- derived fields
+@cache
+def recorded_identifiers(root: Path = ROOT) -> dict[str, str]:
+    """Matrix unit id -> the identifier its execution recorded on the logical plan."""
+    data = tomllib.loads((root / SUPPORTED_ROUTES).read_text(encoding="utf-8"))
+    return {row["coordinate"].replace(":", "/"): row["identifier"] for row in data.get("route", [])}
+
+
+@cache
+def _method_links(root: Path) -> dict[str, dict[str, list[str]]]:
+    """The provenance records each identifier, estimator and capability or graphless unit links
+    to (`crates/antecedent-io-core/data/method_provenance.json`, generated from the records)."""
+    import json
+
+    path = root / "crates/antecedent-io-core/data/method_provenance.json"
+    if not path.is_file():
+        return {}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {role: dict(data.get(role) or {}) for role in ("identifier", "estimator", "capability")}
+
+
+def reference(links: list[tuple[str, str]], root: Path = ROOT) -> str:
+    """The provenance records of `(role, id)` pairs, as record paths."""
+    table = _method_links(root)
+    stems: list[str] = []
+    for role, ident in links:
+        for stem in table.get(role, {}).get(ident, []):
+            if stem not in stems:
+                stems.append(stem)
+    return "; ".join(f"{PROVENANCE.as_posix()}/{stem}.toml" for stem in stems)
+
+
 # ---------------------------------------------------------------- composition
+def sentences(text: str) -> list[str]:
+    """The sentences of composed prose."""
+    return [s for s in re.split(r"(?<=[.!?])\s+(?=[A-Z(])", text.strip()) if s]
+
+
 def _join(parts: list[str]) -> str:
     return " ".join(part.strip() for part in parts if part and part.strip())
 
 
-def _matching(found: list[Statement], cell: dict[str, str] | None) -> list[Statement]:
-    """The statements of one operation that hold on `cell`, unqualified first."""
+def _held(found: list[Statement], cell: dict[str, str] | None) -> list[Statement]:
+    """The statements of one operation that hold under `cell`'s inference, unqualified first."""
     held = [s for s in found if cell is None or s.holds_on(cell)]
     return [s for s in held if not s.when] + [s for s in held if s.when]
 
 
-def _cell_parts(cell: dict[str, str], route: str, estimators: list[str],
-                ops: dict[tuple[str, str], list[Statement]]) -> tuple[list[str], list[Statement]]:
-    used: list[Statement] = []
+def _cell_parts(cell: dict[str, str], ident: str, estimators: list[str], root: Path
+                ) -> tuple[list[str], list[Statement], list[str]]:
+    """(prose, statements used, operations that state nothing) of the operations a matrix
+    coordinate runs: its identification step, its structure step, its estimators and its
+    refuter suite."""
+    ops = by_operation(root)
     parts: list[str] = []
-    for found in _matching(ops.get(("route", route), []), cell):
-        used.append(found)
-        parts.append(found.text["states"])
-    docs = estimator_docs()
+    used: list[Statement] = []
+    missing: list[str] = []
+
+    def take(key: tuple[str, str], label: str, fallback: str = "") -> None:
+        found = _held(ops.get(key, []), cell)
+        if not ops.get(key):
+            if fallback:
+                parts.append(f"{label}: {fallback}")
+            else:
+                missing.append(f"{key[0]} {key[1]}")
+            return
+        used.extend(found)
+        parts.extend(f"{label}: {s.text['states']}" for s in found)
+
+    identifier = recorded_identifiers(root).get(ident)
+    if identifier is None:
+        missing.append(f"identifier of {ident}")
+    elif identifier in identifier_docs(root) or ops.get(("identifier", identifier)):
+        take(("identifier", identifier), f"Identification {identifier}",
+             identifier_docs(root).get(identifier, ""))
+    elif identifier in _estimator_variants(root).values() and identifier not in estimators:
+        # An identification an estimator performs itself is stated by that estimator, also
+        # where another estimator of the cell runs on it.
+        take(("estimator", identifier), f"Identification {identifier}",
+             estimator_docs(root).get(identifier, ""))
+    elif identifier not in estimators:
+        missing.append(f"identifier {identifier}")
+    if cell["structure"] in STRUCTURE_STEPS:
+        take(("structure", cell["structure"]), f"Structure {cell['structure']}")
+    docs = estimator_docs(root)
     for estimator in estimators:
-        stated = _matching(ops.get(("estimator", estimator), []), cell)
-        for found in stated:
-            used.append(found)
-            parts.append(f"Estimator {estimator}: {found.text['states']}")
-        if not ops.get(("estimator", estimator)) and docs.get(estimator):
-            parts.append(f"Estimator {estimator}: {docs[estimator]}")
-    return parts, used
-
-
-def _fields(used: list[Statement], names: tuple[str, ...]) -> dict[str, str]:
-    out: dict[str, str] = {}
-    for name in names:
-        values = list(dict.fromkeys(s.text[name] for s in used if s.text.get(name)))
-        if values:
-            out[name] = _join(values)
-    return out
+        take(("estimator", estimator), f"Estimator {estimator}", docs.get(estimator, ""))
+    if cell["validation"] in REFUTER_SUITES:
+        take(("refuter", cell["validation"]), f"Refuters {cell['validation']}")
+    return parts, used, missing
 
 
 def _refuses(used: list[Statement]) -> list[tuple[str, list[str]]]:
@@ -491,26 +584,25 @@ def _refuses(used: list[Statement]) -> list[tuple[str, list[str]]]:
 
 
 def matrix_claim(ident: str, unit: dict, root: Path = ROOT) -> tuple[dict, list[str]]:
-    ops = by_operation(root)
     cell = du.cell_of(ident)
-    parts, used = _cell_parts(cell, unit["route"], unit["estimators"], ops)
-    missing = []
-    if not ops.get(("route", unit["route"])):
-        missing.append(f"route {unit['route']}")
-    docs = estimator_docs(root)
-    missing.extend(f"estimator {e}" for e in unit["estimators"]
-                   if not ops.get(("estimator", e)) and not docs.get(e))
+    parts, used, missing = _cell_parts(cell, ident, unit["estimators"], root)
     refusals = _refuses(used) + neighbour_refusals(cell, root)
+    identifier = recorded_identifiers(root).get(ident, "")
     claim = {
-        "estimand": _fields(used, ("estimand",)).get("estimand", cell["query"]),
+        "estimand": cell["query"],
         "scope": (f"graph class {cell['graph_class']}; structure {cell['structure']}; "
                   f"inference {cell['inference']}; validation {cell['validation']}; "
-                  f"route {unit['route']}; estimators {', '.join(unit['estimators'])}"),
+                  f"route {unit['route']}; identifier {identifier}; "
+                  f"estimators {', '.join(unit['estimators'])}"),
         "limitations": _join([*parts, refusal_prose(refusals, root)]),
-        **_fields(used, ("applies", "theorem", "reference", "guarantee", "graph_class", "question")),
+        "graph_class": cell["graph_class"],
+        "guarantee": ident,
+        "reference": reference([("identifier", identifier),
+                                *(("estimator", e) for e in unit["estimators"])], root),
+        # The cell's own output is compared with an external oracle only where a record says
+        # so; component-level oracles are joined by `scripts/external_evidence.py`.
+        "evidence_kind": "internal_known_truth",
     }
-    claim["evidence_kind"] = ("frozen_external_oracle" if claim.get("reference")
-                              else "internal_known_truth")
     return claim, missing
 
 
@@ -519,21 +611,23 @@ def construction_claim(ident: str, root: Path = ROOT) -> tuple[dict, list[str]]:
     cell_ident, _, key = ident.partition("#")
     cell = du.cell_of(cell_ident)
     unit = du.matrix(root).get(cell_ident)
-    own = _matching(ops.get(("construction", key), []), cell)
-    missing = [] if ops.get(("construction", key)) else [f"construction {key}"]
+    own = ops.get(("construction", key), [])
+    missing = [] if own else [f"construction {key}"]
     parts = [s.text["states"] for s in own]
     used = list(own)
     if unit is not None:
-        cell_parts, cell_used = _cell_parts(cell, unit["route"], unit["estimators"], ops)
+        cell_parts, cell_used, cell_missing = _cell_parts(cell, cell_ident, unit["estimators"], root)
         parts.extend(cell_parts)
         used.extend(cell_used)
+        missing.extend(cell_missing)
     claim = {
-        "estimand": _fields(own, ("estimand",)).get("estimand", cell["query"]),
+        "estimand": cell["query"],
         "scope": (f"construction {key} on graph class {cell['graph_class']}; structure "
                   f"{cell['structure']}; inference {cell['inference']}; validation "
                   f"{cell['validation']}"
                   + (f"; route {unit['route']}" if unit else "")),
         "limitations": _join([*parts, refusal_prose(_refuses(used), root)]),
+        "guarantee": ident,
     }
     return claim, missing
 
@@ -543,30 +637,54 @@ def graphless_claim(ident: str, row: dict, root: Path = ROOT) -> tuple[dict, lis
     missing = [] if own else [f"graphless route {ident}"]
     family, design, method, inference_claim = ident.split(":")
     claim = {
-        "estimand": _fields(own, ("estimand",)).get("estimand", inference_claim),
+        "estimand": inference_claim,
         "scope": (f"{family} / {design} / {method}; route {row.get('route')}; assignment over "
-                  f"{row.get('assignment_unit', 'unit')}"
-                  + (f"; {s}" if (s := _fields(own, ('applies',)).get('applies')) else "")),
+                  f"{row.get('assignment_unit', 'unit')}"),
         "limitations": _join([*(s.text["states"] for s in own), threshold_prose(row, root),
                               refusal_prose(_refuses(own), root)]),
-        **_fields(own, ("theorem", "reference", "guarantee", "graph_class", "question")),
+        "guarantee": ident,
+        "reference": reference([("capability", ident)], root),
     }
     return claim, missing
 
 
+@cache
+def _routes_of(root: Path) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {}
+    for variant, unit in _plan_routes(root).items():
+        out.setdefault(unit, []).append(variant)
+    return out
+
+
+def stated_capabilities(root: Path = ROOT) -> list[str]:
+    """The capability units whose routes or raw products state something."""
+    found = by_operation(root)
+    units = {_plan_routes(root)[op] for kind, op in found if kind == "route"}
+    units.update(op for kind, op in found if kind == "capability")
+    return sorted(units)
+
+
 def capability_claim(ident: str, root: Path = ROOT) -> tuple[dict, list[str]]:
-    own = by_operation(root).get(("capability", ident), [])
+    ops = by_operation(root)
+    routes = sorted(_routes_of(root).get(ident, []))
+    own = [s for route in routes for s in ops.get(("route", route), [])]
+    own += ops.get(("capability", ident), [])
     missing = [] if own else [f"capability {ident}"]
-    routes = sorted(route for route, unit in du.capability_routes(root).items() if unit == ident)
-    lowered = (f"Lowered by {', '.join(routes)}." if routes
+    names = sorted(route for route, unit in du.capability_routes(root).items() if unit == ident)
+    lowered = (f"Lowered by {', '.join(names)}." if names
                else "A raw native product." if ident in du.raw_products(root) else "")
+    states = list(dict.fromkeys(s.text["states"] for s in own))
+    closed = list(dict.fromkeys(s.text["closed_question"] for s in own
+                                if s.text.get("closed_question")))
     claim = {
-        "estimand": _fields(own, ("estimand",)).get("estimand", ""),
-        "scope": _join([_fields(own, ("applies",)).get("applies", ""), lowered]),
-        "limitations": _join([*(s.text["states"] for s in own), refusal_prose(_refuses(own), root)]),
-        **_fields(own, ("theorem", "reference", "guarantee", "graph_class", "question",
-                        "closed_question")),
+        "estimand": ident,
+        "scope": lowered,
+        "limitations": _join([*states, refusal_prose(_refuses(own), root)]),
+        "guarantee": ident,
+        "reference": reference([("capability", ident)], root),
     }
+    if closed:
+        claim["closed_question"] = _join(closed)
     return claim, missing
 
 
@@ -582,7 +700,7 @@ def composition(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict],
         claim, absent = built
         claims[key] = claim
         if absent:
-            unstated[key] = tuple(absent)
+            unstated[key] = tuple(dict.fromkeys(absent))
 
     for ident, unit in du.matrix(root).items():
         keep(("matrix", ident), matrix_claim(ident, unit, root))
@@ -608,9 +726,26 @@ def composed(root: Path = ROOT) -> tuple[dict[tuple[str, str], dict], tuple[str,
     return claims, gaps
 
 
+def _reached(root: Path) -> set[tuple[str, str]]:
+    reached: set[tuple[str, str]] = set()
+    identifiers = recorded_identifiers(root)
+    for ident, unit in du.matrix(root).items():
+        cell = du.cell_of(ident)
+        if ident in identifiers:
+            reached.add(("identifier", identifiers[ident]))
+        reached.update(("estimator", e) for e in unit["estimators"])
+        reached.add(("structure", cell["structure"]))
+        reached.add(("refuter", cell["validation"]))
+    reached.update(("construction", ident.partition("#")[2]) for ident in du.constructions(root))
+    reached.update(("graphless", ident) for ident in du.graphless(root))
+    reached.update(("route", route) for route in _plan_routes(root))
+    reached.update(("capability", ident) for ident in du.raw_products(root))
+    return reached
+
+
 def problems(root: Path = ROOT) -> list[str]:
-    """Statements that do not parse or name nothing, operations stated twice on the same
-    coordinates, statements no unit runs, and operations a unit runs that state nothing."""
+    """Statements that do not parse or name nothing, operations stated twice under the same
+    qualifier, statements no unit runs, and operations a unit runs that state nothing."""
     found = statements(root)
     out = [f"{s.label}: {problem}" for s in found for problem in s.problems]
     seen: dict[tuple, str] = {}
@@ -620,15 +755,9 @@ def problems(root: Path = ROOT) -> list[str]:
         key = (s.operation, tuple(sorted((axis, tuple(sorted(v))) for axis, v in s.when.items())))
         if key in seen:
             out.append(f"{s.label}: {s.operation[0]} {s.operation[1]} is stated twice "
-                       f"for the same coordinates (also {seen[key]})")
+                       f"under the same qualifier (also {seen[key]})")
         seen[key] = s.label
-    reached: set[tuple[str, str]] = set()
-    for ident, unit in du.matrix(root).items():
-        reached.add(("route", unit["route"]))
-        reached.update(("estimator", e) for e in unit["estimators"])
-    reached.update(("construction", ident.partition("#")[2]) for ident in du.constructions(root))
-    reached.update(("graphless", ident) for ident in du.graphless(root))
-    reached.update(("capability", ident) for ident in du.capabilities(root))
+    reached = _reached(root)
     for s in found:
         if not s.problems and s.operation not in reached:
             out.append(f"{s.label}: {s.operation[0]} {s.operation[1]} is run by no unit")

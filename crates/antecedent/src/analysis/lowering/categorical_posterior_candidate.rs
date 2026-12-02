@@ -112,29 +112,25 @@ pub(crate) fn lower(
     .finish())
 }
 
-// What each capability unit this family lowers states: its claim is composed from this
-// statement (ADR 0034).
+// What each capability route this family lowers states. A capability unit's claim is composed
+// from the statements of the routes that run under it (ADR 0034).
 
 crate::support::statement! {
-    operation: crate::support::units_generated::CATEGORICAL_TREATMENT_COMPILED_CANDIDATE,
-    estimand: "Treated-minus-control conditional regression coefficient under the fixed conjugate \
-        model, as an equal-tailed credible interval; no causal contrast is claimed.",
-    applies: "Forty rows, one per distinct subject, under a declared independent-subject and \
-        homoskedastic normal model.",
-    states: "The categorical prior-predictive calibration candidate measures the same model and \
-        prior after recompiling and replaying this retained program. Its coverage is \
+    operation: crate::planner::PlanRoute::CategoricalPosteriorCandidate,
+    states: "Can a fixed, declared independent-subject categorical posterior candidate retain and \
+        replay its compiler-owned source and report its interval with a calibration status? \
+        Estimand: Treated-minus-control conditional regression coefficient under the fixed \
+        conjugate model, as an equal-tailed credible interval; no causal contrast is claimed. \
+        Graph: No causal graph or identification is claimed. Scope: Forty rows, one per distinct \
+        subject, under a declared independent-subject and homoskedastic normal model. A declared \
+        balanced normal-inverse-gamma posterior is compiled and replayed from its original \
+        source, retaining its sampling premise and exact program identity; its credible interval \
+        of each level against the reference is the Student-t quantile interval of the conjugate \
+        posterior, reported with the calibration status of the matching prior-predictive coverage \
+        record. The categorical prior-predictive calibration candidate measures the same model \
+        and prior after recompiling and replaying this retained program. Its coverage is \
         prior-predictive, not pointwise or uniform; it annotates the interval and never withholds \
         it.",
-    theorem: "A declared balanced normal-inverse-gamma posterior is compiled and replayed from \
-        its original source, retaining its sampling premise and exact program identity; its \
-        credible interval of each level against the reference is the Student-t quantile interval \
-        of the conjugate posterior, reported with the calibration status of the matching \
-        prior-predictive coverage record.",
-    reference: "assurance/verification/provenance/categorical_treatment.compiled_candidate.toml",
-    guarantee: "conjugate_student_t_credible_interval_reported_with_calibration_status",
-    graph_class: "No causal graph or identification is claimed.",
-    question: "Can a fixed, declared independent-subject categorical posterior candidate retain \
-        and replay its compiler-owned source and report its interval with a calibration status?",
 }
 
 #[cfg(test)]

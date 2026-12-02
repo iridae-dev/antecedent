@@ -88,6 +88,48 @@ impl RefuteSuite {
     }
 }
 
+// What each refuter suite states wherever a recipe runs it (ADR 0034).
+
+crate::support::statement! {
+    operation: RefuteSuite::Cheap,
+    states: "The cheap suite runs the interactive refuters of the result's own shape against the \
+        published value: overlap and the E-value for an average-effect contrast (the E-value \
+        passes only through the confidence limit, so a result without a standard error reports it \
+        uninformative); support at the evaluation point and the finite difference of the \
+        identified levels for a derivative; support of the published curve and a placebo \
+        treatment for a curve; plugin-level overlap for an intervention level; the placebo \
+        treatment and subset stability of the functional refuter state for an identified \
+        functional or a counterfactual; the mediation-native suite (sequential-ignorability \
+        sensitivity, a mediator placebo and subset stability of the components refitted together) \
+        for a mediation; normalization and subset stability for a distribution; random-subset \
+        refits for an attribution; and the transport-native and interference-native suites. Under \
+        Bayesian inference it adds the prior and posterior predictive checks. A refuter of \
+        another shape is reported as not applicable, never run against a different estimand, and \
+        the verdicts speak to the estimator's behaviour under perturbation of the data it was \
+        given, not to identification.",
+}
+
+crate::support::statement! {
+    operation: RefuteSuite::Full,
+    states: "The full suite runs every refuter applicable to the result's shape and reports the \
+        others as not applicable: for an average-effect contrast the placebo treatment, dummy \
+        outcome, random and unobserved common cause, bootstrap coverage, data subset, \
+        drop-covariate graph, linear or partial-linear sensitivity, nonparametric and Riesz \
+        sensitivity (binary treatment) and the overlap rule; for a functional, counterfactual, \
+        curve, derivative, distribution or attribution the cheap checks plus the placebo outcome, \
+        further subsets (a random 80% row subset, or a circular 80% window of a series, of which \
+        the full-sample value must be a typical draw) and a whole-procedure bootstrap whose 95% \
+        range must contain the published value; for a transported contrast a whole-procedure \
+        bootstrap (rows, or circular blocks on one series) whose 95% percentile range must \
+        contain the published value, replicates with no trial row, no target row or a single arm \
+        failed and not counted; for an interference contrast a re-randomization test that the \
+        contrast is unbiased around zero under the sharp null with the outcomes held fixed. Under \
+        Bayesian inference it adds prior sensitivity: the prior in force is perturbed (a \
+        variance-multiplier grid around a staged or transferred prior, an alpha grid for a \
+        prior-bank compose, an isotropic scale grid only when no prior was supplied; the summary \
+        records the family) and the prior predictive check simulates from that prior.",
+}
+
 /// Trial membership and known probabilities for a supported [`CausalQuery::Transport`] cell.
 #[derive(Clone, Debug)]
 pub struct TransportTrialSpec {

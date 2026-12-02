@@ -1393,11 +1393,10 @@ crate::support::statement! {
         within-cluster-only edges and one cluster per unit, the (0,0)-to-(1,1) total-effect \
         contrast under NeighborFraction exposure, at least eight independently randomized \
         clusters in each assignment arm, positive between-cluster Neyman variation, and a \
-        published pointwise 95% Welch cluster interval. One 2,000-replication known-truth \
-        coverage check re-randomizes the cluster allocation at eight clusters per arm. The \
-        interval is pointwise for the total effect only; no direct/spillover decomposition, \
-        simultaneous band, or Bernoulli/observational design inherits this row, and partial \
-        interference and the exposure mapping are declared, not tested.",
+        published pointwise 95% Welch cluster interval. The interval is pointwise for the total \
+        effect only; no direct/spillover decomposition, simultaneous band, or \
+        Bernoulli/observational design inherits this row, and partial interference and the \
+        exposure mapping are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -1408,10 +1407,8 @@ crate::support::statement! {
         total exposure contrast with at least 24 independent clusters in each of the two \
         saturation arms, at least eight exposed clusters at each of the two requested exposure \
         levels, positive between-cluster Welch variation, and a published pointwise 95% cluster \
-        interval. One 2,000-replication known-truth coverage check re-randomizes both stages at \
-        24+24 clusters. Each interval is pointwise for its one contrast; no simultaneous curve or \
-        joint decomposition, and partial interference and the exposure mapping are declared, not \
-        tested.",
+        interval. Each interval is pointwise for its one contrast; no simultaneous curve or joint \
+        decomposition, and partial interference and the exposure mapping are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -1422,11 +1419,10 @@ crate::support::statement! {
         fixed network with within-cluster-only edges, at least 30 independent \
         partial-interference clusters, at least eight clusters exposed at each requested level, \
         positive between-cluster CR1 variation, and a published pointwise 95% cluster-t interval. \
-        One 2,000-replication known-truth coverage check re-randomizes per-unit exposure with the \
-        supplied probabilities. Externally fitted probabilities carry unknown fitting uncertainty \
-        and stay point-only with a descriptive CR1 variance; the network-confounding assumption \
-        is a declared, documented limitation, never a supported claim, and no simultaneous band \
-        inherits this row.",
+        Externally fitted probabilities carry unknown fitting uncertainty and stay point-only \
+        with a descriptive CR1 variance; the network-confounding assumption is a declared, \
+        documented limitation, never a supported claim, and no simultaneous band inherits this \
+        row.",
 }
 
 crate::support::statement! {
@@ -1437,18 +1433,15 @@ crate::support::statement! {
         independently randomized clusters in the smaller arm. In that range the route publishes \
         the Student-t reference law of the contrast (location the design-based contrast, scale \
         the conservative cluster Neyman standard error, Welch-Satterthwaite degrees of freedom) \
-        as a quantile grid of at least 2,000 points. The equal-tailed 95% interval was measured \
-        on two-unit clusters split evenly, at 9, 12 and 24 clusters per arm and across 25 to 49 \
-        per arm, with Gaussian cluster effects and a constant total effect; unequal cluster \
-        sizes, heavy-tailed cluster totals and uneven allocations were not measured. With fifty \
-        or more clusters in both arms the route publishes the Dirichlet bootstrap law, which is \
-        another method and has no row. The estimator checks the design, the law it ran, the arm \
-        cluster counts and the draw count. The interval is pointwise for the total effect; no \
-        direct or spillover decomposition, saturation or observational exposure design inherits \
-        this row, and partial interference and the exposure mapping are declared, not tested. The \
-        statement is the diagnostic estimate.design_posterior.graphless_support on the result, \
-        recomputed by the artifact check from the support it carries; the matrix status and the \
-        calibration slot are unchanged.",
+        as a quantile grid of at least 2,000 points. With fifty or more clusters in both arms the \
+        route publishes the Dirichlet bootstrap law, which is another method and has no row. The \
+        estimator checks the design, the law it ran, the arm cluster counts and the draw count. \
+        The interval is pointwise for the total effect; no direct or spillover decomposition, \
+        saturation or observational exposure design inherits this row, and partial interference \
+        and the exposure mapping are declared, not tested. The statement is the diagnostic \
+        estimate.design_posterior.graphless_support on the result, recomputed by the artifact \
+        check from the support it carries; the matrix status and the calibration slot are \
+        unchanged.",
 }
 
 crate::support::statement! {
@@ -1458,9 +1451,7 @@ crate::support::statement! {
         marginal probabilities at least 0.2 for each arm on every row, positive \
         independent-sequence sandwich variance, and a published pointwise 95% Student interval. \
         No carryover and no between-sequence interference are declared, untestable identification \
-        assumptions. Six unconditional 2,000-allocation known-truth fixtures include probability \
-        boundaries, varying probabilities, and serial assignment within sequences. Unequal \
-        schedules and sparse or weak arm support remain point-only.",
+        assumptions. Unequal schedules and sparse or weak arm support remain point-only.",
 }
 
 crate::support::statement! {
@@ -1469,10 +1460,9 @@ crate::support::statement! {
         on every row, 30 realized assignments per arm, at least 40 expected assignments per arm \
         (the arm's summed known probabilities, which with the probability floor admits a balanced \
         80-row trial and a 200-row trial at probability 0.2), and a published positive-variance \
-        pointwise 95% score interval. No row-count threshold applies. Twelve 2,000-allocation \
-        known-truth fixtures cover 80 to 600 rows at probabilities 0.2, one third, 0.5 and 0.8; \
-        300 balanced rows are supported. Sparse or weakly supported arms and adjustments, \
-        CACE/LATE and contrasts among three or more actions do not inherit this row.",
+        pointwise 95% score interval. No row-count threshold applies. 300 balanced rows are \
+        supported. Sparse or weakly supported arms and adjustments, CACE/LATE and contrasts among \
+        three or more actions do not inherit this row.",
 }
 
 crate::support::statement! {
@@ -1544,11 +1534,10 @@ crate::support::statement! {
         cluster outcome totals on cluster prediction totals. At least 30 clusters per arm and an \
         actually published interval (positive realized variance). The variance is the Neyman \
         bound over the adjusted cluster totals and treats the slope as fixed; it does not \
-        propagate slope estimation or model error, and coverage of this interval is not measured. \
-        The prediction is supplied by the caller. A coefficient learned from rows is not \
-        supported by this row, and it does not inherit the unadjusted cluster row or the \
-        fixed-coefficient cluster row. The estimated slope is not the fixed-coefficient \
-        transform, so the mean is not the unadjusted per-row ITT.",
+        propagate slope estimation or model error. The prediction is supplied by the caller. A \
+        coefficient learned from rows is not supported by this row, and it does not inherit the \
+        unadjusted cluster row or the fixed-coefficient cluster row. The estimated slope is not \
+        the fixed-coefficient transform, so the mean is not the unadjusted per-row ITT.",
 }
 
 crate::support::statement! {
@@ -1582,10 +1571,9 @@ crate::support::statement! {
         means, the factor-A and factor-B main effects and their interaction, each with the \
         Young-inequality bound 4 sum w^2 V over the diagonal Horvitz-Thompson cell variances, and \
         at least 30 rows in every cell with three published positive-bound pointwise 95% normal \
-        intervals. The bound is conservative in assignment expectation (the enumerated \
-        known-truth law checks it); the intervals' coverage is not measured, and each is a \
-        separate pointwise claim, never a joint or simultaneous one. Fixed-cell complete \
-        factorial randomization is the separate factorial_2x2 row.",
+        intervals. The bound is conservative in assignment expectation; each is a separate \
+        pointwise claim, never a joint or simultaneous one. Fixed-cell complete factorial \
+        randomization is the separate factorial_2x2 row.",
 }
 
 crate::support::statement! {
@@ -1594,10 +1582,9 @@ crate::support::statement! {
         receipt, with known assignment probabilities at least 0.2 in both arms on every row, 400 \
         rows, 30 realized assignments per arm, a finite positive receipt first stage, positive \
         independent-unit influence-function variance, and a published pointwise 95% normal \
-        interval. Exclusion and monotonicity are declared, untestable identifying assumptions. A \
-        2,000-replication known-truth fixture at 1,200 rows and a 0.5 complier share confirms \
-        coverage. Weak first stages, sparse or low-probability arms, and adjusted or ITT \
-        contrasts do not inherit this row.",
+        interval. Exclusion and monotonicity are declared, untestable identifying assumptions. \
+        Weak first stages, sparse or low-probability arms, and adjusted or ITT contrasts do not \
+        inherit this row.",
 }
 
 crate::support::statement! {
@@ -1609,8 +1596,8 @@ crate::support::statement! {
         per arm, a finite positive receipt first stage, positive independent-unit \
         influence-function variance, and a published pointwise 95% normal interval. Observed \
         control-arm receipt is refused at query validation. Exclusion is a declared, untestable \
-        assumption. A 2,000-replication known-truth fixture at 1,200 rows confirms coverage. \
-        Two-sided noncompliance, weak first stages, and sparse arms do not inherit this row.",
+        assumption. Two-sided noncompliance, weak first stages, and sparse arms do not inherit \
+        this row.",
 }
 
 crate::support::statement! {
@@ -1627,12 +1614,11 @@ crate::support::statement! {
         conditional on that fitted observation model, not a joint Bayesian outcome/missingness \
         posterior. The prior shrinks the arm pseudo-means; an unshrunk pseudo-mean equals the \
         post-stratified responder mean in saturated response strata. The equal-tailed 95% \
-        quantiles are pointwise and repeated-sampling calibration is not_measured, not a \
-        prerequisite for this execution support. No finite-population, Bernoulli-likelihood, \
-        multi-arm, factorial, clustered, weighted-sampling, transferred-prior or simultaneous \
-        claim inherits this row. Retained source observations, covariates, assignments and prior \
-        replay the observation fit and the whole pseudo-posterior; edited source or posterior \
-        values are refused.",
+        quantiles are pointwise. No finite-population, Bernoulli-likelihood, multi-arm, \
+        factorial, clustered, weighted-sampling, transferred-prior or simultaneous claim inherits \
+        this row. Retained source observations, covariates, assignments and prior replay the \
+        observation fit and the whole pseudo-posterior; edited source or posterior values are \
+        refused.",
 }
 
 crate::support::statement! {
@@ -1649,12 +1635,11 @@ crate::support::statement! {
         conditional on that fitted observation model, not a joint Bayesian outcome/missingness \
         posterior. The prior shrinks the arm pseudo-means; an unshrunk pseudo-mean equals the \
         post-stratified responder mean in saturated response strata. The equal-tailed 95% \
-        quantiles are pointwise and repeated-sampling calibration is not_measured, not a \
-        prerequisite for this execution support. No finite-population, Bernoulli-likelihood, \
-        multi-arm, factorial, clustered, weighted-sampling, transferred-prior or simultaneous \
-        claim inherits this row. Retained source observations, covariates, assignments and prior \
-        replay the observation fit and the whole pseudo-posterior; edited source or posterior \
-        values are refused.",
+        quantiles are pointwise. No finite-population, Bernoulli-likelihood, multi-arm, \
+        factorial, clustered, weighted-sampling, transferred-prior or simultaneous claim inherits \
+        this row. Retained source observations, covariates, assignments and prior replay the \
+        observation fit and the whole pseudo-posterior; edited source or posterior values are \
+        refused.",
 }
 
 crate::support::statement! {
@@ -1664,18 +1649,13 @@ crate::support::statement! {
         declared Normal-Inverse-Gamma prior, at least 150 units and 75 per arm, and at least \
         2,000 posterior draws (the draws are the exact law's quantile grid). The posterior is the \
         arm-mean law, which is the finite-population contrast under additive unit effects \
-        (Neyman's variance bound); the equal-tailed 95% interval was measured on 150 to 600 fixed \
-        units whose unit effects vary by under half a percent of the bound, with a weak prior \
-        (0.1 pseudo-units), and is conservative, by an amount not measured, when unit effects \
-        vary more. Binary arms under the finite-population estimand, an informative prior and \
-        fewer draws were not measured; the estimator checks the design, the arm model, the \
-        estimand, the counts and the draw count, and does not check the prior. The statement is \
-        the diagnostic estimate.design_posterior.graphless_support on the result, recomputed by \
-        the artifact check from the support it carries; the result's matrix status stays off the \
-        support matrix and its calibration slot stays not_measured. Bernoulli, cluster, \
-        stratified, factorial, multi-arm and switchback designs, sampling weights, missing \
-        outcomes (the inverse-probability pseudo-posterior has its own row) and a simultaneous \
-        claim do not inherit this row.",
+        (Neyman's variance bound). The estimator checks the design, the arm model, the estimand, \
+        the counts and the draw count, and does not check the prior. The statement is the \
+        diagnostic estimate.design_posterior.graphless_support on the result, recomputed by the \
+        artifact check from the support it carries. Bernoulli, cluster, stratified, factorial, \
+        multi-arm and switchback designs, sampling weights, missing outcomes (the \
+        inverse-probability pseudo-posterior has its own row) and a simultaneous claim do not \
+        inherit this row.",
 }
 
 crate::support::statement! {
@@ -1683,17 +1663,13 @@ crate::support::statement! {
     states: "Complete two-arm randomization of independent units with every outcome observed, the \
         superpopulation mean contrast under Bayesian inference with a Gaussian arm model and a \
         declared Normal-Inverse-Gamma prior, at least 150 units and 75 per arm, and at least \
-        2,000 posterior draws (the draws are the exact law's quantile grid). The equal-tailed 95% \
-        interval was measured on 150 to 600 units whose arm outcomes are exactly Gaussian, with a \
-        weak prior (0.1 pseudo-units); a non-Gaussian outcome law, an informative prior and fewer \
-        draws were not measured. The estimator checks the design, the arm model, the estimand, \
-        the counts and the draw count; the Gaussian outcome law and the prior are declared, not \
-        checked. The statement is the diagnostic estimate.design_posterior.graphless_support on \
-        the result, recomputed by the artifact check from the support it carries; the result's \
-        matrix status stays off the support matrix and its calibration slot stays not_measured. \
-        Bernoulli, cluster, stratified, factorial, multi-arm and switchback designs, sampling \
-        weights, missing outcomes (the inverse-probability pseudo-posterior has its own row) and \
-        a simultaneous claim do not inherit this row.",
+        2,000 posterior draws (the draws are the exact law's quantile grid). The estimator checks \
+        the design, the arm model, the estimand, the counts and the draw count; the Gaussian \
+        outcome law and the prior are declared, not checked. The statement is the diagnostic \
+        estimate.design_posterior.graphless_support on the result, recomputed by the artifact \
+        check from the support it carries. Bernoulli, cluster, stratified, factorial, multi-arm \
+        and switchback designs, sampling weights, missing outcomes (the inverse-probability \
+        pseudo-posterior has its own row) and a simultaneous claim do not inherit this row.",
 }
 
 crate::support::statement! {
@@ -1701,17 +1677,13 @@ crate::support::statement! {
     states: "Complete two-arm randomization of independent units with every binary outcome \
         observed, the superpopulation risk difference under Bayesian inference with a Bernoulli \
         arm model and a declared Beta prior, at least 150 units and 75 per arm, and at least \
-        2,000 posterior draws (the draws are the exact law's quantile grid). The equal-tailed 95% \
-        interval was measured on 150 to 600 units at success probabilities 0.35 and 0.55 with the \
-        uniform Beta(1, 1) prior; probabilities near zero or one, an informative prior and fewer \
-        draws were not measured. The estimator checks the design, the arm model, the estimand, \
-        the counts and the draw count; the prior is declared, not checked. The statement is the \
-        diagnostic estimate.design_posterior.graphless_support on the result, recomputed by the \
-        artifact check from the support it carries; the result's matrix status stays off the \
-        support matrix and its calibration slot stays not_measured. Bernoulli, cluster, \
-        stratified, factorial, multi-arm and switchback designs, sampling weights, missing \
-        outcomes (the inverse-probability pseudo-posterior has its own row) and a simultaneous \
-        claim do not inherit this row.",
+        2,000 posterior draws (the draws are the exact law's quantile grid). The estimator checks \
+        the design, the arm model, the estimand, the counts and the draw count; the prior is \
+        declared, not checked. The statement is the diagnostic \
+        estimate.design_posterior.graphless_support on the result, recomputed by the artifact \
+        check from the support it carries. Bernoulli, cluster, stratified, factorial, multi-arm \
+        and switchback designs, sampling weights, missing outcomes (the inverse-probability \
+        pseudo-posterior has its own row) and a simultaneous claim do not inherit this row.",
 }
 
 crate::support::statement! {
@@ -1722,18 +1694,13 @@ crate::support::statement! {
         least 23 independent sequences of equal length, at least 12 periods in every sequence, at \
         least 276 unit-periods, at least 110 realized periods in each arm, assignment probability \
         0.5 on every row, complete outcomes, and at least 2,000 posterior draws (the draws are \
-        the exact Student-t marginals' quantile grid). The equal-tailed 95% interval of the \
-        constant direct effect was measured on 23 to 60 sequences of 12 periods whose errors are \
-        compound-symmetric at the declared correlation 0.4; the declared correlation is used as \
-        given, never estimated, so a correlation declared wrongly, an effect that varies, \
-        first-order carryover, autoregressive or independent errors, period effects, unequal \
-        probabilities and shorter sequences were not measured. The estimator checks the declared \
-        model, the sequence counts and lengths, the arm counts, the probabilities and the draw \
-        count; that the declared correlation is the true one is not checkable. The statement is \
-        the diagnostic estimate.design_posterior.graphless_support on the result, recomputed by \
-        the artifact check from the support it carries; the result's matrix status stays off the \
-        support matrix and its calibration slot stays not_measured. The frequentist switchback \
-        row is a separate construction.",
+        the exact Student-t marginals' quantile grid). The declared correlation is used as given, \
+        never estimated. The estimator checks the declared model, the sequence counts and \
+        lengths, the arm counts, the probabilities and the draw count; that the declared \
+        correlation is the true one is not checkable. The statement is the diagnostic \
+        estimate.design_posterior.graphless_support on the result, recomputed by the artifact \
+        check from the support it carries. The frequentist switchback row is a separate \
+        construction.",
 }
 
 crate::support::statement! {
@@ -1744,18 +1711,13 @@ crate::support::statement! {
         Requires at least 300 rows, assignment probability 0.5 on every row (at least 150 \
         expected rows per arm), a posterior-mean first stage of at least 0.6, every first-stage \
         draw positive (a draw at or below zero is refused, never published), complete outcomes, \
-        no sampling weights, and at least 2,000 posterior draws. The equal-tailed 95% interval \
-        was measured on 300 to 1,200 rows with one-sided noncompliance, a 0.7 complier share and \
-        a constant complier effect; 0.6 is that first stage less its sampling spread at 300 rows, \
-        so a weaker first stage, unequal probabilities, two-sided noncompliance and heterogeneous \
-        complier effects were not measured. Exclusion and monotonicity are declared, untestable \
-        identifying assumptions. The estimator checks the row count, the probabilities, the first \
-        stage and the draw count; the first-stage threshold is checked at execution only, since \
-        the artifact check reads the stated support and not the posterior. The \
-        treatment-on-treated estimand, cluster, stratified, factorial, multi-arm and switchback \
-        designs do not inherit this row. The statement is the diagnostic \
-        estimate.design_posterior.graphless_support on the result; the result's matrix status \
-        stays off the support matrix and its calibration slot stays not_measured.",
+        no sampling weights, and at least 2,000 posterior draws. Exclusion and monotonicity are \
+        declared, untestable identifying assumptions. The estimator checks the row count, the \
+        probabilities, the first stage and the draw count; the first-stage threshold is checked \
+        at execution only, since the artifact check reads the stated support and not the \
+        posterior. The treatment-on-treated estimand, cluster, stratified, factorial, multi-arm \
+        and switchback designs do not inherit this row. The statement is the diagnostic \
+        estimate.design_posterior.graphless_support on the result.",
 }
 
 crate::support::statement! {
@@ -1847,16 +1809,10 @@ crate::support::statement! {
         and the count of differing rows are read from the query when the support key is derived, \
         in the executor only; the rows, the arms, the probability, the matches and the draw count \
         are the row's thresholds, stated with the row and recomputed by the artifact check from \
-        what is stated. The interval was measured on 200 to 800 independently drawn rows under a \
-        fair coin with a policy that treats about half the rows against a reference that treats \
-        none, and zero costs; 80 is the expected 100 rows of each count at 200 rows less its \
-        sampling spread. The augmented score, unequal probabilities, a policy that differs from \
-        its reference on few rows, nonzero costs, dependent rows, and the uplift, regret and \
-        multi-action designs (which have no posterior) were not measured. The declared \
-        probabilities identify the value; the prior supplies no identifying premise. The \
-        statement is the diagnostic estimate.design_posterior.graphless_support on the result; \
-        the result's matrix status stays off the support matrix and its calibration slot stays \
-        not_measured.",
+        what is stated. 80 is the expected 100 rows of each count at 200 rows less its sampling \
+        spread. The declared probabilities identify the value; the prior supplies no identifying \
+        premise. The statement is the diagnostic estimate.design_posterior.graphless_support on \
+        the result.",
 }
 
 crate::support::statement! {
@@ -1886,9 +1842,8 @@ crate::support::statement! {
         event-time contrast (event time at least zero), including the representative group-time \
         ATT, only when the compared adoption cohort and the never-treated controls each have at \
         least 24 independent clusters, at least 48 clusters total, positive CR1 score variation, \
-        and a published interval. One 2,000-replication known-truth coverage check re-randomizes \
-        cluster shocks at 24 clusters per group. Pre-adoption leads and the omitted event time -1 \
-        stay descriptive and point-only, as does the joint pre-trend statistic; cohort-specific \
+        and a published interval. Pre-adoption leads and the omitted event time -1 stay \
+        descriptive and point-only, as does the joint pre-trend statistic; cohort-specific \
         parallel untreated trends and no anticipation are declared, not tested; each interval is \
         pointwise and never a simultaneous event-study band, and under-supported cohorts, the \
         single-target group-time design, and augmented or two-period DiD do not inherit this row.",
@@ -1902,16 +1857,15 @@ crate::support::statement! {
         whole (no unit-period dropped), one unit per inference cluster, at least 135 clusters and \
         675 unit-periods, at least 35 units in the smallest adopting cohort and 35 never-treated \
         units, no covariates, no anticipation, the varying base period, no declared observation \
-        process, and at least 199 completed refits. Measured on 135 to 360 units over five \
-        periods whose cohort (never treated, adopting at period 2 or 4) is drawn with the unit, \
-        with effects growing in exposure; the interval is the estimate plus or minus a Student-t \
-        quantile (Satterthwaite degrees of freedom from the clusters and the refits) times the \
-        interquartile standard error of the refits. Only the overall effect of the simple \
-        aggregation is covered: the dynamic, group and calendar aggregations, the group-time \
-        cells, the pre-trend leads and every sup-t band are published without this statement, as \
-        are unbalanced panels and clusters of several units. The estimator checks the design, the \
-        options and the counts through the published section, and the artifact check recomputes \
-        them; cohort-specific parallel untreated trends and no anticipation stay declared.",
+        process, and at least 199 completed refits. The interval is the estimate plus or minus a \
+        Student-t quantile (Satterthwaite degrees of freedom from the clusters and the refits) \
+        times the interquartile standard error of the refits. Only the overall effect of the \
+        simple aggregation is covered: the dynamic, group and calendar aggregations, the \
+        group-time cells, the pre-trend leads and every sup-t band are published without this \
+        statement, as are unbalanced panels and clusters of several units. The estimator checks \
+        the design, the options and the counts through the published section, and the artifact \
+        check recomputes them; cohort-specific parallel untreated trends and no anticipation stay \
+        declared.",
 }
 
 crate::support::statement! {
@@ -1922,16 +1876,14 @@ crate::support::statement! {
         dropped), one unit per inference cluster, at least 135 clusters and 675 unit-periods, at \
         least 35 units in the smallest adopting cohort and 35 never-treated units, no covariates, \
         no anticipation, the varying base period, no declared observation process, and at least \
-        199 completed refits. Measured on 135 to 360 units over five periods whose cohort (never \
-        treated, adopting at period 2 or 4) is drawn with the unit, with effects growing in \
-        exposure; the interval is the estimate plus or minus a Student-t quantile (Satterthwaite \
-        degrees of freedom from the clusters and the refits) times the interquartile standard \
-        error of the refits. Only the overall effect of the simple aggregation is covered: the \
-        dynamic, group and calendar aggregations, the group-time cells, the pre-trend leads and \
-        every sup-t band are published without this statement, as are unbalanced panels and \
-        clusters of several units. The estimator checks the design, the options and the counts \
-        through the published section, and the artifact check recomputes them; cohort-specific \
-        parallel untreated trends and no anticipation stay declared.",
+        199 completed refits. The interval is the estimate plus or minus a Student-t quantile \
+        (Satterthwaite degrees of freedom from the clusters and the refits) times the \
+        interquartile standard error of the refits. Only the overall effect of the simple \
+        aggregation is covered: the dynamic, group and calendar aggregations, the group-time \
+        cells, the pre-trend leads and every sup-t band are published without this statement, as \
+        are unbalanced panels and clusters of several units. The estimator checks the design, the \
+        options and the counts through the published section, and the artifact check recomputes \
+        them; cohort-specific parallel untreated trends and no anticipation stay declared.",
 }
 
 crate::support::statement! {
@@ -1942,16 +1894,15 @@ crate::support::statement! {
         whole (no unit-period dropped), one unit per inference cluster, at least 135 clusters and \
         675 unit-periods, at least 35 units in the smallest adopting cohort and 35 never-treated \
         units, no covariates, no anticipation, the varying base period, no declared observation \
-        process, and at least 199 completed refits. Measured on 135 to 360 units over five \
-        periods whose cohort (never treated, adopting at period 2 or 4) is drawn with the unit, \
-        with effects growing in exposure; the interval is the estimate plus or minus a Student-t \
-        quantile (Satterthwaite degrees of freedom from the clusters and the refits) times the \
-        interquartile standard error of the refits. Only the overall effect of the simple \
-        aggregation is covered: the dynamic, group and calendar aggregations, the group-time \
-        cells, the pre-trend leads and every sup-t band are published without this statement, as \
-        are unbalanced panels and clusters of several units. The estimator checks the design, the \
-        options and the counts through the published section, and the artifact check recomputes \
-        them; cohort-specific parallel untreated trends and no anticipation stay declared.",
+        process, and at least 199 completed refits. The interval is the estimate plus or minus a \
+        Student-t quantile (Satterthwaite degrees of freedom from the clusters and the refits) \
+        times the interquartile standard error of the refits. Only the overall effect of the \
+        simple aggregation is covered: the dynamic, group and calendar aggregations, the \
+        group-time cells, the pre-trend leads and every sup-t band are published without this \
+        statement, as are unbalanced panels and clusters of several units. The estimator checks \
+        the design, the options and the counts through the published section, and the artifact \
+        check recomputes them; cohort-specific parallel untreated trends and no anticipation stay \
+        declared.",
 }
 
 crate::support::statement! {
@@ -1962,16 +1913,14 @@ crate::support::statement! {
         dropped), one unit per inference cluster, at least 135 clusters and 675 unit-periods, at \
         least 35 units in the smallest adopting cohort and 35 never-treated units, no covariates, \
         no anticipation, the varying base period, no declared observation process, and at least \
-        199 completed refits. Measured on 135 to 360 units over five periods whose cohort (never \
-        treated, adopting at period 2 or 4) is drawn with the unit, with effects growing in \
-        exposure; the interval is the estimate plus or minus a Student-t quantile (Satterthwaite \
-        degrees of freedom from the clusters and the refits) times the interquartile standard \
-        error of the refits. Only the overall effect of the simple aggregation is covered: the \
-        dynamic, group and calendar aggregations, the group-time cells, the pre-trend leads and \
-        every sup-t band are published without this statement, as are unbalanced panels and \
-        clusters of several units. The estimator checks the design, the options and the counts \
-        through the published section, and the artifact check recomputes them; cohort-specific \
-        parallel untreated trends and no anticipation stay declared.",
+        199 completed refits. The interval is the estimate plus or minus a Student-t quantile \
+        (Satterthwaite degrees of freedom from the clusters and the refits) times the \
+        interquartile standard error of the refits. Only the overall effect of the simple \
+        aggregation is covered: the dynamic, group and calendar aggregations, the group-time \
+        cells, the pre-trend leads and every sup-t band are published without this statement, as \
+        are unbalanced panels and clusters of several units. The estimator checks the design, the \
+        options and the counts through the published section, and the artifact check recomputes \
+        them; cohort-specific parallel untreated trends and no anticipation stay declared.",
 }
 
 crate::support::statement! {
@@ -1983,8 +1932,7 @@ crate::support::statement! {
         whole, one unit per inference cluster, at least 135 clusters and 675 unit-periods, at \
         least 35 units in the smallest adopting cohort and 35 never-treated units, no covariates, \
         no anticipation, the varying base period, no declared observation process and at least \
-        2,000 complete draws. Measured on 135 to 360 units over five periods whose cohort is \
-        drawn with the unit. The flat-Dirichlet posterior variance of a mean of m units is (m - \
+        2,000 complete draws. The flat-Dirichlet posterior variance of a mean of m units is (m - \
         1) / (m + 1) of the unbiased sampling variance, so at the smallest cohorts the interval \
         is about half a point under nominal as a frequentist statement; it is a posterior \
         interval of the unit distribution, not a design-based one. Other estimators, comparisons \
@@ -2004,16 +1952,13 @@ crate::support::statement! {
         clusters (85 treated and 85 comparison), one covariate, a largest fitted comparison \
         propensity of at most 0.9 (the logistic propensity of the comparison, fitted for the \
         check when the outcome regression alone is declared), and at least 199 completed refits. \
-        Measured on 200 to 800 units whose untreated change is linear in a covariate and whose \
-        treated share is logistic in it with the true propensity inside (0.15, 0.85); bounded \
-        overlap is a condition of the claim, and with an unbounded covariate the same interval \
-        under-covered. The interval is the estimate plus or minus a Student-t quantile times the \
-        interquartile standard error of the refits, scaled by sqrt(K / (K - 2)) for the K \
-        effective comparison clusters. The whole-cluster bootstrap scheme, more covariates, a \
-        misspecified nuisance model and clusters of several units were not measured and have no \
-        row. The estimator checks the design, the counts and the fitted overlap through the \
-        published section and the artifact check recomputes them; conditional parallel trends, \
-        the logistic propensity and the linear untreated-change model stay declared.",
+        Bounded overlap is a condition of the claim, and with an unbounded covariate the same \
+        interval under-covered. The interval is the estimate plus or minus a Student-t quantile \
+        times the interquartile standard error of the refits, scaled by sqrt(K / (K - 2)) for the \
+        K effective comparison clusters. The estimator checks the design, the counts and the \
+        fitted overlap through the published section and the artifact check recomputes them; \
+        conditional parallel trends, the logistic propensity and the linear untreated-change \
+        model stay declared.",
 }
 
 crate::support::statement! {
@@ -2025,17 +1970,13 @@ crate::support::statement! {
         inference cluster, at least 200 clusters (85 treated and 85 comparison), one covariate, a \
         largest fitted comparison propensity of at most 0.9 (the logistic propensity of the \
         comparison, fitted for the check when the outcome regression alone is declared), and at \
-        least 199 completed refits. Measured on 200 to 800 units whose untreated change is linear \
-        in a covariate and whose treated share is logistic in it with the true propensity inside \
-        (0.15, 0.85); bounded overlap is a condition of the claim, and with an unbounded \
-        covariate the same interval under-covered. The interval is the estimate plus or minus a \
-        Student-t quantile times the interquartile standard error of the refits, scaled by sqrt(K \
-        / (K - 2)) for the K effective comparison clusters. The whole-cluster bootstrap scheme, \
-        more covariates, a misspecified nuisance model and clusters of several units were not \
-        measured and have no row. The estimator checks the design, the counts and the fitted \
-        overlap through the published section and the artifact check recomputes them; conditional \
-        parallel trends, the logistic propensity and the linear untreated-change model stay \
-        declared.",
+        least 199 completed refits. Bounded overlap is a condition of the claim, and with an \
+        unbounded covariate the same interval under-covered. The interval is the estimate plus or \
+        minus a Student-t quantile times the interquartile standard error of the refits, scaled \
+        by sqrt(K / (K - 2)) for the K effective comparison clusters. The estimator checks the \
+        design, the counts and the fitted overlap through the published section and the artifact \
+        check recomputes them; conditional parallel trends, the logistic propensity and the \
+        linear untreated-change model stay declared.",
 }
 
 crate::support::statement! {
@@ -2047,17 +1988,13 @@ crate::support::statement! {
         inference cluster, at least 200 clusters (85 treated and 85 comparison), one covariate, a \
         largest fitted comparison propensity of at most 0.9 (the logistic propensity of the \
         comparison, fitted for the check when the outcome regression alone is declared), and at \
-        least 199 completed refits. Measured on 200 to 800 units whose untreated change is linear \
-        in a covariate and whose treated share is logistic in it with the true propensity inside \
-        (0.15, 0.85); bounded overlap is a condition of the claim, and with an unbounded \
-        covariate the same interval under-covered. The interval is the estimate plus or minus a \
-        Student-t quantile times the interquartile standard error of the refits, scaled by sqrt(K \
-        / (K - 2)) for the K effective comparison clusters. The whole-cluster bootstrap scheme, \
-        more covariates, a misspecified nuisance model and clusters of several units were not \
-        measured and have no row. The estimator checks the design, the counts and the fitted \
-        overlap through the published section and the artifact check recomputes them; conditional \
-        parallel trends, the logistic propensity and the linear untreated-change model stay \
-        declared.",
+        least 199 completed refits. Bounded overlap is a condition of the claim, and with an \
+        unbounded covariate the same interval under-covered. The interval is the estimate plus or \
+        minus a Student-t quantile times the interquartile standard error of the refits, scaled \
+        by sqrt(K / (K - 2)) for the K effective comparison clusters. The estimator checks the \
+        design, the counts and the fitted overlap through the published section and the artifact \
+        check recomputes them; conditional parallel trends, the logistic propensity and the \
+        linear untreated-change model stay declared.",
 }
 
 crate::support::statement! {
@@ -2067,22 +2004,18 @@ crate::support::statement! {
         from a whole-cluster bootstrap that holds the supplied predictions fixed. Stated for \
         supplied predictions held fixed, with or without the declaration that they were not \
         fitted on the analysed rows (predictions_cross_fitted; the estimator records the \
-        declaration and does nothing else with it): it was measured with the true propensity and \
-        the true untreated-change function supplied under the declaration, and with the \
-        propensity and the untreated change fitted on the analysed rows themselves by correctly \
-        specified models without it. Predictions that are other estimates (a misspecified or \
-        flexible fit) carry an estimation error this interval does not propagate; they were not \
-        measured, and the engine cannot tell one kind of prediction from another, so what the \
-        predictions are is the caller's premise. Requires every subject read and its own cluster, \
-        at least 200 subjects (85 treated and 85 comparison), a supplied propensity inside [0.25, \
-        0.75] on every row, the whole-cluster bootstrap scheme with every one of at least 199 \
-        refits completed, and a published interval. Measured on 200 to 800 subjects. The \
-        multiplier scheme, a declared missing-data policy that drops subjects and clusters of \
-        several subjects have no row. The estimator checks the counts, the scheme and the \
-        propensity range, and the artifact check recomputes the counts and the scheme from the \
-        query and reads the propensity range from the section (the artifact carries neither the \
-        supplied columns nor the completed refit count, so those two are the producer's); \
-        conditional parallel trends and overlap stay declared.",
+        declaration and does nothing else with it). Predictions that are other estimates (a \
+        misspecified or flexible fit) carry an estimation error this interval does not propagate; \
+        the engine cannot tell one kind of prediction from another, so what the predictions are \
+        is the caller's premise. Requires every subject read and its own cluster, at least 200 \
+        subjects (85 treated and 85 comparison), a supplied propensity inside [0.25, 0.75] on \
+        every row, the whole-cluster bootstrap scheme with every one of at least 199 refits \
+        completed, and a published interval. The multiplier scheme, a declared missing-data \
+        policy that drops subjects and clusters of several subjects have no row. The estimator \
+        checks the counts, the scheme and the propensity range, and the artifact check recomputes \
+        the counts and the scheme from the query and reads the propensity range from the section \
+        (the artifact carries neither the supplied columns nor the completed refit count, so \
+        those two are the producer's); conditional parallel trends and overlap stay declared.",
 }
 
 crate::support::statement! {
@@ -2091,12 +2024,9 @@ crate::support::statement! {
         posterior of the difference in mean subject change scores, equal-tailed 95% interval. \
         Requires independent subjects (a cluster holding several subjects is refused by the \
         route), every declared row read, at least 22 subjects in each group, the coefficient \
-        prior scale 100 and at least 2,000 posterior draws. Measured on 22 to 60 subjects per \
-        group whose change scores are Gaussian with one variance; a non-Gaussian or \
-        heteroskedastic change, an informative prior, fewer draws, the repeated cross-section, \
-        the augmented panel and the event study were not measured and have no row. The estimator \
-        checks the design, the counts, the prior scale and the draw count; the Gaussian model and \
-        the prior are declared, not checked. The statement is the diagnostic \
+        prior scale 100 and at least 2,000 posterior draws. The estimator checks the design, the \
+        counts, the prior scale and the draw count; the Gaussian model and the prior are \
+        declared, not checked. The statement is the diagnostic \
         estimate.design_posterior.graphless_support on the result, recomputed by the artifact \
         check from the support it carries; parallel untreated trends and no anticipation stay \
         declared and the prior supplies neither.",
@@ -2111,15 +2041,11 @@ crate::support::statement! {
         donor series (counted as blocks) and every set bounded. The test is exact in finite \
         samples when the refit residuals are exchangeable over time: its p-value is a multiple of \
         one over the permutation count n (pre-periods plus one for a period, pre plus post \
-        periods for the constant effect), so its size is floor(0.05 n) / n, never above 5%. It \
-        was measured where that size is exactly 5% (39, 79 and 159 pre-periods for a period; 55, \
-        75 and 155 pre-periods with five post periods for the constant effect, and the same \
-        designs with one and three post periods) on panels whose periods are independent; at \
-        other counts the set is conservative by that discreteness, and under serial dependence it \
-        is approximate and was not measured. The constant-effect set assumes one effect over the \
-        post periods. The estimator checks the counts and the bounded sets through the published \
-        section and the artifact check recomputes them; exchangeability of the residual series \
-        and the convex-donor premise stay declared.",
+        periods for the constant effect), so its size is floor(0.05 n) / n, never above 5%. The \
+        constant-effect set assumes one effect over the post periods. The estimator checks the \
+        counts and the bounded sets through the published section and the artifact check \
+        recomputes them; exchangeability of the residual series and the convex-donor premise stay \
+        declared.",
 }
 
 crate::support::statement! {
@@ -2129,13 +2055,11 @@ crate::support::statement! {
         from the placebo variance, which reassigns the adoptions to never-treated units and \
         refits. Requires at least 3 adopting units, at least 15 never-treated donor series \
         (counted as blocks), at least 20 periods before the earliest adoption (counted as rows) \
-        and at least 199 completed placebo refits. Measured on 15 to 40 donors and three units \
-        adopting at periods 21, 24 and 27 of 30, every unit drawn from one law, so the adopting \
-        units' untreated errors are exchangeable with the donors'; that exchangeability is the \
-        condition of the placebo variance and is declared, not checked. The per-unit intervals \
-        and their sup-t band, one or two adopting units and the synthetic difference in \
-        differences have no row. The estimator checks the counts through the published section \
-        and the artifact check recomputes them.",
+        and at least 199 completed placebo refits. That exchangeability is the condition of the \
+        placebo variance and is declared, not checked. The per-unit intervals and their sup-t \
+        band, one or two adopting units and the synthetic difference in differences have no row. \
+        The estimator checks the counts through the published section and the artifact check \
+        recomputes them.",
 }
 
 crate::support::statement! {
@@ -2149,14 +2073,13 @@ crate::support::statement! {
         (counted as rows), at least 10 donor series (counted as blocks) and at least 2,000 \
         posterior draws. The 95% level describes posterior mass under the declared model. \
         Repeated-panel coverage depends on donor count, pre-intervention history and \
-        post-intervention horizon. The base coverage study used ten donors, 30 to 80 pre-periods, \
-        five post periods and independent Gaussian errors; serially correlated or non-Gaussian \
-        errors make the posterior overconfident and were not measured, as were fewer donors and \
-        the multi-unit posterior, which have no row. The estimator checks the counts and the draw \
-        count; the error model and the prior are declared, not checked. The statement is the \
-        diagnostic estimate.design_posterior.graphless_support on the result, recomputed by the \
-        artifact check from the support it carries; the convex-donor premise stays declared and \
-        the prior does not supply it.",
+        post-intervention horizon. Serially correlated or non-Gaussian errors make the posterior \
+        overconfident, as were fewer donors and the multi-unit posterior, which have no row. The \
+        estimator checks the counts and the draw count; the error model and the prior are \
+        declared, not checked. The statement is the diagnostic \
+        estimate.design_posterior.graphless_support on the result, recomputed by the artifact \
+        check from the support it carries; the convex-donor premise stays declared and the prior \
+        does not supply it.",
 }
 
 crate::support::statement! {
@@ -2172,8 +2095,7 @@ crate::support::statement! {
         repeated-panel coverage depends on donor count, pre-intervention history and \
         post-intervention horizon. The base studies measured ten donors with independent Gaussian \
         errors, scoring the average, first and last post period separately across designs with 30 \
-        to 80 pre-periods and one, three or five post periods; serially correlated or \
-        non-Gaussian errors and fewer donors were not measured. The estimator checks the counts \
+        to 80 pre-periods and one, three or five post periods. The estimator checks the counts \
         and the draw count; the error model and the prior are declared, not checked. The \
         statement is the diagnostic estimate.design_posterior.graphless_support on the result, \
         recomputed by the artifact check from the support it carries; the convex-donor premise \
@@ -2197,21 +2119,16 @@ crate::support::statement! {
         coefficients on the declared dose support, normal coefficient priors and an inverse-gamma \
         residual prior). Requires at least 200 rows, at least 100 in every baseline group, at \
         least 35 rows in every policy and reference dose window, all three pointwise equal-tailed \
-        95% intervals published, and at least 2,000 posterior draws. The policy-value and \
-        incremental-value intervals were measured on 200 to 800 rows in two equal groups whose \
-        dose responses are exactly quadratic with unit normal noise, doses uniform on the \
-        support, a window of one quarter of the support and coefficient prior scale 10; the \
-        reference value is the same functional at the reference rule and was not scored \
-        separately. A dose response that is not quadratic in a group, a polynomial of another \
-        degree, non-normal noise and tight priors were not measured. Values are for the stated \
-        kernel-smoothed interventions, not exact-dose potential outcomes, and the intervals are \
-        pointwise. Conditional exchangeability within groups is declared. The estimator checks \
-        the coefficient count, the row, group and window counts, the intervals and the draw \
-        count; the quadratic mean and the prior are declared, not checked. The statement is the \
-        diagnostic estimate.design_posterior.graphless_support on the result, recomputed by the \
-        artifact check from the support it carries; the posterior row's own supported flag, the \
-        matrix status and the calibration slot are unchanged. The frequentist kernel row is a \
-        separate construction.",
+        95% intervals published, and at least 2,000 posterior draws. The reference value is the \
+        same functional at the reference rule and was not scored separately. Values are for the \
+        stated kernel-smoothed interventions, not exact-dose potential outcomes, and the \
+        intervals are pointwise. Conditional exchangeability within groups is declared. The \
+        estimator checks the coefficient count, the row, group and window counts, the intervals \
+        and the draw count; the quadratic mean and the prior are declared, not checked. The \
+        statement is the diagnostic estimate.design_posterior.graphless_support on the result, \
+        recomputed by the artifact check from the support it carries; the posterior row's own \
+        supported flag, the matrix status and the calibration slot are unchanged. The frequentist \
+        kernel row is a separate construction.",
 }
 
 crate::support::statement! {
@@ -2223,11 +2140,10 @@ crate::support::statement! {
         at least five local observations for the cubic bias-correction pilot, the delta-method \
         ratio variance is finite and positive, and the interval publishes. Local continuity of \
         untreated potential outcomes, no precise running-variable manipulation, exclusion, and \
-        local monotonicity are declared, untestable identifying assumptions. One \
-        2,000-replication known-truth coverage check at bandwidth 0.5 over 1,200 running-variable \
-        points confirms nominal coverage. The interval is pointwise for the local complier ratio \
-        only; weak first stages, undersupported windows, bandwidth or manipulation-robustness \
-        selection, and the regression-kink slope contrast do not inherit this row.",
+        local monotonicity are declared, untestable identifying assumptions. The interval is \
+        pointwise for the local complier ratio only; weak first stages, undersupported windows, \
+        bandwidth or manipulation-robustness selection, and the regression-kink slope contrast do \
+        not inherit this row.",
 }
 
 crate::support::statement! {
@@ -2240,11 +2156,9 @@ crate::support::statement! {
         the delta-method ratio variance is finite and positive, and the interval publishes. \
         Continuity of untreated potential-outcome and treatment derivatives at the cutoff, no \
         precise manipulation, exclusion, and local monotonicity are declared, untestable \
-        identifying assumptions. One 2,000-replication known-truth coverage check at bandwidth \
-        1.0 over 1,200 running-variable points confirms nominal coverage. The interval is \
-        pointwise for the local complier slope ratio only; weak first stages, undersupported \
-        windows, bandwidth selection, and the level-discontinuity jump contrast do not inherit \
-        this row.",
+        identifying assumptions. The interval is pointwise for the local complier slope ratio \
+        only; weak first stages, undersupported windows, bandwidth selection, and the \
+        level-discontinuity jump contrast do not inherit this row.",
 }
 
 crate::support::statement! {
@@ -2312,8 +2226,7 @@ crate::support::statement! {
         diagnostics neither gate nor change the interval; a clean density or balance check does \
         not establish continuity. Local continuity of untreated potential outcomes, no precise \
         running-variable manipulation, exclusion and local monotonicity are declared, untestable \
-        identifying assumptions. Dependent rows and the kink at a declared bandwidth with \
-        diagnostics (not measured) do not inherit this row.",
+        identifying assumptions.",
 }
 
 crate::support::statement! {
@@ -2329,9 +2242,8 @@ crate::support::statement! {
         only a treatment with no error about its local trend meets. The artifact loader \
         recomputes the same check from the stored section. These are the lowest point of the \
         coverage harness (series of 1,000, 2,000 and 4,000 periods, bandwidth 0.15 of the series, \
-        199 replicates, a unit step). A fuzzy first stage in time and the MSE-optimal bandwidth \
-        were not measured and state no support. No concurrent discontinuity at the cutoff date, a \
-        smooth time path through it and errors that are stationary within each side with serial \
+        199 replicates, a unit step). No concurrent discontinuity at the cutoff date, a smooth \
+        time path through it and errors that are stationary within each side with serial \
         dependence that an autoregression of order at most four captures are declared premises: \
         the errors about the per-side cubic trend are modelled as an autoregression of the \
         BIC-chosen order (one to four) whose coefficients are corrected for the trend fit, and \
@@ -2359,19 +2271,18 @@ crate::support::statement! {
         199 replicates, a dose slope change of 3 per bandwidth with independent dose noise 0.02) \
         and that design's first-stage strength there. With five times the dose noise (a first \
         stage near 4.7 standard errors, which the route's 1.96 screen admits) the same procedure \
-        covered 0.933, so a weaker first stage runs and states no support. The MSE-optimal \
-        bandwidth was not measured. No concurrent discontinuity at the cutoff date, a smooth time \
-        path through it and errors that are stationary within each side with serial dependence \
-        that an autoregression of order at most four captures are declared premises: the errors \
-        about the per-side cubic trend are modelled as an autoregression of the BIC-chosen order \
-        (one to four) whose coefficients are corrected for the trend fit, and the executor checks \
-        no dependence diagnostic. The harness measured AR(1) errors at coefficient 0.7 \
-        (time_kink_rows) and AR(2) errors at (0.5, 0.3) (time_kink_ar2_rows); offline replays of \
-        the same procedure covered 0.93 to 0.96 for independent errors, MA(1) at 0.8 and AR(1) at \
-        0.9. Continuity of untreated potential-outcome and treatment derivatives at the cutoff, \
-        no precise manipulation, exclusion and local monotonicity are declared, untestable \
-        identifying assumptions. Rows that are not one time-ordered series do not inherit this \
-        row.",
+        covered 0.933, so a weaker first stage runs and states no support. No concurrent \
+        discontinuity at the cutoff date, a smooth time path through it and errors that are \
+        stationary within each side with serial dependence that an autoregression of order at \
+        most four captures are declared premises: the errors about the per-side cubic trend are \
+        modelled as an autoregression of the BIC-chosen order (one to four) whose coefficients \
+        are corrected for the trend fit, and the executor checks no dependence diagnostic. The \
+        harness measured AR(1) errors at coefficient 0.7 (time_kink_rows) and AR(2) errors at \
+        (0.5, 0.3) (time_kink_ar2_rows); offline replays of the same procedure covered 0.93 to \
+        0.96 for independent errors, MA(1) at 0.8 and AR(1) at 0.9. Continuity of untreated \
+        potential-outcome and treatment derivatives at the cutoff, no precise manipulation, \
+        exclusion and local monotonicity are declared, untestable identifying assumptions. Rows \
+        that are not one time-ordered series do not inherit this row.",
 }
 
 crate::support::statement! {
@@ -2387,19 +2298,18 @@ crate::support::statement! {
         jump at least a million of its HC0 standard errors); the artifact loader recomputes the \
         same check from the stored section. These are the lowest point of the coverage harness \
         (series of 1,000, 2,000 and 4,000 periods, bandwidth 0.15 of the series, 500 draws, a \
-        unit step). The declared prior scale is not read by this posterior. A fuzzy first stage \
-        in time and the MSE-optimal bandwidth were not measured and state no support. No \
-        concurrent discontinuity at the cutoff date, a smooth time path through it and errors \
-        that are stationary within each side with serial dependence that an autoregression of \
-        order at most four captures are declared premises: the errors about the per-side cubic \
-        trend are modelled as an autoregression of the BIC-chosen order (one to four) whose \
-        coefficients are corrected for the trend fit, and the executor checks no dependence \
-        diagnostic. The harness measured AR(1) errors at coefficient 0.7 (time_jump_rows) and \
-        AR(2) errors at (0.5, 0.3) (time_jump_ar2_rows); offline replays of the same procedure \
-        covered 0.93 to 0.96 for independent errors, MA(1) at 0.8 and AR(1) at 0.9. Local \
-        continuity of untreated potential outcomes, no precise running-variable manipulation, \
-        exclusion and local monotonicity are declared, untestable identifying assumptions. The \
-        prior supplies no identifying premise.",
+        unit step). The declared prior scale is not read by this posterior. No concurrent \
+        discontinuity at the cutoff date, a smooth time path through it and errors that are \
+        stationary within each side with serial dependence that an autoregression of order at \
+        most four captures are declared premises: the errors about the per-side cubic trend are \
+        modelled as an autoregression of the BIC-chosen order (one to four) whose coefficients \
+        are corrected for the trend fit, and the executor checks no dependence diagnostic. The \
+        harness measured AR(1) errors at coefficient 0.7 (time_jump_rows) and AR(2) errors at \
+        (0.5, 0.3) (time_jump_ar2_rows); offline replays of the same procedure covered 0.93 to \
+        0.96 for independent errors, MA(1) at 0.8 and AR(1) at 0.9. Local continuity of untreated \
+        potential outcomes, no precise running-variable manipulation, exclusion and local \
+        monotonicity are declared, untestable identifying assumptions. The prior supplies no \
+        identifying premise.",
 }
 
 crate::support::statement! {
@@ -2419,18 +2329,17 @@ crate::support::statement! {
         with independent dose noise 0.02) and that design's first-stage strength there. With five \
         times the dose noise (a first stage near 4.7 standard errors) the same posterior covered \
         0.873, so a weaker first stage runs and states no support. The declared prior scale is \
-        not read by this posterior, and the MSE-optimal bandwidth was not measured. No concurrent \
-        discontinuity at the cutoff date, a smooth time path through it and errors that are \
-        stationary within each side with serial dependence that an autoregression of order at \
-        most four captures are declared premises: the errors about the per-side cubic trend are \
-        modelled as an autoregression of the BIC-chosen order (one to four) whose coefficients \
-        are corrected for the trend fit, and the executor checks no dependence diagnostic. The \
-        harness measured AR(1) errors at coefficient 0.7 (time_kink_rows) and AR(2) errors at \
-        (0.5, 0.3) (time_kink_ar2_rows); offline replays of the same procedure covered 0.93 to \
-        0.96 for independent errors, MA(1) at 0.8 and AR(1) at 0.9. Continuity of untreated \
-        potential-outcome and treatment derivatives at the cutoff, no precise manipulation, \
-        exclusion and local monotonicity are declared, untestable identifying assumptions. The \
-        prior supplies no identifying premise.",
+        not read by this posterior. No concurrent discontinuity at the cutoff date, a smooth time \
+        path through it and errors that are stationary within each side with serial dependence \
+        that an autoregression of order at most four captures are declared premises: the errors \
+        about the per-side cubic trend are modelled as an autoregression of the BIC-chosen order \
+        (one to four) whose coefficients are corrected for the trend fit, and the executor checks \
+        no dependence diagnostic. The harness measured AR(1) errors at coefficient 0.7 \
+        (time_kink_rows) and AR(2) errors at (0.5, 0.3) (time_kink_ar2_rows); offline replays of \
+        the same procedure covered 0.93 to 0.96 for independent errors, MA(1) at 0.8 and AR(1) at \
+        0.9. Continuity of untreated potential-outcome and treatment derivatives at the cutoff, \
+        no precise manipulation, exclusion and local monotonicity are declared, untestable \
+        identifying assumptions. The prior supplies no identifying premise.",
 }
 
 crate::support::statement! {
@@ -2440,21 +2349,15 @@ crate::support::statement! {
         treatment are Gaussian and linear on each side of the cutoff inside the window, with \
         independent zero-centred Normal coefficient priors and a plug-in residual covariance; the \
         claim is the equal-tailed 95% credible interval of the jump ratio read as a \
-        repeated-sampling interval. It was measured only on data drawn from that Gaussian \
-        local-linear likelihood at the declared bandwidth with coefficient prior scale 100 (in \
-        residual standard deviations), so the executor states the row only at prior scale 100 and \
-        a declared, not selected, bandwidth, with at least 80 window rows on each side, at least \
-        2,000 ratio draws, a published interval, and a denominator whose absolute posterior mean \
-        is at least 6.33 of its posterior standard deviations; the row and the observed support \
-        ride in the result's support diagnostic, which the artifact loader rechecks. These are \
-        the lowest point of the coverage harness (200, 400 and 800 rows on an even grid with a \
-        window of 0.8 of the half-range, a 0.6 treatment jump with treatment noise 0.3) and that \
-        design's first-stage strength there. Curvature inside the window, a non-Gaussian or \
-        heteroskedastic response, another prior scale and a bandwidth selected on the same data \
-        are outside the claim: such a posterior runs and states no support. Local continuity of \
-        untreated potential outcomes, no precise running-variable manipulation, exclusion and \
-        local monotonicity are declared, untestable identifying assumptions. The prior supplies \
-        no identifying premise.",
+        repeated-sampling interval. The row and the observed support ride in the result's support \
+        diagnostic, which the artifact loader rechecks. These are the lowest point of the \
+        coverage harness (200, 400 and 800 rows on an even grid with a window of 0.8 of the \
+        half-range, a 0.6 treatment jump with treatment noise 0.3) and that design's first-stage \
+        strength there. Curvature inside the window, a non-Gaussian or heteroskedastic response, \
+        another prior scale and a bandwidth selected on the same data are outside the claim: such \
+        a posterior runs and states no support. Local continuity of untreated potential outcomes, \
+        no precise running-variable manipulation, exclusion and local monotonicity are declared, \
+        untestable identifying assumptions. The prior supplies no identifying premise.",
 }
 
 crate::support::statement! {
@@ -2464,21 +2367,16 @@ crate::support::statement! {
         Gaussian and linear on each side of the cutoff inside the window, with independent \
         zero-centred Normal coefficient priors and a plug-in residual covariance; the claim is \
         the equal-tailed 95% credible interval of the slope-change ratio read as a \
-        repeated-sampling interval. It was measured only on data drawn from that Gaussian \
-        local-linear likelihood at the declared bandwidth with coefficient prior scale 100 (in \
-        residual standard deviations), so the executor states the row only at prior scale 100 and \
-        a declared, not selected, bandwidth, with at least 80 window rows on each side, at least \
-        2,000 ratio draws, a published interval, and a denominator whose absolute posterior mean \
-        is at least 8.77 of its posterior standard deviations; the row and the observed support \
-        ride in the result's support diagnostic, which the artifact loader rechecks. These are \
-        the lowest point of the coverage harness (200, 400 and 800 rows on an even grid with a \
-        window of 0.8 of the half-range, a dose slope change of 0.6 with dose noise 0.1) and that \
-        design's first-stage strength there. Curvature inside the window, a non-Gaussian or \
-        heteroskedastic response, another prior scale and a bandwidth selected on the same data \
-        are outside the claim: such a posterior runs and states no support. Continuity of \
-        untreated potential-outcome and treatment derivatives at the cutoff, no precise \
-        manipulation, exclusion and local monotonicity are declared, untestable identifying \
-        assumptions. The prior supplies no identifying premise.",
+        repeated-sampling interval. The row and the observed support ride in the result's support \
+        diagnostic, which the artifact loader rechecks. These are the lowest point of the \
+        coverage harness (200, 400 and 800 rows on an even grid with a window of 0.8 of the \
+        half-range, a dose slope change of 0.6 with dose noise 0.1) and that design's first-stage \
+        strength there. Curvature inside the window, a non-Gaussian or heteroskedastic response, \
+        another prior scale and a bandwidth selected on the same data are outside the claim: such \
+        a posterior runs and states no support. Continuity of untreated potential-outcome and \
+        treatment derivatives at the cutoff, no precise manipulation, exclusion and local \
+        monotonicity are declared, untestable identifying assumptions. The prior supplies no \
+        identifying premise.",
 }
 
 crate::support::statement! {
@@ -2486,8 +2384,7 @@ crate::support::statement! {
     states: "Individually randomized independent subjects, at least 120 observed subjects per \
         arm, marginal independent right censoring within arm, no delayed entry or caller-supplied \
         censoring weights, at least 299 valid arm-stratified subject-bootstrap draws, and both \
-        pointwise 95% scalar intervals for RMST and survival difference at the fixed horizon. Two \
-        2,000-study known-truth coverage checks run at 120 subjects per arm and 299 draws. The \
+        pointwise 95% scalar intervals for RMST and survival difference at the fixed horizon. The \
         row does not support a simultaneous curve band, conditional censoring, delayed entry, or \
         competing-risk incidence.",
 }
@@ -2498,11 +2395,9 @@ crate::support::statement! {
         time that is marginally independent of the potential event time within arm, no \
         caller-supplied censoring weights, at least 160 observed subjects per arm, at least 299 \
         valid arm-stratified subject-bootstrap draws, and both pointwise 95% scalar intervals for \
-        the left-truncated RMST and survival difference at the fixed horizon. One 2,000-study \
-        known-truth coverage check runs at 160 observed subjects per arm and 299 draws (RMST \
-        1905/2000, S(3) 1902/2000). Entry independence is declared, not tested. The row does not \
-        support a simultaneous curve band, conditional censoring, caller-fitted weights, or \
-        competing-risk incidence.",
+        the left-truncated RMST and survival difference at the fixed horizon. Entry independence \
+        is declared, not tested. The row does not support a simultaneous curve band, conditional \
+        censoring, caller-fitted weights, or competing-risk incidence.",
 }
 
 crate::support::statement! {
@@ -2511,12 +2406,11 @@ crate::support::statement! {
         censoring survival grid held fixed with each bootstrap subject (fixed-known-G IPCW), no \
         delayed entry, at least 160 subjects per arm, at least 299 valid arm-stratified \
         subject-bootstrap draws, and both pointwise 95% scalar intervals for the IPCW RMST and \
-        survival difference at the fixed horizon. One 2,000-study known-truth coverage check runs \
-        at 160 subjects per arm and 299 draws (RMST 1901/2000, S(3) 1901/2000). The censoring \
-        survival is declared correct and is not fitted or verified; caller-fitted censoring \
-        weights carry unknown fitting uncertainty and are not supported. The row does not support \
-        a simultaneous curve band, conditional censoring beyond the declared grid, delayed entry, \
-        or competing-risk incidence.",
+        survival difference at the fixed horizon. The censoring survival is declared correct and \
+        is not fitted or verified; caller-fitted censoring weights carry unknown fitting \
+        uncertainty and are not supported. The row does not support a simultaneous curve band, \
+        conditional censoring beyond the declared grid, delayed entry, or competing-risk \
+        incidence.",
 }
 
 crate::support::statement! {
@@ -2526,11 +2420,9 @@ crate::support::statement! {
         held fixed with each bootstrap subject (combined delayed-entry fixed-known-G IPCW), at \
         least 200 observed subjects per arm, at least 299 valid arm-stratified subject-bootstrap \
         draws, and both pointwise 95% scalar intervals for the RMST and survival difference at \
-        the fixed horizon. One 2,000-study known-truth coverage check runs at 200 observed \
-        subjects per arm and 299 draws (RMST 1884/2000, S(3) 1882/2000). Entry independence and \
-        the fixed censoring survival are declared, not tested; caller-fitted weights are not \
-        supported. The row does not support a simultaneous curve band, conditional censoring \
-        beyond the declared grid, or competing-risk incidence.",
+        the fixed horizon. Entry independence and the fixed censoring survival are declared, not \
+        tested; caller-fitted weights are not supported. The row does not support a simultaneous \
+        curve band, conditional censoring beyond the declared grid, or competing-risk incidence.",
 }
 
 crate::support::statement! {
@@ -2649,10 +2541,9 @@ crate::support::statement! {
         arm-stratified subject-bootstrap draws with at most 10% draw loss, support the \
         simultaneous 95% treatment-minus-control survival difference band across the entire \
         observed event-time grid. Its common radius is the 95th percentile of bootstrap suprema \
-        of centered curve differences. One 400-study known-truth check confirms simultaneous \
-        whole-grid coverage (373/400) with an explicit thin-arm refusal. The band is a distinct \
-        claim from the pointwise scalar intervals; delayed entry, fixed or fitted censoring \
-        weights, and observational assignment do not inherit it.",
+        of centered curve differences. The band is a distinct claim from the pointwise scalar \
+        intervals; delayed entry, fixed or fitted censoring weights, and observational assignment \
+        do not inherit it.",
 }
 
 crate::support::statement! {
@@ -2661,8 +2552,7 @@ crate::support::statement! {
         caller-supplied censoring weights, at least 80 subjects per arm, and at least 399 valid \
         arm-stratified subject-bootstrap draws with at most 10% draw loss, support the \
         simultaneous 95% treatment-minus-control target-cause cumulative-incidence difference \
-        band across the entire observed event-time grid. One 400-study known-truth check confirms \
-        simultaneous whole-grid coverage (382/400). The band is a distinct claim from any \
+        band across the entire observed event-time grid. The band is a distinct claim from any \
         pointwise scalar; the cause-specific pointwise incidence interval remains an off-axis \
         calibrated result and is not supported by this row.",
 }
@@ -2675,18 +2565,13 @@ crate::support::statement! {
         restriction horizon and independent Gamma priors. Requires at least 200 subjects, at \
         least 80 per arm, both pointwise equal-tailed 95% intervals (survival difference and \
         restricted-mean difference at the horizon) published, and at least 2,000 posterior draws. \
-        The intervals were measured on 200 to 800 subjects assigned with probability one half, \
-        with hazards constant over the whole follow-up (so the three-interval partition is \
-        correctly specified), a Gamma(1, 1) prior on each hazard, independent exponential \
-        censoring and administrative censoring at the horizon. A hazard that varies inside a \
-        declared interval, another partition or prior, informative censoring, delayed entry and \
-        competing causes were not measured; the intervals are pointwise, not a curve band. The \
-        estimator checks the entry and censoring facets, the subject and arm counts, both \
-        intervals and the draw count; the hazard model, the partition and the prior are declared, \
-        not checked. The statement is the diagnostic estimate.design_posterior.graphless_support \
-        on the result, recomputed by the artifact check from the support it carries; the \
-        posterior row's own supported flag, the matrix status and the calibration slot are \
-        unchanged. The frequentist bootstrap rows are separate constructions.",
+        The intervals are pointwise, not a curve band. The estimator checks the entry and \
+        censoring facets, the subject and arm counts, both intervals and the draw count; the \
+        hazard model, the partition and the prior are declared, not checked. The statement is the \
+        diagnostic estimate.design_posterior.graphless_support on the result, recomputed by the \
+        artifact check from the support it carries; the posterior row's own supported flag, the \
+        matrix status and the calibration slot are unchanged. The frequentist bootstrap rows are \
+        separate constructions.",
 }
 
 crate::support::statement! {
@@ -2720,12 +2605,11 @@ crate::support::statement! {
         per independent subject. Requires at least 300 subjects, per-period action probability at \
         least 0.2, conditional censoring survival at least 0.8, a finite positive \
         independent-subject score variance, and an actually published pointwise 95% normal \
-        interval. A 2,000-replication known-truth coverage test at 400 subjects confirms nominal \
-        coverage of the population regime value. The single normal interval is conditional on the \
-        declared fixed Q law and excludes all fitted-, selected-, or cross-fitted-Q uncertainty; \
-        the caller separately attests the law is fixed and known. Longer horizons, any fitted-Q \
-        uncertainty, the sequential doubly robust route, and MSM coefficient intervals are not \
-        supported by this row.",
+        interval. The single normal interval is conditional on the declared fixed Q law and \
+        excludes all fitted-, selected-, or cross-fitted-Q uncertainty; the caller separately \
+        attests the law is fixed and known. Longer horizons, any fitted-Q uncertainty, the \
+        sequential doubly robust route, and MSM coefficient intervals are not supported by this \
+        row.",
 }
 
 crate::support::statement! {
@@ -2736,11 +2620,10 @@ crate::support::statement! {
         at least 300 subjects, at least 200 observed terminal outcomes, Kish effective weighted \
         sample size at least 150, per-period action probability at least 0.4, positive CR1 \
         standard errors, and actually published pointwise 95% intervals for the intercept and \
-        every period coefficient. A 2,000-replication known-truth coverage test at 300 subjects \
-        confirms nominal coverage of all reported coefficients. The intervals are separate \
-        pointwise subject-clustered CR1 claims conditional on the declared stabilized-weight law; \
-        simultaneous coverage, treatment interactions, unstabilized weights, the g-formula route, \
-        and the sequential doubly robust route are not supported by this row.",
+        every period coefficient. The intervals are separate pointwise subject-clustered CR1 \
+        claims conditional on the declared stabilized-weight law; simultaneous coverage, \
+        treatment interactions, unstabilized weights, the g-formula route, and the sequential \
+        doubly robust route are not supported by this row.",
 }
 
 crate::support::statement! {
@@ -2757,19 +2640,16 @@ crate::support::statement! {
         known-by-design declaration, the absence of censoring and the fold ownership are read \
         from the query when the support key is derived, in the executor only; the subjects, the \
         probability and the draw count are the row's thresholds, stated with the row and \
-        recomputed by the artifact check from what is stated. The interval was measured on 200 to \
-        800 subjects with Q predictions that were fixed functions of each subject's own history \
-        (the true Q functions times 0.75), not fitted: the scores were then independent across \
-        subjects. Q predictions fitted on the other folds of the same sample (a cross-fit Q) make \
-        the scores dependent, were not measured and are not covered by this row; the executor \
-        reads the caller's subject-excluded declaration and the fold identities and cannot tell a \
-        fixed function from such a fit, so a caller that supplies fitted predictions is outside \
-        the row although the result states it. Three periods, unequal or history-dependent \
-        probabilities, censoring and the other methods have no posterior row. The declared \
-        probabilities identify the value; the prior supplies no identifying premise. The \
-        statement is the diagnostic estimate.design_posterior.graphless_support on the result; \
-        the section's graphless support status, the result's matrix status and its calibration \
-        slot are unchanged (calibration not_measured at run time).",
+        recomputed by the artifact check from what is stated. Q predictions fitted on the other \
+        folds of the same sample (a cross-fit Q) make the scores dependent; the executor reads \
+        the caller's subject-excluded declaration and the fold identities and cannot tell a fixed \
+        function from such a fit, so a caller that supplies fitted predictions is outside the row \
+        although the result states it. Three periods, unequal or history-dependent probabilities, \
+        censoring and the other methods have no posterior row. The declared probabilities \
+        identify the value; the prior supplies no identifying premise. The statement is the \
+        diagnostic estimate.design_posterior.graphless_support on the result; the section's \
+        graphless support status, the result's matrix status and its calibration slot are \
+        unchanged (calibration not_measured at run time).",
 }
 
 crate::support::statement! {
@@ -2781,11 +2661,9 @@ crate::support::statement! {
         terminal-observed subjects whose actions match the entire schedule, with per-decision \
         regime-action probabilities of at least 0.45 and conditional censoring survival of at \
         least 0.95. The single pointwise 95% normal interval uses independent-subject score \
-        variance, conditional on the declared Q law. The registered coverage study uses an \
-        additive Gaussian terminal outcome, an always-treat regime, fair coins, 0.95 conditional \
-        survival, and frozen external Q predictions at each of five fold indices. Publication and \
-        conditional-on-publication coverage are also examined at the support thresholds. Q \
-        fitting and uncertainty from policy selection are outside this claim.",
+        variance, conditional on the declared Q law. Publication and conditional-on-publication \
+        coverage are also examined at the support thresholds. Q fitting and uncertainty from \
+        policy selection are outside this claim.",
 }
 
 crate::support::statement! {
@@ -2793,8 +2671,7 @@ crate::support::statement! {
     states: "Caller-declared binary-baseline additive Gaussian terminal law under two independent \
         fair-coin decisions with no censoring. The target is the always-treated regime. Both \
         alternating folds train on the other fold and standardize on their held-out subjects. The \
-        result must publish a 95% percentile interval from all 199 whole-subject refits. The \
-        repeated-sampling assay for this exact split is owed.",
+        result must publish a 95% percentile interval from all 199 whole-subject refits.",
 }
 
 crate::support::statement! {
@@ -2802,8 +2679,7 @@ crate::support::statement! {
     states: "Caller-declared binary-baseline additive Gaussian terminal law under two independent \
         fair-coin decisions with no censoring. The target is the always-treated regime. Fold zero \
         alone trains, and fold one alone contributes to standardization. The result must publish \
-        a 95% percentile interval from all 199 whole-subject refits. The repeated-sampling assay \
-        for this exact split is owed.",
+        a 95% percentile interval from all 199 whole-subject refits.",
 }
 
 crate::support::statement! {
@@ -2811,7 +2687,7 @@ crate::support::statement! {
     states: "Caller-declared four-schedule Gaussian terminal reward design under two fair-coin \
         decisions without censoring. Three paired comparisons against never treat use one common \
         max-t critical value. The publisher retains the full interval family formed with 199 \
-        draws. Its repeated-sampling assay is owed.",
+        draws.",
 }
 
 crate::support::statement! {
@@ -2821,7 +2697,7 @@ crate::support::statement! {
         schedule. Alternating subjects separate training and held-out evaluation. The value \
         interval concerns the trained schedule on held-out subjects. The optimum set uses the \
         common max-t law of all six paired contrasts. The publisher retains the full interval \
-        family formed with 199 draws. Its repeated-sampling assay is owed.",
+        family formed with 199 draws.",
 }
 
 crate::support::statement! {
@@ -2831,7 +2707,7 @@ crate::support::statement! {
         Alternating subjects separate training and held-out evaluation. The value interval \
         concerns the trained schedule on held-out subjects. The optimum set uses the common max-t \
         law of all six paired contrasts. The publisher retains the full interval family formed \
-        with 199 draws. Its repeated-sampling assay is owed.",
+        with 199 draws.",
 }
 
 crate::support::statement! {
@@ -2847,17 +2723,10 @@ crate::support::statement! {
         in the executor and again by the artifact check; the subjects and the smallest fitted \
         probability are the row's thresholds: the artifact check recounts the subjects from the \
         retained scores and reads the probability the section reports, which it requires to be at \
-        or above the declared floor. The interval was measured on 200 to 800 subjects with five \
-        or ten balanced folds and an unbalanced eight-fold split, bounded histories, logistic \
-        action probabilities between 0.25 and 0.75 and an outcome linear in the measured history, \
-        so the logistic propensity and linear conditional-mean models were correctly specified; \
-        two folds at 200 subjects cover below nominal and have no row. Misspecified nuisance \
-        models, heavier-tailed histories, action probabilities nearer zero or one, more than two \
-        decisions and the other regime pairs were not measured; that the nuisance models are \
-        correctly specified is not checkable. Sequential exchangeability given the measured \
-        history, positivity, consistency and no interference are declared, not derived. The \
-        statement is the section's supported field; the result's matrix status stays off the \
-        support matrix and its calibration slot stays not_measured.",
+        or above the declared floor. Two folds at 200 subjects cover below nominal and have no \
+        row. That the nuisance models are correctly specified is not checkable. Sequential \
+        exchangeability given the measured history, positivity, consistency and no interference \
+        are declared, not derived. The statement is the section's supported field.",
 }
 
 crate::support::statement! {
@@ -2874,17 +2743,10 @@ crate::support::statement! {
         when the support key is derived, in the executor, and the artifact check requires them of \
         any sequential-contrast result that states this row, together with the stated subjects \
         being the retained scores' and the stated probability not exceeding the section's; the \
-        draw count is checked at execution and stated with the row. The interval was measured on \
-        200 to 800 subjects with five or ten balanced folds and an unbalanced eight-fold split, \
-        bounded histories, logistic action probabilities between 0.25 and 0.75 and an outcome \
-        linear in the measured history (correctly specified nuisance models) at 2,000 draws. \
-        Misspecified nuisance models, fewer folds, action probabilities nearer zero or one and \
-        the other regime pairs were not measured. Sequential exchangeability given the measured \
-        history, positivity, consistency and no interference are declared, and the prior supplies \
-        no identifying premise. The statement is the diagnostic \
-        estimate.design_posterior.graphless_support on the result; the section's supported field \
-        is the Wald row's and stays false, the result's matrix status stays off the support \
-        matrix and its calibration slot stays not_measured.",
+        draw count is checked at execution and stated with the row. Sequential exchangeability \
+        given the measured history, positivity, consistency and no interference are declared, and \
+        the prior supplies no identifying premise. The statement is the diagnostic \
+        estimate.design_posterior.graphless_support on the result.",
 }
 
 crate::support::statement! {
@@ -2902,18 +2764,14 @@ crate::support::statement! {
         count), and the published interval. The period column, the caliper, the weights and the \
         unmatched units are read from the query and the fit when the support key is derived, in \
         the executor and again by the artifact check, which recounts the periods and the pairs \
-        from the retained pairs. The interval was measured on 8 periods of 75 to 200 independent \
-        units each with about half treated, independent periods, and a unit effect linear in the \
-        score, against the population mean effect on the treated; 25 is the expected 37 pairs of \
-        a 75-unit period less its sampling spread. Fewer periods, thinner periods, serially \
-        dependent periods (which the estimator allows for and no measurement exercised), a \
-        caliper, sampling weights and unmatched treated units are outside the row; the \
-        nearest-neighbour matching bias is not corrected and was 0.15 to 0.2 standard errors in \
-        the measured design. That the mean history carries the confounding is the caller's \
-        assumption, declared and not tested. The Abadie-Imbens standard error published beside \
-        the interval is conditional on the scores and is not the row's claim. The statement is \
-        the section's supported field; the result's matrix status stays off the support matrix \
-        and its calibration slot stays not_measured.",
+        from the retained pairs. 25 is the expected 37 pairs of a 75-unit period less its \
+        sampling spread. Fewer periods, thinner periods, serially dependent periods (which the \
+        estimator allows for and no measurement exercised), a caliper, sampling weights and \
+        unmatched treated units are outside the row; the nearest-neighbour matching bias is not \
+        corrected and was 0.15 to 0.2 standard errors in the measured design. That the mean \
+        history carries the confounding is the caller's assumption, declared and not tested. The \
+        Abadie-Imbens standard error published beside the interval is conditional on the scores \
+        and is not the row's claim. The statement is the section's supported field.",
 }
 
 crate::support::statement! {
@@ -2931,17 +2789,10 @@ crate::support::statement! {
         treated units and the prior scale are read when the support key is derived, in the \
         executor only; the periods, the units, the arms and the draw count are the row's \
         thresholds, stated with the row and recomputed by the artifact check from what is stated. \
-        The interval was measured on 3 periods of 45 to 120 independent units each with data \
-        generated inside the model class (an outcome linear in the score within a period, a \
-        treatment effect linear in the score, homoskedastic Gaussian residuals), against the \
-        design-conditional effect on the treated; 50 is the expected 67 units per arm at 135 \
-        units less its sampling spread. An outcome nonlinear in the score, heteroskedastic or \
-        non-Gaussian residuals, serially dependent periods, another prior scale and sampling \
-        weights were not measured; that the outcome model is correctly specified is not \
-        checkable. That the mean history carries the confounding is the caller's assumption, and \
-        the prior supplies no identifying premise. The statement is the diagnostic \
-        estimate.design_posterior.graphless_support on the result; the result's matrix status \
-        stays off the support matrix and its calibration slot stays not_measured.",
+        50 is the expected 67 units per arm at 135 units less its sampling spread. That the \
+        outcome model is correctly specified is not checkable. That the mean history carries the \
+        confounding is the caller's assumption, and the prior supplies no identifying premise. \
+        The statement is the diagnostic estimate.design_posterior.graphless_support on the result.",
 }
 
 crate::support::statement! {
@@ -2979,12 +2830,10 @@ crate::support::statement! {
         interval scored against the known value is the posterior interval of the excursion effect \
         (`excursion_effect`) on a two-arm panel of ten periods at lag one whose treatment \
         probability (0.35 or 0.65) depends on the unit's previous outcome, with carryover inside \
-        the target. Repeated-sampling coverage is measured for that one coordinate only: the \
-        other coordinates' posterior intervals are formed from the same draws and are not \
-        measured, and no simultaneous or multiplicity-adjusted statement is part of this row. The \
-        frequentist interval is a separate row; the multi-arm, categorical, factorial, \
-        interference, dose and quantile designs are separate rows that do not inherit this one. \
-        Independence between units and the recorded probabilities are declared, not tested.",
+        the target. The frequentist interval is a separate row; the multi-arm, categorical, \
+        factorial, interference, dose and quantile designs are separate rows that do not inherit \
+        this one. Independence between units and the recorded probabilities are declared, not \
+        tested.",
 }
 
 crate::support::statement! {
@@ -3000,14 +2849,10 @@ crate::support::statement! {
         of the cluster-robust Horvitz-Thompson ratio for every coordinate. The interval scored \
         against the known value is that of the contrast of the second arm against the reference \
         arm (`contrast:mid-low`) on a three-arm panel of six periods at lag zero whose \
-        probability row alternates between (0.5, 0.25, 0.25) and (0.2, 0.4, 0.4). \
-        Repeated-sampling coverage is measured for that one coordinate only: the other \
-        coordinates' intervals are formed by the same construction and are not measured, and the \
-        sup-t band and the Holm-adjusted p-values are not part of this row. The Bayesian \
-        posterior is a separate row; designs with more than three arms are admitted by the same \
-        thresholds but were not measured; the categorical, factorial, interference, dose and \
-        quantile designs are separate rows that do not inherit this one. Independence between \
-        units and the recorded probabilities are declared, not tested.",
+        probability row alternates between (0.5, 0.25, 0.25) and (0.2, 0.4, 0.4). The Bayesian \
+        posterior is a separate row; the categorical, factorial, interference, dose and quantile \
+        designs are separate rows that do not inherit this one. Independence between units and \
+        the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3027,14 +2872,10 @@ crate::support::statement! {
         held fixed, so the prior supplies no identifying premise. The interval scored against the \
         known value is the posterior interval of the contrast of the second arm against the \
         reference arm (`contrast:mid-low`) on a three-arm panel of six periods at lag zero whose \
-        probability row alternates between (0.5, 0.25, 0.25) and (0.2, 0.4, 0.4). \
-        Repeated-sampling coverage is measured for that one coordinate only: the other \
-        coordinates' posterior intervals are formed from the same draws and are not measured, and \
-        no simultaneous or multiplicity-adjusted statement is part of this row. The frequentist \
-        interval is a separate row; designs with more than three arms are admitted by the same \
-        thresholds but were not measured; the categorical, factorial, interference, dose and \
-        quantile designs are separate rows that do not inherit this one. Independence between \
-        units and the recorded probabilities are declared, not tested.",
+        probability row alternates between (0.5, 0.25, 0.25) and (0.2, 0.4, 0.4). The frequentist \
+        interval is a separate row; the categorical, factorial, interference, dose and quantile \
+        designs are separate rows that do not inherit this one. Independence between units and \
+        the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3051,13 +2892,9 @@ crate::support::statement! {
         coordinate. The interval scored against the known value is that of the ordered step from \
         the second to the third level (`step:high-mid`) on a three-level ordered panel of six \
         periods at lag zero whose probability row alternates between (0.5, 0.25, 0.25) and (0.2, \
-        0.4, 0.4). Repeated-sampling coverage is measured for that one coordinate only: the other \
-        coordinates' intervals are formed by the same construction and are not measured, and the \
-        sup-t band and the Holm-adjusted p-values are not part of this row. The Bayesian \
-        posterior is a separate row; unordered levels and more than three levels are admitted by \
-        the same thresholds but were not measured; the multi-arm, factorial, interference, dose \
-        and quantile designs are separate rows that do not inherit this one. Independence between \
-        units and the recorded probabilities are declared, not tested.",
+        0.4, 0.4). The Bayesian posterior is a separate row; the multi-arm, factorial, \
+        interference, dose and quantile designs are separate rows that do not inherit this one. \
+        Independence between units and the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3078,14 +2915,10 @@ crate::support::statement! {
         identifying premise. The interval scored against the known value is the posterior \
         interval of the ordered step from the second to the third level (`step:high-mid`) on a \
         three-level ordered panel of six periods at lag zero whose probability row alternates \
-        between (0.5, 0.25, 0.25) and (0.2, 0.4, 0.4). Repeated-sampling coverage is measured for \
-        that one coordinate only: the other coordinates' posterior intervals are formed from the \
-        same draws and are not measured, and no simultaneous or multiplicity-adjusted statement \
-        is part of this row. The frequentist interval is a separate row; unordered levels and \
-        more than three levels are admitted by the same thresholds but were not measured; the \
-        multi-arm, factorial, interference, dose and quantile designs are separate rows that do \
-        not inherit this one. Independence between units and the recorded probabilities are \
-        declared, not tested.",
+        between (0.5, 0.25, 0.25) and (0.2, 0.4, 0.4). The frequentist interval is a separate \
+        row; the multi-arm, factorial, interference, dose and quantile designs are separate rows \
+        that do not inherit this one. Independence between units and the recorded probabilities \
+        are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3102,13 +2935,10 @@ crate::support::statement! {
         cluster-robust Horvitz-Thompson ratio for every coordinate. The interval scored against \
         the known value is that of the main effect of the first factor, averaged over the second \
         (`main_effect:first`) on a panel of five periods at lag zero whose two binary factors are \
-        assigned independently with probabilities 0.5 and 0.4. Repeated-sampling coverage is \
-        measured for that one coordinate only: the other coordinates' intervals are formed by the \
-        same construction and are not measured, and the sup-t band and the Holm-adjusted p-values \
-        are not part of this row. The Bayesian posterior is a separate row; the second main \
-        effect and the interaction are not measured; the two-arm, multi-arm, categorical, \
-        interference, dose and quantile designs are separate rows that do not inherit this one. \
-        Independence between units and the recorded probabilities are declared, not tested.",
+        assigned independently with probabilities 0.5 and 0.4. The Bayesian posterior is a \
+        separate row; the two-arm, multi-arm, categorical, interference, dose and quantile \
+        designs are separate rows that do not inherit this one. Independence between units and \
+        the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3129,14 +2959,10 @@ crate::support::statement! {
         held fixed, so the prior supplies no identifying premise. The interval scored against the \
         known value is the posterior interval of the main effect of the first factor, averaged \
         over the second (`main_effect:first`) on a panel of five periods at lag zero whose two \
-        binary factors are assigned independently with probabilities 0.5 and 0.4. \
-        Repeated-sampling coverage is measured for that one coordinate only: the other \
-        coordinates' posterior intervals are formed from the same draws and are not measured, and \
-        no simultaneous or multiplicity-adjusted statement is part of this row. The frequentist \
-        interval is a separate row; the second main effect and the interaction are not measured; \
-        the two-arm, multi-arm, categorical, interference, dose and quantile designs are separate \
-        rows that do not inherit this one. Independence between units and the recorded \
-        probabilities are declared, not tested.",
+        binary factors are assigned independently with probabilities 0.5 and 0.4. The frequentist \
+        interval is a separate row; the two-arm, multi-arm, categorical, interference, dose and \
+        quantile designs are separate rows that do not inherit this one. Independence between \
+        units and the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3153,13 +2979,9 @@ crate::support::statement! {
         of the cluster-robust Horvitz-Thompson ratio for every coordinate. The interval scored \
         against the known value is that of the direct effect (`direct_effect`) on a panel of \
         two-member interference clusters over four periods at lag zero with treatment probability \
-        0.5. Repeated-sampling coverage is measured for that one coordinate only: the other \
-        coordinates' intervals are formed by the same construction and are not measured, and the \
-        sup-t band and the Holm-adjusted p-values are not part of this row. The Bayesian \
-        posterior is a separate row; the spillover and total effects, and clusters of more than \
-        two members, are not measured; the two-arm, multi-arm, categorical, factorial, dose and \
-        quantile designs are separate rows that do not inherit this one. Independence between \
-        units and the recorded probabilities are declared, not tested.",
+        0.5. The Bayesian posterior is a separate row; the two-arm, multi-arm, categorical, \
+        factorial, dose and quantile designs are separate rows that do not inherit this one. \
+        Independence between units and the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3180,14 +3002,10 @@ crate::support::statement! {
         recorded assignment law held fixed, so the prior supplies no identifying premise. The \
         interval scored against the known value is the posterior interval of the direct effect \
         (`direct_effect`) on a panel of two-member interference clusters over four periods at lag \
-        zero with treatment probability 0.5. Repeated-sampling coverage is measured for that one \
-        coordinate only: the other coordinates' posterior intervals are formed from the same \
-        draws and are not measured, and no simultaneous or multiplicity-adjusted statement is \
-        part of this row. The frequentist interval is a separate row; the spillover and total \
-        effects, and clusters of more than two members, are not measured; the two-arm, multi-arm, \
-        categorical, factorial, dose and quantile designs are separate rows that do not inherit \
-        this one. Independence between units and the recorded probabilities are declared, not \
-        tested.",
+        zero with treatment probability 0.5. The frequentist interval is a separate row; the \
+        two-arm, multi-arm, categorical, factorial, dose and quantile designs are separate rows \
+        that do not inherit this one. Independence between units and the recorded probabilities \
+        are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3204,15 +3022,9 @@ crate::support::statement! {
         inverse-density kernel ratio for every coordinate. The interval scored against the known \
         value is that of the smoothed contrast (`smoothed_contrast:1.2-0.8`, of doses 1.2 and \
         0.8) on a panel of eight periods at lag zero with doses uniform on (0, 2) (density 0.5), \
-        bandwidth 0.3 and a quadratic dose response. Repeated-sampling coverage is measured for \
-        that one coordinate only: the other coordinates' intervals are formed by the same \
-        construction and are not measured, and the sup-t band and the Holm-adjusted p-values are \
-        not part of this row. The two smoothed responses beside the contrast are not measured. \
-        Dose densities that vary with the history, target doses within two bandwidths of the edge \
-        of the dose support and other bandwidth-to-support ratios are admitted by the same \
-        thresholds and were not measured. The Bayesian posterior and the other dose targets are \
-        separate rows that do not inherit this one. Independence between units and the recorded \
-        dose density are declared, not tested.",
+        bandwidth 0.3 and a quadratic dose response. The Bayesian posterior and the other dose \
+        targets are separate rows that do not inherit this one. Independence between units and \
+        the recorded dose density are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3233,15 +3045,9 @@ crate::support::statement! {
         premise. The interval scored against the known value is the posterior interval of the \
         smoothed contrast (`smoothed_contrast:1.2-0.8`, of doses 1.2 and 0.8) on a panel of eight \
         periods at lag zero with doses uniform on (0, 2) (density 0.5), bandwidth 0.3 and a \
-        quadratic dose response. Repeated-sampling coverage is measured for that one coordinate \
-        only: the other coordinates' posterior intervals are formed from the same draws and are \
-        not measured, and no simultaneous or multiplicity-adjusted statement is part of this row. \
-        The two smoothed responses beside the contrast are not measured. Dose densities that vary \
-        with the history, target doses within two bandwidths of the edge of the dose support and \
-        other bandwidth-to-support ratios are admitted by the same thresholds and were not \
-        measured. The frequentist interval and the other dose targets are separate rows that do \
-        not inherit this one. Independence between units and the recorded dose density are \
-        declared, not tested.",
+        quadratic dose response. The frequentist interval and the other dose targets are separate \
+        rows that do not inherit this one. Independence between units and the recorded dose \
+        density are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3258,15 +3064,9 @@ crate::support::statement! {
         inverse-density kernel ratio for every coordinate. The interval scored against the known \
         value is that of the smoothed response at the middle grid dose (`smoothed_response@1`, at \
         dose 1.0 of the grid (0.5, 1.0, 1.5)) on a panel of eight periods at lag zero with doses \
-        uniform on (0, 2) (density 0.5), bandwidth 0.3 and a quadratic dose response. \
-        Repeated-sampling coverage is measured for that one coordinate only: the other \
-        coordinates' intervals are formed by the same construction and are not measured, and the \
-        sup-t band and the Holm-adjusted p-values are not part of this row. The other grid doses \
-        are not measured. Dose densities that vary with the history, target doses within two \
-        bandwidths of the edge of the dose support and other bandwidth-to-support ratios are \
-        admitted by the same thresholds and were not measured. The Bayesian posterior and the \
-        other dose targets are separate rows that do not inherit this one. Independence between \
-        units and the recorded dose density are declared, not tested.",
+        uniform on (0, 2) (density 0.5), bandwidth 0.3 and a quadratic dose response. The \
+        Bayesian posterior and the other dose targets are separate rows that do not inherit this \
+        one. Independence between units and the recorded dose density are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3287,15 +3087,9 @@ crate::support::statement! {
         premise. The interval scored against the known value is the posterior interval of the \
         smoothed response at the middle grid dose (`smoothed_response@1`, at dose 1.0 of the grid \
         (0.5, 1.0, 1.5)) on a panel of eight periods at lag zero with doses uniform on (0, 2) \
-        (density 0.5), bandwidth 0.3 and a quadratic dose response. Repeated-sampling coverage is \
-        measured for that one coordinate only: the other coordinates' posterior intervals are \
-        formed from the same draws and are not measured, and no simultaneous or \
-        multiplicity-adjusted statement is part of this row. The other grid doses are not \
-        measured. Dose densities that vary with the history, target doses within two bandwidths \
-        of the edge of the dose support and other bandwidth-to-support ratios are admitted by the \
-        same thresholds and were not measured. The frequentist interval and the other dose \
-        targets are separate rows that do not inherit this one. Independence between units and \
-        the recorded dose density are declared, not tested.",
+        (density 0.5), bandwidth 0.3 and a quadratic dose response. The frequentist interval and \
+        the other dose targets are separate rows that do not inherit this one. Independence \
+        between units and the recorded dose density are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3314,15 +3108,9 @@ crate::support::statement! {
         zero bias bound) for every coordinate. The interval scored against the known value is \
         that of the level at the middle grid dose (`level@1`, at dose 1.0 of the grid (0.5, 1.0, \
         1.5)) on a panel of eight periods at lag zero with doses uniform on (0, 2) (density 0.5), \
-        bandwidth 0.3 and a quadratic dose response. Repeated-sampling coverage is measured for \
-        that one coordinate only: the other coordinates' intervals are formed by the same \
-        construction and are not measured, and the sup-t band and the Holm-adjusted p-values are \
-        not part of this row. The other grid doses are not measured. Dose densities that vary \
-        with the history, target doses within two bandwidths of the edge of the dose support and \
-        other bandwidth-to-support ratios are admitted by the same thresholds and were not \
-        measured. The Bayesian posterior and the other dose targets are separate rows that do not \
-        inherit this one. Independence between units and the recorded dose density are declared, \
-        not tested.",
+        bandwidth 0.3 and a quadratic dose response. The Bayesian posterior and the other dose \
+        targets are separate rows that do not inherit this one. Independence between units and \
+        the recorded dose density are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3346,10 +3134,9 @@ crate::support::statement! {
         published pointwise 95% normal interval for every coordinate. Coverage is scored as joint \
         coverage of the two contrasts on a three-arm panel of six periods at lag zero whose \
         probability row alternates between (0.5, 0.25, 0.25) and (0.2, 0.4, 0.4). The arm means \
-        are not band coordinates. Designs with more than three arms are admitted by the same \
-        thresholds but were not measured. The pointwise intervals, the Holm-adjusted p-values and \
-        the Bayesian posterior are separate rows that do not inherit this one. Independence \
-        between units and the recorded probabilities are declared, not tested.",
+        are not band coordinates. The pointwise intervals, the Holm-adjusted p-values and the \
+        Bayesian posterior are separate rows that do not inherit this one. Independence between \
+        units and the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3371,8 +3158,7 @@ crate::support::statement! {
         missing-outcome policy), no sampling weights, no outcome-misclassification correction, no \
         declared serial dependence, and a published pointwise 95% normal interval for every \
         coordinate. The statement is scored as the family-wise error at 0.05 on the same \
-        three-arm panel with no arm effect. The arm means are not family coordinates. Designs \
-        with more than three arms are admitted by the same thresholds but were not measured. The \
+        three-arm panel with no arm effect. The arm means are not family coordinates. The \
         pointwise intervals, the sup-t band and the Bayesian posterior are separate rows that do \
         not inherit this one. Independence between units and the recorded probabilities are \
         declared, not tested.",
@@ -3400,11 +3186,9 @@ crate::support::statement! {
         for every coordinate. Coverage is scored as joint coverage of the two contrasts on a \
         three-level ordered panel of six periods at lag zero whose probability row alternates \
         between (0.5, 0.25, 0.25) and (0.2, 0.4, 0.4). The ordered steps between adjacent levels \
-        and the level means are not band coordinates. Unordered levels and more than three levels \
-        are admitted by the same thresholds but were not measured. The pointwise intervals, the \
-        Holm-adjusted p-values and the Bayesian posterior are separate rows that do not inherit \
-        this one. Independence between units and the recorded probabilities are declared, not \
-        tested.",
+        and the level means are not band coordinates. The pointwise intervals, the Holm-adjusted \
+        p-values and the Bayesian posterior are separate rows that do not inherit this one. \
+        Independence between units and the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3427,11 +3211,10 @@ crate::support::statement! {
         outcome-misclassification correction, no declared serial dependence, and a published \
         pointwise 95% normal interval for every coordinate. The statement is scored as the \
         family-wise error at 0.05 on the same three-level panel with no level effect. The ordered \
-        steps between adjacent levels and the level means are not family coordinates. Unordered \
-        levels and more than three levels are admitted by the same thresholds but were not \
-        measured. The pointwise intervals, the sup-t band and the Bayesian posterior are separate \
-        rows that do not inherit this one. Independence between units and the recorded \
-        probabilities are declared, not tested.",
+        steps between adjacent levels and the level means are not family coordinates. The \
+        pointwise intervals, the sup-t band and the Bayesian posterior are separate rows that do \
+        not inherit this one. Independence between units and the recorded probabilities are \
+        declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3510,11 +3293,10 @@ crate::support::statement! {
         outcome-misclassification correction, no declared serial dependence, and a published \
         pointwise 95% normal interval for every coordinate. Coverage is scored as joint coverage \
         of the three effects on a panel of two-member interference clusters over four periods at \
-        lag zero with treatment probability 0.5. The exposure means are not band coordinates. \
-        Clusters of more than two members are admitted by the same thresholds but were not \
-        measured. The pointwise intervals, the Holm-adjusted p-values and the Bayesian posterior \
-        are separate rows that do not inherit this one. Independence between units and the \
-        recorded probabilities are declared, not tested.",
+        lag zero with treatment probability 0.5. The exposure means are not band coordinates. The \
+        pointwise intervals, the Holm-adjusted p-values and the Bayesian posterior are separate \
+        rows that do not inherit this one. Independence between units and the recorded \
+        probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3538,8 +3320,7 @@ crate::support::statement! {
         outcome-misclassification correction, no declared serial dependence, and a published \
         pointwise 95% normal interval for every coordinate. The statement is scored as the \
         family-wise error at 0.05 on the same panel with no direct or spillover effect. The \
-        exposure means are not family coordinates. Clusters of more than two members are admitted \
-        by the same thresholds but were not measured. The pointwise intervals, the sup-t band and \
+        exposure means are not family coordinates. The pointwise intervals, the sup-t band and \
         the Bayesian posterior are separate rows that do not inherit this one. Independence \
         between units and the recorded probabilities are declared, not tested.",
 }
@@ -3568,11 +3349,9 @@ crate::support::statement! {
         coordinate. Coverage is scored as joint coverage of the smoothed response at the grid \
         (0.5, 1.0, 1.5) on a panel of eight periods at lag zero with doses uniform on (0, 2) \
         (density 0.5), bandwidth 0.3 and a quadratic dose response. The design publishes no \
-        Holm-adjusted p-values. Dose densities that vary with the history, target doses within \
-        two bandwidths of the edge of the dose support and other bandwidth-to-support ratios are \
-        admitted by the same thresholds and were not measured. The pointwise intervals and the \
-        Bayesian posterior are separate rows that do not inherit this one. Independence between \
-        units and the recorded dose density are declared, not tested.",
+        Holm-adjusted p-values. The pointwise intervals and the Bayesian posterior are separate \
+        rows that do not inherit this one. Independence between units and the recorded dose \
+        density are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3602,11 +3381,9 @@ crate::support::statement! {
         coordinate. Coverage is scored as joint coverage of the level at the grid (0.5, 1.0, 1.5) \
         on a panel of eight periods at lag zero with doses uniform on (0, 2) (density 0.5), \
         bandwidth 0.3 and a quadratic dose response. The design publishes no Holm-adjusted \
-        p-values. Dose densities that vary with the history, target doses within two bandwidths \
-        of the edge of the dose support and other bandwidth-to-support ratios are admitted by the \
-        same thresholds and were not measured. The pointwise intervals and the Bayesian posterior \
-        are separate rows that do not inherit this one. Independence between units and the \
-        recorded dose density are declared, not tested.",
+        p-values. The pointwise intervals and the Bayesian posterior are separate rows that do \
+        not inherit this one. Independence between units and the recorded dose density are \
+        declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3630,15 +3407,9 @@ crate::support::statement! {
         The interval scored against the known value is the posterior interval of the level at the \
         middle grid dose (`level@1`, at dose 1.0 of the grid (0.5, 1.0, 1.5)) on a panel of eight \
         periods at lag zero with doses uniform on (0, 2) (density 0.5), bandwidth 0.3 and a \
-        quadratic dose response. Repeated-sampling coverage is measured for that one coordinate \
-        only: the other coordinates' posterior intervals are formed from the same draws and are \
-        not measured, and no simultaneous or multiplicity-adjusted statement is part of this row. \
-        The other grid doses are not measured. Dose densities that vary with the history, target \
-        doses within two bandwidths of the edge of the dose support and other \
-        bandwidth-to-support ratios are admitted by the same thresholds and were not measured. \
-        The frequentist interval and the other dose targets are separate rows that do not inherit \
-        this one. Independence between units and the recorded dose density are declared, not \
-        tested.",
+        quadratic dose response. The frequentist interval and the other dose targets are separate \
+        rows that do not inherit this one. Independence between units and the recorded dose \
+        density are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3657,12 +3428,9 @@ crate::support::statement! {
         coordinate. The interval scored against the known value is the percentile interval of the \
         median effect (`quantile_effect`) from 99 replicates on a panel of six periods at lag \
         zero whose treatment probability alternates between 0.4 and 0.6 and whose continuous \
-        outcome is shifted by treatment. Repeated-sampling coverage is measured for that one \
-        coordinate only: the two arm medians are not measured and no simultaneous statement is \
-        part of this row. Outcomes with ties or atoms at the median and history-dependent \
-        probabilities are admitted by the same thresholds and were not measured. The Bayesian \
-        posterior and the mean-functional two-arm rows are separate rows that do not inherit this \
-        one. Independence between units and the recorded probabilities are declared, not tested.",
+        outcome is shifted by treatment. The Bayesian posterior and the mean-functional two-arm \
+        rows are separate rows that do not inherit this one. Independence between units and the \
+        recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3682,13 +3450,9 @@ crate::support::statement! {
         identifying premise. The interval scored against the known value is the posterior \
         interval of the median effect (`quantile_effect`) on a panel of six periods at lag zero \
         whose treatment probability alternates between 0.4 and 0.6 and whose continuous outcome \
-        is shifted by treatment. Repeated-sampling coverage is measured for that one coordinate \
-        only: the other coordinates' posterior intervals are formed from the same draws and are \
-        not measured, and no simultaneous or multiplicity-adjusted statement is part of this row. \
-        Outcomes with ties or atoms at the median and history-dependent probabilities are \
-        admitted by the same thresholds and were not measured. The bootstrap percentile interval \
-        and the mean-functional two-arm rows are separate rows that do not inherit this one. \
-        Independence between units and the recorded probabilities are declared, not tested.",
+        is shifted by treatment. The bootstrap percentile interval and the mean-functional \
+        two-arm rows are separate rows that do not inherit this one. Independence between units \
+        and the recorded probabilities are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3708,15 +3472,9 @@ crate::support::statement! {
         replicates on trajectories with one continuous time-varying confounder that raises both \
         the treatment probability and the hazard, about three percent censoring per period, \
         horizons of one, two and three periods, a correctly specified pooled logistic hazard and \
-        a linear confounder transition with uniform (not Gaussian) innovations. Repeated-sampling \
-        coverage is measured for that one coordinate only: the two regime survival probabilities \
-        are not measured and no simultaneous statement is part of this row. The row sets no \
-        threshold on person-periods or on the fitted treatment and censoring probabilities: the \
-        measured law keeps every true regime-consistent treatment probability above 0.2, and \
-        thinner overlap, heavier censoring, several confounders and misspecified pooled models \
-        are admitted by the same thresholds and were not measured. The Bayesian posterior is a \
-        separate row. Sequential exchangeability of treatment and censoring given the measured \
-        history, and the pooled logistic working models, are declared, not tested.",
+        a linear confounder transition with uniform (not Gaussian) innovations. The Bayesian \
+        posterior is a separate row. Sequential exchangeability of treatment and censoring given \
+        the measured history, and the pooled logistic working models, are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3736,15 +3494,9 @@ crate::support::statement! {
         interval of the survival difference (`survival_difference`) on trajectories with one \
         continuous time-varying confounder that raises both the treatment probability and the \
         hazard, about three percent censoring per period, horizons of one, two and three periods \
-        and correctly specified pooled logistic models. Repeated-sampling coverage is measured \
-        for that one coordinate only: the two regime survival probabilities are not measured and \
-        no simultaneous statement is part of this row. The row sets no threshold on \
-        person-periods or on the fitted treatment and censoring probabilities: the measured law \
-        keeps every true regime-consistent treatment probability above 0.2, and thinner overlap, \
-        heavier censoring, several confounders and misspecified pooled models are admitted by the \
-        same thresholds and were not measured. The subject-bootstrap percentile interval is a \
-        separate row. Sequential exchangeability of treatment and censoring given the measured \
-        history, and the pooled logistic working models, are declared, not tested.",
+        and correctly specified pooled logistic models. The subject-bootstrap percentile interval \
+        is a separate row. Sequential exchangeability of treatment and censoring given the \
+        measured history, and the pooled logistic working models, are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3759,13 +3511,11 @@ crate::support::statement! {
         validation sample that is independent of the panel with at least 100 units in each \
         true-outcome margin and a validated Youden index (sensitivity + specificity - 1) of at \
         least 0.6; the validation conditions are not fields of this table and are enforced in the \
-        key derivation of the executor and of the artifact check. Coverage was measured for the \
-        excursion contrast and the control arm mean at lag 0, six periods, a known assignment \
-        probability of 0.5, sensitivity 0.9 and specificity 0.85 (100 to 400 units, 100 to 400 \
-        validation units per margin); a smaller validation sample, a less accurate measurement, \
-        period-serial dependence (the Newey-West variant), multi-arm, categorical, factorial and \
-        interference designs, a misclassified treatment and differential error are outside the \
-        row and run unsupported. Non-differential error is declared, not checked.",
+        key derivation of the executor and of the artifact check. A smaller validation sample, a \
+        less accurate measurement, period-serial dependence (the Newey-West variant), multi-arm, \
+        categorical, factorial and interference designs, a misclassified treatment and \
+        differential error are outside the row and run unsupported. Non-differential error is \
+        declared, not checked.",
 }
 
 crate::support::statement! {
@@ -3781,13 +3531,10 @@ crate::support::statement! {
         panel with at least 100 units in each true-outcome margin and a validated Youden index \
         (sensitivity + specificity - 1) of at least 0.6; the validation conditions are not fields \
         of this table and are enforced in the key derivation of the executor and of the artifact \
-        check. Coverage was measured for the excursion contrast and the control arm mean at lag \
-        0, six periods, a known assignment probability of 0.5, sensitivity 0.9 and specificity \
-        0.85 (100 to 400 units, 100 to 400 validation units per margin); a smaller validation \
-        sample, a less accurate measurement, period-serial dependence (the Newey-West variant), \
-        multi-arm, categorical, factorial and interference designs, a misclassified treatment and \
-        differential error are outside the row and run unsupported. Non-differential error is \
-        declared, not checked.",
+        check. A smaller validation sample, a less accurate measurement, period-serial dependence \
+        (the Newey-West variant), multi-arm, categorical, factorial and interference designs, a \
+        misclassified treatment and differential error are outside the row and run unsupported. \
+        Non-differential error is declared, not checked.",
 }
 
 crate::support::statement! {
@@ -3801,18 +3548,15 @@ crate::support::statement! {
         interval for the endpoints of the set, not for a point effect, and it over-covers \
         interior values by construction. Requires at least 500 complete rows, at least 399 \
         bootstrap replicates every one of which has a feasible law, the 95% level, a retained set \
-        width and a published interval. Measured on a response-type mixture of always-takers, \
-        never-takers and compliers (shares 0.2, 0.3 and 0.5, no defiers) with a balanced \
-        instrument at 500, 1,000 and 2,000 rows, where the set is 0.5 wide and the population law \
-        lies 0.2 or more inside the instrumental inequality. The identified set without a \
-        sampling interval, a set whose estimated width does not pass the moment-selection \
-        threshold (compliance so close to perfect that the set is within its sampling noise), a \
-        fit in which any resample was left out for a law violating the instrumental inequality, \
-        weighted rows and rows dropped for a missing cell are outside the row and run \
-        unsupported; a declared clustered, trajectory or dependent-series design refuses the \
-        row-level draw, and a sample whose own law violates the instrumental inequality is \
-        refused, not answered. Independence of the instrument from the potential outcomes and its \
-        exclusion from the outcome are declared, not tested.",
+        width and a published interval. The identified set without a sampling interval, a set \
+        whose estimated width does not pass the moment-selection threshold (compliance so close \
+        to perfect that the set is within its sampling noise), a fit in which any resample was \
+        left out for a law violating the instrumental inequality, weighted rows and rows dropped \
+        for a missing cell are outside the row and run unsupported; a declared clustered, \
+        trajectory or dependent-series design refuses the row-level draw, and a sample whose own \
+        law violates the instrumental inequality is refused, not answered. Independence of the \
+        instrument from the potential outcomes and its exclusion from the outcome are declared, \
+        not tested.",
 }
 
 crate::support::statement! {
@@ -3827,17 +3571,14 @@ crate::support::statement! {
         the endpoints of the set, not for a point effect, and the prior supplies no identifying \
         premise. Requires at least 500 complete rows, at least 400 posterior draws every one of \
         which has a feasible law, the 95% level, a retained set width and a published interval. \
-        Measured on a response-type mixture of always-takers, never-takers and compliers (shares \
-        0.2, 0.3 and 0.5, no defiers) with a balanced instrument at 500, 1,000 and 2,000 rows, \
-        where the set is 0.5 wide and the population law lies 0.2 or more inside the instrumental \
-        inequality. The identified set without a sampling interval, a set whose estimated width \
-        does not pass the moment-selection threshold (compliance so close to perfect that the set \
-        is within its sampling noise), a fit in which any resample was left out for a law \
-        violating the instrumental inequality, weighted rows and rows dropped for a missing cell \
-        are outside the row and run unsupported; a declared clustered, trajectory or \
-        dependent-series design refuses the row-level draw, and a sample whose own law violates \
-        the instrumental inequality is refused, not answered. Independence of the instrument from \
-        the potential outcomes and its exclusion from the outcome are declared, not tested.",
+        The identified set without a sampling interval, a set whose estimated width does not pass \
+        the moment-selection threshold (compliance so close to perfect that the set is within its \
+        sampling noise), a fit in which any resample was left out for a law violating the \
+        instrumental inequality, weighted rows and rows dropped for a missing cell are outside \
+        the row and run unsupported; a declared clustered, trajectory or dependent-series design \
+        refuses the row-level draw, and a sample whose own law violates the instrumental \
+        inequality is refused, not answered. Independence of the instrument from the potential \
+        outcomes and its exclusion from the outcome are declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3907,10 +3648,9 @@ crate::support::statement! {
         predictor at 100, 200 and 400 rows and homoskedastic Gaussian errors of unit variance, at \
         prior scales 6, 10 and 1000 (the smallest scale that holds the bound at every replicate \
         of 100 rows, the built-in scale, and a prior far wider than the data). Heteroskedastic or \
-        non-Gaussian errors were not measured for this posterior and are not checked. The \
-        Bayesian-bootstrap posterior of a table (a 0/1 or count outcome, or a weight column) has \
-        no row. The prior supplies no identifying premise, and independence of the rows is \
-        declared, not tested.",
+        non-Gaussian errors are not checked. The Bayesian-bootstrap posterior of a table (a 0/1 \
+        or count outcome, or a weight column) has no row. The prior supplies no identifying \
+        premise, and independence of the rows is declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3934,10 +3674,9 @@ crate::support::statement! {
         never an intervention effect, and ranks no action. Measured for the population slope of a \
         correctly specified line whose predictor and error are independent stationary AR(1) \
         processes of persistence 0.5, at 100, 200 and 400 steps. Stronger persistence, trend, \
-        regime change, seasonal or long-range dependence were not measured and are not checked by \
-        the executor: stationarity with short-range dependence is declared, not tested. The \
-        block-bootstrap standard error (bootstrap_circular_block) read as a normal interval is \
-        not this row.",
+        regime change, seasonal or long-range dependence are not checked by the executor: \
+        stationarity with short-range dependence is declared, not tested. The block-bootstrap \
+        standard error (bootstrap_circular_block) read as a normal interval is not this row.",
 }
 
 crate::support::statement! {
@@ -3960,8 +3699,8 @@ crate::support::statement! {
         intervention effect, and ranks no action. Measured for the population slope of a \
         correctly specified line whose predictor and error are independent stationary AR(1) \
         processes of persistence 0.5, at 100, 200 and 400 steps. Stronger persistence, trend, \
-        regime change, seasonal or long-range dependence were not measured and are not checked by \
-        the executor: stationarity with short-range dependence is declared, not tested.",
+        regime change, seasonal or long-range dependence are not checked by the executor: \
+        stationarity with short-range dependence is declared, not tested.",
 }
 
 crate::support::statement! {
@@ -3983,9 +3722,8 @@ crate::support::statement! {
         effect, and ranks no action. Measured for the population slope of a correctly specified \
         line whose predictor and error are independent stationary AR(1) processes of persistence \
         0.5, at 100, 200 and 400 steps. Stronger persistence, trend, regime change, seasonal or \
-        long-range dependence were not measured and are not checked by the executor: stationarity \
-        with short-range dependence is declared, not tested. The prior supplies no identifying \
-        premise.",
+        long-range dependence are not checked by the executor: stationarity with short-range \
+        dependence is declared, not tested. The prior supplies no identifying premise.",
 }
 
 /// Longest regime-survival horizon the measured temporal-design routes are stated for.
