@@ -11,8 +11,11 @@ Candidates (each needs a row):
   data value, or returns a scientific result), so a namespace re-export or a method of a
   re-exported estimator cannot slip past a name list;
 * every facade function or method whose return type, after unwrapping Result, Option, Vec, Box,
-  Arc, references and tuples, is a scientific result type (the seed in `[result_types]`, closed
-  over public fields and variants), and every deprecated facade function;
+  Arc, references and tuples, is a scientific result type, and every deprecated facade
+  function. The result types are derived, never listed (`derived_result_seed`): what a route's
+  publishing function returns and what a classified publishing row returns, closed over what a
+  value holds (public fields and variants, and what a `&self` method hands out by reference),
+  never a foundation or compiler type (`derived_results`);
 * every public Python function that reaches, through a native binding, a direct forwarder;
 * every verdict literal that a generated table must own: a Rust `const *_CAPABILITY: &str`
   outside crates/antecedent/src/support/units_generated.rs and a Python
@@ -33,7 +36,13 @@ Dispositions:
 * `not_scientific`: computes no result (construction, serialization, identity, gating, data
   access); `reason` says what it does. It returns no result type and is not deprecated.
 
-An unclassified candidate owes a claim. A stale row (a row no candidate matches) fails.
+A candidate is classified by a row, by a reviewed `[[rust_result]]`, by the source classifiers
+(`rust_execution_audit.classify_execution`) or by derivation (`derived_classifications`,
+`forwarded_calls`): a reader of what its receiver holds, a decoder of artifact bytes, a reader of
+published results into what no route publishes, a facade body that publishes through a family
+or calls a same-file function that does, a body that only forwards to a classified function,
+and a kernel item a publishing route calls or whose type a route publishes. An unclassified
+candidate owes a claim. A stale row (a row no candidate matches) fails.
 
 The same entry point also fails when:
 
@@ -60,6 +69,7 @@ Usage:
 from __future__ import annotations
 
 import ast
+import functools
 import json
 import re
 import sys
@@ -113,6 +123,7 @@ _TYPE = re.compile(r"^pub (struct|enum|trait|type|mod|union) ([\w:]+)")
 _FIELD = re.compile(r"^pub field ([\w:]+)::\w+: (.*)$")
 _VARIANT = re.compile(r"^pub variant ([\w:]+)::\w+(.*)$")
 _USE = re.compile(r"^pub use (\S+) = (\S+)$")
+_ALIAS = re.compile(r"^pub type ([\w:]+)\s*(?:<(.*?)>)?\s*=\s*(.*)$")
 _WORD = re.compile(r"\w+")
 
 
@@ -178,6 +189,10 @@ class Snapshots:
         self.kinds: dict[str, str] = {}
         self.alias: dict[str, dict[str, str]] = defaultdict(dict)  # crate -> alias -> target
         self.fields: dict[str, list[str]] = defaultdict(list)  # simple type name -> field types
+        # simple type name -> the crates whose type of that name holds each field type
+        self.field_crates: dict[str, list[str]] = defaultdict(list)
+        # simple alias name -> (generic parameters, definition)
+        self.type_aliases: dict[str, tuple[tuple[str, ...], str]] = {}
         directory = root / SNAPSHOTS
         files = sorted(directory.glob("*.txt")) if directory.is_dir() else []
         self.crates = [path.stem.replace("-", "_") for path in files]
@@ -260,14 +275,23 @@ class Snapshots:
         typ = _TYPE.match(body)
         if typ:
             self.kinds[typ.group(2)] = typ.group(1)
+            alias = _ALIAS.match(body)
+            if alias:
+                params = tuple(
+                    part.split(":")[0].strip() for part in (alias.group(2) or "").split(",")
+                    if part.strip() and not part.strip().startswith("'")
+                )
+                self.type_aliases[alias.group(1).split("::")[-1]] = (params, alias.group(3))
             return
         field = _FIELD.match(body)
         if field:
             self.fields[field.group(1).split("::")[-1]].append(field.group(2))
+            self.field_crates[field.group(1).split("::")[-1]].append(field.group(1).split("::")[0])
             return
         variant = _VARIANT.match(body)
         if variant:
             self.fields[variant.group(1).split("::")[-1]].append(variant.group(2))
+            self.field_crates[variant.group(1).split("::")[-1]].append(variant.group(1).split("::")[0])
 
     def resolve(self, path: str) -> str:
         """The canonical path of `path`, following item and module re-exports.
@@ -296,17 +320,97 @@ class Snapshots:
         return path
 
 
-def result_types(seed: list[str], snaps: Snapshots) -> set[str]:
-    """The seed closed over public fields and variants (a type holding a result is a result)."""
-    closed = set(seed)
+_RECEIVER_ONLY = re.compile(r"\s*(?:&\s*(?:'\w+\s+)?)?(?:mut\s+)?self(?:\s*:\s*[^,]+)?\s*")
+
+
+def held(snaps: Snapshots | None, text: str, **options: bool) -> set[str]:
+    """The types a value spelled `text` is (`publications.held_types`, aliases expanded)."""
+    from publications import held_types
+
+    return held_types(text, aliases=snaps.type_aliases if snaps else None, **options)
+
+
+_BY_REFERENCE = re.compile(r"\s*&\s*(?:'_\s+)?(?:mut\s+)?self\s*(?:,|$)")
+
+
+def borrowed_out(fn: Fn, snaps: Snapshots) -> set[str]:
+    """What a `&self` method hands out by reference. Lifetime elision gives every elided
+    output lifetime of a `&self` method the receiver's lifetime, so the receiver holds each
+    of these (the other arguments only select). A `&self`-only method borrows from the
+    receiver under any lifetime it names but `'static`."""
+    if fn.owner is None or not _BY_REFERENCE.match(fn.params):
+        return set()
+    ret = fn.ret
+    if not re.fullmatch(r"\s*&\s*(?:'_\s+)?(?:mut\s+)?self\s*", fn.params):
+        ret = re.sub(r"&\s*'(?!_\b)\w+\s+", "*const ", ret)
+    # A type whose lifetime argument is elided (`Ref<'_>`) borrows from the receiver too.
+    ret = re.sub(r"((?:\w+::)*\w+\s*<\s*'_\b)", r"&\1", ret)
+    return held(snaps, ret, borrowed=True)
+
+
+def reads_receiver(fn: Fn) -> bool:
+    """A method that takes nothing but its receiver: it can only return what the receiver
+    holds or computes from what it holds."""
+    return fn.owner is not None and _RECEIVER_ONLY.fullmatch(fn.params) is not None
+
+
+def _simple(owner: str) -> str:
+    return _owner_path(owner).rsplit("::", 1)[-1]
+
+
+def _result_owner(fn: Fn, results: set[str]) -> bool:
+    """The receiver's type is a result type."""
+    if fn.owner is None:
+        return False
+    if isinstance(results, Results):
+        return results.spelled(_owner_path(fn.owner))
+    return _simple(fn.owner) in results
+
+
+def result_types(seed: list[str] | set[str], snaps: Snapshots,
+                 never: frozenset[str] = frozenset()) -> set[str]:
+    """The seed closed over what a value holds: a type holding a result is a result. A type
+    holds what its public fields and variants are and what its `&self`-only methods return
+    by reference (`borrowed_out`: a private field read out by an accessor is held as surely
+    as a public one). Types in `never` (the foundation types) hold no result."""
+    holds: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for owner, types in snaps.fields.items():
+        for spelled, crate in zip(types, snaps.field_crates[owner]):
+            holds[(owner, crate)] |= held(snaps, spelled)
+    for fn in snaps.fns:
+        if fn.owner:
+            holds[(_simple(fn.owner), fn.owner.split("::")[0])] |= borrowed_out(fn, snaps)
+    closed = Results(seed)
     changed = True
     while changed:
         changed = False
-        for owner, types in snaps.fields.items():
-            if owner not in closed and any(set(_WORD.findall(t)) & closed for t in types):
-                closed.add(owner)
-                changed = True
+        for (owner, crate), types in holds.items():
+            if owner in never or not types & closed or crate in closed.crates.get(owner, ()):
+                continue
+            if owner in closed and owner not in closed.crates:
+                continue
+            closed.add(owner)
+            closed.crates.setdefault(owner, set()).add(crate)
+            changed = True
     return closed
+
+
+class Results(set):
+    """Result type names. A name the seed holds is a result wherever it is defined; a name
+    the closure adds is a result only in the crates whose type of that name holds one
+    (`crates`), so a type that merely shares its name is not one."""
+
+    def __init__(self, names=()) -> None:
+        super().__init__(names)
+        self.crates: dict[str, set[str]] = {}
+
+    def spelled(self, path: str) -> bool:
+        """`path` (as a signature spells it) names a result type."""
+        name = path.rsplit("::", 1)[-1]
+        if name not in self:
+            return False
+        crates = self.crates.get(name)
+        return crates is None or "::" not in path or path.split("::")[0] in crates
 
 
 def _owner_path(owner: str) -> str:
@@ -327,7 +431,12 @@ def facade_reexports(snaps: Snapshots) -> dict[str, str]:
 
 
 def _returns_result(fn: Fn, results: set[str]) -> bool:
-    return bool(set(_WORD.findall(fn.ret)) & results)
+    """The returned value is a result or carries one as a type argument; an error type
+    never makes it one."""
+    names = held(None, fn.ret, arguments=True) & results
+    if not names or not isinstance(results, Results):
+        return bool(names)
+    return any(results.spelled(path) for path in held(None, fn.ret, arguments=True, spelled=True))
 
 
 def _takes_data(fn: Fn) -> bool:
@@ -850,8 +959,11 @@ def _row_problems(
     return problems
 
 
-def compiled_path_problems(root: Path = ROOT) -> list[str]:
-    from gate_support import raw_native_publication_problems
+def compiled_path_problems(root: Path = ROOT, sources: Path | None = None) -> list[str]:
+    """`sources` is the checkout whose Rust sources, generated unit tables and source index
+    the result types and dispositions are derived from (default `root`); a self-test plants
+    snapshot lines and rows in a copy and derives from the checkout."""
+    sources = root if sources is None else sources
 
     manifest_path = root / MANIFEST
     if not manifest_path.is_file():
@@ -859,13 +971,18 @@ def compiled_path_problems(root: Path = ROOT) -> list[str]:
     manifest = load_toml(manifest_path)
     rows = manifest.get("row", [])
     python_rows = manifest.get("python", [])
-    problems = raw_native_publication_problems(root)
+    problems: list[str] = []
     if "verdict" in manifest:
         problems.append(f"{MANIFEST}: [[verdict]] waivers are forbidden")
+    if "result_types" in manifest:
+        problems.append(f"{MANIFEST}: [result_types] is derived (derived_result_seed), never listed")
 
     snaps = Snapshots(root)
-    results = result_types(manifest.get("result_types", {}).get("seed", []), snaps)
+    results = derived_results(sources, manifest, snaps)
     candidates = rust_candidates(snaps, results)
+    reviewed, source_classified, derived, rust_problems = rust_classification(
+        root, manifest, snaps, results, sources)
+    problems += rust_problems
     registry = registry_text(root)
     routes = route_names(registry)
     capability_file = root / CAPABILITY_RECORDS
@@ -901,6 +1018,10 @@ def compiled_path_problems(root: Path = ROOT) -> list[str]:
 
     for path, fn in sorted(candidates.items()):
         row = by_path.get(path)
+        signature = (fn.crate, fn.audit_key, fn.params, fn.ret)
+        if row is None and (fn.audit_key in reviewed or fn.registry_key in reviewed
+                            or signature in source_classified or signature in derived):
+            continue
         if row is None:
             problems.append(
                 f"{path}: unclassified; claim is owed "
@@ -1028,76 +1149,402 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
 
 
 def derived_result_seed(root: Path, manifest: dict, snapshots: Snapshots) -> set[str]:
-    """The result types the census starts from, derived and never listed.
+    """The result types every candidate is found from, derived and never listed.
 
-    A result type is one a publishing API hands out: what a public function that publishes a
-    route's result returns (`publications.publication_types`, read from the
-    `publication.finish(..)` sites), and what the classified publishing functions return (the
-    owner and forwarder rows, and the computed, forwarded and consumer `[[rust_result]]` rows).
+    A result type is what a publishing function returns: what a public function that publishes
+    a route's result returns (`publications.publication_types`, read from the
+    `publication.finish(..)` sites), and what a function classified as publishing returns (the
+    owner and forwarder rows and the computed `[[rust_result]]` rows). A returned value is the
+    type it is (`publications.held_types`): `Envelope<Dag>` makes `Envelope` a result, not
+    `Dag`, and a `Result` contributes its `Ok` type only. Consumers and forwards are not read:
+    what a consumer returns is what it read, and a forward returns what its target publishes.
     Types the foundation crates define (identifiers, digests, data containers, graphs) are what
     results are made of and what units read, never a result. A new estimator that publishes a
     new type through a route makes that type a result here, so every public function returning
     it owes a classification."""
-    from publications import foundation_types, publication_types, result_words
+    from publications import foundation_types
+
+    return set(result_publishers(root, manifest, snapshots)) - foundation_types(root)
+
+
+def result_publishers(root: Path, manifest: dict, snapshots: Snapshots) -> dict[str, set[str]]:
+    """Seed type -> what publishes it: the routes of the publication sites, the unit of an
+    owner or forwarder row, the path of a computed `[[rust_result]]` row."""
+    from publications import publication_types
 
     known = {}
     for fn in snapshots.fns:
         for key in (fn.key, fn.audit_key, fn.registry_key):
             known.setdefault(key, fn)
-    publishing = [row for row in manifest.get("row", [])
+    publishing = [(row, row.get("unit", "")) for row in manifest.get("row", [])
                   if row.get("disposition") in ("owner", "forwarder")]
-    publishing += [row for row in manifest.get("rust_result", [])
-                   if row.get("disposition") in ("computed", "forwarded", "consumer")]
-    seed = set(publication_types(root, public_only=True))
-    for row in publishing:
+    publishing += [(row, row.get("path", "")) for row in manifest.get("rust_result", [])
+                   if row.get("disposition") == "computed"]
+    seed: dict[str, set[str]] = defaultdict(set)
+    for name, routes in publication_types(root, public_only=True,
+                                          aliases=snapshots.type_aliases).items():
+        seed[name] |= routes
+    for row, unit in publishing:
         fn = known.get(row.get("path", ""))
         if fn is None:
             continue
-        seed |= result_words(fn.ret)
-        if fn.owner and re.search(r"\bSelf\b", fn.ret):
-            seed |= result_words(_owner_path(fn.owner).rsplit("::", 1)[-1])
-    return seed - foundation_types(root)
+        names = held(snapshots, fn.ret)
+        if fn.owner and "Self" in re.findall(r"\bSelf\b(?!\s*::)", fn.ret):
+            names.add(_simple(fn.owner))
+        for name in names:
+            seed[name].add(str(unit))
+    return dict(seed)
 
 
-def rust_publication_audit(root: Path = ROOT) -> dict:
-    """An exhaustive signature census; unknowns are review debt, never waivers."""
+# The compiler's own modules: the plans, lowered programs, views, routes, support verdicts and
+# the causal contract that describe a run. A value holding one is a compiled program, a plan
+# or a contract, not a result.
+COMPILER_SOURCES = (
+    "crates/antecedent/src/planner/",
+    "crates/antecedent/src/support/",
+    "crates/antecedent/src/analysis/contract",
+)
+
+
+def compiler_types(root: Path) -> frozenset[str]:
+    """The types the compiler's modules (`COMPILER_SOURCES`) define."""
+    from surfaces import source_index
+
+    if not (root / "crates").is_dir():
+        return frozenset()
+    return frozenset(name for path, names in source_index(root).defined.items()
+                     if path.relative_to(root).as_posix().startswith(COMPILER_SOURCES)
+                     for name in names)
+
+
+def derived_results(root: Path, manifest: dict, snapshots: Snapshots) -> set[str]:
+    """The derived seed closed over what values hold (`result_types`). Neither the foundation
+    types nor the compiler's own types (`COMPILER_SOURCES`) hold a result."""
+    from publications import foundation_types
+
+    return result_types(derived_result_seed(root, manifest, snapshots), snapshots,
+                        foundation_types(root) | compiler_types(root))
+
+
+_BYTES = re.compile(r"&\s*(?:'\w+\s+)?\[u8\]")
+
+
+def _decodes(fn: Fn) -> bool:
+    """Takes artifact bytes and neither a data value nor an execution context."""
+    return (_BYTES.search(fn.params) is not None and not _takes_data(fn)
+            and CONTEXT_TYPE not in _WORD.findall(fn.params))
+
+
+def route_published_types(root: Path, snapshots: Snapshots) -> set[str]:
+    """What a route's public publishing function returns (`publication_types`, held)."""
+    from publications import publication_types
+
+    return set(publication_types(root, public_only=True, aliases=snapshots.type_aliases))
+
+
+def reads_published(fn: Fn, results: set[str], published: set[str], snaps: Snapshots) -> bool:
+    """Takes a result (as an argument or as the receiver), neither a data value nor an
+    execution context, and returns nothing a route publishes: it reads results already
+    sealed into a value no route claims (a claim, a source, a projection, a contract)."""
+    if _takes_data(fn) or CONTEXT_TYPE in _WORD.findall(fn.params):
+        return False
+    receiver = fn.owner is not None and re.match(r"\s*(?:&\s*(?:'\w+\s+)?)?(?:mut\s+)?self\b",
+                                                 fn.params) is not None
+    inputs = set(re.findall(r"\b[A-Z]\w*", re.sub(r"\bself\b", "", fn.params)))
+    if not (inputs & results or (receiver and _result_owner(fn, results))):
+        return False
+    return not held(snaps, fn.ret, arguments=True) & published
+
+
+def derived_classifications(root: Path, functions: list[Fn], results: set[str],
+                            snapshots: Snapshots, manifest: dict) -> dict:
+    """Dispositions that follow from the signature or the body, never listed.
+
+    * a `&self`-only method handing out a reference reads what its receiver holds, and a
+      receiver-only method of a result type reads the result it is: a `consumer` (what the
+      receiver holds makes it a result, `result_types`, so its producers are candidates in
+      their own right);
+    * a function taking artifact bytes and neither a data value nor an execution context
+      decodes a sealed artifact: a `consumer`;
+    * a facade function whose own body hands its value to `publication.finish(..)` (or that
+      a generic publisher in its file publishes for, `publications.publishers`) went through
+      a lowered family: `computed`. `publication` exists only inside an entered family, so
+      the body is the proof;
+    * a kernel-crate function or method that a facade file publishing a route calls, or that
+      returns the type a route publishes, is what that route runs: a `forwarder` to it, as a
+      kernel item a unit runs (the kernel never lowers; the route is its compiled path)."""
+    from publications import _PUBLISHES, publishers
+    from rust_execution_audit import _method_body
+    from rust_execution_sources import RustExecutionSources
+
+    published = {(publisher.path.resolve(), publisher.name) for publisher in publishers(root)}
+    from publications import publication_types
+
+    published_types = set(publication_types(root, public_only=True,
+                                            aliases=snapshots.type_aliases))
+    published_by = result_publishers(root, manifest, snapshots)
+    index = None
+    runs = None
+    found: dict[tuple, dict] = {}
+    for fn in functions:
+        key = (fn.crate, fn.audit_key, fn.params, fn.ret)
+        if borrowed_out(fn, snapshots):
+            found[key] = {"disposition": "consumer", "source": None,
+                          "witness": "hands out by reference what its receiver holds"}
+            continue
+        if reads_receiver(fn) and _result_owner(fn, results):
+            found[key] = {"disposition": "consumer", "source": None,
+                          "witness": f"reads the {_simple(fn.owner)} result its receiver is"}
+            continue
+        if _decodes(fn):
+            found[key] = {"disposition": "consumer", "source": None,
+                          "witness": "decodes artifact bytes; takes no data value or context"}
+            continue
+        if reads_published(fn, results, published_types, snapshots):
+            found[key] = {"disposition": "consumer", "source": None,
+                          "witness": "reads published results into what no route publishes"}
+            continue
+        if fn.crate != FACADE:
+            runs = runs if runs is not None else facade_route_calls(root)
+            routes = runs(_simple(fn.owner) if fn.owner else fn.crate, fn.name)
+            returned = held(snapshots, fn.ret)
+            if fn.owner and re.search(r"\bSelf\b(?!\s*::)", fn.ret):
+                returned.add(_simple(fn.owner))
+            routes = routes or set().union(*(published_by.get(name, set()) for name in returned))
+            if routes:
+                found[key] = {"disposition": "forwarder", "source": None,
+                              "unit": sorted(routes)[0],
+                              "witness": f"run by the routes {sorted(routes)}"}
+            continue
+        if not _executing(fn, results):
+            continue
+        index = index or RustExecutionSources.from_checkout(root)
+        definitions = index.resolve(fn.audit_key)
+        if len(definitions) != 1:
+            continue
+        try:
+            body = _method_body(definitions[0].text(root), fn.name)
+        except (ValueError, OSError):
+            continue
+        if body is not None and (_PUBLISHES.search(body)
+                                 or ((root / definitions[0].source).resolve(), fn.name) in published):
+            found[key] = {"disposition": "computed", "source": definitions[0].source,
+                          "witness": "publication.finish("}
+            continue
+        if body is not None and (reached := reaching_publishers(root, definitions[0].source)):
+            via = sorted(name for name in reached if re.search(
+                rf"(?:\bSelf::|\.|(?<![\w:.])){re.escape(name)}\s*\(", body))
+            if via:
+                found[key] = {"disposition": "computed", "source": definitions[0].source,
+                              "witness": f"calls {via[0]}, which publishes through its family"}
+    return found
+
+
+@functools.cache
+def reaching_publishers(root: Path, source: str) -> frozenset[str]:
+    """The functions of one facade file that hand a value to `publication.finish(..)`, or
+    call (by name, in the same file) one that does: a call to one of them goes through the
+    family the callee enters."""
+    from publications import _PUBLISHES
+    from test_evidence import rust_items
+
+    path = root / source
+    if not path.is_file():
+        return frozenset()
+    masked, items = rust_items(path)
+    bodies = [(item.name, masked.skeleton[slice(*item.body)]) for item in items if item.kind == "fn"]
+    reached = {name for name, body in bodies if _PUBLISHES.search(body)}
+    changed = True
+    while changed:
+        changed = False
+        for name, body in bodies:
+            if name not in reached and any(re.search(
+                    rf"(?:\bSelf::|\.|(?<![\w:.])){re.escape(callee)}\s*\(", body)
+                    for callee in reached):
+                reached.add(name)
+                changed = True
+    return frozenset(reached)
+
+
+def facade_route_calls(root: Path):
+    """A lookup (kernel type or crate, function) -> the routes whose publishing facade file
+    calls it: a method as `Type::method(`, or as `.method(` in a file that names `Type`; a free
+    function as `name(` or `path::name(` in a file that names its crate."""
+    from publications import publishers
+    from surfaces import production_text
+
+    facade = (root / "crates" / FACADE).resolve()
+    by_file: dict[Path, set[str]] = defaultdict(set)
+    for publisher in publishers(root):
+        if publisher.path.resolve().is_relative_to(facade):
+            by_file[publisher.path] |= publisher.routes
+    files = []
+    for path, routes in by_file.items():
+        text = production_text(path)
+        named = set(re.findall(r"\b\w+", text))
+        methods = set(re.findall(r"\.\s*([a-z_]\w*)\s*(?:::<[^>]*>)?\s*\(", text))
+        calls = set(re.findall(r"(?<![\w.])(?:\w+::)*([a-z_]\w*)\s*(?:::<[^>]*>)?\s*\(", text))
+        paths = set(re.findall(r"\b([A-Z]\w*)::([a-z_]\w*)\s*(?:::<[^>]*>)?\s*\(", text))
+        files.append((named, methods, calls, paths, routes))
+
+    def lookup(owner: str, name: str) -> set[str]:
+        """`owner` is the method's type, or the crate of a free function (called as
+        `name(` or `path::name(` in a file naming the crate)."""
+        if owner[:1].islower():
+            return set().union(*(routes for named, _, calls, _, routes in files
+                                 if name in calls and owner in named))
+        return set().union(*(routes for named, methods, _, paths, routes in files
+                             if (owner, name) in paths or (owner in named and name in methods)))
+
+    return lookup
+
+
+def rust_classification(root: Path, manifest: dict, snapshots: Snapshots, results: set[str],
+                        sources: Path | None = None):
+    """Every Rust function's disposition: the reviewed rows (`[[row]]`, `[[rust_result]]`,
+    raw native owners), then what the source classifiers prove of the facade's executing
+    functions, then the derived dispositions (`derived_classifications`).
+
+    Returns (reviewed by path, source and derived by (crate, key, params, ret), problems).
+    The source classifiers and the derivation read `sources` (default `root`)."""
+    sources = root if sources is None else sources
     from gate_support import raw_native_publication_problems
     from rust_execution_audit import borrowed_publication_problems, classify_execution
 
-    manifest = load_toml(root / MANIFEST)
-    snapshots = Snapshots(root)
     classified = {row["path"]: row for row in manifest.get("row", [])}
     reviewed, problems = audited_rust_results(root, manifest, snapshots)
-    problems.extend(borrowed_publication_problems(root))
+    problems.extend(borrowed_publication_problems(sources))
     problems.extend(raw_native_publication_problems(root))
     classified.update(reviewed)
     classified.update(raw_native_owners(root))
+    open_ = [fn for fn in snapshots.fns
+             if not fn.abstract and fn.audit_key not in classified
+             and fn.registry_key not in classified]
+    execution_leads = [fn for fn in open_ if fn.crate == FACADE and _executing(fn, results)]
+    source_classified = classify_execution(sources, execution_leads, classified)
+    for key, row in source_classified.items():
+        if (row.get("disposition") not in SOURCE_DISPOSITIONS
+                or not row.get("source") or not row.get("witness")):
+            problems.append(f"{key[1]}: malformed source-derived execution disposition")
+    source_classified = {key: row for key, row in source_classified.items()
+                         if row.get("disposition") in SOURCE_DISPOSITIONS
+                         and row.get("source") and row.get("witness")}
+    derived = derived_classifications(
+        sources,
+        [fn for fn in open_ if (fn.crate, fn.audit_key, fn.params, fn.ret) not in source_classified],
+        results,
+        snapshots,
+        manifest,
+    )
+    derived.update(forwarded_calls(sources, snapshots, open_, results, classified,
+                                   {**source_classified, **derived}))
+    return classified, source_classified, derived, problems
+
+
+_CLOSED_CALL = re.compile(r"(?:self::|Self::)?(\w+)\(")
+
+
+def forwarded_calls(root: Path, snapshots: Snapshots, functions: list[Fn], results: set[str],
+                    classified: dict, settled: dict) -> dict:
+    """A facade function whose whole body is one call to a classified facade function of its
+    own module or impl (`f(..)`, `self::f(..)`, `Self::f(..)`, `self.f(..)`), its value passed
+    through (`Ok(f(..)?)`, `.map_err(..)`), forwards that function's result: `forwarded`.
+    Followed until nothing changes; a cycle supplies no publisher."""
+    from rust_execution_audit import _closed_call, _method_body
+    from rust_execution_sources import RustExecutionSources
+
+    index = RustExecutionSources.from_checkout(root)
+    facade = {}
+    for fn in snapshots.fns:
+        if fn.crate == FACADE and not fn.abstract:
+            module = (fn.owner or fn.key).rsplit("::", 1)[0] if fn.owner else fn.key.rsplit("::", 1)[0]
+            facade.setdefault((module, fn.name), []).append(fn)
+            if fn.owner:
+                facade.setdefault((fn.owner, fn.name), []).append(fn)
+
+    def settled_fn(fn: Fn) -> bool:
+        return (fn.audit_key in classified or fn.registry_key in classified
+                or (fn.crate, fn.audit_key, fn.params, fn.ret) in settled)
+
+    pending = {}
+    for fn in functions:
+        key = (fn.crate, fn.audit_key, fn.params, fn.ret)
+        if fn.crate != FACADE or key in settled or not _executing(fn, results):
+            continue
+        definitions = index.resolve(fn.audit_key)
+        if len(definitions) != 1:
+            continue
+        try:
+            body = _method_body(definitions[0].text(root), fn.name)
+        except (ValueError, OSError):
+            continue
+        if body is None or re.search(r"\b(?:return|unsafe|let|if|match|for|while)\b", body):
+            continue
+        compact = re.sub(r"\s+", "", body)
+        if _closed_call(compact, "Ok") and compact.endswith("?)"):
+            compact = compact[3:-2]
+        if ".map_err(" in compact:
+            before, marker, callback = compact.rpartition(".map_err(")
+            if not _closed_call(marker + callback, ".map_err"):
+                continue
+            compact = before
+        receiver = re.match(r"self\.(\w+)\(", compact)
+        call = receiver or _CLOSED_CALL.match(compact)
+        if call is None or not _closed_call(compact, compact[:call.end() - 1]):
+            continue
+        name = call.group(1)
+        module = (fn.key.rsplit("::", 2)[0] if fn.owner else fn.key.rsplit("::", 1)[0])
+        scopes = [(fn.owner, name)] if receiver or compact.startswith("Self::") else [(module, name)]
+        if fn.owner and not receiver and not compact.startswith("Self::"):
+            scopes.append((fn.owner, name))
+        targets = [target for scope in scopes for target in facade.get(scope, [])
+                   if target.key != fn.key]
+        if targets:
+            pending[key] = (targets, definitions[0].source, name)
+    found: dict = {}
+    changed = True
+    while changed:
+        changed = False
+        for key, (targets, source, name) in list(pending.items()):
+            if any(settled_fn(target) or (target.crate, target.audit_key, target.params,
+                                          target.ret) in found for target in targets):
+                found[key] = {"disposition": "forwarded", "source": source,
+                              "witness": f"returns the result of {name} directly"}
+                del pending[key]
+                changed = True
+    return found
+
+
+SOURCE_DISPOSITIONS = frozenset({"computed", "forwarded", "consumer", "prepared", "refusal_only"})
+
+
+def rust_publication_audit(root: Path = ROOT, sources: Path | None = None) -> dict:
+    """An exhaustive signature census; unknowns are review debt, never waivers. `sources` as
+    for `compiled_path_problems`."""
+    sources = root if sources is None else sources
+    manifest = load_toml(root / MANIFEST)
+    snapshots = Snapshots(root)
     # An accessor returning an envelope still needs an explicit disposition.
-    result_envelopes = result_types(sorted(derived_result_seed(root, manifest, snapshots)), snapshots)
+    result_envelopes = derived_results(sources, manifest, snapshots)
     exposed = rust_candidates(snapshots, result_envelopes)
-    execution_leads = [
-        fn for fn in snapshots.fns
-        if fn.crate == FACADE and not fn.abstract
-        and fn.audit_key not in classified and fn.registry_key not in classified
-        and _executing(fn, result_envelopes)
-    ]
-    source_classified = classify_execution(root, execution_leads, classified)
+    classified, source_classified, derived, problems = rust_classification(
+        root, manifest, snapshots, result_envelopes, sources)
     source_dispositions = Counter()
     rows = []
     for fn in sorted(snapshots.fns, key=lambda f: (f.crate, f.key, f.params, f.ret)):
         row = classified.get(fn.audit_key) or classified.get(fn.registry_key, {})
-        verified = source_classified.get((fn.crate, fn.audit_key, fn.params, fn.ret), {})
-        if verified and (verified.get("disposition") not in {"computed", "forwarded", "consumer", "prepared", "refusal_only"}
-                         or not verified.get("source") or not verified.get("witness")):
-            problems.append(f"{fn.audit_key}: malformed source-derived execution disposition")
-            verified = {}
+        key = (fn.crate, fn.audit_key, fn.params, fn.ret)
         if fn.abstract:
             state = "abstract_trait_contract"
         elif row:
             state = "classified"
-        elif verified:
-            row = verified
+        elif key in source_classified:
+            row = source_classified[key]
             state = "source_classified"
+            source_dispositions[row["disposition"]] += 1
+        elif key in derived:
+            row = derived[key]
+            state = "derived_classified"
             source_dispositions[row["disposition"]] += 1
         elif fn.key in exposed and _returns_result(fn, result_envelopes):
             state = "result_classification_owed"

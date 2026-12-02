@@ -636,7 +636,7 @@ def run_classification_cases() -> None:
     with tempfile.TemporaryDirectory(prefix="compiled-path-selftest-") as scratch:
         base = Path(scratch) / "base"
         overlay(base)
-        clean = compiled_path_problems(base)
+        clean = compiled_path_problems(base, ROOT)
         if clean:
             raise SystemExit(f"FAIL: the unmodified copy is not clean: {clean[:3]}")
         census = Path(scratch) / "census"
@@ -655,7 +655,7 @@ def run_classification_cases() -> None:
             f"pub trait fn fn {abstract}(&self) -> antecedent::StudyResult\n"
             f"pub trait fn fn {default}(&self) -> antecedent::StudyResult {{default}}\n",
         )
-        reported = {row["signature"]: row for row in rust_publication_audit(census)["signatures"]}
+        reported = {row["signature"]: row for row in rust_publication_audit(census, ROOT)["signatures"]}
         signature = reported[unknown]
         if signature["classification"] != "result_classification_owed":
             failures.append(f"the rust audit omitted a StudyResult publisher: {signature}")
@@ -704,14 +704,14 @@ def run_classification_cases() -> None:
         plant_deprecated_entry(
             control, replacement="antecedent::planted::planted_new_fit", warn=True
         )
-        accepted = compiled_path_problems(control)
+        accepted = compiled_path_problems(control, ROOT)
         if accepted:
             failures.append(f"a correct deprecated wrapper was refused: {accepted[:3]}")
         # A deprecated row may name a compiled route directly.
         by_route = Path(scratch) / "by-route"
         shutil.copytree(base, by_route)
         plant_deprecated_entry(by_route, replacement=f"route:{compiled_route()}", warn=True)
-        accepted = compiled_path_problems(by_route)
+        accepted = compiled_path_problems(by_route, ROOT)
         if accepted:
             failures.append(f"a deprecated row naming a route was refused: {accepted[:3]}")
         # A deprecation scoped by an `if` to the served cases still counts as warning first.
@@ -720,28 +720,28 @@ def run_classification_cases() -> None:
         plant_deprecated_entry(
             scoped, replacement="antecedent::planted::planted_new_fit", warn="conditional"
         )
-        accepted = compiled_path_problems(scoped)
+        accepted = compiled_path_problems(scoped, ROOT)
         if accepted:
             failures.append(f"a deprecation scoped by an if was refused: {accepted[:3]}")
         # A deprecated unbound loader naming a bound form that binds first is accepted.
         bound = Path(scratch) / "bound"
         shutil.copytree(base, bound)
         plant_unbound_loader(bound, "load_expecting(bytes, retained, planted_load)")
-        accepted = compiled_path_problems(bound)
+        accepted = compiled_path_problems(bound, ROOT)
         if accepted:
             failures.append(f"a deprecated loader naming its bound form was refused: {accepted[:3]}")
         # A kernel forwarder naming its route is accepted.
         kernel = Path(scratch) / "kernel"
         shutil.copytree(base, kernel)
         plant_kernel_method(kernel, unit=compiled_route())
-        accepted = compiled_path_problems(kernel)
+        accepted = compiled_path_problems(kernel, ROOT)
         if accepted:
             failures.append(f"a kernel forwarder naming its route was refused: {accepted[:3]}")
         for index, (label, case) in enumerate(CASES):
             target = Path(scratch) / f"case{index}"
             shutil.copytree(base, target)
             expected = case(target)
-            problems = compiled_path_problems(target)
+            problems = compiled_path_problems(target, ROOT)
             if not any(expected in problem for problem in problems):
                 failures.append(f"{label}: expected {expected!r}, got {problems[:3]}")
             else:
@@ -927,6 +927,53 @@ class ClassificationGate(unittest.TestCase):
         except SystemExit as stop:
             if stop.code not in (None, 0):
                 self.fail(str(stop.code))
+
+
+class DerivedResultTypes(unittest.TestCase):
+    """The result types are derived; a new one is caught without being listed anywhere."""
+
+    PLANTED = (
+        # A new result type: it holds a published result in a public field.
+        "pub struct antecedent::planted::PlantedEffect\n"
+        "pub field antecedent::planted::PlantedEffect::estimate: "
+        f"{EFFECT}\n"
+        "pub fn antecedent::planted::planted_effect(data: &antecedent_data::dataset::TabularData)"
+        " -> core::result::Result<antecedent::planted::PlantedEffect, antecedent::CausalError>\n"
+        # A new result type: it hands out a published result by reference from a private field.
+        "pub struct antecedent::planted::PlantedReport\n"
+        "pub fn <antecedent::planted::PlantedReport>::fn effect(&self) -> "
+        f"&{EFFECT}\n"
+        "pub fn antecedent::planted::planted_report(rows: &[f64])"
+        " -> core::result::Result<antecedent::planted::PlantedReport, antecedent::CausalError>\n"
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        cls.scratch = tempfile.TemporaryDirectory(prefix="compiled-path-derived-")
+        root = Path(cls.scratch.name)
+        overlay(root)
+        cls.baseline = set(compiled_path_problems(root, ROOT))
+        append(root, "release/public_api/antecedent.txt", cls.PLANTED)
+        append(root, MANIFEST, "\n[result_types]\nseed = []\n")
+        cls.planted = [p for p in compiled_path_problems(root, ROOT) if p not in cls.baseline]
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.scratch.cleanup()
+
+    def flagged(self, path: str) -> bool:
+        return any(problem.startswith(f"{path}: unclassified") for problem in self.planted)
+
+    def test_a_new_function_returning_a_new_type_holding_a_result_is_caught(self):
+        self.assertTrue(self.flagged("antecedent::planted::planted_effect"), self.planted)
+
+    def test_a_type_handing_out_a_result_by_reference_holds_it(self):
+        self.assertTrue(self.flagged("antecedent::planted::planted_report"), self.planted)
+        # The accessor reads what its receiver holds: derived, not owed.
+        self.assertFalse(self.flagged("antecedent::planted::PlantedReport::effect"), self.planted)
+
+    def test_a_listed_seed_is_refused(self):
+        self.assertTrue(any("[result_types] is derived" in p for p in self.planted), self.planted)
 
 
 class LoweringRecord(unittest.TestCase):
