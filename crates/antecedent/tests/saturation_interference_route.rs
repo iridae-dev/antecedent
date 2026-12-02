@@ -118,7 +118,13 @@ fn saturation_direct_spillover_total_retain_truth_without_interval() {
         let middle = tampered.len() / 2;
         tampered[middle] ^= 0x40;
         let error = replay_analysis_result(&tampered).err().expect("tampered artifact refused");
-        assert!(format!("{error:?}").contains("ChecksumMismatch"), "{error:?}");
+        // The flipped byte lands in a section body or in a section's framing, depending on the
+        // artifact's layout; either way the integrity check refuses it.
+        let error = format!("{error:?}");
+        assert!(
+            error.contains("ChecksumMismatch") || error.contains("ManifestMismatch"),
+            "{error}"
+        );
     }
 }
 

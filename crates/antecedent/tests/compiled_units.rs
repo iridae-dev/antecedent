@@ -116,7 +116,13 @@ fn a_bound_module_holds_no_hand_written_unit_id() {
     ];
     let units = bound_units();
     for module in modules {
-        let text = read(module);
+        // A test's `evidence_unit!` declaration names the unit it checks; the derivation of the
+        // verification tests reads that literal, so it is not a hand-written binding.
+        let text: String = read(module)
+            .lines()
+            .filter(|line| !line.trim_start().starts_with("crate::evidence_unit!("))
+            .collect::<Vec<_>>()
+            .join("\n");
         for unit in &units {
             assert!(
                 !text.contains(&format!("\"{unit}\"")),

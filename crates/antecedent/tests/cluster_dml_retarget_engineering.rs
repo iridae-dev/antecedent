@@ -110,6 +110,49 @@ fn close(a: f64, b: f64, what: &str) {
 
 // A declared schema-2 record and basis exercise construction/scope routing only.
 // They do not claim that the copied historical measurements attest this execution.
+/// A synthetic coverage record carrying `key`: the routing checks below ask which record a basis
+/// selects and what status its scope gives, never what was measured.
+fn synthetic_record(
+    key: &antecedent_io::calibration::CalibrationKeyWire,
+    id: &'static str,
+    n_min: u64,
+) -> antecedent_io::coverage_records_data::CoverageRecord {
+    let text = |value: &str| -> &'static str { Box::leak(value.to_owned().into_boxed_str()) };
+    antecedent_io::coverage_records_data::CoverageRecord {
+        id,
+        validation_schema: 2,
+        validation: text(&key.validation),
+        query: text(&key.query),
+        graph_class: text(&key.graph_class),
+        structure: text(&key.structure),
+        modality: text(&key.modality),
+        inference: text(&key.inference),
+        estimator: text(&key.estimator),
+        interval_method: text(&key.interval_method),
+        se_kind: text(&key.se_kind),
+        dependence: text(&key.dependence),
+        posterior: text(&key.posterior),
+        functional: text(&key.functional),
+        identification: text(&key.identification),
+        nominal: key.level,
+        n_min,
+        n_max: u64::MAX,
+        replicates_min: 0,
+        posterior_draws_min: 0,
+        unidentified_mass_max: 0.0,
+        observed: key.level,
+        mcse: 0.001,
+        replicates: 10_000,
+        boundary: false,
+        grid: &[],
+        confirmation: &[],
+        confirmed_passing_range: None,
+        dgp: "synthetic",
+        test: "synthetic",
+        calibration_sha: "",
+    }
+}
+
 fn routing_record(
     mut record: antecedent_io::coverage_records_data::CoverageRecord,
     id: &'static str,
@@ -138,12 +181,8 @@ fn the_published_interval_uses_the_few_cluster_t_reference() {
     let basis = result.calibration_bases(&study.inspect().unwrap()).unwrap().remove(0);
     assert_eq!(basis.key.dependence, "cluster");
     assert_eq!(basis.key.interval_method, "analytic_se");
-    let measured = *antecedent_io::coverage_records_data::RECORDS
-        .iter()
-        .find(|record| record.test.ends_with("::cluster_dml_t_wald_interval"))
-        .expect("the unweighted Student construction was measured");
     let basis = routing_basis(basis);
-    let measured = routing_record(measured, "cov.fixture.student.v2_validation_none");
+    let measured = synthetic_record(&basis.key, "cov.fixture.student.v2_validation_none", 1);
     assert_eq!(
         antecedent_io::calibration::calibration_slot_in(&basis, &[measured]).record_id.as_deref(),
         Some(measured.id),
@@ -177,22 +216,7 @@ fn the_published_interval_uses_the_few_cluster_t_reference() {
 #[test]
 fn unweighted_normal_cluster_never_borrows_student_calibration() {
     use antecedent_io::calibration::calibration_slot_in;
-    use antecedent_io::coverage_records_data::RECORDS;
 
-    let student = *RECORDS
-        .iter()
-        .find(|record| record.test.ends_with("::cluster_dml_t_wald_interval"))
-        .unwrap();
-    let normal = *RECORDS
-        .iter()
-        .find(|record| {
-            record.test.ends_with("::practitioner_aipw_cluster_interval")
-                && record.nominal.to_bits() == 0.95_f64.to_bits()
-        })
-        .unwrap();
-    let student = routing_record(student, "cov.fixture.student.v2_validation_none");
-    let normal = routing_record(normal, "cov.fixture.normal.v2_validation_none");
-    assert!(student.n_min <= 800 && student.n_max >= 800);
     for rows in [800, 1000] {
         let fx = fixture_with_groups(5, rows / SIZE);
         let study = Study::tabular(fx.data.clone())
@@ -214,6 +238,13 @@ fn unweighted_normal_cluster_never_borrows_student_calibration() {
         assert_eq!(basis.key.se_kind, "cluster");
         assert_eq!(basis.key.dependence, "iid", "historical normal key convention");
         let basis = routing_basis(basis);
+        // A normal record measured from 900 rows, and a Student record of the same estimator
+        // that covers 800 rows.
+        let normal = synthetic_record(&basis.key, "cov.fixture.normal.v2_validation_none", 900);
+        let mut student = synthetic_record(&basis.key, "cov.fixture.student.v2_validation_none", 1);
+        student.interval_method = "student_analytic";
+        student.functional = "all_observed.mean+reference=cluster_df";
+        assert!(student.n_min <= 800 && student.n_max >= 800);
         let selected = calibration_slot_in(&basis, &[student, normal]);
         assert_eq!(selected.record_id.as_deref(), Some(normal.id));
         assert_eq!(
@@ -228,7 +259,6 @@ fn unweighted_normal_cluster_never_borrows_student_calibration() {
 fn weighted_cluster_student_calibration_matches_its_actual_reference() {
     use antecedent::estimator_spec::EstimatorSpec;
     use antecedent_io::calibration::calibration_slot_in;
-    use antecedent_io::coverage_records_data::RECORDS;
 
     let fx = fixture(5);
     let weights = SamplingWeights::new(tilt(&fx, 1.0)).unwrap();
@@ -246,13 +276,6 @@ fn weighted_cluster_student_calibration_matches_its_actual_reference() {
             .with_sampling_weights(weights.clone())
             .into(),
     ];
-    let template = *RECORDS
-        .iter()
-        .find(|record| {
-            record.test.ends_with("::cluster_dml_t_wald_interval")
-                && record.interval_method == "analytic_se"
-        })
-        .expect("the unweighted normal cluster record is retained");
     for estimator in estimators {
         let study = Study::tabular(fx.data.clone())
             .graph(fx.graph.clone())
@@ -277,6 +300,9 @@ fn weighted_cluster_student_calibration_matches_its_actual_reference() {
         assert_eq!(basis.key.functional, "all_observed.mean+reference=cluster_df+weights=sampling");
         assert_eq!(basis.key.dependence, "cluster");
         let basis = routing_basis(basis);
+        // The historical normal cluster record: the basis's own key with the normal interval.
+        let mut template = synthetic_record(&basis.key, "cov.fixture.template", 1);
+        template.interval_method = "analytic_se";
         let mut historical =
             routing_record(template, "cov.fixture.historical_normal_cluster.v2_validation_none");
         historical.estimator = match basis.key.estimator.as_str() {
@@ -318,6 +344,7 @@ fn weighted_cluster_student_calibration_matches_its_actual_reference() {
     assert_eq!(basis.key.se_kind, "cluster");
     assert_eq!(basis.key.dependence, "cluster");
     let basis = routing_basis(basis);
+    let template = synthetic_record(&basis.key, "cov.fixture.template", 1);
     let mut normal = routing_record(template, "cov.fixture.weighted_normal.v2_validation_none");
     normal.functional = "all_observed.mean+weights=sampling";
     normal.n_min = 1;

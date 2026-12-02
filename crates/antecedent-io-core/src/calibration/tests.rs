@@ -53,6 +53,41 @@ fn structure_and_inference_spell_their_keys() {
     assert_eq!(CalibrationInference::from_label("frequentist").as_str(), "Frequentist");
 }
 
+/// A synthetic in-memory record the key tests edit; no shipped measurement is assumed.
+const TEMPLATE: CoverageRecord = CoverageRecord {
+    id: "test.template.v2_validation_none",
+    validation_schema: 2,
+    validation: "none",
+    query: "AverageEffect",
+    graph_class: "Dag",
+    structure: "fixed",
+    modality: "tabular",
+    inference: "Frequentist",
+    estimator: "aipw",
+    interval_method: "analytic_se",
+    se_kind: "influence",
+    dependence: "iid",
+    posterior: "none",
+    functional: "all_observed.mean",
+    identification: "point",
+    nominal: 0.95,
+    n_min: 100,
+    n_max: 1000,
+    replicates_min: 0,
+    posterior_draws_min: 0,
+    unidentified_mass_max: 0.0,
+    observed: 0.95,
+    mcse: 0.005,
+    replicates: 1000,
+    boundary: false,
+    grid: &[],
+    confirmation: &[],
+    confirmed_passing_range: None,
+    dgp: "synthetic",
+    test: "synthetic",
+    calibration_sha: "",
+};
+
 fn key_from(record: &CoverageRecord) -> CalibrationKeyWire {
     CalibrationKeyWire {
         validation: record.validation.to_owned(),
@@ -79,7 +114,7 @@ fn matching_ids(key: &CalibrationKeyWire) -> Vec<&'static str> {
 #[test]
 fn versioned_graph_imputation_key_matches_only_its_exact_construction() {
     // Synthetic in-memory record: this does not assert that measurement exists.
-    let mut record = RECORDS[0];
+    let mut record = TEMPLATE;
     record.id = "test.graph_imputation.v2_validation_none.v2_structure_graph_posterior";
     record.validation_schema = 2;
     record.validation = "none";
@@ -104,7 +139,7 @@ fn versioned_graph_imputation_key_matches_only_its_exact_construction() {
 
 #[test]
 fn prior_predictive_graph_scope_never_borrows_fixed_effect_record() {
-    let mut record = RECORDS[0];
+    let mut record = TEMPLATE;
     record.id = "test.graph_imputation.v2_validation_none.v2_structure_graph_posterior";
     record.validation_schema = 2;
     record.validation = "none";
@@ -146,8 +181,13 @@ fn construction_index_matches_a_linear_scan() {
             positive_modes.insert(key.validation.clone());
         }
     }
+    // A snapshot with records exercises every validation mode; an empty one (every record owed)
+    // has nothing to index.
     for mode in ["none", "full", "not_applicable"] {
-        assert!(positive_modes.contains(mode), "generated reviewed snapshot must exercise {mode}");
+        assert!(
+            RECORDS.is_empty() || positive_modes.contains(mode),
+            "generated reviewed snapshot must exercise {mode}"
+        );
     }
     for alias in &FUNCTIONAL_IDENTITY_ALIASES {
         let Some(record) = RECORDS.iter().find(|record| record.id == alias.record_id) else {

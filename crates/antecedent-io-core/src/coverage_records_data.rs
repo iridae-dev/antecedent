@@ -435,6 +435,11 @@ mod tests {
         let raw: serde_json::Value = serde_json::from_str(SNAPSHOT).expect("coverage snapshot");
         let rows = raw["records"].as_array().expect("records array");
         assert_eq!(RECORDS.len(), rows.len());
+        if rows.is_empty() {
+            // Every record is owed: nothing ships and nothing attests.
+            assert!(raw["attesting_record_ids"].as_array().expect("attesting").is_empty());
+            return;
+        }
         let id = rows[0]["id"].as_str().expect("id");
         let loaded = record_for(id).expect("id round-trip");
         assert_eq!(loaded.id, id);
